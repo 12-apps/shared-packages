@@ -90,6 +90,69 @@ describe('native-parity: the table is printed, never committed', () => {
   });
 });
 
+describe('native-parity: the native-skip count', () => {
+  it('counts a tag written in double quotes as one written in single quotes', () => {
+    const root = fixture({
+      'src/form/Button/Button.stories.tsx':
+        'export const Plain: Story = {};\n' +
+        "export const Single: Story = { tags: ['native-skip'] };\n" +
+        'export const Double: Story = { tags: ["autodocs", "native-skip"] };\n' +
+        'export const Other: Story = { tags: ["autodocs"] };\n',
+    });
+    const result = check(root);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('| `@12-apps/ui/form/Button` | 2 | 2 | No hover. |');
+  });
+
+  it('counts every story of a file as skipped when its meta carries the tag', () => {
+    const root = fixture({
+      'src/form/Button/Button.stories.tsx':
+        'const meta: Meta<typeof Button> = {\n' +
+        "  title: 'Form/Button',\n" +
+        "  tags: ['autodocs', 'native-skip'],\n" +
+        '};\n' +
+        'export default meta;\n' +
+        'export const Plain: Story = {};\n' +
+        "export const Dom: Story = { tags: ['native-skip'] };\n" +
+        'export const Other: Story = { tags: ["autodocs"] };\n',
+      // A second file whose meta has no tag keeps its per-story count.
+      'src/form/Button/Button.test.stories.tsx':
+        'const meta = {\n  title: "Form/Button/Tests",\n  tags: ["autodocs", "test"],\n} satisfies Meta;\n' +
+        'export default meta;\n' +
+        'export const Shared: Story = {};\n' +
+        'export const Skipped: Story = { tags: ["native-skip"] };\n',
+    });
+    const result = check(root);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('| `@12-apps/ui/form/Button` | 1 | 4 | No hover. |');
+  });
+
+  it('reads no meta tag from code outside the meta', () => {
+    const root = fixture({
+      'src/form/Button/Button.stories.tsx':
+        "const helperTags = { tags: ['native-skip'] };\n" +
+        "const meta: Meta = { title: 'Form/Button', tags: ['autodocs'] };\n" +
+        'export default meta;\n' +
+        "const domOnly = { tags: ['native-skip'] };\n" +
+        'export const Plain: Story = {};\n' +
+        'export const Other: Story = {};\n',
+    });
+
+    expect(check(root).stdout).toContain('| `@12-apps/ui/form/Button` | 2 | 0 | No hover. |');
+  });
+
+  it('counts no tag whose quotes do not match', () => {
+    const root = fixture({
+      'src/form/Button/Button.stories.tsx':
+        'export const Plain: Story = {};\n' + 'export const Mixed: Story = { tags: [\'native-skip"] };\n',
+    });
+
+    expect(check(root).stdout).toContain('| `@12-apps/ui/form/Button` | 2 | 0 | No hover. |');
+  });
+});
+
 describe('native-parity: the rules --check keeps', () => {
   it('fails for a subpath that entries.json does not list', () => {
     const root = fixture({ 'entries.json': JSON.stringify({ 'form/Button': 'x' }) });
@@ -113,6 +176,17 @@ describe('native-parity: the rules --check keeps', () => {
   it('fails for a value re-export from the web file beside a .native twin', () => {
     const root = fixture({
       [BOX]: "export { Box } from './Box';\n",
+      'src/layout/Box/Box.native.tsx': '',
+    });
+    const result = check(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('re-exports values from "./Box" although "./Box.native" exists');
+  });
+
+  it('fails for the same re-export written with double quotes', () => {
+    const root = fixture({
+      [BOX]: 'export { Box } from "./Box";\n',
       'src/layout/Box/Box.native.tsx': '',
     });
     const result = check(root);

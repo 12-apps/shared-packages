@@ -3,17 +3,61 @@ import { ToastContainer, ToastProvider } from '@12-apps/ui/feedback/Toast';
 import { Screen } from '@12-apps/ui/layout/Screen';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { UiProvider } from '@12-apps/ui/provider';
+import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
+import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { EdgePairs } from './ChoiceRowPieces';
+import { CreatableSelectSections } from './CreatableSelectSections';
+import { DataViewsSection } from './DataViewsSection';
+import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
+import { SelectListDocument, SelectListSections } from './SelectListSections';
+import { TotalFormSections } from './TotalFormSections';
+import { TutorialOverlaySection } from './TutorialOverlaySection';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
   const search = (globalThis as { location?: { search?: string } }).location?.search ?? '';
   return new URLSearchParams(search).get(name);
+}
+
+/** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
+
+/** The views drawn by one section with no query of their own. */
+const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
+  camera: () => <CameraSection />,
+  autocomplete: () => <AutocompleteSections />,
+  'creatable-select': () => <CreatableSelectSections />,
+  'select-list': () => <SelectListSections />,
+  'email-previews': () => <EmailPreviewsSection />,
+  tutorial: () => <TutorialOverlaySection />,
+  'data-views': () => <DataViewsSection />,
+  'choice-edge': () => <EdgePairs />,
+};
+
+/** What the `Screen` holds: the sections of one view, or the whole gallery. */
+function Sections({ view }: { view: string | null }): React.JSX.Element {
+  switch (view) {
+    case 'overlays':
+      return (
+        <Stack gap={3} testID="gallery-overlays">
+          <OverlaySections />
+        </Stack>
+      );
+    case 'form-kinds':
+      return <FormKinds open={queryParam('open')} />;
+    case 'total-form':
+      return <TotalFormSections form={queryParam('form')} />;
+    default: {
+      const Plain = view !== null && Object.hasOwn(PLAIN_VIEWS, view) ? PLAIN_VIEWS[view] : undefined;
+      return Plain ? <Plain /> : <Gallery />;
+    }
+  }
 }
 
 /**
@@ -22,36 +66,47 @@ function queryParam(name: string): string | null {
  * asks for one (a spec shoots the gallery in both). `?view=overlays` renders
  * the overlay sections alone, so a viewport-sized shot holds them, and
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
- * the camera. `?view=form-kinds` renders the children of an inline form one by
- * one, `&open=dialog` with that overlay open. The toast container and the Sonner provider are written in the
- * root view, around or beside the `Screen`, as an app writes them.
+ * the camera. `?view=select-list` renders the places a `Select`'s open list has
+ * to escape, and `?view=select-list-document` one on a page whose document
+ * scrolls, with no `Screen` around it. `?view=form-kinds` renders the children
+ * of an inline form one by one, `&open=dialog` with that overlay open.
+ * `?view=autocomplete` is the Autocomplete's places and states, under a
+ * `PortalHost` mounted at the root, and `?view=tutorial` the tour over its
+ * targets, under one too.
+ * `?view=creatable-select` is the CreatableSelect's, the same way.
+ * `?view=total-form` is a form with every field of `form/total-form`,
+ * `&form=long` one with long texts and `&form=steps` one in steps.
+ * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=choice-edge` is the ChoiceRow pairs that `choice-row.spec.ts` resizes
+ * about 74 times a test: each resize lays out only them, not the whole gallery.
+ * `?view=email-previews` renders the mail preview page of
+ * `@12-apps/notifications/email/previews/react`. The toast container and the
+ * Sonner provider are written in the root view, around or beside the `Screen`,
+ * as an app writes them.
  */
 export function App(): React.JSX.Element {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
   const asked = queryParam('mode');
   const mode = asked === 'dark' || asked === 'light' ? asked : system;
   const theme = React.useMemo(() => ({ mode }) as const, [mode]);
+  const Root = PORTAL_VIEWS.has(queryParam('view') ?? '') ? PortalHost : React.Fragment;
   return (
     <UiProvider theme={theme}>
       <ToastProvider>
-        <View style={{ flex: 1 }}>
-          <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
-            <Screen dataTestId="app-root" p={2} gap={3}>
-              {queryParam('view') === 'overlays' ? (
-                <Stack gap={3} testID="gallery-overlays">
-                  <OverlaySections />
-                </Stack>
-              ) : queryParam('view') === 'camera' ? (
-                <CameraSection />
-              ) : queryParam('view') === 'form-kinds' ? (
-                <FormKinds open={queryParam('open')} />
+        <Root>
+          <View style={{ flex: 1 }}>
+            <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
+              {queryParam('view') === 'select-list-document' ? (
+                <SelectListDocument />
               ) : (
-                <Gallery />
+                <Screen dataTestId="app-root" p={2} gap={3}>
+                  <Sections view={queryParam('view')} />
+                </Screen>
               )}
-            </Screen>
-          </SonnerProvider>
-          <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
-        </View>
+            </SonnerProvider>
+            <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
+          </View>
+        </Root>
       </ToastProvider>
     </UiProvider>
   );

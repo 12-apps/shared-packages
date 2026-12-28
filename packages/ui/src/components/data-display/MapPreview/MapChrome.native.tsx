@@ -6,13 +6,15 @@ import { MapControlBar, type MapControlBarProps } from './MapControlBar.native';
 import { getScaleDistance } from './mapProjection';
 import { COMPASS, SCALE_BAR, SEARCH_MAX_WIDTH } from './MapPreview.metrics';
 import type { LatLng } from './MapPreview.types';
-import { captionStyle, monoFamily } from './mapType.native';
+import { captionStyle } from './mapType.native';
 import { Icon } from '../../../icons/Icon.native';
 import Navigation from '../../../icons/glyphs/Navigation';
 import Search from '../../../icons/glyphs/Search';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { monoFamily } from '../../../platform/mono-family.native';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { InputInternalsContext } from '../../form/Input/Input.internal.native';
 import { Input } from '../../form/Input/Input.native';
 
 const Compass = (): React.JSX.Element => {
@@ -101,6 +103,8 @@ export interface MapSearch {
   onSubmit: () => void;
 }
 
+const KEEPS_FOCUS = { keepsFocus: true };
+
 const SearchBar = ({ label, search }: { label: string; search: MapSearch }): React.JSX.Element => {
   const { palette, radius } = useUiTheme();
   return (
@@ -110,25 +114,28 @@ const SearchBar = ({ label, search }: { label: string; search: MapSearch }): Rea
         { borderRadius: radius.field, backgroundColor: alpha(palette.background.paper, 0.95) },
       ]}
     >
-      <Input
-        size="sm"
-        fullWidth
-        aria-label={label}
-        placeholder={search.placeholder}
-        value={search.value}
-        onChangeText={search.onChange}
-        onSubmitEditing={search.onSubmit}
-        returnKeyType="search"
-        disabled={search.busy}
-        startAdornment={
-          <Icon
-            glyph={Search}
-            size="sm"
-            color={palette.text.secondary}
-            style={search.busy ? styles.busy : undefined}
-          />
-        }
-      />
+      <InputInternalsContext.Provider value={KEEPS_FOCUS}>
+        <Input
+          size="sm"
+          fullWidth
+          aria-label={label}
+          placeholder={search.placeholder}
+          value={search.value}
+          onChangeText={search.onChange}
+          onSubmitEditing={search.onSubmit}
+          returnKeyType="search"
+          disabled={search.busy}
+          aria-busy={search.busy}
+          startAdornment={
+            <Icon
+              glyph={Search}
+              size="sm"
+              color={palette.text.secondary}
+              style={search.busy ? styles.busy : undefined}
+            />
+          }
+        />
+      </InputInternalsContext.Provider>
     </View>
   );
 };

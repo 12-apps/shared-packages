@@ -7,8 +7,11 @@ import {
   AlignRight,
   Bold,
   Bookmark,
+  Clock,
+  CreditCard,
   Heart,
   Italic,
+  LayoutGrid,
   List,
   ListOrdered,
   Monitor,
@@ -20,12 +23,15 @@ import {
   SkipForward,
   Star,
   Sun,
+  TriangleAlert,
   Underline,
 } from 'lucide-react';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { ToggleGroup } from './ToggleGroup';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
+import { Stack } from '../../layout/Stack';
+import { Text } from '../../typography/Text';
 
 const meta: Meta<typeof ToggleGroup> = {
   title: 'Form/ToggleGroup',
@@ -791,6 +797,83 @@ export const Framed: Story = {
             { value: 'android', label: 'Android para tablets', icon: <Monitor size={16} /> },
           ]}
         />
+      </Box>
+    );
+  },
+};
+
+const FLOOR_CHOICES = [
+  { value: 'pending', label: 'Pendentes', count: 3, Glyph: Clock },
+  { value: 'urgent', label: 'Urgentes', count: 1, Glyph: TriangleAlert },
+  { value: 'all', label: 'Todas', count: 12, Glyph: LayoutGrid },
+  { value: 'cards', label: 'Comandas', count: 4, Glyph: CreditCard },
+];
+
+/**
+ * An icon and a bold count, the pair a floor filter stacks over each name. Its
+ * ink is said, not inherited: a native part hands its ink to its label only,
+ * so the chosen part's pair takes the page ground the inverse choice draws in.
+ */
+function FloorCount({ chosen, count, children }: { chosen: boolean; count: number; children: ReactNode }) {
+  const ink = chosen ? 'inverseDefault' : 'main';
+  return (
+    <Stack direction="row" align="center" gap={0.5}>
+      <Text ink={ink} lineHeight={1}>{children}</Text>
+      <Text ink={ink} size="sm" weight="bold">{count}</Text>
+    </Stack>
+  );
+}
+
+/**
+ * The floor's filter (FUT-9158): the framed look on the raised surface, the
+ * chosen part in the body ink, each icon and count above its name in a regular
+ * 12px label. With four choices the parts never shrink under their names
+ * (`partMinWidth="content"`), so the strip scrolls inside a narrow box instead.
+ */
+export const FramedFloorFilter: Story = {
+  render: () => {
+    const Case = ({ title, choices, id = `floor-${choices}` }: { title: string; choices: number; id?: string }) => {
+      const [value, setValue] = useState<string | null>('pending');
+      const options = FLOOR_CHOICES.slice(0, choices).map(({ Glyph, count, ...option }) => ({
+        ...option,
+        icon: (
+          <FloorCount chosen={option.value === value} count={count}>
+            <Glyph size={16} aria-hidden />
+          </FloorCount>
+        ),
+      }));
+      return (
+        <Box>
+          <Typography variant="caption">{title}</Typography>
+          <Box sx={{ overflowX: 'auto' }}>
+            <ToggleGroup
+              look="framed"
+              variant="exclusive"
+              frame="raised"
+              selection="inverse"
+              iconPosition="top"
+              labelWeight="regular"
+              labelSize={12}
+              partMinHeight={46}
+              partPaddingX={0.75}
+              partMinWidth={choices === 4 ? 'content' : undefined}
+              options={options}
+              value={value}
+              onChange={(_, next: string | null) => setValue(next ?? value)}
+              aria-label={title}
+              dataTestId={id}
+            />
+          </Box>
+        </Box>
+      );
+    };
+    return (
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 420 }}>
+        <Case title="Three choices" choices={3} />
+        <Case title="Four choices" choices={4} />
+        <Box sx={{ width: 240 }}>
+          <Case title="Four choices in a narrow box: the strip scrolls" choices={4} id="floor-narrow" />
+        </Box>
       </Box>
     );
   },

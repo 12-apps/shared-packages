@@ -9,7 +9,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, userEvent, waitFor,within } from 'storybook/test';
 
-import { Collapsible, CollapsibleContent,CollapsibleTrigger } from './Collapsible';
+import { Collapsible, CollapsibleContent } from './Collapsible';
+import { CollapsibleTrigger } from './Collapsible.trigger';
 
 const meta: Meta<typeof Collapsible> = {
   title: 'Layout/Collapsible/Tests',
@@ -158,6 +159,8 @@ export const FocusManagement: Story = {
 // Responsive Design Tests
 export const ResponsiveDesign: Story = {
   name: '📱 Responsive Design Test',
+  // native-skip: finds the region by `data-testid`, which the native build leaves to FUT-7846.
+  tags: ['native-skip'],
   render: () => (
     <Box
       sx={{ width: '100%', maxWidth: { xs: '100%', sm: '600px', md: '800px' } }}
@@ -268,6 +271,8 @@ export const VisualStates: Story = {
 // Edge Cases Tests
 export const EdgeCases: Story = {
   name: '🔍 Edge Cases Test',
+  // native-skip: finds the region by `data-testid`, which the native build leaves to FUT-7846.
+  tags: ['native-skip'],
   render: () => (
     <Stack spacing={2} data-testid="edge-cases-container">
       <Card>

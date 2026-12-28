@@ -8,6 +8,7 @@ import { BoxButton } from './BoxButton/index.native';
 import { BoxForm } from './BoxForm/index.native';
 import { BoxImage } from './BoxImage/index.native';
 import { BoxInput } from './BoxInput/index.native';
+import { BoxLink } from './BoxLink/index.native';
 import { deviceProps } from './fixed-element.native';
 import { Button } from '../form/Button/Button.native';
 
@@ -31,9 +32,10 @@ describe('the corners of an element box (native)', () => {
         <BoxForm testID="form" radius={radius} />
         <BoxInput testID="input" radius={radius} />
         <BoxImage testID="image" radius={radius} src="/a.png" alt="A pizza" />
+        <BoxLink testID="link" radius={radius} href="/help" />
       </>,
     );
-    for (const id of ['button', 'form', 'input', 'image']) {
+    for (const id of ['button', 'form', 'input', 'image', 'link']) {
       expect(screen.getByTestId(id)).toHaveStyle({ borderTopLeftRadius: drawn });
     }
   });
@@ -48,6 +50,7 @@ const ELEMENTS = [
   ['BoxForm', 'View', ({ ref, ...props }: Given) => <BoxForm ref={ref as React.Ref<ReactNative.View>} testID="element" {...props} />],
   ['BoxInput', 'TextInput', ({ ref, ...props }: Given) => <BoxInput ref={ref as React.Ref<ReactNative.TextInput>} testID="element" {...props} />],
   ['BoxImage', 'Image', ({ ref, ...props }: Given) => <BoxImage ref={ref as React.Ref<ReactNative.Image>} testID="element" src="/a.png" alt="A pizza" {...props} />],
+  ['BoxLink', 'Pressable', ({ ref, ...props }: Given) => <BoxLink ref={ref as React.Ref<ReactNative.View>} testID="element" href="/help" {...props} />],
 ] as const;
 
 const realOs = ReactNative.Platform.OS;

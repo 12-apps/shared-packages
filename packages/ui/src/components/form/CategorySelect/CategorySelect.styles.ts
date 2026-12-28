@@ -27,13 +27,14 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
+import { accentInk } from './accent-ink';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
 /** Accent family, derived so a white-labelled palette carries through. */
 const accent = (theme: Theme) => ({
   main: theme.palette.primary.main,
-  ink: theme.palette.primary.dark,
+  ink: accentInk(theme.palette),
   soft: alpha(theme.palette.primary.main, ACCENT_ALPHA.soft),
   edge: alpha(theme.palette.primary.main, ACCENT_ALPHA.edge),
   ring: alpha(theme.palette.primary.main, ACCENT_ALPHA.ring),

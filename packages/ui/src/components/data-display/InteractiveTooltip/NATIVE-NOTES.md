@@ -1,0 +1,14 @@
+- There is no hover on touch: a press on the trigger pins the bubble open with `pinnedContent` and calls `onPin`; the next one, a press outside, Android's Back or Escape in a browser closes it and calls `onUnpin`. `hoverContent` is shown only with `clickable={false}`, by a press, and that is no pin: neither callback runs. The trigger's own `onPress` (or `onClick`) runs on each of its presses. VoiceOver closes it with its escape gesture.
+- A trigger that a press changes (`Switch`, `Checkbox`, `Toggle`, `RadioGroup`, `ToggleGroup`, React Native's own `Switch`, or a control with a `checked`, a boolean `value` or a `checkbox`, `radio` or `switch` role) changes and pins the bubble by the same press. The press that closes changes a `Switch`, a `Checkbox` or a `Toggle` again; over a group of options or a control that is not this package's it only closes. A group says no `aria-expanded`, which ARIA does not allow there.
+- A trigger that is typed in, dragged or opens a list of its own (`Input`, `Slider`, `Select`, anything else with a change handler or a `defaultValue`) keeps its own touch and never pins the bubble: an open layer would take the page from under it. Put the bubble on a label or an icon beside it.
+- A trigger that takes a press but shows none in its props (`UploadButton`, a component of the host's own with the handler inside) also keeps its press and does not open the bubble. Put the bubble on a label beside it, or give the component an `onPress` that it runs.
+- The space beside a trigger narrower than its column pins too, as the web's block wrapper does; the trigger's own `onPress` does not run there. Beside a field it does nothing.
+- `placement`, `arrow`, `open`, `onOpen`, `onClose`, `className`, `sx`, `enterDelay`, `leaveDelay` and the other MUI `Tooltip` props are web-only. A native `aria-label` names the open bubble; left out, its content is read where that is plain text.
+- The open bubble is in a transparent `Modal`, so the page under it takes no touch until it closes (on the web it stays usable). There is no backdrop to see.
+- The bubble opens under its trigger, 14 px off it, else over it, and stays 16 px off every edge of the window and off the keyboard (a `pulse` grows it a little past that); one taller than the window scrolls.
+- `glass` is an opaque paper, since React Native has no `backdropFilter`, and `glow` is the halo alone, with none of the web's `brightness(1.05)`.
+- The bubble appears and leaves at once, with no fade, and with reduced motion it does not pulse.
+- The trigger is wrapped in one view, so a `flex` set on it does not reach the parent's layout.
+- A string or a number given as content takes the bubble's ink; an element draws its own, a native `Text` with no colour in black.
+- A `maxWidth` of 1 or less is a share of the window (of the parent on the web).
+- It needs React Native's New Architecture, as `Popover` does. What VoiceOver and TalkBack say was not heard on a device.

@@ -2,7 +2,8 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import type { ToggleGroupTone } from './ToggleGroup.base';
 import { framedFrameSx } from './ToggleGroup.framed';
-import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
+import { framedFrameVariantSx } from './ToggleGroup.framed-variants';
+import { leastWidthPx, SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
 import type { ToggleGroupProps } from './ToggleGroup.types';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
@@ -143,7 +144,7 @@ const busyProps = (busy: boolean, onChange: ToggleGroupProps['onChange']): Pick<
 
 type LookKeys =
   | 'look' | 'tone' | 'fullWidth' | 'partMinWidth' | 'partMinHeight' | 'partPaddingX'
-  | 'groupHeight' | 'labelSize' | 'labelWeight' | 'busy' | 'sx';
+  | 'groupHeight' | 'labelSize' | 'labelWeight' | 'busy' | 'sx' | 'frame' | 'iconPosition';
 
 /** The grouped look at a `groupHeight`: that height, the parts centred in it with no margin above or below. */
 function groupedHeightSx(theme: Theme, height: number | undefined): Record<string, unknown>[] {
@@ -169,15 +170,15 @@ export function splitLook<P extends Pick<ToggleGroupProps, LookKeys>>(
 ): { group: Record<string, unknown>; rest: Omit<P, LookKeys> } {
   const {
     look = 'grouped', tone = 'surface', fullWidth, partMinWidth, partMinHeight, partPaddingX,
-    groupHeight, labelSize: _labelSize, labelWeight: _labelWeight, busy, sx, ...rest
+    groupHeight, labelSize: _labelSize, labelWeight: _labelWeight, busy, sx, frame, iconPosition: _iconPosition, ...rest
   } = props;
   const grouped = look === 'grouped';
   const lookSx =
     look === 'grouped'
       ? groupedHeightSx(theme, groupHeight)
       : look === 'framed'
-        ? [framedFrameSx(theme, fullWidth ?? true)]
-        : [segmentedSx(theme, look, tone, segmentPart(look, tone, partMinWidth, partMinHeight, partPaddingX), fill, fullWidth ?? true)];
+        ? [{ ...framedFrameSx(theme, fullWidth ?? true), ...framedFrameVariantSx(theme, frame, partMinWidth) }]
+        : [segmentedSx(theme, look, tone, segmentPart(look, tone, leastWidthPx(partMinWidth), partMinHeight, partPaddingX), fill, fullWidth ?? true)];
   const group = {
     ...busyProps(busy === true, onChange),
     'data-look': grouped ? undefined : look,

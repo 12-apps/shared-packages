@@ -5,6 +5,7 @@ import type { BoxButtonProps } from './BoxButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
 import { FormSubmitContext } from '../BoxForm/BoxForm.submit.native';
@@ -24,7 +25,7 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
  * no look of its own, pressed or not, but a readable ink: a device inherits no
  * colour, so bare text takes the theme's, not React Native's fixed black.
  */
-export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, ...props }, ref) => {
+export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, hover: _hover, ...props }, ref) => {
   const { style, rest, common, inert } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
   const submit = React.useContext(FormSubmitContext);
@@ -55,4 +56,4 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
 
 BoxButton.displayName = 'BoxButton';
 (BoxButton as RowReadable).rowReadable = true;
-(BoxButton as InlineLevel).inlineLevel = true;
+(BoxButton as InlineLevel).inlineLevel = (props) => sharesLine(props, true);

@@ -72,6 +72,7 @@ so a tap on its empty space flips nothing.
 | `titleAction` | `ReactNode` | — | A separate action after the switch label. With this action the full summary is shown inline. |
 | `summary` | `ReactNode` | — | Explanation under the title. |
 | `disabled` | `boolean` | `false` | Disables the main switch; the rows are then inactive too. |
+| `accessibilityHint` | `string` | — | iOS and Android only: read with the switch, after the summary and a save error. A `Tooltip` around the setting puts its title here. Does nothing on the web. |
 | `color` | `ColorValue` | `'primary'` | The main switch's colour while on, as on [`SettingToggle`](./SettingToggle.md). |
 | `formatError`, `icon`, `dataTestId`, `className`, `sx` | | | As on `SettingToggle`. Parts add `-dependents` and `-hint`. |
 

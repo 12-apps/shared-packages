@@ -17,7 +17,13 @@ import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 | every `Box` prop | | `p`, `gap`, `direction`, `bg`, `bordered`, `focusRing`…; `sx` on the web |
 | `type` | `'button' \| 'submit' \| 'reset'` | none is `submit`, as in HTML: inside a form write `button` for a press that sends nothing |
 | `onClick`, `disabled`, `aria-*`, `title`, `onKeyDown`… | the `<button>`'s | an inline handler reads its event's type |
+| `hover` | `'shade'` | the whole button is dimmed under the pointer, whatever its ground: `filter: brightness(0.97)` by day and `brightness(1.15)` by night, only where a pointer hovers (`@media (hover: hover)`) and never when `disabled`; it comes before the caller's `sx`, which still wins. None by default; native draws nothing |
 | `ref` | `HTMLButtonElement` | |
+
+The shade scales the ink and the ground together: in the default theme the
+body ink on `raised` and `Text color="success" ink="onTint"` on
+`soft-success` stay over 4.5:1 under it, light and dark
+(`Box.soft-ground.contrast.test.ts`).
 
 A bare one is the browser's grey button: on a dark page declare
 `color-scheme: dark`, or set its `bg`.

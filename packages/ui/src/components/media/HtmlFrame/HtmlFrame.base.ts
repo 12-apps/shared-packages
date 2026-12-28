@@ -11,8 +11,13 @@
  * outputs.
  */
 
-/** Design px, as `Box`'s `width` (dp on native), or a percentage of the parent. */
-export type HtmlFrameSize = number | `${number}%`;
+import type { BoxPx } from '../../layout/Box/box-px';
+
+/**
+ * Design px, as `Box`'s `width` (dp on native), a percentage of the parent, or
+ * `'px(390)'`: that very px at any text size, for a screen the document is tried at.
+ */
+export type HtmlFrameSize = number | `${number}%` | BoxPx;
 
 export interface HtmlFrameBaseProps {
   /** The whole document, `<!doctype html>` to `</html>`. */
@@ -21,6 +26,12 @@ export interface HtmlFrameBaseProps {
   title: string;
   /** Default `100%`. */
   width?: HtmlFrameSize;
+  /**
+   * The widest it is drawn, none by default. `100%` keeps a fixed `width` inside
+   * a narrower parent; give it only where the parent has a width of its own
+   * (HtmlFrame.md).
+   */
+  maxWidth?: HtmlFrameSize;
   /** The document scrolls inside it. A percentage needs a parent with a height of its own. */
   height: HtmlFrameSize;
   testID?: string;

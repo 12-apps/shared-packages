@@ -119,6 +119,7 @@ export const ErrorState: React.FC<ErrorStateProps> = React.memo((props) => {
     title,
     onRetry,
     retryLabel = EN_US_UI_LABELS.errorState.retry,
+    retrying = false,
     severity = 'error',
     icon,
     iconFrame = 'disc',
@@ -158,6 +159,8 @@ export const ErrorState: React.FC<ErrorStateProps> = React.memo((props) => {
           variant="outlined"
           color={severity}
           onClick={onRetry}
+          loading={retrying}
+          loadingPosition="start"
           startIcon={<RefreshIcon />}
           data-testid={testId('retry-button')}
           sx={{

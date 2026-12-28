@@ -52,14 +52,40 @@ function ErrorView({ words, onRetry }: Pick<PlanBillingScreenProps, "words" | "o
   );
 }
 
-/** A change to the month from a year paid by Pix needs a card first: the month takes nothing else. */
+/** A change to the month with no card on file (paid by Pix) needs a card first: the month takes nothing else. */
 const needsCard = (account: BillingAccount, target: PlanTarget): boolean =>
-  account.plan.interval === "YEAR" &&
   account.payment.method === "pix" &&
   target.kind === "PLAN" &&
   target.interval === "MONTH";
 
 type CardStep = { kind: "replace" } | { kind: "before-change"; target: PlanTarget };
+
+/** The card panel of one card step: a saved card closes it, and a change waiting on the card is then committed. */
+function CardStepPanel({
+  step,
+  words,
+  cardForm,
+  onClose,
+  onCommit,
+}: {
+  step: CardStep;
+  words: PlanBillingScreenProps["words"]["cardPanel"];
+  cardForm: PlanBillingScreenProps["slots"]["cardForm"];
+  onClose: () => void;
+  onCommit: (target: PlanTarget) => void;
+}) {
+  return (
+    <CardPanel
+      words={words}
+      cardForm={cardForm}
+      onCancel={onClose}
+      onSaved={() => {
+        onClose();
+        if (step.kind === "before-change") onCommit(step.target);
+      }}
+    />
+  );
+}
 
 function ReadyView({
   account,
@@ -98,6 +124,7 @@ function ReadyView({
         undoPending={undo.pending}
         onUndo={() => void undo.run()}
         onChangeCard={() => setCardStep({ kind: "replace" })}
+        onAddCard={words.addCard === undefined ? undefined : () => setCardStep({ kind: "replace" })}
         changePending={schedule.pending}
         changeFailed={cardChangeFailed}
         onChangePlan={() => {
@@ -125,17 +152,13 @@ function ReadyView({
         />
       ) : null}
       {cardStep ? (
-        <CardPanel
+        <CardStepPanel
+          step={cardStep}
           words={words.cardPanel}
           cardForm={slots.cardForm}
-          onCancel={() => setCardStep(null)}
-          onSaved={() => {
-            setCardStep(null);
-            // No dialog is left to show a rejection, so the card under the change row does.
-            if (cardStep.kind === "before-change") {
-              void commit(cardStep.target).then((marked) => setCardChangeFailed(!marked));
-            }
-          }}
+          onClose={() => setCardStep(null)}
+          // No dialog is left to show a rejection, so the card under the change row does.
+          onCommit={(target) => void commit(target).then((marked) => setCardChangeFailed(!marked))}
         />
       ) : null}
     </Stack>

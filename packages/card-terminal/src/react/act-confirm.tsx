@@ -1,11 +1,17 @@
 'use client';
 
-import { Alert, Stack, TextField, Typography } from '@mui/material';
-import { useMemo, useState, type FormEvent, type JSX } from 'react';
+import { Input } from '@12-apps/ui/form/Input';
+import { BoxForm } from '@12-apps/ui/layout/BoxForm';
+import { Text } from '@12-apps/ui/typography/Text';
+import { useMemo, useState, type JSX } from 'react';
 
-import { ActionButton, ChoiceRow } from './choice-actions';
+import { ActionButton, ChoiceRow, type ActionPress } from './choice-actions';
 import { createConfirmedAct, problemOf, type ConfirmedActAnswer, type ConfirmedActProblem } from './confirmed-act';
 import type { ActConfirmCopy } from './copy';
+import { Notice } from './notice';
+
+/** The longest reason the host is sent. */
+const REASON_MAX = 200;
 
 /**
  * The reason and the PIN that confirm a dangerous act on captured money, and
@@ -54,54 +60,52 @@ export function ActConfirm({ title, copy, onSend, onDone, onBack, dataTestId = '
     }
   };
 
+  // Pressed on a device, pressed or Enter in a browser: one path, and never twice.
+  const submit = (event: ActionPress): void => {
+    event.preventDefault();
+    if (!sending) void confirm();
+  };
+
   const message = messageOf(shown, copy);
   return (
-    <Stack
-      component="form"
-      noValidate
-      spacing={1.5}
-      data-testid={dataTestId}
-      onSubmit={(event: FormEvent) => {
-        event.preventDefault();
-        if (!sending) void confirm();
-      }}
-    >
-      <Typography component="p" variant="subtitle1" sx={{ fontWeight: 700 }}>
-        {title}
-      </Typography>
-      <TextField
+    <BoxForm noValidate gap={1.5} dataTestId={dataTestId} onSubmit={submit}>
+      <Text weight="bold">{title}</Text>
+      <Input
         label={copy.reasonLabel}
         helperText={copy.reasonHint}
         value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        inputProps={{ 'data-testid': `${dataTestId}-reason`, maxLength: 200 }}
+        onChange={(event) => setReason(event.target.value.slice(0, REASON_MAX))}
+        maxLength={REASON_MAX}
+        dataTestId={`${dataTestId}-reason`}
         // The act opens on its first question; a point of sale is driven from the keyboard.
         autoFocus
-        size="small"
+        size="sm"
         fullWidth
       />
-      <TextField
+      <Input
         label={copy.pinLabel}
         type="password"
+        inputMode="numeric"
+        autoComplete="off"
         value={pin}
         onChange={(event) => setPin(event.target.value)}
-        inputProps={{ 'data-testid': `${dataTestId}-pin`, inputMode: 'numeric', autoComplete: 'off' }}
-        size="small"
+        dataTestId={`${dataTestId}-pin`}
+        size="sm"
         fullWidth
       />
       {message === null ? null : (
-        <Alert severity="warning" data-testid={`${dataTestId}-problem`}>
+        <Notice variant="warning" dataTestId={`${dataTestId}-problem`}>
           {message}
-        </Alert>
+        </Notice>
       )}
       <ChoiceRow>
-        <ActionButton rank="primary" type="submit" disabled={sending} data-testid={`${dataTestId}-confirm`}>
+        <ActionButton rank="primary" type="submit" onClick={submit} disabled={sending} dataTestId={`${dataTestId}-confirm`}>
           {copy.confirm}
         </ActionButton>
-        <ActionButton rank="secondary" type="button" onClick={onBack} disabled={sending} data-testid={`${dataTestId}-back`}>
+        <ActionButton rank="secondary" onClick={onBack} disabled={sending} dataTestId={`${dataTestId}-back`}>
           {copy.back}
         </ActionButton>
       </ChoiceRow>
-    </Stack>
+    </BoxForm>
   );
 }

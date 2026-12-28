@@ -4,10 +4,9 @@
  * The toolbar band, fed from the controller — ~25 props of pure forwarding and
  * nothing else, which is why it lives in its own file rather than in the shell.
  */
-import { type ColumnVisibilityOption } from "../../layout/ContentToolbar";
-
 import type { DisplayPanelView } from "./data-views-display-panel";
 import type { DataViewExport } from "./data-views-export";
+import { exportColumns } from "./data-views-export.core";
 import { GridToolbar } from "./data-views-toolbar";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state";
@@ -63,11 +62,6 @@ export function ShellToolbar<T extends Record<string, unknown>>({
   barRef,
   sticky = false,
 }: ShellToolbarProps<T>): React.JSX.Element {
-  const columnOptions: ColumnVisibilityOption[] = c.hideableColumns.map((col) => ({
-    id: col.id,
-    label: col.label,
-    visible: c.state.visibleColumns.includes(col.id),
-  }));
   return (
     <GridToolbar
       c={c}
@@ -94,7 +88,7 @@ export function ShellToolbar<T extends Record<string, unknown>>({
       matchedCount={c.matched.length}
       totalCount={c.serverMode ? c.serverTotalCount : rows.length}
       toolbarRightSlot={toolbarRightSlot}
-      columnOptions={columnOptions}
+      exportColumns={exportColumns(c.columnOrder, c.state.visibleColumns, c.gridColumns)}
       onToggleColumn={c.toggleColumn}
       filterOpen={c.filterOpen}
       setFilterOpen={c.setFilterOpen}

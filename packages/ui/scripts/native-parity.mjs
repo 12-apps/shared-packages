@@ -61,17 +61,39 @@ for (const [subpath, source] of Object.entries(entries)) {
   }
 }
 
+// A tag list carrying the tag: `tags: [..., 'native-skip', ...]`, in either
+// quote (a folder formatted with double quotes writes "native-skip").
+const NATIVE_SKIP = /tags:\s*\[[^\]]*(['"])native-skip\1/;
+
+/**
+ * The file's meta: from `const meta` (or `export default {`) to its
+ * `export default meta`, or else to the first story export. Storybook gives a
+ * meta's tags to every story in the file, so a tag there skips them all; code
+ * around the meta (helpers, fixtures) is not read.
+ */
+function metaSource(source, firstStory) {
+  const start = source.search(/^(?:const meta\b|export default \{)/m);
+  if (start < 0) return '';
+  const rest = source.slice(start);
+  const exported = rest.search(/^export default meta\b/m);
+  const story = firstStory > start ? firstStory - start : -1;
+  const ends = [exported, story].filter((at) => at > 0);
+  return ends.length > 0 ? rest.slice(0, Math.min(...ends)) : rest;
+}
+
 /** Story exports in a file, and how many carry the `native-skip` tag. */
 function storyCounts(file) {
   const source = readFileSync(file, 'utf8');
   const exported = [...source.matchAll(/^export const (\w+): Story\b/gm)].map((m) => m[1]);
-  // A tag list on a story: `tags: [..., 'native-skip', ...]` inside its object.
-  // Counted per story by slicing the source between consecutive exports.
+  const starts = exported.map((name) => source.indexOf(`export const ${name}:`));
+  if (NATIVE_SKIP.test(metaSource(source, starts.length > 0 ? starts[0] : -1))) {
+    return { total: exported.length, skipped: exported.length };
+  }
+  // Otherwise counted per story by slicing the source between consecutive exports.
   let skipped = 0;
   for (let index = 0; index < exported.length; index += 1) {
-    const from = source.indexOf(`export const ${exported[index]}:`);
-    const to = index + 1 < exported.length ? source.indexOf(`export const ${exported[index + 1]}:`) : source.length;
-    if (/tags:\s*\[[^\]]*'native-skip'/.test(source.slice(from, to))) skipped += 1;
+    const to = index + 1 < exported.length ? starts[index + 1] : source.length;
+    if (NATIVE_SKIP.test(source.slice(starts[index], to))) skipped += 1;
   }
   return { total: exported.length, skipped };
 }
@@ -87,8 +109,8 @@ const rows = Object.entries(nativeEntries).map(([subpath, source]) => {
   // shipped to Metro. Renderer-free modules (metrics, generated paths, the
   // shared resolver) have no twin and pass.
   const barrel = existsSync(abs) ? readFileSync(abs, 'utf8') : '';
-  for (const m of barrel.matchAll(/^export \{[^}]*\} from '([^']+)';/gm)) {
-    const spec = m[1];
+  for (const m of barrel.matchAll(/^export \{[^}]*\} from (['"])([^'"]+)\1;/gm)) {
+    const spec = m[2];
     if (/\.native$/.test(spec)) continue;
     const twin = ['.ts', '.tsx'].some((ext) => existsSync(join(dir, `${spec}.native${ext}`)));
     if (twin) problems.push(`${subpath}: ${source} re-exports values from "${spec}" although "${spec}.native" exists — that ships the web renderer to Metro`);

@@ -654,6 +654,40 @@ describe('TableFilter.Section and CheckboxField (native)', () => {
     fireEvent.keyDown(snacks, { key: ' ' });
     expect(onToggle).toHaveBeenCalledTimes(3);
   });
+
+  it('toggles an option once for a held Space, not on every key repeat', () => {
+    const toggled = vi.fn();
+    function Held(): React.JSX.Element {
+      const [selected, setSelected] = React.useState<ReadonlySet<'snacks'>>(new Set());
+      return (
+        <Shell>
+          <TableFilter.CheckboxField
+            label="Categoria"
+            options={[{ value: 'snacks', label: 'Petiscos' }]}
+            selected={selected}
+            onToggle={(value, checked) => {
+              toggled(value, checked);
+              setSelected(checked ? new Set([value]) : new Set());
+            }}
+          />
+        </Shell>
+      );
+    }
+    render(<Held />);
+    const snacks = screen.getByRole('checkbox', { name: 'Petiscos' });
+    fireEvent.keyDown(snacks, { key: ' ' });
+    fireEvent.keyDown(snacks, { key: ' ', repeat: true });
+    fireEvent.keyDown(snacks, { key: ' ', repeat: true });
+    fireEvent.keyDown(snacks, { key: ' ', repeat: true });
+    fireEvent.keyUp(snacks, { key: ' ' });
+    expect(toggled).toHaveBeenCalledTimes(1);
+    expect(toggled).toHaveBeenLastCalledWith('snacks', true);
+    expect(snacks).toBeChecked();
+    fireEvent.keyDown(snacks, { key: ' ' });
+    fireEvent.keyUp(snacks, { key: ' ' });
+    expect(toggled).toHaveBeenCalledTimes(2);
+    expect(snacks).not.toBeChecked();
+  });
 });
 
 describe('TableFilter.RangeField (native)', () => {

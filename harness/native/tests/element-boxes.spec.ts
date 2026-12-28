@@ -18,3 +18,20 @@ test('a submitting button runs the form, a plain one does not, and each control 
   await expect(page.getByTestId('element-sent')).toHaveText('Sent 01310 on Tue');
   await expect(page.getByTestId('element-image')).toHaveCSS('width', '80px');
 });
+
+test('a link is an anchor that Enter and a press send to the navigator', async ({ page, context }) => {
+  await page.goto('/');
+  const row = page.getByRole('link', { name: 'Order 7 Table 4' });
+  const last = page.getByTestId('element-link-last');
+  expect(await row.evaluate((el) => el.tagName)).toBe('A');
+  await row.press('Enter');
+  await expect(last).toHaveText('Pushed /orders/7');
+  await page.getByRole('link', { name: 'This screen' }).click();
+  await expect(last).toHaveText('Replaced /orders');
+
+  const [tab] = await Promise.all([context.waitForEvent('page'), row.click({ modifiers: ['ControlOrMeta'] })]);
+  expect(tab.url()).toContain('at=/orders/7');
+  await expect(last).toHaveText('Replaced /orders');
+  await page.getByRole('link', { name: 'Help' }).click();
+  await expect(page).toHaveURL(/#help$/);
+});

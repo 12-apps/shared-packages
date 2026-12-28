@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import type { UploadProgressValue } from './UploadProgress.types';
+import type { UploadProgressValue } from './UploadProgress.base';
 
 /**
  * Seconds as a person should read them: rounded UP (never "0 s" while

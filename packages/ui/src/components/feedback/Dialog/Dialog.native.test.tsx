@@ -496,6 +496,16 @@ describe('Dialog (native) under the soft keyboard (FUT-3021)', () => {
     await waitFor(() => expect(room(overlay, WINDOW)).toBe(before));
   });
 
+  it('takes it off at once when it opens with the keyboard already up, which sends no event', async () => {
+    // react-native-web's `Keyboard` has no `metrics`: a device's has.
+    Object.assign(Keyboard, { metrics: () => ({ screenX: 0, screenY: WINDOW - KEYBOARD, width: 360, height: KEYBOARD }) });
+    render(<Dialog open dataTestId="late"><DialogContent>corpo</DialogContent></Dialog>);
+    Object.assign(Keyboard, { metrics: undefined });
+    const overlay = overlayOf('late');
+    layOut(overlay, WINDOW);
+    await waitFor(() => expect(overlay).toHaveStyle({ paddingBottom: `${16 + KEYBOARD}px` }));
+  });
+
   it('lifts nothing when the window already ends at the keyboard', async () => {
     // A host that is not edge-to-edge still gets its window resized, so the
     // overlay already stops at the keyboard: lifting it again would halve the

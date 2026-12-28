@@ -104,7 +104,7 @@ function normalCode(value: unknown): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-/** Where a kind may sit: a network only as a root; a group or a unit only under a network or a group. */
+/** Where a kind may sit: a network only as a root; a group under a network or a group; a unit under any place, a unit too, but never under a unit that stands alone (a root). */
 function assertPlacement(kind: TenantPlaceKind, parent: TenantPlace | null): void {
   if (kind === 'network') {
     if (parent !== null) {
@@ -115,8 +115,11 @@ function assertPlacement(kind: TenantPlaceKind, parent: TenantPlace | null): voi
   if (parent === null) {
     throw new TenantPlaceError('kind', `a ${kind} needs a parent`, { field: 'parentId' });
   }
-  if (parent.kind === 'unit') {
-    throw new TenantPlaceError('kind', `nothing sits below the unit "${parent.id}"`, { field: 'parentId' });
+  if (parent.kind === 'unit' && parent.parentId === null) {
+    throw new TenantPlaceError('kind', `the unit "${parent.id}" stands alone: nothing sits below it`, { field: 'parentId' });
+  }
+  if (parent.kind === 'unit' && kind === 'group') {
+    throw new TenantPlaceError('kind', `a group never sits below the unit "${parent.id}"`, { field: 'parentId' });
   }
 }
 

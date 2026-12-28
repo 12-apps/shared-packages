@@ -5,6 +5,7 @@ import React from 'react';
 import { targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
@@ -12,8 +13,8 @@ import { Text } from '../../typography/Text';
 import { layoutToSx, surfaceSx } from '../Box/Box';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 
-/** The button's own target, design px a side. */
-const TARGET = 40;
+/** The button's own target, design px a side: the shared tap floor. */
+const TARGET = TAP_FLOOR_PX;
 
 /**
  * The card's states. `isolation` keeps the stretched target's layer inside the

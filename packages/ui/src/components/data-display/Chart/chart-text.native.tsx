@@ -13,7 +13,7 @@ interface Written {
   scale?: number;
 }
 
-interface TextWidths {
+export interface TextWidths {
   /**
    * A text's drawn width as the axis labels are written, or as it is itself; an estimate on the generous side until it is known.
    * Measure at the size it is drawn: letters rounded to whole px make a width that does not grow evenly with the size.
@@ -38,7 +38,7 @@ export function useChartText({ size, variant }: Pick<ChartProps, 'size' | 'varia
 export type ChartText = ReturnType<typeof useChartText>;
 
 /** Text widths in one type. A device can only measure a text by drawing it. */
-function useTextWidths(style: TextStyle, { fontPx, em }: { fontPx: number; em: number }): TextWidths {
+export function useTextWidths(style: TextStyle, { fontPx, em }: { fontPx: number; em: number }): TextWidths {
   const [known, setKnown] = React.useState<Record<string, number>>({});
   const asked = new Map<string, { text: string; as: TextStyle | null }>();
   const learn = (key: string, width: number): void => {

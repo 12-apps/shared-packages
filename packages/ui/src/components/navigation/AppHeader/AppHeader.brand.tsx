@@ -1,21 +1,33 @@
 'use client';
 
 import Box from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import { decomposeColor, getContrastRatio, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { blend } from '../../../tokens/color';
 import { rem } from '../../../tokens/relative';
-import type { SizeValue } from '../../../tokens/scales';
 
 import { brandGradient, initialsOf } from './AppHeader.colors';
+import { commaHsl, highlightWith, seenOver } from './AppHeader.colors.core';
+import { INITIALS_RATIO, INITIALS_TRACKING_EM, MARK_PX } from './AppHeader.metrics';
 import type { AppHeaderBrandProps } from './AppHeader.types';
 
-/** The mark's edge, per house size step. */
-const MARK_PX: Record<SizeValue, number> = { xs: 24, sm: 32, md: 40, lg: 48, xl: 56 };
-
-/** Initials are set at 40% of the mark so a two-letter pair never touches the edge. */
-const INITIALS_RATIO = 0.4;
+/**
+ * The ink of the initials: the one that reads on the seed. A seed with an alpha
+ * is not the colour behind them, though: they sit in the middle of its gradient,
+ * half the seed over the paper and half its opaque highlight (CSS mixes the two
+ * stops premultiplied). Where that ink falls under the theme's contrast
+ * threshold there, the one that reads on the middle takes its place.
+ */
+function initialsInk({ palette }: Theme, seed: string): string {
+  const color = commaHsl(seed);
+  const ink = palette.getContrastText(color);
+  const seen = seenOver(palette.background.paper, color, decomposeColor);
+  if (seen === color) return ink;
+  const middle = blend(seen, highlightWith(color, decomposeColor), 0.5);
+  return getContrastRatio(ink, middle) < palette.contrastThreshold ? palette.getContrastText(middle) : ink;
+}
 
 /** The mark's box, lifted out of the component to keep it inside the complexity bar. */
 function markSx(
@@ -35,11 +47,11 @@ function markSx(
     // painting it underneath would show at the corners of a transparent PNG.
     backgroundImage: showLogo ? 'none' : brandGradient(seed),
     backgroundColor: showLogo ? theme.palette.action.hover : 'transparent',
-    color: theme.palette.getContrastText(seed),
+    color: initialsInk(theme, seed),
     fontSize: rem(theme, Math.round(edge * INITIALS_RATIO)),
     fontWeight: 700,
     lineHeight: 1,
-    letterSpacing: '0.02em',
+    letterSpacing: `${INITIALS_TRACKING_EM}em`,
     userSelect: 'none',
   };
 }

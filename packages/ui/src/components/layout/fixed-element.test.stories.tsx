@@ -7,6 +7,7 @@ import { BoxButton } from './BoxButton';
 import { BoxForm } from './BoxForm';
 import { BoxImage } from './BoxImage';
 import { BoxInput } from './BoxInput';
+import { BoxLink } from './BoxLink';
 
 const meta: Meta = {
   title: 'Layout/ElementBoxes/Tests',
@@ -26,6 +27,8 @@ const PAIRS: [string, (look: object) => React.ReactElement, (look: object) => Re
   ['button off', (look) => <BoxButton disabled {...look}>Save</BoxButton>, (look) => <Mui component="button" disabled {...look}>Save</Mui>],
   ['form', (look) => <BoxForm noValidate {...look}>Fields</BoxForm>, (look) => <Mui component="form" noValidate {...look}>Fields</Mui>],
   ['img', (look) => <BoxImage alt="A pizza" {...look} />, (look) => <Mui component="img" alt="A pizza" {...look} />],
+  ['a', (look) => <BoxLink href="/help" {...look}>Help</BoxLink>, (look) => <Mui component="a" href="/help" {...look}>Help</Mui>],
+  ['a going nowhere', (look) => <BoxLink href={undefined} {...look}>Help</BoxLink>, (look) => <Mui component="a" {...look}>Help</Mui>],
   ...(['text', 'color', 'range', 'file', 'radio'] as const).map((type): (typeof PAIRS)[number] => [
     type,
     (look) => <BoxInput type={type} aria-label={type} onChange={noop} {...look} />,

@@ -86,6 +86,8 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
         variant="caption"
         size="xs"
         color="secondary"
+        // Unfaded: the caption's dimming takes the secondary colour under 4.5:1.
+        fade={false}
         style={labelStyle(theme, isHorizontal)}
         data-testid={testId('label')}
       >

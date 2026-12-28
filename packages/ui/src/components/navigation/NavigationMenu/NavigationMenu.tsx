@@ -8,6 +8,7 @@ import { NavigationStandardBody } from './NavigationStandardBody';
 import {
   LogoBar,
   NavigationShell } from './NavigationMenu.shell';
+import { MEGA_COLUMN_MIN, resolveNavigationProps } from './NavigationMenu.metrics';
 import type { NavigationMenuItem,NavigationMenuProps } from './NavigationMenu.types';
 import { rem } from '../../../tokens/relative';
 
@@ -65,7 +66,7 @@ const MegaMenuLayout = React.forwardRef<HTMLDivElement, MegaMenuLayoutProps>(
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: `repeat(auto-fit, minmax(${rem(theme, 280)}, 1fr))`,
+            gridTemplateColumns: `repeat(auto-fit, minmax(${rem(theme, MEGA_COLUMN_MIN)}, 1fr))`,
             gap: 3,
             p: 3 }}
         >
@@ -88,29 +89,6 @@ const MegaMenuLayout = React.forwardRef<HTMLDivElement, MegaMenuLayoutProps>(
 
 MegaMenuLayout.displayName = 'MegaMenuLayout';
 
-type NavigationDefaultedKeys = 'variant' | 'size' | 'minimal' | 'collapsible' | 'showDividers';
-
-type ResolvedNavigationProps = NavigationMenuProps &
-  Required<Pick<NavigationMenuProps, NavigationDefaultedKeys>>;
-
-const NAVIGATION_DEFAULTS: Pick<NavigationMenuProps, NavigationDefaultedKeys> = {
-  variant: 'vertical',
-  size: 'md',
-  minimal: false,
-  collapsible: false,
-  showDividers: false };
-
-// Strips explicitly-undefined props before the merge, so `prop={undefined}` still
-// falls back to the default exactly as a destructuring default would. Applied as
-// a merge rather than destructuring defaults, which would otherwise put five
-// branches into the component's own complexity budget.
-const resolveProps = (props: NavigationMenuProps): ResolvedNavigationProps =>
-  ({
-    ...NAVIGATION_DEFAULTS,
-    ...(Object.fromEntries(
-      Object.entries(props).filter(([, value]) => value !== undefined),
-    ) as Partial<NavigationMenuProps>) }) as ResolvedNavigationProps;
-
 export const NavigationMenu = React.forwardRef<HTMLDivElement, NavigationMenuProps>(
   (componentProps, ref) => {
     const {
@@ -130,7 +108,7 @@ export const NavigationMenu = React.forwardRef<HTMLDivElement, NavigationMenuPro
       className,
       style,
       ...props
-    } = resolveProps(componentProps);
+    } = resolveNavigationProps(componentProps);
 
     const [internalCollapsed, setInternalCollapsed] = useState(false);
 

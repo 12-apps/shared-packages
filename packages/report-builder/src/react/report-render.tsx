@@ -28,7 +28,7 @@ import {
   type ReportKpiFigure,
   type ReportKpiFormat,
 } from "./lib/kpi-figures";
-import { CHART_BOX_SX, TABULAR_FIGURES } from "./lib/render-sx";
+import { chartBoxSx, TABULAR_FIGURES } from "./lib/render-sx";
 import { figureHints } from "./lib/report-notes";
 import { columnText, type BucketFormatter } from "./lib/column-value";
 import { FlaggedFigure } from "./lib/row-flag";
@@ -223,7 +223,7 @@ function ChartOrTable({
   bounded: boolean;
 }): JSX.Element {
   return (
-    <Box sx={CHART_BOX_SX} data-testid={dataTestId}>
+    <Box sx={chartBoxSx(render.chartSpec.type, fill)} data-testid={dataTestId}>
       {asTable ? (
         <ReportTable
           columns={chartColumnsOf(render)}
@@ -234,7 +234,7 @@ function ChartOrTable({
       ) : (
         <SpecChart
           spec={render.chartSpec}
-          data={render.rows as unknown as ChartDataPoint[]}
+          data={(render.chartRows ?? render.rows) as unknown as ChartDataPoint[]}
           size="sm"
           // THE HALF THAT CSS CANNOT DO (FUT-755). Stretching the chart's
           // container is not enough: Recharts sizes the plot from the height

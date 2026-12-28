@@ -72,12 +72,75 @@ describe('Box scroll="end" (native)', () => {
     await grow(300);
   });
 
+  it.each<[string, Partial<React.ComponentProps<typeof Box>>]>([
+    ['columns', { columns: 2 }],
+    ['container', { container: 'k' }],
+    ['columns and an uncountable padding', { columns: 2, style: { paddingInline: 16 } }],
+    ['container and an uncountable padding', { container: 'k', style: { paddingInline: 16 } }],
+  ])('keeps the end of a measured box, at mount and as it grows: %s', async (_name, props) => {
+    render(<Box scroll="end" dataTestId="body" {...props} />);
+    const { viewport, scroll, contentIs, grow } = scroller();
+    contentIs(700);
+    layOut(viewport, 150);
+    await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ top: 700, left: 0, behavior: 'auto' }));
+    await grow(900);
+  });
+
   it('jumps to the end when the box itself is laid out, as with a keyboard opening', async () => {
     render(<Box scroll="end" dataTestId="body" />);
     const { viewport, scroll, contentIs } = scroller();
     contentIs(700);
     layOut(viewport, 150);
     await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ top: 700, left: 0, behavior: 'auto' }));
+  });
+
+  // Android runs a view's commands before it mounts the layout of the same frame (FUT-8906).
+  describe('waits a frame, by when the new layout is mounted', () => {
+    /** Holds every frame asked for until `next` runs them. */
+    function heldFrames() {
+      const held: FrameRequestCallback[] = [];
+      vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => held.push(run));
+      const next = async () => {
+        await act(async () => held.splice(0).forEach((run) => run(0)));
+      };
+      return { held, next };
+    }
+
+    /** react-native-web hands a layout over in a timer of its own, set before this one. */
+    const delivered = () => act(() => new Promise<void>((done) => setTimeout(done, 0)));
+
+    it.each(['layout', 'content size'] as const)('after a change of %s', async (change) => {
+      const { next } = heldFrames();
+      render(<Box scroll="end" dataTestId="body" />);
+      await delivered();
+      await next();
+      const { viewport, scroll, contentIs } = scroller();
+      contentIs(500);
+      layOut(change === 'layout' ? viewport : (viewport.firstElementChild as HTMLElement), 500);
+      await delivered();
+      expect(scroll).not.toHaveBeenCalled();
+      // The end is the one of the layout mounted by then, not the one of the event.
+      contentIs(700);
+      await next();
+      expect(scroll.mock.calls).toEqual([[{ top: 700, left: 0, behavior: 'auto' }]]);
+      await next();
+      expect(scroll).toHaveBeenCalledTimes(1);
+    });
+
+    it('and never scrolls a box that is gone by then', async () => {
+      const { held, next } = heldFrames();
+      const { unmount } = render(<Box scroll="end" dataTestId="body" />);
+      await delivered();
+      await next();
+      const { viewport, scroll, contentIs } = scroller();
+      contentIs(700);
+      layOut(viewport, 150);
+      await delivered();
+      expect(held).toHaveLength(1);
+      unmount();
+      await next();
+      expect(scroll).not.toHaveBeenCalled();
+    });
   });
 
   it('lets a tap reach a control while the keyboard is open, only with the option', () => {
@@ -87,7 +150,15 @@ describe('Box scroll="end" (native)', () => {
     expect(plain).toBeDefined();
     expect(plain?.keyboardShouldPersistTaps).toBeUndefined();
     expect(plain?.onContentSizeChange).toBeUndefined();
-    expect(plain?.onLayout).toBeUndefined();
+  });
+
+  it('never moves a plain scroller as it is laid out', async () => {
+    render(<Box scroll dataTestId="body" />);
+    const { viewport, scroll, contentIs } = scroller();
+    contentIs(700);
+    layOut(viewport, 150);
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(scroll).not.toHaveBeenCalled();
   });
 
   it('fires one press for one tap on a button inside it', () => {

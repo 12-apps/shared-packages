@@ -12,7 +12,7 @@ import type { ColorValue } from '@12-apps/ui/tokens';
 import type { ExportColumn } from '@12-apps/ui/utils';
 
 import type { TeamTableCopy } from './copy';
-import { additionalRoleLabel, additionalRoles } from './held-roles';
+import { additionalRoleLabels, heldRoleLabels } from './held-roles';
 import type { RbacLabels } from './labels';
 
 /**
@@ -57,6 +57,12 @@ export interface TeamRow extends Record<string, unknown> {
    * held too.
    */
   roles: string[];
+  /**
+   * The roles held beside the base that are the tenant's own, by name. Each
+   * reads by that name, never by the word of a tier spelled the same. Absent
+   * when the server does not say which roles are the tenant's own.
+   */
+  ownRoles?: readonly string[];
   status: MemberRowStatus;
   /** The pending-invite id for a PENDING row; null for real members. */
   inviteId: string | null;
@@ -197,10 +203,7 @@ export function teamExportColumns(
       header: copy.exportHeaders.customRoles,
       // Every role BUT the base, so a host with no base exports all of them
       // here rather than silently dropping the ones the bag never held.
-      value: (row) =>
-        additionalRoles(row)
-          .map((name) => additionalRoleLabel(name, row.role, labels))
-          .join(', '),
+      value: (row) => additionalRoleLabels(row, labels).join(', '),
     },
     { header: copy.exportHeaders.status, value: (row) => status[row.status] },
   ];
@@ -220,7 +223,7 @@ export function teamExportColumns(
 function RolesCell({ row, labels }: { row: TeamRow; labels: RbacLabels }): JSX.Element {
   const pending = row.status === 'PENDING';
   const base = row.role === '' ? null : row.role;
-  const rest = additionalRoles(row);
+  const rest = additionalRoleLabels(row, labels);
   return (
     <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
       {base !== null && (
@@ -231,10 +234,11 @@ function RolesCell({ row, labels }: { row: TeamRow; labels: RbacLabels }): JSX.E
           color={pending ? 'neutral' : 'primary'}
         />
       )}
-      {rest.map((role) => (
+      {/* Two roles can read the same, so the label alone is no key. */}
+      {rest.map((label, index) => (
         <Chip
-          key={role}
-          label={additionalRoleLabel(role, row.role, labels)}
+          key={`${index}-${label}`}
+          label={label}
           size="sm"
           variant="outlined"
           color="neutral"
@@ -300,11 +304,7 @@ export function teamColumns(
       id: 'customRoles',
       header: copy.headers.roles,
       enableSort: false,
-      accessor: (row) =>
-        [
-          ...(row.role === '' ? [] : [labels.roleLabel(row.role)]),
-          ...additionalRoles(row).map((name) => additionalRoleLabel(name, row.role, labels)),
-        ].join(', '),
+      accessor: (row) => heldRoleLabels(row, labels).join(', '),
       cell: ({ row }) => <RolesCell row={row} labels={labels} />,
     },
     {

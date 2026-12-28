@@ -28,6 +28,12 @@ export interface RowWords {
   copy: NetworkTeamCopy;
   tree: PlaceTree;
   roles: readonly NetworkRole[];
+  /**
+   * Whether the viewer may change anyone here: they manage the team at a place
+   * and may give a role there (R-Q5), as the server computed. Off, a row is
+   * shown and is no button: no "Editar", no panel (FUT-8315).
+   */
+  editable: boolean;
 }
 
 export function placeLabel(words: RowWords, placeId: string): string {
@@ -56,16 +62,46 @@ interface TeamRowProps {
   late?: boolean;
   chips: readonly string[];
   editLabel: string;
-  onEdit: () => void;
+  /** Unset for a viewer who may change nothing: the row is shown, never a button. */
+  onEdit?: () => void;
   testId: string;
+}
+
+/** The row's name, the line under it and the chips under both. */
+function RowText(props: TeamRowProps): JSX.Element {
+  return (
+    <Stack gap={0.5} grow={1} minWidth={0}>
+      <Text weight="semibold" truncate>
+        {props.title}
+      </Text>
+      <Text variant="caption" fade={false} color={props.late ? 'danger' : 'secondary'} truncate>
+        {props.subtitle}
+      </Text>
+      {props.chips.length > 0 && (
+        <Box direction="row" wrap gap={0.5}>
+          {props.chips.map((label, index) => (
+            <Chip key={`${index}-${label}`} label={label} size="sm" variant="soft" />
+          ))}
+        </Box>
+      )}
+    </Stack>
+  );
 }
 
 /**
  * One row: name, the line under it, the chips under both, and "Editar" (L-Q2).
  * The whole row is the button, as the prototype draws it: "Editar" is its
  * words, not a control of its own.
+ * For a viewer who may change nothing it is shown and is no button.
  */
 function TeamRow(props: TeamRowProps): JSX.Element {
+  if (!props.onEdit) {
+    return (
+      <Box dataTestId={props.testId} direction="row" align="center" py={1.5}>
+        <RowText {...props} />
+      </Box>
+    );
+  }
   return (
     <Box dataTestId={props.testId}>
       <RowButton
@@ -77,21 +113,7 @@ function TeamRow(props: TeamRowProps): JSX.Element {
         py={1.5}
         data-testid={`${props.testId}-edit`}
       >
-        <Stack gap={0.5} grow={1} minWidth={0}>
-          <Text weight="semibold" truncate>
-            {props.title}
-          </Text>
-          <Text variant="caption" fade={false} color={props.late ? 'danger' : 'secondary'} truncate>
-            {props.subtitle}
-          </Text>
-          {props.chips.length > 0 && (
-            <Box direction="row" wrap gap={0.5}>
-              {props.chips.map((label, index) => (
-                <Chip key={`${index}-${label}`} label={label} size="sm" variant="soft" />
-              ))}
-            </Box>
-          )}
-        </Stack>
+        <RowText {...props} />
         <Text weight="semibold" color="primary">
           {props.editLabel}
         </Text>
@@ -119,7 +141,7 @@ export function PersonRow(props: {
       subtitle={person.email}
       chips={chipLabels(words, props.accesses)}
       editLabel={words.copy.edit}
-      onEdit={props.onEdit}
+      onEdit={words.editable ? props.onEdit : undefined}
       testId={`network-team-person-${person.userId}`}
     />
   );
@@ -139,7 +161,7 @@ export function InviteRow(props: {
       late={invite.expired}
       chips={chipLabels(words, props.accesses)}
       editLabel={words.copy.edit}
-      onEdit={props.onEdit}
+      onEdit={words.editable ? props.onEdit : undefined}
       testId={`network-team-invite-${invite.id}`}
     />
   );
@@ -214,7 +236,7 @@ export function UnitBlockView(props: UnitBlockViewProps): JSX.Element {
             subtitle={person.email}
             chips={[rolesLabel(words, roles)]}
             editLabel={words.copy.edit}
-            onEdit={() => props.onEditPerson(person)}
+            onEdit={words.editable ? () => props.onEditPerson(person) : undefined}
             testId={`${testId}-person-${person.userId}`}
           />
         ))}

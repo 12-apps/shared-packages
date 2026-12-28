@@ -43,6 +43,23 @@ describe("the ready screen", () => {
     renderScreen({ view: ready({ payment: { method: "pix" } }) });
     expect(text("billing-payment")).toContain("Paid by Pix");
     expect(screen.queryAllByTestId("billing-change-card")).toHaveLength(0);
+    expect(screen.queryAllByTestId("billing-add-card")).toHaveLength(0);
+  });
+
+  it("offers a first card from the Pix row when the host words it, through the same card panel", async () => {
+    const { props } = renderScreen({ view: ready({ payment: { method: "pix" } }), words: { ...words, addCard: "Add card" } });
+    expect(screen.queryAllByTestId("billing-change-card")).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("billing-add-card"));
+    expect(screen.getByTestId("billing-card-panel")).toBeDefined();
+    fireEvent.click(screen.getByText("save card"));
+    await waitFor(() => expect(screen.queryByTestId("billing-card-panel")).toBeNull());
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the card row's replace action, never the add one, once a card is on file", () => {
+    renderScreen({ words: { ...words, addCard: "Add card" } });
+    expect(screen.getByTestId("billing-change-card")).toBeDefined();
+    expect(screen.queryAllByTestId("billing-add-card")).toHaveLength(0);
   });
 
   it("renders what the host puts in the charge-status and identity slots", () => {

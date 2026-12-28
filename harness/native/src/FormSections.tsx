@@ -1,9 +1,13 @@
 import { Button } from '@12-apps/ui/form/Button';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
+import { FormHoldProvider } from '@12-apps/ui/form/FormHold';
 import { Input } from '@12-apps/ui/form/Input';
+import { Label } from '@12-apps/ui/form/Label';
 import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
+import { NativeSelect } from '@12-apps/ui/form/NativeSelect';
 import { Select } from '@12-apps/ui/form/Select';
+import { Slider } from '@12-apps/ui/form/Slider';
 import { Switch } from '@12-apps/ui/form/Switch';
 import { Textarea } from '@12-apps/ui/form/Textarea';
 import { Icon } from '@12-apps/ui/icons';
@@ -13,6 +17,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { LabelRows } from './LabelRows';
 import { Section } from './Section';
 
 const INPUT_VARIANTS = ['outlined', 'filled', 'glass', 'underline', 'gradient'] as const;
@@ -80,6 +85,7 @@ export function TextareaSection(): React.JSX.Element {
 
 export function SelectSection(): React.JSX.Element {
   const [uf, setUf] = React.useState<string | number>('');
+  const [region, setRegion] = React.useState('');
   return (
     <Section title="Select" testID="section-select">
       <Select
@@ -92,6 +98,14 @@ export function SelectSection(): React.JSX.Element {
       />
       <Text testID="select-uf-value">{`Escolhido: ${String(uf)}`}</Text>
       <MenuSelect aria-label="Estado da entrega" options={UF_OPTIONS} testID="menu-select-uf" />
+      <NativeSelect
+        aria-label="Filtrar por estado"
+        size="sm"
+        options={[{ value: '', label: 'Todos os estados' }, ...UF_OPTIONS]}
+        value={region}
+        onChange={setRegion}
+        testID="native-select-uf"
+      />
       <Select label="Com erro" options={UF_OPTIONS} error helperText="Escolha um estado" testID="select-error" />
       <Select label="Desabilitado" options={UF_OPTIONS} disabled testID="select-disabled" />
     </Section>
@@ -133,6 +147,37 @@ export function ToggleSection({ onCount }: { onCount: () => void }): React.JSX.E
       <Checkbox label="Indeterminado" indeterminate testID="checkbox-indeterminate" />
       <Checkbox label="Com erro" error helperText="Obrigatório" testID="checkbox-error" />
       <Checkbox label="Desabilitado" disabled testID="checkbox-disabled" />
+    </Section>
+  );
+}
+
+const readRange = (value: number | number[]): number[] => (Array.isArray(value) ? value : [value]);
+
+export function SliderSection(): React.JSX.Element {
+  const [discount, setDiscount] = React.useState<number | number[]>(50);
+  const [prices, setPrices] = React.useState<number[]>([20, 80]);
+  return (
+    <Section title="Slider" testID="section-slider">
+      <Slider
+        label="Desconto"
+        unit="%"
+        showValue
+        value={discount}
+        onChange={(_event, value) => setDiscount(value)}
+        dataTestId="slider-basic"
+      />
+      <Slider
+        label="Faixa de preço"
+        value={prices}
+        onChange={(_event, value) => setPrices(readRange(value))}
+        getAriaLabel={(index) => (index === 0 ? 'Preço mínimo' : 'Preço máximo')}
+        dataTestId="slider-range"
+      />
+      <Text testID="slider-range-text">{`Faixa: ${prices.join(' a ')}`}</Text>
+      {SIZES.map((size) => (
+        <Slider key={size} size={size} label={`Tamanho ${size}`} defaultValue={40} dataTestId={`slider-size-${size}`} />
+      ))}
+      <Slider label="Desabilitado" disabled showValue value={30} dataTestId="slider-disabled" />
     </Section>
   );
 }
@@ -222,6 +267,14 @@ export function FormSection(): React.JSX.Element {
             São oito números
           </FormMessage>
         </FormControl>
+        <FormHoldProvider>
+          <FormControl>
+            <Label htmlFor="form-table" required dataTestId="form-table-label">
+              Mesa
+            </Label>
+            <Input id="form-table" fullWidth testID="form-table-input" />
+          </FormControl>
+        </FormHoldProvider>
       </Form>
       <Stack direction="row" gap={2} dataTestId="form-pair">
         <FormField name="form-first" label="Nome" dataTestId="form-first-field">
@@ -253,6 +306,7 @@ export function FormSection(): React.JSX.Element {
         </Box>
         <Select fullWidth label="Tipo" options={UF_OPTIONS} dataTestId="form-inline-select" />
       </Form>
+      <LabelRows />
       <InlineRows />
       <InlineHeld />
       <InlineBasis id="fixed" />

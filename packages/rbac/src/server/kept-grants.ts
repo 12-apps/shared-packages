@@ -1,3 +1,4 @@
+import type { RbacServerConfig } from './context';
 import type { RbacDbProvider } from './db';
 import {
   readEffectiveGrants,
@@ -257,6 +258,15 @@ export interface EffectiveGrantsStoreOptions extends Omit<KeptGrantsOptions, 'lo
   table: RbacEffectiveGrantTable;
   /** Resource grants the host derives from its own tables at recompute time. */
   derive?: RbacDeriveGrants;
+  /**
+   * The chain the engine is bound with (`RbacServerConfig.levels`,
+   * `scopeParent`, `warmScope`). A recompute without `levels` takes the plain
+   * path, which keeps a role the network owns with no permissions (FUT-8306),
+   * so a host running role levels hands the same three here.
+   */
+  levels?: RbacServerConfig['levels'];
+  scopeParent?: RbacServerConfig['scopeParent'];
+  warmScope?: RbacServerConfig['warmScope'];
 }
 
 /**
@@ -266,14 +276,20 @@ export interface EffectiveGrantsStoreOptions extends Omit<KeptGrantsOptions, 'lo
  * and nothing at all on every later question until a notification drops them.
  */
 export function createEffectiveGrantsStore(options: EffectiveGrantsStoreOptions): KeptGrants {
-  const { db, table, derive, ...kept } = options;
+  const { db, table, derive, levels, scopeParent, warmScope, ...kept } = options;
+  const subjectConfig = {
+    db,
+    ...(levels ? { levels } : {}),
+    ...(scopeParent ? { scopeParent } : {}),
+    ...(warmScope ? { warmScope } : {}),
+  };
   return createKeptGrants({
     ...kept,
     load: (subject) =>
       readEffectiveGrants(
         {
           table,
-          resolve: (person, now) => loadSubjectGrants({ db }, person, now),
+          resolve: (person, now) => loadSubjectGrants(subjectConfig, person, now),
           ...(derive ? { derive } : {}),
           ...(options.onError ? { onError: options.onError } : {}),
         },

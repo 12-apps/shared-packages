@@ -104,6 +104,28 @@ describe('specToChartProps', () => {
     expect(props.centerLabel).toEqual({ label: 'Total', value: 'R$ 10' });
   });
 
+  it.each(['Total', { label: 'Total', value: 'R$ 10' }, { label: 'Total' }, { value: 0 }, { value: 'R$ 10' }, { label: '', value: '' }, {}])(
+    'accepts a center label that is words, a pair or half of one: %j',
+    (centerLabel) => {
+      expect(parseChartSpec({ ...lineSpec, type: 'donut', centerLabel }).centerLabel).toEqual(centerLabel);
+    },
+  );
+
+  it.each([
+    [40, '"centerLabel" must be'],
+    [true, '"centerLabel" must be'],
+    [null, '"centerLabel" must be'],
+    [['Total'], '"centerLabel" must be'],
+    [{ label: 40, value: 40 }, '"centerLabel.label" must be a string'],
+    [{ label: null }, '"centerLabel.label" must be a string'],
+    [{ label: 'Total', value: true }, '"centerLabel.value" must be a string or a number'],
+    [{ value: null }, '"centerLabel.value" must be a string or a number'],
+    [{ value: { amount: 1 } }, '"centerLabel.value" must be a string or a number'],
+  ])('refuses a center label of the wrong type: %j', (centerLabel, message) => {
+    expect(() => parseChartSpec({ ...lineSpec, type: 'donut', centerLabel })).toThrow(ChartSpecError);
+    expect(() => parseChartSpec({ ...lineSpec, type: 'donut', centerLabel })).toThrow(message);
+  });
+
   it('supports registering new chart types without touching consumers', () => {
     registerChartSpecRenderer('sparkline', (spec) => ({
       type: 'line',

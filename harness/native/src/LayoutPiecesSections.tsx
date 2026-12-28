@@ -7,7 +7,7 @@ import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
-import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
+import { useBreakpointDown, useBreakpointUp, useCoarsePointer, useUiColor } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -42,6 +42,11 @@ function BreakpointReadout(): React.JSX.Element {
       <Text testID="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
   );
+}
+
+/** FUT-8337: one palette colour as a value, the mode's own primary. */
+function ColourReadout(): React.JSX.Element {
+  return <Text testID="pieces-ui-color">{`primary: ${useUiColor('primary.main')}`}</Text>;
 }
 
 /** FUT-7062: a press anywhere on the card is the heading's button's press. */
@@ -119,6 +124,7 @@ export function LayoutPiecesSection(): React.JSX.Element {
   return (
     <Section title="Layout pieces" testID="section-layout-pieces">
       <BreakpointReadout />
+      <ColourReadout />
       <Box maxWidth={240}>
         <Text balance testID="pieces-balanced">A heading long enough to wrap over two even lines</Text>
       </Box>

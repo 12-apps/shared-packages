@@ -5,6 +5,8 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button } from './Button.native';
 import type { ButtonProps } from './Button.types.native';
+import { Box } from '../../layout/Box/Box.native';
+import { softGround } from '../../../button-extras/index.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FormHoldProvider, useFormHold } from '../FormHold/FormHold';
 
@@ -132,4 +134,47 @@ export const KeepsItsWidth: Story = {
     await expect(await canvas.findByTestId('loader-loading')).toBeVisible();
     await expect(canvas.getByTestId('loader').getBoundingClientRect().width).toBe(width);
   },
+};
+
+const GROUNDS = ['soft-success', 'soft-warning', 'soft-danger', 'soft-info'] as const;
+
+/**
+ * `ground` (FUT-7256): on a soft ground the label keeps 4.5:1 and the
+ * outline's edge 3:1, at rest and while pressed. A solid button ignores it.
+ */
+export const OnSoftGround: Story = {
+  render: () => (
+    <Page>
+      {GROUNDS.map((ground) => (
+        <Box key={ground} direction="row" gap={1} p={2} bg={ground} radius="md" align="center" wrap dataTestId={`ground-${ground}`}>
+          <Button variant="outline" ground={softGround(ground)} dataTestId={`${ground}-outline`}>
+            Atendido
+          </Button>
+          <Button variant="outline" color="warning" ground={softGround(ground)}>
+            Conta
+          </Button>
+          <Button variant="text" ground={softGround(ground)}>
+            Detalhes
+          </Button>
+          <Button variant="solid" color="success" ground={softGround(ground)}>
+            Estou indo
+          </Button>
+        </Box>
+      ))}
+    </Page>
+  ),
+};
+
+/** `flex={1}`: the button takes the room its neighbour leaves in the row, and the neighbour keeps its whole label. */
+export const FlexInARow: Story = {
+  render: () => (
+    <Box direction="row" gap={1} width={320} dataTestId="flex-row">
+      <Button variant="outline" dataTestId="flex-neighbour">
+        Fechar
+      </Button>
+      <Button flex={1} dataTestId="flex-grows">
+        Imprimir
+      </Button>
+    </Box>
+  ),
 };

@@ -70,6 +70,9 @@ export function tenantNetworkHost(pg: PGlite) {
   });
   wiring.adoptServer({
     manifest: tenantManifest,
+    // The packaged network journeys drive screens, and this is a Node process:
+    // `harness/frontend` answers for the world.
+    e2e: { declined: 'the journeys drive screens — the web harness answers for the world' },
     server: tenantServerManifest,
     bindings: {
       http: {

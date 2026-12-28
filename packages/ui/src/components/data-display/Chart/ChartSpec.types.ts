@@ -64,6 +64,6 @@ export interface ChartSpec {
   curved?: boolean;
   /** Chart height in px; defaults to the host component's size. */
   height?: number;
-  /** Center label rendered inside a donut chart. */
-  centerLabel?: string | { label: string; value: string | number };
+  /** Center label rendered inside a donut chart; a pair may hold only one of its halves. */
+  centerLabel?: string | { label?: string; value?: string | number };
 }

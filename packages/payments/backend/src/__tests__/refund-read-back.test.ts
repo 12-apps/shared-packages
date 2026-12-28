@@ -391,10 +391,13 @@ describe('a.4 what does not change', () => {
     expect(await rowOf(w, WHOLE)).toMatchObject({ settledHow: 'ADOPTED' });
   });
 
-  it('P22 [control] firstAttempt of a part with no answer still opens no series (the in-request path keeps B2)', async () => {
+  it('P22 firstAttempt of a part with no answer keeps a row with its baseline, due on the no-answer schedule (FUT-5306)', async () => {
     const w = await world();
     w.provider.script.push('DOWN');
     const result = (await w.retrier.firstAttempt!(PART as never, {} as never)) as { kind: string; row: unknown };
-    expect(result).toMatchObject({ kind: 'UNKNOWN', row: null });
+    expect(result).toMatchObject({ kind: 'UNKNOWN', row: { attempt: 1, of: 4, exhausted: false, refundedBeforeCents: 0, nextAt: new Date(T0 + 30_000).toISOString() } });
+    await tick(w, T0 + 30_000);
+    expect(w.provider.sent).toEqual([PART_CENTS, PART_CENTS]);
+    expect(await rowOf(w)).toMatchObject({ settledHow: 'REFUNDED' });
   });
 });

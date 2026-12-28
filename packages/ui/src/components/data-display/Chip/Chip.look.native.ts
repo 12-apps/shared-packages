@@ -1,6 +1,7 @@
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import type { ChipColor, ChipVariant, ChipWeight } from './Chip.base';
+import { tapReach } from '../../../platform/tap-reach';
 import {
   CHIP_INLINE,
   CHIP_LABEL_WEIGHTS,
@@ -8,7 +9,6 @@ import {
   CHIP_FONT_SIZE,
   CHIP_RADIUS,
   CHIP_SIZES,
-  CHIP_TAP_FLOOR_PX,
   DELETE_ICON_ALPHA,
   DELETE_ICON_ON_COLOR_ALPHA,
   OUTLINED_BORDER_ALPHA,
@@ -125,10 +125,10 @@ export function chipPaint(
   };
 }
 
-/** `tapFloor` on native: the press area reaches {@link CHIP_TAP_FLOOR_PX} round a shorter pill; the pill is drawn as is. */
+/** `tapFloor` on native: the press area reaches the shared tap floor ({@link tapReach}) round a shorter pill; the pill is drawn as is. */
 export function chipTapSlop(metrics: ChipSizeMetrics, tapFloor: boolean | undefined, clickable: boolean): number | undefined {
   // Opt-in: an unset `tapFloor` leaves the press area at the pill.
-  return tapFloor === true && clickable ? Math.max(0, (CHIP_TAP_FLOOR_PX - metrics.height) / 2) : undefined;
+  return tapFloor === true && clickable ? tapReach(metrics.height) : undefined;
 }
 
 /** The pill itself: MUI's height, its 16px radius, and the disabled fade. */

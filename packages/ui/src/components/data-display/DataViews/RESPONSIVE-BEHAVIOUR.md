@@ -57,7 +57,7 @@ see below.
 
 Tick a checkbox and `exclusiveSelection` hands the whole toolbar to the
 selection cluster: the search, the filters, Exibir and Exportar all stand down,
-and what is left is "Limpar filtros", the count, whatever the host puts in
+and what is left is "Limpar seleção", the count, whatever the host puts in
 `selectionExtra`, and the actions menu.
 
 ### A grid with no selection: `selectable={false}`
@@ -97,7 +97,7 @@ never do:
 
 | | small mobile | large mobile | tablet | desktop |
 | --- | --- | --- | --- | --- |
-| checkbox + "Limpar filtros" + count | line 1 | line 1 | line 1 | line 1 |
+| checkbox + "Limpar seleção" + count | line 1 | line 1 | line 1 | line 1 |
 | `selectionExtra` + "Ações" | line 2 | line 2 | line 2 | line 1 |
 
 The break before `selectionExtra` is deliberate rather than wherever the row ran

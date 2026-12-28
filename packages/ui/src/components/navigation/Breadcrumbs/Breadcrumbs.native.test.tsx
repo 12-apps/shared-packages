@@ -12,6 +12,7 @@ import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 import type { NavigationBinding } from '../Link/Link.base';
 import { NavigationProvider } from '../Link/navigation-context';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 const copy = { showMore: 'Mostrar mais', moreItems: 'Mais itens' };
 const theme = createUiTheme({ mode: 'light' });
@@ -142,14 +143,28 @@ describe('Breadcrumbs (native)', () => {
 
     it('hides the middle behind a menu, one separator after its trigger', async () => {
       trail({ dataTestId: 't', items: plain(8), maxItems: 5, separator: <Text testID="sep">›</Text> });
-      expect(screen.getAllByRole('listitem')).toHaveLength(4);
-      expect(screen.getAllByTestId('sep')).toHaveLength(3);
+      expect(screen.getAllByRole('listitem').map((el) => el.textContent)).toEqual([
+        'N0',
+        '',
+        'N5',
+        'N6',
+        'N7',
+      ]);
+      expect(screen.getAllByTestId('sep')).toHaveLength(4);
       const trigger = await openMenu();
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['N1', 'N2', 'N3', 'N4']);
-      fireEvent.click(screen.getByTestId('t-collapsed-menu-items-backdrop'));
+      pressWithMouse(screen.getByTestId('t-collapsed-menu-items-backdrop'));
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it.each([1, 2, 3])('keeps the current page on the line with maxItems %i', async (maxItems) => {
+      trail({ dataTestId: 't', items: plain(5), maxItems });
+      expect(screen.getAllByRole('listitem').map((el) => el.textContent)).toEqual(['N0', '', 'N4']);
+      expect(screen.getByText('N4').closest('[aria-current="page"]')).not.toBeNull();
+      await openMenu();
+      expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['N1', 'N2', 'N3']);
     });
 
     it('moves from a hidden crumb, and its handler can keep it', async () => {
@@ -174,6 +189,15 @@ describe('Breadcrumbs (native)', () => {
       expect(labels()).toEqual(['N0', 'N1', '...', 'N6', 'N7']);
       expect(screen.getByTestId('t-ellipsis')).toHaveAttribute('aria-label', 'Mais itens');
       expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
+
+    it.each(
+      [0, 1, 2].flatMap((max) => [3, 5, 12].flatMap((count) => (['maxItems', 'mobileMaxItems'] as const).map((prop) => [prop, max, count] as const))),
+    )('ellipsis, %s %i, %i crumbs: the first, "..." and the current page', (prop, max, count) => {
+      setWidth(prop === 'maxItems' ? 1024 : 390);
+      trail({ items: plain(count), collapseBehavior: 'ellipsis', [prop]: max });
+      expect(labels()).toEqual(['N0', '...', `N${count - 1}`]);
+      expect(screen.getByText(`N${count - 1}`).closest('[aria-current="page"]')).not.toBeNull();
     });
 
     it('counts by mobileMaxItems below the sm breakpoint', async () => {

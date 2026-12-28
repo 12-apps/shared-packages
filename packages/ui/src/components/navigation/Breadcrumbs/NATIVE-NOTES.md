@@ -6,7 +6,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - An `href` a link may not open (`javascript:`, an app's own scheme) runs `onClick` and moves nowhere; the web hands it to the browser as given.
 - The hidden crumbs open in the native `DropdownMenu` (a `Modal`), named "show more" from `copy`, instead of the web's floating box; Escape, the Android Back button and a press outside close it.
 - One separator follows the collapse button. The web draws two there: its own and MUI's.
-- `collapseBehavior="menu"` loses a crumb on both renderers: the button takes the second place of the trail, and the crumb that was there is neither drawn nor in the menu. With the default `mobileMaxItems` of 3 the lost crumb on a phone is the current page. The rule is shared (`Breadcrumbs.collapse.ts`), so its fix reaches both.
 - A crumb's own `icon` is drawn as given. The web tints it through CSS `color`; React Native has no inheritance, so pass an `<Icon size color>` in the ink you want. The built-in home icon follows the crumb.
 - `variant="glass"` is a translucent bar with its border and shadow and no blur, and the current crumb's gradient is one flat wash.
 - A crumb's `tooltip` is left out of the native types: a touch screen has no hover to show it on.

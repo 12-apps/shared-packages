@@ -271,7 +271,8 @@ current plan with `words.dialog.currentMark` on the interval it pays, and there
 offers only the way back. Include the account's plan in `options` for that: when
 its `id` is not among them, nothing is preselected and no terms or confirm button
 show until the person picks one. `words.dialog.terms(target)` words the terms and the
-button of each change.
+button of each change; a `confirm` of null draws no button, for a change the host
+knows it cannot make (a period with no price on sale), so only the way back is left.
 
 **Callbacks** return a promise. While it is pending its button is busy and
 ignores a second press. A rejection leaves the screen as it was and enables the
@@ -284,8 +285,10 @@ copy of the account, so after a resolution the host passes the new `account`.
 
 - `cardForm({ onSaved, onCancel })` — shown in a side panel, a bottom sheet on a
   narrow window. It opens from the card row, and before a change to monthly on
-  an account paying the year by Pix (a month takes only a card); the change is
-  marked only after `onSaved`.
+  an account paying by Pix (a month takes only a card); the change is marked
+  only after `onSaved`. An account paying by Pix has no card to replace; with
+  `words.addCard` set, its payment row offers that word (`billing-add-card`)
+  and opens the same panel, so a host can reach a card outside a change.
 - `chargeStatus` — the block for a refused, past-due or waiting charge, above
   the cards. `null` when there is none.
 - `identityRow` — a row of the host's in the first card. `null` when there is none.

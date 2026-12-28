@@ -57,6 +57,18 @@ describe('FixedLayer (native)', () => {
     expect(screen.getByText('Desfazer')).toBeTruthy();
   });
 
+  it('sits at zIndex.modal when layer="modal", and in the same place with disablePortal', () => {
+    render(
+      <FixedLayer layer="modal" disablePortal dataTestId="bar">
+        <Text>Instalar</Text>
+      </FixedLayer>,
+    );
+    const style = styleOf('bar');
+    expect(Number(style.zIndex)).toBe(theme.zIndex.modal);
+    expect(style.position).toBe('absolute');
+    expect(style.bottom).toBe('0px');
+  });
+
   it('pads the bottom inset, and no side inset for the column', () => {
     render(
       <SafeAreaInsetsContext.Provider value={insets}>

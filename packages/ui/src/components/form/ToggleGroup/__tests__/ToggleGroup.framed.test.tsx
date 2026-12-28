@@ -107,11 +107,11 @@ describe('ToggleGroup look="framed": the parts', () => {
 });
 
 describe('ToggleGroup look="framed": inks and pointer', () => {
-  it('draws an unchosen part on paper in the text ink, and keeps both under the pointer', () => {
+  it('draws an unchosen part on paper in the text ink, and washes it in action.hover under the pointer', () => {
     const linux = draw().part('linux');
     expect([getComputedStyle(linux).backgroundColor, getComputedStyle(linux).color]).toEqual([PAPER, INK]);
     const hover = ruleStyle(linux, ':hover');
-    expect([hover['background-color'], hover.color]).toEqual(['#fefefe', '#1c231c']);
+    expect([hover['background-color'], hover.color]).toEqual([theme.palette.action.hover, '#1c231c']);
   });
 
   it('keeps the chosen part\'s fill under the pointer, where grouped darkens it', () => {

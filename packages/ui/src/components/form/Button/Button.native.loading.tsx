@@ -117,7 +117,7 @@ export function ButtonContent({
   const idFor = (suffix: string) => (testID === undefined ? undefined : childTestId({ testID }, suffix, 'button'));
   const iconNode = icon ? (
     <View style={[styles.icon, hiddenWhile(loading)]} testID={idFor('icon')}>
-      {icon}
+      {renderTextChildren(icon, { color: label.color })}
     </View>
   ) : null;
   return (
@@ -131,16 +131,22 @@ export function ButtonContent({
   );
 }
 
+/**
+ * A wrapping label gives way to the button's own width, so the text breaks
+ * into lines inside it: the Button's `wrapLabel`, and the rule a library piece
+ * that sets its own label inside a Button (the native `SocialLoginButton`) reads.
+ */
+export const BUTTON_LABEL_WRAP = { flexShrink: 1, minWidth: 0 } as const satisfies TextStyle;
+
 const styles = StyleSheet.create({
   icon: { alignItems: 'center', justifyContent: 'center' },
   // The label and icon under the spinner: laid out, so the width holds, but unseen.
   hidden: {
     opacity: 0,
   },
-  /** Gives way to the button's own width, so the text breaks into lines inside it. */
-  wrapping: { flexShrink: 1, minWidth: 0 },
+  wrapping: BUTTON_LABEL_WRAP,
   spinner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     pointerEvents: 'none',
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,3 +1,4 @@
+import type { RefundStanding } from './refund-part';
 import type { ChargeSnapshot, ProviderName, RefundSnapshot } from './types';
 
 /**
@@ -47,5 +48,10 @@ export interface NormalizedWebhookEvent {
   charge?: ChargeSnapshot;
   /** Present when the event carries a refund state change. */
   refund?: RefundSnapshot;
+  /**
+   * Where the charge stands with that refund recorded (FUT-8477). Set by the
+   * pipeline, never by an adapter; absent when nothing could be recorded.
+   */
+  refundStanding?: RefundStanding;
   raw?: unknown;
 }

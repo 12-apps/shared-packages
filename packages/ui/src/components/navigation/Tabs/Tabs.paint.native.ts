@@ -15,12 +15,10 @@ import {
   type TabSizeMetrics,
 } from './Tabs.metrics';
 import { alpha, blend } from '../../../tokens/color';
-import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
-import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
-import { fillUnderInk, holdContrast, inkOn, LABEL_MIN_CONTRAST, solidAtRest } from '../../form/Button/Button.hover';
+import type { UiTheme } from '../../../tokens/theme';
+import { fillUnderInk, holdContrast, INK_ENDS, inkOn, LABEL_MIN_CONTRAST, solidLook, type Look } from '../../form/Button/Button.hover';
 
-/** The two ends a colour is stepped towards when its text would read under 4.5:1. */
-const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
+export { solidLook, type Look };
 
 /** What one tab is, when it is drawn. */
 export interface TabState {
@@ -181,18 +179,6 @@ export function tabsPaint(theme: UiTheme, args: TabsPaintArgs): TabsPaint {
       ? { borderRightWidth: 1, borderRightColor: alpha(theme.palette.divider, TAB_DIVIDER_ALPHA) }
       : null,
   };
-}
-
-/** A ground and the ink on it. */
-export interface Look {
-  ground: string;
-  ink: string;
-}
-
-/** Text on a palette colour's own fill, at 4.5:1: the look a native solid `Button` has at rest. */
-export function solidLook({ main, contrastText }: UiPaletteColor): Look {
-  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS);
-  return { ground: fill, ink };
 }
 
 /**

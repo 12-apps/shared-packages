@@ -44,7 +44,7 @@ function useConfirmRun(open: boolean, onConfirm: InlineConfirmProps['onConfirm']
   const reset = React.useCallback(() => setError(null), []);
   const confirmRef = React.useRef<View | null>(null);
   // Only once the verb is live again: while loading the native Button is
-  // disabled, and a disabled control cannot take the focus.
+  // disabled on a device, and a disabled control cannot take the focus.
   React.useEffect(() => {
     if (error !== null && !pending) focusOn(confirmRef.current);
   }, [error, pending]);
@@ -142,10 +142,9 @@ function Wording({
 }
 
 /**
- * Under react-native-web, while the write is out the verb is `loading`, which the native `Button` makes natively
- * disabled (it has no busy mode that stays focusable), so the pressed verb would drop the focus to the page and an
- * Escape there would reach an enclosing Dialog. The row itself takes the focus the moment the write starts
- * (FUT-7400 R2-F1) and holds Tab and Shift+Tab meanwhile, which would otherwise land on another control of a Dialog
+ * While the write is out the verb is `loading`, which the native `Button` makes `disabled` on a device and keeps
+ * focusable in a browser. Under react-native-web the row itself takes the focus the moment the write starts
+ * (FUT-7400 R2-F1), so an Escape stays inside it and never reaches an enclosing Dialog, and holds Tab and Shift+Tab meanwhile, which would otherwise land on another control of a Dialog
  * (R3-F4b); a failure gives the focus to the verb again once that is live. Only on the web: on a device a focus
  * move is a screen-reader jump, and there is no Tab (R3-F1).
  */
@@ -222,10 +221,9 @@ export function InlineConfirm({
       style={{ width: '100%', borderTopWidth: 1, borderTopColor: theme.palette.divider }}
     >
       <Wording titleId={titleId} title={title} description={description} irreversibleNote={irreversibleNote} error={error} dataTestId={dataTestId} />
-      {/* While the write is out both buttons are natively disabled (the verb
-          `loading`), so under react-native-web the row holds the focus meanwhile. Not aria-disabled
-          only: react-native-web's Pressable writes aria-disabled from its own
-          `disabled`, so the native Button cannot carry it alone. */}
+      {/* While the write is out the cancel is `disabled`, and so is the verb
+          (`loading`) on a device; in a browser the verb stays focusable, and
+          the row holds the focus meanwhile. */}
       <View style={actionsStyle(theme, narrow)} testID={`${dataTestId}-actions`}>
         <Button
           ref={cancelRef}

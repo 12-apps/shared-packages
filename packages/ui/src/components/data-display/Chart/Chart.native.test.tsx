@@ -534,6 +534,27 @@ describe('Chart (native)', () => {
       await waitFor(() => expect(moving()).toEqual(['translateY(0px) scaleY(1)']));
     });
 
+    it.each([
+      ['asked for less motion', () => reduceMotion(true)],
+      ['is on a device that cannot answer', () => vi.spyOn(ReactNative.AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no answer'))],
+    ])('starts no run for a person who %s', async (_who, answer) => {
+      answer();
+      const { start } = frozen();
+      await draw({ animate: true, type: 'line' });
+      await waitFor(() => expect(moving()).toEqual(['translateX(0px)', 'translateX(0px)']));
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it('is not run again for new data', async () => {
+      reduceMotion(false);
+      const { start } = frozen();
+      const { rerender } = await draw({ animate: true, type: 'bar' });
+      await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+      rerender(chartOf({ animate: true, type: 'bar', data: [{ name: 'Jan', sales: 1, cost: 2 }, { name: 'Fev', sales: 9, cost: 4 }] }));
+      await act(async () => {});
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
     it('moves nothing with animate off', async () => {
       const { timing } = frozen();
       await draw({ animate: false, type: 'bar' });

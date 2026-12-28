@@ -1,8 +1,14 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
-import type { BaseListCardProps } from "./base-list-card";
+/** What the open state reads from a row, on either renderer. */
+export interface DisclosureProps {
+  children?: ReactNode;
+  defaultExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+}
 
 /**
  * The row's open state, whether it owns it or the list does.
@@ -12,7 +18,7 @@ import type { BaseListCardProps } from "./base-list-card";
  * otherwise, and rows then open independently — which is what comparing two
  * records side by side actually needs.
  */
-export function useDisclosure(props: BaseListCardProps): {
+export function useDisclosure(props: DisclosureProps): {
   expandable: boolean;
   expanded: boolean;
   toggle: () => void;

@@ -1,3 +1,4 @@
+import { visitStorage } from "./hosted-page";
 import type { CheckoutOrder } from "./types";
 
 /**
@@ -152,7 +153,7 @@ export function rememberHostedOrder(order: CheckoutOrder, context: ParkedContext
       handoff: context.handoff === true,
       parkedAt: Date.now(),
     };
-    window.sessionStorage?.setItem(HOSTED_ORDER_STORAGE_KEY, JSON.stringify(parked));
+    visitStorage()?.setItem(HOSTED_ORDER_STORAGE_KEY, JSON.stringify(parked));
   } catch {
     // Storage disabled or full. The redirect must still happen: the webhook
     // settles the order either way, and refusing to send the buyer to pay
@@ -170,8 +171,8 @@ export function rememberHostedOrder(order: CheckoutOrder, context: ParkedContext
 function peekParkedPayload(): string | null {
   try {
     return (
-      window.sessionStorage?.getItem(HOSTED_ORDER_STORAGE_KEY) ??
-      window.sessionStorage?.getItem(LEGACY_KEY) ??
+      visitStorage()?.getItem(HOSTED_ORDER_STORAGE_KEY) ??
+      visitStorage()?.getItem(LEGACY_KEY) ??
       null
     );
   } catch {
@@ -272,8 +273,8 @@ export function forgetHostedOrder(tenantSlug?: string): void {
   // own rule: an entry nobody can attribute belongs to everybody.
   if (tenantSlug !== undefined && !parkedBelongsTo(tenantSlug)) return;
   try {
-    window.sessionStorage?.removeItem(HOSTED_ORDER_STORAGE_KEY);
-    window.sessionStorage?.removeItem(LEGACY_KEY);
+    visitStorage()?.removeItem(HOSTED_ORDER_STORAGE_KEY);
+    visitStorage()?.removeItem(LEGACY_KEY);
   } catch {
     // Storage disabled — there was nothing to clear.
   }

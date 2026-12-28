@@ -11,19 +11,18 @@
  * "Mais" button absorbs invisibly; under-pricing breaks the line.
  *
  * Every number is DESIGN px — measured at MUI's default type scale. The bar is
- * measured in real px, so a price reaches it through `remPx` (`estimateWidth`,
- * `pricesFor`): a theme that scales its type scales the controls, and so the
- * prices, together — a denser theme fits more pills on the same bar.
+ * measured in real px, so a price reaches it multiplied by the `scale` the
+ * renderer reads off its theme (`estimateWidth`, `pricesFor`): the real px one
+ * design px renders at — `remPx(theme, 1)` on the web, the density factor
+ * times the font scale on native. A theme that scales its type scales the
+ * controls, and so the prices, together — a denser theme fits more pills on
+ * the same bar. No theme object reaches this file, so both renderers share it.
  */
-import type { Theme } from "@mui/material/styles/index.js";
-
-import { remPx } from "../../../tokens/relative";
-
-import type { OverflowField } from "./data-views-overflow";
+import type { OverflowField } from "./data-views-overflow.base";
 import type { RangeValue } from "./data-views-types";
 
 /**
- * Rough rendered width of a control, in px at `theme`'s type scale.
+ * Rough rendered width of a control, in px at `scale` (real px per design px).
  *
  * An ESTIMATE from the label text rather than a real measurement, deliberately:
  * measuring the true width needs every control mounted first, and mounting them
@@ -31,7 +30,7 @@ import type { RangeValue } from "./data-views-types";
  * avoid. The estimate only has to rank controls and find the cut point — being
  * a few px out moves the cut by at most one control, and the overflow catches it.
  */
-export function estimateWidth(theme: Theme, text: string, extra: number): number {
+export function estimateWidth(scale: number, text: string, extra: number): number {
   /**
    * ~7.6px per character at the toolbar's font size, plus 76px of chrome:
    * horizontal padding, the border, and the dropdown chevron. The chrome used
@@ -50,7 +49,7 @@ export function estimateWidth(theme: Theme, text: string, extra: number): number
    * still above the ~50 measured, so the slack the comment above asks for is
    * intact; it is just slack rather than a second control's worth of budget.
    */
-  return remPx(theme, Math.round(text.length * 7.6) + 56 + extra);
+  return scale * (Math.round(text.length * 7.6) + 56 + extra);
 }
 
 /** Is a range bounded at either end? */
@@ -150,16 +149,16 @@ export const RESERVED = {
   betweenControls: 8,
 } as const;
 
-/** {@link RESERVED} at a theme's type scale — the px the measured bar is in. */
+/** {@link RESERVED} at a renderer's scale — the px the measured bar is in. */
 export type Prices = Record<keyof typeof RESERVED, number>;
 
 /**
- * Price the furniture for `theme`: every {@link RESERVED} entry through `remPx`.
+ * Price the furniture at `scale`: every {@link RESERVED} entry times it.
  * A counter the host turned off costs nothing at any rung: pricing it anyway
  * left a gap where it would have been, and shed controls for it.
  */
-export function pricesFor(theme: Theme, showCounter = true): Prices {
-  const entries = Object.entries(RESERVED).map(([key, px]) => [key, remPx(theme, px)]);
+export function pricesFor(scale: number, showCounter = true): Prices {
+  const entries = Object.entries(RESERVED).map(([key, px]) => [key, scale * px]);
   const prices = Object.fromEntries(entries) as Prices;
   return showCounter ? prices : { ...prices, counter: 0 };
 }
@@ -191,4 +190,18 @@ export function furnitureCost(
     rightClusterCost(price, hasExport, flags.compactControls) +
     price.chrome
   );
+}
+
+/** Estimated rendered width of one control at its CURRENT value, in px at `scale`. */
+export function fieldWidth<T extends Record<string, unknown>>(
+  scale: number,
+  field: OverflowField<T>,
+  pills: Record<string, string[]>,
+  ranges: Record<string, RangeValue>,
+): number {
+  // A chip is a pill with its count beside the label and no chevron.
+  if (field.group === "quick") return estimateWidth(scale, `${field.label} ${field.quick?.count ?? ""}`, -20);
+  if (field.group === "pill") return estimateWidth(scale, pillText(field, pills[field.id] ?? []), 0);
+  // A bounded range renders two number inputs (100 design px) beside its label.
+  return estimateWidth(scale, field.label, isRangeSet(ranges[field.id]) ? 100 : 0);
 }

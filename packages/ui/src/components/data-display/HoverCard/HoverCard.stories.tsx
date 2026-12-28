@@ -11,13 +11,15 @@ import React from 'react';
 
 import { HoverCard } from './HoverCard';
 
+// Web only (`native-skip`): MUI markup, and cards that a pointer resting on the trigger opens.
+// The native build's stories are in HoverCard.native.stories.tsx.
 const meta: Meta<typeof HoverCard> = {
   title: 'Cards/HoverCard',
   component: HoverCard,
   parameters: {
     layout: 'centered',
   },
-  tags: ['autodocs', 'component:HoverCard'],
+  tags: ['autodocs', 'component:HoverCard', 'native-skip'],
   argTypes: {
     variant: {
       control: { type: 'select' },

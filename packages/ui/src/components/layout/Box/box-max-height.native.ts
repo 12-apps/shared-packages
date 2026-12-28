@@ -3,6 +3,7 @@ import { Dimensions } from 'react-native';
 
 import type { BoxDimension, BoxMaxHeight } from './Box.base';
 import type { NativeBoxLayout } from './box-layout';
+import { pxAsDp, type BoxPx } from './box-px';
 
 const windowHeight = (): number => Dimensions.get('window').height;
 const noHeight = (): number => 0;
@@ -33,10 +34,10 @@ const raisedTo = (cap: number | `${number}%` | undefined, floor: BoxDimension | 
  * `maxHeight` as a `View` draws it. Only a box with a `viewportMinus` listens
  * to the window, so a rotation redraws those boxes and no other.
  */
-export function useMaxHeight(maxHeight: BoxMaxHeight | undefined, minHeight: BoxDimension | undefined): Pick<NativeBoxLayout, 'maxHeight'> {
+export function useMaxHeight(maxHeight: BoxMaxHeight | undefined, minHeight: BoxDimension | BoxPx | undefined): Pick<NativeBoxLayout, 'maxHeight'> {
   const follows = typeof maxHeight === 'object';
   const height = follows ? windowHeight : noHeight;
   const viewport = React.useSyncExternalStore(follows ? listenToWindow : listenToNothing, height, height);
-  const drawn = maxHeight === undefined ? undefined : raisedTo(capOf(maxHeight, viewport), minHeight);
+  const drawn = maxHeight === undefined ? undefined : raisedTo(capOf(maxHeight, viewport), pxAsDp(minHeight));
   return drawn === undefined ? {} : { maxHeight: drawn };
 }

@@ -114,6 +114,7 @@ export type {
   ComparisonLine,
   ComparisonSection,
   ComparisonTier,
+  CoveringPlanHolder,
   FiledPlanRequest,
   OpenPlanRequest,
   PlanChangeRequestBody,

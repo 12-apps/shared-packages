@@ -66,7 +66,16 @@ export interface TeamMemberWire {
 }
 
 export interface TeamContextWire {
-  customRolesByMember: { userId: string; roles: string[] }[];
+  customRolesByMember: {
+    userId: string;
+    roles: string[];
+    /**
+     * Which of `roles` are the tenant's own, archived ones included, as the
+     * member detail states them. Optional on the wire: a server that never
+     * sends it leaves the roster on the assignable names below.
+     */
+    customRoleNames?: string[];
+  }[];
   assignableRoles: string[];
   /**
    * The assignable roles that are the tenant's OWN, by name. Stating it also
@@ -101,6 +110,11 @@ export interface MemberDetailWire {
   image: string | null;
   role: string;
   customRoles: string[];
+  /**
+   * Which of `customRoles` are the tenant's own. Optional on the wire: an older
+   * server, or one that cannot tell, never sends it.
+   */
+  customRoleNames?: string[];
   memberSince: string;
   lastLoginAt: string | null;
 }

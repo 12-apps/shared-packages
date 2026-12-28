@@ -1,4 +1,5 @@
 import type { ChipSize } from './Chip.base';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 
 /**
  * THE NUMBERS BOTH `Chip` RENDERERS DRAW WITH.
@@ -129,10 +130,10 @@ export const SOFT_FOCUS_RING = { width: 2, offset: 2 } as const;
  * the library holds (`field-height.core.ts`). The glyph stays 16/22px; an
  * invisible square centred on it takes the tap, so the chip's box is unchanged.
  */
-export const CHIP_DELETE_TARGET_PX = 40;
+export const CHIP_DELETE_TARGET_PX = TAP_FLOOR_PX;
 
 /** `tapFloor`'s least height for an acting chip, in design px: the same 40px floor. */
-export const CHIP_TAP_FLOOR_PX = 40;
+export { TAP_FLOOR_PX as CHIP_TAP_FLOOR_PX } from '../../../platform/tap-reach';
 
 /**
  * The ring `:focus-visible` draws round the delete control, a tab stop of its own,

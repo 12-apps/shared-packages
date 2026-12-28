@@ -70,6 +70,36 @@ describe('a custom role named like the member tier', () => {
     expect(detail.body).toMatchObject({ data: { role: 'HELPER', customRoles: ['HELPER'] } });
   });
 
+  it('is told apart in the member detail from a system role held beside it', async () => {
+    const h = await host();
+    const membershipId = enrolMember(h.state, TENANT, 'clerk-1', 'CLERK');
+    const own = seedCustom(h, 'HELPER');
+    const system = h.state.roles.find((r) => r.clientId === TENANT && r.name === 'DIRECTOR')!;
+    h.state.membershipRoles.push({ id: 'link-1', membershipId, roleId: own });
+    h.state.membershipRoles.push({ id: 'link-2', membershipId, roleId: system.id });
+
+    const detail = await call(h, 'GET', '/team/:userId', { params: { userId: 'clerk-1' } });
+    expect(detail.body).toMatchObject({
+      data: { customRoles: ['HELPER', 'DIRECTOR'], customRoleNames: ['HELPER'] },
+    });
+  });
+
+  it('is not named by the member detail when the rows answer no kind', async () => {
+    const h = await host();
+    const membershipId = enrolMember(h.state, TENANT, 'clerk-1', 'CLERK');
+    h.state.membershipRoles.push({
+      id: 'link-1',
+      membershipId,
+      roleId: seedCustom(h, 'HELPER'),
+    });
+    dropKind(h, 'membershipRole');
+
+    const detail = await call(h, 'GET', '/team/:userId', { params: { userId: 'clerk-1' } });
+    const { data } = detail.body as { data: Record<string, unknown> };
+    expect(data.customRoles).toEqual(['HELPER']);
+    expect(data).not.toHaveProperty('customRoleNames');
+  });
+
   it('leaves the SYSTEM role of the tier out, and lists what is held beside it', async () => {
     const h = await host();
     const membershipId = enrolMember(h.state, TENANT, 'clerk-1', 'CLERK');
@@ -125,8 +155,48 @@ describe('the context read says which roles are the tenant own', () => {
   it('names them, and no system role', async () => {
     const context = await contextOf(await hostWithOwnRole());
     expect(context.customRoleNames).toEqual(['HELPER']);
-    expect(context.customRolesByMember).toEqual([{ userId: 'helper-1', roles: ['HELPER'] }]);
+    expect(context.customRolesByMember).toEqual([
+      { userId: 'helper-1', roles: ['HELPER'], customRoleNames: ['HELPER'] },
+    ]);
     expect(context.assignableRoles).toEqual(expect.arrayContaining(['CLERK', 'HELPER']));
+  });
+
+  it('states for each member the own roles held, an archived one too', async () => {
+    const h = await host();
+    const membershipId = enrolMember(h.state, TENANT, 'helper-1', 'HELPER');
+    const archived = seedRole(h.state, {
+      clientId: TENANT,
+      name: 'CLERK',
+      permissions: ['titles:read:all'],
+      archivedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    const system = h.state.roles.find((r) => r.clientId === TENANT && r.name === 'DIRECTOR')!;
+    h.state.membershipRoles.push({ id: 'link-1', membershipId, roleId: archived });
+    h.state.membershipRoles.push({ id: 'link-2', membershipId, roleId: system.id });
+    const systemOnly = enrolMember(h.state, TENANT, 'helper-2', 'HELPER');
+    h.state.membershipRoles.push({ id: 'link-3', membershipId: systemOnly, roleId: system.id });
+
+    const context = await contextOf(h);
+    expect(context.customRolesByMember).toEqual([
+      { userId: 'helper-1', roles: ['CLERK', 'DIRECTOR'], customRoleNames: ['CLERK'] },
+      { userId: 'helper-2', roles: ['DIRECTOR'], customRoleNames: [] },
+    ]);
+    // The role dialog reads this one, and an archived role cannot be granted.
+    expect(context.customRoleNames).toEqual([]);
+  });
+
+  it('states no member own roles when the held rows answer no kind', async () => {
+    const h = await hostWithOwnRole();
+    const membershipId = enrolMember(h.state, TENANT, 'clerk-1', 'CLERK');
+    h.state.membershipRoles.push({
+      id: 'link-1',
+      membershipId,
+      roleId: seedCustom(h, 'Voluntário'),
+    });
+    dropKind(h, 'membershipRole');
+
+    const { customRolesByMember } = await contextOf(h);
+    expect(customRolesByMember).toEqual([{ userId: 'clerk-1', roles: ['Voluntário'] }]);
   });
 
   it('leaves out a held system role whose template is gone', async () => {

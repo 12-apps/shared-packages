@@ -20,37 +20,25 @@
  */
 
 import { FiscalDocumentError } from "./errors";
+import { takesOnDebt } from "./issuer-change";
 import type { Transition } from "./machine";
-import type { ContingencyBlockStore, FiscalStore, NumberRequest } from "./ports";
+import type { ContingencyBlockStore, FiscalStore, IssuerCounterStore, NumberRequest } from "./ports";
 import { blockMethods } from "./sql-blocks";
+import { type FiscalPrismaClient, type FiscalSqlClient, holdIssuer, rows, violates } from "./sql-client";
+import { issuerCounterMethods, saveProfileRow } from "./sql-issuer";
 import { FISCAL_NEXT_NUMBER_SQL } from "./sql";
 import {
   DOCUMENT_COLUMNS,
-  PROFILE_COLUMNS,
-  type Row,
   documentOf,
   documentValues,
   eventOf,
   placeholder,
   pointOf,
   profileOf,
-  profilePlaceholder,
-  profileValues,
 } from "./sql-rows";
 import type { FiscalDocument } from "./types";
 
-/** The two raw-SQL methods of a Prisma client (or of its transaction client). */
-export interface FiscalSqlClient {
-  $queryRawUnsafe<T = unknown>(query: string, ...values: unknown[]): Promise<T>;
-  $executeRawUnsafe(query: string, ...values: unknown[]): Promise<number>;
-}
-
-/** A Prisma client: the raw-SQL methods and an interactive transaction. */
-export interface FiscalPrismaClient extends FiscalSqlClient {
-  $transaction<T>(run: (tx: FiscalSqlClient) => Promise<T>): Promise<T>;
-}
-
-const rows = (client: FiscalSqlClient, query: string, ...values: unknown[]) => client.$queryRawUnsafe<Row[]>(query, ...values);
+export type { FiscalPrismaClient, FiscalSqlClient } from "./sql-client";
 
 const INSERT_DOCUMENT = `INSERT INTO "fiscal_documents" (${DOCUMENT_COLUMNS.map((c) => `"${c}"`).join(", ")})
 VALUES (${DOCUMENT_COLUMNS.map((c, i) => placeholder(c, i + 1)).join(", ")})`;
@@ -72,17 +60,7 @@ function updateValues(document: FiscalDocument, previous: FiscalDocument): unkno
 const INSERT_EVENT = `INSERT INTO "fiscal_document_events" ("id", "document_id", "kind", "from_status", "to_status", "at", "error_class", "code", "answer")
 VALUES ($1, $2, $3, $4, $5, $6::timestamp(3), $7, $8, $9::jsonb)`;
 
-const UPSERT_PROFILE = `INSERT INTO "fiscal_emitter_profiles" (${PROFILE_COLUMNS.map((c) => `"${c}"`).join(", ")})
-VALUES (${PROFILE_COLUMNS.map((c, i) => profilePlaceholder(c, i + 1)).join(", ")})
-ON CONFLICT ("owner_id") DO UPDATE SET ${PROFILE_COLUMNS.filter((c) => c !== "owner_id").map((c) => `"${c}" = EXCLUDED."${c}"`).join(", ")}`;
-
 const OWED = `("status" IN ('PENDING', 'SUBMITTED') OR "number_void" IN ('LOOKUP_FIRST', 'INUTILIZE', 'CANCEL'))`;
-
-/** A unique-index or CHECK violation, recognised by its constraint's name in whatever error the client raised. */
-function violates(error: unknown, constraint: string): boolean {
-  const text = error instanceof Error ? `${error.message} ${JSON.stringify((error as { meta?: unknown }).meta ?? "")}` : String(error);
-  return text.includes(constraint);
-}
 
 async function saveRow(tx: FiscalSqlClient, previous: FiscalDocument, { document, event }: Transition): Promise<boolean> {
   const updated = await rows(tx, UPDATE_DOCUMENT, ...updateValues(document, previous));
@@ -146,9 +124,7 @@ function profileMethods(db: FiscalPrismaClient): ProfileMethods {
       const [row] = await rows(db, `SELECT * FROM "fiscal_emitter_profiles" WHERE "owner_id" = $1`, ownerId);
       return row === undefined ? null : profileOf(row);
     },
-    async saveProfile(profile) {
-      await db.$executeRawUnsafe(UPSERT_PROFILE, ...profileValues(profile));
-    },
+    saveProfile: (profile, expected) => saveProfileRow(db, profile, expected),
     async getIssuingPoint(ownerId, id) {
       const [row] = await rows(db, `SELECT * FROM "fiscal_issuing_points" WHERE "id" = $1 AND "owner_id" = $2`, id, ownerId);
       return row === undefined ? null : pointOf(row);
@@ -168,6 +144,7 @@ function profileMethods(db: FiscalPrismaClient): ProfileMethods {
 async function createIssuingPoint(db: FiscalPrismaClient, ...[point, issuerCnpj, firstNumber]: Parameters<FiscalStore["createIssuingPoint"]>): Promise<void> {
   try {
     await db.$transaction(async (tx) => {
+      await holdIssuer(tx, point.ownerId, issuerCnpj);
       await tx.$executeRawUnsafe(
         `INSERT INTO "fiscal_issuing_points" ("id", "owner_id", "model", "online_series", "contingency_series", "created_at")
          VALUES ($1, $2, $3, $4, $5, $6::timestamp(3))`,
@@ -192,6 +169,7 @@ function documentMethods(db: FiscalPrismaClient): Omit<FiscalStore, keyof Profil
   return {
     createDocument: (request, build, replace) =>
       db.$transaction(async (tx) => {
+        await holdIssuer(tx, request.ownerId, request.issuerCnpj);
         if (replace !== undefined && !(await saveRow(tx, replace.previous, replace.transition))) {
           throw new FiscalDocumentError("CONFLICT", `document ${replace.previous.id} moved before it was replaced.`);
         }
@@ -211,7 +189,11 @@ function documentMethods(db: FiscalPrismaClient): Omit<FiscalStore, keyof Profil
     async listEvents(documentId) {
       return (await rows(db, `SELECT * FROM "fiscal_document_events" WHERE "document_id" = $1 ORDER BY "seq"`, documentId)).map(eventOf);
     },
-    saveTransition: (previous, transition) => db.$transaction((tx) => saveRow(tx, previous, transition)),
+    saveTransition: (previous, transition) =>
+      db.$transaction(async (tx) => {
+        if (takesOnDebt(previous, transition.document)) await holdIssuer(tx, previous.ownerId, previous.issuerCnpj);
+        return saveRow(tx, previous, transition);
+      }),
     listDue: ({ now, limit }) =>
       documents(
         `SELECT * FROM "fiscal_documents" WHERE "attention" = false AND "next_attempt_at" <= $1::timestamp(3) AND ${OWED}
@@ -234,10 +216,10 @@ function documentMethods(db: FiscalPrismaClient): Omit<FiscalStore, keyof Profil
   };
 }
 
-export function createPrismaFiscalStore(config: { readonly prisma: FiscalPrismaClient }): FiscalStore & ContingencyBlockStore {
+export function createPrismaFiscalStore(config: { readonly prisma: FiscalPrismaClient }): FiscalStore & ContingencyBlockStore & IssuerCounterStore {
   const db = config?.prisma;
   if (typeof db?.$transaction !== "function" || typeof db.$queryRawUnsafe !== "function") {
     throw new TypeError("createPrismaFiscalStore needs prisma: the host's Prisma client.");
   }
-  return { ...profileMethods(db), ...documentMethods(db), ...blockMethods(db) };
+  return { ...profileMethods(db), ...documentMethods(db), ...blockMethods(db), ...issuerCounterMethods(db) };
 }

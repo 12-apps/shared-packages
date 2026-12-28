@@ -5,6 +5,7 @@ import { parse, SvgAst } from 'react-native-svg';
 import { DRAWING_TEST_ID } from './Drawing.base';
 import { deviceSafe } from './Drawing.device';
 import { svgDocument } from './Drawing.markup';
+import { keptSpaces } from './Drawing.spaces';
 import type { DrawingProps } from './Drawing.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -28,7 +29,7 @@ class DrawingBoundary extends React.Component<{ children: React.ReactNode }, { f
 /** The document parsed for the device, or `null` when its tags cannot be read. */
 function read(markup: string): ReturnType<typeof parse> {
   try {
-    return parse(markup, deviceSafe);
+    return parse(keptSpaces(markup), deviceSafe);
   } catch (error) {
     // eslint-disable-next-line no-console -- an unreadable document has no other channel.
     console.error(error);

@@ -2,6 +2,7 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { TableDensity, TableStripeColor } from './Table.types';
+import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { rem, rems } from '../../../tokens/relative';
 
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -22,23 +23,12 @@ const pulseAnimation = (theme: Theme) => keyframes`
 // Density configurations. The row height stays design px (`…Px`) and goes
 // through `rem` where the cell is drawn.
 const getDensityConfig = (theme: Theme, density: TableDensity = 'normal') => {
-  const configs = {
-    compact: {
-      rowHeightPx: 36,
-      cellPadding: rems(theme, 6, 12),
-      fontSize: rem(theme, 13),
-      headerPadding: rems(theme, 8, 12) },
-    normal: {
-      rowHeightPx: 52,
-      cellPadding: rems(theme, 12, 16),
-      fontSize: rem(theme, 14),
-      headerPadding: rems(theme, 16, 16) },
-    comfortable: {
-      rowHeightPx: 68,
-      cellPadding: rems(theme, 18, 24),
-      fontSize: rem(theme, 14),
-      headerPadding: rems(theme, 20, 24) } };
-  return configs[density];
+  const metrics = TABLE_DENSITY_METRICS[density];
+  return {
+    rowHeightPx: metrics.rowHeight,
+    cellPadding: rems(theme, ...metrics.cellPadding),
+    fontSize: rem(theme, metrics.fontSize),
+    headerPadding: rems(theme, ...metrics.headerPadding) };
 };
 
 const getStripeColorFromTheme = (theme: { palette: { primary: { main: string }; secondary: { main: string }; info: { main: string }; success: { main: string }; warning: { main: string }; error: { main: string }; action: { hover: string } } }, stripeColor: TableStripeColor = 'neutral') => {

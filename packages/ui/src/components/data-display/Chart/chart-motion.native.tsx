@@ -1,38 +1,15 @@
 import * as React from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
-/** CSS's `ease`, which the web draws its series in with. */
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+import { chartAnimationMs } from './Chart.metrics';
+import type { ChartProps } from './Chart.types.native';
+import { useEntrance } from '../../../platform/entrance.native';
 
-/** 0 to 1 once, when the plot first shows. At 1 from the start without a duration, and at once under reduced motion. */
-export function useDrawIn(durationMs: number): Animated.Value {
-  const progress = React.useRef(new Animated.Value(durationMs > 0 ? 0 : 1)).current;
-  React.useEffect(() => {
-    if (durationMs <= 0) {
-      progress.setValue(1);
-      return undefined;
-    }
-    let live = true;
-    const run = Animated.timing(progress, {
-      toValue: 1,
-      duration: durationMs,
-      easing: EASE,
-      useNativeDriver: Platform.OS !== 'web',
-    });
-    run.start();
-    const settle = (reduced: boolean): void => {
-      if (!live || !reduced) return;
-      run.stop();
-      progress.setValue(1);
-    };
-    AccessibilityInfo.isReduceMotionEnabled().then(settle, () => undefined);
-    return () => {
-      live = false;
-      run.stop();
-    };
-  }, [durationMs, progress]);
-  return progress;
-}
+/** 0 to 1 once, when the plot first shows, as the web draws its series in. At 1 from the start without a duration. */
+export const useChartEntrance = (chart: Pick<ChartProps, 'animate' | 'animationDuration'>): Animated.Value => {
+  const durationMs = chartAnimationMs(chart);
+  return useEntrance(durationMs > 0, { durationMs });
+};
 
 interface LayerProps {
   progress: Animated.Value;

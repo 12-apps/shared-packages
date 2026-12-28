@@ -13,6 +13,11 @@ interface HeldRoles {
   role: string;
   /** Every role held, the tier included. */
   roles: readonly string[];
+  /**
+   * The roles held beside the tier that are the tenant's own, as the server
+   * states them; absent when it does not say.
+   */
+  ownRoles?: readonly string[];
 }
 
 /**
@@ -33,20 +38,38 @@ export function heldRoles(
 }
 
 /** Every role held beside the tier; the tier's own entry is the one left out. */
-export function additionalRoles({ role, roles }: HeldRoles): string[] {
+function additionalRoles({ role, roles }: HeldRoles): string[] {
   const tierAt = roles.indexOf(role);
   return roles.filter((_name, index) => index !== tierAt);
 }
 
+/** The roles held beside the tier that the server states are the tenant's own. */
+export function ownRolesOf(held: HeldRoles, customRoleNames: readonly string[]): string[] {
+  return additionalRoles(held).filter((name) => customRoleNames.includes(name));
+}
+
 /**
- * The word for a role held beside the tier.
+ * The words for the roles held beside the tier, in their order.
  *
- * A tenant's role named like the tier reads by its own name, as the role
- * dialog, the filter and the roles list already write it: the catalog's word
- * for that name is the word for the tier.
+ * A tenant's own role reads by its own name, as the role dialog, the filter and
+ * the roles list already write it: the catalog's word for that name is the word
+ * for a tier, of this member or of another. What makes a role the tenant's own
+ * is what the server states. With no such statement, only a role named like the
+ * member's tier is known to be one.
  */
-export function additionalRoleLabel(name: string, tier: string, labels: RbacLabels): string {
-  return name === tier ? name : labels.roleLabel(name);
+export function additionalRoleLabels(held: HeldRoles, labels: RbacLabels): string[] {
+  const own = held.ownRoles ?? [];
+  return additionalRoles(held).map((name) =>
+    name === held.role || own.includes(name) ? name : labels.roleLabel(name),
+  );
+}
+
+/** The words for every role held, the tier's first; a tier that is empty has none. */
+export function heldRoleLabels(held: HeldRoles, labels: RbacLabels): string[] {
+  return [
+    ...(held.role === '' ? [] : [labels.roleLabel(held.role)]),
+    ...additionalRoleLabels(held, labels),
+  ];
 }
 
 /**

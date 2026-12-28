@@ -6,6 +6,7 @@ import type { ClientTokenization } from './client-tokenization';
 export type { ClientTokenization };
 import type { CurrencyCapability } from './currency';
 import type { CustomerInfo } from './customer-schema';
+import type { ChargeRefundParts, RefundCoverage } from './refund-part';
 import type { SettlementHints } from './settlement-hints';
 import type { ChargeSupersession } from './supersession';
 import type { WalletType } from './wallet-types';
@@ -161,7 +162,7 @@ export type DeclineReason =
  * persist and render; `raw` carries the verbatim provider payload for audit
  * only.
  */
-export interface ChargeSnapshot {
+export interface ChargeSnapshot extends ChargeRefundParts {
   provider: ProviderName;
   /** The provider's id for this charge — the cross-system idempotency key. */
   providerChargeId: string;
@@ -233,10 +234,9 @@ export interface ChargeSnapshot {
   transaction?: ChargeTransaction;
   /** Set by this package when a newer charge replaced this unvoided one (FUT-4072). */
   superseded?: ChargeSupersession;
-  /**
-   * The provider's own CUMULATIVE refunded total (settled or on its way back, never a failed refund),
-   * set by an adapter declaring `refundReadBack` (FUT-4951). Absent means "cannot say", never 0.
-   */
+  /** CUMULATIVE refunded total, never a failed refund: the provider's own (settled or on its way back,
+   * `refundReadBack`, FUT-4951) or the parts we recorded (FUT-8477). Absent: "cannot say", never 0.
+   * On a `PAID` charge it is all on its way: one with a part back is `PARTIALLY_REFUNDED`. */
   refundedAmount?: Money;
   /** Verbatim provider payload, for audit/debugging. Never branch on it. */
   raw?: unknown;
@@ -245,7 +245,7 @@ export interface ChargeSnapshot {
 export type { ChargeTransaction } from './charge-transaction';
 export type { RefundInput } from './refund-input';
 
-export interface RefundSnapshot {
+export interface RefundSnapshot extends RefundCoverage {
   provider: ProviderName;
   providerChargeId: string;
   providerRefundId: string;

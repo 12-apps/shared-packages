@@ -12,12 +12,15 @@ import {
 import type { RadioOption } from './RadioGroup.base';
 import { columnsAt, hasLongLabel } from './RadioGroup.metrics';
 import type { RadioGroupProps } from './RadioGroup.types.native';
+import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { renderTextChildren } from '../../../platform/text-children';
 
 /**
  * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
@@ -112,10 +115,11 @@ interface OptionProps {
   ring: number;
   dataTestId?: string;
   onPick: (option: RadioOption, event: GestureResponderEvent) => void;
+  hold: TooltipHold;
 }
 
 /** One option: a `radio` that says whether it is checked, named by its label and description. */
-function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTestId, onPick }: OptionProps) {
+function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTestId, onPick, hold }: OptionProps) {
   const off = option.disabled === true;
   const note = noted && option.description !== undefined ? option.description : null;
   return (
@@ -127,10 +131,11 @@ function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTes
       aria-disabled={off}
       disabled={off}
       onPress={(event) => onPick(option, event)}
+      {...hold}
       style={look.row(chosen, off)}
     >
       <Glyph chosen={chosen} off={off} fill={fill} theme={theme} ring={ring} testID={testId(dataTestId, `radio-${index}`)} />
-      {option.icon}
+      {renderTextChildren(option.icon, { color: look.label(off).color })}
       <View style={look.inline ? { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing(1) } : { flexShrink: 1 }}>
         <RNText testID={testId(dataTestId, `label-${index}`)} style={look.label(off)}>
           {option.label}
@@ -268,6 +273,7 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
       ring={GLYPH[props.size]}
       dataTestId={dataTestId}
       onPick={pick}
+      hold={tooltipHold(given)}
     />
   );
 
@@ -293,5 +299,7 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
   );
 });
 
+(RadioGroup as PressOperated).changesByPress = true;
+(RadioGroup as TooltipHoldRuled).takesTooltipHold = true;
 RadioGroup.displayName = 'RadioGroup';
 (RadioGroup as InlineLevel).inlineLevel = false;

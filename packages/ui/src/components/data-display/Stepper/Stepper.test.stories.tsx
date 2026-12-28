@@ -760,7 +760,7 @@ export const StoreNightInk: Story = {
 export const VerticalFocusLabel: Story = {
   tags: ['native-skip'],
   globals: { theme: 'light' },
-  parameters: { trustedStepLabel: true },
+  parameters: { trustedStepLabel: 'tab' },
   args: { steps: [{ id: 'accent', label: 'Óleo' }], activeId: '', variant: 'non-linear', orientation: 'vertical' },
   render: (args) => (
     <Box sx={{ display: 'flex', gap: 3, p: 2, bgcolor: 'background.paper' }}>
@@ -771,4 +771,11 @@ export const VerticalFocusLabel: Story = {
       ))}
     </Box>
   ),
+};
+
+/** The same labels with the ring reached by a click and then a key. */
+export const VerticalClickThenKeyLabel: Story = {
+  ...VerticalFocusLabel,
+  tags: ['native-skip'],
+  parameters: { trustedStepLabel: 'click-then-key' },
 };

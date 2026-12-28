@@ -54,6 +54,11 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
     await expect(page.getByTestId('text-heading')).toHaveRole('heading');
   });
 
+  test('BreakAfter adds no character to the text', async ({ page }) => {
+    await openGallery(page);
+    expect(await page.getByTestId('text-break-after').textContent()).toBe('webhook.charge.refunded');
+  });
+
   test('Button stands, pads and types each size like the web', async ({ page }) => {
     await openGallery(page);
     for (const [size, metrics] of Object.entries(BUTTON_SIZES)) {

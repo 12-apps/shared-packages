@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, Easing, ScrollView, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, View, type ScrollView, type ViewStyle } from 'react-native';
 
 import type { SidebarVariant } from './Sidebar.base';
 import {
@@ -14,6 +14,8 @@ import {
 import type { SidebarContentProps, SidebarFooterProps, SidebarHeaderProps, SidebarProps } from './Sidebar.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -67,15 +69,19 @@ function variantStyle(theme: UiTheme, variant: SidebarVariant, position: 'left' 
 /**
  * The width to draw: a percentage for a fraction, else px, which glide from the
  * last width when `glides`. A fraction has no px to glide to or from, so it jumps.
+ * At 0, once it is there, it draws no box: one that is only clipped keeps its
+ * links in reach of Tab and of a screen reader.
  */
-function useWidth(target: number, glides: boolean): ViewStyle['width'] | Animated.Value {
+function useWidth(target: number, glides: boolean): Animated.WithAnimatedObject<ViewStyle> {
   const drawn = React.useRef(new Animated.Value(target)).current;
   const last = React.useRef(target);
+  const [reached, setReached] = React.useState(target);
   React.useLayoutEffect(() => {
     const from = last.current;
     last.current = target;
-    if (!glides || isFraction(from) || isFraction(target)) {
+    if (!glides || from === target || isFraction(from) || isFraction(target)) {
       drawn.setValue(target);
+      setReached(target);
       return undefined;
     }
     const timing = Animated.timing(drawn, {
@@ -85,11 +91,16 @@ function useWidth(target: number, glides: boolean): ViewStyle['width'] | Animate
       // A width is laid out, which the native driver cannot do.
       useNativeDriver: false,
     });
-    timing.start();
+    // On its way out of 0 it is drawn at once, and on its way to 0 until it arrives.
+    if (target !== 0) setReached(target);
+    timing.start(({ finished }) => {
+      if (finished) setReached(target);
+    });
     return () => timing.stop();
   }, [target, glides, drawn]);
 
-  return isFraction(target) ? `${target * 100}%` : drawn;
+  if (target === 0 && reached === 0) return { width: 0, display: 'none' };
+  return { width: isFraction(target) ? `${target * 100}%` : drawn };
 }
 
 /** The native `Sidebar`: the web's four looks, as tall as its parent instead of the window. */
@@ -99,16 +110,16 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
 ) {
   const theme = useUiTheme();
   const still = useReducedMotion();
-  const drawnWidth = useWidth(sidebarWidth(variant, open, width, collapsedWidth), variant === 'collapsible' && !still);
+  const widthStyle = useWidth(sidebarWidth(variant, open, width, collapsedWidth), variant === 'collapsible' && !still);
 
   return (
     <Animated.View
       ref={ref}
       {...withoutTestIdProps(rest)}
       testID={resolveTestId(rest, 'sidebar')}
-      style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), { width: drawnWidth }, style]}
+      style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), widthStyle, style]}
     >
-      {inText(children)}
+      <OverlayScope when={variant === 'floating'} inPage>{inText(children)}</OverlayScope>
     </Animated.View>
   );
 });
@@ -154,16 +165,14 @@ export const SidebarContent = React.forwardRef<ScrollView, SidebarContentProps>(
   ref,
 ) {
   return (
-    <ScrollView
+    <FieldScrollView
       ref={ref}
-      // The first tap reaches an item while a field's keyboard is up, as a click does on the web.
-      keyboardShouldPersistTaps="handled"
       {...withoutTestIdProps(rest)}
       testID={resolveTestId(rest, 'sidebar-content')}
       style={style}
     >
       {inText(children)}
-    </ScrollView>
+    </FieldScrollView>
   );
 });
 

@@ -3,9 +3,9 @@
 import { useState, type JSX, type ReactNode, type SyntheticEvent } from 'react';
 
 import { Avatar } from '@12-apps/ui/data-display/Avatar';
-import { Chip } from '@12-apps/ui/data-display/Chip';
 import { DescriptionItem } from '@12-apps/ui/data-display/DescriptionItem';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
+import { Box as LayoutBox } from '@12-apps/ui/layout/Box';
 import { Card } from '@12-apps/ui/layout/Card';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import { Box } from '@12-apps/ui/mui/Box';
@@ -58,6 +58,22 @@ function initials(name: string | null, email: string): string {
   return letters.toUpperCase();
 }
 
+/**
+ * A role's name in an outlined pill that WRAPS. A tenant names its own roles,
+ * and a `Chip` keeps its label on one line: on a phone a long name ran past the
+ * card and its end could not be read. This grows to as many lines as the name
+ * takes.
+ */
+function RolePill({ label }: { label: string }): JSX.Element {
+  return (
+    <LayoutBox bg="default" bordered radius={12} px={1} py={0.25} dataTestId="member-role">
+      <Text size="sm" wrapAnywhere>
+        {label}
+      </Text>
+    </LayoutBox>
+  );
+}
+
 /** The details tab — the identity header plus the read-only access metadata. */
 function DetailsTab({
   member,
@@ -98,18 +114,12 @@ function DetailsTab({
             data-testid="member-roles"
             value={
               member.roleLabels.length > 0 ? (
-                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+                <LayoutBox direction="row" wrap gap={1}>
                   {/* Two roles can read the same, so the label alone is no key. */}
                   {member.roleLabels.map((role, index) => (
-                    <Chip
-                      key={`${index}-${role}`}
-                      label={role}
-                      size="sm"
-                      variant="outlined"
-                      color="neutral"
-                    />
+                    <RolePill key={`${index}-${role}`} label={role} />
                   ))}
-                </Stack>
+                </LayoutBox>
               ) : (
                 copy.emptyValue
               )

@@ -1,4 +1,5 @@
 import type { RenderLabelCopy } from './copy';
+import { isAdditive, rankBySize, splitTail } from './fold';
 import type {
   Aggregation,
   CompiledQuery,
@@ -37,20 +38,6 @@ import type {
  * plot nothing. The value's own text lives in the series LABEL, which is what
  * the legend and the table fallback render.
  */
-
-
-/**
- * Aggregations whose per-group results may be ADDED, and therefore the only
- * ones whose tail can be folded into an exact "Outros" series.
- *
- * `sum` and `count` compose: the sum of a set of group sums IS the sum over
- * their union. Nothing else does — an average of averages is not an average, a
- * p90 of p90s is not a p90, and the union of two distinct-counts double-counts
- * whatever they share. `memory.ts` folds its own "Outros" row at the
- * ACCUMULATOR level for exactly this reason, and by the time rows reach the
- * render layer those accumulators are gone.
- */
-const ADDITIVE_AGGREGATIONS: ReadonlySet<Aggregation> = new Set<Aggregation>(['sum', 'count']);
 
 /** One drawn series: the row property holding its values, and its legend name. */
 interface SplitSeries {
@@ -149,21 +136,10 @@ function upsertBucket(
   return created;
 }
 
-/**
- * Biggest series first, ties broken by name so the same data always draws the
- * same chart — the palette is spent in this order, so an unstable sort would
- * recolour a report on every run.
- */
-function rank(buckets: SplitBucket[]): SplitBucket[] {
-  return [...buckets].sort(
-    (a, b) => b.total - a.total || a.label.localeCompare(b.label, 'pt-BR'),
-  );
-}
-
-/** Merge everything past `keep` into one "Outros" column, cell by cell. */
-function foldTail(ranked: SplitBucket[], keep: number, othersLabel: string): SplitBucket[] {
+/** Merge the tail into one "Outros" column, cell by cell. */
+function mergeTail(tail: SplitBucket[], othersLabel: string): SplitBucket {
   const others: SplitBucket = { label: othersLabel, total: 0, cells: new Map() };
-  for (const bucket of ranked.slice(keep)) {
+  for (const bucket of tail) {
     others.total += bucket.total;
     bucket.cells.forEach((value, axisKey) => {
       // Only real figures contribute. Writing a 0 where the tail had no rows at
@@ -172,7 +148,7 @@ function foldTail(ranked: SplitBucket[], keep: number, othersLabel: string): Spl
       others.cells.set(axisKey, numeric(others.cells.get(axisKey)) + value);
     });
   }
-  return [...ranked.slice(0, keep), others];
+  return others;
 }
 
 /**
@@ -183,20 +159,17 @@ function foldTail(ranked: SplitBucket[], keep: number, othersLabel: string): Spl
  * necessarily share a colour, which makes the legend ambiguous. So the tail
  * folds into "Outros" exactly the way a top-N row list already does — and,
  * like that one, the bucket is VISIBLE: it is a named series in the legend, so
- * the reader can see the chart still adds up to the report's total.
- *
- * When the measure cannot be folded exactly ({@link ADDITIVE_AGGREGATIONS}),
- * every series is kept instead. A busy chart is honest; a chart that quietly
- * drops series, or invents an "Outros" average nobody computed, is not.
+ * the reader can see the chart still adds up to the report's total. When it
+ * folds, and when it may not, is `splitTail`'s rule, shared with a pie's slices.
  */
 function capSeries(
-  ranked: SplitBucket[],
+  buckets: SplitBucket[],
   maxSeries: number,
   aggregation: Aggregation,
   othersLabel: string,
 ): SplitBucket[] {
-  if (ranked.length <= maxSeries || !ADDITIVE_AGGREGATIONS.has(aggregation)) return ranked;
-  return foldTail(ranked, maxSeries - 1, othersLabel);
+  const { kept, tail } = splitTail(rankBySize(buckets), maxSeries, aggregation);
+  return tail.length === 0 ? kept : [...kept, mergeTail(tail, othersLabel)];
 }
 
 /**
@@ -213,7 +186,7 @@ function capSeries(
  * dots (seen in the browser, not deducible from here).
  */
 function absentCell(aggregation: Aggregation): ReportCellValue {
-  return ADDITIVE_AGGREGATIONS.has(aggregation) ? 0 : null;
+  return isAdditive(aggregation) ? 0 : null;
 }
 
 function toWideRow(
@@ -275,7 +248,7 @@ export function pivotSplit(
     entity.fields[split.field],
     copy.emptySplit,
   );
-  const series = capSeries(rank(buckets), maxSeries, measure.aggregation, copy.othersBucket);
+  const series = capSeries(buckets, maxSeries, measure.aggregation, copy.othersBucket);
   const absent = absentCell(measure.aggregation);
   return {
     series: series.map((bucket, index) => ({

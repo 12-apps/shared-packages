@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
@@ -88,6 +88,8 @@ interface RoleEditBodyProps {
   refusal: RbacRefusal | null;
   refusalTitle: string;
   refusalAction?: RefusalAction;
+  /** Said above the roles: where the access counts. */
+  note?: ReactNode;
   onClose: () => void;
   onSave: (roleNames: string[]) => void;
 }
@@ -172,6 +174,7 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
           testId="role-edit-error"
         />
       )}
+      {props.note}
       <Stack spacing={2}>
         {group(copy.systemGroupTitle, systemRoles, labels.roleLabel)}
         {availableCustomRoles.length > 0 &&

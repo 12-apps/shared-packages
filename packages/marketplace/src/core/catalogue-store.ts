@@ -1,5 +1,6 @@
 import { forgetCategory, resolveCategory, type CategoryRunState } from "./catalogue-category";
 import type { CatalogueCallContext, CatalogueSentItem, CatalogueSentOptions, CatalogueWarningCode } from "./catalogue-port";
+import { renamesInPlace } from "./category-updates";
 import { connectionMerchantId, readOutboundConnection } from "./integration";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -22,7 +23,8 @@ export type CatalogueFailedAction = "PUBLISH" | "WITHDRAW";
  *
  * - `REFUSED` — the marketplace said no; its own words are in `failureReason`.
  * - `UNAVAILABLE` — no usable answer on any attempt (5xx, 429, timeouts).
- * - `TIMEOUT` — still on its way a day later (the sweep gave up).
+ * - `TIMEOUT` — not confirmed in time: still on its way a day later (the sweep
+ *   gave up), or a withdraw the marketplace took and never showed (FUT-8497).
  * - `NOT_CONNECTED` — no live connection with a merchant id (archived, removed).
  * - `CREDENTIALS` — no credentials on file, or they would not open.
  * - `PRODUCT_GONE` — the host's catalogue no longer has the product.
@@ -177,6 +179,7 @@ export async function catalogueConnection(
       http: ctx.ports.http,
       tokens: ctx.tokens,
       externalMerchantId: merchantId,
+      categoriesRenamedInPlace: renamesInPlace(ctx, await ctx.ports.db(), provider),
       loadImage: (url) => (catalogue ? catalogue.image(url) : Promise.resolve(null)),
       category: (name, resolve, hostCategoryId) => resolveCategory(ctx, { clientId, provider }, name, resolve, categoryState, hostCategoryId),
       forgetCategory: (name, hostCategoryId, staleId) => forgetCategory(ctx, { clientId, provider }, name, hostCategoryId, staleId),

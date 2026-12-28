@@ -79,6 +79,8 @@ const isIdList = (value: unknown): boolean =>
  * - `ownerMarker` is collected with `=== true`, so `"true"` — what a JSON or
  *   env-shaped catalog writes — is not one: the id silently becomes composable
  *   into an inline custom role and injectable into a template override.
+ * - `rootGrantOnly` is collected with `=== true` too: a `"true"` would leave
+ *   the id held through every grant below the network root.
  * - `separateFrom` is read as `?? []`, so `null` — what JSON writes for an
  *   absent list — derives no pair, and `checkSoD` never fires for a spec that
  *   says on its face that it must.
@@ -99,6 +101,7 @@ export function assertSpecDeclaresItself(
   const declared: {
     kind?: unknown;
     ownerMarker?: unknown;
+    rootGrantOnly?: unknown;
     separateFrom?: unknown;
   } = spec;
   const at = `"${id}" (from "${source}")`;
@@ -115,6 +118,15 @@ export function assertSpecDeclaresItself(
     throw new RbacCatalogError(
       'INVALID_PERMISSION_SPEC',
       `${at} declares ownerMarker ${JSON.stringify(declared.ownerMarker)}, which must be a boolean — only \`true\` marks an owner permission, so any other value leaves it composable into an inline custom role`,
+    );
+  }
+  if (
+    declared.rootGrantOnly !== undefined &&
+    typeof declared.rootGrantOnly !== 'boolean'
+  ) {
+    throw new RbacCatalogError(
+      'INVALID_PERMISSION_SPEC',
+      `${at} declares rootGrantOnly ${JSON.stringify(declared.rootGrantOnly)}, which must be a boolean — only \`true\` marks it, so any other value leaves it held through every grant below the network root`,
     );
   }
   if (declared.separateFrom !== undefined && !isIdList(declared.separateFrom)) {

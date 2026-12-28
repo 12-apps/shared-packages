@@ -16,7 +16,7 @@ const INVITES_SHOWN = 3;
  * Whether any of `fields` holds the search, accents off ("Tomás" is found by
  * "tomas", ui's foldText, ADR 0497). An empty search holds everywhere.
  */
-function matchesSearch(search: string, ...fields: readonly string[]): boolean {
+export function matchesSearch(search: string, ...fields: readonly string[]): boolean {
   const needle = foldText(search.trim());
   if (needle === '') return true;
   return fields.some((field) => foldText(field).includes(needle));

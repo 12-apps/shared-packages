@@ -3,6 +3,7 @@ export * from './BoxButton/BoxButton';
 export * from './BoxForm/BoxForm';
 export * from './BoxImage/BoxImage';
 export * from './BoxInput/BoxInput';
+export * from './BoxLink/BoxLink';
 export * from './Card';
 export * from './Collapsible/Collapsible';
 export * from './Container';

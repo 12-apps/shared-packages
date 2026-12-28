@@ -3,7 +3,7 @@ import { View, type ViewStyle } from 'react-native';
 
 import type { ResizeHandle } from './Resizable.base';
 import { EN_US_RESIZABLE_LABELS } from './Resizable.en-US';
-import { defaultHandles, resizedTo, sidesOf, steppedTo, type Bounds, type Size } from './Resizable.geometry';
+import { defaultHandles, nudgedTo, resizedTo, sidesOf, steppedTo, type Bounds, type Size } from './Resizable.geometry';
 import { DEFAULT_BOX_PX, RESIZABLE, RESIZABLE_TOUCH } from './Resizable.metrics';
 import type { ResizableProps } from './Resizable.types.native';
 import { ResizeHandleArea } from './ResizeHandleArea.native';
@@ -47,6 +47,11 @@ function useResize({ width, height, bounds, onResize }: ResizeInput) {
       resize(resizedTo(handle, delta, grabbed.current, bounds)),
     onStep: (handle: ResizeHandle, direction: 1 | -1) =>
       resize(steppedTo(handle, direction, current.current, bounds, RESIZABLE_TOUCH.stepShare)),
+    onKey: (handle: ResizeHandle, key: string): boolean => {
+      const next = nudgedTo(handle, key, current.current, bounds, RESIZABLE_TOUCH.stepShare);
+      if (next) resize(next);
+      return next !== null;
+    },
   };
 }
 
@@ -79,6 +84,7 @@ function handleRoom(handles: readonly ResizeHandle[]): ViewStyle {
  *   the component is that much larger than its box on every side with a handle.
  * - A screen reader's increment and decrement resize too, by a twentieth of the
  *   way from min to max.
+ * - In a browser each handle is a tab stop, and an arrow moves it that far.
  */
 export function Resizable(props: ResizableProps): React.JSX.Element {
   const {

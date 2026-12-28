@@ -352,6 +352,13 @@ included, with no gates — `research:read` / `research:write` belong to the
 sibling manifest that enforces them. Shift: `http`, `db`, `jobs`
 (`shift.auto-close`), audit ports unchanged.
 
+### br-lookup
+
+A server library: no routes, no screens, no models, no env; the network, the
+User-Agent, the address re-spelling and the GTIN reader are injected. **No
+manifest**, argued in `.wiring-conformance.json`. Adoption is an import; the
+host keeps its routes, permissions and rate limits.
+
 ### device-copy
 
 A leaf client library: no routes, no screens, no models, no env; the read, the

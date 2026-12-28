@@ -11,10 +11,13 @@ import {
   SPINNER,
   STATUS_DOT,
   avatarAccent,
+  avatarErrorPaint,
 } from './Avatar.metrics';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+
+const errorPaint = (theme: UiTheme) => avatarErrorPaint(theme.palette.danger.main, theme.palette.danger.contrastText);
 
 /** `square` is sharp, `rounded` takes a spacing unit, `circle` and `status` are round. */
 export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number): number {
@@ -44,7 +47,7 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: a.hasError ? theme.palette.danger.main : accent.main,
+    backgroundColor: a.hasError ? errorPaint(theme).fill : accent.main,
     cursor: a.interactive ? 'pointer' : 'auto',
     ...(a.bordered
       ? {
@@ -71,7 +74,7 @@ export function avatarTextStyle(
     fontFamily: theme.typography.fontFamily,
     fontSize: AVATAR_SIZES[size].fontSize,
     textAlign: 'center',
-    color: hasError ? theme.palette.danger.contrastText : accent.contrastText,
+    color: hasError ? errorPaint(theme).ink : accent.contrastText,
   };
 }
 

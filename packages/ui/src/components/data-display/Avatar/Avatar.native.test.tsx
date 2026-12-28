@@ -6,7 +6,7 @@ import { Avatar, AvatarGroup } from './Avatar.native';
 import { avatarRadius, avatarSurfaceStyle } from './Avatar.look.native';
 import { AVATAR_SIZES, GROUP_OVERLAP, STATUS_DOT, avatarAccent, statusColor } from './Avatar.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, hexToRgb } from '../../../tokens/color';
+import { alpha, getContrastRatio, hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -165,6 +165,22 @@ describe('Avatar (native)', () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('a').style.backgroundColor).toBe(paint(theme.palette.danger.main));
   });
+
+  it.each(['light', 'dark'] as const)(
+    'keeps the initials of a failed portrait at AA (4.5:1) on the error fill in %s',
+    async (mode) => {
+      vi.stubGlobal('Image', ErroringImage);
+      render(
+        <UiProvider theme={createUiTheme({ mode })}>
+          <Avatar src="https://example.test/broken.jpg" fallback="MS" dataTestId="a" />
+        </UiProvider>,
+      );
+      const slot = await waitFor(() => screen.getByTestId('a-fallback'));
+      const ink = getComputedStyle(slot.querySelector('div') ?? slot).color;
+      const fill = screen.getByTestId('a').style.backgroundColor;
+      expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   it('shows the broken-image glyph on a failure, or the person when refused', async () => {
     vi.stubGlobal('Image', ErroringImage);

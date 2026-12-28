@@ -13,21 +13,22 @@ import { Sheet } from '../../data-display/Sheet/Sheet';
 import { Button } from '../../form/Button/Button';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 
+import { DETAILS_MAX_WIDTH, SMALLEST_PHONES_PX } from './AppHeader.metrics';
 import type {
   AppHeaderDetailRow,
   AppHeaderDetailsAction,
   AppHeaderDetailsProps,
 } from './AppHeader.types';
 
-/** How wide the dialog presentation grows before it stops (460 design px). */
-const DIALOG_WIDTH = sxRem(460);
+/** How wide the dialog presentation grows before it stops. */
+const DIALOG_WIDTH = sxRem(DETAILS_MAX_WIDTH);
 
 /**
  * Where the smallest phones stop (360 design px). The theme's scale starts at
  * `xs`/`sm`, so there is no `xxs` breakpoint to ask for — this is that
  * boundary, named once rather than inlined at the place it decides something.
  */
-const xxsQuery = (theme: Theme): string => `(max-width:${rem(theme, 360 - 0.05)})`;
+const xxsQuery = (theme: Theme): string => `(max-width:${rem(theme, SMALLEST_PHONES_PX - 0.05)})`;
 
 /**
  * The sheet grows to its content and stops at the viewport; it does not take a

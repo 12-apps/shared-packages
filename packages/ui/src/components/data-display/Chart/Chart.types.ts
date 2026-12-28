@@ -61,7 +61,8 @@ export interface ChartProps {
   showValues?: boolean;
   responsive?: boolean;
   innerRadius?: number;
-  centerLabel?: string | { label: string; value: string | number };
+  /** The words in a donut's hole; a pair may hold only one of its halves. */
+  centerLabel?: string | { label?: string; value?: string | number };
   /** Formats numeric tooltip values and y-axis ticks (e.g. centavos → BRL). */
   valueFormatter?: (value: number) => string;
   /**

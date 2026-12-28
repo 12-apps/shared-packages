@@ -10,17 +10,9 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import React, { useState } from 'react';
 
 import { HeaderButton } from '../HeaderButton';
-import type { HeaderActionItem, HeaderActionsProps } from './HeaderActions.types';
+import { presentActions } from './HeaderActions.base';
+import type { HeaderActionsProps } from './HeaderActions.types';
 import { sxRem } from '../../../tokens/relative';
-
-/** Drop the gated-away entries, so everything below can count what is left. */
-function present(
-  actions: HeaderActionsProps['actions'],
-): HeaderActionItem[] {
-  return actions.filter(
-    (action): action is HeaderActionItem => Boolean(action) && (action as HeaderActionItem).visible !== false,
-  );
-}
 
 /**
  * The page header's actions, as ONE control that scales with how many there
@@ -73,7 +65,7 @@ export function HeaderActions({
   testIdPrefix = 'header-actions',
 }: HeaderActionsProps): React.JSX.Element | null {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const items = present(actions);
+  const items = presentActions(actions);
   const open = Boolean(anchorEl);
 
   // Before the early return would be a conditional hook; after it is the only

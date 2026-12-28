@@ -180,6 +180,27 @@ function BasicExample() {
 </Sheet>
 ```
 
+## React Native
+
+The same import path resolves to a native sheet under the `react-native` condition. It stands on the `bottom` or the `right` edge in the sizes `md`, `lg` and `xl`, over the native `Drawer`'s own panel: one scroller between a pinned header and footer, the safe area padded, the footer above the soft keyboard.
+
+It takes `open`, `onOpenChange`, `children`, `title`, `description`, `position`, `size`, `fullHeight`, `showHandle`, `showCloseButton`, `closeLabel`, `footer`, `style` and `dataTestId`. `asDialog` and `zIndex` are accepted, so one call site serves both builds, and do nothing: a native sheet is always modal and on top. `open` alone decides whether it shows, as under the web's `controlled`.
+
+```tsx
+<Sheet
+  open={open}
+  onOpenChange={setOpen}
+  title="Observação"
+  closeLabel="Fechar"
+  footer={<Button onClick={save}>Salvar</Button>}
+  style={{ maxHeight: '94%' }}
+>
+  <Input label="Nota" value={note} onChange={(event) => setNote(event.target.value)} />
+</Sheet>
+```
+
+`style` shapes the paper (corners, `maxWidth`, `maxHeight`, and `width` on a right sheet) and takes no colour and no `calc()`. Everything the native build leaves out is listed in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
 ## Accessibility Notes
 
 - **Focus Management**: Sheet traps focus when open and returns focus to trigger element on close

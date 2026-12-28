@@ -49,28 +49,69 @@ export interface KeyboardOverlap {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
+// react-native-web's `Keyboard` has no `metrics`.
+const metricsTop = (): number | null => (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY ?? null;
+
 /**
  * The keyboard's top edge on the screen, `null` while it is down. Android
  * re-sends `keyboardDidShow` when the keyboard changes height while it stays up
  * (an emoji panel, a suggestion strip), so this follows those too.
+ *
+ * A keyboard that is up when the caller mounts sends no event, so it is read from
+ * `Keyboard.metrics()`. React Native fills that on `keyboardDidShow` and clears it
+ * on `keyboardDidHide`, on both platforms. On iOS a caller that mounts between
+ * `keyboardWillHide` and `keyboardDidHide` therefore reads a keyboard that is
+ * leaving, and has missed the one event that says so: until it hears an event of
+ * its own, `keyboardDidHide` clears it. After that the will events alone decide,
+ * so a late `keyboardDidHide` never drops a keyboard already announced again.
+ *
+ * The other way round, a caller that mounts between `keyboardWillShow` and
+ * `keyboardDidShow` reads no keyboard and has missed the one event that announced
+ * it: until it hears a will event of its own, `keyboardDidShow` gives it the top.
+ *
+ * With `listen` false it hears nothing and answers `null`, for a caller that
+ * reads the keyboard only while it needs to (a panel while it is open). The
+ * render where `listen` turns on reads `Keyboard.metrics()` there and then, so
+ * that first render already has the keyboard as it is now: one that rose or fell
+ * while it was not listening is never a frame late (FUT-8660).
  */
-function useKeyboardTop(): number | null {
-  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(null);
+export function useKeyboardTop(listen = true): number | null {
+  // The keyboard top for the `listen` it was read under: read once as listening begins, then only events.
+  const [read, setRead] = React.useState(() => ({ listen, top: listen ? metricsTop() : null }));
+  let now = read;
+  if (read.listen !== listen) {
+    now = { listen, top: listen ? metricsTop() : null };
+    setRead(now);
+  }
 
   React.useEffect(() => {
+    if (!listen) return undefined;
+    let heard = false;
+    const hear = (top: number | null): void => setRead((was) => ({ ...was, top }));
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {
-      setKeyboardTop(event.endCoordinates.screenY);
+      heard = true;
+      hear(event.endCoordinates.screenY);
     });
     const hidden = Keyboard.addListener(KEYBOARD_EVENTS.hide, () => {
-      setKeyboardTop(null);
+      heard = true;
+      hear(null);
     });
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
+    // For a caller that mounted after the will event: what the keyboard has done by then.
+    const missed =
+      KEYBOARD_EVENTS.hide === 'keyboardDidHide'
+        ? []
+        : [
+            Keyboard.addListener('keyboardDidShow', (event: KeyboardEvent) => {
+              if (!heard) hear(event.endCoordinates.screenY);
+            }),
+            Keyboard.addListener('keyboardDidHide', () => {
+              if (!heard) hear(null);
+            }),
+          ];
+    return () => [shown, hidden, ...missed].forEach((listener) => listener.remove());
+  }, [listen]);
 
-  return keyboardTop;
+  return listen ? now.top : null;
 }
 
 /** The keyboard's overlap with the view `onLayout` is put on, the root of its window. */

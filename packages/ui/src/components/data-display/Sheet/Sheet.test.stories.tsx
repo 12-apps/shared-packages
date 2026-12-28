@@ -6,13 +6,15 @@ import ListItem from '@mui/material/ListItem/index.js';
 import ListItemText from '@mui/material/ListItemText/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Switch from '@mui/material/Switch/index.js';
-import TextField from '@mui/material/TextField/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, fireEvent, fn,userEvent, waitFor, within } from 'storybook/test';
 
 import { Sheet } from './Sheet';
+import { Button as UiButton } from '../../form/Button';
+import { Input } from '../../form/Input';
+import { Stack as UiStack } from '../../layout/Stack';
 
 const meta: Meta<typeof Sheet> = {
   title: 'Overlays/Sheet/Tests',
@@ -53,9 +55,9 @@ const TestWrapper: React.FC<TestWrapperProps> = ({
 
   return (
     <>
-      <Button variant="contained" onClick={() => setOpen(true)} data-testid="open-sheet-button">
+      <UiButton onClick={() => setOpen(true)} dataTestId="open-sheet-button">
         Open Sheet
-      </Button>
+      </UiButton>
       <Sheet
         {...props}
         open={open}
@@ -73,6 +75,8 @@ const TestWrapper: React.FC<TestWrapperProps> = ({
 // ==================== Interaction Tests ====================
 
 export const BasicInteraction: Story = {
+  // `onOpen`, `onClose` and `onClick` are web-only.
+  tags: ['native-skip'],
   name: '🧪 Basic Interaction Test',
   args: {
     title: 'Interactive Sheet',
@@ -153,9 +157,9 @@ export const FormInteraction: Story = {
       const [value, setValue] = useState('');
 
       return (
-        <Stack spacing={2}>
-          <TextField
-            data-testid="text-input"
+        <UiStack gap={2}>
+          <Input
+            dataTestId="text-input"
             label="Test Input"
             value={value}
             onChange={(e) => {
@@ -164,10 +168,10 @@ export const FormInteraction: Story = {
             }}
             fullWidth
           />
-          <Button data-testid="submit-button" variant="contained" onClick={() => formOnSubmit()}>
+          <UiButton dataTestId="submit-button" onClick={() => formOnSubmit()}>
             Submit
-          </Button>
-        </Stack>
+          </UiButton>
+        </UiStack>
       );
     };
 
@@ -215,6 +219,8 @@ export const FormInteraction: Story = {
 };
 
 export const StateChangeTest: Story = {
+  // Snap points are web-only.
+  tags: ['native-skip'],
   name: '🔄 State Change Test',
   args: {
     onOpenChange: fn(),
@@ -290,15 +296,13 @@ export const KeyboardNavigation: Story = {
   },
   render: (args) => (
     <TestWrapper {...args}>
-      <Stack spacing={2}>
-        <Button data-testid="first-focusable" variant="outlined">
+      <UiStack gap={2}>
+        <UiButton dataTestId="first-focusable" variant="outline">
           First Button
-        </Button>
-        <TextField data-testid="second-focusable" label="Input Field" />
-        <Button data-testid="third-focusable" variant="contained">
-          Last Button
-        </Button>
-      </Stack>
+        </UiButton>
+        <Input dataTestId="second-focusable" label="Input Field" />
+        <UiButton dataTestId="third-focusable">Last Button</UiButton>
+      </UiStack>
     </TestWrapper>
   ),
   parameters: {
@@ -381,6 +385,8 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReader: Story = {
+  // Asserts raw DOM nodes and their attributes.
+  tags: ['native-skip'],
   name: '🔊 Screen Reader Test',
   args: {
     title: 'Accessible Sheet',
@@ -430,6 +436,8 @@ export const ScreenReader: Story = {
 };
 
 export const FocusManagement: Story = {
+  // `onClose` is web-only; `Sheet.native.stories.tsx` checks where the focus goes.
+  tags: ['native-skip'],
   name: '🎯 Focus Management Test',
   args: {
     onOpenChange: fn(),
@@ -530,6 +538,8 @@ export const FocusManagement: Story = {
 // ==================== Visual Tests ====================
 
 export const ResponsiveDesign: Story = {
+  // Asserts a CSS breakpoint of an MUI `Box`.
+  tags: ['native-skip'],
   name: '📱 Responsive Design Test',
   args: {
     title: 'Responsive Sheet',
@@ -613,6 +623,8 @@ export const ResponsiveDesign: Story = {
 };
 
 export const ThemeVariations: Story = {
+  // The glass variant is web-only.
+  tags: ['native-skip'],
   name: '🎨 Theme Variations Test',
   args: {
     title: 'Themed Sheet',
@@ -674,6 +686,8 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // `loading` and `disabled` are web-only.
+  tags: ['native-skip'],
   name: '👁️ Visual States Test',
   args: {
     onOpenChange: fn(),
@@ -786,6 +800,8 @@ export const VisualStates: Story = {
 // ==================== Performance Tests ====================
 
 export const Performance: Story = {
+  // Scrolls a CSS `overflow` box of its own.
+  tags: ['native-skip'],
   name: '⚡ Performance Test',
   args: {
     title: 'Performance Test Sheet',
@@ -858,6 +874,8 @@ export const Performance: Story = {
 // ==================== Edge Cases Tests ====================
 
 export const EdgeCases: Story = {
+  // Asserts the CSS ellipsis of an MUI `Typography`, and web-only sizes and positions.
+  tags: ['native-skip'],
   name: '🔧 Edge Cases Test',
   args: {
     onOpenChange: fn(),
@@ -982,6 +1000,8 @@ export const EdgeCases: Story = {
 // ==================== Integration Tests ====================
 
 export const Integration: Story = {
+  // `sm` is a web-only size; `Sheet.native.stories.tsx` opens one sheet over another.
+  tags: ['native-skip'],
   name: '🔗 Integration Test',
   args: {
     onOpenChange: fn(),
@@ -1066,6 +1086,8 @@ export const Integration: Story = {
 // ==================== Draggable Specific Tests ====================
 
 export const DraggableInteraction: Story = {
+  // Dragging is web-only.
+  tags: ['native-skip'],
   name: '🎯 Draggable Interaction Test',
   args: {
     variant: 'draggable',

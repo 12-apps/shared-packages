@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import { hearEscape } from '../../../platform/web-keys';
+
 /**
  * WHAT THE WEEK GRID'S AND THE DAY RULER'S DRAGS SHARE (FUT-3825): the window
  * listeners a running drag needs, the ways to abort one, and the click a
@@ -16,6 +18,13 @@ export type DragAbort =
   | 'released'
   /** The browser took the pointer (a scroll, a system gesture). */
   | 'pointercancel';
+
+/** The window, without the DOM lib: the native grid shares this with its mouse in a browser. No drag of a device comes here. */
+interface DragWindow {
+  addEventListener: <E>(type: string, listener: (event: E) => void, options?: boolean | { capture: boolean; once: boolean }) => void;
+  removeEventListener: <E>(type: string, listener: (event: E) => void, capture?: boolean) => void;
+}
+const window = globalThis as unknown as DragWindow;
 
 export interface DragWindowHandlers {
   move: (event: PointerEvent) => void;
@@ -34,32 +43,35 @@ export function useDragWindow(active: boolean, handlers: DragWindowHandlers): vo
   latest.current = handlers;
   useEffect(() => {
     if (!active) return undefined;
-    const onMove = (event: PointerEvent): void => {
+    const onMove = (event: PointerEvent & { buttons: number }): void => {
       if (event.buttons === 0) latest.current.abort('released');
       else latest.current.move(event);
     };
     const onUp = (event: PointerEvent): void => latest.current.up(event);
     const onCancel = (): void => latest.current.abort('pointercancel');
     const onBlur = (): void => latest.current.abort('blur');
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      latest.current.abort('escape');
-    };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
     window.addEventListener('blur', onBlur);
-    window.addEventListener('keydown', onKey, true);
+    const stopEscape = hearEscape(() => latest.current.abort('escape'));
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
       window.removeEventListener('blur', onBlur);
-      window.removeEventListener('keydown', onKey, true);
+      stopEscape();
     };
   }, [active]);
+}
+
+/** `abandon`, once, when what a running drag holds is `refused`: its block or its row is gone, or the host takes it no more. */
+export function useAbandonWhen(refused: boolean, abandon: () => void): void {
+  const latest = useRef(abandon);
+  latest.current = abandon;
+  useEffect(() => {
+    if (refused) latest.current();
+  }, [refused]);
 }
 
 export interface TrailingClick {

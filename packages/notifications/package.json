@@ -26,6 +26,10 @@
       "default": "./dist/email/previews/hono.js"
     },
     "./email/previews/react": {
+      "react-native": {
+        "types": "./dist/email/previews/react/index.d.ts",
+        "default": "./dist/email/previews/react/index.js"
+      },
       "types": "./dist/email/previews/react/index.d.ts",
       "default": "./dist/email/previews/react/index.js"
     },
@@ -82,11 +86,11 @@
   "scripts": {
     "build": "rm -rf dist && tsup",
     "clean": "rm -rf node_modules coverage",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "prisma:sync": "node scripts/sync-notifications-schema.mjs",
     "prisma:sync:check": "node scripts/sync-notifications-schema.mjs --check"
   },

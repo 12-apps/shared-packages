@@ -1,5 +1,6 @@
 import { createMarketplaceEngine } from "../core/engine";
 import type { LogisticsDriver } from "../core/logistics";
+import type { MarketplaceCategoriesPort } from "../core/category-sync-port";
 import type { MarketplaceOpeningHoursPort } from "../core/opening-hours-port";
 import type { ShippingPorts } from "../core/shipping";
 import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
@@ -17,6 +18,7 @@ import type {
   ResolvedOrderLine,
 } from "../core/ports";
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
+import type { MarketplaceLinkKey } from "../core/links-changed-port";
 import type { CancellationFailureDetail } from "../core/order-types";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "../core/courier-port";
 import type { MarketplaceDisputeChange } from "../core/disputes";
@@ -52,6 +54,8 @@ const open = (sealed: string): string => {
 
 interface HarnessOptions {
   adapters?: readonly MarketplaceAdapter[];
+  /** The host's clock states no `sleep`: the engine waits on the process's own timer. */
+  processSleep?: boolean;
   /** iFood links through the DISTRIBUTED app's codes (FUT-5613): the centralized half (FUT-5798) is taken off. */
   codeLinking?: boolean;
   http?: ReturnType<typeof scriptedHttp>;
@@ -62,7 +66,7 @@ interface HarnessOptions {
   /** The host's half of an accept / refusal throws. */
   failHostHalf?: boolean;
   /** The queue refuses every job. */
-  queueDown?: boolean;
+  queueDown?: boolean | (() => boolean);
   /** The queue keeps every job id it took, as a queue that keeps finished jobs does: a reused dedupe key is refused. */
   dedupeQueue?: boolean;
   /** The host's audit write throws. */
@@ -108,6 +112,12 @@ interface HarnessOptions {
   shippingEvent?: ShippingPorts["shippingEvent"];
   /** The host's opening-hours port (FUT-7394); absent, not bound. */
   openingHours?: MarketplaceOpeningHoursPort;
+  /** The host's categories port (FUT-7684); absent, not bound. */
+  categories?: MarketplaceCategoriesPort;
+  /** Bind the category removals' model (FUT-7685); absent, a host that has not composed it. */
+  categoryRemoval?: true;
+  /** What `publishLinksChanged` does after recording its call (FUT-9152); `"absent"`: not bound. */
+  linksChanged?: "absent" | (() => void | Promise<void>);
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: TestStore;
   /** Answer only the columns a query selects, as Prisma does (`./selected-columns.ts`). */
@@ -123,10 +133,17 @@ function ifoodAdapterFor(codeLinking: boolean): MarketplaceAdapter {
 
 export function createHarness(options: HarnessOptions = {}) {
   const memory = createMemoryDb();
+  if (!options.categoryRemoval) delete (memory.db as { marketplaceCatalogueCategoryRemoval?: unknown }).marketplaceCatalogueCategoryRemoval;
   const whole = options.store ?? memory;
   const store = options.selectedColumnsOnly ? selectedColumnsOnly(whole) : whole;
   const http = options.http ?? scriptedHttp([{ status: 500, body: "unscripted" }]);
   const clock = { at: NOW };
+  /** What the engine waited, in ms: the fake sleep moves the clock and returns at once. */
+  const waits: number[] = [];
+  const sleep = async (ms: number) => {
+    waits.push(ms);
+    clock.at = new Date(clock.at.getTime() + ms);
+  };
   const created: { clientId: string; order: NormalizedMarketplaceOrder; orderId: string; lines: readonly ResolvedOrderLine[] }[] = [];
   const accepted: string[] = [];
   const refused: { orderId: string; reason: MarketplaceRefusal }[] = [];
@@ -144,6 +161,8 @@ export function createHarness(options: HarnessOptions = {}) {
   const published: string[] = [];
   /** The centralized links whose authorization the periodic check saw (FUT-5798). */
   const linkSeen: string[] = [];
+  /** The links the engine said it wrote by itself, one entry per call (FUT-9152). */
+  const linksChanged: { clientId: string; links: readonly MarketplaceLinkKey[] }[] = [];
   const logged: { level: string; message: string }[] = [];
   /** What came with each `error` line, in order. */
   const loggedErrors: unknown[] = [];
@@ -283,7 +302,7 @@ export function createHarness(options: HarnessOptions = {}) {
         const entry = { name, payload: payload as OutboundJobPayload, dedupeKey: opts?.dedupeKey, delayMs: opts?.delayMs };
         if (CONFORMITY_JOBS.has(name)) conformityJobs.push(entry);
         else enqueued.push(entry);
-        if (options.queueDown) return { enqueued: false, reason: "queue down" };
+        if (typeof options.queueDown === "function" ? options.queueDown() : options.queueDown) return { enqueued: false, reason: "queue down" };
         const key = opts?.dedupeKey;
         if (options.dedupeQueue && key !== undefined) {
           if (queueKeys.has(key)) return { enqueued: false, reason: "duplicate job id" };
@@ -300,7 +319,7 @@ export function createHarness(options: HarnessOptions = {}) {
         auditDbs.push(db);
       },
     },
-    clock: { now: () => clock.at },
+    clock: { now: () => clock.at, ...(options.processSleep ? {} : { sleep }) },
     logger: {
       info: (message) => logged.push({ level: "info", message }),
       warn: (message) => logged.push({ level: "warn", message }),
@@ -311,12 +330,21 @@ export function createHarness(options: HarnessOptions = {}) {
     },
     publishChanged: (clientId) => published.push(clientId),
     publishLinkSeen: (clientId, provider) => linkSeen.push(`${clientId}:${provider}`),
+    ...(options.linksChanged === "absent"
+      ? {}
+      : {
+          publishLinksChanged: (clientId: string, links: readonly MarketplaceLinkKey[]) => {
+            linksChanged.push({ clientId, links });
+            return typeof options.linksChanged === "function" ? options.linksChanged() : undefined;
+          },
+        }),
     defaultAckSlaSeconds: 300,
     reconcileBatchSize: 50,
     maxInboxAttempts: 5,
     ...(options.cancellationWindowMs === undefined ? {} : { cancellationWindowMs: options.cancellationWindowMs }),
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.openingHours ? { openingHours: options.openingHours } : {}),
+    ...(options.categories ? { categories: options.categories } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
     ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
     ...(options.shippingEvent ? { shippingEvent: options.shippingEvent } : {}),
@@ -442,6 +470,7 @@ export function createHarness(options: HarnessOptions = {}) {
     interceptStatusTable,
     http,
     clock,
+    waits,
     created,
     accepted,
     refused,
@@ -451,6 +480,7 @@ export function createHarness(options: HarnessOptions = {}) {
     queued,
     published,
     linkSeen,
+    linksChanged,
     logged,
     loggedErrors,
     catalog,

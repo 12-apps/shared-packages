@@ -2,17 +2,12 @@ import type { AddressAutocompleteCopy } from '../../../copy/form';
 import { useCallback } from 'react';
 
 import { coordinatesOf, toAddressDetails } from './AddressAutocomplete.mapper';
+import { ADDRESS_POSITION_OPTIONS } from './AddressAutocomplete.metrics';
 import type { AddressDetails } from './AddressAutocomplete.types';
 import { MOCK_ADDRESSES, MOCK_PLACE_DETAILS } from './mockPlaces';
 import type { GoogleMapsService } from './useGoogleMapsAPI';
 
 const MOCK_GEOLOCATION_DELAY_MS = 500;
-
-const GEOLOCATION_OPTIONS: PositionOptions = {
-  enableHighAccuracy: true,
-  timeout: 10_000,
-  maximumAge: 600_000, // 10 minutes
-};
 
 interface LocationSink {
   messages: Required<AddressAutocompleteCopy>;
@@ -115,6 +110,6 @@ export const useCurrentLocation = ({
         setLoading(false);
         setApiError(messages.locationFailed);
       },
-      GEOLOCATION_OPTIONS,
+      ADDRESS_POSITION_OPTIONS,
     );
   }, [services, useMockData, setLoading, setApiError, applyAddress, messages]);

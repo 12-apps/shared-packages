@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+
 import {
   RbacApiError,
   foldApiError,
@@ -12,7 +14,7 @@ import {
 import type { GrantGovernance } from './grant-governance';
 import type { RbacGuards } from './guards';
 import type { MyPermissionsPayload } from './payloads';
-import type { RolesStore } from './roles-store';
+import type { RolesStore, RoleWriteInput } from './roles-store';
 import { platformActorOf } from './roster-policy';
 import {
   parseBody,
@@ -32,6 +34,18 @@ import {
  * creation (billing, answered by the host before the request reaches these
  * handlers — e.g. in its `resolveActor`).
  */
+
+type RoleWriteBody = z.output<RoleWireSchemas['roleWriteBody']>;
+
+/** The store input of a role create or update, from its parsed body. */
+function roleWriteInput(input: RoleWriteBody): RoleWriteInput {
+  return {
+    name: input.name,
+    description: input.description ?? null,
+    permissions: input.permissions,
+    ...(input.level === undefined ? {} : { level: input.level }),
+  };
+}
 
 interface RoleRouteDeps<P extends string> {
   config: RbacServerConfig<P>;
@@ -91,11 +105,7 @@ function createRoleRoute<P extends string>(deps: RoleRouteDeps<P>): RbacRoute {
         });
         const role = await deps.roles.createTenantRole(
           actor.tenantId,
-          {
-            name: input.name,
-            description: input.description ?? null,
-            permissions: input.permissions,
-          },
+          roleWriteInput(input),
           locale,
         );
         return ok(role);
@@ -122,11 +132,7 @@ function updateRoleRoute<P extends string>(deps: RoleRouteDeps<P>): RbacRoute {
         const role = await deps.roles.updateTenantRole(
           requireParam(params, 'id', messages),
           actor.tenantId,
-          {
-            name: input.name,
-            description: input.description ?? null,
-            permissions: input.permissions,
-          },
+          roleWriteInput(input),
           locale,
         );
         // A stale id or another tenant's row → 404.

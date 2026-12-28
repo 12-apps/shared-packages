@@ -1,13 +1,14 @@
 import MuiButton from '@mui/material/Button/index.js';
-import CircularProgress from '@mui/material/CircularProgress/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { resolveButtonProps } from './Button.helpers';
 import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
-import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
+import { buttonBelow } from './Button.below';
+import { ButtonContent, LOADING_LABEL_STYLE } from './Button.content';
+import { buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -24,30 +25,28 @@ import {
   buttonLabelStartStyles,
   buttonEmphasis,
   buttonInline,
+  buttonShape,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
-import type { ButtonComponent, ButtonProps } from './Button.types';
+import type { ButtonComponent, ButtonOneLine, ButtonProps } from './Button.types';
 
-const StyledButton = styled(MuiButton, {
-  shouldForwardProp: (prop) =>
-    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline', 'labelAlign'].indexOf(
-      prop as string,
-    ) === -1,
-})<{
-  customVariant?: string;
-  customColor?: string;
-  glow?: boolean;
-  pulse?: boolean;
-  ripple?: boolean;
-  progressing?: boolean;
-  held?: boolean;
-  busy?: boolean;
-  underline?: boolean;
-  labelAlign?: ButtonProps['labelAlign'];
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign }) => {
-  const colorPalette = getColorFromTheme(theme, customColor);
+/** What the button draws with; one prop, so the DOM never sees any of it. */
+interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 'labelAlign'> {
+  variant: string;
+  color: string;
+  progressing: boolean;
+  held: boolean;
+  busy: boolean;
+  ground?: (own: CSSObject, over: CSSObject) => CSSObject;
+}
 
-  return {
+const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ButtonLook }>(({
+  theme,
+  look: { variant, color, glow, pulse, progressing, held, busy, underline, labelAlign, ground },
+}) => {
+  const palette = getColorFromTheme(theme, color);
+
+  const own: CSSObject = {
     textTransform: 'none',
     fontWeight: 500,
     borderRadius: fieldRadius(theme),
@@ -56,11 +55,14 @@ const StyledButton = styled(MuiButton, {
     overflow: 'hidden',
     ...rippleUnderLabelStyles(pulse),
     // A pulse button keeps MUI's ripple layer (over the label), so it keeps MUI's ripple colour too.
-    ...pressRippleStyles(theme, pulse ? undefined : customVariant, buttonInk(theme, customVariant, colorPalette, customColor), colorPalette.main),
+    ...pressRippleStyles(theme, pulse ? undefined : variant, buttonInk(theme, variant, palette, color), palette.main),
     ...iconAlignmentStyles(theme),
-    ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
-    ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
-    ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
+    ...buttonVariantStyles(theme, variant, palette, color),
+    ...buttonEmphasisStyles(theme, palette, glow, pulse, variant, color),
+  };
+  /** What is drawn over the variant's look, on a soft ground too. */
+  const over: CSSObject = {
+    ...(progressing ? buttonProgressStyles(theme, palette) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
     // Loading keeps keyboard focus now (FUT-5466), so it needs a ring the
     // disabled look does not draw — the same one a held button gets.
@@ -68,6 +70,7 @@ const StyledButton = styled(MuiButton, {
     ...(underline ? buttonUnderlineStyles : {}),
     ...(labelAlign === 'start' ? buttonLabelStartStyles : {}),
   };
+  return ground ? ground(own, over) : { ...own, ...over };
 });
 
 /** Our six variants collapse onto MUI's three; only outline and text differ. */
@@ -123,71 +126,17 @@ const muiColorFor = (color: NonNullable<ButtonProps['color']>): MuiButtonColor =
  * Through the theme's type scale (FUT-2594): `1.25rem` at MUI's defaults, which
  * is the 20px MUI was emitting before at a 16px root.
  */
-const iconGlyphStyle = (theme: Theme) => ({ fontSize: rem(theme, BUTTON_ICON_GLYPH_SIZE) });
-
-/**
- * The label while the button loads (FUT-3646): still in the DOM and in the
- * accessibility tree, only transparent. The spinner used to REPLACE it, which
- * left the button with no accessible name — a screen reader on it heard just
- * "button, dimmed" — and let it shrink to the spinner's width mid-press.
- *
- * `opacity`, never `visibility: hidden` or `display: none`: those two take the
- * text out of the accessibility tree, which is the bug again.
- */
-const LOADING_LABEL_STYLE: React.CSSProperties = { opacity: 0 };
-
-/** The spinner, centred over the label it stands in for. */
-const LOADING_SPINNER_STYLE: React.CSSProperties = {
-  position: 'absolute',
-  inset: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-};
+const iconGlyphSize = (theme: Theme) => rem(theme, BUTTON_ICON_GLYPH_SIZE);
 
 /**
  * The icon slot while loading keeps its glyph, transparent like the label
  * (FUT-3646): dropping it made an icon-and-label button jump 28px narrower the
  * moment it started loading, and a square icon button turn into a 64px slab.
  */
-const iconSlotStyle = (theme: Theme, loading: boolean | undefined): React.CSSProperties =>
-  loading ? { ...iconGlyphStyle(theme), ...LOADING_LABEL_STYLE } : iconGlyphStyle(theme);
-
-/** The children, or — while loading — the children made transparent under a spinner. */
-function ButtonLabel({
-  loading,
-  theme,
-  testId,
-  children,
-}: {
-  loading: boolean;
-  theme: Theme;
-  testId: (suffix: string) => string | undefined;
-  children: React.ReactNode;
-}): React.ReactElement {
-  if (!loading) return <>{children}</>;
-  return (
-    <>
-      <span style={LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
-        {children}
-      </span>
-      <span style={LOADING_SPINNER_STYLE}>
-        <CircularProgress size={rem(theme, 16)} color="inherit" data-testid={testId('loading')} />
-      </span>
-    </>
-  );
-}
-
-/** What the button holds: its progress while one runs, else its label. */
-function ButtonContent({
-  progress,
-  ...label
-}: React.ComponentProps<typeof ButtonLabel> & {
-  progress: ButtonProps['progress'];
-}): React.ReactElement {
-  if (progress) return <ButtonProgressContent progress={progress} testId={label.testId} />;
-  return <ButtonLabel {...label} />;
-}
+const iconSlotStyle = (theme: Theme, loading: boolean | undefined): React.CSSProperties => ({
+  fontSize: iconGlyphSize(theme),
+  ...(loading && LOADING_LABEL_STYLE),
+});
 
 interface KeepFocusProps {
   keepFocus?: boolean;
@@ -211,6 +160,9 @@ function keepingFocus<P extends KeepFocusProps>({ keepFocus, ...props }: P): Omi
     },
   };
 }
+
+/** The label drawn as it is, with or without a plain `noWrap`. */
+const PLAIN_LABEL: ButtonOneLine = { Content: ButtonContent, styles: () => () => ({}) };
 
 /** The icon, wrapped in its test-id slot; none while the button shows progress. */
 function iconSlot({
@@ -249,7 +201,7 @@ function isIconOnly({ icon, children }: Pick<ButtonProps, 'icon' | 'children'>):
  * paints that look from this one class, so it is set by hand.
  */
 function buttonClassName(active: boolean | undefined, busy: boolean, className: string | undefined): string | undefined {
-  return [active ? 'active' : '', busy ? 'Mui-disabled' : '', className].filter(Boolean).join(' ') || undefined;
+  return [active && 'active', busy && 'Mui-disabled', className].filter(Boolean).join(' ') || undefined;
 }
 
 /**
@@ -286,14 +238,13 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
+      tapSize, dense, noWrap, flex, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
       children,
       disabled,
       progress,
       onClick,
-      onFocus,
-      onBlur,
       ...others
     } = resolveButtonProps(rawProps);
     // Every spelling of the test id the contract allows, mapped to the one the DOM reads.
@@ -301,12 +252,16 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const testId = (suffix: string) => childTestId(others, suffix, 'button');
     const props = keepingFocus(withoutTestIdProps(others));
     const theme = useTheme();
+    const onGround = ground?.(theme, variant, color);
+    const { Content, styles: labelStyles } = noWrap instanceof Object ? noWrap : PLAIN_LABEL;
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
     const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
 
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
+
+    const shape = { tapSize, dense, noWrap: Boolean(noWrap), flex, below, inline, iconOnly };
 
     const mergedClassName = buttonClassName(active, press.busy, props.className);
 
@@ -316,15 +271,10 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         variant={muiVariantFor(variant)}
         color={muiColorFor(color)}
         size={muiSizeFor(size)}
-        customVariant={variant}
-        customColor={color}
-        glow={glow}
-        pulse={pulse}
-        ripple={ripple}
-        progressing={progress != null}
-        held={press.held}
-        busy={press.busy}
-        underline={underline} labelAlign={labelAlign}
+        look={{
+          variant, color, glow, pulse, underline, labelAlign,
+          progressing: progress != null, held: press.held, busy: press.busy, ground: onGround?.styles,
+        }}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the
         // aria-disabled MUI sets on a disabled link (href), which has no `disabled`.
@@ -332,21 +282,20 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={press.ariaBusy}
         disableRipple={!ripple || press.busy}
         // A solid button's focus cue is its ring, never the pulsate that lightens its fill (FUT-6374).
-        focusRipple={focusRippleFor(variant)}
+        focusRipple={focusRippleFor(variant, onGround)}
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape)]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}
         className={mergedClassName}
       >
-        <ButtonContent progress={progress} loading={loading} theme={theme} testId={testId}>
+        <Content progress={progress} variant={variant} labelAlign={labelAlign} loading={loading} theme={theme} testId={testId}>
           {children}
-        </ButtonContent>
+        </Content>
+        {onGround?.notice}
       </StyledButton>
     );
   },

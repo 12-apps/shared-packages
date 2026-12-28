@@ -225,6 +225,13 @@ describe('Box (web)', () => {
       expect(screen.getByTestId('host')).toHaveStyle({ opacity: '0.5' });
     });
 
+    it('draws the opacity the box sets over the dim, still inert (FUT-9055)', () => {
+      render(<Box inert opacity={0} dataTestId="reserved" />);
+      const reserved = screen.getByTestId('reserved');
+      expect(reserved).toHaveStyle({ opacity: '0', userSelect: 'none' });
+      expect(reserved).toHaveAttribute('inert');
+    });
+
     it('adds nothing when it is off', () => {
       render(<Box inert={false} dataTestId="open" />);
       const open = screen.getByTestId('open');
@@ -253,6 +260,19 @@ describe('Box (web)', () => {
       render(<Box dataTestId="plain" />);
       expect(screen.getByTestId('plain')).not.toHaveAttribute('tabindex');
       expect(screen.getByTestId('plain')).not.toHaveAttribute('focusable');
+    });
+  });
+  describe('scrollMarginTop', () => {
+    it('keeps a box scrolled into view that many spacing units below the scroller edge', () => {
+      render(<Box scrollMarginTop={2} dataTestId="reveal" />);
+      expect(screen.getByTestId('reveal')).toHaveStyle({ scrollMarginTop: '16px' });
+    });
+
+    it('adds nothing when it is unset, and never reaches the DOM as an attribute', () => {
+      render(<Box dataTestId="plain" />);
+      expect(getComputedStyle(screen.getByTestId('plain')).scrollMarginTop).toBe('');
+      render(<Box scrollMarginTop={1} dataTestId="set" />);
+      expect(screen.getByTestId('set')).not.toHaveAttribute('scrollmargintop');
     });
   });
 });

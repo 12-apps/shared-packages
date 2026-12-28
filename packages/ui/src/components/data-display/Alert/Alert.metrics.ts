@@ -23,7 +23,7 @@ export const ALERT_PADDING_UNITS = { vertical: 1.75, horizontal: 2 } as const;
 export const ALERT_TRANSITION_MS = 300;
 export const ALERT_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
-/** Mount: the web's `fadeInScale` keyframes and the icon's `iconRotate`. */
+/** Mount: the web's `fadeInScale` keyframes, and the native icon's one turn (the web icon stays still). */
 export const FADE_IN = { ms: 300, scale: 0.95, lift: 10 } as const;
 export const ICON_SPIN = { ms: 600, from: 0.8, mid: 1.1 } as const;
 /** Dismiss: MUI `Collapse` runs 300ms; `onClose` fires 200ms in. */

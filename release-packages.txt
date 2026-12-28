@@ -60,9 +60,11 @@ packages/product-research
 packages/rbac
 packages/realtime
 packages/shift
+packages/ui
+# payments/frontend peers on ui (the native half of its ./tender-split is built
+# from ui's primitives), so it is released after it; payments/e2e follows it.
 packages/payments/frontend
 packages/payments/e2e
-packages/ui
 # `@12-apps/chat` peers on ui (its thread screen is built from ui's primitives,
 # web and native) and on wiring, so it is released after both.
 packages/chat
@@ -93,8 +95,8 @@ packages/marketplace
 # it is the newest.
 packages/messaging
 # `@12-apps/card-terminal` needs nothing here at runtime (no dependencies; react
-# and MUI are optional peers for its ./react half), so its position is free. It
-# sits last because it is the newest.
+# and `@12-apps/ui` are optional peers for its ./react half). It has to come
+# after `packages/ui`, whose release its screens need.
 packages/card-terminal
 # `@12-apps/tenant` needs nothing here at runtime (no dependencies; wiring is
 # an optional type-only peer and hono an optional peer of its ./hono half), so
@@ -123,3 +125,7 @@ packages/media-player
 # `@12-apps/device-copy` has no runtime dependency and nothing here depends on
 # it. It sits last because it is the newest.
 packages/device-copy
+# `@12-apps/br-lookup` depends on forms-core (the CNPJ shape and its check
+# digits) and on shared-helpers (the memory cache), so it is released after
+# both. It sits last because it is the newest.
+packages/br-lookup

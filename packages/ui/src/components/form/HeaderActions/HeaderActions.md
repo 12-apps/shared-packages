@@ -70,3 +70,11 @@ default would be read out to a screen-reader user in the wrong language.
 
 `<Dashboard.Action>` (singular) stays for the one header control that is not an
 action at all — a link, a toggle, a status pill.
+
+## React Native
+
+The same import path resolves to a native build with the same props and the same
+rule. The overflow opens the native `DropdownMenu`. Give an action the house
+`Icon` with no colour: it is drawn in the ink of the button, or of the menu row,
+that it lands in. What differs from the web is in
+[NATIVE-NOTES.md](./NATIVE-NOTES.md).

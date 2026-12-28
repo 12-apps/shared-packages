@@ -1,5 +1,5 @@
-import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from '../../../tokens/color';
-import { inkOver } from '../../../tokens/ink-over';
+import { blend, darken, decomposeColor, exactLuminance, getContrastRatio, lighten, recomposeColor, rgbValues } from '../../../tokens/color';
+import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import type { InkChoices } from '../../../tokens/ink-over';
 
 /** WCAG 2.1 AA for normal-size text: what a label needs from the fill under it. */
@@ -9,21 +9,18 @@ export const BOUNDARY_MIN_CONTRAST = 3;
 const STEP = 0.04;
 /** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
 const MAX_STEPS = 25;
+const STEPS = Array.from({ length: MAX_STEPS }, (_, index) => index + 1);
 
-/** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds. */
-const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6];
+/** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds; no change (1) last. */
+const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6, 1];
 
 export interface Absolutes {
   white: string;
   black: string;
 }
 
-/** A colour's red, green, blue and (when given) alpha; an `hsl()` is converted, its alpha kept. */
-const rgbaValues = (color: string): number[] => {
-  const own = decomposeColor(color);
-  if (!own.type.startsWith('hsl')) return own.values;
-  return [...decomposeColor(hslToRgb(color)).values.slice(0, 3), ...own.values.slice(3)];
-};
+/** A colour's red, green, blue and (when given) alpha, the alpha an `hsl()` states kept. */
+const rgbaValues = (color: string): number[] => [...rgbValues(color).slice(0, 3), ...decomposeColor(color).values.slice(3)];
 
 /**
  * `ink` as the eye sees it over `surface`. `getContrastRatio` reads only the rgb
@@ -71,26 +68,26 @@ const worstRatio = (color: string, against: readonly string[], min: number): num
  * best ratio it saw rather than throwing inside a style function or returning
  * the failing start.
  */
-export function holdContrast(
-  color: string,
-  against: readonly string[],
-  min: number,
-  { white, black }: Absolutes,
-): string {
-  if (worstRatio(color, against, min) >= min) return color;
-  const towardsLight = worstRatio(white, against, min) > worstRatio(black, against, min);
-  let best = color;
-  let bestRatio = worstRatio(color, against, min);
-  for (let step = 1; step <= MAX_STEPS; step += 1) {
-    const candidate = towardsLight ? lighten(color, step * STEP) : darken(color, step * STEP);
-    const ratio = worstRatio(candidate, against, min);
-    if (ratio >= min) return candidate;
-    if (ratio > bestRatio) {
-      best = candidate;
-      bestRatio = ratio;
-    }
+export const holdContrast = (color: string, against: readonly string[], min: number, absolutes: Absolutes): string =>
+  stepUntilHeld(color, (candidate) => worstRatio(candidate, against, min), min, absolutes);
+
+/** The first of `ladder` whose `ratio` makes `min`, else the best one seen; `best`, at `bestRatio`, is what they have to beat. */
+function firstHeld(ladder: readonly number[], ratio: (step: number) => number, min: number, best: number, bestRatio = -1): number {
+  for (const step of ladder) {
+    const own = ratio(step);
+    if (own >= min) return step;
+    if (own > bestRatio) [best, bestRatio] = [step, own];
   }
   return best;
+}
+
+/** The walk of {@link holdContrast}, over any measure: `worst` is the lowest ratio a colour makes where it is painted. */
+export function stepUntilHeld(color: string, worst: (candidate: string) => number, min: number, { white, black }: Absolutes): string {
+  const own = worst(color);
+  if (own >= min) return color;
+  const shift = worst(white) > worst(black) ? lighten : darken;
+  const at = (step: number): string => (step ? shift(color, step * STEP) : color);
+  return at(firstHeld(STEPS, (step) => worst(at(step)), min, 0, own));
 }
 
 /** The fill a hovered or pressed button paints under its label: `fill`, stepped until `ink` reads on it at AA. */
@@ -121,6 +118,26 @@ export function solidAtRest(
   return { ink, fill: fillUnderInk(fill, ink, absolutes) };
 }
 
+/** The two ends a colour is stepped towards when its text would read under 4.5:1: the theme's two body inks. */
+export const INK_ENDS: Absolutes = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
+
+/** A ground and the ink on it. */
+export interface Look {
+  ground: string;
+  ink: string;
+}
+
+/**
+ * Text on a palette colour's own fill, at 4.5:1: the look a native solid
+ * `Button` has at rest ({@link solidAtRest} with {@link INK_ENDS}). ONE
+ * implementation for every renderer: native tabs, `Box`'s `bgStep="solid"`
+ * and `Text`'s `ink="onSolid"` all read it.
+ */
+export function solidLook({ main, contrastText }: { main: string; contrastText: string }): Look {
+  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS);
+  return { ground: fill, ink };
+}
+
 /** Each gradient stop stepped until `ink` reads on it at AA; a stop that already holds is kept (FUT-4894). */
 export const stopsUnderInk = (stops: readonly string[], ink: string, absolutes: Absolutes): string[] =>
   stops.map((stop) => fillUnderInk(stop, ink, absolutes));
@@ -135,18 +152,8 @@ export const edgeOnSurfaces = (edge: string, surfaces: readonly string[], absolu
 
 type Rgb = readonly number[];
 
-/** WCAG 2.1 relative luminance of r, g, b (0-255), unrounded: MUI's `getLuminance` rounds to 3 decimals. */
-const exactLuminance = (rgb: Rgb): number => {
-  const linear = (channel: number): number => {
-    const c = channel / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const [r = 0, g = 0, b = 0] = rgb;
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-};
-
 /** The WCAG ratio of two painted colours, unrounded, so a pair at 4.49 is not read as 4.5. */
-const exactRatio = (a: Rgb, b: Rgb): number => {
+export const exactRatio = (a: Rgb, b: Rgb): number => {
   const [light, dark] = [exactLuminance(a), exactLuminance(b)].sort((x, y) => y - x);
   return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 };
@@ -156,7 +163,7 @@ const exactRatio = (a: Rgb, b: Rgb): number => {
  * at 255 and ROUNDED as the browser rounds them (`recomposeColor` truncates),
  * then laid over `ground` (painted r, g, b) when translucent.
  */
-const litOver = (color: string, factor: number, ground: Rgb): number[] => {
+export const litOver = (color: string, factor: number, ground: Rgb): number[] => {
   const values = rgbaValues(color);
   const lit = values.slice(0, 3).map((v) => Math.min(255, Math.round(v * factor)));
   const alpha = values[3] ?? 1;
@@ -176,6 +183,19 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
 };
 
 /**
+ * The first factor of `ladder` that keeps the label at AA over `fills`, else
+ * the best one seen; `unread` for a colour it cannot read, `start` where no
+ * factor measures at all.
+ */
+function heldBrightness(ladder: readonly number[], [ink, fills, grounds]: [string, readonly string[], readonly string[]], unread: number, start: number): number {
+  try {
+    return firstHeld(ladder, (factor) => worstUnderFilter(ink, fills, grounds, factor), LABEL_MIN_CONTRAST, start);
+  } catch {
+    return unread;
+  }
+}
+
+/**
  * The `filter: brightness()` of a hovered gradient button. 1.1 is the look; where
  * the label cannot hold AA over the brightened stops the filter moves along the
  * ladder (0.9, 1.15, 0.85, ...) and the first factor that passes is kept.
@@ -186,26 +206,8 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
  * contrast, so when no rung holds the filter is 1: the held stops hold there
  * by construction. Only a pair that fails even at 1 gets the best rung seen.
  */
-export function gradientHoverBrightness(ink: string, stops: readonly string[]): number {
-  let best = 1;
-  let bestRatio = -1;
-  try {
-    for (const factor of [...BRIGHTNESS_LADDER, 1]) {
-      const ratio = worstUnderFilter(ink, stops, stops, factor);
-      if (ratio >= LABEL_MIN_CONTRAST) return factor;
-      if (ratio > bestRatio) {
-        best = factor;
-        bestRatio = ratio;
-      }
-    }
-  } catch {
-    return 1.1;
-  }
-  return best;
-}
-
-/** How far one rung of the glow's ladder lowers its factor. */
-const GLOW_STEP = 0.01;
+export const gradientHoverBrightness = (ink: string, stops: readonly string[]): number =>
+  heldBrightness(BRIGHTNESS_LADDER, [ink, stops, stops], 1.1, 1);
 
 /**
  * THE GLOW'S `brightness()` KEEPS A HELD LABEL AT AA (FUT-7096).
@@ -221,33 +223,15 @@ const GLOW_STEP = 0.01;
  * screen, not only in MUI's rounded arithmetic.
  *
  * The look is kept wherever it still holds 4.5:1. Otherwise the factor steps
- * DOWN toward 1 ({@link GLOW_STEP} at a time) and the first that holds is
+ * DOWN toward 1 (a hundredth at a time) and the first that holds is
  * kept, so the glow brightens as much as the pair allows; 1 is the pair as
  * painted, so a held pair always finds one. A glow never darkens, which is why
  * this is not the gradient's two-sided {@link gradientHoverBrightness} ladder.
  * A pair that does not hold even at 1 gets the best factor seen; a colour it
  * cannot read (`var(--x)`) keeps the look.
  */
-export function glowBrightness(
-  look: number,
-  ink: string,
-  fills: readonly string[],
-  grounds: readonly string[],
-): number {
-  let best = look;
-  let bestRatio = -1;
-  try {
-    for (let step = 0; look - step * GLOW_STEP >= 1 - 1e-9; step += 1) {
-      const factor = Math.round((look - step * GLOW_STEP) * 100) / 100;
-      const ratio = worstUnderFilter(ink, fills, grounds, factor);
-      if (ratio >= LABEL_MIN_CONTRAST) return factor;
-      if (ratio > bestRatio) {
-        best = factor;
-        bestRatio = ratio;
-      }
-    }
-  } catch {
-    return look;
-  }
-  return best;
-}
+export const glowBrightness = (look: number, ink: string, fills: readonly string[], grounds: readonly string[]): number => {
+  const hundredths = Math.round(look * 100);
+  const ladder = Array.from({ length: hundredths - 99 }, (_, step) => (hundredths - step) / 100);
+  return heldBrightness(ladder, [ink, fills, grounds], look, look);
+};

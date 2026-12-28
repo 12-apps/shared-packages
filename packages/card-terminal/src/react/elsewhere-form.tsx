@@ -1,12 +1,16 @@
 'use client';
 
-import { Alert, Stack, TextField, ToggleButton, Typography, type Theme } from '@mui/material';
+import { Input } from '@12-apps/ui/form/Input';
+import { Box } from '@12-apps/ui/layout/Box';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
+import { Text } from '@12-apps/ui/typography/Text';
 import { useState, type JSX } from 'react';
 
-import { ActionButton, ChoiceRow } from './choice-actions';
+import { ActionButton, ChoiceRow, TAP_HEIGHT } from './choice-actions';
 import type { ElsewhereCopy } from './copy';
 import { ELSEWHERE_REFERENCE_MAX } from './flow-moves';
 import type { Elsewhere } from './flow-types';
+import { Notice } from './notice';
 import type { TerminalMethod } from './port';
 
 /**
@@ -41,23 +45,35 @@ type CardMethod = (typeof CARD_METHODS)[number];
 const cardMethodOf = (method: string | null): CardMethod => (method === 'DEBIT' ? 'DEBIT' : 'CREDIT');
 
 /**
- * A card method's option: the label as the host wrote it (sentence case, never
- * the theme's UPPERCASE), at the touch size of the charge's buttons. The ink
- * is the body text's on both options, so it holds AA on the selected tint too;
- * the chosen one is marked by a primary border, the bold weight and
- * `aria-pressed`, never by colour alone.
+ * A card method's option: the label as the host wrote it, at the touch size of
+ * the charge's buttons. The ink is the body text's on both options, so it
+ * holds AA on the tint too; the chosen one is marked by a primary border, the
+ * bold weight and `pressed`, never by colour alone.
  */
-const METHOD_SX = {
-  textTransform: 'none',
-  minHeight: (theme: Theme) => theme.spacing(6),
-  color: 'text.primary',
-  '&.Mui-selected, &.Mui-selected:hover': {
-    color: 'text.primary',
-    fontWeight: 700,
-    borderColor: 'primary.main',
-    boxShadow: (theme: Theme) => `inset 0 0 0 1px ${theme.palette.primary.main}`,
-  },
-} as const;
+function MethodOption({ label, chosen, onChoose, dataTestId }: { label: string; chosen: boolean; onChoose: () => void; dataTestId: string }): JSX.Element {
+  return (
+    <RowButton
+      aria-label={label}
+      pressed={chosen}
+      onClick={onChoose}
+      direction="row"
+      align="center"
+      justify="center"
+      minHeight={TAP_HEIGHT}
+      px={1.5}
+      radius="md"
+      bordered
+      borderWidth={2}
+      borderColor={chosen ? 'primary' : 'divider'}
+      tint={chosen ? { color: 'primary', alpha: 0.08 } : undefined}
+      dataTestId={dataTestId}
+    >
+      <Text size="sm" weight={chosen ? 'bold' : 'medium'}>
+        {label}
+      </Text>
+    </RowButton>
+  );
+}
 
 export function ElsewhereForm(props: ElsewhereFormProps): JSX.Element {
   const { via, money, preselected, methodName, issuesFiscalNote = false, copy, onConfirm, onBack, dataTestId = 'terminal-elsewhere' } = props;
@@ -71,55 +87,49 @@ export function ElsewhereForm(props: ElsewhereFormProps): JSX.Element {
     else onConfirm(elsewhere);
   };
   return (
-    <Stack spacing={1.5} data-testid={dataTestId} data-via={via}>
-      <Typography component="p" sx={{ fontWeight: 700 }}>
-        {machine ? copy.otherMachineTitle : copy.manualPixTitle}
-      </Typography>
-      <Typography variant="body2" component="p" color="text.secondary" data-testid={`${dataTestId}-manual-note`}>
+    <Box direction="column" gap={1.5} dataTestId={dataTestId} data-via={via}>
+      <Text weight="bold">{machine ? copy.otherMachineTitle : copy.manualPixTitle}</Text>
+      <Text size="sm" color="secondary" dataTestId={`${dataTestId}-manual-note`}>
         {copy.manualNote}
-      </Typography>
+      </Text>
       {machine ? (
         <ChoiceRow label={copy.methodLabel} dataTestId={`${dataTestId}-method`}>
           {CARD_METHODS.map((option) => (
-            <ToggleButton
+            <MethodOption
               key={option}
-              value={option}
-              color="primary"
-              size="small"
-              selected={method === option}
-              onChange={() => setMethod(option)}
-              sx={METHOD_SX}
-              data-testid={`${dataTestId}-method-${option}`}
-            >
-              {methodName(option)}
-            </ToggleButton>
+              label={methodName(option)}
+              chosen={method === option}
+              onChoose={() => setMethod(option)}
+              dataTestId={`${dataTestId}-method-${option}`}
+            />
           ))}
         </ChoiceRow>
       ) : null}
       {machine ? (
-        <TextField
+        <Input
           label={copy.referenceLabel}
           helperText={copy.referenceHint}
           value={reference}
           onChange={(event) => setReference(event.target.value.slice(0, ELSEWHERE_REFERENCE_MAX))}
-          inputProps={{ 'data-testid': `${dataTestId}-reference`, maxLength: ELSEWHERE_REFERENCE_MAX }}
-          size="small"
+          maxLength={ELSEWHERE_REFERENCE_MAX}
+          dataTestId={`${dataTestId}-reference`}
+          size="sm"
           fullWidth
         />
       ) : null}
       {!machine && issuesFiscalNote ? (
-        <Alert severity="info" data-testid={`${dataTestId}-fiscal-note`}>
+        <Notice variant="info" dataTestId={`${dataTestId}-fiscal-note`}>
           {copy.fiscalNoteLine}
-        </Alert>
+        </Notice>
       ) : null}
       <ChoiceRow dataTestId={`${dataTestId}-actions`}>
-        <ActionButton rank="primary" onClick={confirm} data-testid={`${dataTestId}-confirm`}>
+        <ActionButton rank="primary" onClick={confirm} dataTestId={`${dataTestId}-confirm`}>
           {copy.confirm(money)}
         </ActionButton>
-        <ActionButton rank="secondary" onClick={onBack} data-testid={`${dataTestId}-back`}>
+        <ActionButton rank="secondary" onClick={onBack} dataTestId={`${dataTestId}-back`}>
           {copy.back}
         </ActionButton>
       </ChoiceRow>
-    </Stack>
+    </Box>
   );
 }

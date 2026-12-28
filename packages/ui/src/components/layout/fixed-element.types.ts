@@ -4,7 +4,7 @@ import type { BoxBaseProps } from './Box/Box.base';
 import type { Flat, WithCorner, WithCssMaxHeight } from './Box/Box.types';
 
 /** The elements a `Box` with a fixed element draws. */
-export type FixedElement = 'button' | 'form' | 'input' | 'img';
+export type FixedElement = 'a' | 'button' | 'form' | 'input' | 'img';
 
 /**
  * The props of a web `Box` fixed to one element: the neutral layout props, and

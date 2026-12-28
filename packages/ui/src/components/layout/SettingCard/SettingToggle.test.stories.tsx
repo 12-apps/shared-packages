@@ -161,6 +161,8 @@ export const ControlInRowKeepsItsTap: Story = {
  */
 export const RowTapFocusesTheSwitch: Story = {
   name: 'A row tap moves focus to the switch, without the keyboard ring (FUT-6181)',
+  // native-skip: the ring is read from MUI's class.
+  tags: ['native-skip'],
   render: () => <Harness />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

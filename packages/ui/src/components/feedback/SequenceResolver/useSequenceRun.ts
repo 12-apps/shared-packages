@@ -13,7 +13,7 @@ import {
   syncRun,
   type RunState,
 } from './sequence-model';
-import type { SequenceItem, SequenceResolveOptions } from './SequenceResolver.types';
+import type { SequenceItem, SequenceResolveOptions } from './SequenceResolver.base';
 
 interface RunInputs<I extends SequenceItem, R> {
   /** The resolver is open. Opening it, intro or not, starts a fresh run. */

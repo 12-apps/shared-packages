@@ -14,7 +14,8 @@ import { AccessBlockView } from './access-block';
 import { inviteSentence, type RowWords } from './people-rows';
 import { placeOptions } from './people-tab';
 import { offeredPlaces } from './tree';
-import { useAccessDraft, type AccessDraft, type AccessDraftOptions } from './use-access-draft';
+import type { NetworkTeamCopy } from './copy';
+import { useAccessDraft, type AccessDraft, type AccessDraftOptions, type AccessFailure } from './use-access-draft';
 
 /**
  * The side panel of "Editar" and "Convidar pessoa" (contract T-Q3 to R-Q6,
@@ -23,6 +24,16 @@ import { useAccessDraft, type AccessDraft, type AccessDraftOptions } from './use
  */
 
 type AccessPanelProps = Omit<AccessDraftOptions, 'copy' | 'tree'> & { words: RowWords };
+
+/**
+ * The alert's title says what happened (E19-11): "Não foi salvo" only over a
+ * refusal; a lost answer may have been saved; a known invite needs none.
+ */
+function failureTitle(copy: NetworkTeamCopy, kind: AccessFailure['kind'] | undefined): string | undefined {
+  if (kind === 'lost') return copy.panel.lostTitle;
+  if (kind === 'refused') return copy.panel.refusedTitle;
+  return undefined;
+}
 
 function panelTitle(props: AccessPanelProps): string {
   const { target, words } = props;
@@ -85,11 +96,9 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
   const { copy } = words;
   const draft = useAccessDraft({ ...props, copy, tree: words.tree });
   // One object per sentence shown: the alert scrolls itself into view on each new one.
-  const refusal = useMemo(() => (draft.failure === null ? null : { error: draft.failure }), [draft.failure]);
-  const options = useMemo(
-    () => placeOptions(words, offeredPlaces(words.tree, props.snapshot.viewer)),
-    [words, props.snapshot.viewer],
-  );
+  const refusal = useMemo(() => (draft.failure === null ? null : { error: draft.failure.message }), [draft.failure]);
+  const offered = useMemo(() => offeredPlaces(words.tree, props.snapshot.viewer), [words.tree, props.snapshot.viewer]);
+  const options = useMemo(() => placeOptions(words, offered), [words, offered]);
   return (
     <Dialog
       open
@@ -104,7 +113,11 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
         <Stack gap={2}>
           <Who {...props} draft={draft} />
           {refusal !== null && (
-            <RefusalAlert title={copy.panel.refusedTitle} refusal={refusal} testId="network-team-panel-failure" />
+            <RefusalAlert
+              title={failureTitle(copy, draft.failure?.kind)}
+              refusal={refusal}
+              testId="network-team-panel-failure"
+            />
           )}
           <Text variant="caption" fade={false} color="secondary">
             {copy.panel.scope}
@@ -124,11 +137,14 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
               onRemove={() => draft.remove(index)}
             />
           ))}
-          <Stack align="start">
-            <Button variant="text" size="sm" onClick={draft.add} dataTestId="network-team-panel-add">
-              {copy.panel.addAccess}
-            </Button>
-          </Stack>
+          {/* Where the viewer may give nothing, a new access has no place to start (R-Q5). */}
+          {offered.length > 0 && (
+            <Stack align="start">
+              <Button variant="text" size="sm" onClick={draft.add} dataTestId="network-team-panel-add">
+                {copy.panel.addAccess}
+              </Button>
+            </Stack>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>

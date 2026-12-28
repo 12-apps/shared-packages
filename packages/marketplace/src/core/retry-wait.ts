@@ -25,6 +25,7 @@ export const SWEPT_JOBS = {
   outbound: { backoffMs: 30_000, sweepAgeMs: 10 * 60_000 },
   catalogue: { backoffMs: 10_000, sweepAgeMs: 10 * 60_000 },
   availability: { backoffMs: 10_000, sweepAgeMs: 10 * 60_000 },
+  categories: { backoffMs: 10_000, sweepAgeMs: 10 * 60_000 },
   disputeAnswer: { backoffMs: 10_000, sweepAgeMs: 10 * 60_000 },
 } as const satisfies Record<string, SweptJobTiming>;
 

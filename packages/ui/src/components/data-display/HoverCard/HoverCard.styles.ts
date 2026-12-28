@@ -9,22 +9,23 @@ import {
   slideInRight,
   slideInUp,
 } from './HoverCard.animations';
+import {
+  BORDER_ALPHA,
+  ELEVATION,
+  ENTRANCES,
+  GLASS,
+  GLOW,
+  HOVER_CARD,
+  PULSE,
+  sideOf,
+} from './HoverCard.metrics';
 import type { HoverCardAnimation, HoverCardPlacement } from './HoverCard.types';
+import type { Side } from '../../../platform/side-placement';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
-/** The edge the card sits on, ignoring the `-start`/`-end` alignment suffix. */
-type Side = 'top' | 'bottom' | 'left' | 'right';
-
-export const sideOf = (placement: HoverCardPlacement): Side => {
-  if (placement.startsWith('top')) return 'top';
-  if (placement.startsWith('left')) return 'left';
-  if (placement.startsWith('right')) return 'right';
-  return 'bottom';
-};
-
 /** The arrow's size, 8 design px, through the theme's type scale. */
-const arrowSize = (theme: Theme): string => rem(theme, 8);
+const arrowSize = (theme: Theme): string => rem(theme, HOVER_CARD.arrow);
 
 /**
  * The arrow is a CSS triangle: two transparent borders on the cross axis and one
@@ -97,43 +98,46 @@ export const getAnchorOrigin = (placement: HoverCardPlacement): Origin =>
 export const getTransformOrigin = (placement: HoverCardPlacement): Origin =>
   flip(ANCHOR_ORIGINS[sideOf(placement)]);
 
+/** A keyframe's time, as CSS writes it. */
+const lasting = (animation: HoverCardAnimation): string => `${ENTRANCES[animation].durationMs / 1000}s`;
+
 const ANIMATIONS: Record<string, (theme: Theme) => CSSObject> = {
   // `fade` shares slideInUp deliberately: the keyframes fade in while rising.
-  fade: (theme) => ({ animation: `${slideInUp(theme)} 0.2s ease-out` }),
-  scale: () => ({ transformOrigin: 'center', animation: `${scaleIn} 0.2s cubic-bezier(0.4, 0, 0.2, 1)` }),
-  'slide-up': (theme) => ({ animation: `${slideInUp(theme)} 0.3s cubic-bezier(0.4, 0, 0.2, 1)` }),
-  'slide-down': (theme) => ({ animation: `${slideInDown(theme)} 0.3s cubic-bezier(0.4, 0, 0.2, 1)` }),
-  'slide-left': (theme) => ({ animation: `${slideInLeft(theme)} 0.3s cubic-bezier(0.4, 0, 0.2, 1)` }),
-  'slide-right': (theme) => ({ animation: `${slideInRight(theme)} 0.3s cubic-bezier(0.4, 0, 0.2, 1)` }),
+  fade: (theme) => ({ animation: `${slideInUp(theme)} ${lasting('fade')} ease-out` }),
+  scale: () => ({ transformOrigin: 'center', animation: `${scaleIn} ${lasting('scale')} cubic-bezier(0.4, 0, 0.2, 1)` }),
+  'slide-up': (theme) => ({ animation: `${slideInUp(theme)} ${lasting('slide-up')} cubic-bezier(0.4, 0, 0.2, 1)` }),
+  'slide-down': (theme) => ({ animation: `${slideInDown(theme)} ${lasting('slide-down')} cubic-bezier(0.4, 0, 0.2, 1)` }),
+  'slide-left': (theme) => ({ animation: `${slideInLeft(theme)} ${lasting('slide-left')} cubic-bezier(0.4, 0, 0.2, 1)` }),
+  'slide-right': (theme) => ({ animation: `${slideInRight(theme)} ${lasting('slide-right')} cubic-bezier(0.4, 0, 0.2, 1)` }),
 };
 
 const VARIANTS: Record<string, (theme: Theme) => CSSObject> = {
   default: (theme) => ({
     backgroundColor: theme.palette.background.paper,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    boxShadow: theme.shadows[8],
+    border: `1px solid ${alpha(theme.palette.divider, BORDER_ALPHA.default)}`,
+    boxShadow: theme.shadows[ELEVATION.default],
   }),
   glass: (theme) => ({
-    backgroundColor: alpha(theme.palette.background.paper, 0.85),
-    backdropFilter: `blur(${rem(theme, 20)})`,
-    WebkitBackdropFilter: `blur(${rem(theme, 20)})`,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    boxShadow: `${rems(theme, 0, 8, 32)} ${shadowInk(theme, 0.12)}`,
+    backgroundColor: alpha(theme.palette.background.paper, GLASS.fillAlpha),
+    backdropFilter: `blur(${rem(theme, GLASS.blur)})`,
+    WebkitBackdropFilter: `blur(${rem(theme, GLASS.blur)})`,
+    border: `1px solid ${alpha(theme.palette.divider, BORDER_ALPHA.glass)}`,
+    boxShadow: `${rems(theme, 0, GLASS.shadowY, GLASS.shadowBlur)} ${shadowInk(theme, GLASS.shadowAlpha)}`,
   }),
   detailed: (theme) => ({
     backgroundColor: theme.palette.background.paper,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    boxShadow: theme.shadows[12],
+    border: `1px solid ${alpha(theme.palette.divider, BORDER_ALPHA.detailed)}`,
+    boxShadow: theme.shadows[ELEVATION.detailed],
   }),
   minimal: (theme) => ({
     backgroundColor: theme.palette.background.paper,
-    border: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
-    boxShadow: theme.shadows[4],
+    border: `1px solid ${alpha(theme.palette.divider, BORDER_ALPHA.minimal)}`,
+    boxShadow: theme.shadows[ELEVATION.minimal],
   }),
 };
 
 const glowStyles = (theme: Theme): CSSObject => ({
-  boxShadow: `${rems(theme, 0, 0, 20, 5)} ${alpha(theme.palette.primary.main, 0.3)} !important`,
+  boxShadow: `${rems(theme, 0, 0, GLOW.blur, GLOW.spread)} ${alpha(theme.palette.primary.main, GLOW.alpha)} !important`,
   filter: 'brightness(1.05)',
 });
 
@@ -149,7 +153,7 @@ const pulseStyles = (theme: Theme): CSSObject => ({
     borderRadius: 'inherit',
     backgroundColor: theme.palette.primary.main,
     opacity: 0.1,
-    animation: `${pulseAnimation(theme)} 2s infinite`,
+    animation: `${pulseAnimation(theme)} ${PULSE.durationMs / 1000}s infinite`,
     pointerEvents: 'none',
     zIndex: -1,
   },
@@ -166,12 +170,12 @@ export const cardSx = (theme: Theme, flags: CardStyleFlags): CSSObject => {
   const { customVariant, glow, pulse, animation } = flags;
 
   return {
-    borderRadius: theme.spacing(1.5),
+    borderRadius: theme.spacing(HOVER_CARD.radiusUnits),
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     position: 'relative',
     overflow: 'visible',
-    minWidth: rem(theme, 200),
-    maxWidth: rem(theme, 400),
+    minWidth: rem(theme, HOVER_CARD.minWidth),
+    maxWidth: rem(theme, HOVER_CARD.maxWidth),
     ...(animation ? (ANIMATIONS[animation]?.(theme) ?? {}) : {}),
     ...(customVariant ? (VARIANTS[customVariant]?.(theme) ?? {}) : {}),
     // The old "both" arm was exactly these two spread together.

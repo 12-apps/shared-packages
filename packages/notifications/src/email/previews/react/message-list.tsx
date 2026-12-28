@@ -1,7 +1,8 @@
 import type { JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { EmailPreviewRow } from '../catalog';
@@ -55,37 +56,31 @@ function MessageRow({
   onSelect: (id: string) => void;
 }): JSX.Element {
   return (
-    <Box
-      component="button"
-      type="button"
-      data-testid={`email-preview-row-${row.id}`}
-      aria-current={selected}
+    <RowButton
+      plain
+      // One tab stop, spoken as the three lines it draws.
+      aria-label={[row.subject, row.family, row.key].join(' ')}
+      current={selected}
       onClick={() => onSelect(row.id)}
-      sx={{
-        appearance: 'none',
-        textAlign: 'left',
-        width: '100%',
-        cursor: 'pointer',
-        border: '1px solid',
-        borderColor: selected ? 'primary.main' : 'divider',
-        background: selected ? 'action.selected' : 'background.paper',
-        borderRadius: 1.5,
-        p: 1.25,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 0.5,
-      }}
+      direction="column"
+      gap={0.5}
+      p={1.25}
+      radius={6}
+      bordered
+      borderColor={selected ? 'primary' : 'divider'}
+      bg={selected ? 'selected' : 'paper'}
+      testID={`email-preview-row-${row.id}`}
     >
-      <Text as="span" size="sm" weight="medium">
+      <Text size="sm" weight="medium">
         {row.subject}
       </Text>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+      <Box direction="row" align="center" gap={0.75}>
         <Chip label={row.family} size="sm" variant="outlined" color="neutral" />
-        <Text as="span" size="xs" color="secondary">
+        <Text size="xs" color="secondary">
           {row.key}
         </Text>
       </Box>
-    </Box>
+    </RowButton>
   );
 }
 
@@ -102,20 +97,21 @@ export function MessageList({
 }): JSX.Element {
   if (rows.length === 0) {
     return (
-      <Text as="p" size="sm" color="secondary" data-testid="email-preview-no-matches">
+      <Text size="sm" color="secondary" testID="email-preview-no-matches">
         {copy.noMatches}
       </Text>
     );
   }
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box direction="column" gap={2}>
       {groupByOwner(rows).map((group) => (
         <Box
           key={group.owner}
-          data-testid={`email-preview-owner-${group.owner}`}
-          sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}
+          testID={`email-preview-owner-${group.owner}`}
+          direction="column"
+          gap={0.75}
         >
-          <Text as="p" size="xs" weight="medium" color="secondary">
+          <Text size="xs" weight="medium" color="secondary">
             {group.owner}
           </Text>
           {group.rows.map((row) => (

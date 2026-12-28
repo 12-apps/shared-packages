@@ -8,6 +8,7 @@ import { stubFindChargeByReference } from './stub-fault';
 import { NAME, stoneRequest } from './stone-http';
 import { methodOf, orderSnapshot, settledCharge, type StoneCharge, type StoneOrder } from './stone-orders';
 import { orderPayload } from './stone-payload';
+import { goneOnRead, partAnswer } from './stone-refund-part';
 
 /**
  * The Stone adapter's operations, split out so `stone.ts` stays the ADAPTER
@@ -91,11 +92,12 @@ export const getCharge: PaymentProviderAdapter['getCharge'] = async (
   const charge = settledCharge(order);
   // A poll KNOWS nothing about the amount beyond what Pagar.me just said, so
   // it supplies no fallback — a paid charge with no amount is refused.
-  return orderSnapshot(order, {
+  const snapshot = orderSnapshot(order, {
     currency: charge?.currency ?? 'BRL',
     method: methodOf(charge, 'PIX'),
     id: providerChargeId,
   });
+  return { ...snapshot, ...goneOnRead(charge) };
 };
 
 /**
@@ -190,6 +192,8 @@ export const refund: NonNullable<PaymentProviderAdapter['refund']> = async (inpu
     providerRefundId: charge.id ?? input.providerChargeId,
     status: settled ? 'REFUNDED' : 'PENDING',
     amount: input.amount ?? { amountCents: charge.amount ?? 0, currency: 'BRL' },
+    // Only a PART is known by its operation: a whole refund keeps the charge's id.
+    ...(input.amount ? partAnswer(charge) : {}),
     raw: charge,
   };
 };

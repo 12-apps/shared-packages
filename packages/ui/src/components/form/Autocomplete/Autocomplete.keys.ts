@@ -1,7 +1,15 @@
 import type React from 'react';
 
 import { firstGhostSuggestion } from './Autocomplete.helpers';
-import type { SuggestionType } from './Autocomplete.types';
+import type { SuggestionType } from './Autocomplete.base';
+
+/** What a key handler reads of its event: a DOM keydown has it, and so has a device's key press. */
+export interface AutocompleteKeyEvent {
+  key: string;
+  /** The click count a double Escape carries on the web. */
+  detail?: number;
+  preventDefault: () => void;
+}
 
 /**
  * Everything a key handler needs. Kept as a flat context object so each handler
@@ -31,7 +39,7 @@ export interface KeyContext<T> {
   onSelectedItemsChange?: (items: T[]) => void;
 }
 
-type KeyHandler<T> = (event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>) => void;
+type KeyHandler<T> = (event: AutocompleteKeyEvent, ctx: KeyContext<T>) => void;
 
 /** True when there's a ghost remainder that can be accepted right now. */
 function canAcceptGhost<T>(ctx: KeyContext<T>): boolean {
@@ -48,7 +56,7 @@ function commitCompletion<T>(ctx: KeyContext<T>, newValue: string): void {
   ctx.setActiveIndex(-1);
 }
 
-const onArrowDown = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>): void => {
+const onArrowDown = <T,>(event: AutocompleteKeyEvent, ctx: KeyContext<T>): void => {
   event.preventDefault();
   if (!ctx.open && ctx.filteredSuggestions.length > 0) {
     ctx.setOpen(true);
@@ -58,12 +66,12 @@ const onArrowDown = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyC
   ctx.setActiveIndex((prev) => (prev < max ? prev + 1 : prev));
 };
 
-const onArrowUp = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>): void => {
+const onArrowUp = <T,>(event: AutocompleteKeyEvent, ctx: KeyContext<T>): void => {
   event.preventDefault();
   ctx.setActiveIndex((prev) => (prev > 0 ? prev - 1 : -1));
 };
 
-const onEnter = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>): void => {
+const onEnter = <T,>(event: AutocompleteKeyEvent, ctx: KeyContext<T>): void => {
   event.preventDefault();
   const inRange = ctx.open && ctx.activeIndex >= 0 && ctx.activeIndex < ctx.filteredSuggestions.length;
   if (inRange) {
@@ -74,14 +82,14 @@ const onEnter = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyConte
   }
 };
 
-const onTab = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>): void => {
+const onTab = <T,>(event: AutocompleteKeyEvent, ctx: KeyContext<T>): void => {
   // Tab completion preserves the user's typed case (input + ghost remainder).
   if (!canAcceptGhost(ctx)) return;
   event.preventDefault();
   commitCompletion(ctx, ctx.inputValue + ctx.ghost);
 };
 
-const onArrowRight = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>): void => {
+const onArrowRight = <T,>(event: AutocompleteKeyEvent, ctx: KeyContext<T>): void => {
   // ArrowRight completion uses the suggestion's original case.
   if (!canAcceptGhost(ctx)) return;
   event.preventDefault();
@@ -94,7 +102,7 @@ const onArrowRight = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: Key
   commitCompletion(ctx, first ? ctx.getLabel(first) : ctx.inputValue);
 };
 
-const onEscape = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>): void => {
+const onEscape = <T,>(event: AutocompleteKeyEvent, ctx: KeyContext<T>): void => {
   event.preventDefault();
   ctx.setOpen(false);
   ctx.setActiveIndex(-1);
@@ -106,7 +114,7 @@ const onEscape = <T,>(event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyCont
   }
 };
 
-const onBackspace = <T,>(_event: React.KeyboardEvent<HTMLInputElement>, ctx: KeyContext<T>): void => {
+const onBackspace = <T,>(_event: AutocompleteKeyEvent, ctx: KeyContext<T>): void => {
   if (ctx.multiple && ctx.inputValue === '' && ctx.selectedItems.length > 0) {
     ctx.onSelectedItemsChange?.(ctx.selectedItems.slice(0, -1));
   }
@@ -124,7 +132,7 @@ const KEY_HANDLERS: Record<string, KeyHandler<unknown>> = {
 
 /** Dispatch a keydown to its handler (no-op during IME composition or unmapped keys). */
 export function handleAutocompleteKey<T>(
-  event: React.KeyboardEvent<HTMLInputElement>,
+  event: AutocompleteKeyEvent,
   composition: boolean,
   ctx: KeyContext<T>,
 ): void {

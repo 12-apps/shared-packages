@@ -1,5 +1,3 @@
-import type { RichTextEditorLabels } from '../../../copy/labels';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -19,9 +17,7 @@ import { cleanedCopyOf } from './RichTextEditor.unwrap';
 // Only a LENGTHENING input is refused. A `value` that is already over the limit
 // can still be shortened one character at a time, and formatted.
 
-// `limitReached` is optional in a host's pack: the en-US words answer for it.
-export const limitWordsOf = (labels: RichTextEditorLabels): string =>
-  labels.limitReached ?? EN_US_UI_LABELS.richTextEditor.limitReached ?? '';
+export { limitWordsOf } from './RichTextEditor.base';
 
 // The characters a person wrote under `root`, caret placeholders not counted.
 export const textLengthIn = (root: Node): number =>

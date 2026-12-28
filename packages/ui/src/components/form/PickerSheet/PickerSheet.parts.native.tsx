@@ -126,7 +126,7 @@ interface RowProps {
   active: boolean;
   depth: number;
   onPress: () => void;
-  /** Set on the row under the cursor alone. */
+  /** Set on the row to keep in view alone. */
   pressRef: React.Ref<View> | undefined;
   children: React.ReactNode;
 }
@@ -178,7 +178,7 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
   const { state, listId, rowId, createLabel, createMeta, emptyText, dataTestId } = props;
   const { view, activeIndex, cursorShown, choose } = state;
   const theme = useUiTheme();
-  const { listRef, contentRef, activeRowRef } = useCursorScroll(activeIndex);
+  const { listRef, contentRef, activeRowRef } = useCursorScroll(activeIndex, view.query);
   if (view.rowCount === 0) {
     const text = emptyText?.(view.query);
     return text ? <EmptyText text={text} dataTestId={dataTestId} /> : null;
@@ -190,7 +190,7 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
     id: rowId(index),
     active: index === drawn,
     onPress: () => choose(index),
-    pressRef: index === activeIndex ? activeRowRef : undefined,
+    pressRef: index === Math.max(activeIndex, 0) ? activeRowRef : undefined,
   });
   return (
     <ScrollView

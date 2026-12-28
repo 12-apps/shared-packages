@@ -15,6 +15,8 @@ import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/tes
 
 import { HoverCard } from './HoverCard';
 
+// Web only (`native-skip`): every play hovers, waits out the delays or tabs over MUI markup.
+// The native behaviour is covered by HoverCard.native.stories.tsx and HoverCard.native.test.tsx.
 const meta: Meta<typeof HoverCard> = {
   title: 'Cards/HoverCard/Tests',
   component: HoverCard,
@@ -22,7 +24,7 @@ const meta: Meta<typeof HoverCard> = {
     layout: 'centered',
     chromatic: { disableSnapshot: false },
   },
-  tags: ['autodocs', 'test', 'component:HoverCard'],
+  tags: ['autodocs', 'test', 'component:HoverCard', 'native-skip'],
   argTypes: {
     onOpen: { action: 'onOpen' },
     onClose: { action: 'onClose' },

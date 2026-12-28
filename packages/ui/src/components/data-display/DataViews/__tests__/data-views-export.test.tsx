@@ -4,11 +4,8 @@ import { ThemeProvider, createTheme } from "../../../../mui/styles";
 
 import { DataViewsGrid } from "../DataViewsGrid";
 import type { DataViewExportRequest } from "../data-views-export";
-import type {
-  DataViewColumn,
-  DataViewServer,
-  FilterFieldConfig,
-} from "../data-views-types";
+import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import type { DataViewColumn, DataViewServer, FilterFieldConfig } from "../data-views-types";
 
 /**
  * EXPORT EXPORTS THE QUERY, NOT THE PAGE.
@@ -52,7 +49,12 @@ const fields: FilterFieldConfig<Row>[] = [
 
 /** A server-mode grid loading page 1 of 25 out of 214 matched records. */
 function serverOf(): DataViewServer {
-  return { totalCount: 214, page: 1, pageSize: 25, onQueryChange: () => undefined };
+  return {
+    totalCount: 214,
+    page: 1,
+    pageSize: 25,
+    onQueryChange: () => undefined,
+  };
 }
 
 function renderGrid(
@@ -96,6 +98,28 @@ function closeTopPopover(): void {
 /** The request the host was handed on the Nth export. */
 function requestOf(onExport: ReturnType<typeof vi.fn>, call = 0): DataViewExportRequest {
   return onExport.mock.calls[call]?.[0] as DataViewExportRequest;
+}
+
+/**
+ * Holds the process's unhandled-rejection listeners for one test and records
+ * what reaches them instead: the menu passes the host's rejection on, and this
+ * is where a host's handler would see it.
+ */
+function catchUnhandledRejections(): { reasons: unknown[]; restore: () => void } {
+  const prior = process.listeners("unhandledRejection");
+  const reasons: unknown[] = [];
+  const record = (reason: unknown): void => {
+    reasons.push(reason);
+  };
+  process.removeAllListeners("unhandledRejection");
+  process.on("unhandledRejection", record);
+  return {
+    reasons,
+    restore: () => {
+      process.off("unhandledRejection", record);
+      for (const listener of prior) process.on("unhandledRejection", listener);
+    },
+  };
 }
 
 /** Report a desktop viewport, so `inlineFilters` renders its bar rather than a modal. */
@@ -210,15 +234,34 @@ describe("the Exportar control", () => {
     const toggle = (await screen.findByTestId("lista-column-toggle-valor")).querySelector("input");
     if (!toggle) throw new Error("column toggle input not found");
     fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(screen.getByTestId("lista-columns-count").textContent).toContain("2 de 3"),
-    );
+    await waitFor(() => expect(screen.getByTestId("lista-columns-count").textContent).toContain("2 de 3"));
     closeTopPopover();
 
     await exportAs("xlsx");
     await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
     const request = requestOf(onExport);
     expect(request.columns.map((col) => col.id)).toEqual(["nome", "status"]);
+  });
+
+  it("sends a moved column where the operator put it, and the columns that cannot be hidden", async () => {
+    const onExport = vi.fn();
+    renderGrid(onExport, {
+      columns: [{ id: "codigo", header: "Código", accessor: "id", hideable: false }, ...columns],
+    });
+
+    fireEvent.click(screen.getByTestId("lista-display-trigger"));
+    fireEvent.click(await screen.findByTestId("lista-display-tab-columns"));
+    fireEvent.click(await screen.findByLabelText(PT_BR_DATA_VIEWS_COPY.columns.moveUp("Valor")));
+    closeTopPopover();
+
+    await exportAs("csv");
+    await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
+    expect(requestOf(onExport).columns).toEqual([
+      { id: "codigo", label: "Código" },
+      { id: "nome", label: "Nome" },
+      { id: "valor", label: "Valor" },
+      { id: "status", label: "Status" },
+    ]);
   });
 
   it("offers only the formats the host declared", async () => {
@@ -258,5 +301,25 @@ describe("the Exportar control", () => {
 
     gate.release?.();
     await waitFor(() => expect(screen.getByTestId("lista-export-trigger")).not.toBeDisabled());
+  });
+
+  it("reopens with its error line when the host's export fails, and passes the host's rejection on", async () => {
+    const failure = new Error("falhou");
+    const onExport = vi.fn(() => Promise.reject(failure));
+    const unhandled = catchUnhandledRejections();
+    try {
+      renderGrid(onExport);
+
+      await exportAs("csv");
+      await waitFor(() =>
+        expect(screen.getByTestId("lista-export-error")).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.export.failed),
+      );
+      expect(screen.getByTestId("lista-export-error")).toHaveAttribute("role", "alert");
+      expect(screen.getByTestId("lista-export-trigger")).not.toBeDisabled();
+      expect(screen.getByTestId("lista-export-csv")).toBeInTheDocument();
+      await waitFor(() => expect(unhandled.reasons).toEqual([failure]));
+    } finally {
+      unhandled.restore();
+    }
   });
 });

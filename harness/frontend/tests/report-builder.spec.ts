@@ -247,7 +247,9 @@ test('the selected report runs through the published pipeline', async ({ page })
   // Compiled, executed against the harness's in-memory adapter and rendered by
   // the package: the bar chart's own categories, not fixture text.
   await expect(revenue).toContainText('PIX');
-  await expect(revenue).toContainText('CARD');
+  // A category reads as the catalog's label for it, never as the stored code.
+  await expect(revenue).toContainText('Cartão');
+  await expect(revenue).not.toContainText('CARD');
 });
 
 test('an untitled block is named by its own spec sentence', async ({ page }) => {

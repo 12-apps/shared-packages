@@ -2,7 +2,9 @@
  * The trigger cuts a long label with an ellipsis; its title keeps the words
  * whole, and a full-width trigger is not held to the compact width (FUT-8311:
  * "Toda a rede › Belo Horizonte › Savassi" was cut in a wide panel and shown
- * nowhere whole).
+ * nowhere whole). A label that fits carries no title, so no tooltip repeats
+ * what is already read (FUT-8315). jsdom does no layout, so a case sets the
+ * widths the browser would measure.
  */
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +19,13 @@ const OPTIONS: CategorySelectOption[] = [
   { id: "sav", name: "Savassi", parentId: "bh" },
 ];
 
-function label(fullWidth: boolean, value: string | null): HTMLElement {
+/** The label's measured widths: `scroll` over `client` is a cut label. */
+function measure(scroll: number, client: number): void {
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scroll);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(client);
+}
+
+function draw(fullWidth: boolean, value: string | null): HTMLElement {
   render(
     <CategorySelect
       copy={PT_BR_CATEGORY_SELECT_COPY}
@@ -29,15 +37,32 @@ function label(fullWidth: boolean, value: string | null): HTMLElement {
       dataTestId="cat"
     />,
   );
-  const shown = screen.getByTestId("cat-trigger").querySelector("[title]");
+  return screen.getByTestId("cat-trigger");
+}
+
+function label(fullWidth: boolean, value: string | null): HTMLElement {
+  const shown = draw(fullWidth, value).querySelector("[title]");
   if (!(shown instanceof HTMLElement)) throw new Error("the trigger label has no title");
   return shown;
 }
 
 describe("CategorySelect trigger: a cut label is still had whole", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("gives a label that fits no title, full width or compact", async () => {
+    measure(120, 300);
+    const full = draw(true, "sav");
+    await waitFor(() => expect(full.querySelector("[title]")).toBeNull());
+    cleanup();
+    const compact = draw(false, null);
+    await waitFor(() => expect(compact.querySelector("[title]")).toBeNull());
+  });
 
   it("titles the chosen path with every level", () => {
+    measure(300, 190);
     const shown = label(false, "sav");
 
     expect(shown).toHaveAttribute("title", "Toda a rede › Belo Horizonte › Savassi");
@@ -45,10 +70,12 @@ describe("CategorySelect trigger: a cut label is still had whole", () => {
   });
 
   it("titles the placeholder when nothing is chosen", () => {
+    measure(300, 190);
     expect(label(false, null)).toHaveAttribute("title", PT_BR_CATEGORY_SELECT_COPY.placeholderSingle);
   });
 
   it("lets a full-width trigger's label take the width, and caps a compact one", () => {
+    measure(300, 190);
     expect(getComputedStyle(label(true, "sav")).maxWidth).toBe("none");
     cleanup();
     expect(getComputedStyle(label(false, "sav")).maxWidth).not.toBe("none");

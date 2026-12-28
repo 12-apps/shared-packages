@@ -15,6 +15,8 @@ import FilterAltOffRoundedIcon from "@mui/icons-material/FilterAltOffRounded";
 import Tooltip from "@mui/material/Tooltip/index.js";
 import React, { useLayoutEffect, useRef, useState } from "react";
 
+export { useBarFrozen } from "./data-views-bar-frozen";
+
 import { Box } from "../../../mui/Box";
 import { fieldRadiusPx } from "../../../tokens/field-radius";
 import { useDataViewsCopy } from "./data-views-copy-context";
@@ -34,27 +36,6 @@ import { sxRem } from "../../../tokens/relative";
  * tooltip when it does: it is one of the two controls (with the search) whose
  * icon has to carry the whole meaning on a phone.
  */
-/**
- * Whether a filter control's panel is open — the stretch during which the bar
- * is measured once and then FROZEN, so the field being edited is not promoted
- * out from under the hand (FUT-4144 UI review round 2).
- *
- * Wraps the controls' `onOpenChange` to count the open panels.
- */
-export function useBarFrozen(report?: (open: boolean) => void): {
-  frozen: boolean;
-  onOpenChange: (open: boolean) => void;
-} {
-  const [openCount, setOpenCount] = useState(0);
-  return {
-    frozen: openCount > 0,
-    onOpenChange: (open) => {
-      setOpenCount((count) => Math.max(0, count + (open ? 1 : -1)));
-      report?.(open);
-    },
-  };
-}
-
 /**
  * Whether the button runs past the edge of the row that holds it. Only asked
  * while the bar is frozen: a first filter applied from inside an open panel

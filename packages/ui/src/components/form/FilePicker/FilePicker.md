@@ -41,4 +41,4 @@ const { inputRef, open } = useFilePicker();
 
 ## Native
 
-None, like `UploadButton`: the file dialog is a browser's.
+None. On a device, use the native `UploadButton` with `multiple` and `onSelectMany`: it opens the host's own picker through `pickFiles`, and this folder and drop surface has no counterpart there.

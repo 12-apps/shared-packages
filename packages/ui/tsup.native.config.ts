@@ -64,7 +64,9 @@ export default defineConfig(() => {
     clean: false,
     splitting: true,
     outDir: 'dist/native',
-    external: ['react', 'react/jsx-runtime', 'react-native', 'react-native-svg', 'react-native-safe-area-context', 'expo-camera', 'react-native-webview'],
+    // `zod` is an optional peer read only by `data-display/DataViews/wire`:
+    // named here so the native bundle never inlines it.
+    external: ['react', 'react/jsx-runtime', 'react-native', 'react-native-svg', 'react-native-safe-area-context', 'expo-camera', 'react-native-webview', 'zod'],
     esbuildPlugins: [forbidWebOnly],
     esbuildOptions(options) {
       // Metro understands `.js`, and a chunk name that says where it came from

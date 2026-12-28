@@ -80,6 +80,8 @@ type Story = StoryObj<typeof meta>;
 
 export const CompactBandDropsTheEmptyDragTrack: Story = {
   name: "Test: a list in the compact band drops the empty drag track and widens the name",
+  // native-skip: wraps MUI's ThemeProvider and measures the list's CSS subgrid tracks in the DOM; native has no subgrid; resolveTracks gives the tracks, tested in base-list-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame width={560}>
       <ListCardGroup cells={CELLS as readonly ListCardCellConfig<never>[]} dataTestId="band">
@@ -110,6 +112,8 @@ export const CompactBandDropsTheEmptyDragTrack: Story = {
 
 export const WideListKeepsEveryGutter: Story = {
   name: "Test: a list wider than the band keeps every gutter and the full gap",
+  // native-skip: wraps MUI's ThemeProvider and measures the list's CSS subgrid tracks in the DOM; native has no subgrid; resolveTracks gives the tracks, tested in base-list-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame width={900}>
       <ListCardGroup cells={CELLS as readonly ListCardCellConfig<never>[]} dataTestId="wide">
@@ -158,12 +162,16 @@ async function expectTracksFollowRows(canvasElement: HTMLElement, testId: string
 
 export const UnreservedGuttersFollowTheRows: Story = {
   name: "Test: reserveGutters={false} keeps a track only for a gutter some row uses",
+  // native-skip: wraps MUI's ThemeProvider and measures the list's CSS subgrid tracks in the DOM; native has no subgrid; resolveTracks gives the tracks, tested in base-list-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => <UnreservedList width={900} testId="free" />,
   play: async ({ canvasElement }) => expectTracksFollowRows(canvasElement, "free"),
 };
 
 export const UnreservedGuttersInTheBand: Story = {
   name: "Test: reserveGutters={false} answers the compact band the same way",
+  // native-skip: wraps MUI's ThemeProvider and measures the list's CSS subgrid tracks in the DOM; native has no subgrid; resolveTracks gives the tracks, tested in base-list-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => <UnreservedList width={560} testId="free-band" />,
   play: async ({ canvasElement }) => expectTracksFollowRows(canvasElement, "free-band"),
 };

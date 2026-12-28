@@ -28,9 +28,12 @@ import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
 import type { ChipProps, ChipVariant } from './Chip.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
+import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { renderTextChildren } from '../../../platform/text-children';
 
 interface SlotArgs {
   metrics: ChipSizeMetrics;
@@ -48,9 +51,14 @@ function LeadingSlot({
   avatar,
   avatarSrc,
   icon,
+  ink,
   testID,
 }: SlotArgs &
-  Pick<ChipProps, 'avatar' | 'avatarSrc' | 'icon'> & { testID: string }): React.JSX.Element | null {
+  Pick<ChipProps, 'avatar' | 'avatarSrc' | 'icon'> & {
+    /** A text icon's colour: the label's, as the web's `.MuiChip-icon { color: ink }`. */
+    ink: TextStyle['color'];
+    testID: string;
+  }): React.JSX.Element | null {
   if (avatar) {
     return <View style={chipLeadingSlotStyle(metrics, variant, 'avatar')}>{avatar}</View>;
   }
@@ -68,7 +76,7 @@ function LeadingSlot({
   if (icon) {
     return (
       <View style={chipLeadingSlotStyle(metrics, variant, 'icon')} testID={testID}>
-        {icon}
+        {renderTextChildren(icon, { color: ink })}
       </View>
     );
   }
@@ -149,6 +157,7 @@ function ChipBody({
         avatar={avatar}
         avatarSrc={avatarSrc}
         icon={icon}
+        ink={paint.label.color}
         testID={idFor('icon')}
       />
       <RNText
@@ -255,8 +264,9 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     dataTestId,
     testID,
     style,
+    tooltipPress,
     ...rest
-  } = props;
+  } = props as ChipProps & TakesTooltipPress;
   const theme = useUiTheme();
   const chipId = testID ?? dataTestId;
   const { metrics, paint, base, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
@@ -268,6 +278,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   const press = (event: GestureResponderEvent): void => {
     onClick?.();
     onPress?.(event);
+    tooltipPress?.onPress();
   };
 
   return (
@@ -280,7 +291,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
       // MUI makes only a clickable chip keyboard-reachable; react-native-web
       // would otherwise give every Pressable a tab stop.
       tabIndex={clickable ? 0 : -1}
-      onPress={clickable ? press : undefined}
+      {...boxPresses(clickable ? press : undefined, tooltipPress)}
       hitSlop={chipTapSlop(metrics, tapFloor, clickable)}
       {...webKeyDown(
         makeChipKeyDown({ role, disabled, deletable, selectable, acts, onClick, onDelete }),
@@ -309,5 +320,6 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   );
 });
 
+(Chip as NoPressRuled<ChipProps>).readsWhenOffAs = ({ selectable, selected }) => (selectable ? { 'aria-selected': Boolean(selected) } : {});
 Chip.displayName = 'Chip';
 (Chip as InlineLevel).inlineLevel = true;

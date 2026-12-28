@@ -1,4 +1,4 @@
-import { PT_BR_CARD_COPY } from '../../card';
+import { PT_BR_CARD_COPY } from '../../card/pt-BR';
 
 import type { ActivationStepCopy } from './copy';
 

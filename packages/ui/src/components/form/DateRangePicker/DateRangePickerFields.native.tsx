@@ -9,16 +9,10 @@ import type {
   DayString,
 } from './DateRangePicker.types.native';
 import { useAnnouncement } from '../../../platform/announce.native';
+import { useChangedText } from '../../../platform/changed-text.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { DayBoundInput } from '../../data-display/DataViews/data-views-day-input.native';
-
-/** `text` once it has changed, nothing before: a live region is silent about what it opened with. */
-function useChangedText(text: string): string {
-  const [seen, setSeen] = React.useState({ text, changed: false });
-  if (seen.text !== text) setSeen({ text, changed: true });
-  return seen.changed ? seen.text : '';
-}
 
 export interface DateRangeFieldsProps {
   value: DateRangeDraft;

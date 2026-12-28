@@ -121,6 +121,41 @@ describe('rbacMcpEndpoints', () => {
     expect(response.safeParse({ data: base }).success).toBe(true);
   });
 
+  it("advertises each member's own role names on the roster context, as optional (FUT-2436)", () => {
+    const response = byId().get('getTeamContext')?.response as z.ZodType;
+    const contextOf = (entry: object) => ({
+      data: {
+        customRolesByMember: [entry],
+        assignableRoles: [],
+        pendingInvites: [],
+        invitesEnabled: true,
+      },
+    });
+    const entry = { userId: 'ana', roles: ['HELPER', 'CLERK'] };
+    const stated = contextOf({ ...entry, customRoleNames: ['HELPER'] });
+    expect(response.parse(stated)).toEqual(stated);
+    // Optional: a server that cannot tell never sends it.
+    expect(response.parse(contextOf(entry))).toEqual(contextOf(entry));
+  });
+
+  it('advertises which roles of a member the tenant made, as optional (FUT-2436)', () => {
+    const response = byId().get('getTeamMember')?.response as z.ZodType;
+    const member = {
+      userId: 'ana',
+      name: 'Ana Souza',
+      email: 'ana@example.com',
+      image: null,
+      role: 'HELPER',
+      customRoles: ['HELPER', 'CLERK'],
+      memberSince: '2026-01-01T00:00:00.000Z',
+      lastLoginAt: null,
+    };
+    const stated = { data: { ...member, customRoleNames: ['HELPER'] } };
+    expect(response.parse(stated)).toEqual(stated);
+    // Optional: a server that cannot tell never sends it.
+    expect(response.parse({ data: member })).toEqual({ data: member });
+  });
+
   it('describes the resend as a write that answers the address mailed', () => {
     const resend = byId().get('resendTenantInvite');
     expect(resend?.method).toBe('post');

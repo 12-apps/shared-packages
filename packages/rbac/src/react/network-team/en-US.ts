@@ -33,6 +33,12 @@ export const EN_US_NETWORK_TEAM_COPY: NetworkTeamCopy = {
   loading: 'Loading the team…',
   loadFailed: 'The team could not be loaded.',
   retry: 'Try again',
+  noNetwork: 'This store is not part of a network.',
+  locked: {
+    title: 'Available on another plan',
+    body: "Give each person access only to the network's stores and groups they work at. This is part of another plan.",
+    action: 'See plans',
+  },
   invite: {
     sent: (date) => `Invite sent on ${date}`,
     expired: (date) => `Invite expired on ${date}`,
@@ -72,6 +78,7 @@ export const EN_US_NETWORK_TEAM_COPY: NetworkTeamCopy = {
     lostAnswer: 'The answer never came back: the connection dropped. Check the list before trying again.',
     alreadyInvited: 'This e-mail already has an invite in the list.',
     refusedTitle: 'Not saved',
+    lostTitle: "We don't know if it was saved",
   },
   notices: {
     saved: 'Saved',

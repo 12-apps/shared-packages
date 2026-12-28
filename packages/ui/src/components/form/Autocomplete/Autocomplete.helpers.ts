@@ -1,4 +1,4 @@
-import type { SuggestionType } from './Autocomplete.types';
+import type { SuggestionType } from './Autocomplete.base';
 
 /** Local filtering strategy. */
 export type MatchMode = 'startsWith' | 'contains' | 'fuzzy';
@@ -39,13 +39,6 @@ export const defaultGetUrl = <T,>(item: T): string | undefined => {
     if (typeof url === 'string') return url;
   }
   return undefined;
-};
-
-/** Default link opener: a new tab with `noopener,noreferrer`. SSR-guarded. */
-export const defaultOpenLink = (url: string): void => {
-  if (typeof window !== 'undefined') {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
 };
 
 /** Fuzzy match: every char of `query` appears in `label`, in order. */

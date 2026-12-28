@@ -8,3 +8,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `fixedLayerRoom()` is a web CSS variable: a native page pads its end with the height `onHeightChange` reports.
 - Write the layer outside any `SafeAreaView`: it pads the edge's inset itself, so inside one the inset is padded twice.
 - The native `AppFrame` publishes no `--app-bottom-inset`: a bottom layer does not stand on a docked bottom bar, it sits on the root view's edge.
+- `disablePortal` moves nothing: there is no portal to turn off. As on the web, a `Button type="submit"` in the layer sends the form around it only with `disablePortal`.

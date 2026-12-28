@@ -18,8 +18,10 @@ import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
+import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -242,11 +244,14 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   );
 
   const shared = { testID, onFocus: idle ? onFocus : undefined, onBlur: idle ? onBlur : undefined };
+  // Its column among the cards of one component; its height stays its own.
+  const place = useGridPlace(ref, { style, fill: false });
+  const held = <GridCellContext.Provider value={place.inside}>{body}</GridCellContext.Provider>;
 
   if (!interactive && !onClick && !onPress) {
     return (
-      <View ref={ref} style={[look.container, accentLook, style]} {...shared} {...viewProps}>
-        {body}
+      <View ref={place.ref} style={[look.container, accentLook, place.look]} {...shared} {...viewProps}>
+        {held}
       </View>
     );
   }
@@ -255,22 +260,25 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     look.container,
     pressed && idle ? look.pressed : null,
     accentLook,
-    style,
+    place.look,
   ];
 
   return (
-    <Pressable ref={ref} style={container} onPress={idle ? handlePress : undefined} {...shared} {...viewProps}>
-      {body}
+    <Pressable ref={place.ref} style={container} onPress={idle ? handlePress : undefined} {...shared} {...viewProps}>
+      {held}
     </Pressable>
   );
 });
 
+/** A loading card is inert: a tap handler it was given is not called. */
+(Card as NoPressRuled<CardProps>).takesNoPressWith = ({ loading, onClick, onPress }) =>
+  Boolean(loading && (onClick || onPress));
 Card.displayName = 'Card';
 (Card as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   spinner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     pointerEvents: 'none',

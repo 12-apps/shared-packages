@@ -2,6 +2,7 @@ import MuiBox from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { useUnnamedRowWarning } from './RowButton.name';
 import type { RowButtonProps } from './RowButton.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
@@ -51,12 +52,13 @@ const statesFor = (plain: boolean | undefined, ownRing: boolean): SxProps<Theme>
 /**
  * A row of a list that is one button: the row's words, its chip and its mark
  * all inside, the whole row the target and one tab stop, named by
- * `aria-label`. Lays out with `Box`'s own props.
+ * `aria-label` or, without one, by its content. Lays out with `Box`'s own props.
  */
 export const RowButton: React.FC<RowButtonProps> = (props) => {
   const { onClick, disabled, current, pressed, plain, children, 'aria-label': label, ...boxProps } = props;
   const uiTheme = useUiTheme();
   const muiTheme = useTheme();
+  useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(boxProps);
   const resolved = layoutToSx(resolveBoxLayout(layout, uiTheme), muiTheme);
   return (

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 import { useDataViewsCopy } from "./data-views-copy-context";
-import { useViewMutations, type ViewMutations } from "./data-views-view-mutations";
+import { stateToSave, useViewMutations, type ViewMutations } from "./data-views-view-mutations";
 import {
   coerceViewState,
   emptyViewState,
@@ -29,9 +29,14 @@ export interface SavedViewsController {
   setManageOpen: (open: boolean) => void;
   applyView: (view: SavedViewSummary) => void;
   openCreate: () => void;
+  /** Open the modal to edit `view`'s name and flags; the save keeps its stored state ("Editar"). */
   openEdit: (view: SavedViewSummary) => void;
+  /** Open the modal to update `view` with the LIVE grid state (the footer's "Atualizar visão"). */
+  openUpdate: (view: SavedViewSummary) => void;
   /** Close the save modal and clear the editing target. */
   closeSave: () => void;
+  /** The state the open save modal previews: exactly what its save sends (`stateToSave`). */
+  stateToSave: () => DataViewState;
   /** Close the manage dialog and open the edit modal for `view`. */
   editFromManage: (view: SavedViewSummary) => void;
   patchView: ViewMutations["patchView"];
@@ -87,6 +92,51 @@ function useAppliedView(
   return { applied, currentRef, activeViewName, applyView, selectMain };
 }
 
+interface SaveModal {
+  saveOpen: boolean;
+  setSaveOpen: (open: boolean) => void;
+  editing: SavedViewSummary | null;
+  setEditing: (view: SavedViewSummary | null) => void;
+  /** True when the modal was opened by "Atualizar visão": the save sends the live state, not `editing.state`. */
+  captureLive: boolean;
+  openCreate: () => void;
+  openEdit: (view: SavedViewSummary) => void;
+  openUpdate: (view: SavedViewSummary) => void;
+  closeSave: () => void;
+}
+
+/**
+ * The save modal's open flag, its target view, and WHICH button opened it.
+ * "Editar" and "Atualizar visão" both target a view, but only the update
+ * carries the user's live edits; without the flag the update saved the view's
+ * stored state and dropped them (FUT-7943).
+ */
+function useSaveModal(): SaveModal {
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [editing, setEditing] = useState<SavedViewSummary | null>(null);
+  const [captureLive, setCaptureLive] = useState(false);
+  const open = (view: SavedViewSummary | null, live: boolean): void => {
+    setEditing(view);
+    setCaptureLive(live);
+    setSaveOpen(true);
+  };
+  return {
+    saveOpen,
+    setSaveOpen,
+    editing,
+    setEditing,
+    captureLive,
+    openCreate: () => open(null, false),
+    openEdit: (view) => open(view, false),
+    openUpdate: (view) => open(view, true),
+    closeSave: () => {
+      setSaveOpen(false);
+      setEditing(null);
+      setCaptureLive(false);
+    },
+  };
+}
+
 /**
  * Owns the saved-views state + persistence for {@link DataViewsTable}: the applied
  * grid state, the live-state ref, the modal/dialog flags, and the create/edit/
@@ -103,18 +153,9 @@ export function useSavedViewsController(
   const copy = useDataViewsCopy();
   const { applied, currentRef, activeViewName, applyView, selectMain } =
     useAppliedView(router, columnIds, views, initialView, initialState);
-  const [saveOpen, setSaveOpen] = useState(false);
-  const [editing, setEditing] = useState<SavedViewSummary | null>(null);
+  const { saveOpen, setSaveOpen, editing, setEditing, captureLive, openCreate, openEdit, openUpdate, closeSave } =
+    useSaveModal();
   const [manageOpen, setManageOpen] = useState(false);
-
-  const openCreate = (): void => {
-    setEditing(null);
-    setSaveOpen(true);
-  };
-  const openEdit = (view: SavedViewSummary): void => {
-    setEditing(view);
-    setSaveOpen(true);
-  };
 
   const [mutationError, setMutationError] = useState<string | null>(null);
   const refreshAfter = (ok: boolean, error?: string): void => {
@@ -124,7 +165,9 @@ export function useSavedViewsController(
     } else {
       // A rejected pin/share/default/delete must be visible (FUT-100) — the
       // menus close on click, so an inline Alert is the only surviving signal.
-      setMutationError(error ?? copy.nav.saveFailed);
+      // `||`, not `??`: a host that refuses with an empty reason would
+      // otherwise get an empty Alert, which says nothing.
+      setMutationError(error || copy.nav.saveFailed);
     }
   };
 
@@ -133,12 +176,12 @@ export function useSavedViewsController(
     editing,
     currentRef,
     refreshAfter,
+    captureLive,
   );
 
   const handleSave = async (payload: SaveViewPayload): Promise<void> => {
     await saveView(payload);
-    setSaveOpen(false);
-    setEditing(null);
+    closeSave();
   };
 
   return {
@@ -155,10 +198,9 @@ export function useSavedViewsController(
     applyView,
     openCreate,
     openEdit,
-    closeSave: () => {
-      setSaveOpen(false);
-      setEditing(null);
-    },
+    openUpdate,
+    closeSave,
+    stateToSave: () => stateToSave(editing, currentRef.current, captureLive),
     editFromManage: (view: SavedViewSummary) => {
       setManageOpen(false);
       openEdit(view);

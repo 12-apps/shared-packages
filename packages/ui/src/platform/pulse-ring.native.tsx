@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { Animated, Easing } from 'react-native';
 
+import { CSS_EASE } from './entrance.native';
+
 /**
  * THE `::after` PULSE, AS A REACT NATIVE VIEW.
  *
@@ -31,10 +33,22 @@ export interface PulseRingProps {
   durationMs: number;
   /** The fraction of the cycle the ring is still visible for. */
   fadeAt: number;
-  /** The ring's opacity at the start of a cycle. */
+  /** The ring's opacity at the start of a cycle (with `once`, at its peak). */
   opacity: number;
+  /**
+   * ONE run instead of a loop, for a confirmation (`Box`'s `doneRing`): the
+   * ring rises from nothing to `spread` and `opacity` at `fadeAt`, then shrinks
+   * back to nothing as it fades, each stretch eased by itself with CSS's `ease`
+   * (as a keyframe animation eases). It ends drawing nothing; mount it anew to
+   * play it again.
+   */
+  once?: boolean;
   testID: string;
 }
+
+/** CSS's `ease` over each of the two stretches the peak splits a run into, as a keyframe animation eases. */
+export const easedStretches = (at: number, peakAt: number): number =>
+  at < peakAt ? CSS_EASE(at / peakAt) * peakAt : peakAt + CSS_EASE((at - peakAt) / (1 - peakAt)) * (1 - peakAt);
 
 const SQUARE_FOOT = { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } as const;
 
@@ -46,22 +60,23 @@ export function PulseRing({
   durationMs,
   fadeAt,
   opacity,
+  once = false,
   testID,
 }: PulseRingProps): React.JSX.Element {
   const progress = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: durationMs,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [durationMs, progress]);
+    const lap = Animated.timing(progress, {
+      toValue: 1,
+      duration: durationMs,
+      // One run eases each stretch by itself, so the value passes `fadeAt` exactly at that share of the time.
+      easing: once ? (at: number) => easedStretches(at, fadeAt) : Easing.linear,
+      useNativeDriver: false,
+    });
+    const run = once ? lap : Animated.loop(lap);
+    run.start();
+    return () => run.stop();
+  }, [durationMs, fadeAt, once, progress]);
 
   const grow = progress.interpolate({ inputRange: [0, fadeAt, 1], outputRange: [0, spread, 0] });
   const inset = Animated.multiply(grow, -1);
@@ -81,7 +96,7 @@ export function PulseRing({
         borderColor: color,
         borderRadius: radius,
         ...(squareFoot ? SQUARE_FOOT : null),
-        opacity: progress.interpolate({ inputRange: [0, fadeAt, 1], outputRange: [opacity, 0, 0] }),
+        opacity: progress.interpolate({ inputRange: [0, fadeAt, 1], outputRange: once ? [0, opacity, 0] : [opacity, 0, 0] }),
       }}
     />
   );

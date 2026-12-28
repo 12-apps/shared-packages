@@ -258,6 +258,8 @@ export const ResponsiveDesign: Story = {
 
 // 7. Theme Variation Tests
 export const ThemeVariations: Story = {
+  // Native skip: reads MUI's outlined root and its backdrop blur, and React Native has neither.
+  tags: ['native-skip'],
   args: {
     variant: 'glass',
   },

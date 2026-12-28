@@ -1,4 +1,7 @@
+import type { RefObject } from 'react';
+
 import type { PopoverBaseProps, PopoverCorner } from './Popover.base';
+import type { Focusable } from '../../utility/TopLayer/TopLayer.base';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 
 export type {
@@ -30,6 +33,8 @@ interface ModalPopoverProps extends PopoverCommonProps {
   onClose?: () => void;
   /** The accessible name of the paper. */
   'aria-label'?: string;
+  /** What takes the keyboard's focus once the popover is shown, instead of the first control in it. */
+  initialFocusRef?: RefObject<Focusable | null>;
   keepMounted?: never;
 }
 
@@ -43,6 +48,7 @@ interface NonModalPopoverProps extends PopoverCommonProps {
   keepMounted?: boolean;
   onClose?: never;
   'aria-label'?: never;
+  initialFocusRef?: never;
 }
 
 export type PopoverProps = ModalPopoverProps | NonModalPopoverProps;

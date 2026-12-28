@@ -1,5 +1,5 @@
 import type { SectionNavCopy } from '../../../copy';
-import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu } from './SectionNav.types';
+import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu } from './SectionNav.base';
 
 /** A count worth drawing: positive and finite. Zero and "unknown" draw nothing. */
 export function shownCount(count: SectionNavBadge | undefined): number | undefined {

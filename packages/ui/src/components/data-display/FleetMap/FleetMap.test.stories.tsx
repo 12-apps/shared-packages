@@ -186,10 +186,11 @@ export const ControlledWithoutHandlerTest: Story = {
 };
 
 export const ScreenReaderTest: Story = {
-  // Asserts the map region beside the roster, and the native build has no map:
-  // `MapPreview` is unported, so `fleet-canvas` never renders there. The half
-  // this story is really about — the roster carrying every fact a pin does —
-  // is covered on both renderers by `FleetMap.native.test.tsx`.
+  // Asserts the map region beside the roster, and the native `FleetMap` draws
+  // none: `MapPreview` has a native build since FUT-7843, but putting it there is
+  // its own change, so `fleet-canvas` never renders. The half this story is
+  // really about — the roster carrying every fact a pin does — is covered on both
+  // renderers by `FleetMap.native.test.tsx`.
   tags: ['native-skip'],
   name: '🧪 Screen Reader — the roster is the map',
   play: async ({ canvasElement, step }) => {

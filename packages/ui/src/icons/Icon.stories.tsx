@@ -25,7 +25,7 @@ const meta: Meta<typeof Icon> = {
   tags: ['autodocs', 'component:Icon'],
   argTypes: {
     name: { control: { type: 'select' }, options: ICON_NAMES },
-    size: { control: { type: 'select' }, options: SIZE_VALUES },
+    size: { control: { type: 'select' }, options: [...SIZE_VALUES, 'text'] },
     color: { control: { type: 'select' }, options: [...COLOR_VALUES, 'inherit'] },
   },
 };
@@ -81,6 +81,29 @@ export const Sizes: Story = {
         <Icon key={size} name="Search" size={size} dataTestId={`size-${size}`} />
       ))}
       <Icon name="Search" size={48} dataTestId="size-48" />
+    </Box>
+  ),
+};
+
+/** `size="px(N)"` is that very px at any text size, for a glyph in a ring of a fixed size; the number beside it grows with the text on the web. */
+export const FixedPx: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="center">
+      <Icon name="Check" size="px(20)" dataTestId="fixed" />
+      <Icon name="Check" size={20} dataTestId="number" />
+    </Box>
+  ),
+};
+
+/** `size="text"`: a glyph inside a sentence follows the size of the words beside it. */
+export const InASentence: Story = {
+  render: () => (
+    <Box gap={2} bg="default">
+      {SIZE_VALUES.map((size) => (
+        <Text key={size} as="p" size={size}>
+          Toque em <Icon name="Home" size="text" color="inherit" /> para voltar ao início.
+        </Text>
+      ))}
     </Box>
   ),
 };

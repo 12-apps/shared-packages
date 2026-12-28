@@ -3,12 +3,13 @@ import { useCallback, useMemo, useState, type JSX } from 'react';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Input } from '@12-apps/ui/form/Input';
 import { ToggleGroup } from '@12-apps/ui/form/ToggleGroup';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { EmailPreviewCoverage, EmailPreviewDetail, EmailPreviewIndex } from '../catalog';
 
+import { readChoice, writeChoice, type PreviewChoice } from './address-bar';
 import type { EmailPreviewScreenCopy } from './copy';
 import { Failure, useLoadable } from './loadable';
 import { MessageList, matchesFilter } from './message-list';
@@ -36,7 +37,14 @@ import { fetchEmailPreview, fetchEmailPreviewIndex } from './transport';
  * host runs react-router, TanStack Router or a framework's own, and a screen
  * that imported one would be unmountable in the other two. `replaceState` is
  * the one API all of them are built on, and `replace` rather than `push` so
- * browsing twenty mails is not twenty back-button steps.
+ * browsing twenty mails is not twenty back-button steps. Where there is no
+ * address (a React Native app) the screen keeps the two choices itself.
+ *
+ * ## One page for the web and React Native
+ *
+ * Everything here is drawn from `@12-apps/ui`'s own props, so a device gets
+ * these same components. The page draws no scroll container of its own: the
+ * host's screen frame scrolls it, on both.
  */
 
 export interface EmailPreviewScreenConfig {
@@ -44,33 +52,6 @@ export interface EmailPreviewScreenConfig {
   readonly apiBase: string;
   /** The screen's words. REQUIRED — see `./copy`. */
   readonly copy: EmailPreviewScreenCopy;
-}
-
-/** Read one search param without assuming a router owns the URL. */
-function searchParam(name: string): string | null {
-  if (typeof window === 'undefined') return null;
-  return new URLSearchParams(window.location.search).get(name);
-}
-
-/**
- * Patch the query string in place, keeping everything else about the URL.
- *
- * The HASH is carried over deliberately, and it is not defensive coding: a host
- * that routes on `location.hash` — the consumer harness does, and so does any
- * SPA served from a static file — would otherwise be navigated off this screen
- * by its own locale switch, because rebuilding the URL from `pathname` alone
- * silently drops the fragment that says which page this is.
- *
- * `replaceState` rather than `pushState` for the reason the screen exists:
- * browsing twenty messages is one place to come back from, not twenty
- * back-button steps.
- */
-function patchSearch(patch: Record<string, string>): void {
-  if (typeof window === 'undefined') return;
-  const next = new URLSearchParams(window.location.search);
-  for (const [key, value] of Object.entries(patch)) next.set(key, value);
-  const { pathname, hash } = window.location;
-  window.history.replaceState({}, '', `${pathname}?${next.toString()}${hash}`);
 }
 
 /** The surface's honest report about what it cannot show. */
@@ -83,20 +64,18 @@ function CoverageNotice({
 }): JSX.Element | null {
   if (coverage.missing.length === 0 && coverage.orphan.length === 0) return null;
   return (
-    <Alert severity="warning" data-testid="email-preview-coverage">
-      <Text as="p" size="sm" weight="medium">
-        {copy.coverageTitle}
-      </Text>
-      {coverage.missing.length > 0 ? (
-        <Text as="p" size="sm">
-          {copy.missingSamples(coverage.missing.join(', '))}
+    <Alert variant="warning" testID="email-preview-coverage">
+      <Box direction="column" gap={1}>
+        <Text size="sm" weight="medium">
+          {copy.coverageTitle}
         </Text>
-      ) : null}
-      {coverage.orphan.length > 0 ? (
-        <Text as="p" size="sm">
-          {copy.orphanSamples(coverage.orphan.join(', '))}
-        </Text>
-      ) : null}
+        {coverage.missing.length > 0 ? (
+          <Text size="sm">{copy.missingSamples(coverage.missing.join(', '))}</Text>
+        ) : null}
+        {coverage.orphan.length > 0 ? (
+          <Text size="sm">{copy.orphanSamples(coverage.orphan.join(', '))}</Text>
+        ) : null}
+      </Box>
     </Alert>
   );
 }
@@ -132,7 +111,7 @@ function PreviewPane({
 
   if (id === null) {
     return (
-      <Text as="p" size="sm" color="secondary" data-testid="email-preview-empty">
+      <Text size="sm" color="secondary" testID="email-preview-empty">
         {copy.pickOne}
       </Text>
     );
@@ -142,7 +121,7 @@ function PreviewPane({
   }
   if (detail.data === null) {
     return (
-      <Text as="p" size="sm" color="secondary" data-testid="email-preview-detail-loading">
+      <Text size="sm" color="secondary" testID="email-preview-detail-loading">
         {copy.loading}
       </Text>
     );
@@ -186,30 +165,29 @@ function CatalogueColumn({
       cannot both be on it. `sticky` keeps the list put while the frame is
       read; the height is the viewport minus the chrome above it, so the column
       ends where the window does rather than at an arbitrary pixel count.
+
+      It sticks inside the column `Browser` gives it. Beside the preview that
+      column is as tall as the preview; once the preview wraps below, it is as
+      tall as the list, so there is nowhere to stick and the list scrolls away.
     */
     <Box
-      sx={{
-        width: 320,
-        flexShrink: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1.5,
-        position: 'sticky',
-        top: 0,
-        maxHeight: 'calc(100dvh - 220px)',
-        minHeight: 240,
-      }}
+      direction="column"
+      gap={1.5}
+      position="sticky"
+      top={0}
+      maxHeight={{ viewportMinus: 220 }}
+      minHeight={240}
     >
       <Input
         label={copy.searchLabel}
         placeholder={copy.searchPlaceholder}
         value={filter}
-        data-testid="email-preview-filter"
+        testID="email-preview-filter"
         onChange={(event) => setFilter(event.target.value)}
         fullWidth
       />
       {/* Only the ROWS scroll — the filter field stays reachable. */}
-      <Box sx={{ overflowY: 'auto', flex: 1, pr: 0.5 }}>
+      <Box direction="column" scroll grow={1} shrink={1} basis="auto" minHeight={0} pr={0.5}>
         <MessageList rows={visible} selectedId={selectedId} copy={copy} onSelect={onSelect} />
       </Box>
     </Box>
@@ -230,17 +208,17 @@ function Browser({
   copy: EmailPreviewScreenCopy;
   locale: string;
   selectedId: string | null;
-  onPatch: (patch: Record<string, string>) => void;
+  onPatch: (patch: PreviewChoice) => void;
 }): JSX.Element {
   const [tab, setTab] = useState<PreviewTab>('html');
   const [width, setWidth] = useState<PreviewWidth>('desktop');
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box direction="column" gap={2}>
       <CoverageNotice coverage={index.coverage} copy={copy} />
       <ToggleGroup
         dataTestId="email-preview-locale"
-        exclusive
+        variant="exclusive"
         value={locale}
         size="sm"
         options={index.locales.map((tag) => ({ value: tag, label: tag }))}
@@ -248,14 +226,17 @@ function Browser({
           if (value) onPatch({ locale: String(value) });
         }}
       />
-      <Box sx={{ display: 'flex', gap: 3, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <CatalogueColumn
-          index={index}
-          copy={copy}
-          selectedId={selectedId}
-          onSelect={(id) => onPatch({ id })}
-        />
-        <Box sx={{ flex: 1, minWidth: 360 }}>
+      {/* Side by side from 704 px of room (320 + 24 + 360), one under the other below it, never wider than the room. */}
+      <Box direction="row" wrap gap={3} align="stretch">
+        <Box width={320} maxWidth="100%" shrink={0}>
+          <CatalogueColumn
+            index={index}
+            copy={copy}
+            selectedId={selectedId}
+            onSelect={(id) => onPatch({ id })}
+          />
+        </Box>
+        <Box direction="column" grow={1} shrink={1} basis={360} minWidth={0}>
           <PreviewPane
             apiBase={apiBase}
             id={selectedId}
@@ -282,37 +263,33 @@ export function createEmailPreviewScreen(config: EmailPreviewScreenConfig): {
   const { apiBase, copy } = config;
 
   function EmailPreviewsPage(): JSX.Element {
-    // The VALUE is deliberately discarded: nothing reads the counter, and the
-    // only thing it has to do is change, so React re-renders and the URL is
-    // re-read below. It used to be a dependency of the catalogue fetch, which
-    // is what made every row click refetch the list.
-    const [, setUrlNonce] = useState(0);
-    const locale = searchParam('locale') ?? '';
-    const selectedId = searchParam('id');
-    // The catalogue depends on the LANGUAGE and on nothing else. `urlNonce` is
-    // deliberately absent: it counts every URL patch, selection included, and
+    // What was picked here. The address wins wherever there is one, so there
+    // this only has to CHANGE: a new object on every pick re-renders the page
+    // and the address is read again. With no address it is the choice itself.
+    const [picked, setPicked] = useState<PreviewChoice>({});
+    const { id: selectedId = null, locale = '' } = readChoice() ?? picked;
+    // The catalogue depends on the LANGUAGE and on nothing else. `picked` is
+    // deliberately absent: it changes on every pick, selection included, and
     // including it here refetched the whole catalogue on each row click — for a
-    // list whose contents cannot have changed. What the click actually needs is
-    // a re-RENDER, so `selectedId` is re-read, and `setUrlNonce` already does
-    // that on its own.
+    // list whose contents cannot have changed.
     // Not `apiBase`: it comes from the FACTORY's config, not from this
     // component, so it is constant for the component's whole life and listing
     // it says this callback can change when it cannot.
     const load = useCallback(() => fetchEmailPreviewIndex(apiBase, locale), [locale]);
     const index = useLoadable(load, { keepPrevious: true });
 
-    const patch = (next: Record<string, string>): void => {
-      patchSearch(next);
-      // `replaceState` does not notify React, so the screen re-reads the URL
-      // through this counter rather than through a router's own subscription.
-      setUrlNonce((n) => n + 1);
+    const patch = (next: PreviewChoice): void => {
+      writeChoice(next);
+      // `replaceState` does not notify React, so this is also what makes the
+      // screen read the address again, not a router's own subscription.
+      setPicked((previous) => ({ ...previous, ...next }));
     };
 
     return (
-      <Box data-testid="page-email-previews" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Box>
+      <Box testID="page-email-previews" direction="column" gap={2}>
+        <Box direction="column">
           <Heading level="h2">{copy.title}</Heading>
-          <Text as="p" size="sm" color="secondary">
+          <Text size="sm" color="secondary">
             {copy.description}
           </Text>
         </Box>
@@ -320,7 +297,7 @@ export function createEmailPreviewScreen(config: EmailPreviewScreenConfig): {
           <Failure message={index.error} copy={copy} onRetry={index.reload} />
         ) : null}
         {index.error === null && index.data === null ? (
-          <Text as="p" size="sm" color="secondary" data-testid="email-preview-index-loading">
+          <Text size="sm" color="secondary" testID="email-preview-index-loading">
             {copy.loading}
           </Text>
         ) : null}

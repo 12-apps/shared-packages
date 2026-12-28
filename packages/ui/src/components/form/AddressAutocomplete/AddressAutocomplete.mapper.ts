@@ -1,11 +1,4 @@
-import type { AddressDetails } from './AddressAutocomplete.types';
-
-// The shape shared by google.maps.GeocoderAddressComponent and the canned mock
-// components: enough to read a part out by type.
-interface AddressComponentLike {
-  long_name: string;
-  types: string[];
-}
+import type { AddressComponent, AddressDetails } from './AddressAutocomplete.base';
 
 interface LatLngLike {
   lat: () => number;
@@ -15,7 +8,7 @@ interface LatLngLike {
 // Google reports address parts as an unordered list tagged by type, so every part
 // has to be looked up rather than indexed.
 const componentReader =
-  (components: readonly AddressComponentLike[]) =>
+  (components: readonly AddressComponent[]) =>
   (type: string): string =>
     components.find((component) => component.types.includes(type))?.long_name || '';
 
@@ -33,7 +26,7 @@ export const toAddressDetails = ({
   formatted,
   coordinates,
 }: {
-  components: readonly AddressComponentLike[];
+  components: readonly AddressComponent[];
   formatted: string;
   coordinates: AddressDetails['coordinates'];
 }): AddressDetails => {

@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Modal,
   Platform,
   StyleSheet,
   useWindowDimensions,
@@ -25,7 +24,9 @@ import type { MapPreviewCopy } from '../../../copy/data-display';
 import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { focusOn } from '../../../platform/focus.native';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -220,7 +221,7 @@ function MapWindow({ open, onClose, onDismiss, ...body }: MapWindowProps): React
   const insets = React.useContext(SafeAreaInsetsContext);
   const { top = 0, bottom = 0 } = insets ?? {};
   return (
-    <Modal
+    <HostlessModal
       visible={open}
       aria-label={body.copy.fullscreen}
       onRequestClose={onClose}
@@ -229,10 +230,14 @@ function MapWindow({ open, onClose, onDismiss, ...body }: MapWindowProps): React
       statusBarTranslucent={insets !== null}
       navigationBarTranslucent={insets !== null}
     >
-      <View testID="map-fullscreen" style={[styles.fill, { backgroundColor: palette.background.paper }]}>
+      <View
+        testID="map-fullscreen"
+        onFocus={claimFocus}
+        style={[styles.fill, { backgroundColor: palette.background.paper }]}
+      >
         <MapBody {...body} fullscreen height={window.height - top - bottom} insets={insets ?? undefined} />
       </View>
-    </Modal>
+    </HostlessModal>
   );
 }
 

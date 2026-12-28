@@ -134,7 +134,7 @@ describe('create', () => {
     expect(error).toMatchObject({ code: 'address-taken', field: 'address' });
   });
 
-  it('refuses a place below a unit, a group as a root and a network below a group', async () => {
+  it('refuses a group below a unit, a group as a root and a network below a group', async () => {
     const { places, inTx } = setup();
     const cases = [
       { kind: 'group' as const, parentId: 'shop1' },
@@ -145,6 +145,28 @@ describe('create', () => {
       const error = await refusal(inTx((tx) => places.create({ ...at, name: 'X', address: 'x' }, tx)));
       expect(error).toMatchObject({ code: 'kind', field: 'parentId' });
     }
+  });
+
+  it('creates a unit under a unit, and another under that one, at any depth', async () => {
+    const { places, inTx, rows } = setup();
+    const restaurant = await inTx((tx) =>
+      places.create({ kind: 'unit', parentId: 'shop1', name: 'Restaurant', address: 'restaurant' }, tx),
+    );
+    expect(restaurant).toMatchObject({ kind: 'unit', parentId: 'shop1', path: '/net/north/shop1/new1/' });
+    const bar = await inTx((tx) => places.create({ kind: 'unit', parentId: restaurant.id, name: 'Bar', address: 'bar' }, tx));
+    expect(bar).toMatchObject({ kind: 'unit', parentId: 'new1', path: '/net/north/shop1/new1/new2/' });
+    expect(rows().get('new2')?.path).toBe('/net/north/shop1/new1/new2/');
+    const error = await refusal(inTx((tx) => places.create({ kind: 'group', parentId: 'new2', name: 'X', address: 'x' }, tx)));
+    expect(error).toMatchObject({ code: 'kind', field: 'parentId', message: '@12-apps/tenant: a group never sits below the unit "new2"' });
+  });
+
+  it('refuses a unit under a unit that stands alone (a root), on create and on move', async () => {
+    const { port, inTx, rows } = memoryHost([...network(), place('lone', 'unit', null)]);
+    const places = createTenantPlaces(port);
+    const created = await refusal(inTx((tx) => places.create({ kind: 'unit', parentId: 'lone', name: 'X', address: 'x' }, tx)));
+    expect(created).toMatchObject({ code: 'kind', field: 'parentId', message: '@12-apps/tenant: the unit "lone" stands alone: nothing sits below it' });
+    expect(await refusal(inTx((tx) => places.move('shop1', 'lone', tx)))).toMatchObject({ code: 'kind', field: 'parentId' });
+    expect(rows().get('shop1')?.parentId).toBe('north');
   });
 
   it('refuses an empty name or address, an unknown kind and an unknown parent, each named', async () => {
@@ -261,11 +283,21 @@ describe('move', () => {
     expect(beforeMove).not.toHaveBeenCalled();
   });
 
-  it('refuses a cycle, a place under a unit and a network that moves', async () => {
+  it('moves a unit under a unit, and a unit holding a unit with what sits below it', async () => {
+    const { places, inTx, rows } = setup();
+    expect(await inTx((tx) => places.move('shop2', 'shop1', tx))).toBe(1);
+    expect(rows().get('shop2')).toMatchObject({ parentId: 'shop1', path: '/net/north/shop1/shop2/' });
+    expect(await inTx((tx) => places.move('shop1', 'empty', tx))).toBe(2);
+    expect(rows().get('shop1')?.path).toBe('/net/empty/shop1/');
+    expect(rows().get('shop2')?.path).toBe('/net/empty/shop1/shop2/');
+    await expect(inTx((tx) => places.move('shop1', 'shop2', tx))).rejects.toMatchObject({ code: 'cycle' });
+  });
+
+  it('refuses a cycle, a group under a unit and a network that moves', async () => {
     const { places, inTx } = setup();
     await expect(inTx((tx) => places.move('south', 'deep', tx))).rejects.toMatchObject({ code: 'cycle' });
     await expect(inTx((tx) => places.move('south', 'south', tx))).rejects.toMatchObject({ code: 'cycle' });
-    expect(await refusal(inTx((tx) => places.move('shop2', 'shop1', tx)))).toMatchObject({ code: 'kind', field: 'parentId' });
+    expect(await refusal(inTx((tx) => places.move('empty', 'shop1', tx)))).toMatchObject({ code: 'kind', field: 'parentId' });
     expect(await refusal(inTx((tx) => places.move('net', 'north', tx)))).toMatchObject({ code: 'kind' });
     expect(await refusal(inTx((tx) => places.move('shop1', null, tx)))).toMatchObject({ code: 'kind' });
   });

@@ -12,6 +12,7 @@
  * (`PATCH /team/:userId` applied it too, until that swap went in FUT-2440.)
  */
 
+import { isCatalogTemplate } from '../governance';
 import { RbacApiError, type RbacActor, type RbacMessages, type RbacServerConfig } from './context';
 import type { GrantGovernance } from './grant-governance';
 import type { RbacInviteRoles } from './invites';
@@ -77,10 +78,10 @@ export async function resolveInviteRoles<P extends string>(
 ): Promise<RbacInviteRoles | undefined> {
   const customRoles = (input.customRoles ?? []).filter((name) => name !== input.role);
   if (input.role === undefined && customRoles.length === 0) return undefined;
-  const templates = new Set(deps.config.catalog.roleTemplates.map((role) => role.name));
+  const templates = { roles: deps.config.catalog.roleTemplates };
   const all = input.role === undefined ? customRoles : [input.role, ...customRoles];
   for (const role of all) {
-    if (role === input.role || templates.has(role)) {
+    if (role === input.role || isCatalogTemplate(templates, role)) {
       assertAssignableBaseRole(deps.config, role, messages);
     }
     await deps.governance.assertCanGrantRole(actor, role);

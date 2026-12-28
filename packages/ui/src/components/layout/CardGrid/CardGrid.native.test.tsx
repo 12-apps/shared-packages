@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import type * as ReactNative from 'react-native';
-import type { ScrollViewProps } from 'react-native';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Platform, type ScrollViewProps } from 'react-native';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { fixedColumns, fluidColumns, scrollCardWidth } from './CardGrid.metrics';
 import { CardGrid } from './index.native';
+import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -110,6 +111,29 @@ describe('CardGrid (native)', () => {
     expect(getComputedStyle(cell().parentElement as HTMLElement).getPropertyValue('scroll-snap-align')).toBe('start');
     layOut(1200);
     await waitFor(() => expect(cell()).toHaveStyle({ width: '264px' }));
+  });
+
+  it('names the rail in a browser and leaves its Tab stop to it', () => {
+    const { rerender } = render(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
+    expect(screen.getByRole('group', { name: 'Items' })).toBe(screen.getByTestId('grid'));
+    expect(screen.getByTestId('grid')).not.toHaveAttribute('tabindex');
+    const scrollLabel = PT_BR_UI_LABELS.cardGrid?.scroll;
+    rerender(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid" scrollLabel={scrollLabel}>{cards(6)}</CardGrid>);
+    expect(screen.getByRole('group', { name: 'Itens' })).toBe(screen.getByTestId('grid'));
+  });
+
+  it('says nothing of the rail on a device, which never stops on it', () => {
+    const system = vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    onTestFinished(() => system.mockRestore());
+    render(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
+    expect(rail.props).not.toHaveProperty('role');
+    expect(rail.props).not.toHaveProperty('aria-label');
+  });
+
+  it.each(['fixed', 'fluid'] as const)('gives %s, which does not scroll, no role', (variant) => {
+    render(<CardGrid cardWidth={165} variant={variant} gridTestId="grid" scrollLabel="Mais vendidos">{cards(6)}</CardGrid>);
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+    expect(screen.queryAllByLabelText('Mais vendidos')).toHaveLength(0);
   });
 
   it('honours maxCardWidth on the rail', async () => {

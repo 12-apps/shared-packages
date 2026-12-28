@@ -10,6 +10,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `collapsible` paints no ground, as on the web: pass one in `style` where the page would show through.
 - `className` and `onToggle` are absent from the native types: there are no classes, and the web accepts `onToggle` without ever calling it. `style` is the override; the host's own control changes `open`.
 - `collapsible` jumps to or from a width given as a fraction (1 or less), where the web glides; two px widths glide on both. It also jumps when the device asks for less motion, where the web always glides.
+- A sidebar 0 wide (`collapsedWidth={0}`) draws no box once it is there, so its line and shadow go too and nothing in it can be reached by Tab or by a screen reader. The web clips it: its links are still in reach.
 - Beside a wide sibling the sidebar keeps its width, where the web's can be squeezed by its row.
 - There is no backdrop and no dismissal on either renderer, so the hardware back button has nothing to close here.
 - `SidebarContent` is a `ScrollView`: it takes that component's props, and its `ref` is one.

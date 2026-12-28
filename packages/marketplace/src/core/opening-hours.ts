@@ -128,13 +128,15 @@ function capability(ctx: EngineContext, provider: string): MarketplaceOpeningHou
   return adapter?.openingHours ?? null;
 }
 
+/** A live connection as an ask judges it. */
 interface ConnectionRow {
   provider: MarketplaceProvider;
   externalMerchantId: string | null;
   credentials: string;
 }
 
-async function liveConnections(ctx: EngineContext, clientId: string, provider?: string): Promise<ConnectionRow[]> {
+/** The store's enabled, unarchived connections, in provider order (the category sync's asks read them too). */
+export async function liveConnections(ctx: EngineContext, clientId: string, provider?: string): Promise<ConnectionRow[]> {
   const db = await ctx.ports.db();
   return (await db.marketplaceIntegration.findMany({
     where: { clientId, enabled: true, archivedAt: null, ...(provider ? { provider } : {}) },

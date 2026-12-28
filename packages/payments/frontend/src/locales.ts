@@ -2,7 +2,8 @@ import type { ActivationStepCopy } from './activation/screens/copy';
 import { EN_US_ACTIVATION_STEP_COPY } from './activation/screens/copy-en-US';
 import { PT_BR_ACTIVATION_STEP_COPY } from './activation/screens/copy-pt-BR';
 import type { CardCopy } from './card/copy';
-import { EN_US_CARD_COPY, PT_BR_CARD_COPY } from './card';
+import { EN_US_CARD_COPY } from './card/en-US';
+import { PT_BR_CARD_COPY } from './card/pt-BR';
 import type { CheckoutCopy } from './components/checkout/copy-context';
 import {
   EN_US_CHECKOUT_COPY,
@@ -147,7 +148,7 @@ export const PLATFORM_HOMOLOGACAO_COPY = {
  * no existing import moves.
  */
 export { EN_US_ACTIVATION_STEP_COPY } from './activation/screens/copy-en-US';
-export { EN_US_CARD_COPY } from './card';
+export { EN_US_CARD_COPY } from './card/en-US';
 export {
   EN_US_CHECKOUT_COPY,
   EN_US_CHECKOUT_VIEW_COPY,

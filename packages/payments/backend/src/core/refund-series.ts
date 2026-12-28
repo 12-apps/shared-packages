@@ -1,6 +1,8 @@
 import type { ProviderFailureReporter } from './provider-failure';
 import type { RefundRefusal } from './refund-retry';
-import { endSeries, firstAttempt, firstFailedAnswer, findLive, openDueSeries, pressSeries, reopenByHand, runDue, seriesView, settleSeriesByHand, type SeriesContext } from './refund-series-steps';
+import type { SeriesContext } from './refund-series-attempt';
+import { firstAttempt, firstFailedAnswer } from './refund-series-first';
+import { endSeries, findLive, openDueSeries, pressSeries, reopenByHand, runDue, seriesView, settleSeriesByHand } from './refund-series-steps';
 import type { RefundSeriesKey, RefundSeriesRow, RefundRetryStore } from './refund-series-store';
 import type { RefundInput } from './refund-input';
 import type { ChargeSnapshot, MerchantRef, RefundSnapshot } from './types';
@@ -68,7 +70,11 @@ export type FirstAttemptResult =
   | { kind: 'ADOPTED'; refundedCents: number | null }
   /** A refusal for good: no series; the host releases its claim. */
   | { kind: 'REFUSED'; error: unknown }
-  /** "Not yet" or no answer: a series is open, attempt 2 is due (`row` null: none opened — a part with no answer). */
+  /**
+   * "Not yet" or no answer: a series is open and its next attempt is due. A part may answer UNKNOWN with
+   * nothing sent, because a sibling goes first or the provider could not be read (FUT-5306). `row` null:
+   * no attempt will follow (a part with no answer, on a provider that reports no refunded total).
+   */
   | { kind: 'NOT_YET' | 'UNKNOWN'; error: unknown; row: RefundSeriesRow | null };
 
 /** The series as a screen shows it. */

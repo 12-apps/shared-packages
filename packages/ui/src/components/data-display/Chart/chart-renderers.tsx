@@ -13,11 +13,8 @@ import {
   LineChart,
   Pie,
   PieChart,
-  PolarAngleAxis,
   PolarGrid,
-  PolarRadiusAxis,
   Radar,
-  RadarChart,
   Scatter,
   ScatterChart,
   Tooltip,
@@ -28,7 +25,8 @@ import {
 import type { ChartProps, ChartSeries } from './Chart.types';
 import { ChartLegendContent, ChartTooltipContent } from './ChartComposables';
 import { buildChartContext, type ChartRenderContext } from './chart-context';
-import { uiInk } from '../../../tokens/ink';
+import { pieCenterLabel } from './chart-pie-centre';
+import { NamedRadar } from './chart-radar-names';
 import { remPx } from '../../../tokens/relative';
 
 /**
@@ -185,39 +183,6 @@ function renderArea(ctx: ChartRenderContext): React.ReactElement {
   );
 }
 
-function pieCenterLabel(ctx: ChartRenderContext): React.ReactNode {
-  const { centerLabel } = ctx.props;
-  const innerRadius = ctx.props.innerRadius ?? 0;
-  if (!centerLabel || innerRadius <= 0) return null;
-  const fill = ctx.props.variant === 'neon' ? uiInk(ctx.theme).dataVizNeon.accent : ctx.theme.palette.text.primary;
-  return (
-    <text
-      x="50%"
-      y="50%"
-      textAnchor="middle"
-      dominantBaseline="middle"
-      style={{ fontSize: ctx.sizeStyles.fontSize, fill, fontWeight: 600 }}
-    >
-      {typeof centerLabel === 'string' ? (
-        centerLabel
-      ) : (
-        <>
-          <tspan
-            x="50%"
-            dy="-0.6em"
-            style={{ fontSize: '0.875em', fontWeight: 500, fill: ctx.theme.palette.text.secondary }}
-          >
-            {centerLabel.label}
-          </tspan>
-          <tspan x="50%" dy="1.4em" style={{ fontSize: '1.5em', fontWeight: 700 }}>
-            {centerLabel.value}
-          </tspan>
-        </>
-      )}
-    </text>
-  );
-}
-
 function renderPie(ctx: ChartRenderContext): React.ReactElement {
   const { props } = ctx;
   return (
@@ -246,10 +211,8 @@ function renderPie(ctx: ChartRenderContext): React.ReactElement {
 
 function renderRadar(ctx: ChartRenderContext): React.ReactElement {
   return (
-    <RadarChart {...ctx.commonProps}>
+    <NamedRadar ctx={ctx}>
       <PolarGrid stroke={ctx.gridStroke} />
-      <PolarAngleAxis dataKey={ctx.props.xAxisKey ?? 'name'} style={ctx.axisStyle} />
-      <PolarRadiusAxis style={ctx.axisStyle} />
       {chartExtras(ctx)}
       {ctx.chartSeries.map((s, index) => (
         <Radar
@@ -262,7 +225,7 @@ function renderRadar(ctx: ChartRenderContext): React.ReactElement {
           animationDuration={ctx.animationDuration}
         />
       ))}
-    </RadarChart>
+    </NamedRadar>
   );
 }
 

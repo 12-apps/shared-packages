@@ -1,4 +1,4 @@
-import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
+import { PT_BR_ROLE_FORM_COPY } from '../role-form-pt-BR';
 import type { NetworkRolesCopy } from './roles-copy';
 
 /** The Papéis tab's pt-BR words, word for word from the approved prototype (FUT-8066). */
@@ -7,6 +7,11 @@ export const PT_BR_NETWORK_ROLES_COPY: NetworkRolesCopy = {
   loading: 'Carregando os papéis…',
   loadFailed: 'Não foi possível carregar os papéis.',
   retry: 'Tentar de novo',
+  locked: {
+    title: 'Disponível em outro plano',
+    body: 'Crie papéis para a rede, para cada grupo e para uma loja só. Isso faz parte de outro plano.',
+    action: 'Ver planos',
+  },
   blocks: {
     management: { title: 'Só a gerência tem', hint: 'Para quem cuida da rede ou de um grupo.' },
     stores: { title: 'Todas as lojas têm', hint: 'Cada loja recebe estes papéis e não muda.' },
@@ -58,7 +63,7 @@ export const PT_BR_NETWORK_ROLES_COPY: NetworkRolesCopy = {
     lostAnswer: 'A resposta não chegou. Confira a lista e tente de novo.',
   },
   form: {
-    ...PT_BR_RBAC_WEB_COPY.roleForm,
+    ...PT_BR_ROLE_FORM_COPY,
     selectionCount: (count) => `Permissões (${count})`,
     cancelAction: 'Fechar',
   },

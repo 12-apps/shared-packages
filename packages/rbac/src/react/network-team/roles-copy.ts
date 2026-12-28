@@ -8,6 +8,12 @@ export interface NetworkRolesCopy {
   loading: string;
   loadFailed: string;
   retry: string;
+  /**
+   * The roles the root's plan withholds (FUT-8315), said under the page's
+   * title: its own heading, what the plan would give, and the one action that
+   * offers it, on a tap only.
+   */
+  locked: { title: string; body: string; action: string };
   blocks: Record<NetworkRoleLevel, { title: string; hint: string }>;
   row: {
     system: string;

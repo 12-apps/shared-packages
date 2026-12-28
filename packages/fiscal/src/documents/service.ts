@@ -18,8 +18,11 @@ import { FiscalDocumentError } from "./errors";
 import { canTransition } from "./machine";
 import { type Deps, type FiscalDocumentsServiceConfig, createIssuingPoint, issuingProfile, requireDocument, saveProfile, uploadCertificate } from "./service-profile";
 import { settleNumber, settleWithXml, storeNfeProc } from "./settle";
+import { nextNumbers, setFirstNumbers } from "./issuer-numbers";
 import { linkPayment } from "./payment-link";
 import { abandonBlocks, closeBlock, listBlocks, listKnownGaps, listUnknownRanges, recordSigned, reserveBlock, voidKnownGaps } from "./contingency";
+import { confirmBlockLost } from "./contingency-lost";
+import { releaseBlock } from "./contingency-release";
 import { answerLive, assertOnlineDeadline, signPending, submit, transmit } from "./steps";
 import { takeOffline } from "./take-offline";
 import { type CancelOrReturnInput, type CancelOrReturnResult, type DocumentTotals, type FiscalDocument, type SefazDocumentModel, isLive } from "./types";
@@ -52,7 +55,7 @@ export interface IssueInput {
 export const CONTINGENCY_WARNING_AFTER_MS = 20 * 3_600_000;
 
 /** A step's failure that no retry will cure: the document waits for a person. */
-const NEEDS_A_PERSON = new Set(["NOT_SUPPORTED", "NOT_ISSUABLE", "NOT_FOUND", "INVALID_INPUT", "SERIES_EXHAUSTED"]);
+const NEEDS_A_PERSON = new Set(["NOT_SUPPORTED", "NOT_ISSUABLE", "NOT_FOUND", "INVALID_INPUT", "SERIES_EXHAUSTED", "ISSUER_CHANGED"]);
 
 async function issuable(deps: Deps, ownerId: string, issuingPointId: string, model: SefazDocumentModel) {
   const { ctx } = deps;
@@ -135,7 +138,7 @@ async function resendContingency(deps: Deps, input: { ownerId: string; documentI
   if (document.status !== "REJECTED" || document.seriesKind !== "CONTINGENCY" || document.contingency === null) {
     throw new FiscalDocumentError("TRANSITION_REFUSED", `document ${document.id} is not a rejected contingency NFC-e.`);
   }
-  const profile = await deps.ctx.requireProfile(input.ownerId);
+  const profile = await deps.ctx.requireSigner(document);
   const draft = await deps.config.sales.saleFor({ ownerId: input.ownerId, subjectId: document.subjectId, model: document.model });
   assertDraftFits(draft, document.model);
   const totals = totalsOf(draft);
@@ -168,7 +171,7 @@ async function cancel(
   if (document.status !== "AUTHORIZED" || document.accessKey === null || document.protocol === null) {
     throw new FiscalDocumentError("TRANSITION_REFUSED", `document ${document.id} is ${document.status}; only an authorised document is cancelled.`);
   }
-  const profile = await deps.ctx.requireProfile(input.ownerId);
+  const profile = await deps.ctx.requireSigner(document);
   const outcome = await deps.config.issuer.cancel({
     model: document.model,
     environment: document.environment,
@@ -282,7 +285,7 @@ async function lookup(
 
 /** One step of the sweep on one document: whatever it is owed next. */
 async function step({ ctx }: Deps, document: FiscalDocument): Promise<FiscalDocument> {
-  const profile = await ctx.requireProfile(document.ownerId);
+  const profile = await ctx.requireSigner(document);
   const signing = await ctx.material(profile);
   if (document.numberVoid !== null) return settleNumber(ctx, document, profile, signing);
   if (document.status === "CONTINGENCY") return transmit(ctx, document, signing);
@@ -341,6 +344,9 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
     uploadCertificate: uploadCertificate.bind(null, deps),
     listIssuingPoints: (ownerId: string) => store.listIssuingPoints(ownerId),
     createIssuingPoint: createIssuingPoint.bind(null, deps),
+    /** Where the current CNPJ's series stand, and where one that has not started will start (FUT-5084). */
+    nextNumbers: nextNumbers.bind(null, deps),
+    setFirstNumbers: setFirstNumbers.bind(null, deps),
     /** Issue the subject's document, or answer the live one it has. A rejection is final; anything SEFAZ may still answer is the sweep's. */
     issue: issue.bind(null, deps),
     issueOffline: issueOffline.bind(null, deps),
@@ -373,7 +379,9 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
     reserveBlock: reserveBlock.bind(null, deps),
     recordSigned: recordSigned.bind(null, deps),
     closeBlock: closeBlock.bind(null, deps),
+    releaseBlock: releaseBlock.bind(null, deps),
     abandonBlocks: abandonBlocks.bind(null, deps),
+    confirmBlockLost: confirmBlockLost.bind(null, deps),
     listBlocks: listBlocks.bind(null, deps),
     listKnownGaps: listKnownGaps.bind(null, deps),
     listUnknownRanges: listUnknownRanges.bind(null, deps),

@@ -53,6 +53,13 @@ export interface DropdownMenuItem {
   component?: ReactNode;
   
   /**
+   * A checkable item's state: set, the item is a `menuitemcheckbox` announced
+   * checked or not checked; unset, a plain `menuitem`. The item draws no box of
+   * its own, so a caller showing one passes it as `icon`.
+   */
+  checked?: boolean;
+
+  /**
    * Keyboard shortcut to display
    */
   shortcut?: string;

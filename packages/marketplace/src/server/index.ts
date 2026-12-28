@@ -45,6 +45,7 @@ export {
 } from "./jobs";
 export { MARKETPLACE_AFTER_LINK_ATTEMPTS } from "./jobs-after-link";
 export { MARKETPLACE_OPENING_HOURS_ATTEMPTS } from "./jobs-opening-hours";
+export { MARKETPLACE_CATEGORIES_ATTEMPTS } from "./jobs-categories";
 export {
   MARKETPLACE_MCP_TOOLS,
   decideMarketplaceOrdersBody,

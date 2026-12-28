@@ -55,3 +55,30 @@ function DaysDemo() {
 
 /** The look is the caller's, by `Box`'s props: a chosen, a plain and a disabled toggle. */
 export const DrawnByTheBoxProps: Story = { render: () => <DaysDemo /> };
+
+/**
+ * `hover="shade"`: the whole button is dimmed under the pointer (`brightness(0.97)` by day, `1.15`
+ * by night), whatever its ground, only where a pointer hovers and never when disabled. Native draws
+ * nothing for it (FUT-9157).
+ *
+ * Measured in the default theme under the shade, light / dark (the filter scales the ink and the
+ * ground together): neutral on `raised` 15.31 / 18.42, success `onTint` on `soft-success` 6.95 / 10.39.
+ */
+export const HoverShade: Story = {
+  render: () => (
+    <Box bg="sunken" p={2} direction="row" gap={1.5} wrap dataTestId="hover-shade">
+      <BoxButton type="button" hover="shade" bg="raised" bordered borderColor="on-sunken" radius="md" px={2} py={1.5} dataTestId="shade-raised">
+        <Text>Mesa 4</Text>
+      </BoxButton>
+      <BoxButton type="button" hover="shade" bg="soft-success" bordered borderStyle="dashed" borderColor="success" radius="md" px={2} py={1.5} dataTestId="shade-soft-success">
+        <Text color="success" ink="onTint" weight="semibold">Livre</Text>
+      </BoxButton>
+      <BoxButton type="button" hover="shade" bg="transparent" bordered borderStyle="dashed" borderColor="text-disabled" radius="md" px={2} py={1.5} dataTestId="shade-dashed">
+        <Text>Desligada</Text>
+      </BoxButton>
+      <BoxButton type="button" hover="shade" disabled bg="raised" bordered borderColor="on-sunken" radius="md" px={2} py={1.5} dataTestId="shade-disabled">
+        <Text>Sem ação</Text>
+      </BoxButton>
+    </Box>
+  ),
+};

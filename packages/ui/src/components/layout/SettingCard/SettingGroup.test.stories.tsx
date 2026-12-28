@@ -37,6 +37,8 @@ function Harness(): React.ReactElement {
 
 export const OffDimsAndDisables: Story = {
   name: 'Off: rows stay, dimmed, unreachable, explained',
+  // native-skip: react-native-web has no `inert` (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <Harness />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -54,6 +56,8 @@ export const OffDimsAndDisables: Story = {
 
 export const OffRowsAreSkippedByTab: Story = {
   name: 'Off: Tab skips the dependent rows',
+  // native-skip: react-native-web has no `inert` (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <Harness />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

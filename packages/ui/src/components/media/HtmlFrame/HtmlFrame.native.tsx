@@ -7,6 +7,7 @@ import type { HtmlFrameProps } from './HtmlFrame.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { DOCUMENT_PAPER } from '../../../tokens/ink.core';
+import { pxAsDp } from '../../layout/Box/box-px';
 
 /** Where the web view puts a document it is handed as a string. */
 const OWN_DOCUMENT = 'about:blank';
@@ -28,12 +29,15 @@ const ownDocumentOnly = ({ url, navigationType }: { url: string; navigationType:
 const openNoWindow = (): void => undefined;
 
 /** The web's `HtmlFrame` on a device: the same document, in `react-native-webview`. */
-export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...ids }: HtmlFrameProps): React.JSX.Element {
+export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, maxWidth, height, ...ids }: HtmlFrameProps): React.JSX.Element {
   // Held while the document is the same: a new object could load it again.
   const source = React.useMemo(() => ({ html }), [html]);
 
   return (
-    <View testID={resolveTestId(ids, HTML_FRAME_TEST_ID)} style={{ width, height, backgroundColor: DOCUMENT_PAPER }}>
+    <View
+      testID={resolveTestId(ids, HTML_FRAME_TEST_ID)}
+      style={{ width: pxAsDp(width), maxWidth: pxAsDp(maxWidth), height: pxAsDp(height), backgroundColor: DOCUMENT_PAPER }}
+    >
       <WebView
         source={source}
         accessibilityLabel={title}

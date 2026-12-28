@@ -6,6 +6,7 @@ import {
 } from '@12-apps/ui/en-US';
 
 import type { RbacWebCopy } from './copy';
+import { EN_US_ROLE_FORM_COPY } from './role-form-en-US';
 
 /**
  * The en-US pack — the same two screens for an English-reading audience. The
@@ -90,20 +91,7 @@ export const EN_US_RBAC_WEB_COPY: RbacWebCopy = {
     deleteFailed: 'Could not delete the role.',
     resetFailed: 'Could not restore the role to its default.',
   },
-  roleForm: {
-    nameLabel: 'Role name',
-    descriptionPlaceholder: 'Description (optional)',
-    descriptionLabel: 'Description',
-    // The pt-BR pack inflects "selecionada/selecionadas" on the count; English
-    // does not inflect here at all. Each locale owning its own rule is exactly
-    // why these are functions — a shared template would force one of them to
-    // carry a branch it does not need, or drop one the other does.
-    selectionCount: (count) => `Permissions (${count} selected)`,
-    kinds: { class: 'class', instance: 'instance' },
-    cancelAction: 'Cancel',
-    saveAction: 'Save',
-    createAction: 'Create role',
-  },
+  roleForm: EN_US_ROLE_FORM_COPY,
   teamScreen: {
     title: 'Team',
     searchPlaceholder: 'Search members',

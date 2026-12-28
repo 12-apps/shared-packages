@@ -83,7 +83,7 @@ export function committedRefundCents(pix: ItauPix): number {
     .reduce((sum, devolucao) => sum + (centsFrom(devolucao.valor) ?? 0), 0);
 }
 
-function settledRefundCents(pix: ItauPix): number {
+export function settledRefundCents(pix: ItauPix): number {
   return (pix.devolucoes ?? [])
     .filter((devolucao) => refundStatusOf(devolucao.status) === 'REFUNDED')
     .reduce((sum, devolucao) => sum + (centsFrom(devolucao.valor) ?? 0), 0);
@@ -193,6 +193,8 @@ export function refundSnapshotOf(
     providerChargeId,
     providerRefundId: devolucao.id ?? '',
     status: refundStatusOf(devolucao.status),
+    // A devolução is one refund of its Pix; whether it completes it is counted (FUT-8477).
+    coverage: 'PART',
     amount: { amountCents: centsFrom(devolucao.valor) ?? fallbackCents, currency: 'BRL' },
     raw: devolucao,
   };

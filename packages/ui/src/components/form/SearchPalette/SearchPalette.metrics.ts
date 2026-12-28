@@ -21,5 +21,5 @@ export const MATCH_WEIGHT = 700;
  * Native only: the least height a finger gets on a row, and the field's own
  * line, which on the web is `InputBase`'s 23px line inside its 4px and 5px.
  */
-export const ROW_TAP_FLOOR_PX = 40;
+export { TAP_FLOOR_PX as ROW_TAP_FLOOR_PX } from '../../../platform/tap-reach';
 export const FIELD_LINE = { height: 32, top: 4, bottom: 5 } as const;

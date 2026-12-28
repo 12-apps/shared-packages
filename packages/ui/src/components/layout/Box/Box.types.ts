@@ -6,6 +6,7 @@ import type { BoxCorner } from './box-corner';
 import type { BoxElement } from './box-element';
 
 export type { BoxCorner } from './box-corner';
+export type { BoxPx } from './box-px';
 export type { BoxElement } from './box-element';
 
 export type {
@@ -97,3 +98,4 @@ interface TypedBox {
 export type BoxComponent = TypedBox &
   LayoutFallbacks<BoxProps> &
   React.ForwardRefExoticComponent<React.PropsWithoutRef<BoxProps> & React.RefAttributes<HTMLDivElement>>;
+export type { BoxMinWidth } from './box-layout';

@@ -33,6 +33,9 @@ export const BasicInteraction: Story = {
     onClick: fn(),
     dataTestId: 'animated-icon-basic',
   },
+  // The web icon is an img even when it answers a click; the native one is a
+  // button then, asserted by AnimatedIcon.native.stories.tsx's BasicInteraction.
+  tags: ['native-skip'],
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const animatedIcon = canvas.getByRole('img');

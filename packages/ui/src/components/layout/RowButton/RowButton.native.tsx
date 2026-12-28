@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type ViewStyle } from 'react-native';
 
+import { useUnnamedRowWarning } from './RowButton.name';
 import type { RowButtonProps } from './RowButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -8,6 +9,8 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { TooltipHold } from '../../../platform/tooltip-press';
 
 /** The wash over a row while a finger is down: the web's hover ground, none while disabled or `plain`. */
 export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | undefined, plain: boolean | undefined): ViewStyle | null {
@@ -16,12 +19,16 @@ export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | 
 
 /**
  * The native `RowButton`: a `Pressable` laid out with `Box`'s resolver, the
- * hover wash drawn while pressed (a touch screen has no hover).
+ * hover wash drawn while pressed (a touch screen has no hover). With no
+ * `aria-label` the pressable is named by its content, as React Native names
+ * any accessible view.
  */
 export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, plain, children, 'aria-label': label, ...props }) => {
   const theme = useUiTheme();
+  useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
+  const { onPressIn, onLongPress } = props as TooltipHold;
   return (
     <OptionPressable
       copy={children}
@@ -34,6 +41,8 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
       aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={onClick}
+      onPressIn={onPressIn}
+      onLongPress={onLongPress}
       testID={resolveTestId(layout)}
       style={({ pressed: down }) => [resolved as ViewStyle, rowPressWash(theme, down, disabled, plain)]}
     >
@@ -43,4 +52,9 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   );
 };
 
+/** As the row itself says it: the current row, else the toggle's state. */
+(RowButton as NoPressRuled<RowButtonProps>).readsWhenOffAs = ({ current, pressed }) => {
+  const selected = current ? true : pressed;
+  return selected === undefined ? {} : { 'aria-selected': selected };
+};
 (RowButton as InlineLevel).inlineLevel = false;

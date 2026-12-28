@@ -3,7 +3,7 @@ import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
 import { Box as LayoutBox } from '@12-apps/ui/layout/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 
 import type { RoleFormCopy } from './copy';
 
@@ -70,7 +70,7 @@ export function RoleFormFooter(props: {
   // something that was never theirs to do.
   if (props.readOnly) {
     return (
-      <Stack direction="row" spacing={1} justifyContent="flex-end">
+      <Stack direction="row" gap={1} justify="end">
         <Button variant="text" onClick={props.onCancel} dataTestId="role-cancel">
           {props.copy.cancelAction}
         </Button>
@@ -78,7 +78,7 @@ export function RoleFormFooter(props: {
     );
   }
   return (
-    <Stack direction="row" spacing={1} justifyContent="flex-end">
+    <Stack direction="row" gap={1} justify="end">
       {props.start ? <LayoutBox mr="auto">{props.start}</LayoutBox> : null}
       {props.cancelable && (
         <Button

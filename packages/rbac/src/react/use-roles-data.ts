@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, RoleListRowWire } from './api';
+import { reportError } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 import { useLatestRead } from './use-latest-read';
 import { toRoleRow, type RoleRow, type RoleSeedDefault } from './role-grid-config';
 
@@ -27,6 +29,7 @@ export function useRolesData(
   seeds: ReadonlyMap<string, RoleSeedDefault>,
   loadFailed: string,
   enabled: boolean,
+  onError?: NetworkErrorReporter,
 ): RolesData {
   const [page, setPage] = useState<{
     data: RoleListRowWire[];
@@ -35,6 +38,12 @@ export function useRolesData(
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const reads = useLatestRead();
+  // The newest reporter, kept out of the read's dependencies: a host that
+  // passes an inline arrow must not set off a read on every render.
+  const reporter = useRef(onError);
+  useEffect(() => {
+    reporter.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     // The endpoint refuses an actor without the gate — don't fetch just to fail.
@@ -47,8 +56,11 @@ export function useRolesData(
         setPage(next);
         setError(null);
       })
-      .catch(() => {
-        if (reads.isCurrent(ticket)) setError(loadFailed);
+      .catch((failure: unknown) => {
+        // A read the screen moved past is no failure it shows, nor one it reports.
+        if (!reads.isCurrent(ticket)) return;
+        setError(loadFailed);
+        reportError(reporter.current, failure, 'roles-load');
       });
   }, [api, search, nonce, loadFailed, enabled]);
 

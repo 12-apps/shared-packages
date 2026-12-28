@@ -91,6 +91,13 @@ describe('Toast on its own (native)', () => {
     expect(window.getComputedStyle(screen.getByTestId('long-message')).flexShrink).toBe('1');
   });
 
+  it('bounds the action label by its button, so a word longer than the room breaks inside it', () => {
+    const label = 'Reconfigurar'.repeat(4);
+    render(<Toast message="Sem conexão" action={{ label, onClick: vi.fn() }} />);
+    const { maxWidth, flexShrink, textAlign } = window.getComputedStyle(screen.getByText(label));
+    expect([maxWidth, flexShrink, textAlign]).toEqual(['100%', '1', 'center']);
+  });
+
   it.each([
     ['error', 'assertive'],
     ['default', 'polite'],
@@ -193,6 +200,7 @@ describe('ToastProvider and ToastContainer (native)', () => {
   it.each([
     ['persistent', { persistent: true }],
     ['a duration of 0', { duration: 0 }],
+    ['a duration of Infinity', { duration: Infinity }],
   ])('always gives a raised toast with no time limit its close button: %s', (_name, limit) => {
     const { api } = setup({ closeLabel: 'Fechar aviso' });
     raise(api, { message: 'Sem conexão', closable: false, ...limit });

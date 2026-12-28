@@ -131,6 +131,13 @@ export default meta;
 
 type Story = StoryObj<typeof BaseCard>;
 
+/** Nine names in one caption: more lines than a square tile has room for. */
+const MANY_ROLES =
+  "Gerente, Conferente de estoque, Responsável pelas compras, Atendente do balcão, " +
+  "Líder do turno da noite, Auxiliar de cozinha, Caixa, Garçom, Entregador";
+/** One unbroken word, wider than the tile. */
+const LONG_WORD = "Supervisoradeatendimentoerelacionamentocomclientesefornecedoresdaregiaosul";
+
 
 
 /** Title-first card (no image): the fallback icon fills the media region. */
@@ -200,6 +207,34 @@ export const AllRatios: Story = {
             aspectRatio={ratio}
             title={ratio}
             imageFallback={<Box sx={{ fontSize: 24 }}>{ratio}</Box>}
+            onToggleSelect={() => {}}
+          />
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * CONTENT THAT DOES NOT FIT THE RATIO. The tile keeps its ratio while its
+ * content fits (the first one) and grows when it does not: the avatar stays
+ * whole, every name in the caption stays readable, and a word longer than the
+ * tile breaks inside it. A title keeps one line and its ellipsis.
+ */
+export const ContentLargerThanTheTile: Story = {
+  render: () => (
+    <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
+      {[
+        { id: "fits", title: "Bruno Lima", subtitle: "Garçom, Caixa" },
+        { id: "many", title: "Maria Aparecida dos Santos Albuquerque de Oliveira", subtitle: MANY_ROLES },
+        { id: "word", title: "Bruno Lima", subtitle: LONG_WORD },
+      ].map(({ id, ...caption }) => (
+        <Box key={id} sx={{ width: 160 }}>
+          <BaseCard
+            aspectRatio="1:1"
+            {...caption}
+            imageFallback={<TableRestaurantOutlinedIcon sx={{ fontSize: 56 }} />}
+            menu={kebab}
             onToggleSelect={() => {}}
           />
         </Box>

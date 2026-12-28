@@ -18,6 +18,7 @@ import { discountsFeatures, discountsFeaturesRoot, discountsSteps } from '@12-ap
 import { mcpFeatures, mcpFeaturesRoot, mcpSteps } from '@12-apps/mcp/e2e';
 import { rbacFeatures, rbacFeaturesRoot, rbacSteps } from '@12-apps/rbac/e2e';
 import { reportsFeatures, reportsFeaturesRoot, reportsSteps } from '@12-apps/report-builder/e2e';
+import { tenantNetworkFeatures, tenantNetworkFeaturesRoot, tenantNetworkSteps } from '@12-apps/tenant/e2e';
 import { defineBddConfig } from 'playwright-bdd';
 
 import { HARNESS_BACKEND_ORIGIN, HARNESS_SPA_ORIGIN, HARNESS_SPA_PORT } from '../backend/src/port';
@@ -106,6 +107,7 @@ const journeys = defineBddConfig({
     rbacFeatures,
     discountsFeatures,
     mcpFeatures,
+    tenantNetworkFeatures,
   ],
   // Without this the compiled specs mirror each package's node_modules path and
   // Playwright's default testIgnore drops every one of them — bddgen reports
@@ -119,6 +121,7 @@ const journeys = defineBddConfig({
     rbacFeaturesRoot,
     discountsFeaturesRoot,
     mcpFeaturesRoot,
+    tenantNetworkFeaturesRoot,
   ),
   // This app's own steps glob stays: it is where every `define…World` call
   // lives, and playwright-bdd imports every step file before the first Given.
@@ -131,6 +134,7 @@ const journeys = defineBddConfig({
     rbacSteps,
     discountsSteps,
     mcpSteps,
+    tenantNetworkSteps,
     'tests/e2e/steps/**/*.ts',
   ],
   outputDir: '.features-gen',

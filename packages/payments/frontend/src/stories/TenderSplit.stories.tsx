@@ -1,4 +1,4 @@
-import { Box, FormControlLabel, Paper, Radio, RadioGroup, Typography } from "@mui/material";
+import { Box, Button, FormControlLabel, Paper, Radio, RadioGroup, Typography } from "@mui/material";
 import { useState, type JSX, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
@@ -8,9 +8,12 @@ import {
   EN_US_TENDER_SPLIT_COPY,
   PT_BR_TENDER_SPLIT_COPY,
   TenderSplit,
+  readTenderSplit,
   type TenderOption,
+  type TenderPick,
   type TenderSplitAnswer,
   type TenderSplitCopy,
+  type TenderSplitProps,
 } from "../tender-split";
 
 /**
@@ -64,6 +67,7 @@ function Host({
   scrollerHeight,
   pinActions,
   question,
+  split,
 }: {
   copy: TenderSplitCopy;
   locale: string;
@@ -76,6 +80,8 @@ function Host({
   pinActions?: boolean;
   /** A control of the host's own, drawn between the cards and the actions. */
   question?: ReactNode;
+  /** The props a host adds around the question, passed as they are. */
+  split?: Pick<TenderSplitProps<Tender>, "beforeActions" | "headingStacksBelow" | "initialPick">;
 }): JSX.Element {
   const [answer, setAnswer] = useState<TenderSplitAnswer<Tender> | null>(null);
   return (
@@ -91,6 +97,7 @@ function Host({
             onConfirm={setAnswer}
             onCancel={() => setAnswer(null)}
             pinActions={pinActions}
+            {...split}
           />
           {question}
         </Box>
@@ -175,6 +182,69 @@ export const PinnedOverRadios: StoryObj = {
     ),
 };
 
+const DRAWERS = (
+  <RadioGroup defaultValue="1" data-testid="story-question">
+    {["1", "2", "3"].map((value) => (
+      <FormControlLabel key={value} value={value} control={<Radio />} label={`Gaveta ${value}`} />
+    ))}
+  </RadioGroup>
+);
+
+/**
+ * `beforeActions`: the host's question drawn by the panel itself, just above
+ * the actions, with no CSS of the host's reaching into the split. Pinned, it
+ * scrolls with the cards and the actions stay at the foot.
+ */
+export const QuestionBeforeActions: StoryObj = {
+  name: "A host's question before the actions, 360px",
+  render: () => <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} split={{ beforeActions: DRAWERS }} />,
+};
+
+export const QuestionBeforePinnedActions: StoryObj = {
+  name: "A host's question before pinned actions, 360px",
+  render: () => (
+    <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} scrollerHeight={260} pinActions split={{ beforeActions: DRAWERS }} />
+  ),
+};
+
+const TWO_WORD_TENDERS: TenderOption<Tender>[] = TENDERS.map((tender) =>
+  tender.id === "CREDIT" ? { ...tender, label: "Cartão de crédito" } : tender.id === "DEBIT" ? { ...tender, label: "Cartão de débito" } : tender,
+);
+
+/**
+ * `headingStacksBelow`: at 390px a card is 144px wide inside, without its
+ * padding and border, so by default (120) the glyph sits beside the name and a
+ * long name breaks word by word; at 160 the glyph goes on top and the name gets
+ * the whole card.
+ */
+export const HeadingBesideByDefault: StoryObj = {
+  name: "Long names, glyph beside (default 120), 390px",
+  render: () => <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} width={390} tenders={TWO_WORD_TENDERS} />,
+};
+
+export const HeadingStacksBelow160: StoryObj = {
+  name: "Long names, glyph on top under 160px of card, 390px",
+  render: () => (
+    <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} width={390} tenders={TWO_WORD_TENDERS} split={{ headingStacksBelow: 160 }} />
+  ),
+};
+
+/**
+ * `initialPick`: the panel opens with Pix picked for the whole bill, as one
+ * tap leaves it. The focus is on its amount, or on the confirm when asked.
+ */
+export const InitialPick: StoryObj = {
+  name: "Opens with Pix picked, focus on its amount",
+  render: () => <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} split={{ initialPick: { tender: "PIX" } }} />,
+};
+
+export const InitialPickFocusesConfirm: StoryObj = {
+  name: "Opens with Pix picked, focus on the confirm",
+  render: () => (
+    <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} split={{ initialPick: { tender: "PIX", focus: "confirm" } }} />
+  ),
+};
+
 export const UnpinnedNarrow: StoryObj = {
   name: "Actions not pinned, 360px",
   render: () => shortPanel(360, false),
@@ -183,4 +253,44 @@ export const UnpinnedNarrow: StoryObj = {
 export const UnpinnedWide: StoryObj = {
   name: "Actions not pinned, 560px",
   render: () => shortPanel(560, false),
+};
+
+/**
+ * `picks` and `onPicks`: the host holds what is picked and typed. Type 500 into
+ * Pix and it names the tender that passed the bill; take the panel away and
+ * bring it back, and the amounts are as they were.
+ */
+function HeldPicks(): JSX.Element {
+  const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);
+  const [shown, setShown] = useState(true);
+  const { outcome, restCents } = readTenderSplit(picks, 44440, (id) => id === "CASH");
+  return (
+    <Box sx={{ width: 360, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
+      <Button onClick={() => setShown((now) => !now)} data-testid="story-toggle">
+        {shown ? "Esconder" : "Mostrar"}
+      </Button>
+      {shown ? (
+        <Paper sx={{ p: 2.5 }}>
+          <TenderSplit
+            tenders={TENDERS}
+            totalCents={44440}
+            copy={PT_BR_TENDER_SPLIT_COPY}
+            locale="pt-BR"
+            currency="BRL"
+            onConfirm={() => undefined}
+            picks={picks}
+            onPicks={setPicks}
+          />
+        </Paper>
+      ) : null}
+      <Typography component="pre" variant="caption" data-testid="story-picks">
+        {JSON.stringify({ picks, outcome, restCents }, null, 2)}
+      </Typography>
+    </Box>
+  );
+}
+
+export const PicksHeldByTheHost: StoryObj = {
+  name: "Picks held by the host",
+  render: () => <HeldPicks />,
 };

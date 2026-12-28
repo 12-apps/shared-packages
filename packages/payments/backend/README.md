@@ -63,7 +63,8 @@ These are the seams hosts most often re-implement by accident:
 | `pagbankApiBase(environment)` | PagBank's Orders API host. **Required argument** — a helper that guesses when asked about "no environment" is one that can route money at the wrong host silently. |
 | `reconcilePendingCharges` | the sweep that re-reads charges the provider never called back about, so a dropped webhook does not strand a paid order |
 | `createPrismaChargeStore` | the charge store the gateway and the sweep share |
-| `classifyReversalEvent` | which reversal shape a delivery is — chargeback, refund, dispute |
+| `classifyReversalEvent` | which reversal shape a delivery is — chargeback, whole refund, `PARTIAL_REFUND` (the rest of the payment stands), dispute |
+| `WebhookReactorPorts.recordPartialRefund` | what a host does when PART of a charge went back (FUT-8477). Optional and must be idempotent; without it a part never parks the payable. `uncertain` means a person must look. `ChargeStore.recordRefundPart` (in both shipped stores) counts each part once |
 | `supportsPartialRefund(caps, method)` | whether a provider refunds PART of a charge paid with that method (FUT-4571): `partialRefunds` (every method) or `partialRefundMethods` (PagBank: card only, Pix stays manual). Read the pair through it, never the boolean alone |
 | `chargeDeadlinePassed`, `pixChargePayable`, `hostedChargePayable` | whether a charge already raised is still payable |
 | `gateway.captureCharge` | takes the money an AUTHORIZED charge only holds, and persists the PAID it answers (FUT-4082); `UnsupportedOperationError` where the provider cannot |

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { BackHandler, Pressable, Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,10 +10,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function Layer({ open = true, onClose = () => undefined }: { open?: boolean; onClose?: () => void }): React.JSX.Element {
+const noop = (): void => undefined;
+
+interface LayerProps {
+  open?: boolean;
+  onClose?: () => void;
+  closeOnEscape?: boolean;
+}
+
+function Layer({ open = true, onClose = noop, closeOnEscape }: LayerProps): React.JSX.Element {
   const close = React.useRef<React.ElementRef<typeof Pressable> | null>(null);
   return (
-    <TopLayer open={open} onClose={onClose} label="Câmera" initialFocusRef={close} dataTestId="layer">
+    <TopLayer open={open} onClose={onClose} closeOnEscape={closeOnEscape} label="Câmera" initialFocusRef={close} dataTestId="layer">
       <Pressable ref={close} role="button" aria-label="Fechar câmera" onPress={onClose}>
         <Text>x</Text>
       </Pressable>
@@ -34,12 +42,40 @@ describe('TopLayer (native)', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar câmera' }));
   });
 
+  it('focuses the way out when it opens over another layer, past its own first control', async () => {
+    function Two({ open }: { open: boolean }): React.JSX.Element {
+      const close = React.useRef<React.ElementRef<typeof Pressable> | null>(null);
+      return (
+        <TopLayer open onClose={noop} label="Entrega">
+          <Pressable role="button" aria-label="Sob a camada" />
+          <TopLayer open={open} onClose={noop} label="Câmera" initialFocusRef={close}>
+            <Pressable role="button" aria-label="Primeiro" />
+            <Pressable ref={close} role="button" aria-label="Fechar câmera" />
+          </TopLayer>
+        </TopLayer>
+      );
+    }
+    const { rerender } = render(<Two open={false} />);
+    rerender(<Two open />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fechar câmera' })).toHaveFocus());
+  });
+
   it('closes on Escape through the Modal', () => {
     const onClose = vi.fn();
     render(<Layer onClose={onClose} />);
     fireEvent.keyUp(screen.getByRole('dialog'), { key: 'Escape' });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('leaves Escape and Back to the caller with closeOnEscape off, and its own way out still closes', () => {
+    const onClose = vi.fn();
+    render(<Layer onClose={onClose} closeOnEscape={false} />);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    fireEvent.keyUp(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar câmera' }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('draws nothing while closed', () => {

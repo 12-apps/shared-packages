@@ -1,5 +1,5 @@
-import type { DropdownMenuItem } from '../../navigation/DropdownMenu';
-import type { RowAction } from '../DataViews';
+import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.base';
+import type { RowAction } from '../DataViews/data-views-types.base';
 
 /**
  * Adapt a list of {@link RowAction}s into single-row kebab items.

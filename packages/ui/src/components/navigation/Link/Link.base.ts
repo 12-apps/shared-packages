@@ -86,8 +86,9 @@ export interface PortNavigateFunction extends NavigateFunction {
 }
 
 /**
- * What the host binds. Each member is a HOOK, called exactly once per render
- * of whatever reads it, so a host passes its router's own hooks unchanged:
+ * What the host binds. Each member is a HOOK, called the same number of times
+ * on every render of whatever reads it, so a host passes its router's own
+ * hooks unchanged:
  *
  *   import { useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
  *   const ROUTER = { useNavigate, useLocation, useParams, useHref };

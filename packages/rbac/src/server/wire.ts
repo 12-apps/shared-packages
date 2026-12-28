@@ -47,6 +47,7 @@ export interface RoleWireSchemas {
     name: string;
     description?: string | null | undefined;
     permissions: '*' | string[];
+    level?: string | undefined;
   }>;
   /** Body for overriding a seeded template role per-tenant. */
   templateOverrideBody: z.ZodType<{
@@ -79,6 +80,8 @@ export function buildWireSchemas<P extends string>(
     name: z.string().trim().min(1),
     description: z.string().trim().nullable().optional(),
     permissions: permissionSet,
+    // Read only by a host that binds `levels` (FUT-8301); judged there.
+    level: z.string().trim().min(1).optional(),
   });
 
   return {

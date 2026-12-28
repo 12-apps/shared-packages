@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { spacingAt } from './AppFrame.base';
 import { APP_FRAME_GUTTER } from './AppFrame.metrics';
@@ -9,6 +9,8 @@ import type {
   AppFrameProps,
   AppFrameRowProps,
 } from './AppFrame.types.native';
+import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -84,16 +86,18 @@ function AppFrameColumn({
 function AppFrameMain({ children, as: _as, p = APP_FRAME_GUTTER, ...ids }: AppFrameMainProps): React.JSX.Element {
   const theme = useUiTheme();
   const { width } = useWindowDimensions();
+  const { refreshControl, inside } = useScrollerRefresh();
   const testID = resolveTestId(ids);
   return (
     <View testID={testID} style={styles.main}>
-      <ScrollView
+      <FieldScrollView
+        refreshControl={refreshControl}
         style={styles.scroller}
         contentContainerStyle={[styles.content, { padding: theme.spacing(spacingAt(p, width)) }]}
         testID={testID ? `${testID}-viewport` : undefined}
       >
-        {children}
-      </ScrollView>
+        <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>
+      </FieldScrollView>
     </View>
   );
 }

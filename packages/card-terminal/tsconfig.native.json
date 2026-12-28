@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "customConditions": ["react-native"]
+  },
+  "include": ["src/react/*", "src/**/*.native.test.tsx"],
+  "exclude": ["node_modules", "dist"]
+}

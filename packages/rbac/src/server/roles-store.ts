@@ -1,3 +1,5 @@
+import { isCatalogTemplate, type GovernanceCatalog } from '../governance';
+import type { RoleLevel } from '../role-levels';
 import type { TenantRoleSeed } from '../tenant-role-seeds';
 
 import {
@@ -19,6 +21,7 @@ import {
 import { parseRolePermissions, serializeRolePermissions } from './permissions-format';
 import { createRoleDisplay, type RoleDisplay, type RoleDisplayWords } from './role-display';
 import { listRolesPage } from './roles-list';
+import { roleUndoWrites, withRoleLevels, type RoleLevelsConfig, type RoleWrites } from './roles-store-levels';
 import { resetTemplateRole, templateSeedFor, upsertTemplateOverride } from './template-store';
 
 /**
@@ -57,6 +60,8 @@ export interface RoleWriteInput {
   name: string;
   description: string | null;
   permissions: readonly string[] | '*';
+  /** The role's level (FUT-8301); read only when the host binds `levels`. */
+  level?: string;
 }
 
 /** The roles list query the wire accepts. */
@@ -73,7 +78,7 @@ export interface RolesStoreCtx {
   db: RbacDbProvider;
   audit: RbacAuditSink | undefined;
   messages: RbacMessages;
-  templateNames: ReadonlySet<string>;
+  templates: Pick<GovernanceCatalog, 'roles'>;
   /** Membership tiers that are not templates: reserved, but keepable. */
   tierNames: ReadonlySet<string>;
   tenantRoleSeeds: readonly TenantRoleSeed[];
@@ -109,18 +114,17 @@ function rethrowWriteError(ctx: RolesStoreCtx, error: unknown): never {
   throw error;
 }
 
-/** Template names are reserved — a custom role can't shadow one. */
+/** Template names are reserved (`isCatalogTemplate`) — a custom role can't shadow one. */
 function assertNotTemplateName(ctx: RolesStoreCtx, name: string): void {
-  if (ctx.templateNames.has(name)) {
+  if (isCatalogTemplate(ctx.templates, name)) {
     throw new RbacApiError(409, ctx.messages.reservedRoleName);
   }
 }
 
 /**
  * A tier's name is reserved too: a custom role carrying it reads as the tier.
- * `currentName` is the name the role already has, when it has one. A role
- * created before the name was reserved keeps it, so its permissions and
- * description stay editable.
+ * `currentName` is the role's name, when it has one: a role created before the
+ * name was reserved keeps it, so its permissions and description stay editable.
  */
 function assertNotTierName(ctx: RolesStoreCtx, name: string, currentName?: string): void {
   if (name !== currentName && ctx.tierNames.has(name)) {
@@ -145,6 +149,7 @@ async function createTenantRole(
   ctx: RolesStoreCtx,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord> {
   assertNotTemplateName(ctx, input.name);
   assertNotTierName(ctx, input.name);
@@ -157,6 +162,9 @@ async function createTenantRole(
         description: input.description,
         permissions: serializeRolePermissions(input.permissions),
         isTemplate: false,
+        // The judged level rides the INSERT itself (R1-code-2); `input.level`
+        // is the wire's ask and is never written as is.
+        ...(level === undefined ? {} : { level }),
       },
       select: ROLE_SELECT,
     });
@@ -178,6 +186,7 @@ async function updateTenantRole(
   id: string,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord | null> {
   assertNotTemplateName(ctx, input.name);
   const db = await ctx.db();
@@ -198,6 +207,7 @@ async function updateTenantRole(
           name: input.name,
           description: input.description,
           permissions: serializeRolePermissions(input.permissions),
+          ...(level === undefined ? {} : { level }),
         },
       });
       return result.count > 0 && before ? { before } : null;
@@ -285,13 +295,9 @@ export interface RolesStore {
   /** The same roles, each with its kind (`SYSTEM` or `CUSTOM`). */
   listAssignableRoles(tenantId: string): Promise<{ name: string; kind: string }[]>;
   createTenantRole(tenantId: string, input: RoleWriteInput, locale?: string): Promise<RoleRecord>;
-  updateTenantRole(
-    id: string,
-    tenantId: string,
-    input: RoleWriteInput,
-    locale?: string,
-  ): Promise<RoleRecord | null>;
-  deleteTenantRole(id: string, tenantId: string, locale?: string): Promise<boolean>;
+  /** `options`: what this write adds to the host's `levels` port (`RoleWriteOptions`). */
+  updateTenantRole: RoleWrites['update'];
+  deleteTenantRole: RoleWrites['remove'];
   upsertTemplateOverride(
     tenantId: string,
     name: string,
@@ -314,9 +320,10 @@ type RolesStoreConfig<P extends string> = Pick<
   'db' | 'audit' | 'messages' | 'catalog'
 > &
   // Optional: a host that builds this store only to read reserves nothing.
-  Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>>;
+  Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>> &
+  RoleLevelsConfig;
 
-function tierNamesOf(
+export function tierNamesOf(
   config: Partial<Pick<RbacServerConfig, 'customerRole' | 'reservedRoleNames'>>,
 ): ReadonlySet<string> {
   const names = new Set(config.reservedRoleNames);
@@ -338,7 +345,7 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
   const base = {
     db: config.db,
     audit: fencedAudit(config.audit),
-    templateNames: new Set(config.catalog.roleTemplates.map((role) => role.name)),
+    templates: { roles: config.catalog.roleTemplates },
     tierNames: tierNamesOf(config),
     tenantRoleSeeds: config.catalog.tenantRoleSeeds,
   };
@@ -358,6 +365,12 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
     locale,
   });
   const ctx = ctxFor();
+  const writes = withRoleLevels(config, {
+    create: (tenantId, input, locale, level) => createTenantRole(ctxFor(locale), tenantId, input, level),
+    update: (id, tenantId, input, locale, level) => updateTenantRole(ctxFor(locale), id, tenantId, input, level),
+    remove: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    ...roleUndoWrites(ctx),
+  });
   return {
     listRolesPage: (tenantId, query, locale) => listRolesPage(ctxFor(locale), tenantId, query),
     getTenantRoleById: async (id, tenantId) => getById(await ctx.db(), id, tenantId),
@@ -365,11 +378,9 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
       (await assignableRolesOf(await ctx.db(), tenantId)).map((row) => row.name),
     listAssignableRoles: async (tenantId) =>
       (await assignableRolesOf(await ctx.db(), tenantId)).map(({ name, kind }) => ({ name, kind })),
-    createTenantRole: (tenantId, input, locale) =>
-      createTenantRole(ctxFor(locale), tenantId, input),
-    updateTenantRole: (id, tenantId, input, locale) =>
-      updateTenantRole(ctxFor(locale), id, tenantId, input),
-    deleteTenantRole: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    createTenantRole: writes.create,
+    updateTenantRole: writes.update,
+    deleteTenantRole: writes.remove,
     upsertTemplateOverride: (tenantId, name, input, locale) =>
       upsertTemplateOverride(ctxFor(locale), tenantId, name, {
         description: input.description,

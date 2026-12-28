@@ -5,6 +5,7 @@ import type { TabCount, TabItem } from './Tabs.base';
 import { COUNT_PILL, TAB_BADGE, TAB_CLOSE, TAB_LABEL_GAP } from './Tabs.metrics';
 import { closeLook, countLook, solidLook } from './Tabs.paint.native';
 import { Icon } from '../../../icons/Icon.native';
+import { tapReach } from '../../../platform/tap-reach';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -94,7 +95,7 @@ function CloseButton({ label, disabled, onSolid, onClose }: { label: string; dis
       aria-label={label}
       disabled={disabled}
       onPress={onClose}
-      hitSlop={(TAB_CLOSE.target - TAB_CLOSE.size) / 2}
+      hitSlop={tapReach(TAB_CLOSE.size)}
       style={({ pressed }) => [
         styles.close,
         {

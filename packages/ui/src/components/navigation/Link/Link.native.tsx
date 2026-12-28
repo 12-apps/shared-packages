@@ -7,6 +7,7 @@ import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -82,6 +83,8 @@ export function Link({
   const { inert, href } = useLinkAddress(to, { external, disabled });
   const testID = resolveTestId(ids, LINK_TEST_ID);
   const press = usePress(to, { inert, external, replace, state, onClick });
+  const { onPressIn, onLongPress } = ids as TooltipHold;
+  const hint = tooltipHint(ids);
 
   if (appearance === 'button') {
     return (
@@ -95,8 +98,11 @@ export function Link({
         minTapHeight={minTapHeight}
         disabled={disabled}
         role="link"
+        accessibilityHint={hint}
         {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
         onClick={press}
+        onPressIn={onPressIn}
+        onLongPress={onLongPress}
         testID={testID}
       >
         {children}
@@ -108,8 +114,11 @@ export function Link({
     <RNText
       role="link"
       aria-label={ariaLabel}
+      accessibilityHint={hint}
       aria-disabled={disabled || undefined}
       onPress={press}
+      onPressIn={onPressIn}
+      onLongPress={onLongPress}
       testID={testID}
       style={[linkTextStyle(theme, disabled), linkTapStyle(theme, minTapHeight)]}
       {...anchorProps(href)}
@@ -119,5 +128,6 @@ export function Link({
   );
 }
 
+(Link as TooltipHoldRuled).takesTooltipHold = true;
 // The web's text link is an inline box: one round a `Card` breaks the line as the `Card` does.
 (Link as InlineLevel).inlineLevel = ({ appearance, children }) => appearance === 'button' || byWhatItHolds({ children });

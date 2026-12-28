@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { CardAspectRatio, DataViewCardSelection } from '../DataViews';
+import type { CardAspectRatio, DataViewCardSelection } from '../DataViews/data-views-types.base';
 
 /**
  * THE CARD KIT — what an admin list needs above `BaseCard`, and no more.

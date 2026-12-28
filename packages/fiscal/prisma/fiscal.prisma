@@ -181,6 +181,12 @@ model FiscalContingencyBlock {
   closedAt       DateTime? @map("closed_at")
   // Every number accounted for (a document, or voided).
   settledAt      DateTime? @map("settled_at")
+  // The holder gave the block up and can no longer sign on it (FUT-5084).
+  releasedAt      DateTime? @map("released_at")
+  // Who confirmed that the holder is gone for good, and when (never on an
+  // OPEN block; both or neither): the host's opaque id of the person.
+  lostConfirmedBy String?   @map("lost_confirmed_by")
+  lostConfirmedAt DateTime? @map("lost_confirmed_at")
   issuingPoint   FiscalIssuingPoint @relation(fields: [issuingPointId], references: [id], onDelete: Restrict)
 
   voids FiscalContingencyVoid[]

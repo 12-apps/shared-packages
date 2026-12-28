@@ -5,8 +5,10 @@ import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValid
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts, OrderChangedPort } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
+import type { MarketplaceCategoryDb, MarketplaceCategoryPorts } from "./category-sync-port";
 import type { MarketplaceOpeningHoursDelegate, MarketplaceOpeningHoursPorts } from "./opening-hours-port";
 import type { LinkTargetOrderPort } from "./link-target-port";
+import type { LinksChangedPorts } from "./links-changed-port";
 import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type { ShippingPorts } from "./shipping";
 import type {
@@ -52,7 +54,7 @@ export type {
  * Note what is NOT here: the host's order table. The engine cannot reach it,
  * which is why the acceptance clock lives in a table of the engine's own.
  */
-export interface MarketplaceDb {
+export interface MarketplaceDb extends MarketplaceCategoryDb {
   marketplaceIntegration: {
     findMany(args: unknown): Promise<unknown[]>;
     findUnique(args: unknown): Promise<unknown>;
@@ -87,12 +89,6 @@ export interface MarketplaceDb {
     findFirst(args: unknown): Promise<unknown>;
     findMany(args: unknown): Promise<unknown[]>;
     upsert(args: unknown): Promise<unknown>;
-    updateMany(args: unknown): Promise<{ count: number }>;
-  };
-  /** OPTIONAL, as above: the marketplace's category ids, found or created once per name. */
-  marketplaceCatalogueCategory?: {
-    findFirst(args: unknown): Promise<unknown>;
-    create(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
   };
   /**
@@ -313,6 +309,8 @@ export interface MarketplaceAuditPort {
 /** The clock, so a test or a replay decides what "now" is. */
 export interface MarketplaceClockPort {
   now(): Date;
+  /** Wait `ms`, inside a job that reads back what it wrote; absent, the process's own timer. */
+  sleep?(ms: number): Promise<void>;
 }
 
 /** Where the engine says what it did — the wiring `LoggerPort` shape. */
@@ -336,7 +334,7 @@ export interface MarketplaceCataloguePort {
 }
 
 /** Everything the host plugs in. */
-export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, MarketplaceOpeningHoursPorts {
+export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, MarketplaceOpeningHoursPorts, MarketplaceCategoryPorts, LinksChangedPorts {
   db: () => Promise<MarketplaceDb>;
   /**
    * Run `fn` in ONE database transaction and hand it the transaction's client

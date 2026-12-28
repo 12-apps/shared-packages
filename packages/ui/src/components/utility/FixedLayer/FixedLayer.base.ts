@@ -17,6 +17,14 @@ export type FixedLayerWidth = 'column' | 'screen';
 /** The ground the layer paints edge to edge, safe-area strip included: `Box`'s `bg` surfaces. */
 export type FixedLayerSurface = 'default' | 'paper' | 'raised' | 'sunken';
 
+/**
+ * How high the layer is drawn, by name: `appBar` is above the page's content
+ * and under every Drawer, Dialog and toast; `modal` is level with a Dialog, for
+ * a notice that must stay above the app's own bars. Two layers of one name
+ * stack in the order they were mounted.
+ */
+export type FixedLayerLevel = 'appBar' | 'modal';
+
 export interface FixedLayerBaseProps {
   /** What floats: a bar, a receipt. Laid out as a column on the layer's `surface`. */
   children?: ReactNode;
@@ -37,6 +45,16 @@ export interface FixedLayerBaseProps {
   surface?: FixedLayerSurface;
   /** `column` follows the page's column; `screen` spans the screen. Defaults to `column`. */
   width?: FixedLayerWidth;
+  /** How high it is drawn: the theme's `zIndex` of that name. Defaults to `appBar`. */
+  layer?: FixedLayerLevel;
+  /**
+   * Web: draw the layer where it is written, from the first render, instead of
+   * in `document.body`. It is still `position: fixed`, but an ancestor with a
+   * `transform`, a `filter` or a container query then holds it instead of the
+   * screen, and an ancestor's own stacking order caps its `layer`. A device has
+   * no portal, so there it moves nothing. Defaults to `false`.
+   */
+  disablePortal?: boolean;
   /**
    * The layer's height in px, every time it changes, and 0 when it goes: what
    * a scroller adds at the END of what it scrolls so its last row clears the

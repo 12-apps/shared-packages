@@ -45,7 +45,8 @@ function hmr(): { protocol: string; host: string; clientPort: number } | undefin
 }
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  // `*.native.stories.*` belong to `.storybook-native`, the other renderer.
+  stories: ['../src/**/!(*.native).stories.@(js|jsx|mjs|ts|tsx)'],
   addons: ['@storybook/addon-links', '@storybook/addon-docs'],
 
   core: {

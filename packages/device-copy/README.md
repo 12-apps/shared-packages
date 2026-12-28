@@ -59,3 +59,7 @@ changing it loses the copy.
 ## Browsers
 
 Compiled to `es2020`, `chrome87`, `edge88`, `firefox78`, `safari14`.
+
+`dist` holds one JavaScript file per source module, and the root entry only
+re-exports them: a host's bundler can leave a part a screen does not use out of
+that screen's chunk.

@@ -182,6 +182,45 @@ reusable across repositories, exposing standardized surfaces. A host repo only
       level in silence.
     - The check covers this package's grant only. An invites port that grants
       an existing account writes on its own, and checks on its own.
+    - A write that grants MANY store roles at once (the network save,
+      `POST /network-team/accesses`, and `acceptNetworkInvite`) asks
+      `roleGrantsCheck(grants, context?)` instead: ONCE per write, with every
+      store role it newly gives, answering the same
+      `{ isolationLevel?, beforeWrite(tx) }`. The network save hands
+      `context = { places, memberships }`: the places exactly as your
+      `network.places` answered them (by identity, so the extra columns your
+      port selected ride along) and every membership at the network's stores,
+      active or not, as the save read it. Count from them rather than reading
+      them again; the invite's acceptance hands no context.
+    - **`roleGrantsCheckIsolation`** (FUT-9038): set it (`'Serializable'`) when
+      your network check COUNTS from that context. The save's reads of who
+      holds what (memberships, links, `org:` grants, roles), its judging, the
+      `roleGrantsCheck` call and the write then run in ONE transaction at that
+      level, so the count and the write cannot be split by another save. It
+      needs your chain transaction to bind `chainReads` (the chain's `role`,
+      `roleAssignment` and `membershipRole` through `tx`, e.g. `{ role:
+      tx.role, roleAssignment: tx.roleAssignment, membershipRole:
+      tx.membershipRole }` on a Prisma transaction client): without it the
+      save is refused with an error before it reads or writes anything. A
+      binding that does not set the field needs no `chainReads`. What it
+      costs:
+      - every network save runs at that level while `roleGrantsCheck` is
+        bound, not only the ones that grant;
+      - under `Serializable` the loser of a race fails with 40001 (P2034) and
+        the package does not retry it; the whole callback is re-runnable (it
+        reads again), so your `$transaction` binding may retry it, or your
+        handler answers the conflict;
+      - `roleGrantsCheck` then runs INSIDE the transaction: read only the
+        context, or through `tx` in `beforeWrite`. The tree and the viewer's
+        permissions are read before it opens, but the judging calls
+        `directory.getUsers` while it is open whenever a person new to the
+        tree comes with only a revoke, on a save that is accepted as well as
+        on one it refuses: on a single-connection database (PGlite, a pool of
+        one) bind a directory that does not share that connection. The 422
+        for a person whose user key does not exist names them after the
+        rollback, outside the transaction;
+      - the check's own `isolationLevel` is ignored on the save while the
+        field is set (the invite's acceptance still uses it).
 
 ## The config, field by field
 
@@ -198,8 +237,11 @@ reusable across repositories, exposing standardized surfaces. A host repo only
 | `gatePermissions` | no | `roles:manage` / `team:read` / `team:manage` | the permission ids gating each surface |
 | `audit` | no | — | the fenced sink (see rule 6) |
 | `roleGrantCheck` | no | every grant governance allows is written | your own condition on a grant, decided in its transaction (see rule 11) |
+| `roleGrantsCheck` | no | every network save and acceptance governance allows is written | the same condition on a write that grants many store roles at once, handed what the save read (see rule 11) |
+| `roleGrantsCheckIsolation` | no | the save reads, asks, then opens its transaction | the level of the network save's ONE transaction holding its reads, the check and the write; read only with `roleGrantsCheck` (see rule 11) |
 | `invites` | no | — | the optional port (see rule 5) |
 | `scopeParent` / `warmScope` | no | flat scopes | `org:` chains (see rule 9) |
+| `scopeIsRoot` | with a `rootGrantOnly` permission and a `scopeParent` | only the global scope confers a root-only id | true only for a scope you KNOW has no parent (a fresh cache entry with no parent), never for an edge you have not read |
 | `ownership` | no | none | entity-gate owner map for INSTANCE permissions |
 | `expandAssignments` | no | identity | e.g. the origin host's sector → mesas expansion |
 | `grants` | no | every decision reads the database | a host-kept copy of each subject's grants; pass `createEffectiveGrantsStore(...)` — see "Effective grants" below |
@@ -372,14 +414,136 @@ permissions, so every gate refuses them.
 | GET | `/permissions` | holds at least one permission here (or platform operator) | `{ data: { permissions, ...permissionsExtras } }` |
 | GET | `/team` | `team:read` | `{ data, pagination }` — `q`, `role_in`, `status_in`, `sort`, paging |
 | POST | `/team` | `team:manage` + invites port | `{ data: { status: 'added' \| 'invited' } }`, 501 without the port. Any number of roles: `role` (first system role, optional) + `customRoles` (every other role, system or custom); each system role must be in `assignableBaseRoles`; the port grants ALL of them additively |
-| GET | `/team/context` | `team:read` | custom roles by member, assignable roles, pending invites, `invitesEnabled`, `invitesResendable`, `customRoleNames` (the assignable roles that are the tenant's own; absent when a role row answers no `kind`, and the role dialog then reads a tier's name as held) |
-| GET | `/team/:userId` | `team:read` | member detail, 404 reveals nothing |
+| GET | `/team/context` | `team:read` | custom roles by member (each entry's own `customRoleNames` says which of its `roles` are the tenant's own, archived ones included; absent when a role row answers no `kind`), assignable roles, pending invites, `invitesEnabled`, `invitesResendable`, `customRoleNames` (the assignable roles that are the tenant's own; absent when a role row answers no `kind`, and the role dialog then reads a tier's name as held) |
+| GET | `/team/:userId` | `team:read` | member detail, 404 reveals nothing; `customRoleNames` names which of its `customRoles` are the tenant's own, absent when a role row answers no `kind` |
 | DELETE | `/team/:userId` | `team:manage` (owner rules inside) | `{ data: { status: 'removed' } }` — an owner's removal counts ACTIVE owners only, decided inside the write |
 | PATCH | `/team/:userId/status` | `team:manage` | enable/disable; owner never disabled (TOCTOU-safe) |
 | POST | `/team/:userId/roles` | `roles:manage` + governance | grant one more role — system or custom, any number per member (idempotent) |
 | DELETE | `/team/:userId/roles/:role` | `roles:manage` | revoke (idempotent); an owner role the member holds follows the removal's owner rules |
 | DELETE | `/team/invites/:inviteId` | `team:manage` + invites port | cancel a pending invite |
 | POST | `/team/invites/:inviteId/resend` | `team:manage` + `invites.resend` | mail a pending invite a fresh link: `{ data: { status: 'resent', email } }`; 404 (`inviteNotFound`) when no longer pending, 502 (`inviteNotSent`) when the mail did not leave, 501 without `resend` |
+| GET | `/network-team` | `team:read` at some place of the network (judged per place) | mounted only with the `network` and `levels` ports; `view=person` (default) or `view=place`: each access at its origin, the people from above a place counted, nearest first |
+| POST | `/network-team/accesses` | `team:manage` at each place written (judged per place) | `{ validateOnly?, people: [{ userId, grant, revoke }] }`, one act: all or none (422 with a `path` per problem), see "The network team" below |
+| GET | `/store-chain` | `team:read` at the store | mounted only with the `network` and `levels` ports; a store's Equipe and Papéis "Da rede": the store and the places above it, the network's roles and the store's own, who works here through an access above, who also works elsewhere, and whom to ask about a chain role; `null` for a store in no network. The host's endpoint adds its own gates (a flag, the root's plan); react's `createStoreChainPort(apiBase, transport)` reads it and writes a store's own role through `/roles` |
+
+
+## The network team (FUT-8305)
+
+Bind `network: { places, messages }` (the host's tree, `RbacNetworkPort`) next
+to `levels` and two routes mount. An access is a role at a place: at a store it
+is a membership link, at a group or the network root an `org:<id>` grant whose
+role resolves by the chain rule (the live role at the place, else the root's).
+
+- **One act.** A save is judged whole before anything is written, then written
+  in one transaction with bulk statements: missing store memberships
+  (`membership.createManyAndReturn`, skipDuplicates), the links, the `org:`
+  grants, and the removals. One audit event per access changed; the enrolment
+  has none. Bind `auditBatch(tx, entries)` and the save hands it every event
+  inside its own transaction (one statement, e.g. `auditLog.createMany`, for
+  any number of changes; a failed audit write rolls the save back). Unbound,
+  the events go one by one through `audit` after the commit, one statement
+  each.
+- **The seam it needs (4.43).** The host db answers
+  `membership.createManyAndReturn` (the enrolment returns its rows, so no
+  read-back); the chain db's `membershipRole.findMany` takes
+  `CHAIN_LINK_SELECT` with a store filter (`membership.clientId: { in }`) and a
+  live-role filter (`role: { archivedAt: null }`), and its `role.findMany` takes
+  a list of ids (`id: { in }`). Each is one statement: keep the selects flat, as
+  a nested `{ relation: { select } }` is one statement per relation in Prisma.
+- **Enrolment.** Giving a store access to a person with no membership at that
+  store enrols them there. Taking their last store access off removes the link
+  only; the membership stays (removal is `DELETE /team/:userId`). People who
+  do not exist yet are invites, not this route.
+- **A person's existence is the write's check (FUT-8306).** The save reads no user
+  before it writes: a person the tree already holds has a user row, and a
+  newcomer is checked by the user foreign key of the membership or grant the
+  write inserts. The host's tables must keep those keys named
+  `memberships_user_id_fkey` and `role_assignments_user_id_fkey` (Prisma's
+  defaults); the violation (P2003 through the driver adapter) rolls the whole
+  save back, and only then is `directory.getUsers` read, to answer 422
+  `unknownPerson` at `people.<i>.userId`. Any other error reaches the host as
+  it is. `validateOnly` with a newcomer runs the same write and rolls it back,
+  so a check never answers ok for a person who does not exist.
+  A membership a store deletes while a save links it fails the link's
+  `membership_roles_membership_id_fkey`: the save rolls back and answers 409
+  `staleTeam`. One the store disables meanwhile keeps the link, which grants
+  nothing while the membership is inactive.
+  A store access for a person whose membership there is disabled is refused
+  (`memberDisabled`, the whole save 422s): turning them back on is the store's
+  call, never a side effect of the network save.
+- **Owner roles follow the store, no wider.** Nobody gives an owner role
+  through the network team, owner or platform, at any level: it is refused
+  exactly as `POST /team/:userId/roles` refuses it (`checkOwnerProtected`,
+  `governance.ownerProtected`). Taking one off a store runs the store's own
+  rules under its ownership lock (only a counted owner of that store or the
+  platform, never the last owner); at the network root the last owner stays
+  (`lastNetworkOwner`). Ownership moves remain the host's (see the owner lock
+  above).
+
+## A store joins, leaves or founds a network (FUT-8308)
+
+Three functions, one per tree event. Each is a set of bulk statements, all or
+nothing, and nobody's permissions at the store change: a person keeps every
+link to the same role row, or gets a link to a copy with the same permissions.
+They add no resolution rule and clear no cache (the RBAC triggers mark what
+they touch).
+
+**Run them in the transaction that moves the tree.** Each has an `…InTx(tx,
+input)` form taking the host's chain transaction; the plain form opens one of
+its own. A role move committed without its tree move strands the store's
+people (R-P13 before the store sits under the root leaves its CUSTOM roles
+out of reach), so the host does both in one transaction:
+
+```ts
+await prisma.$transaction(async (tx) => {
+  await moveStoreUnder(tx, storeId, rootId);            // the host's tree
+  const { renamed } = await rolesOnStoreJoinInTx(chainTx(tx), input);
+  await remapRoleRows(tx, { renamed });                  // see the list below
+});
+```
+
+**SYSTEM roles never move and are never renamed.** The owner role and every
+ready tier role (the ones a host derives a member's tier from by exact name at
+the store: `membership_tier`, a seat count, owner checks) stay at the store,
+with their names and ids, in all three events. Only CUSTOM roles are renamed or
+move up, and a leave's copies are CUSTOM and unlocked, so they bring no tier,
+seat or ownership.
+
+| function | what happens to the store's roles | statements |
+|---|---|---|
+| `rolesOnStoreJoin(db, { storeId, rootId, storeName, ownerRoles })` | the store's unlocked rows become `one_store` (a locked row, the owner role, is never written: the host's `roles_locked_guard` refuses any change to it, its level included); each CUSTOM one whose name a root `every_store` role uses (any case, changed or not) is renamed in place to `<role> (<storeName>)`, then `(<storeName> 2)`…, ids and links kept; SYSTEM, locked and owner roles keep their names | 3, or 4 with renames |
+| `rolesOnStoreLeave(db, { storeId, rootId, networkName, ownerRoles })` | the store gets its own copy of each live root `every_store` role as it is that day, CUSTOM and unlocked, and its links move to the copies (management roles stay behind); no store row ever stands for a network role and nothing at the store is renamed: a copy keeps the network role's name unless a store row (archived ones included) holds it or it is an owner role's, then it is `<role> (<networkName>)`, then `(<networkName> 2)`…; the store's own roles keep their rows and its unlocked ones become `every_store` (a locked row keeps its level) | at most 8 |
+| `rolesOnNetworkFromStore(db, { storeId, rootId })` | the store's CUSTOM, unlocked rows move to the new root whole, ids kept, as `every_store`; its SYSTEM and locked rows stay at the store, the unlocked ones as `one_store` (a locked row keeps its level); refused (`NETWORK_HAS_ROLES`) when the root holds a role | 3 |
+
+- **Bind `renameRoles` (only a join that renames needs it).** The chain
+  tx's optional `renameRoles(renames)` is one set-based statement,
+  `UPDATE roles SET name = v.name FROM (VALUES …) AS v(id, name) WHERE roles.id = v.id`,
+  returning the row count. Unbound, a join that has a role to rename is
+  refused with `RbacRoleMoveError` code `RENAME_NOT_BOUND` before anything is
+  written; a join with nothing to rename runs. A leave never renames.
+- **A leave's `copies` holds every network → store pair** (`from`: the
+  network role's id, `id` and `name`: the store's copy), one per live root
+  `every_store` role, linked at the store or not. Remap every host row from
+  it; no other pair exists.
+- **Host rows the host remaps in the same transaction**, from the result:
+  - pending invites that hold a role by name: a join's `renamed` (`from` →
+    `to`) at the store, and an R-P13 move (the moved CUSTOM roles now belong to
+    the root), or the invite resolves no role;
+  - `ServiceCommissionShare (clientId, roleId)` at the store: after a leave,
+    each row on a network role id moves to the copy's id (`copies`: `from` →
+    `id`, every pair);
+  - `ReportDefinition.visibilityRoles` at the store: the same names and ids,
+    from `renamed` and `copies`.
+- **People from above lose a store that leaves** when the host moves it out of
+  the tree: their `org:` grants are judged against the tree at each resolve.
+- **A store born inside a network** is still seeded its SYSTEM roles, the
+  owner role included (its keeper is invited as owner by name); only the
+  CUSTOM tenant roles are not seeded: it reaches the network's by the chain
+  rule.
+- **Not moved:** grants in `role_assignments` keyed by the store's role name
+  (the package writes none at store scope); identical roles are renamed, not
+  merged into the network's, since a role's host rows (its commission shares)
+  would have to move with it.
 
 ## Minimal host (Hono)
 
@@ -458,7 +622,8 @@ enforce, and one assembly is the only arrangement in which they cannot drift.
   The package does plain CRUD with soft-delete-aware reads (`archived_at` is
   respected everywhere it grants).
 - **Seat quotas and plan entitlements** — billing (host). One that a role
-  grant must respect plugs into `roleGrantCheck` (rule 11).
+  grant must respect plugs into `roleGrantCheck`, and on the network's writes
+  into `roleGrantsCheck` (rule 11).
 - **Invite storage and the signup hook** — the optional invites port.
 - **The impersonation machinery** — 12-24; the ceiling seam here is its
   attachment point. A `permissionCeiling` is authoritative: an actor carrying

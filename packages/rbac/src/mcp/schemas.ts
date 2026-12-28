@@ -45,6 +45,8 @@ export const teamMemberSchema = z.object({
 const memberCustomRolesSchema = z.object({
   userId: z.string(),
   roles: z.array(z.string()),
+  /** Which of `roles` are the tenant's own. Absent when the server cannot tell. */
+  customRoleNames: z.array(z.string()).optional(),
 });
 
 /** A pending accountless invite shown on the roster (context read). */
@@ -100,6 +102,8 @@ export const teamMemberDetailSchema = z.object({
   image: z.string().nullable(),
   role: z.string(),
   customRoles: z.array(z.string()),
+  /** Which of `customRoles` are the tenant's own. Absent when the server cannot tell. */
+  customRoleNames: z.array(z.string()).optional(),
   /** ISO timestamp of when the user joined this tenant's roster. */
   memberSince: z.string(),
   /** ISO timestamp of the last successful sign-in, or null if never recorded. */
