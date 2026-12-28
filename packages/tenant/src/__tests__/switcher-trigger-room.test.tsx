@@ -64,13 +64,15 @@ function captionSize(): string {
 const ZERO = ['0', '0px', '0rem'];
 
 describe('the trigger name on a phone (FUT-9279)', () => {
-  it('draws a named trigger as a line on the narrowest phone: no inline padding, no glyph, the name a caption, uncut', () => {
+  it('draws a named trigger as a line on the narrowest phone: no box, no inline padding, no glyph, the name a caption, uncut', () => {
     stubWidth(320);
     const caption = captionSize();
     const button = mountTrigger();
     const style = getComputedStyle(button);
     expect(ZERO).toContain(style.paddingLeft);
     expect(ZERO).toContain(style.paddingRight);
+    // A bare line: no raised box's shadow.
+    expect(style.boxShadow).not.toContain('rgba');
     // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and the trigger is already drawn.
     expect(within(button).queryByTestId('switcher-trigger-glyph')).toBeNull();
     const name = within(button).getByTestId('switcher-trigger-name');
@@ -82,6 +84,7 @@ describe('the trigger name on a phone (FUT-9279)', () => {
     stubWidth(1280);
     const button = mountTrigger();
     expect(ZERO).not.toContain(getComputedStyle(button).paddingLeft);
+    expect(getComputedStyle(button).boxShadow).toContain('rgba');
     expect(within(button).getByTestId('switcher-trigger-glyph')).toBeTruthy();
   });
 });

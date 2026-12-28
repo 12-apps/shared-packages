@@ -4,7 +4,7 @@
  * other controls; on a phone, the place's icon and the chevron only. Either
  * way the whole name is its accessible name and its tooltip. A `named` trigger
  * on a phone is the name as a line of its own, under the host's brand
- * (FUT-3819): no inline padding and no glyph, the name a caption, so the whole
+ * (FUT-3819): bare text, with no box, inline padding or glyph, the name a caption, so the whole
  * name shows where the bar has room for it (FUT-9279). A host may draw a
  * suffix after the name; the name keeps its room first and the suffix gives
  * way before it, so neither runs past the trigger (FUT-9274). A host may name
@@ -148,7 +148,8 @@ export function SwitcherTrigger({
     <Tooltip title={tooltip} open={hint && !open} onOpen={() => setHint(true)} onClose={() => setHint(false)}>
       <Button
         ref={anchor}
-        variant="ghost"
+        // A line under the brand is bare text, as the brand above it; a box elsewhere.
+        variant={line ? 'text' : 'ghost'}
         color="neutral"
         icon={<Icon name="KeyboardArrowDown" size={rung.glyph} dataTestId="switcher-trigger-chevron" />}
         iconPosition="right"
