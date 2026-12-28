@@ -12,7 +12,7 @@ import * as React from 'react';
 
 import { ToastGlyph, type ToastGlyphName } from './toast-glyphs';
 import { InverseTheme, toastSurfaceSx } from './toast-inverse';
-import { TOAST_BUTTON_MIN, TOAST_SPINNER_SIZE, TOAST_SURFACE } from './ToastLayer.metrics';
+import { TOAST_BUTTON_MIN, TOAST_SENTENCE_BASIS, TOAST_SPINNER, TOAST_SURFACE } from './ToastLayer.metrics';
 import type {
   ToastCardAction,
   ToastCardProps,
@@ -21,6 +21,7 @@ import type {
   ToastNoteProps,
   ToastSurfaceProps,
 } from './ToastLayer.types';
+import { rem, sxRem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 
@@ -51,11 +52,11 @@ function SeverityMark({ severity }: { severity: ToastCardSeverity }): React.JSX.
         aria-hidden="true"
         data-testid="toast-spinner"
         sx={{
-          width: TOAST_SPINNER_SIZE,
-          height: TOAST_SPINNER_SIZE,
+          width: sxRem(TOAST_SPINNER.size),
+          height: sxRem(TOAST_SPINNER.size),
           flexShrink: 0,
           borderRadius: '50%',
-          border: 2,
+          border: (t) => `${rem(t, TOAST_SPINNER.stroke)} solid`,
           borderColor: 'currentColor',
           borderTopColor: 'transparent',
           animation: `${spin} 0.8s linear infinite`,
@@ -73,7 +74,11 @@ function SeverityMark({ severity }: { severity: ToastCardSeverity }): React.JSX.
   );
 }
 
-const enter = keyframes({ from: { opacity: 0, transform: `translateY(${TOAST_SURFACE.enterFromY}px)` }, to: { opacity: 1, transform: 'none' } });
+const enter = (theme: Theme) =>
+  keyframes({
+    from: { opacity: 0, transform: `translateY(${rem(theme, TOAST_SURFACE.enterFromY)})` },
+    to: { opacity: 1, transform: 'none' },
+  });
 
 /**
  * The inverse frame alone, for a host that draws its own body inside it (a
@@ -93,7 +98,7 @@ export function ToastSurface({
       data-ui-overlay=""
       sx={{
         ...toastSurfaceSx(theme),
-        animation: `${enter} ${TOAST_SURFACE.enterMs}ms ease-out`,
+        animation: `${enter(theme)} ${TOAST_SURFACE.enterMs}ms ease-out`,
         '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         ...sx,
       }}
@@ -131,7 +136,7 @@ export function ToastCard<A extends ToastCardAction>({
         data-severity={severity}
         sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5 }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: '1 1 12rem', minWidth: 0, py: 0.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: (t) => `1 1 ${rem(t, TOAST_SENTENCE_BASIS)}`, minWidth: 0, py: 0.5 }}>
           <SeverityMark severity={severity} />
           <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <Text variant="body" size="sm" as="p" data-testid={`${testId}-message`}>

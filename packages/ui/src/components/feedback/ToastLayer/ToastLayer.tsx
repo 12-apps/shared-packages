@@ -14,6 +14,7 @@ import type {
   ToastSlotProps,
 } from './ToastLayer.types';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
+import { rem, sxRem } from '../../../tokens/relative';
 
 /**
  * The column. Its height is DEFINITE (top and bottom are both set) so the slot
@@ -21,10 +22,10 @@ import { stackedOverlayZIndex } from '../../../tokens/layers';
  */
 export const TOAST_VIEWPORT_SX = {
   position: 'fixed',
-  top: `calc(env(safe-area-inset-top, 0px) + ${TOAST_LAYER_EDGE_GAP}px)`,
-  bottom: `calc(env(safe-area-inset-bottom, 0px) + ${TOAST_LAYER_EDGE_GAP}px)`,
-  left: TOAST_LAYER_EDGE_GAP,
-  right: TOAST_LAYER_EDGE_GAP,
+  top: (theme: Theme) => `calc(env(safe-area-inset-top, 0px) + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
+  bottom: (theme: Theme) => `calc(env(safe-area-inset-bottom, 0px) + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
+  left: sxRem(TOAST_LAYER_EDGE_GAP),
+  right: sxRem(TOAST_LAYER_EDGE_GAP),
   mx: 'auto',
   maxWidth: (theme: Theme) => theme.breakpoints.values.sm,
   // Over every sheet: a toast raised from inside a stacked modal must not
@@ -46,7 +47,8 @@ function bottomLaneSx(offset: ToastLayerOffset) {
   return {
     ...TOAST_VIEWPORT_SX,
     top: undefined,
-    bottom: `calc(env(safe-area-inset-bottom, 0px) + ${length} + ${TOAST_LAYER_EDGE_GAP}px)`,
+    bottom: (theme: Theme) =>
+      `calc(env(safe-area-inset-bottom, 0px) + ${length} + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
   } as const;
 }
 
@@ -62,7 +64,7 @@ function inBody(node: React.ReactNode): React.ReactNode {
 
 /**
  * Where toasts are drawn, over the page and every sheet: centred, as wide as a
- * phone and no wider (`sm`), 12px off the edges and the safe area. It takes no
+ * phone and no wider (`sm`), 12 design px off the edges and the safe area. It takes no
  * room in the page and no taps (only the cards do), so the page under its gaps
  * stays usable.
  *

@@ -215,32 +215,12 @@
     "kind": "exempt",
     "why": "designRowHeight is the shared state's design-px row pitch (main's local, now returned to both renderers): the web reads it through rem/remPx and the native through the density factor, so converting it here would scale it twice (FUT-7813)"
   },
-  "packages/ui/src/components/feedback/ToastLayer/ToastCard.tsx — raw-number-length ×6": {
+  "packages/ui/src/components/feedback/ToastLayer/ToastCard.tsx — raw-number-length ×3": {
     "kind": "exempt",
-    "why": "moved unchanged from @12-apps/notifications/toast/react (FUT-7304), whose published look is px and must not move with this refactor: the spinner's side and stroke and the 40px floor of a button in the card, a touch target that a compact density must not shrink"
+    "why": "the 40px floor of a button in the card (TAP_FLOOR_PX), real px at every density: a finger does not shrink with the text, and rem would draw 36px at compact (ToastLayer.test.tsx pins it)"
   },
-  "packages/ui/src/components/feedback/ToastLayer/ToastCard.tsx — raw-length ×2": {
+  "packages/ui/src/components/feedback/ToastLayer/ToastLayer.tsx — raw-length ×1": {
     "kind": "exempt",
-    "why": "moved unchanged from @12-apps/notifications/toast/react (FUT-7304), whose published look is px and must not move with this refactor: the enter animation's 8px travel and the 12rem at which the sentence stops sharing its row with the buttons"
-  },
-  "packages/ui/src/components/feedback/ToastLayer/ToastLayer.tsx — raw-length ×4": {
-    "kind": "exempt",
-    "why": "moved unchanged from @12-apps/notifications/toast/react (FUT-7304), whose published look is px and must not move with this refactor: the 12px gap added to env(safe-area-inset-*), itself px, and the caller's bottom offset, a measured bar height in px"
-  },
-  "packages/ui/src/components/feedback/ToastLayer/ToastLayer.tsx — raw-number-length ×2": {
-    "kind": "exempt",
-    "why": "moved unchanged from @12-apps/notifications/toast/react (FUT-7304), whose published look is px and must not move with this refactor: the side gaps of TOAST_VIEWPORT_SX, a public constant hosts spread, so its values stay plain numbers"
-  },
-  "packages/ui/src/components/feedback/ToastLayer/toast-glyphs.tsx — raw-font-size ×1": {
-    "kind": "exempt",
-    "why": "moved unchanged from @12-apps/notifications/toast/react (FUT-7304), whose published look is px and must not move with this refactor: the glyph's 20px side; a drawing, not text"
-  },
-  "packages/ui/src/components/feedback/ToastLayer/toast-inverse.tsx — raw-length ×5": {
-    "kind": "exempt",
-    "why": "moved unchanged from @12-apps/notifications/toast/react (FUT-7304), whose published look is px and must not move with this refactor: the card's radius and shadow, and the 2px focus ring with its 2px offset"
-  },
-  "packages/ui/src/components/feedback/ToastLayer/toast-inverse.tsx — palette-ramp ×1": {
-    "kind": "exempt",
-    "why": "moved unchanged from @12-apps/notifications/toast/react (FUT-7304), whose published look is px and must not move with this refactor: a drop shadow is black in both modes, so it reads the palette's black and no role"
+    "why": "the caller's own bottom offset, a bar's height as measured on screen: it is already in real px, so putting it through the type scale would lift the lane off the bar"
   }
 }

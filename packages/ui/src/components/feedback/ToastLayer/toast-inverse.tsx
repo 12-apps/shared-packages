@@ -13,8 +13,9 @@ import { ThemeProvider, alpha, useTheme, type Theme } from '@mui/material/styles
 import * as React from 'react';
 
 import { TOAST_INVERSE_ALPHA, TOAST_SURFACE } from './ToastLayer.metrics';
-import { neutralTones } from '../../../tokens/ink';
+import { neutralTones, shadowInk } from '../../../tokens/ink';
 import { contrastText } from '../../../tokens/ink-over';
+import { rem, rems } from '../../../tokens/relative';
 
 /** The card's ground and its ink, for the screen's mode. */
 export function inverseColors(theme: Theme): { ground: string; ink: string } {
@@ -66,16 +67,20 @@ export function InverseTheme({ children }: { children: React.ReactNode }): React
  */
 export function toastSurfaceSx(theme: Theme): Record<string, unknown> {
   const { ground, ink } = inverseColors(theme);
+  const { radius, shadow, focusRing } = TOAST_SURFACE;
   return {
     bgcolor: ground,
     color: ink,
-    borderRadius: `${TOAST_SURFACE.radius}px`,
-    boxShadow: `0 ${TOAST_SURFACE.shadow.y}px ${TOAST_SURFACE.shadow.blur}px ${alpha(theme.palette.common.black, TOAST_SURFACE.shadow.alpha)}`,
+    borderRadius: rem(theme, radius),
+    boxShadow: `${rems(theme, 0, shadow.y, shadow.blur)} ${shadowInk(theme, shadow.alpha)}`,
     pointerEvents: 'auto',
     '& .MuiButton-root:not(.Mui-disabled)': { color: ink, borderColor: alpha(ink, 0.48) },
     '& .MuiButton-root.Mui-disabled': { color: alpha(ink, 0.4), borderColor: alpha(ink, 0.2) },
     // MUI's ripple alone is faint on near-black: a keyboard focus gets a ring
     // in the card's ink.
-    '& .Mui-focusVisible': { outline: `2px solid ${ink}`, outlineOffset: '2px' },
+    '& .Mui-focusVisible': {
+      outline: `${rem(theme, focusRing.width)} solid ${ink}`,
+      outlineOffset: rem(theme, focusRing.offset),
+    },
   };
 }

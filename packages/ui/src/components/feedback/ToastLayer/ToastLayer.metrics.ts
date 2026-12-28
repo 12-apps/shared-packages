@@ -1,4 +1,7 @@
-/** What both renderers draw the toast with: px, ratios and alphas. */
+/** Real px at every density, never through `rem()`: a finger does not shrink when the text does. */
+export { TAP_FLOOR_PX as TOAST_BUTTON_MIN } from '../../../platform/tap-reach';
+
+/** What both renderers draw the toast with: design px (the web reads them through `rem()`), ratios and alphas. */
 export const TOAST_LAYER_EDGE_GAP = 12;
 
 export const TOAST_SURFACE = {
@@ -6,6 +9,7 @@ export const TOAST_SURFACE = {
   shadow: { y: 10, blur: 28, alpha: 0.28 },
   enterMs: 160,
   enterFromY: -8,
+  focusRing: { width: 2, offset: 2 },
 } as const;
 
 /** The turned-over palette's alphas, all of the card's ink. */
@@ -21,6 +25,6 @@ export const TOAST_INVERSE_ALPHA = {
 } as const;
 
 export const TOAST_GLYPH_SIZE = 20;
-export const TOAST_SPINNER_SIZE = 18;
-/** The least a button in the card is, across and down. */
-export const TOAST_BUTTON_MIN = 40;
+export const TOAST_SPINNER = { size: 18, stroke: 2 } as const;
+/** The width under which the sentence stops sharing its row with the buttons. */
+export const TOAST_SENTENCE_BASIS = 192;
