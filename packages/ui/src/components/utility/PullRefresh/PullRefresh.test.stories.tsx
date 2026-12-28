@@ -103,6 +103,33 @@ export const PullsAndRefreshes: Story = {
   },
 };
 
+/** The chip grows with the reader's text and the distance does not: at 200% it still rests whole on the screen. */
+export const RestsWholeAtAnyTextSize: Story = {
+  render: () => (
+    <PullRefresh refreshing onRefresh={() => undefined} labels={LABELS} tracker={pullTracker()} thresholdPx={THRESHOLD} canStart={() => true} indicatorTestId="chip">
+      <Text as="p">Orders</Text>
+    </PullRefresh>
+  ),
+  play: async ({ canvasElement }) => {
+    const chip = await within(canvasElement).findByTestId('chip');
+    await waitFor(() => expect(chip.style.getPropertyValue('--pwa-ptr-y')).toBe(`${THRESHOLD}px`));
+    const root = document.documentElement;
+    const textSize = root.style.fontSize;
+    try {
+      // [text size, chip, its top]: 60px less its height, never above the screen.
+      for (const [scale, size, top] of [['100%', 36, 24], ['150%', 54, 6], ['200%', 72, 0]] as const) {
+        root.style.fontSize = scale;
+        await settled(chip);
+        const box = chip.getBoundingClientRect();
+        await expect(Math.round(box.height), scale).toBe(size);
+        await expect(Math.round(box.top), scale).toBe(top);
+      }
+    } finally {
+      root.style.fontSize = textSize;
+    }
+  },
+};
+
 export const LeavesAnInnerScrollerAndATurnedOffPullAlone: Story = {
   render: () => <Page />,
   play: async ({ canvasElement }) => {

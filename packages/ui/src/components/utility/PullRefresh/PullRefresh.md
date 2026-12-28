@@ -67,7 +67,8 @@ is given back after the last `PullRefresh` goes.
 
 The chip is 36px and its glyph 20px at the browser's default text size, and both
 grow with it: at a root text size of 24px they are 54px and 30px. `thresholdPx`
-and `offsetTop` stay as the host gives them.
+and `offsetTop` stay as the host gives them. While it refreshes, the chip never
+rests less than its own height under `offsetTop`, so a large text does not cut it.
 
 With reduced motion the chip still follows the finger; it does not ease, and the
 spinner does not turn.
