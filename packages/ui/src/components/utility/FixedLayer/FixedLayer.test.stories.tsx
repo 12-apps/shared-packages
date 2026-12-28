@@ -23,7 +23,8 @@ const ROOM = 12;
 function Page(): React.JSX.Element {
   const [height, setHeight] = React.useState(0);
   return (
-    <Box>
+    // On native this is the view the layers are held in, so it is as tall as them.
+    <Box minHeight={240}>
       <Text>{`Room ${String(Math.round(height))}`}</Text>
       {/* Edge to edge under the card: what a tap beside the card has to reach. */}
       <FixedLayer width="screen" surface="default" dataTestId="page">
