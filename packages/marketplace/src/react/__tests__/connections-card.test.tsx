@@ -5,7 +5,7 @@
  * refused its credentials and where to fix them, and a linked connection whose
  * store is still to choose reads as unfinished, never Conectado.
  */
-import { createTheme } from '@mui/material/styles';
+import { createTheme } from '@12-apps/ui/mui/styles';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
