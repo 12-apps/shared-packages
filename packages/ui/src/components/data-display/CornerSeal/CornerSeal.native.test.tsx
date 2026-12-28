@@ -9,7 +9,7 @@ import { AccessibilityInfo } from 'react-native';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CornerSeal } from './CornerSeal.native';
-import type { CornerSealProps } from './CornerSeal.types.native';
+import type { CornerSealNarrow, CornerSealProps } from './CornerSeal.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Box } from '../../layout/Box/Box.native';
 
@@ -85,6 +85,11 @@ describe('CornerSeal (native)', () => {
     expect(moved()).toEqual(AT_REST);
     expect(opacity()).toBe(1);
     expect(seal()).toHaveTextContent('drawing');
+  });
+
+  it('draws px(N) offsets at the same dp as the plain numbers', async () => {
+    await draw({ top: 'px(-22)', left: 'px(-14.5)' });
+    expect(seal()).toHaveStyle({ top: '-22px', left: '-14.5px' });
   });
 
   it('turns about the origin it is given', async () => {
@@ -202,10 +207,10 @@ describe('CornerSeal (native): narrow', () => {
     vi.useRealTimers();
   });
 
-  const card = (container: string | undefined) => (
+  const card = (container: string | undefined, left: CornerSealNarrow['left'] = -8) => (
     <UiProvider>
       <Box container="mesa-card" position="relative" dataTestId="card">
-        <CornerSeal top={-22} left={-14} narrow={{ width: 148, container, left: -8 }} testID="seal">
+        <CornerSeal top={-22} left={-14} narrow={{ width: 148, container, left }} testID="seal">
           <span>drawing</span>
         </CornerSeal>
       </Box>
@@ -217,6 +222,14 @@ describe('CornerSeal (native): narrow', () => {
     expect(seal()).toHaveStyle({ left: '-14px' });
     layOut(screen.getByTestId('card'), 140);
     await waitFor(() => expect(seal()).toHaveStyle({ left: '-8px' }));
+    layOut(screen.getByTestId('card'), 148);
+    await waitFor(() => expect(seal()).toHaveStyle({ left: '-14px' }));
+  });
+
+  it('takes a px(N) narrow offset, and goes back to the left it was given', async () => {
+    render(card('mesa-card', 'px(-6)'));
+    layOut(screen.getByTestId('card'), 140);
+    await waitFor(() => expect(seal()).toHaveStyle({ left: '-6px' }));
     layOut(screen.getByTestId('card'), 148);
     await waitFor(() => expect(seal()).toHaveStyle({ left: '-14px' }));
   });

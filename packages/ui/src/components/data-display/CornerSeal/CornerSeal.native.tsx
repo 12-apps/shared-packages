@@ -11,7 +11,7 @@ import {
   cornerSealOrigin,
   type CornerSealMotion,
 } from './CornerSeal.metrics';
-import type { CornerSealNarrow, CornerSealProps } from './CornerSeal.types.native';
+import type { CornerSealNarrow, CornerSealOffset, CornerSealProps } from './CornerSeal.types.native';
 import { CSS_EASINGS } from '../../../platform/css-easing.native';
 import { useEntrance } from '../../../platform/entrance.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -19,6 +19,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { webData } from '../../../platform/web-data';
 import { useContainerWidths } from '../../layout/Box/box-container.native';
+import { pxAsDp } from '../../layout/Box/box-px';
 
 const [X1, Y1, X2, Y2] = CORNER_SEAL_IN.curve;
 /** The pop-in's overshoot, built once: a run keyed on its easing restarts when handed a new function. */
@@ -41,7 +42,7 @@ const DECORATIVE = {
 } as const;
 
 /** `narrow`: the closer left offset once the named container (or the nearest) is measured under the width. */
-function useLeft(left: number, narrow: CornerSealNarrow | undefined): number {
+function useLeft(left: CornerSealOffset, narrow: CornerSealNarrow | undefined): CornerSealOffset {
   const widths = useContainerWidths();
   if (narrow === undefined) return left;
   const width = narrow.container === undefined ? widths.nearest : widths.named[narrow.container];
@@ -133,8 +134,8 @@ export const CornerSeal: React.FC<CornerSealProps> = ({
   const moved = movedBy(motion, arrival, departure);
   const placed: ViewStyle = {
     position: 'absolute',
-    top,
-    left: useLeft(left, narrow),
+    top: pxAsDp(top),
+    left: pxAsDp(useLeft(left, narrow)),
     zIndex: CORNER_SEAL_Z_INDEX,
     pointerEvents: 'none',
     transformOrigin: cornerSealOrigin(origin),
