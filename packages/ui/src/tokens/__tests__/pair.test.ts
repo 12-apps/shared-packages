@@ -166,8 +166,16 @@ describe('a hover stays on its side of the page', () => {
   });
 
   it.each(ANY_SEED)('%s', (seed) => {
-    const { main, hover } = heldSolid({ ...typed(seed), dark: seed }, [page], { text: 3, nonText: 1.5 });
-    expect(isDarker(hover)).toBe(isDarker(main));
+    for (const grounds of [[page], [page, '#000000'], ['#ffffff', page]]) {
+      const { main, hover } = heldSolid({ ...typed(seed), dark: seed }, grounds, { text: 3, nonText: 1.5 });
+      expect(isDarker(hover)).toBe(isDarker(main));
+    }
+  });
+
+  it('a fill of the colour of the page has no side to stay on, and still hovers', () => {
+    const { main, hover } = heldSolid({ ...typed(page), dark: page }, [page], { text: 3, nonText: 1 });
+    expect(main).toBe(page);
+    expect(getLuminance(hover)).not.toBe(getLuminance(page));
   });
 });
 

@@ -32,6 +32,11 @@ describe.each(THEMES)('pressed native Button, %s theme', (_name, theme) => {
       expect(getContrastRatio(inkOn(label, fill), fill)).toBeGreaterThanOrEqual(4.5);
     }
   });
+  it('a pressed solid shows another fill than the one at rest', () => {
+    const paint = paintFor(theme, 'solid', 'primary', buttonPalette(theme, 'primary'), false);
+    expect(paint.pressed.backgroundColor).not.toBe(paint.container.backgroundColor);
+  });
+
   it('a translucent dark label holds 4.5:1 composited on the pressed fill', () => {
     const theme = createUiTheme({ mode: 'dark', palette: { danger: { main: '#de897c', dark: '#a36b63', light: '#eba99f', contrastText: 'rgba(0, 0, 0, 0.87)' } } });
     for (const variant of ['solid', 'gradient'] as const) {

@@ -63,6 +63,19 @@ describe('a gradient Card runs over two brand colours and writes in one ink (FUT
     for (const fill of [...rest, ...hover]) expect(exactSeen(color, fill), fill).toBeGreaterThanOrEqual(3);
   });
 
+  it('lifts each stop to its own hover where one ink reads on both', () => {
+    const own = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary: '#1e1b4b', secondary: '#312e81' } })));
+    const { primary, secondary } = own.palette;
+    expect([primary.contrastText, secondary.contrastText]).toEqual(['#fff', '#fff']);
+    expect(stops(card(own, true)['&:hover'].background)).toEqual([primary.hover, secondary.hover]);
+    expect(primary.hover).not.toBe(primary.main);
+  });
+
+  it('lifts both stops to `dark` on a bare theme, whatever ink each has', () => {
+    const bare = createTheme({ palette: { primary: { main: '#fde047', dark: '#facc15', contrastText: '#000000' }, secondary: { main: '#1e1b4b', dark: '#0f0d2b', contrastText: '#ffffff' } } });
+    expect(stops(card(bare, true)['&:hover'].background)).toEqual(['#facc15', '#0f0d2b']);
+  });
+
   it('keeps the ink the host stated', () => {
     expect(cardOf({ main: '#3b82f6', contrastText: '#000000' }, '#1e1b4b').color).toBe('#000000');
   });

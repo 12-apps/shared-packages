@@ -131,6 +131,13 @@ describe('a role the theme resolved is not moved again (FUT-8028)', () => {
     expect(held().main).toBe(MID);
   });
 
+  it('stays exact on the fill of a signal which moved onto its colour', () => {
+    const signal = { main: '#f59e0b', contrastText: '#fff' };
+    const { main } = solidRole(PAGE, signal);
+    expect(main).not.toBe(signal.main);
+    expect(solidOnFill(PAGE, createUiTheme({ palette: { primary: main } }).palette.primary, signal).main).toBe(main);
+  });
+
   it('moves again once a host states another `main` over it', () => {
     expect(brandRole(PAGE, { ...role, main: '#0f3d2e' }).main).toBe('#0f3d2e');
     expect(brandRole(PAGE, { ...role, main: '#0f3d2e' }).hover).not.toBe(role.hover);
@@ -170,6 +177,17 @@ describe('a resolved brand is read off its role (FUT-8028)', () => {
     brandPaint(theme, primary, 'text');
     expect(palette).toHaveBeenCalled();
     expect(brandPaint({ ...PAGE, contrast: { brand: 7 } }, primary).ink).toBe('#000');
+  });
+
+  it('keeps the pair it was typed in beside the one it paints', () => {
+    const typed = { main: MID, contrastText: '#fff' };
+    const { contrastText, declared } = brandRole(PAGE, typed);
+    expect([contrastText, declared.main, declared.contrastText]).toEqual(['rgba(0, 0, 0, 0.87)', MID, '#fff']);
+  });
+
+  it('keeps the hover its host stated when it is asked at another number', () => {
+    const { palette } = createUiTheme({ palette: { primary: { main: '#1d4ed8', hover: '#123a9c' } } });
+    expect(brandPaint({ ...PAGE, contrast: { brand: 3 } }, palette.primary).hover).toBe('#123a9c');
   });
 
   it('a see-through one is calculated on the page and the paper it can be drawn on', () => {

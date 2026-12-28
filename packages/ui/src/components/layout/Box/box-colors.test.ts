@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { background, borderColorOf, contentTheme, wordsAsTyped } from './box-colors';
-import { alpha, blend } from '../../../tokens/color';
+import { alpha, blend, getContrastRatio } from '../../../tokens/color';
 import { isAsTyped, surfaceAround } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { createUiTheme } from '../../../tokens/theme';
@@ -61,5 +61,15 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     expect([wordsAsTyped(page), wordsAsTyped(typed)].every((theme) => theme === typed)).toBe(true);
     expect(surfaceAround(typed)).toBeUndefined();
     expect([isAsTyped(typed), isAsTyped({ ...typed, grounds: ['#ffffff'] })]).toEqual([true, false]);
+  });
+});
+
+describe('box-colors: the solid step of a signal whose typed colour does not hold its ink (FUT-8028)', () => {
+  it('paints the moved ground at `solid` and the typed colour at `main`', () => {
+    const theme = createUiTheme({ mode: 'light', palette: { warning: { main: '#7a7a7a', contrastText: '#111111' } } });
+    const solid = background(theme, 'warning', 'solid');
+    expect(background(theme, 'warning', 'main')).toBe(theme.palette.warning.main);
+    expect(solid).not.toBe(theme.palette.warning.main);
+    expect(getContrastRatio('#111111', solid)).toBeGreaterThan(getContrastRatio('#111111', theme.palette.warning.main));
   });
 });
