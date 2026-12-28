@@ -1,0 +1,103 @@
+// The findings of `scripts/contrast-compare.mjs` gathered into its lists, and
+// the verdict on the run. Pure: findings in, lines and an exit code out.
+import { hex, ratio, statedReasons } from "./contrast-compare-verdict.mjs";
+
+const folderOf = ({ story }) => story.split(" › ")[0].split("/").slice(0, -1).join("/").replace(/^components\//, "");
+const VALUE = ({ ink, ground, ratio: reads }) => `${reads.toFixed(2)} (${ink} on ${ground})`;
+
+/** Findings that say the same thing in the same folder, once, with every place they were seen. */
+function gather(findings, textOf) {
+  const groups = new Map();
+  for (const finding of findings) {
+    const key = `${finding.platform} ${folderOf(finding)}: ${textOf(finding)}`;
+    const group = groups.get(key) ?? { text: key, count: 0, themes: new Set(), states: new Set(), example: finding.story };
+    group.count += 1;
+    if (finding.theme) group.themes.add(finding.theme);
+    group.states.add(finding.state.split(" ")[0]);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .sort((a, b) => b.count - a.count)
+    .map(({ text, count, themes, states, example }) => `  ${text}\n      ${count}x · ${[...states].join(", ")} · ${[...themes].join(", ") || "every theme"} · e.g. ${example.split("/").at(-1)}`);
+}
+
+const contrastText = (one) => `${one.kind} "${one.name}"${one.off ? " (disabled)" : ""} ${VALUE(one.a)} to ${VALUE(one.b)}, minimum ${one.minimum}`;
+const paintedText = (one) => `<${one.tag}> ${one.property}: ${one.a ?? "nothing"} to ${one.b ?? "nothing"}`;
+const unreadText = (one) => `${one.what ? `${one.what}: ` : ""}${one.why}`;
+
+const rgb = (colour) => {
+  const short = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(colour)?.[1];
+  if (short) return [0, 1, 2].map((i) => Number.parseInt(short.length === 3 ? short[i].repeat(2) : short.slice(i * 2, i * 2 + 2), 16));
+  const parts = /^rgba?\(([^)]+)\)$/.exec(colour)?.[1].split(/[ ,/]+/).map(Number);
+  return parts && [parts[0], parts[1], parts[2], parts[3] ?? 1];
+};
+
+const onto = (colour, ground) => ground.map((part, i) => (colour[3] ?? 1) * colour[i] + (1 - (colour[3] ?? 1)) * part);
+
+/** A role's contrast: an ink on its own fill, every other role on the page. */
+function roleContrast(palette, role) {
+  const ground = rgb(palette[role.replace(/\.contrastText$/, ".main")] ?? "");
+  const page = rgb(palette["background.default"]);
+  const under = role.endsWith(".contrastText") && ground ? onto(ground, page) : page;
+  const colour = rgb(palette[role] ?? "");
+  return colour ? ratio(onto(colour, under), under).toFixed(2) : "none";
+}
+
+/** Each default colour that moves: role, scheme, old to new, contrast before to after. */
+export function movedColours(paletteA, paletteB, where) {
+  return [...new Set([...Object.keys(paletteA), ...Object.keys(paletteB)])]
+    .filter((role) => paletteA[role] !== paletteB[role])
+    .map((role) => `  ${where} ${role}: ${paletteA[role] ?? "none"} to ${paletteB[role] ?? "none"}, contrast ${roleContrast(paletteA, role)} to ${roleContrast(paletteB, role)}`);
+}
+
+const SECTIONS = [
+  ["below-min", "FAIL · under the theme's number and lower than A", contrastText],
+  ["lost-headroom", "FAIL · A held the theme's number and B reads lower", contrastText],
+  ["other", "To justify · painted another way, which contrast does not judge", paintedText],
+  ["unread", "To justify · not read", unreadText],
+];
+
+/** The whole report. `failed` is the run's exit. */
+export function report({ findings, moved, known, count }) {
+  const stated = statedReasons(known);
+  const lists = { "below-min": [], "lost-headroom": [], other: [], unread: [] };
+  const tally = { colour: 0, judged: 0, stated: 0 };
+  for (const finding of findings) {
+    if (finding.list === "contrast") {
+      tally.judged += 1;
+      lists[finding.verdict]?.push(finding);
+      continue;
+    }
+    if (finding.colourOnly) {
+      tally.colour += 1;
+      continue;
+    }
+    const list = finding.list === "unread" ? "unread" : "other";
+    const text = (list === "unread" ? unreadText : paintedText)(finding);
+    if (stated.reasonFor({ ...finding, what: text })) tally.stated += 1;
+    else lists[list].push(finding);
+  }
+  const sections = SECTIONS.map(([name, title, textOf]) => [name, `${title}: ${lists[name].length}`, ...gather(lists[name], textOf)]);
+  const failed = Object.values(lists).some((list) => list.length > 0);
+  const lines = [
+    `Default colours that move: ${moved.length}`,
+    ...moved,
+    ...sections.flatMap(([, title, ...rest]) => ["", title, ...rest]),
+    "",
+    ...stated.unused().map((entry) => `known entry not met: ${JSON.stringify(entry)}`),
+    `Read ${count.stories} stories, ${count.scenes} scenes, ${count.painted} painted parts; ${count.pictured} scenes differ and were pictured; ${tally.judged} contrasts judged; ${tally.colour} other colour changes; ${tally.stated} findings have a stated reason; ${count.sameControl} controls not clicked, each the twin of one that was.`,
+    failed ? "FAIL" : "PASS",
+  ];
+  return { lines, failed, lists };
+}
+
+/** Flat `role -> colour` of a theme's palette. */
+export function flatPalette(palette, prefix = "") {
+  return Object.assign(
+    {},
+    ...Object.entries(palette).map(([key, value]) => {
+      if (value && typeof value === "object") return flatPalette(value, `${prefix}${key}.`);
+      return typeof value === "string" && rgb(value) ? { [`${prefix}${key}`]: value.startsWith("#") ? hex(rgb(value)) : value } : {};
+    }),
+  );
+}

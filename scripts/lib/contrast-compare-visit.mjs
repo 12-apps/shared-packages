@@ -90,8 +90,7 @@ export class Visit {
   }
 
   async mount(state) {
-    const { file, name } = this.scene;
-    return this.sound(state, await this.both((side) => side.call("mount", file, name, this.themes[0])));
+    return this.sound(state, await this.both((side) => side.call("mount", this.file, this.name, this.themes[0])));
   }
 
   /** Reads a scene in every theme, in place, then pictures the themes that differ. */
@@ -156,8 +155,8 @@ export class Visit {
     }
   }
 
-  async run(scene) {
-    this.scene = scene;
+  async run(file, name) {
+    Object.assign(this, { file, name, scene: { scene: name } });
     this.atRest = new Map();
     if (!(await this.mount("rest"))) return;
     await this.themesOf("rest");

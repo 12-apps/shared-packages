@@ -112,6 +112,7 @@ export function boot(Frame, files) {
       }
       return reads;
     },
+    palette: (theme) => JSON.parse(JSON.stringify(themeOf(theme).palette)),
     /** The numbers the theme declares, where the tree has them. */
     minimum: () => live.theme.contrast ?? null,
     rows,
