@@ -507,6 +507,10 @@ box (`display: contents`), so a host's column rule can neither move nor shrink
 it. A host that moves the top column (below a notice, into a corner) scopes its
 rule to it: `[data-ui-toast-column=""]`, never the bare attribute.
 
+`TOAST_VIEWPORT_SX` is an `sx` object: its `top`, `bottom`, `left` and `right`
+are functions of the theme, so the gap follows the density. Spread it in an
+`sx`; a host that needs one length calls it (`TOAST_VIEWPORT_SX.top(theme)`).
+
 The entry has a native build (`react-native` condition): the same queue, host,
 `<Toast>` and `<ToastPortal>` on a device. What differs there:
 

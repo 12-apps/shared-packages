@@ -214,6 +214,21 @@ describe('Toast and ToastPortal on a device', () => {
     expect(within(screen.getByTestId('outside')).getByRole('button', { name: 'Last' })).toBeTruthy();
   });
 
+  it('stays with the newer host when the older one goes', () => {
+    const older = createToastStore();
+    const page = (both: boolean): React.JSX.Element => (
+      <UiProvider>
+        <Toast open message="Table called" onClose={noop} />
+        {both && <ToastHost dismissLabel="Older" moreLabel={WORDS.moreLabel} store={older} />}
+        <Host key="newer" />
+      </UiProvider>
+    );
+    const { rerender } = render(page(true));
+    rerender(page(false));
+    expect(slot().getByRole('button', { name: 'Close it' })).toBeTruthy();
+    expect(screen.queryAllByTestId('toast-viewport-standalone')).toHaveLength(0);
+  });
+
   it('is live, asks to leave, and is drawn only while open', () => {
     const onClose = vi.fn();
     const page = (open: boolean, disabled: boolean): React.JSX.Element => (
