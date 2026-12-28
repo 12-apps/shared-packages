@@ -12,8 +12,10 @@ import {
   type BoxTransformOrigin,
 } from './Box.base';
 import { background, borderColorOf, tintOf } from './box-colors';
+import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
-import { writePx, type BoxPx, type WithoutPx } from './box-px';
+import type { BoxPx, WithoutPx } from './box-px';
+import { writePx } from './box-px-write';
 import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import { BLACK } from '../../../tokens/shadow';
@@ -94,7 +96,8 @@ export interface BoxLayout {
   scale?: number;
   transformOrigin?: BoxTransformOrigin;
   position?: BoxBaseProps['position'];
-  top?: BoxOffset;
+  /** An expression only on a `sticky` box, which native draws in place with no offset (`nativeBoxLayout`). */
+  top?: BoxOffset | BoxLengthExpression;
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
@@ -252,8 +255,9 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
   if (props.position !== undefined) layout.position = props.position;
   for (const side of OFFSET_KEYS) {
-    const offset = props[side] ?? props.inset;
-    if (offset !== undefined) layout[side] = offset;
+    const own = props[side];
+    const offset = (isLengthExpression(own) && props.position !== 'sticky' ? undefined : own) ?? props.inset;
+    if (offset !== undefined) Object.assign(layout, { [side]: offset });
   }
   if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
   if (props.aspectRatio !== undefined) layout.aspectRatio = props.aspectRatio;
@@ -311,9 +315,10 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth'>> {
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'top'>> {
   cursor?: 'pointer' | 'auto';
   minWidth?: BoxDimension;
+  top?: number | `${number}%`;
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
   transform?: [{ scale: number }];

@@ -4,14 +4,16 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
-import { belowQuery } from './box-below-query';
+import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
+import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
 import { roleSx, shadowCssOf } from './box-roles';
-import { writePx } from './box-px';
+import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
-import type { BoxBaseProps, BoxBelow } from './Box.base';
+import type { BoxBaseProps } from './Box.base';
+import type { BoxBelow } from './box-below-entry';
 import { BOX_DONE_RING } from './Box.metrics';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
@@ -99,9 +101,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Recor
 }
 
 /**
- * `below`: one container query per entry, `width <` the entry's width, so
- * "under 900" is exactly that (no `899.98`). The width goes through `rem`
- * like every design px, so the line moves with the type scale. A
+ * `below`: one container query per entry (`belowQuery`). A
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
@@ -110,6 +110,17 @@ function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf): Sx
     if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme, gapsOf) };
     return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme, gapsOf) };
   });
+}
+
+/**
+ * `below`'s `show`: the box leaves where NONE of those entries holds, so inside
+ * them it keeps the `display` it has (flex, grid, inline) with nothing to restore.
+ * Each entry may ask another container, so "none" is one query inside the next.
+ */
+function showSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
+  const shows = belowList(below).filter((entry) => entry.show === true);
+  if (shows.length === 0) return [];
+  return [shows.reduceRight<Record<string, unknown>>((inside, entry) => ({ [outsideQuery(theme, entry)]: inside }), { display: 'none' }) as SxProps<Theme>];
 }
 
 /** `focusRing`: the ring while the keyboard holds the focus, and only then. */
@@ -227,9 +238,11 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined || layout.grayscale === 'faded')] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
+      ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
       ...belowSx(layout.below, muiTheme, gapsOf),
+      ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 
