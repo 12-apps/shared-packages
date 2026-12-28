@@ -70,8 +70,8 @@ describe("the root entry on a device", () => {
 
 describe("reloadApp on a device", () => {
   it("waits for the host's reload", async () => {
-    let finish = (): void => undefined;
-    const reload = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const finish = vi.fn();
+    const reload = vi.fn(() => new Promise<void>((resolve) => finish.mockImplementation(resolve)));
     const settled = vi.fn();
     const running = device.reloadApp({ reload }).then(settled);
     await Promise.resolve();

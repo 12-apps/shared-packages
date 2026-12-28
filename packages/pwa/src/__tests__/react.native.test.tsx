@@ -71,8 +71,8 @@ afterEach(() => {
 
 describe("PullToRefresh on a device", () => {
   it("gives the page's scroller the pull, and spins until the host's refresh settles", async () => {
-    let finish = (): void => undefined;
-    const onRefresh = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const finish = vi.fn();
+    const onRefresh = vi.fn(() => new Promise<void>((resolve) => finish.mockImplementation(resolve)));
     const onDiagnostic = vi.fn();
     render(<Page onRefresh={onRefresh} onDiagnostic={onDiagnostic} />);
 
@@ -146,7 +146,7 @@ describe("InstallInvite on a device", () => {
       inApp(<InstallInvite what="FutureDrink" messages={PT_BR_PWA_MESSAGES} enabled onDiagnostic={onDiagnostic} />),
     );
     expect(container.textContent).toBe("");
-    expect(screen.queryByTestId("install-invite-ios")).toBeNull();
+    expect(screen.queryAllByTestId(/^install-invite/)).toHaveLength(0);
     expect(onDiagnostic).toHaveBeenCalledWith(
       "install-invite: nothing to offer",
       expect.objectContaining({ installed: true }),
