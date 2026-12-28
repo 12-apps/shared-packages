@@ -47,7 +47,7 @@ function DeleteGroup({ copy, client, onError, group, onDone }: DeleteGroupProps)
       answer = await client.deletePlace(place.id, { confirm: true });
     } catch (error) {
       onError(error, 'tenant-network.delete-group');
-      throw new Error(copy.refusals.lost);
+      throw new Error(copy.refusals.lost, { cause: error });
     }
     if (!answer.ok) throw new Error(refusalText(copy, answer));
     onDone({ kind: 'deleted', ids: answer.data.deleted, parentId: place.parentId });

@@ -13,6 +13,12 @@ import { VideoUploadTile, type VideoUploadTileProps } from './video-upload-tile'
 export interface WebVideoUploadConfig {
   /** Where the host mounted `createVideoUploadRouter`, with its origin or path ("/api"). */
   apiBase: string;
+  /**
+   * Query parameters appended to every request (the upload and the status read), each
+   * URL-encoded, for a host that scopes its uploads (`{ tenant: 'my-store' }` gives
+   * `?tenant=my-store`).
+   */
+  query?: Record<string, string>;
   /** The SAME core the host builds for the server: the limits, the allowlist and the key prefix come from it. */
   core: VideoUploadCore;
   /** The language of the package's own sentences. Default `pt-BR`. */
@@ -43,10 +49,10 @@ export interface WebVideoUpload {
  * and its poster URLs. Call it once, at module level.
  */
 export function createWebVideoUpload(config: WebVideoUploadConfig): WebVideoUpload {
-  const { apiBase, core, locale = 'pt-BR', credentials = 'include', mediaUrl, fetchImpl, xhrFactory } = config;
+  const { apiBase, query, core, locale = 'pt-BR', credentials = 'include', mediaUrl, fetchImpl, xhrFactory } = config;
   const { maxBytes, maxSeconds, maxPerScope } = core.limits;
   const messages = webVideoUploadMessages(locale, { maxBytes, maxSeconds, maxPerScope }, config.messages);
-  const binding: VideoUploadBinding = { apiBase, core, messages, mediaUrl, fetchImpl, xhrFactory, credentials };
+  const binding: VideoUploadBinding = { apiBase, query, core, messages, mediaUrl, fetchImpl, xhrFactory, credentials };
 
   function useVideoUpload(options: UseVideoUploadOptions): VideoUploadState {
     return useBoundVideoUpload(binding, options);

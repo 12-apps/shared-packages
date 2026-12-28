@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AmountTarget320,
+  AmountTarget390,
   EnUs,
   HeadingBesideByDefault,
   HeadingStacksBelow160,
@@ -31,6 +33,8 @@ const SCENES = [
   ['QuestionBeforePinnedActions', QuestionBeforePinnedActions, 'Em qual gaveta entra o dinheiro?'],
   ['HeadingBesideByDefault', HeadingBesideByDefault, 'Cartão de crédito'],
   ['HeadingStacksBelow160', HeadingStacksBelow160, 'Cartão de crédito'],
+  ['AmountTarget320', AmountTarget320, 'Falta R$ 444,40'],
+  ['AmountTarget390', AmountTarget390, 'Falta R$ 444,40'],
 ] as const;
 
 /** The stories that open with a tender picked: the bill is covered at once. */
