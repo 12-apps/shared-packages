@@ -34,6 +34,12 @@ describe('createStoreChainPort', () => {
     expect(t.calls).toEqual([['GET', '/api/admin/loja/store-chain']]);
   });
 
+  it('carries the host’s reporter on the port, so a failed chain read reaches it (FUT-9325)', () => {
+    const onError = vi.fn();
+    expect(createStoreChainPort('/api/admin/loja', transport(), { onError }).onError).toBe(onError);
+    expect(createStoreChainPort('/api/admin/loja', transport()).onError).toBeUndefined();
+  });
+
   it('writes a store’s own role through the roles routes at the one_store level', async () => {
     const t = transport();
     const port = createStoreChainPort('/api/admin/loja', t);

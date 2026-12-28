@@ -66,6 +66,21 @@ describe('a failed read reaches the host’s reporter', () => {
     expect(onError).toHaveBeenCalledExactlyOnceWith(failure, 'permissions-load');
   });
 
+  it('the permissions read once under StrictMode: a cancelled effect does not report (FUT-9325)', async () => {
+    const failure = new TypeError('transport bug');
+    const onError = vi.fn<NetworkErrorReporter>();
+    const surface = surfaceWith(() => Promise.reject(failure), onError);
+    render(
+      <StrictMode>
+        <MemoryRouter>
+          <surface.TeamScreen />
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    expect(await screen.findByText(copy.permissionsLoadFailed)).toBeTruthy();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure, 'permissions-load');
+  });
+
   it('the team read', async () => {
     const failure = new Error('500');
     const onError = vi.fn<NetworkErrorReporter>();
