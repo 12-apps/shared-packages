@@ -1,3 +1,4 @@
+import type { BoxProps } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { Fragment, StrictMode, useState } from 'react';
@@ -5,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_TENDER_SPLIT_COPY, TenderSplit, type TenderOption, type TenderPick } from '../index.native';
 
-const asked = vi.hoisted(() => ({ below: [] as { width?: number; container?: string }[] }));
+/** One `below` entry, as the library types it. */
+type Below = Exclude<NonNullable<BoxProps['below']>, readonly unknown[]>;
+
+const asked = vi.hoisted(() => ({ below: [] as Below[] }));
 
 vi.mock('@12-apps/ui/layout/Box', async (original) => {
   const { Box } = await original<typeof import('@12-apps/ui/layout/Box')>();
@@ -47,7 +51,7 @@ const shown = (part: string): number => screen.queryAllByTestId(`tender-split-${
 const root = (): HTMLElement => screen.getByTestId('tender-split');
 
 /** Every width a `tender-card` container rule was asked at, as the cards render. */
-const stacked = (): (number | undefined)[] => asked.below.filter((below) => below.container === 'tender-card').map((below) => below.width);
+const stacked = (): Below['width'][] => asked.below.filter((below) => below.container === 'tender-card').map((below) => below.width);
 
 afterEach(() => {
   cleanup();
