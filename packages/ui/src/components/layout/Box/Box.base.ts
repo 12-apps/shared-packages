@@ -132,15 +132,35 @@ export interface BoxBelowChanges {
   rows?: readonly BoxTrack[];
 }
 
+/** A container width: design px through the type scale, or `px(N)`, that very px whatever the text size ({@link BoxPx}). */
+export type BoxContainerLine = number | BoxPx;
+
+interface BoxBelowContainer extends BoxBelowChanges {
+  /**
+   * Draw the box ONLY while this entry holds: the other side of `hidden`, for
+   * the twin that takes a hidden one's place. With several such entries, one
+   * that holds is enough; a `hidden` that holds still hides the box.
+   */
+  show?: boolean;
+  container?: string;
+  phoneOrTouch?: never;
+}
+
 /**
  * What a box changes while its CONTAINER is narrower than `width`: the space
  * it is given, never the viewport's. `container` names the
  * ancestor box (its `container` prop) to measure; unset, the nearest one.
+ * With `from` too, the entry holds between the two: `from` in, `width` out.
  */
-export interface BoxBelowWidth extends BoxBelowChanges {
-  width: number;
-  container?: string;
-  phoneOrTouch?: never;
+export interface BoxBelowWidth extends BoxBelowContainer {
+  width: BoxContainerLine;
+  from?: BoxContainerLine;
+}
+
+/** The same, going up: while the container is at least `from` wide, and under `width` when there is one. */
+export interface BoxBelowFrom extends BoxBelowContainer {
+  from: BoxContainerLine;
+  width?: BoxContainerLine;
 }
 
 /**
@@ -153,10 +173,12 @@ export interface BoxBelowWidth extends BoxBelowChanges {
 export interface BoxBelowPhoneOrTouch extends BoxBelowChanges {
   phoneOrTouch: true;
   width?: never;
+  from?: never;
+  show?: never;
   container?: never;
 }
 
-export type BoxBelow = BoxBelowWidth | BoxBelowPhoneOrTouch;
+export type BoxBelow = BoxBelowWidth | BoxBelowFrom | BoxBelowPhoneOrTouch;
 
 export interface BoxSpacingProps {
   p?: number;

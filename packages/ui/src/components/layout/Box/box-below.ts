@@ -1,14 +1,15 @@
-import type { BoxBaseProps, BoxBelow } from './Box.base';
+import type { BoxBaseProps, BoxBelow, BoxContainerLine } from './Box.base';
+import { pxAsDp } from './box-px';
 
 /**
  * A BOX'S CONTAINER OVERRIDES, ONCE FOR BOTH RENDERERS.
  *
  * `below` says what a box changes while a container is narrower than a
- * width. The web writes each entry as a container query (`Box.tsx`), so the
+ * width, or, with `from`, at least that wide. The web writes each entry as a container query (`Box.tsx`), so the
  * browser answers it before it paints; native has no container query, so the
  * container box measures its own width and hands it down (`Box.native.tsx`),
  * and the box writes the same overrides over its own props when the width is
- * under the line (`applyBelow`). Either way it is the space the box is GIVEN,
+ * on the entry's side of the line (`applyBelow`). Either way it is the space the box is GIVEN,
  * never the window's.
  */
 
@@ -31,16 +32,38 @@ export function withContainer(outer: ContainerWidths, name: string, width: numbe
   return { nearest: width, named: { ...outer.named, [name]: width } };
 }
 
+/** The container widths an entry holds between: `from` in, `width` out, either one open. */
+export interface ContainerRange {
+  from?: BoxContainerLine;
+  width?: BoxContainerLine;
+  container?: string;
+  phoneOrTouch?: boolean;
+}
+
+const widthOf = ({ container }: ContainerRange, widths: ContainerWidths): number | null | undefined =>
+  container === undefined ? widths.nearest : widths.named[container];
+
 /**
- * Whether an entry holds: its container is measured and narrower than the
- * entry's width. A container not measured yet (native's first frame), or none
- * at all, holds nothing — the web's query matches no container either. A
+ * Whether an entry holds: its container is measured, at least `from` wide and
+ * narrower than `width`. A container not measured yet (native's first frame), or none
+ * at all, holds nothing: the web's query matches no container either. A
  * `phoneOrTouch` entry always holds here: a native screen is a touch screen.
  */
-export function belowApplies(entry: BoxBelow, widths: ContainerWidths): boolean {
+export function belowApplies(entry: ContainerRange | BoxBelow, widths: ContainerWidths): boolean {
   if (entry.phoneOrTouch === true) return true;
-  const width = entry.container === undefined ? widths.nearest : widths.named[entry.container];
-  return typeof width === 'number' && width < entry.width;
+  const width = widthOf(entry, widths);
+  if (typeof width !== 'number') return false;
+  return (entry.from === undefined || width >= pxAsDp(entry.from)) && (entry.width === undefined || width < pxAsDp(entry.width));
+}
+
+/** Whether there is no such container around the box: the web's query then answers neither yes nor no, and `show` hides nothing. */
+const noContainer = ({ container }: ContainerRange, { named }: ContainerWidths): boolean =>
+  container === undefined ? Object.keys(named).length === 0 : !(container in named);
+
+/** `below`'s `show`: whether the box has such entries and none of them holds, nor names a container that is not there. */
+function shownNowhere(entries: readonly BoxBelow[], widths: ContainerWidths): boolean {
+  const shows = entries.filter((entry) => entry.show === true);
+  return shows.length > 0 && !shows.some((entry) => belowApplies(entry, widths) || noContainer(entry, widths));
 }
 
 /** The box props an entry writes over the box's own. */
@@ -56,8 +79,9 @@ export function belowOverrides(entry: BoxBelow): Partial<BoxBaseProps> {
 /** Native: the box's props with every entry that holds written over them, and whether one hides the box. */
 export function applyBelow<P extends BoxBaseProps>(props: P, widths: ContainerWidths): { props: P; hidden: boolean } {
   let next = props;
-  let hidden = false;
-  for (const entry of belowList(props.below)) {
+  const entries = belowList(props.below);
+  let hidden = shownNowhere(entries, widths);
+  for (const entry of entries) {
     if (!belowApplies(entry, widths)) continue;
     next = { ...next, ...belowOverrides(entry) };
     if (entry.hidden) hidden = true;

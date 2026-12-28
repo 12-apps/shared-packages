@@ -4,7 +4,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
-import { belowQuery } from './box-below-query';
+import { belowQuery, outsideQuery } from './box-below-query';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
@@ -100,9 +100,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string
 }
 
 /**
- * `below`: one container query per entry, `width <` the entry's width, so
- * "under 900" is exactly that (no `899.98`). The width goes through `rem`
- * like every design px, so the line moves with the type scale. A
+ * `below`: one container query per entry (`belowQuery`). A
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
@@ -111,6 +109,17 @@ function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
     if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme) };
     return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme) };
   });
+}
+
+/**
+ * `below`'s `show`: the box leaves where NONE of those entries holds, so inside
+ * them it keeps the `display` it has (flex, grid, inline) with nothing to restore.
+ * Each entry may ask another container, so "none" is one query inside the next.
+ */
+function showSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
+  const shows = belowList(below).filter((entry) => entry.show === true);
+  if (shows.length === 0) return [];
+  return [shows.reduceRight<Record<string, unknown>>((inside, entry) => ({ [outsideQuery(theme, entry)]: inside }), { display: 'none' }) as SxProps<Theme>];
 }
 
 /** `focusRing`: the ring while the keyboard holds the focus, and only then. */
@@ -231,6 +240,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
       ...belowSx(layout.below, muiTheme),
+      ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 

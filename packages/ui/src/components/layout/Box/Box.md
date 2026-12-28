@@ -58,7 +58,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, container?, wrap?, hidden?, direction?, columns?, rows? }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
+| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
@@ -122,6 +122,52 @@ A track is design px (`104`, written through `rem` on the web), `auto`,
 `min-content`, `max-content`, a share (`'1fr'`), or a range between two of them
 (`{ min, max }`, CSS's `minmax`). A `below` width is design px too, through
 `rem`: `width: 900` is "narrower than 900", exactly (`width < 56.25rem`).
+
+### Going up, and between two widths
+
+`from` is the other side of the line: the entry holds while the container is at
+least that wide, and under `width` when it has one too (`from` in, `width`
+out). Where two entries that hold set the same prop, the later one wins.
+
+```tsx
+// One column, three from 560, then four and six as the wider pane grows.
+<Box columns={1} gap={1} below={[
+  { container: 'list', from: 'px(560)', columns: 3 },
+  { container: 'pane', from: 'px(960)', width: 'px(1440)', columns: 4 },
+  { container: 'pane', from: 'px(1440)', columns: 6 },
+]}>…</Box>
+```
+
+A plain number follows the type scale; `'px(560)'` is that very px whatever the
+text size, for a line a host measured in px.
+
+`show` draws the box ONLY while its entry holds, the other side of `hidden`: a
+pair of twins that swap at one line. The box keeps the `display` it has. With
+several `show` entries, one that holds is enough, and a `hidden` that holds still
+hides the box. A box with no such container around it is drawn.
+
+```tsx
+<Box below={{ container: 'sheet', width: 'px(360)', hidden: true }}><CloseButton /></Box>
+<Box below={{ container: 'sheet', width: 'px(360)', show: true }}><BackButton /></Box>
+```
+
+## Under a bar that sticks
+
+A bar's height the page keeps in a custom property reaches a box in two props,
+each taking a CSS length expression (`calc()`, `var()`, `min()`, `max()`,
+`clamp()` or `env()`) that the web writes as it is:
+
+```tsx
+<Box controlsScrollMargin={{ top: 'calc(var(--bar-height, 0px) + 8px)', bottom: 2 }}>
+  <Box position="sticky" top="var(--bar-height, 0px)" zIndex={1} bg="paper">…</Box>
+  …rows with buttons
+</Box>
+```
+
+`top` reads an expression only with `position="sticky"`; on another box it
+writes nothing. `controlsScrollMargin` is the `scroll-margin` of the buttons,
+links, fields and tab stops inside, never of the box: the browser scrolls the
+focused control into view, not its row. Native draws nothing for either.
 
 ## A scroller that keeps its end in view
 
@@ -261,7 +307,8 @@ included: `` top={`px(${headerHeight})`} ``. Use it for a value measured in px (
 box's height) or handed over in px by the host. The web writes that very px,
 native the same number in dp. A design length stays a plain number: the web
 writes it in rem, so it follows the type scale, and at a 20 px root a measured
-56 written `top={56}` would leave a gap. No other prop takes it.
+56 written `top={56}` would leave a gap. The two lines of a `below` entry
+(`width`, `from`) take it too; no other prop does.
 
 ## What differs between renderers
 
@@ -282,6 +329,6 @@ native a percentage radius does not), and the scroller's focus ring follows it. 
 Yoga has no grid and no container query. A grid box measures its own width
 (`onLayout`) and lays its children out in cells of a wrapping row with
 `Columns`' arithmetic (`box-grid.ts`); a `container` box measures itself and
-hands its width down, and a `below` entry holds once that width is under its
-line (`box-below.ts`); a `phoneOrTouch` entry always holds. Both arrive after the first frame, as `Columns` and
+hands its width down, and a `below` entry holds once that width is on its side
+of the line (`box-below.ts`); a `phoneOrTouch` entry always holds. Both arrive after the first frame, as `Columns` and
 `WidthQuery` do. `rows`, a track's maximum, and `focusRing` are web only.
