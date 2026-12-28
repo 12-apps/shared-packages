@@ -5,6 +5,6 @@
 import { reloadApp } from "./reload";
 
 /** What a pull runs; `undefined` where the platform has no reload of its own. */
-export type DefaultRefresh = (() => void | Promise<unknown>) | undefined;
+type DefaultRefresh = (() => void | Promise<unknown>) | undefined;
 
 export const defaultRefresh: DefaultRefresh = () => reloadApp();
