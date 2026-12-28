@@ -92,7 +92,9 @@ function useHeightReport(
 
   const measure = React.useCallback(() => {
     if (!layer) return;
-    const height = layer.getBoundingClientRect().height;
+    // What it covers from its edge: a `margin` is outside the box, so it is added.
+    const style = window.getComputedStyle(layer);
+    const height = layer.getBoundingClientRect().height + computedLength(edge === 'bottom' ? style.marginBottom : style.marginTop);
     if (height === last.current) return;
     last.current = height;
     setFixedLayerRoom(edge, owner, height);
@@ -182,9 +184,23 @@ const edgePadding = (edge: FixedLayerEdge, clearance: string): string =>
   clearance ? `max(0px, calc(${inset(edge)} - ${clearance}))` : inset(edge);
 
 /** Horizontal placement: the measured column, else the whole screen (also before the column is measured). */
-function horizontal(box: ColumnBox | null): React.CSSProperties {
-  if (box) return { left: box.left, width: box.width };
-  return { left: 0, right: 0, paddingLeft: inset('left'), paddingRight: inset('right') };
+function horizontal(box: ColumnBox | null, margin: number): React.CSSProperties {
+  if (box) {
+    const sides = margin ? { marginLeft: margin, marginRight: margin } : null;
+    return { left: box.left, width: Math.max(0, box.width - 2 * margin), ...sides };
+  }
+  if (!margin) return { left: 0, right: 0, paddingLeft: inset('left'), paddingRight: inset('right') };
+  return { left: 0, right: 0, marginLeft: outside(margin, inset('left')), marginRight: outside(margin, inset('right')) };
+}
+
+/** `margin` px and a safe-area inset, both outside the layer's box. */
+const outside = (margin: number, safeArea: string): string => `calc(${String(margin)}px + ${safeArea})`;
+
+/** The held edge: its safe area is inside the box, or outside with the `margin` when there is one. */
+function heldEdge(edge: FixedLayerEdge, clearance: string, margin: number): React.CSSProperties {
+  const safeArea = edgePadding(edge, clearance);
+  if (!margin) return { [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: safeArea };
+  return { [edge === 'bottom' ? 'marginBottom' : 'marginTop']: outside(margin, safeArea) };
 }
 
 /** Where and how the layer is drawn; see {@link fixedLayerStyle}. */
@@ -197,21 +213,24 @@ export interface FixedLayerPlacement {
   clearance?: string;
   /** The colour it paints, safe-area strip included; none: see-through. */
   background?: string;
+  /** Px kept outside the box, at the edge and both sides. Default `0`. */
+  margin?: number;
 }
 
 /**
  * The layer's inline style: fixed to `edge`, standing `clearance` off it,
  * across `box` (the column) or the whole screen when it is null, at `zIndex`.
  * The edge's safe-area inset is padding INSIDE the layer's own `background`,
- * so the strip is painted, never see-through.
+ * so the strip is painted, never see-through; with a `margin` it is outside,
+ * as the margin is, and the box touches no edge.
  * Exported for its test: jsdom drops `env()` values from a rendered style.
  */
-export function fixedLayerStyle({ edge, box, zIndex, clearance = '', background }: FixedLayerPlacement): React.CSSProperties {
+export function fixedLayerStyle({ edge, box, zIndex, clearance = '', background, margin = 0 }: FixedLayerPlacement): React.CSSProperties {
   return {
     position: 'fixed',
     [edge]: clearance || 0,
-    ...horizontal(box),
-    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: edgePadding(edge, clearance),
+    ...horizontal(box, margin),
+    ...heldEdge(edge, clearance, margin),
     zIndex,
     boxSizing: 'border-box',
     display: 'flex',
@@ -245,7 +264,8 @@ function useSurfaceColour(surface: FixedLayerSurface | undefined): string | unde
  * layer written inside `AppFrame.Column` stands on the column's docked bottom
  * bar (`--app-bottom-inset`, AppFrame's contract for every floating overlay),
  * never over it. The edge's safe-area inset pads it inside its `surface`, so
- * a notched phone's strip is painted.
+ * a notched phone's strip is painted; `margin` keeps room, and that inset,
+ * outside the box, where the page shows and takes the taps.
  */
 export function FixedLayer({
   children,
@@ -254,6 +274,7 @@ export function FixedLayer({
   onHeightChange,
   label,
   surface,
+  margin = 0,
   layer: level = 'appBar',
   disablePortal = false,
   ...testIdProps
@@ -270,7 +291,7 @@ export function FixedLayer({
   const clearance = useAppBottomInset(anchor, edge);
   useHeightReport(layer, edge, onHeightChange);
 
-  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background });
+  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: theme.spacing(margin) });
 
   const drawn = (
     <div

@@ -172,3 +172,41 @@ describe('FixedLayer surface (native, round 1)', () => {
     expect(['', 'rgba(0, 0, 0, 0)', 'transparent']).toContain(styleOf('bar').backgroundColor);
   });
 });
+
+describe('FixedLayer margin (native)', () => {
+  beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+  afterAll(() => vi.unstubAllGlobals());
+
+  const card = (margin: number | undefined, onHeightChange?: (height: number) => void): React.JSX.Element => (
+    <SafeAreaInsetsContext.Provider value={insets}>
+      <FixedLayer width="screen" margin={margin} onHeightChange={onHeightChange} dataTestId="card">
+        <Text>Instalar</Text>
+      </FixedLayer>
+    </SafeAreaInsetsContext.Provider>
+  );
+
+  it('keeps the room and the insets outside the box, none inside', () => {
+    render(card(1.5));
+    const style = styleOf('card');
+    expect([style.marginBottom, style.marginLeft, style.marginRight]).toEqual(['46px', '22px', '24px']);
+    expect([style.paddingBottom, style.paddingLeft, style.paddingRight]).toEqual(['0px', '0px', '0px']);
+    expect(style.marginTop).toBe('0px');
+  });
+
+  it('none keeps the insets inside, with no margin', () => {
+    render(card(undefined));
+    const style = styleOf('card');
+    expect([style.marginBottom, style.marginLeft, style.marginRight]).toEqual(['0px', '0px', '0px']);
+    expect([style.paddingBottom, style.paddingLeft, style.paddingRight]).toEqual(['34px', '10px', '12px']);
+  });
+
+  it('reports what it covers from the edge, again when only the margin changes', async () => {
+    const onHeightChange = vi.fn();
+    const { rerender } = render(card(1.5, onHeightChange));
+    layOut(screen.getByTestId('card'), 56);
+    await waitFor(() => expect(onHeightChange).toHaveBeenLastCalledWith(56 + 46));
+    rerender(card(2, onHeightChange));
+    await waitFor(() => expect(onHeightChange).toHaveBeenLastCalledWith(56 + 50));
+    expect(onHeightChange).toHaveBeenCalledTimes(2);
+  });
+});
