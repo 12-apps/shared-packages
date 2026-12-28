@@ -229,6 +229,16 @@ describe('a refused sandbox on an OAuth grant', () => {
     expect(client.beginOAuth).toHaveBeenCalledWith('aurora', expect.objectContaining({ environment: 'PRODUCTION' }));
   });
 
+  // FUT-7379: MUI's dark wash is a background image on the paper.
+  it.each([['a dialog', false], ['a phone sheet', true]])('asks on %s that paints the plain paper', async (_name, phone) => {
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: phone, media, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    mount(world());
+    fireEvent.click(await screen.findByRole('button', { name: live().bandAction }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.classList.contains('MuiDrawer-paper')).toBe(phone);
+    expect(getComputedStyle(dialog).backgroundImage).toBe('none');
+  });
+
   it('closes with nothing changed on Cancelar', async () => {
     const { client } = mount(world());
 

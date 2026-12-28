@@ -21,7 +21,7 @@ import type { ReactNode } from 'react';
 import type { ConnectedOAuthAccount, PaymentEnvironment } from '@12-apps/payments-backend';
 
 import { useLiveSandboxCopy } from './LiveSandboxBand';
-import { BTN_PRIMARY_SX, BTN_SECONDARY_SX, LINKISH_SX, T } from './panel-tokens';
+import { BTN_PRIMARY_SX, BTN_SECONDARY_SX, LINKISH_SX, PLAIN_PAPER, T } from './panel-tokens';
 import { rems, sxRem } from './rem';
 import { usePaymentsSettingsCopy } from './settings-copy-context';
 
@@ -259,7 +259,7 @@ function RemovalFrame(props: { open: boolean; sheet: boolean; onClose?: () => vo
           role: 'dialog',
           'aria-modal': true,
           'aria-labelledby': REMOVAL_TITLE_ID,
-          sx: { borderRadius: (t) => rems(t, 18, 18, 0, 0), maxHeight: '90%' },
+          sx: { ...PLAIN_PAPER, borderRadius: (t) => rems(t, 18, 18, 0, 0), maxHeight: '90%' },
         }}
       >
         {props.children}
@@ -267,7 +267,13 @@ function RemovalFrame(props: { open: boolean; sheet: boolean; onClose?: () => vo
     );
   }
   return (
-    <Dialog open={props.open} onClose={props.onClose} aria-labelledby={REMOVAL_TITLE_ID} data-testid="payments-disconnect-confirm">
+    <Dialog
+      open={props.open}
+      onClose={props.onClose}
+      PaperProps={{ sx: PLAIN_PAPER }}
+      aria-labelledby={REMOVAL_TITLE_ID}
+      data-testid="payments-disconnect-confirm"
+    >
       {props.children}
     </Dialog>
   );

@@ -52,6 +52,13 @@ export const T = {
 } as const;
 
 /**
+ * A dialog's or a drawer's own paper by night: the theme's, without the white
+ * wash MUI lays over a raised one, as `@12-apps/ui` draws its own (FUT-7379).
+ * Restated here because that package is an optional peer.
+ */
+export const PLAIN_PAPER = { backgroundImage: 'none' } as const;
+
+/**
  * The card's content inset. Every block inside the provider card that is not a
  * full-bleed band (the header, the connect card's text, its action bar) starts
  * here, so their left edges line up with the provider's name.
