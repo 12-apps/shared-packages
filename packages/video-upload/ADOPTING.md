@@ -263,6 +263,7 @@ const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUp
 ```
 
 - Pass the `core` of section 2: the browser then checks with the server's limits, allowlist and key prefix (`core.posterKeyOf` carries your prefix, so `mediaUrl` is all it needs).
+- When your routes scope a request by a query parameter, pass it as `query` (`{ tenant: 'my-store' }`): it goes on the upload and on every status read, each value URL-encoded. It is a scope hint, not a permission: the routes still authorize the request.
 - Pass `subject`, the id of what holds the video (the product, the ad). It is required: another subject is a clean start, and nothing of one product reaches the next.
 - Save what `onChange` gives you and pass it back as `initialAsset` when the component that calls `useVideoUpload` mounts: a conversion still running is followed again. The hook reads `initialAsset` only then and when `subject` changes; a changed `initialAsset` alone does nothing.
 - Persist `cause` with the failed row (section 5). A host that does not store it loses only the more exact sentence.

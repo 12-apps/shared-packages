@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { Radio } from '@mui/material';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_TENDER_SPLIT_COPY } from '../pt-BR';
@@ -127,6 +128,43 @@ describe('TenderSplit', () => {
     renderSplit();
     fireEvent.click(screen.getByTestId('tender-split-option-CASH'));
     await waitFor(() => expect(document.activeElement).toBe(amountOf('CASH')));
+  });
+
+  // jsdom moves no focus from a click on a `label`: the played stories tap it in a browser.
+  it('labels the amount with the hint under it, and names the field alone', () => {
+    renderSplit();
+    fireEvent.click(screen.getByTestId('tender-split-option-CASH'));
+    expect([...(amountOf('CASH').labels ?? [])]).toEqual([screen.getByText('dividido').closest('label')]);
+    expect(screen.getByRole('textbox', { name: PT_BR_TENDER_SPLIT_COPY.amountLabel('Dinheiro') })).toBe(amountOf('CASH'));
+  });
+
+  it('keeps what is typed, and types on, after a tap beside the amount', async () => {
+    const user = userEvent.setup();
+    renderSplit();
+    await user.click(screen.getByTestId('tender-split-option-CASH'));
+    const target = amountOf('CASH').closest('label') as HTMLElement;
+    await user.clear(amountOf('CASH'));
+    await user.keyboard('123');
+    await user.click(target);
+    await user.keyboard('4');
+    expect(amountOf('CASH').value).toBe('1234');
+    act(() => amountOf('CASH').blur());
+    await user.click(target);
+    await user.keyboard('5');
+    expect(amountOf('CASH').value).toBe('5');
+    // A press on the field itself stays the browser's: it places the caret and drags a selection.
+    expect(fireEvent.mouseDown(amountOf('CASH'))).toBe(true);
+  });
+
+  // jsdom lays nothing out: the box's height and its double tap are what these styles make in a browser.
+  it("takes the card's bottom padding into the amount's target, with no text a double tap can select", () => {
+    renderSplit();
+    fireEvent.click(screen.getByTestId('tender-split-option-CASH'));
+    const card = getComputedStyle(screen.getByTestId('tender-split-picked-CASH'));
+    const target = getComputedStyle(amountOf('CASH').closest('label') as HTMLElement);
+    expect(card.paddingBottom).toBe('12px');
+    expect([target.paddingBottom, target.marginBottom, target.flexGrow]).toEqual(['12px', '-12px', '1']);
+    expect(target.getPropertyValue('user-select')).toBe('none');
   });
 
   it('gives the focus back to the choice of a card just removed', async () => {

@@ -3,7 +3,7 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 
 import type { TenderSplitCopy } from './copy';
 import type { TenderOption } from './tender-split.base';
@@ -11,6 +11,8 @@ import type { TenderOption } from './tender-split.base';
 /** The card's corner, in px, and the least it is tall: the web card's. */
 const CARD_RADIUS = 6;
 const CARD_MIN_HEIGHT = 74;
+/** The card's inset, in theme spacing. */
+const CARD_PADDING = 1.5;
 /** Under this inner width the currency sign goes over the amount: two cards across a 320px phone. */
 const NARROW_CARD = 120;
 /** What the remove control is short of a fingertip on each side, in dp. */
@@ -49,7 +51,7 @@ export function TenderChoice<T extends string>({
       align="stretch"
       justify="start"
       gap={0.75}
-      p={1.5}
+      p={CARD_PADDING}
       grow={1}
       minHeight={CARD_MIN_HEIGHT}
       minWidth={0}
@@ -92,16 +94,13 @@ export function PickedTender<T extends string>({
   onType: (typed: string) => void;
   onRemove: () => void;
 }) {
-  // The panel forgets the tap right after it. iOS reads `autoFocus` only when
-  // the field reaches the window, so the card keeps what it was mounted with.
-  const [focusOnMount] = useState(autoFocus);
   return (
     <Box
       testID={testId}
       position="relative"
       direction="column"
       gap={1}
-      p={1.5}
+      p={CARD_PADDING}
       grow={1}
       minWidth={0}
       radius={CARD_RADIUS}
@@ -124,8 +123,47 @@ export function PickedTender<T extends string>({
       >
         <Icon name="Close" size="sm" color="neutral" />
       </BoxButton>
+      <Amount
+        label={copy.amountLabel(tender.label)}
+        value={value}
+        hint={shared ? copy.sharedHint : null}
+        currencySign={currencySign}
+        testId={`${testId}-amount`}
+        autoFocus={autoFocus}
+        onType={onType}
+      />
+    </Box>
+  );
+}
+
+/** A picked card's amount and the hint under it: a tap anywhere on them puts the cursor in the field. */
+function Amount({
+  label,
+  value,
+  hint,
+  currencySign,
+  testId,
+  autoFocus,
+  onType,
+}: {
+  label: string;
+  value: string;
+  /** What the card says of a shared amount, or `null` for a typed one. */
+  hint: string | null;
+  currencySign: string;
+  testId: string;
+  autoFocus: boolean;
+  onType: (typed: string) => void;
+}) {
+  // The panel forgets the tap right after it. iOS reads `autoFocus` only when
+  // the field reaches the window, so the card keeps what it was mounted with.
+  const [focusOnMount] = useState(autoFocus);
+  const field = useRef<ComponentRef<typeof Input>>(null);
+  return (
+    <AmountTarget field={field}>
       <AmountRow sign={currencySign}>
         <Input
+          ref={field}
           value={value}
           onChangeText={onType}
           autoFocus={focusOnMount}
@@ -136,16 +174,53 @@ export function PickedTender<T extends string>({
           weight="medium"
           tabularNums
           fullWidth
-          aria-label={copy.amountLabel(tender.label)}
-          testID={`${testId}-amount`}
+          aria-label={label}
+          testID={testId}
         />
       </AmountRow>
-      {shared ? (
+      {hint === null ? null : (
         <Text variant="caption" fade={false} color="secondary">
-          {copy.sharedHint}
+          {hint}
         </Text>
-      ) : null}
-    </Box>
+      )}
+    </AmountTarget>
+  );
+}
+
+/**
+ * The fingertip's worth around a 28px field: from the amount's top, which
+ * clears the remove control's reach, down to the card's bottom edge. It takes
+ * over the card's own bottom padding, so the card is no taller. To assistive
+ * technology and the Tab key it is not there: the field is the control.
+ *
+ * In a browser a press beside the field would take the focus from it, and
+ * getting it back selects all that is typed; `onMouseDown` keeps it there. A
+ * device moves no focus on a press and has no such event.
+ */
+function AmountTarget({ field, children }: { field: RefObject<ComponentRef<typeof Input> | null>; children: ReactNode }) {
+  const keepsFocus: object = {
+    onMouseDown: (event: { target: unknown; preventDefault: () => void }) => {
+      if (event.target !== field.current) event.preventDefault();
+    },
+  };
+  return (
+    <BoxButton
+      type="button"
+      role="presentation"
+      accessible={false}
+      focusable
+      onClick={() => field.current?.focus()}
+      {...keepsFocus}
+      direction="column"
+      align="stretch"
+      gap={1}
+      pb={CARD_PADDING}
+      mb={-CARD_PADDING}
+      grow={1}
+      minWidth={0}
+    >
+      {children}
+    </BoxButton>
   );
 }
 

@@ -40,26 +40,36 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
   if (data.status === 'failed' && !hasFailed) setHasFailed(true);
   const mounted = useRef(true);
 
-  const reload = useCallback(async () => {
-    if (!enabled) return;
-    setData((current) => (current.status === 'failed' ? { status: 'loading' } : current));
-    try {
-      const snapshot = await port.load();
-      if (mounted.current) setData({ status: 'ready', snapshot, tree: buildPlaceTree(snapshot?.places ?? []) });
-    } catch (error) {
-      if (!mounted.current) return;
-      setData((current) => (current.status === 'ready' ? current : { status: 'failed' }));
-      reportError(port.onError, error, 'network-load');
-    }
-  }, [port, enabled]);
+  // One read; `cancelled` says whether the screen moved past it. A cancelled
+  // read neither sets state nor reports (FUT-9325): StrictMode's first run is
+  // cancelled by its cleanup, so a failing read reports once, not twice.
+  const read = useCallback(
+    async (cancelled: () => boolean) => {
+      if (!enabled) return;
+      setData((current) => (current.status === 'failed' ? { status: 'loading' } : current));
+      try {
+        const snapshot = await port.load();
+        if (!cancelled()) setData({ status: 'ready', snapshot, tree: buildPlaceTree(snapshot?.places ?? []) });
+      } catch (error) {
+        if (cancelled()) return;
+        setData((current) => (current.status === 'ready' ? current : { status: 'failed' }));
+        reportError(port.onError, error, 'network-load');
+      }
+    },
+    [port, enabled],
+  );
+
+  const reload = useCallback(() => read(() => !mounted.current), [read]);
 
   useEffect(() => {
     mounted.current = true;
-    void reload();
+    let cancelled = false;
+    void read(() => cancelled);
     return () => {
+      cancelled = true;
       mounted.current = false;
     };
-  }, [reload]);
+  }, [read]);
 
   return { data, reload, retrying: hasFailed && data.status === 'loading' };
 }

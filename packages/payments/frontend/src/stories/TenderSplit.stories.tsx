@@ -15,6 +15,7 @@ import {
   type TenderSplitCopy,
   type TenderSplitProps,
 } from "../tender-split";
+import { playAmountTarget } from "./tender-amount-target";
 
 /**
  * "How was it paid?" for money taken in person (`./tender-split`).
@@ -294,3 +295,16 @@ export const PicksHeldByTheHost: StoryObj = {
   name: "Picks held by the host",
   render: () => <HeldPicks />,
 };
+
+/** The amount takes a fingertip, two cards across a 320px phone and a 390px one. */
+function amountTarget(width: number): StoryObj {
+  return {
+    name: `Amount target, ${width}px`,
+    render: () => <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} width={width} />,
+    play: ({ canvasElement }) => playAmountTarget(canvasElement, { width, removeReach: 0 }),
+  };
+}
+
+export const AmountTarget320: StoryObj = amountTarget(320);
+
+export const AmountTarget390: StoryObj = amountTarget(390);

@@ -6,7 +6,7 @@ Adopting it is an import and a sized parent.
 | Surface | Export | What the host does |
 |---|---|---|
 | **Slot** | `@12-apps/media-player/react` | renders `<MediaSlot kind src poster fit stallSeconds onFail />` inside a parent that has a size |
-| **YouTube** | `@12-apps/media-player/react`, `@12-apps/media-player` | `<MediaSlot kind="youtube" videoId … />`, with the id from `parseYouTubeUrl(url)`; the host's CSP allows the script, frame and image hosts listed in the README |
+| **YouTube** | `@12-apps/media-player/react`, `@12-apps/media-player/youtube-url` | `<MediaSlot kind="youtube" videoId … />`, with the id from `parseYouTubeUrl(url)`; the host's CSP allows the script, frame and image hosts listed in the README |
 | **Guard** | `@12-apps/media-player` | `guardVideo(element, src, { stallMs, onFail })` for a host that draws its own `<video>` |
 | **Prisma / manifest** | none | deliberate: nothing to mount or migrate; an argued exemption in `.wiring-conformance.json` |
 
