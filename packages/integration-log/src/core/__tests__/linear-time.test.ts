@@ -1,26 +1,24 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { expectLinearTime } from './linear-time';
 
 describe('expectLinearTime', () => {
   it('gives the event loop a turn after every sample, so a slow scan still answers vitest', async () => {
-    let turns = 0;
-    let next = setImmediate(function turn() {
-      turns += 1;
-      next = setImmediate(turn);
+    const measured = new AbortController();
+    const turn = vi.fn(() => {
+      if (!measured.signal.aborted) setImmediate(turn);
     });
+    setImmediate(turn);
     await expectLinearTime((scale) => 'x'.repeat(8_000 * scale), (text) => void text.split(''));
-    clearImmediate(next);
+    measured.abort();
 
     // Seven pairs of a small and a large sample.
-    expect(turns).toBeGreaterThanOrEqual(14);
+    expect(turn.mock.calls.length).toBeGreaterThanOrEqual(14);
   });
 
   it('fails a scan that grows with the square of its input', async () => {
     const quadratic = (text: string): void => {
-      let sum = 0;
-      for (const outer of text) for (const inner of text) sum += outer.length * inner.length;
-      if (sum !== text.length ** 2) throw new Error('the scan was skipped');
+      for (const outer of text) for (const inner of text) if (outer !== inner) throw new Error('the input is one repeated letter');
     };
     await expect(expectLinearTime((scale) => 'x'.repeat(400 * scale), quadratic)).rejects.toThrow(/median large\/small ratio/);
   });
