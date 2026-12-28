@@ -743,8 +743,6 @@ export const IntegrationTest: Story = {
     if (sslSegment) {
       const sslOffset = parseFloat(sslSegment.style.left || '0');
       await expect(Math.abs(sslOffset - cumulativeOffset)).toBeLessThan(0.1);
-      // eslint-disable-next-line test-flakiness/no-global-state-mutation -- function-scoped accumulator
-      cumulativeOffset += parseFloat(sslSegment.style.width || '0');
     }
 
     // Verify legend is displayed with all phases — the pt-BR pack's own
