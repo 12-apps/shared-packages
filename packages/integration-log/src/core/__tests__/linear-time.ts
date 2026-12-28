@@ -1,3 +1,5 @@
+import { setImmediate as eventLoopTurn } from 'node:timers/promises';
+
 import { expect } from 'vitest';
 
 /**
@@ -23,6 +25,11 @@ import { expect } from 'vitest';
  * scan that measures 14.7x-23.6x idle and 17-25x under 8 busy loops. Now a burst
  * moves at most the pairs it lands on, and the median ignores up to three of
  * seven; a quadratic scan moves every pair, so it still fails.
+ *
+ * The scans are synchronous, so after each sample the event loop gets a turn,
+ * outside the timed window. Without it a file of these cases held its worker for
+ * 65 s on a loaded runner, and vitest failed the run with `Timeout calling
+ * "onTaskUpdate"` although every test passed (FUT-9346).
  */
 
 /** A per-test timeout for these cases: elapsed time is what they measure, not what they are allowed. */
@@ -50,7 +57,7 @@ const median = (values: readonly number[]): number => {
 };
 
 /** Times `run` on `build(0.125)` and `build(2)` as PAIRS interleaved pairs. */
-function measureLinearTime(build: (scale: number) => string, run: (text: string) => void): LinearTimeMeasure {
+async function measureLinearTime(build: (scale: number) => string, run: (text: string) => void): Promise<LinearTimeMeasure> {
   const small = build(0.125);
   const large = build(2);
   run(small); // warm the JIT so the first measurement is not the compile
@@ -73,15 +80,17 @@ function measureLinearTime(build: (scale: number) => string, run: (text: string)
   const larges: number[] = [];
   for (let pair = 0; pair < PAIRS; pair++) {
     const smallMs = sample(small);
+    await eventLoopTurn();
     const largeMs = sample(large);
+    await eventLoopTurn();
     ratios.push(largeMs / smallMs);
     larges.push(largeMs);
   }
   return { ratio: median(ratios), ratios, largeMs: median(larges) };
 }
 
-export function expectLinearTime(build: (scale: number) => string, run: (text: string) => void): void {
-  const { ratio, ratios, largeMs } = measureLinearTime(build, run);
+export async function expectLinearTime(build: (scale: number) => string, run: (text: string) => void): Promise<void> {
+  const { ratio, ratios, largeMs } = await measureLinearTime(build, run);
   const pairs = ratios.map((value) => value.toFixed(1)).join(', ');
   expect(largeMs, `one run of the large input, in ms (pair ratios: ${pairs})`).toBeLessThan(10_000);
   expect(ratio, `the median large/small ratio of ${String(PAIRS)} pairs: ${pairs}`).toBeLessThan(64);

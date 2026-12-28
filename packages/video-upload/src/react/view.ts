@@ -33,6 +33,7 @@ export interface VideoAsset {
 /** What `createWebVideoUpload` binds. */
 export interface VideoUploadBinding {
   apiBase: string;
+  query?: Record<string, string>;
   core: VideoUploadCore;
   messages: WebVideoUploadMessages;
   mediaUrl?: (key: string) => string;

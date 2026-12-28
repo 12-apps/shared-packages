@@ -37,7 +37,7 @@ function transportKind(): WebFailureKind {
 
 /** Check `file`, send it, and settle the view with what the server answers. */
 export async function startSend(ctl: Ctl, file: File, turn: Turn): Promise<void> {
-  const { core, apiBase, credentials, xhrFactory } = ctl.binding.current;
+  const { core, apiBase, query, credentials, xhrFactory } = ctl.binding.current;
   const alive = (): boolean => isCurrent(ctl, turn);
   // The size first: it needs no read, so a 60 MB file is refused before anything else happens.
   if (!(file.size <= core.limits.maxBytes)) return fail(ctl, turn, 'too_large', null);
@@ -50,7 +50,7 @@ export async function startSend(ctl: Ctl, file: File, turn: Turn): Promise<void>
   if (!alive()) return;
   const check = core.checkUpload({ head, byteLength: file.size });
   if (!check.ok) return fail(ctl, turn, check.problem, null);
-  const send = sendVideo(xhrFactory ? xhrFactory() : new XMLHttpRequest(), uploadUrl(apiBase), file, check.video.contentType, {
+  const send = sendVideo(xhrFactory ? xhrFactory() : new XMLHttpRequest(), uploadUrl(apiBase, query), file, check.video.contentType, {
     withCredentials: credentials === 'include',
     onProgress: (loaded, total) => {
       if (!alive()) return;
