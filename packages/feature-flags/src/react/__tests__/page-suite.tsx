@@ -340,7 +340,7 @@ export function describeSharedPage(platform: "web" | "native"): void {
       await screen.findByTestId("ff-error");
       fireEvent.click(screen.getByTestId("ff-flag-charts"));
       await waitFor(() => expect(api.listGrants).toHaveBeenLastCalledWith("charts", 1));
-      expect(screen.queryByTestId("ff-error")).toBeNull();
+      expect(screen.queryAllByTestId("ff-error")).toHaveLength(0);
       await screen.findByTestId("ff-page-of");
     });
 
@@ -348,7 +348,7 @@ export function describeSharedPage(platform: "web" | "native"): void {
       open({ listGrants: () => Promise.reject(new Error("People out of reach")) });
       fireEvent.click(await screen.findByTestId("ff-flag-beta"));
       expect((await screen.findByTestId("ff-error")).textContent).toContain("People out of reach");
-      expect(screen.queryByTestId("ff-page-of")).toBeNull();
+      expect(screen.queryAllByTestId("ff-page-of")).toHaveLength(0);
     });
 
     it("takes the last flag's people away while the next one's are read", async () => {
@@ -360,7 +360,7 @@ export function describeSharedPage(platform: "web" | "native"): void {
       });
       fireEvent.click(screen.getByTestId("ff-flag-charts"));
       await waitFor(() => expect(late).toHaveLength(1));
-      expect(screen.queryByTestId("ff-grant-u1")).toBeNull();
+      expect(screen.queryAllByTestId("ff-grant-u1")).toHaveLength(0);
       late.forEach((land) => land());
       await screen.findByTestId("ff-grant-u1");
     });
@@ -402,7 +402,7 @@ export function describeSharedPage(platform: "web" | "native"): void {
       fireEvent.click(screen.getByTestId("ff-flag-charts"));
       await screen.findByTestId("ff-grants-empty");
       await act(async () => late.forEach((land) => land()));
-      expect(screen.queryByTestId("ff-grant-u1")).toBeNull();
+      expect(screen.queryAllByTestId("ff-grant-u1")).toHaveLength(0);
       expect(screen.getByTestId("ff-grants-empty").textContent).toBe(COPY.grantsEmpty);
     });
 
