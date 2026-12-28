@@ -35,7 +35,8 @@ export function ScopeTabsSlot({
   scopes: ScopeConfig[];
   scopeFieldId?: string;
   board?: { groupBy: string };
-  value?: string;
+  /** The lit tab; `null` lights none (several scopes are active). */
+  value?: string | null;
   onChange: (id: string) => void;
   counts?: Record<string, number>;
   testIdPrefix: string;

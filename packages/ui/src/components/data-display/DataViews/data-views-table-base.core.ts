@@ -100,9 +100,9 @@ export interface DataViewsTableBaseProps<T extends Record<string, unknown>> {
   renderListRow?: (row: T, selection: DataViewCardSelection) => React.ReactNode;
   /** The Lista's shared columns, so its rows line up by construction not convention. */
   listGroup?: ListGroupConfig<T>;
-  /** The page-level partition rendered as tabs under the toolbar (server mode only). */
+  /** The page-level partition rendered as tabs under the toolbar (server mode only); several at once with `bindsScopes`. */
   scopes?: ScopeConfig[];
-  /** The row field the scopes partition by — used only to reject a pill over the same field. */
+  /** The row field the scopes partition by — used only to reject an unbound pill over the same field. */
   scopeFieldId?: string;
   /** Which layout to show first when the user has expressed no preference (default "table"). */
   defaultLayout?: DataViewsLayout;

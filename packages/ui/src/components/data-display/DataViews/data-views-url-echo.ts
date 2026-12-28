@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { RangeValue } from "./data-views-range-types";
+import { scopeSliceKey } from "./data-views-scopes.core";
 import type { DataViewServer, DataViewState, DataViewSyncState } from "./data-views-types";
 
 /**
@@ -25,7 +26,7 @@ import type { DataViewServer, DataViewState, DataViewSyncState } from "./data-vi
  */
 
 /** The URL-carried part of a grid state or query. */
-type UrlSlice = Pick<DataViewState, "search" | "pills" | "ranges" | "sortBy" | "scope">;
+type UrlSlice = Pick<DataViewState, "search" | "pills" | "ranges" | "sortBy" | "scope" | "scopes">;
 
 /** Hosts drop unset bounds on the way through the URL, so the key drops them too. */
 function bounds(range: RangeValue): RangeValue | null {
@@ -53,7 +54,7 @@ export function urlSliceKey(slice: UrlSlice): string {
     pills,
     ranges,
     sort: slice.sortBy ?? [],
-    scope: slice.scope ?? null,
+    scope: scopeSliceKey(slice),
   });
 }
 
@@ -100,6 +101,7 @@ function syncFrom(serverMode: boolean, initialState: DataViewState | undefined):
     // columns — which is the whole reason this is a merging `syncState` and
     // not a replacing `appliedState`.
     scope: initialState.scope,
+    ...(initialState.scopes === undefined ? {} : { scopes: initialState.scopes }),
   };
 }
 

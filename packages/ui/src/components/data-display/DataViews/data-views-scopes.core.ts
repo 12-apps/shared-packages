@@ -4,11 +4,13 @@ import { useMemo } from "react";
  * SCOPES — a page-level partition rendered as a strip of tabs under the toolbar.
  *
  * A scope is not a filter. Filters NARROW within the current partition and are
- * multi-select by design; a scope PARTITIONS and is exclusive. The distinction
- * is load-bearing for three reasons, and each is why `FilterFieldConfig` could
- * not express these tabs:
+ * multi-select by design; a scope PARTITIONS and is exclusive, unless the table
+ * binds a filter pill to its scopes (`FilterFieldConfig.bindsScopes`), which lets
+ * several be active at once (`data-views-scope-picks.core`). The distinction
+ * is load-bearing for three reasons, and each is why `FilterFieldConfig` alone
+ * could not express these tabs:
  *
- *   1. They are mutually exclusive, and a pill is not.
+ *   1. A tab picks one, and a pill does not.
  *   2. They carry counts of the WHOLE query, which no client can compute under
  *      pagination — the count has to come off the response
  *      ({@link DataViewServer.scopeCounts}).
@@ -48,6 +50,16 @@ export function resolveScope(scopes: ScopeConfig[], stored: string | undefined):
   return declared ? stored : scopes[0]?.id;
 }
 
+/**
+ * The scope part of a comparable key. One scope reads the same from either key,
+ * and none the same as an empty list, so a host may read its URL into whichever
+ * it likes; several are a set, sorted.
+ */
+export function scopeSliceKey(slice: { scope?: string; scopes?: string[] }): string | string[] | null {
+  const ids = slice.scopes ?? (slice.scope === undefined ? [] : [slice.scope]);
+  return ids.length > 1 ? [...ids].sort() : (ids[0] ?? null);
+}
+
 /*
  * Typed here, not through node's types: the native program has none. At run
  * time it is the host's own global (node, a bundler's define, Metro's polyfill).
@@ -55,7 +67,7 @@ export function resolveScope(scopes: ScopeConfig[], stored: string | undefined):
 declare const process: { env?: { NODE_ENV?: string } } | undefined;
 
 /** Are we running outside production? Config mistakes fail loudly only here. */
-function isDevelopment(): boolean {
+export function isDevelopment(): boolean {
   return typeof process !== "undefined" && process.env?.NODE_ENV !== "production";
 }
 
@@ -69,6 +81,9 @@ function isDevelopment(): boolean {
  * Throws in DEVELOPMENT ONLY. A thrown config error in production is strictly
  * worse than a duplicated control: the duplicate is confusing, the throw is a
  * blank page. Fail where it is seen and fixed.
+ *
+ * A pill bound to the scopes is the one exception, because it writes the same
+ * selection the tabs do; its caller leaves it out of `fieldIds`.
  *
  * `scopeFieldId` is the field the scopes partition by, when the host knows it.
  * Absent, the scope IDS are checked against the field ids — which catches the
@@ -87,7 +102,7 @@ export function assertNoScopePillOverlap(
     `DataViews: the field "${clash}" is both the scope partition (scopes: ` +
       `${scopes.map((scope) => scope.id).join(", ")}) and a filter field (fields: ` +
       `${fieldIds.join(", ")}). A field may drive the scope tabs or a filter pill, not both — ` +
-      `drop one of the two declarations.`,
+      `drop one of the two declarations, or bind the pill to the scopes with \`bindsScopes\`.`,
   );
 }
 
@@ -128,6 +143,18 @@ export function useScopeConfigChecks(
     // Keyed on the ids rather than the arrays: hosts pass inline literals, so the
     // array identity changes every render while the configuration does not.
   }, [scopes, fieldIds.join(","), scopeFieldId, hasServer]);
+}
+
+/**
+ * The lit tab's place in the strip: the first one for an id the table does not
+ * declare, and -1 for `null`, which is several scopes active and no tab lit.
+ */
+export function activeTabIndex(scopes: ScopeConfig[], value: string | null | undefined): number {
+  if (value === null) return -1;
+  return Math.max(
+    0,
+    scopes.findIndex((scope) => scope.id === value),
+  );
 }
 
 /** The accessible name of one tab: its label, plus its count when there is one. */

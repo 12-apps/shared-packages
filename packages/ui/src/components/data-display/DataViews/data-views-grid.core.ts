@@ -165,10 +165,11 @@ export interface DataViewsGridProps<T extends Record<string, unknown>> {
   /**
    * The page-level partition rendered as an exclusive tab strip above the
    * toolbar, with server-supplied counts. Requires `server`: a scope is applied
-   * at the backend, never in the browser.
+   * at the backend, never in the browser. A field with `bindsScopes` lets
+   * several be active at once (`FilterFieldConfig.bindsScopes`).
    */
   scopes?: ScopeConfig[];
-  /** The row field the scopes partition by — used only to reject a pill over the same field. */
+  /** The row field the scopes partition by — used only to reject an unbound pill over the same field. */
   scopeFieldId?: string;
   /** Which layout to show first when the user has expressed no preference (default "table"). */
   defaultLayout?: DataViewsLayout;
