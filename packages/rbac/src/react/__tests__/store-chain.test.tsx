@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { JSX } from 'react';
+import { StrictMode, type JSX } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -157,7 +157,7 @@ function Query(): JSX.Element {
   return <output data-testid="query">{useLocation().search}</output>;
 }
 
-function mountTeam(port?: StoreChainPort, invites?: Invites) {
+function mountTeam(port?: StoreChainPort, invites?: Invites, strict = false) {
   const api = fakeApi(invites);
   render(
     <MemoryRouter>
@@ -175,6 +175,7 @@ function mountTeam(port?: StoreChainPort, invites?: Invites) {
         <Query />
       </RbacProvider>
     </MemoryRouter>,
+    strict ? { wrapper: StrictMode } : undefined,
   );
   return api;
 }
@@ -520,6 +521,20 @@ describe('store Equipe in a network', () => {
     mountTeam(port);
     await screen.findByTestId('store-chain-failed');
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('reports a chain read that keeps failing once under StrictMode, with the fallback drawn (FUT-9325)', async () => {
+    const failure = new Error('500');
+    const onError = vi.fn<NonNullable<StoreChainPort['onError']>>();
+    const port = { ...fakePort(), onError };
+    port.load.mockRejectedValue(failure);
+    mountTeam(port, undefined, true);
+    await screen.findByTestId('store-chain-failed');
+    expect(await screen.findByTestId('team-grid-container')).toBeTruthy();
+    expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure, 'store-chain-load');
   });
 
   it('keeps the search and "Da loja" when the chain read fails, with a retry in "Da rede"\'s place', async () => {
