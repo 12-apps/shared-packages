@@ -25,6 +25,7 @@ export type {
   BoxPx,
   BoxProps,
   BoxRadius,
+  BoxShadow,
   BoxSpacingProps,
   BoxTint,
   BoxTintColor,

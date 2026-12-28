@@ -11,8 +11,8 @@ import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 /**
  * A card lays its content out in flex and draws its own focus ring and states:
  * the grid, the container and its overrides, the ring, the cursor, a
- * height cap, Android's elevation, a soft ground, the `on-sunken` edge and
- * `transition` are a `Box`'s, not a card's.
+ * height cap, Android's elevation, a soft ground, the `on-sunken` edge, a
+ * shadow, `bgFade` and `transition` are a `Box`'s, not a card's.
  */
 type TargetCardLayoutProps = Omit<
   BoxPropsWithoutHostRoles,

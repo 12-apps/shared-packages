@@ -1,4 +1,5 @@
 import type { BoxPosition } from '../Box/Box.base';
+import type { BoxShadow } from '../Box/box-look';
 import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
 /**
@@ -10,7 +11,7 @@ import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
  * A row lays its words out in flex: the grid, the container and its overrides
  * are a `Box`'s. Its keyboard ring is its own unless it names one
  * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's;
- * a soft ground, the `on-sunken` edge and `transition` are a `Box`'s.
+ * a soft ground, the `on-sunken` edge, `bgFade` and `transition` are a `Box`'s.
  */
 type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
 
@@ -26,6 +27,8 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
   'aria-label'?: string;
   disabled?: boolean;
   position?: Exclude<BoxPosition, 'sticky'>;
+  /** `Box`'s shadow under the row: a card that is one button. */
+  shadow?: BoxShadow;
   /**
    * This row is the one shown beside the list (the open message, the chosen
    * template): `aria-current` on the web, the selected state on native. Not a

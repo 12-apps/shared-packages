@@ -121,3 +121,16 @@ function RadioRowsDemo() {
 
 /** `role="radio"` with `checked`: one choice of a named group; the ring is the caller's. */
 export const RadioRows: Story = { render: () => <RadioRowsDemo /> };
+
+/** `shadow`: a card that is one button, lifted off the page, beside one with none. */
+export const LiftedCards: Story = {
+  render: () => (
+    <Box direction="row" gap={2} p={2}>
+      {(['md', undefined] as const).map((shadow) => (
+        <RowButton key={shadow ?? 'none'} shadow={shadow} plain bg="paper" radius="md" p={2} width={160} onClick={() => undefined} dataTestId={`lifted-${shadow ?? 'none'}`}>
+          <Text>{shadow === undefined ? 'Flat' : 'Lifted'}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  ),
+};

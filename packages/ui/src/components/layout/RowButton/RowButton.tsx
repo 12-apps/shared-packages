@@ -10,6 +10,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { focusRingSx, layoutToSx } from '../Box/Box';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { shadowSx } from '../Box/box-roles';
 
 /**
  * What a `<button>` brings that a row must not show: its border, padding,
@@ -72,7 +73,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
       aria-current={current ? 'true' : undefined}
       {...rowState({ role, checked, pressed })}
       data-testid={resolveTestId(layout)}
-      sx={[RESETS, resolved, ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
+      sx={[RESETS, resolved, ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
     >
       {children}
     </MuiBox>

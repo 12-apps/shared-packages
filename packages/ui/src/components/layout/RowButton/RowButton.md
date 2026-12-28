@@ -28,7 +28,7 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 | `role`, `checked` | `'radio'`, `boolean` | the row is one choice of a group where one is chosen: `role="radio"` with `aria-checked` on both renderers (unset is not chosen). Put the rows in a named `radiogroup`. `checked` is read only with the role, and a radio reads no `pressed`. Draw the chosen one yourself |
 | `plain` | `boolean` | keeps the caller's look in every state: no hover wash (no pressed wash on native) and no row ring or corner under the keyboard focus, so a card keeps its radius and ground |
 | `focusRing` | `{ width, color?, offset? }` | `Box`'s keyboard ring, in place of the row's own (web) |
-| every `Box` layout prop | | `p`, `gap`, `direction`, `align`, `bordered`, `position`… (not `scroll`, `maxHeight` or `position="sticky"`, and not `transition`, a `soft-*` ground or the `on-sunken` edge, which are `Box`'s) |
+| every `Box` layout prop | | `p`, `gap`, `direction`, `align`, `bordered`, `position`, `shadow`… (not `scroll`, `maxHeight` or `position="sticky"`, and not `transition`, `bgFade`, a `soft-*` ground or the `on-sunken` edge, which are `Box`'s) |
 
 The web is a `<button type="button">` with the button's own border, padding,
 ground and font reset, a hover wash (`action.hover`) where there is a pointer
