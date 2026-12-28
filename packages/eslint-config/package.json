@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "eslint": "^9.39.1",
+    "eslint-10": "npm:eslint@^10.17.0",
     "typescript": "^5.9.2"
   },
   "publishConfig": {
