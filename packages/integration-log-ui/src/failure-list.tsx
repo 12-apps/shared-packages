@@ -10,7 +10,7 @@ import { WINDOW_HOURS, groupKey, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 import { Breakable } from './breakable';
 import { OutcomeChip } from './outcome-chip';
-import { focusInPlace } from './platform';
+import { WORDS_BASIS, focusInPlace } from './platform';
 import { EdgeBar, INSET_FOCUS_RING } from './selected-row';
 import { StateMessage } from './state-message';
 import type { FailureGroupsState } from './use-diagnostics-data';
@@ -48,7 +48,7 @@ interface GroupRowProps {
  */
 function Line(props: { text: string; strong?: boolean; secondary?: boolean }): JSX.Element {
   return (
-    <Box flex={1} minWidth={0}>
+    <Box grow={1} basis={WORDS_BASIS} minWidth={0}>
       <Text
         size={props.strong ? 'md' : 'sm'}
         lineHeight={props.strong ? 1.5 : 1.43}
@@ -103,12 +103,12 @@ function GroupRow(props: GroupRowProps): JSX.Element {
         focusRing={INSET_FOCUS_RING}
       >
         {selected ? <EdgeBar color="primary" width={3} /> : null}
-        <Box direction="row" align="start" gap={1} minWidth={0}>
+        <Box direction="row" wrap align="start" gap={1} minWidth={0}>
           <Line text={`${integrationName(group.integration)} · ${group.operation}`} strong />
           <Count refused={refused} label={messages.failureCount(group.count)} />
         </Box>
         {/* The refusal sits on the error's line, so the name line keeps its whole width. */}
-        <Box direction="row" align="center" gap={1} minWidth={0} mt={refused ? 0.5 : 0}>
+        <Box direction="row" wrap align="center" gap={1} minWidth={0} mt={refused ? 0.5 : 0}>
           {refused ? <OutcomeChip outcome="refused" messages={messages} testId="integration-failure-group-refused" /> : null}
           <Line text={messages.errorClass(group.errorClass)} />
         </Box>

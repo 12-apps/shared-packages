@@ -9,7 +9,7 @@ import { forwardRef, type ComponentRef, type JSX } from 'react';
 import type { TenantOption } from './client';
 import { WINDOW_HOURS, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
-import { TITLE_BASIS } from './platform';
+import { WORDS_BASIS } from './platform';
 import { Segments } from './segments';
 
 export type CopyState = 'idle' | 'copied' | 'failed';
@@ -50,7 +50,7 @@ export const HeaderBar = forwardRef<ComponentRef<typeof Box>, HeaderBarProps>(fu
       top={`px(${stickyTop})`}
       zIndex={2}
     >
-      <Box component="h1" m={0} grow={1} basis={TITLE_BASIS} minWidth={0}>
+      <Box component="h1" m={0} grow={1} basis={WORDS_BASIS} minWidth={0}>
         <Text size="xl" lineHeight={1.6} weight="semibold" align="start">
           {messages.title}
         </Text>

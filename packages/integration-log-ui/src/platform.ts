@@ -18,8 +18,11 @@ function elementOf(node: unknown): HTMLElement | null {
 /** The detail pane stays in view beside the list while the page scrolls. */
 export const PINS_DETAIL = true;
 
-/** A title shares the row with the button or chip beside it and wraps there, between words. */
-export const TITLE_BASIS = 0;
+/** Words share the row with the button or chip beside them and wrap there, between words. */
+export const WORDS_BASIS = 0;
+
+/** The tabs stay on one row and a long label wraps inside its tab, between words. */
+export const WRAPS_TABS = false;
 
 /** The browser clipboard; a page without one (plain http) rejects, and the screen says it could not copy. */
 export function clipboardWrite(text: string): Promise<void> {

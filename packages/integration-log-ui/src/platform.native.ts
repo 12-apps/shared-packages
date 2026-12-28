@@ -4,10 +4,13 @@
 export const PINS_DETAIL = false;
 
 /**
- * React Native splits a word that does not fit its box, so a title asks for its own width and the
- * button or chip beside it moves under it when the two do not fit on one line.
+ * React Native splits a word that does not fit its box, so words ask for their own width: they
+ * and the button or chip beside them take a line each when the two do not fit on one.
  */
-export const TITLE_BASIS = 'auto';
+export const WORDS_BASIS = 'auto';
+
+/** For the same reason a tab that does not fit beside the other moves under it. */
+export const WRAPS_TABS = true;
 
 /** React Native ships no clipboard: the host passes `copyText`, and without it the screen offers no copy. */
 export const clipboardWrite = undefined;

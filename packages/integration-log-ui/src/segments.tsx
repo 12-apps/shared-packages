@@ -3,7 +3,7 @@ import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { Text } from '@12-apps/ui/typography/Text';
 import { Fragment, type JSX } from 'react';
 
-import { useTabKeys } from './platform';
+import { WRAPS_TABS, useTabKeys } from './platform';
 
 /** The focus ring of a segment, drawn OUTSIDE it: on the solid chosen one a ring in its own colour would not show. */
 const FOCUS_RING = { width: 2, offset: 2 } as const;
@@ -72,7 +72,8 @@ function Part<T extends string>({ segment, selected, onChange, panelId }: PartPr
       direction="row"
       align="center"
       justify="center"
-      grow={0}
+      // Two tabs on a row each fill it; on one row the list is as wide as its parts.
+      grow={panelId !== undefined && WRAPS_TABS ? 1 : 0}
       shrink={1}
       // A 40px touch target on a phone.
       minHeight={40}
@@ -118,7 +119,7 @@ export function SegmentTabs<T extends string>(props: SegmentsProps<T> & { panelI
   );
   return (
     <Box direction="row">
-      <Box role="tablist" aria-label={props.label} direction="row" minWidth={0} maxWidth="100%" bordered radius="1x" {...keys}>
+      <Box role="tablist" aria-label={props.label} direction="row" wrap={WRAPS_TABS} minWidth={0} maxWidth="100%" bordered radius="1x" {...keys}>
         {parts(props, props.panelId)}
       </Box>
     </Box>

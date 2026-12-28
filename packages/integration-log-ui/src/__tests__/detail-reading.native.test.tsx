@@ -55,6 +55,29 @@ describe('reading the detail on a phone', () => {
     expect(screen.getAllByRole('heading').map((title) => title.textContent)).toEqual([PT.title, expect.stringContaining('charge.create')]);
   });
 
+  it('moves a tab under the other on a phone, so no word of its label is split', async () => {
+    await openDetail();
+    expect(getComputedStyle(screen.getByRole('tablist')).flexWrap).toBe('wrap');
+    for (const tab of screen.getAllByRole('tab')) expect(getComputedStyle(tab).flexGrow).toBe('1');
+  });
+
+  it("gives a list row's name and error their own width on a phone, so no word of it is split", async () => {
+    const refused = group({ outcome: 'refused' });
+    render(<IntegrationDiagnosticsScreen client={fakeClient({ failureSummary: () => Promise.resolve([refused]) })} messages={PT} now={now} layout="stacked" />);
+    const row = within(await screen.findByTestId('integration-failure-group'));
+    const beside = [
+      [row.getByText(/charge\.create/), row.getByText(PT.failureCount(refused.count))],
+      [row.getByText(PT.errorClass(refused.errorClass)), row.getByTestId('integration-failure-group-refused')],
+    ] as const;
+    for (const [words, chip] of beside) {
+      const line = words.parentElement as HTMLElement;
+      // The chip beside the words takes a line of its own when the two do not fit on one.
+      expect(line.parentElement?.contains(chip)).toBe(true);
+      expect(getComputedStyle(line).flexBasis).toBe('auto');
+      expect(getComputedStyle(line.parentElement as HTMLElement).flexWrap).toBe('wrap');
+    }
+  });
+
   it('gives the time of a timeline row the room it needs, on one line', async () => {
     await openDetail();
     await act(async () => {
