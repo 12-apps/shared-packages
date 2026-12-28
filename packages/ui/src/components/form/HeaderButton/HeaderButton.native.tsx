@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { Button, paintFor } from '../Button/Button.native';
 import type { ButtonVariant } from '../Button/Button.base';
 import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, buttonPalette } from '../Button/Button.metrics';
+import { OnFill } from '../../layout/Box/on-fill.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
@@ -78,6 +79,12 @@ export function headerButtonInk(
   return String(paintFor(theme, VARIANTS[variant], house, buttonPalette(theme, house), false).label.color);
 }
 
+/** What a contained button paints: a word its host puts in it (a glyph in `Text`) is calculated on it. */
+function fillOf(theme: UiTheme, { variant, color, disabled }: Pick<HeaderButtonProps, 'variant' | 'disabled'> & { color: keyof typeof COLORS }): string | undefined {
+  if (variant !== 'contained' || disabled) return undefined;
+  return String(paintFor(theme, 'solid', COLORS[color], buttonPalette(theme, COLORS[color]), false).container.backgroundColor);
+}
+
 /**
  * An icon in the button's ink, faded on a disabled button: a house `Icon` with no
  * colour of its own takes it, words in it (`▾`) get the `Text` React Native needs,
@@ -128,7 +135,11 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
   );
   const shown = collapsed ? undefined : label;
   const ink = headerButtonInk(theme, { variant, color, disabled });
-  const drawIcon = (given: React.ReactNode): React.JSX.Element | undefined => iconOf(given, typeIn(theme, ink), ink, disabled);
+  const fill = fillOf(theme, { variant, color, disabled });
+  const drawIcon = (given: React.ReactNode): React.JSX.Element | undefined => {
+    const drawn = iconOf(given, typeIn(theme, ink), ink, disabled);
+    return drawn && <OnFill fill={fill}>{drawn}</OnFill>;
+  };
   const end = drawIcon(endIcon);
   return (
     <Button

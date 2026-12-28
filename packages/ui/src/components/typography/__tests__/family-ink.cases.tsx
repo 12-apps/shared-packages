@@ -55,6 +55,8 @@ export type Part = (props: Record<string, unknown>) => React.ReactNode;
 export interface Renderer {
   parts: Record<'Text' | 'Paragraph' | 'Heading' | 'Link' | 'Code' | 'Blockquote' | 'Box', unknown>;
   themed: (mode: Mode, stated: Stated, brand?: Brand) => { theme: Built; wrap: (children: React.ReactNode) => React.ReactElement };
+  /** A theme a host spreads over the one it receives, whatever that is, with `change` laid over it. */
+  Respread: (props: { change: object; children: React.ReactNode }) => React.JSX.Element;
   /** A scope of the other scheme inside `mode`, carrying what the host stated for `mode`. */
   nested: (mode: Mode, stated: Stated, children: React.ReactNode) => React.ReactElement;
 }

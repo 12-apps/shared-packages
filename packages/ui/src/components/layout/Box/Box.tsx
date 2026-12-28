@@ -9,10 +9,11 @@ import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
-import { contentTheme } from './box-colors';
+import { contentTheme, wordsAsTyped } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import { sxRoleFill, useInside } from './on-fill';
 import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps } from './Box.base';
 import type { BoxBelow } from './box-below-entry';
@@ -217,6 +218,12 @@ function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
 const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 
+/** The theme a Box's content reads: a role's fill the host paints through `sx`, else what its own `bg` hands on. */
+const contentsOf = (theme: Theme, layout: BoxBaseProps, painted: string | undefined, sx: SxProps<Theme> | undefined): Theme => {
+  const filled = sxRoleFill(sx, theme);
+  return filled ? wordsAsTyped(theme, filled) : contentTheme(theme, layout, painted);
+};
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
@@ -230,9 +237,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
-    const outer = React.useContext(ThemeContext);
-    const contents = contentTheme(muiTheme, layout, boxLayout.backgroundColor);
-    const inside = contents === muiTheme ? outer : contents;
+    const inside = useInside(contentsOf(muiTheme, layout, boxLayout.backgroundColor, sx), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [

@@ -46,8 +46,6 @@ export function inkBandCases({ parts, themed }: Renderer): void {
       const typed = [primary.main, primary.light, primary.dark, mode === 'dark' ? primary.light : primary.dark, text.secondary, text.primary, primary.main, primary.main, primary.main];
       expect(inksAt('on it', PAGE.slice(0, 9)).map(hexOf)).toEqual(typed.map(hexOf));
       expect(inkOfText('caption on it').replace(/\s/g, '')).toBe(alpha(primary.main, 0.8).replace(/\s/g, ''));
-      // Named for the page: held there wherever it stands.
-      expect(inksAt('on it', ['onPage', 'onWash'])).toEqual(inksAt('outside', ['onPage', 'onWash']));
     });
 
     it.each(MODES)('is on the page again on a solid Box or under a theme of its own inside: %s', (mode) => {

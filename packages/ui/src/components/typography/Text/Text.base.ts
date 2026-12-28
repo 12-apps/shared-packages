@@ -60,9 +60,11 @@ export interface TextBelow {
  * - `onFill`: the role's `contrastText`, for text on a `Box` filled with that
  *   colour (`bg="primary"`): the ink the theme solves to read on the role's
  *   `main` whatever the brand colour (dark on a yellow, white on a navy). The
- *   text inks (`neutral`, `secondary`) have no fill and draw as `main`.
+ *   text inks (`neutral`, `secondary`) have no fill and draw as `main`. With no
+ *   filled `Box` around, it is calculated on the page, as any other ink.
  * - `onPage`: the role's `main` on the page and the surfaces, by the name that
  *   says so: an active label or a link in a brand colour that must read as text.
+ *   It keeps to the page inside a filled `Box` too, whose dialogs stand on it.
  * - `onWash`: `onPage` that also holds on the surfaces a pressable row is
  *   drawn on: the raised paper of a popover or panel, and the theme's hover
  *   and selected washes and a neutral button's pressed wash laid over each

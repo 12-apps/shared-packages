@@ -11,6 +11,7 @@ import { Button } from '../Button/Button.native';
 import { Icon } from '../../../icons/Icon.native';
 import Add from '../../../icons/glyphs/Add';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { Text as UiText } from '../../typography/Text/Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -348,5 +349,24 @@ describe('HeaderButton (native)', () => {
 
   it('shares its line', () => {
     expect((HeaderButton as InlineLevel).inlineLevel).toBe(true);
+  });
+});
+
+/** A glyph written as a word: `ink="onFill"` is calculated on what the button paints (FUT-8230). */
+describe('HeaderButton (native): a word for a glyph', () => {
+  const dark = createUiTheme({ palette: { primary: '#1c2b4a' } });
+  const plus = <UiText color="primary" ink="onFill" dataTestId="plus">+</UiText>;
+  const inkIn = (props: Partial<React.ComponentProps<typeof HeaderButton>>): string => {
+    const view = render(<UiProvider theme={dark}><HeaderButton text="Voltar" icon={plus} {...props} /></UiProvider>);
+    const { color } = styleOf(screen.getByTestId('plus'));
+    view.unmount();
+    return color;
+  };
+
+  it('keeps the ink the brand typed for its fill on a contained button, and reads on the page elsewhere', () => {
+    const typed = painted(dark.palette.primary.contrastText);
+    expect(inkIn({})).toBe(typed);
+    expect(inkIn({ icon: undefined, endIcon: plus })).toBe(typed);
+    for (const props of [{ variant: 'outlined' }, { variant: 'text' }, { disabled: true }] as const) expect(inkIn(props), JSON.stringify(props)).not.toBe(typed);
   });
 });

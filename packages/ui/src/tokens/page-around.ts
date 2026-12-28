@@ -14,8 +14,8 @@ export const handedDown = <P extends object>(handed: P, page: object): P => {
 interface PaintedGrounds {
   grounds: readonly string[];
   typedOn: readonly string[];
-  /** What the `Box` around painted, which only an ink named for a fill is calculated on. */
-  fill?: string;
+  /** What the `Box` around painted, over what lies around it: only an ink named for a fill is calculated on it. */
+  fill?: readonly string[];
 }
 
 export interface Surfaced {
@@ -30,6 +30,34 @@ export interface Surfaced {
  */
 export const pageAround = <P extends Surfaced>(theme: Surfaced & { pageTheme?: P }): P | undefined =>
   theme.pageTheme && (theme.heldOn || handedFor.get(theme.palette) === theme.pageTheme.palette) ? theme.pageTheme : undefined;
+
+/** The theme each palette was handed down in: what a host has changed on a theme that still carries it is told apart by it. */
+const handedAs = new WeakMap<object, object>();
+
+/** `theme`, whose palette is {@link handedDown}, known as it was handed: {@link backOnPage} keeps what a host writes over it. */
+export const handedTheme = <T extends Surfaced>(theme: T): T => {
+  handedAs.set(theme.palette, theme);
+  return theme;
+};
+
+const pagesAgain = new WeakMap<object, object>();
+
+/**
+ * `theme` as it is back on the page: {@link pageAround} itself, or, where a host spread the handed theme and kept its
+ * palette, that page with every key the host changed (its own `contrast`, say). `theme` where nothing filled lies around.
+ */
+export const backOnPage = <T extends Surfaced & { pageTheme?: Surfaced }>(theme: T): T => {
+  const page = pageAround(theme) as T | undefined;
+  if (!page) return theme;
+  const handed = handedAs.get(theme.palette) as T | undefined;
+  if (!handed || handed === theme) return page;
+  const known = pagesAgain.get(theme) as T | undefined;
+  if (known) return known;
+  const own = Object.fromEntries(Object.entries(theme).filter(([key, value]) => value !== handed[key as keyof T]));
+  const again = { ...page, ...own };
+  pagesAgain.set(theme, again);
+  return again;
+};
 
 /** The keys a filled surface writes: a gradient Card's own (`grounds`, which its parts calculate on), or any other painted ground's. */
 export interface SurfaceKeys {
@@ -49,7 +77,7 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
 
 /**
  * Whether `theme` was handed down by `Box`'s `wordsAsTyped`: a word there is drawn as the theme typed it, and what
- * is judged on the page whatever lies around reads {@link pageAround}.
+ * is judged on the page whatever lies around reads {@link backOnPage}.
  */
 export const isAsTyped = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): boolean =>
   !theme.grounds && theme.paintedOn?.grounds.length === 0 && pageAround(theme) !== undefined;

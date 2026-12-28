@@ -1,3 +1,4 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -5,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HeaderButton } from './HeaderButton';
 import { HEADER_CONTROL, HEADER_CONTROL_XXS_MAX_WIDTH } from './HeaderButton.metrics';
 import { BUTTON_LINE_HEIGHT } from '../Button/Button.metrics';
+import { Text } from '../../typography/Text/Text';
 
 const icon = <span data-testid="glyph">g</span>;
 
@@ -54,5 +56,23 @@ describe('HeaderButton', () => {
     expect(screen.getByRole('button')).toHaveStyle({ paddingTop: '8px', paddingBottom: '8px' });
     // No rule of its own at the xxs rung (HEADER_CONTROL_XXS_MAX_WIDTH): the same padding on every width.
     expect(css).not.toContain(`max-width:${HEADER_CONTROL_XXS_MAX_WIDTH}`);
+  });
+});
+
+/** A glyph written as a word: `ink="onFill"` is calculated on what the button paints (FUT-8230). */
+describe('HeaderButton: a word for a glyph', () => {
+  const theme = createTheme({ palette: { primary: { main: '#1c2b4a', contrastText: '#ffffff' } } });
+  const plus = <Text color="primary" ink="onFill" dataTestId="plus">+</Text>;
+  const inkIn = (props: Partial<React.ComponentProps<typeof HeaderButton>>): string => {
+    const view = render(<ThemeProvider theme={theme}><HeaderButton text="Nova mesa" icon={plus} {...props} /></ThemeProvider>);
+    const { color } = getComputedStyle(screen.getByTestId('plus'));
+    view.unmount();
+    return color;
+  };
+
+  it('keeps the ink the brand typed for its fill on a contained button, and reads on the page elsewhere', () => {
+    expect(inkIn({})).toBe('rgb(255, 255, 255)');
+    expect(inkIn({ icon: undefined, endIcon: plus })).toBe('rgb(255, 255, 255)');
+    for (const props of [{ variant: 'outlined' }, { variant: 'text' }, { color: 'inherit' }, { disabled: true }] as const) expect(inkIn(props), JSON.stringify(props)).not.toBe('rgb(255, 255, 255)');
   });
 });

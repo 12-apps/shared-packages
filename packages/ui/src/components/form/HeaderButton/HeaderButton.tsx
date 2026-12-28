@@ -3,9 +3,11 @@
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import type { ButtonProps } from '@mui/material/Button/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 
 import { sxRem } from '../../../tokens/relative';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
+import { OnFill } from '../../layout/Box/on-fill';
 import type { HeaderButtonBaseProps } from './HeaderButton.base';
 import {
   HEADER_BUTTON_COLLAPSE_BELOW,
@@ -53,6 +55,9 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
+  const { palette } = useTheme();
+  // MUI fills a contained button, and a word its host puts in it (a glyph in `Text`) is calculated on that fill.
+  const fill = variant === 'contained' && color !== 'inherit' && !disabled ? palette[color].main : undefined;
   return (
     <Button
       variant={variant}
@@ -77,17 +82,19 @@ export function HeaderButton({
         textTransform: 'none',
       }}
     >
-      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-        {icon}
-      </Box>
-      <Box component="span" sx={{ display: labelDisplay }}>
-        {text}
-      </Box>
-      {endIcon != null && (
+      <OnFill fill={fill}>
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-          {endIcon}
+          {icon}
         </Box>
-      )}
+        <Box component="span" sx={{ display: labelDisplay }}>
+          {text}
+        </Box>
+        {endIcon != null && (
+          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
+            {endIcon}
+          </Box>
+        )}
+      </OnFill>
     </Button>
   );
 }

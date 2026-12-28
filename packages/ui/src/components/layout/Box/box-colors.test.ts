@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { background, borderColorOf, contentTheme, wordsAsTyped } from './box-colors';
 import { alpha, blend } from '../../../tokens/color';
+import { laidOver } from '../../../tokens/hold-contrast';
 import { isAsTyped, surfaceAround } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { createUiTheme } from '../../../tokens/theme';
@@ -57,12 +58,34 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     for (const theme of [page, typed]) expect(contentTheme(theme, { bg })).toBe(theme);
   });
 
-  it('is one theme per page however deep, states no ground, and is no longer as typed on a Card\'s', () => {
-    expect([wordsAsTyped(page), wordsAsTyped(typed)].every((theme) => theme === typed)).toBe(true);
-    expect(wordsAsTyped(typed, '#102030')).toBe(wordsAsTyped(page, '#102030'));
+  it('is one theme per theme received and fill, states no ground, and is no longer as typed on a Card\'s', () => {
+    expect(wordsAsTyped(page)).toBe(typed);
+    const inner = wordsAsTyped(typed, '#102030');
+    expect(wordsAsTyped(typed, '#102030')).toBe(inner);
+    expect(inner).toEqual(wordsAsTyped(page, '#102030'));
     expect(contentTheme(page, { bg: 'primary' }, '#102030')).toBe(wordsAsTyped(page, '#102030'));
-    expect(wordsAsTyped(page, '#102030')).toHaveProperty('paintedOn', { grounds: [], typedOn: [], fill: '#102030' });
+    expect(wordsAsTyped(page, '#102030')).toHaveProperty('paintedOn', { grounds: [], typedOn: [], fill: ['#102030'] });
     expect(surfaceAround(typed)).toBeUndefined();
     expect([isAsTyped(typed), isAsTyped({ ...typed, grounds: ['#ffffff'] })]).toEqual([true, false]);
+  });
+
+  it('lays a see-through fill over what lies around it: the page, or the fill of the Box outside', () => {
+    const { palette } = page;
+    const veil = 'rgba(0, 0, 0, 0.5)';
+    const fillOf = (theme: object) => (theme as typeof typed & { paintedOn: { fill: string[] } }).paintedOn.fill;
+    const onPage = fillOf(wordsAsTyped(page, veil));
+    expect(onPage).toEqual([...new Set([palette.background.default, palette.background.paper].map((ground) => laidOver(ground, '#000000', 0.5)))]);
+    expect(fillOf(wordsAsTyped(wordsAsTyped(page, '#204060'), veil))).toEqual([laidOver('#204060', '#000000', 0.5)]);
+  });
+
+  it('goes back to the page with what a host changed on the theme it received, and to the page itself with nothing changed', () => {
+    const host = { ...typed, contrast: { text: 7 } };
+    const back = contentTheme(host, { bg: 'paper' });
+    expect(back.contrast).toEqual({ text: 7 });
+    expect(back.palette).toBe(page.palette);
+    expect(isAsTyped(back)).toBe(false);
+    expect(contentTheme(host, { bg: 'paper' })).toBe(back);
+    expect(contentTheme(typed, { bg: 'paper' })).toBe(page);
+    expect(wordsAsTyped(host, '#102030').contrast).toEqual({ text: 7 });
   });
 });
