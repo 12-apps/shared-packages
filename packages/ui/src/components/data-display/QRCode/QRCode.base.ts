@@ -10,14 +10,20 @@
  * outputs.
  */
 
+import type { BoxPx } from '../../layout/Box/box-px';
+
 /** How much of the code may be damaged and still read: about 7%, 15%, 25% or 30%. */
 export type QRCodeLevel = 'L' | 'M' | 'Q' | 'H';
 
 export interface QRCodeBaseProps {
   /** What a scanner reads: a URL, a PIX payload, any text (encoded as UTF-8). */
   value: string;
-  /** The side of the square, in px. Default 128. */
-  size?: number;
+  /**
+   * The side of the square. Default 128. A number is design px, which follows
+   * the type scale on the web; `px(N)` (see {@link BoxPx}) is that very px at
+   * any text size, for a code inside a tile of a fixed size.
+   */
+  size?: number | BoxPx;
   /** Error correction. Default `M`. */
   level?: QRCodeLevel;
   /**
