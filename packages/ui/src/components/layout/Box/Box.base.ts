@@ -4,6 +4,7 @@ import type { BoxBelow } from './box-below-entry';
 import type { BoxLengthExpression } from './box-expression';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
+import type { BoxColumns, BoxTrack } from './box-track';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -97,16 +98,6 @@ export type BoxTransformOrigin =
   | 'top left' | 'top right' | 'bottom left' | 'bottom right';
 /** How `bordered` draws its line: unbroken, or dashed (a faint frame round a placeholder or a paper-only card). */
 export type BoxBorderStyle = 'solid' | 'dashed';
-
-/**
- * One grid track: design px (`104`), the content's size (`auto`,
- * `min-content`, `max-content`), a share of the free room (`'1fr'`).
- */
-export type BoxTrackSize = number | 'auto' | 'min-content' | 'max-content' | `${number}fr`;
-/** A track, or a range a track stays between (`{ min: 'min-content', max: 104 }`: CSS's `minmax`). */
-export type BoxTrack = BoxTrackSize | { min: BoxTrackSize; max: BoxTrackSize };
-/** A number of equal columns (`2`: each `minmax(0, 1fr)`, so long content never widens one), or each column's track. */
-export type BoxColumns = number | readonly BoxTrack[];
 
 /**
  * A ring drawn OUTSIDE the box's border, taking no room: a selected card, a

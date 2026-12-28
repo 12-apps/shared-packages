@@ -237,6 +237,33 @@ export const GridTracks: Story = {
   ),
 };
 
+/**
+ * As many columns as fit (FUT-7261), in the story's width and in 300px, where
+ * `atLeast: 2` keeps two; then a px minimum with no `atLeast`, one column at 300px.
+ */
+export const GridFill: Story = {
+  render: () => (
+    <Box gap={3}>
+      {(['100%', 300] as const).map((width) => (
+        <Box key={width} columns={{ min: '11em', atLeast: 2 }} gap={1} width={width} maxWidth="100%" dataTestId={`fill-${width}`}>
+          {['Mesa 1', 'Mesa 2, com um nome bem mais comprido', 'Mesa 3', 'Mesa 4', 'Mesa 5'].map((label) => (
+            <Box key={label} p={1} bg="paper" bordered radius="md">
+              <Text size="sm">{label}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+      <Box columns={{ min: 160 }} gap={1} width={300} maxWidth="100%" dataTestId="fill-px">
+        {['Balcão', 'Varanda'].map((label) => (
+          <Box key={label} p={1} bg="paper" bordered radius="md">
+            <Text size="sm">{label}</Text>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  ),
+};
+
 /** One board, offered three widths: the header wraps under 900, the subtitle leaves under 800, one column under 700. */
 function Board({ width, selected }: { width: number; selected?: number }) {
   return (
