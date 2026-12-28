@@ -5,12 +5,11 @@ import { describe, expect, it } from 'vitest';
 
 import { Icon } from './Icon';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../tokens/color';
-import { CARD_DARK_LIFT } from '../utils/raised-paper';
 
 /**
  * The web half of `Icon ink="onWash"` (FUT-9069): the same fill the native
- * `Icon` draws, held at 3:1 on the page, the paper and a card lifted by
- * night, bare and under the hover, selected and pressed washes. The native
+ * `Icon` draws, held at 3:1 on the page, the paper and a host popover's raised
+ * paper, bare and under the hover, selected and pressed washes. The native
  * half is `Icon.held-ink.native.test.tsx`.
  */
 const SEEDS = [
@@ -22,7 +21,7 @@ const SEEDS = [
 
 function grounds(theme: Theme): string[] {
   const { default: page, paper } = theme.palette.background;
-  const raised = theme.palette.mode === 'dark' ? blend(paper, '#fff', CARD_DARK_LIFT) : paper;
+  const raised = theme.palette.mode === 'dark' ? blend(paper, '#fff', 0.118) : paper;
   const washes = [theme.palette.action.hover, theme.palette.action.selected, alpha(theme.palette.text.primary, 0.1)];
   return [page, paper, raised].flatMap((ground) => [ground, ...washes.map((wash) => blend(ground, wash, decomposeColor(wash).values[3] ?? 1))]);
 }

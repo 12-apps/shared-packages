@@ -9,6 +9,9 @@ export const POPOVER_EDGE_GAP = 16;
 /** The paper's elevation (MUI's own for a `Popover`). */
 export const POPOVER_ELEVATION = 8;
 
+/** The white MUI lays over a dark paper at that elevation. Ours paints none; a host's own popover may (`Text.ink`). */
+export const POPOVER_DARK_LIFT = 0.118;
+
 export const POPOVER_BORDER = { width: 1, alpha: 0.2 } as const;
 
 export const POPOVER_TEST_ID = 'popover-content';

@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { decomposeColor, getContrastRatio } from '../../../tokens/color';
 
 import { FormLabel, FormMessage } from './Form';
-import { cardPaper, errorTextInk } from './Form.ink';
+import { errorTextInk, lightestPaper } from './Form.ink';
 
-/** MUI's own dark theme, and a store's night palette. */
+/** MUI's own dark theme, and a store's night palette whose red read 3.13:1 on MUI's washed dialog. */
 const DARK = {
   default: createTheme({ palette: { mode: 'dark' } }),
   branded: createTheme({
@@ -17,17 +17,12 @@ const DARK = {
 
 describe('the error ink of a form label and message (FUT-7907)', () => {
   for (const [name, theme] of Object.entries(DARK)) {
-    it(`reads at AA on a dark card, and on the plain paper of a dialog, with the ${name} palette`, () => {
-      expect(getContrastRatio(errorTextInk(theme), cardPaper(theme))).toBeGreaterThanOrEqual(4.5);
+    it(`reads at AA on the lightest paper a host may paint, and on the flat one, with the ${name} palette`, () => {
+      expect(getContrastRatio(theme.palette.error.main, lightestPaper(theme))).toBeLessThan(4.5);
+      expect(getContrastRatio(errorTextInk(theme), lightestPaper(theme))).toBeGreaterThanOrEqual(4.5);
       expect(getContrastRatio(errorTextInk(theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
     });
   }
-
-  it('lifts a red the card is too light for', () => {
-    const theme = createTheme({ palette: { mode: 'dark', error: { main: '#d32f2f' } } });
-    expect(getContrastRatio('#d32f2f', cardPaper(theme))).toBeLessThan(4.5);
-    expect(getContrastRatio(errorTextInk(theme), cardPaper(theme))).toBeGreaterThanOrEqual(4.5);
-  });
 
   it('keeps an ink that already reads there, and the light theme, as the palette has them', () => {
     const legible = createTheme({ palette: { mode: 'dark', error: { main: '#ffe0dc' } } });
@@ -52,7 +47,7 @@ describe('the error ink of a form label and message (FUT-7907)', () => {
     const theme = createTheme({
       palette: { mode: 'dark', background: { paper: '#060606' }, error: { main: '#db6868' } },
     });
-    expect(exactContrast(errorTextInk(theme), cardPaper(theme))).toBeGreaterThanOrEqual(4.5);
+    expect(exactContrast(errorTextInk(theme), lightestPaper(theme))).toBeGreaterThanOrEqual(4.5);
   });
 
   for (const paper of ['var(--paper)', 'black', 'oklch(0.3 0 0)']) {

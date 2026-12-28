@@ -17,9 +17,3 @@ export const PLAIN_PAPER = { backgroundImage: 'none' } as const;
 
 /** The `sx` of a MUI `Menu` or `Popover`, whose paper is the root's direct child. */
 export const PLAIN_POPUP = { '& > .MuiPaper-root': PLAIN_PAPER } as const;
-
-/**
- * The share of white MUI lays over a dark paper at elevation 1, a card's: the
- * lightest paper anything is written on, now that the higher ones are plain.
- */
-export const CARD_DARK_LIFT = 0.051;

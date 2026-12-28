@@ -6,7 +6,7 @@
  * to 3.48:1 on a dialog. MUI's stock dark theme hides it (6.59:1), so every
  * surface here is opened under a host's night palette.
  */
-import { getOverlayAlpha, ThemeProvider } from '@mui/material/styles/index.js';
+import { ThemeProvider } from '@mui/material/styles/index.js';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +42,6 @@ import { PT_BR_AUTOCOMPLETE_COPY } from '../pt-BR';
 import { muiThemeOptionsFrom } from '../provider/mui-bridge';
 import { getContrastRatio } from '../tokens/color';
 import { createUiTheme } from '../tokens/theme';
-import { CARD_DARK_LIFT } from '../utils/raised-paper';
 
 const AA = 4.5;
 const base = createTheme(
@@ -190,10 +189,6 @@ describe('what the plain paper leaves alone', () => {
 
   it('a card on the page keeps the lift that separates it', () => {
     expect(paintedImage(open(night, <Card>x</Card>))).toContain('--Paper-overlay');
-  });
-
-  it('counts the lift of that card as MUI draws it', () => {
-    expect(CARD_DARK_LIFT).toBe(Number(getOverlayAlpha(1)));
   });
 });
 

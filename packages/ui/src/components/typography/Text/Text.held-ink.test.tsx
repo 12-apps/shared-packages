@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { Text } from './Text';
 import { Box } from '../../layout/Box/Box';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
-import { CARD_DARK_LIFT } from '../../../utils/raised-paper';
 
 /**
  * The web half of the two held inks (FUT-9036): `ink="onPage"` holds a role at
@@ -73,8 +72,8 @@ describe('Text (web): the held inks (FUT-9036)', () => {
     expect(screen.getByTestId('surface')).toHaveStyle({ backgroundColor: theme.palette.background.paper });
   });
 
-  // onWash (FUT-9056): the page, the paper and a card (lifted by night), each bare and under the hover,
-  // the selected and the pressed-button washes; the indigo seeds and a yellow no fixed shade of itself holds.
+  // onWash (FUT-9056): the page, the paper and a host popover's raised paper (lifted by night), each bare and under the
+  // hover, the selected and the pressed-button washes; the indigo seeds and a yellow no fixed shade of itself holds.
   it.each([
     ['light', SEEDS.light],
     ['dark', SEEDS.dark],
@@ -88,7 +87,7 @@ describe('Text (web): the held inks (FUT-9036)', () => {
     );
     const ink = getComputedStyle(screen.getByTestId('wash')).color;
     const { default: page, paper } = theme.palette.background;
-    const raised = mode === 'dark' ? blend(paper, '#fff', CARD_DARK_LIFT) : paper;
+    const raised = mode === 'dark' ? blend(paper, '#fff', 0.118) : paper;
     const washes = [theme.palette.action.hover, theme.palette.action.selected, alpha(theme.palette.text.primary, 0.1)];
     for (const ground of [page, paper, raised]) {
       expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
