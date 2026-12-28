@@ -28,8 +28,8 @@ import { CornerSeal } from '@12-apps/ui/data-display/CornerSeal';
 | prop | type | notes |
 |---|---|---|
 | `children` | node | the drawing; the seal's box is the drawing's |
-| `top` / `left` | `number` | from the parent's edges in design px; negative hangs the seal over them |
-| `narrow` | `{ width, container?, left }` | the left offset while the container is under `width` design px; `container` names an ancestor `Box`'s `container`, unset is the nearest one. The card's space, never the viewport's |
+| `top` / `left` | `number` `'px(-22)'` | from the parent's edges; negative hangs the seal over them. A number is design px and grows with the reader's text size on the web; `px(N)` stays that very px, for a drawing of a fixed size. Both are dp on a device |
+| `narrow` | `{ width, container?, left }` | the left offset (a number or `px(N)`, as `left`) while the container is under `width` design px; `container` names an ancestor `Box`'s `container`, unset is the nearest one. The card's space, never the viewport's |
 | `origin` | `{ x, y }` | the point the tilt turns about, in percent of the seal's box; the centre by default |
 | `phase` | `shown` `leaving` `exiting` | `shown` by default. `leaving` fades and shrinks over `leaveMs`; `exiting` hops up and off to the right in 750 ms. Both end invisible and stay so: the caller unmounts the seal when its own timer ends |
 | `entrance` | `boolean` | the drawing arrived live: `data-seal-motion="auto"` (else `none`), and the seal pops in on mount (800 ms, overshooting) |

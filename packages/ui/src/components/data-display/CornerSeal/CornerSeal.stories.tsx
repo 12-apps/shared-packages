@@ -57,6 +57,11 @@ export const Exiting: Story = {
   render: () => <Card phase="exiting" doneRing />,
 };
 
+/** Offsets spelled `px(N)`: they hold at any text size, for a drawing of a fixed size. */
+export const FixedOffsets: Story = {
+  render: () => <Card top="px(-22)" left="px(-14)" narrow={{ width: 148, container: 'mesa-card', left: 'px(-8)' }} />,
+};
+
 /** A card under 148px wide: the seal moves in to `narrow.left`. */
 export const NarrowCard: Story = {
   render: () => <Card width={132} />,

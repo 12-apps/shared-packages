@@ -141,7 +141,7 @@ Components for displaying data, visualizations, and information to users.
 ### QRCode
 **Purpose**: A QR code a phone scans, drawn the same on the web and on a device
 **Use Cases**: Pay links, PIX, pairing a device, a station's ticket; any screen that shows a code instead of importing a QR library
-**Features**: `value` (UTF-8), `size` px, error-correction `level`, `quietZone`, `title` as the accessible name; always black on white; one crisp SVG path; `qrMatrix` exported
+**Features**: `value` (UTF-8), `size` (a number or a fixed `px(N)`), error-correction `level`, `quietZone`, `title` as the accessible name; always black on white; one crisp SVG path; `qrMatrix` exported
 **Native**: yes
 **Location**: `src/components/data-display/QRCode`
 **Docs**: `src/components/data-display/QRCode/QRCode.md`
@@ -291,7 +291,7 @@ Components for displaying data, visualizations, and information to users.
 ### CornerSeal
 **Purpose**: A drawing pinned over the corner of what it marks, tilted and softly shadowed, that pops in when it arrives live and fades or hops off when it goes
 **Use Cases**: A table card's "called" or "ready" seal, a kitchen ticket's seal, any mark hung over a card's corner
-**Features**: `top`/`left` offsets in design px, `narrow` (a closer `left` under a container width), `origin` of the tilt, `phase` (`shown`/`leaving`/`exiting`), `entrance` with optional `popIn`, `leaveMs`, `decorative`, `kind`; emits `data-seal`, `data-seal-phase`, `data-seal-motion`; honours reduced motion; takes no clicks and no room
+**Features**: `top`/`left` offsets in design px or a fixed `px(N)`, `narrow` (a closer `left` under a container width), `origin` of the tilt, `phase` (`shown`/`leaving`/`exiting`), `entrance` with optional `popIn`, `leaveMs`, `decorative`, `kind`; emits `data-seal`, `data-seal-phase`, `data-seal-motion`; honours reduced motion; takes no clicks and no room
 **Native**: yes
 **Location**: `src/components/data-display/CornerSeal`
 **Docs**: `src/components/data-display/CornerSeal/CornerSeal.md`

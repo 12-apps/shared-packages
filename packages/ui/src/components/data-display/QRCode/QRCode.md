@@ -12,7 +12,7 @@ import { QRCode } from '@12-apps/ui/data-display/QRCode';
 | prop | |
 |---|---|
 | `value` | what the scanner reads; any text, encoded as UTF-8 |
-| `size` | the side in px, default 128 |
+| `size` | the side, default 128: a number is design px and grows with the reader's text size on the web; `size="px(200)"` stays 200 px (a code in a tile of a fixed size). Both are dp on a device |
 | `level` | error correction `L`, `M` (default), `Q`, `H` |
 | `quietZone` | light margin in modules, default 0 (the spec's minimum is 4 on a busy background) |
 | `title` | the accessible name, read instead of the payload |
