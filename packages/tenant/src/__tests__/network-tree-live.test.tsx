@@ -87,13 +87,17 @@ describe('a live place event', () => {
     expect(row('u2')).toBeTruthy();
   });
 
-  it('removes a place moved under a parent the caller does not read, with what is below it', async () => {
+  it('removes a place moved under a parent the caller does not read, with what is below it, and reads again', async () => {
     const live = channel();
-    mount(live);
+    const client = fakeClient();
+    mount(live, client);
     await ready();
+    const left = PLACES.filter((each) => each.id !== 'north-a' && each.id !== 'u2');
+    client.readTree.mockResolvedValue({ ok: true, data: { places: left, truncated: false } });
     live.emit(placeEvent({ ...held('north-a'), parentId: 'elsewhere' }));
     await gone('north-a');
     await gone('u2');
+    await waitFor(() => expect(client.readTree).toHaveBeenCalledTimes(2));
     expect(row('north').textContent).toContain('«1 units»');
   });
 

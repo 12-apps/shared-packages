@@ -5,7 +5,9 @@
  * its answer, a granted top renamed, a group moved out of reach and back, and
  * the open panel of a place that left; then round 2's: an event during the
  * first read, a move out and back in one batch, focus the person put
- * elsewhere, and a place read or managed by its own grant moved.
+ * elsewhere, and a place read or managed by its own grant moved; then round
+ * 3's: a quiet read reads once (first, so a loop fails by name), and a place
+ * read by its own grant moved out of reach comes back with the quiet read.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -80,6 +82,25 @@ function heldWrite(client: FakeClient): { answer?: () => void } {
   );
   return pending;
 }
+
+describe('a quiet read asked for once', () => {
+  it('reads once, and no read follows its answer', async () => {
+    const live = channel();
+    const client = fakeClient();
+    const reads = heldReads(client);
+    mount(live, client);
+    await waitFor(() => expect(reads.answers).toHaveLength(1));
+    await act(async () => reads.answers[0]?.({ places: [...PLACES], truncated: false }));
+    await ready();
+    live.emit({ kind: 'resync' });
+    await waitFor(() => expect(reads.answers).toHaveLength(2));
+    await act(async () => reads.answers[1]?.({ places: [...PLACES], truncated: false }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(reads.answers).toHaveLength(2);
+  });
+});
 
 describe('a resync during the first read', () => {
   it('reads again once the first read has answered, and ends with the tree', async () => {
@@ -282,5 +303,28 @@ describe('a place read or managed by its own grant, moved', () => {
     live.emit({ kind: 'place', place: { ...held('north'), parentId: 'other-unheld' } });
     await waitFor(() => expect(client.readTree).toHaveBeenCalledTimes(2));
     for (const id of ['north', 'u1', 'north-a', 'u2']) await shown(id);
+  });
+
+  it('read by its own grant and moved under a group not read, leaves and comes back with the quiet read', async () => {
+    const live = channel();
+    const client = fakeClient();
+    const reads = heldReads(client);
+    const below = ['north', 'u1', 'north-a', 'u2'];
+    const own = PLACES.filter((each) => below.includes(each.id)).map((each) => ({
+      ...each,
+      canManage: each.id === 'north-a' || each.id === 'u2',
+    }));
+    mount(live, client);
+    await waitFor(() => expect(reads.answers).toHaveLength(1));
+    await act(async () => reads.answers[0]?.({ places: own, truncated: false }));
+    await shown('u2');
+    live.emit({ kind: 'place', place: { ...held('north-a'), parentId: 'leaf' } });
+    await gone('north-a');
+    await waitFor(() => expect(reads.answers).toHaveLength(2));
+    const moved = own.map((each) => (each.id === 'north-a' ? { ...each, parentId: 'leaf' } : each));
+    await act(async () => reads.answers[1]?.({ places: moved, truncated: false }));
+    await shown('north-a');
+    await shown('u2');
+    expect(screen.getByRole('button', { name: '«edit North A»' })).toBeTruthy();
   });
 });

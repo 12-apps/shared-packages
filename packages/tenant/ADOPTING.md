@@ -1043,7 +1043,8 @@ reads sees the tree and no action.
     below it manage; under a held read-only parent, each keeps its own manage
     (it may be the caller's own grant) and the screen reads again. Moved
     under a parent the screen does not hold, a place whose old parent was
-    held leaves with everything below it; one whose old parent was not held
+    held leaves with everything below it and the screen reads again (a grant
+    of its own brings it back as a top); one whose old parent was not held
     (a top the caller reads by its own grant) stays, and the screen reads
     again. A place not held under a held parent is added with its parent's
     manage: send `created: true` when the event is its creation; without it

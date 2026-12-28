@@ -12,7 +12,8 @@
  *    everything below it manage; if not, each keeps its own manage (it may be
  *    the caller's own grant) and the screen reads again.
  *  - moved under a parent it does not hold: a place whose old parent was held
- *    left what the caller reads, and goes with everything below it; a place
+ *    goes with everything below it, and the screen reads again (a grant of
+ *    its own may still cover it, and the read brings it back as a top); a place
  *    whose old parent was not held is read by its own grant, so it stays, as
  *    a top, and the screen reads again.
  *  - a place it does not hold, under a parent it holds, is added, managed
@@ -66,7 +67,7 @@ function applyMove(
   const byId = new Map(places.map((each) => [each.id, each]));
   const parent = byId.get(parentId);
   const oldParentHeld = held.parentId !== null && byId.has(held.parentId);
-  if (parent === undefined && oldParentHeld) return certain(applyDelete(places, [place.id]));
+  if (parent === undefined && oldParentHeld) return readAgain(applyDelete(places, [place.id]));
   const moved = applyPatch(places, place.id, {
     name: place.name,
     code: place.code,

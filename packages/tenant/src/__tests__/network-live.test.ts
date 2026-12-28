@@ -111,22 +111,39 @@ describe('applyLiveEvent: what needs no read', () => {
     });
   });
 
-  it('removes a place whose held parent it left for one not held, and a deleted one, with what is below', () => {
-    const moved = applyLiveEvent(PLACES, {
-      kind: 'place',
-      place: { ...without('north'), parentId: 'nowhere' },
-    });
-    expect(moved.resync).toBe(false);
-    expect(ids(moved.places)).toEqual(['net', 'empty', 'leaf', 'u3', 'empty-in']);
+  it('removes a deleted place, with what is below', () => {
     const deleted = applyLiveEvent(PLACES, {
       kind: 'deleted',
       ids: ['empty', 'far'],
     });
+    expect(deleted.resync).toBe(false);
     expect(ids(deleted.places)).not.toContain('empty-in');
   });
 });
 
 describe('applyLiveEvent: what asks for a quiet read', () => {
+  it('removes a place whose held parent it left for one not held, with what is below, and reads again', () => {
+    const moved = applyLiveEvent(PLACES, {
+      kind: 'place',
+      place: { ...without('north'), parentId: 'nowhere' },
+    });
+    expect(moved.resync).toBe(true);
+    expect(ids(moved.places)).toEqual(['net', 'empty', 'leaf', 'u3', 'empty-in']);
+  });
+
+  it('a place read by its own grant, moved from a held parent to one not held, is read again (c3-1)', () => {
+    const own = PLACES.filter((each) => northBelow().includes(each.id)).map((each) => ({
+      ...each,
+      canManage: each.id === 'north-a' || each.id === 'u2',
+    }));
+    const applied = applyLiveEvent(own, {
+      kind: 'place',
+      place: { ...without('north-a'), parentId: 'leaf' },
+    });
+    expect(applied.resync).toBe(true);
+    expect(ids(applied.places)).toEqual(['north', 'u1']);
+  });
+
   it('a resync', () => {
     expect(applyLiveEvent(PLACES, { kind: 'resync' })).toEqual({
       places: PLACES,
@@ -192,10 +209,7 @@ describe('applyLiveEvent: what asks for a quiet read', () => {
 
 describe('applyLiveEvents', () => {
   it('keeps the read an early event asked for when a later event in the batch asks for none', () => {
-    const applied = applyLiveEvents(PLACES, [
-      { kind: 'resync' },
-      { kind: 'place', place: { ...without('u1'), name: 'One' } },
-    ]);
+    const applied = applyLiveEvents(PLACES, [{ kind: 'resync' }, { kind: 'place', place: { ...without('u1'), name: 'One' } }]);
     expect(applied.resync).toBe(true);
     expect(applied.places.find((each) => each.id === 'u1')?.name).toBe('One');
   });
