@@ -73,6 +73,15 @@ describe('Switch tapSize (web)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('shows the pointer cursor only while it can be pressed', () => {
+    const { rerender } = render(<Switch dataTestId="s" tapSize={44} />);
+    expect(area()).toHaveStyle({ cursor: 'pointer' });
+    rerender(<Switch dataTestId="s" tapSize={44} disabled />);
+    expect(area()).not.toHaveStyle({ cursor: 'pointer' });
+    rerender(<Switch dataTestId="s" tapSize={44} loading />);
+    expect(area()).not.toHaveStyle({ cursor: 'pointer' });
+  });
+
   it('adds nothing to the name, and works beside a visible label', () => {
     const onChange = vi.fn();
     render(<Switch dataTestId="s" tapSize={44} label="Notices" onChange={onChange} />);
