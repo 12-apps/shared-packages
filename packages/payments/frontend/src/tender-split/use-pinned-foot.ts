@@ -1,7 +1,6 @@
-import { useTheme } from '@mui/material/styles';
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
-/** What the pinned foot reads off its host: what it takes of the scroller, in px, and the paint it sits on. */
+/** What the pinned foot takes of its scroller, in px. */
 export interface PinnedFootRoom {
   /** The foot's own height: one row of actions, or two when they stack or a label wraps. */
   readonly height: number;
@@ -9,11 +8,9 @@ export interface PinnedFootRoom {
   readonly below: number;
   /** How much of `below` the foot covers: all of it, or up to the next thing the host draws after the foot. */
   readonly cover: number;
-  /** The paint around the foot, as background layers, topmost first; empty when nothing around it paints. */
-  readonly surface: string;
 }
 
-const NO_ROOM: PinnedFootRoom = { height: 0, below: 0, cover: 0, surface: '' };
+const NO_ROOM: PinnedFootRoom = { height: 0, below: 0, cover: 0 };
 
 /** The nearest scroller around `element`; `null` when the page itself scrolls. */
 function scrollerOf(element: HTMLElement): HTMLElement | null {
@@ -73,116 +70,6 @@ function distanceToNext(foot: HTMLElement, boxes: readonly HTMLElement[]): numbe
   return Math.min(...distances, Number.POSITIVE_INFINITY);
 }
 
-/** A colour nothing shows through, as a computed style spells it: `rgb(…)`, or a colour function with no alpha. */
-const isOpaque = (color: string): boolean => !color.startsWith('rgba(') && !color.includes('/');
-
-const isPainted = (color: string): boolean => color !== '' && color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)';
-
-/**
- * What the nodes around `element` really paint behind it: each one's image and
- * colour, from the inside out, down to the first opaque colour. Read rather
- * than inferred from a theme or a class name, so a host that restyles its
- * surface is followed. A colour is repeated as a flat gradient, so a
- * translucent one lies over what is under it, as it does on screen.
- */
-function surfaceUnder(element: HTMLElement): string {
-  const layers: string[] = [];
-  for (let box = element.parentElement; box !== null; box = box.parentElement) {
-    if (isFlattened(box)) continue;
-    const { backgroundColor: color, backgroundImage: image } = getComputedStyle(box);
-    if (image !== '' && image !== 'none') layers.push(image);
-    if (!isPainted(color)) continue;
-    layers.push(`linear-gradient(${color}, ${color})`);
-    if (isOpaque(color)) break;
-  }
-  return layers.join(', ');
-}
-
-/** A transition or an animation that stopped: what it painted last is what stays. */
-const SETTLED = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'] as const;
-
-const isBackgroundMoving = (animation: Animation): boolean =>
-  (animation as CSSTransition).transitionProperty?.startsWith('background') === true && animation.playState === 'running';
-
-/**
- * Calls `repaint` when a transition or an animation around `element` stops, and
- * once a frame while a background around it is transitioning, so the foot moves
- * with its surface. Heard on the document: one listener for every ancestor, and
- * no frame is asked for once nothing around is moving.
- */
-function watchMotion(element: HTMLElement, repaint: () => void): () => void {
-  const owner = element.ownerDocument;
-  let frame = 0;
-  const around = (event: Event): boolean => event.target instanceof Node && event.target.contains(element);
-  const isMoving = (): boolean => {
-    for (let box = element.parentElement; box !== null; box = box.parentElement) {
-      if (box.getAnimations?.().some(isBackgroundMoving)) return true;
-    }
-    return false;
-  };
-  const follow = (): void => {
-    repaint();
-    frame = isMoving() ? requestAnimationFrame(follow) : 0;
-  };
-  const started = (event: Event): void => {
-    if (frame === 0 && around(event) && (event as TransitionEvent).propertyName.startsWith('background')) {
-      frame = requestAnimationFrame(follow);
-    }
-  };
-  const settled = (event: Event): void => {
-    if (around(event)) repaint();
-  };
-  owner.addEventListener('transitionrun', started, true);
-  for (const type of SETTLED) owner.addEventListener(type, settled, true);
-  // A watch that starts mid-transition has missed its `transitionrun`.
-  if (isMoving()) frame = requestAnimationFrame(follow);
-  return () => {
-    owner.removeEventListener('transitionrun', started, true);
-    for (const type of SETTLED) owner.removeEventListener(type, settled, true);
-    cancelAnimationFrame(frame);
-  };
-}
-
-/**
- * Calls `repaint` when a stylesheet is added, removed, rewritten or finishes
- * loading: the paint around a node can change with no node around it touched.
- */
-function watchStylesheets(owner: Document, repaint: () => void): () => void {
-  const sheets = new MutationObserver(repaint);
-  sheets.observe(owner.head, { childList: true, subtree: true, characterData: true, attributes: true });
-  const loaded = (event: Event): void => {
-    if (event.target instanceof HTMLLinkElement) repaint();
-  };
-  owner.addEventListener('load', loaded, true);
-  return () => {
-    sheets.disconnect();
-    owner.removeEventListener('load', loaded, true);
-  };
-}
-
-/**
- * Calls `repaint` when the paint around `element` may have changed with no
- * render of the panel: a node around it restyled or done moving, a stylesheet
- * swapped, the window resized, or the system's colour scheme switched under a
- * theme that follows it in CSS. Returns what stops watching.
- */
-function watchSurface(element: HTMLElement, repaint: () => void): () => void {
-  const restyles = new MutationObserver(repaint);
-  for (let box = element.parentElement; box !== null; box = box.parentElement) restyles.observe(box, { attributes: true });
-  const unwatchMotion = watchMotion(element, repaint);
-  const unwatchStylesheets = watchStylesheets(element.ownerDocument, repaint);
-  const scheme = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  scheme?.addEventListener('change', repaint);
-  window.addEventListener('resize', repaint);
-  return () => {
-    restyles.disconnect();
-    unwatchMotion();
-    unwatchStylesheets();
-    scheme?.removeEventListener('change', repaint);
-    window.removeEventListener('resize', repaint);
-  };
-}
-
 /**
  * Measures the pinned foot in the host's scroller, which the panel does not
  * own: read, never written. Measured again when the foot changes size, and
@@ -190,15 +77,12 @@ function watchSurface(element: HTMLElement, repaint: () => void): () => void {
  * host's next node nearer to a foot that is stuck.
  * A panel with a box of its own clips the cover at its end. A flattened one
  * (`display: contents`) cannot, so there the next node is looked for.
- * The paint around the foot is read with it, before the first frame is drawn,
- * and again when the theme changes or `watchSurface` says it may have.
  * While nothing is pinned the ref stays empty and nothing is measured.
  */
 export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement | null>; room: PinnedFootRoom } {
   const foot = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(NO_ROOM);
-  const theme = useTheme();
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = foot.current;
     if (!pinned || element === null) return;
     const scroller = scrollerOf(element);
@@ -218,18 +102,12 @@ export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement
       const height = Math.ceil(element.getBoundingClientRect().height);
       const below = scroller === null ? 0 : Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
       const cover = coverOf(below);
-      const surface = surfaceUnder(element);
-      setRoom((now) =>
-        now.height === height && now.below === below && now.cover === cover && now.surface === surface
-          ? now
-          : { height, below, cover, surface },
-      );
+      setRoom((now) => (now.height === height && now.below === below && now.cover === cover ? now : { height, below, cover }));
     };
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     const changes = new MutationObserver(measure);
     watch(element);
     measure();
-    const unwatchSurface = watchSurface(element, measure);
     if (scroller !== null) {
       scroller.addEventListener('scroll', measure, { passive: true });
       changes.observe(scroller, { childList: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
@@ -237,9 +115,8 @@ export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement
     return () => {
       sizes?.disconnect();
       changes.disconnect();
-      unwatchSurface();
       scroller?.removeEventListener('scroll', measure);
     };
-  }, [pinned, theme]);
+  }, [pinned]);
   return { foot, room };
 }

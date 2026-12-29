@@ -85,7 +85,7 @@ function Host({
   /** A control of the host's own, drawn between the cards and the actions. */
   question?: ReactNode;
   /** The props a host adds around the question, passed as they are. */
-  split?: Pick<TenderSplitProps<Tender>, "beforeActions" | "headingStacksBelow" | "initialPick">;
+  split?: Pick<TenderSplitProps<Tender>, "beforeActions" | "headingStacksBelow" | "initialPick" | "surface">;
 }): JSX.Element {
   const [answer, setAnswer] = useState<TenderSplitAnswer<Tender> | null>(null);
   return (
@@ -175,7 +175,7 @@ export const PinnedOnDarkDialogSurface: StoryObj = {
   name: "Actions pinned on a dark dialog surface, 360px",
   globals: { theme: "dark" },
   render: () => (
-    <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} scrollerHeight={260} pinActions elevation={24} />
+    <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} scrollerHeight={260} pinActions elevation={24} split={{ surface: "raised" }} />
   ),
 };
 

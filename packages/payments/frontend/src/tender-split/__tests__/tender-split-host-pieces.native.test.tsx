@@ -213,3 +213,17 @@ describe('TenderSplit initialPick', () => {
     expect(seen).not.toHaveBeenCalled();
   });
 });
+
+describe('TenderSplit surface', () => {
+  // A native dialog or sheet paints `palette.background.paper` in both schemes,
+  // with no lift over it, and so does the pinned foot (`bg="paper"`).
+  it.each([false, true])('draws the same for flat and raised (pinned: %s)', (pinActions) => {
+    const drawn = (surface: Props['surface']): string => {
+      const { container, unmount } = render(split({ pinActions, surface }));
+      const html = container.innerHTML;
+      unmount();
+      return html;
+    };
+    expect(drawn('raised')).toBe(drawn('flat'));
+  });
+});

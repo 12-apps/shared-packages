@@ -38,6 +38,7 @@ export function TenderSplit<T extends string>({
   onConfirm,
   onCancel,
   pinActions = false,
+  surface = 'flat',
   picks,
   onPicks,
   beforeActions,
@@ -91,6 +92,7 @@ export function TenderSplit<T extends string>({
         pinned={pinActions}
         foot={foot}
         room={room}
+        surface={surface}
         focusConfirm={focusConfirm}
         onConfirmFocused={onConfirmFocused}
         testId={dataTestId}
@@ -140,21 +142,18 @@ function ChangeLine({
  * MUI puts a radio's or a checkbox's invisible input at 1, and at an equal
  * z-index the later in the DOM takes the tap. Dialogs, menus and tooltips sit
  * at 1000 and up, so the foot stays under them.
- *
- * It paints what the surface around it paints, as `./use-pinned-foot` reads it
- * into the foot's `background-image`, over the theme's paper, which keeps it
- * opaque. Before that read (a server render) it guesses MUI's dark surface:
- * the paper plus `--Paper-overlay`, unset outside a Paper.
  */
 const PINNED_FOOT_SX = {
   position: 'sticky',
   bottom: 0,
   zIndex: 2,
   bgcolor: 'background.paper',
-  backgroundImage: 'var(--Paper-overlay, none)',
   py: 1,
   container: 'tender-actions / inline-size',
 } as const;
+
+/** A raised Paper's dark lift: an image over its colour, unset off a Paper. */
+const RAISED_FOOT_SX = { backgroundImage: 'var(--Paper-overlay, none)' } as const;
 
 /**
  * The foot also covers the scroller's bottom padding under it, where a cut
@@ -162,9 +161,19 @@ const PINNED_FOOT_SX = {
  * the tap too: a shadow would hide a card and still let a tap reach it. Out of
  * the flow, it changes neither the foot's height nor what there is to scroll.
  */
-const pinnedFootSx = ({ cover }: PinnedFootRoom) => ({
+const pinnedFootSx = ({ cover }: PinnedFootRoom, raised: boolean) => ({
   ...PINNED_FOOT_SX,
-  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${cover}px`, bgcolor: 'inherit', backgroundImage: 'inherit' },
+  ...(raised ? RAISED_FOOT_SX : {}),
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    height: `${cover}px`,
+    bgcolor: 'inherit',
+    ...(raised ? { backgroundImage: 'inherit' } : {}),
+  },
 });
 
 /**
@@ -198,6 +207,7 @@ function Actions({
   pinned,
   foot,
   room,
+  surface,
   focusConfirm,
   onConfirmFocused,
   testId,
@@ -209,6 +219,7 @@ function Actions({
   pinned: boolean;
   foot: RefObject<HTMLDivElement | null>;
   room: PinnedFootRoom;
+  surface: NonNullable<TenderSplitProps<string>['surface']>;
   /** The confirm takes the focus now, when it can be pressed. */
   focusConfirm: boolean;
   onConfirmFocused: () => void;
@@ -257,7 +268,7 @@ function Actions({
     </Box>
   );
   return pinned ? (
-    <Box ref={foot} sx={pinnedFootSx(room)} style={{ backgroundImage: room.surface || undefined }}>
+    <Box ref={foot} sx={pinnedFootSx(room, surface === 'raised')}>
       {row}
     </Box>
   ) : (
