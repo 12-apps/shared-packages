@@ -40,9 +40,9 @@ describe.each(['light', 'dark'] as const)('the native theme, %s', (mode) => {
     expect(contrastRatio(native.palette.primary.main, DEFAULT_SURFACES[mode])).toBeGreaterThanOrEqual(7);
   });
 
-  it('states no contrast and no fade the host did not', () => {
+  it('states no fade the host did not, and the default contrast', () => {
     const native = createNativeTheme(mode);
-    expect(native.contrast).toEqual(uiThemeFromMui(createWebTheme(mode)).contrast);
+    expect(themeContrast(native)).toEqual(themeContrast(uiThemeFromMui(createWebTheme(mode))));
     expect(native.captionFade).toBeUndefined();
   });
 
