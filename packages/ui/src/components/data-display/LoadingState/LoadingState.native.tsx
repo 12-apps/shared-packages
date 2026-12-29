@@ -29,7 +29,7 @@ import {
 } from './LoadingState.metrics';
 import type { LoadingStateProps, LoadingStateSize } from './LoadingState.types.native';
 import type { LoadingStateLabels } from '../../../copy/labels';
-import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US/loading-state';
+import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US.loading-state';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

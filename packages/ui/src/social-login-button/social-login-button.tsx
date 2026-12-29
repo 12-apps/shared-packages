@@ -10,7 +10,7 @@ import { Heading } from '../components/typography/Heading';
 import { Text } from '../components/typography/Text';
 import { Separator } from '../components/layout/Separator';
 import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
-import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US/social-login';
+import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US.social-login';
 import { BOUNDARY_MIN_CONTRAST, holdContrast } from '../components/form/Button/Button.hover';
 import { blend } from '../tokens/color';
 import { SOCIAL_BRAND } from '../tokens/social-brand.core';

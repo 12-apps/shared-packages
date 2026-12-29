@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
 import React, { createContext, useCallback,useContext, useState } from 'react';
 
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { rem } from '../../../tokens/relative';
 
 import type { PromiseToastOptions, ToastItem } from './Toast.base';

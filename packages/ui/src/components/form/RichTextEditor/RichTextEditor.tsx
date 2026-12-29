@@ -1,4 +1,4 @@
-import { EN_US_RICH_TEXT_EDITOR_LABELS } from '../../../copy/en-US/rich-text-editor';
+import { EN_US_RICH_TEXT_EDITOR_LABELS } from '../../../copy/en-US.rich-text-editor';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';

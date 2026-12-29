@@ -32,7 +32,7 @@ import type {
   DashboardMoreFiltersProps,
   DashboardProps,
 } from './Dashboard.types';
-import { EN_US_DASHBOARD_LABELS } from '../../../copy/en-US/dashboard';
+import { EN_US_DASHBOARD_LABELS } from '../../../copy/en-US.dashboard';
 import { sxRem } from '../../../tokens/relative';
 
 export { markDashboardSlot } from './Dashboard.slots';

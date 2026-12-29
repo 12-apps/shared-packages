@@ -20,7 +20,7 @@ import {
 } from './Stepper.metrics';
 import type { Step, StepperProps } from './Stepper.types.native';
 import type { StepperLabels } from '../../../copy/labels';
-import { EN_US_STEPPER_LABELS } from '../../../copy/en-US/stepper';
+import { EN_US_STEPPER_LABELS } from '../../../copy/en-US.stepper';
 import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { useFormContext } from './FormContext';
 import type { FormErrorSnackbarProps } from './total-form.base';
-import { EN_US_FORM_ERROR_SNACKBAR_LABELS } from '../../../copy/en-US/form-error-snackbar';
+import { EN_US_FORM_ERROR_SNACKBAR_LABELS } from '../../../copy/en-US.form-error-snackbar';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { Toast } from '../../feedback/Toast/Toast.native';
 

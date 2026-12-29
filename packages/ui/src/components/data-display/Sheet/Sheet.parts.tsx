@@ -9,7 +9,7 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { scrim, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { withDefaults } from '../../../utils/withDefaults';

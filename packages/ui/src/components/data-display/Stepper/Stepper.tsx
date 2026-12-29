@@ -1,4 +1,4 @@
-import { EN_US_STEPPER_LABELS } from '../../../copy/en-US/stepper';
+import { EN_US_STEPPER_LABELS } from '../../../copy/en-US.stepper';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import type { StepperLabels } from '../../../copy/labels';
 import CheckCircle from '@mui/icons-material/CheckCircle';

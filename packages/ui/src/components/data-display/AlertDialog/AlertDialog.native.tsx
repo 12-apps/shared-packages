@@ -13,7 +13,7 @@ import { alertDialogLook, layerStyle, liftStyle, paperMaxWidth, type AlertDialog
 import type { AlertDialogProps } from './AlertDialog.types.native';
 import { AlertDialogBody } from './AlertDialogBody.native';
 import { AlertDialogFooter } from './AlertDialogFooter.native';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';

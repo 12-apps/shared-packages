@@ -13,7 +13,7 @@ import {
 import { TOAST, TOAST_ALERT, TOAST_BUTTON } from './Toast.metrics';
 import { ToastContext } from './Toast.provider.native';
 import type { ToastContainerProps, ToastProps } from './Toast.types.native';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { renderTextChildren } from '../../../platform/text-children';

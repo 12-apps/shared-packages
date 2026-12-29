@@ -22,7 +22,7 @@ import {
 } from './AnimatedIcon.metrics';
 import { moves, opacityOf, radiusOf, transformOf, useKeyframeRun } from './AnimatedIcon.motion.native';
 import type { AnimatedIconProps } from './AnimatedIcon.types.native';
-import { EN_US_ANIMATED_ICON_LABELS } from '../../../copy/en-US/animated-icon';
+import { EN_US_ANIMATED_ICON_LABELS } from '../../../copy/en-US.animated-icon';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';

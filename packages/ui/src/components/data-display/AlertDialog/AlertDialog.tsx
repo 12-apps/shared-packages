@@ -11,7 +11,7 @@ import { alpha, keyframes, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { useStyleAboveHeldSheets } from '../Sheet/use-style-above-held-sheets';
 
 import { dialogCloseInk, dialogWordsInk } from './AlertDialog.look';

@@ -12,7 +12,7 @@ import type { RichTextEditorProps } from './RichTextEditor.types.native';
 import { RichTextEditorPrompt } from './RichTextEditorPrompt.native';
 import { RichTextEditorToolbar } from './RichTextEditorToolbar.native';
 import type { RichTextEditorLabels } from '../../../copy/labels';
-import { EN_US_RICH_TEXT_EDITOR_LABELS } from '../../../copy/en-US/rich-text-editor';
+import { EN_US_RICH_TEXT_EDITOR_LABELS } from '../../../copy/en-US.rich-text-editor';
 import type { Field } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useRevealField } from '../../../platform/scroll-scope.native';

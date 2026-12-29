@@ -10,7 +10,7 @@ import {
   type CardColumns,
 } from "./CardGrid.metrics";
 import type { CardGridProps } from "./CardGrid.types.native";
-import { EN_US_CARD_GRID_LABELS } from '../../../copy/en-US/card-grid';
+import { EN_US_CARD_GRID_LABELS } from '../../../copy/en-US.card-grid';
 import { flatChildren, type FlatChild } from "../../../platform/flat-children";
 import { GridCell } from "../../../platform/grid-cell.native";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";

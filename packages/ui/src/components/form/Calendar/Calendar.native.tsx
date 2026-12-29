@@ -12,7 +12,7 @@ import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
 import { asPage } from '../../../platform/as-page.native';
-import { EN_US_CALENDAR_LABELS } from '../../../copy/en-US/calendar';
+import { EN_US_CALENDAR_LABELS } from '../../../copy/en-US.calendar';
 import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';

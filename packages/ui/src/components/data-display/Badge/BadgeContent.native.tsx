@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { BadgeSize, BadgeVariant } from './Badge.base';
 import { badgeMetrics, badgeTextStyle } from './Badge.look.native';
 import { BADGE_CONTENT_GAP } from './Badge.metrics';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

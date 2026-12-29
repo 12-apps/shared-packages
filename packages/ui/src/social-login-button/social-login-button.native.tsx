@@ -38,7 +38,7 @@ import { Stack } from '../components/layout/Stack/Stack.native';
 import { Heading } from '../components/typography/Heading/Heading.native';
 import { Text } from '../components/typography/Text/Text.native';
 import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
-import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US/social-login';
+import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US.social-login';
 import type { InlineLevel } from '../platform/inline-level';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 import { SOCIAL_BRAND } from '../tokens/social-brand.core';

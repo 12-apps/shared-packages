@@ -28,7 +28,7 @@ import {
 import { LEAD_SIZE, MATCH_WEIGHT, SPINNER_SIZE } from './SearchPalette.metrics';
 import { resolveOpts, splitMatch, type PaletteState } from './SearchPalette.state';
 import type { SearchPaletteProps, SearchResultLead } from './SearchPalette.types.native';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeepsFocus, webRole } from '../../../platform/aria';
 import { PlaceholderField } from '../../../platform/placeholder-field.native';

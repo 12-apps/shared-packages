@@ -13,7 +13,7 @@ import {
 } from './LazyImage.base';
 import { imgPassThrough, resolveLazyImageProps, useLazyImage, type ResolvedLazyImageProps } from './LazyImage.hooks';
 import type { LazyImageProps } from './LazyImage.types';
-import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US/lazy-image';
+import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US.lazy-image';
 import { sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { fieldHeight } from '../../../tokens/field-height';

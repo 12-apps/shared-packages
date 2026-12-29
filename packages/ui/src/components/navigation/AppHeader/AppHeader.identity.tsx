@@ -9,7 +9,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem, sxRem } from '../../../tokens/relative';
-import { PT_BR_APP_HEADER_LABELS } from '../../../copy/pt-BR/app-header';
+import { PT_BR_APP_HEADER_LABELS } from '../../../copy/pt-BR.app-header';
 import { accentFor, type SizeValue } from '../../../tokens/scales';
 
 import { AppHeaderBrand } from './AppHeader.brand';

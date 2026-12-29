@@ -36,7 +36,7 @@ import type {
   CommandLoadingProps,
   CommandSeparatorProps,
 } from './Command.types.native';
-import { EN_US_COMMAND_LABELS } from '../../../copy/en-US/command';
+import { EN_US_COMMAND_LABELS } from '../../../copy/en-US.command';
 import { Icon } from '../../../icons/Icon.native';
 import { webDisabled, webKeepsFocus, webRole } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';

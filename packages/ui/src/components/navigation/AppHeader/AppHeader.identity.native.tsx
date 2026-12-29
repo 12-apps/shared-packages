@@ -22,7 +22,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { tapReach } from '../../../platform/tap-reach';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { PT_BR_APP_HEADER_LABELS } from '../../../copy/pt-BR/app-header';
+import { PT_BR_APP_HEADER_LABELS } from '../../../copy/pt-BR.app-header';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';

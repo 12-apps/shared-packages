@@ -2,7 +2,7 @@
  * `DayRuler`'s words, in both languages. They live with the
  * component rather than in `UiLabels`, so they load only with it. The families
  * that are in `UiLabels` load the same way: each component reads its own file in
- * `copy/en-US`, and only a host that asks for a whole pack loads them all (FUT-9367).
+ * `copy/en-US.*`, and only a host that asks for a whole pack loads them all (FUT-9367).
  *
  * Each language is a named pack beside the component (`DayRuler.pt-BR.ts`,
  * `DayRuler.en-US.ts`). A pt-BR host passes `DAY_RULER_LABELS['pt-BR']` to

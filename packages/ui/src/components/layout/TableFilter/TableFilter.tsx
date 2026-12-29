@@ -16,7 +16,7 @@ import React, { useRef, useState } from 'react';
 import { TableFilterContext, useTableFilterContext } from './TableFilterContext';
 import { TABLE_FILTER } from './TableFilter.metrics';
 import { isRangeInverted, parseBound } from './TableFilter.range';
-import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US/table-filter';
+import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US.table-filter';
 import type {
   TableFilterCheckboxFieldProps,
   TableFilterKeywordProps,

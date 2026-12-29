@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { ElementType, FC, ReactNode } from 'react';
 import React from 'react';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { rem } from '../../../tokens/relative';
 import { safeAreaBottom } from '../../../utils/viewport';
 import { PANEL_DISMISS_ATTRIBUTE } from '../Dialog/Dialog.focus';

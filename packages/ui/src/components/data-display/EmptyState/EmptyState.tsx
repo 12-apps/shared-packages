@@ -28,7 +28,7 @@ import type { EmptyStateProps, EmptyStateVariant } from './EmptyState.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { Button } from '../../form/Button/Button';
 import { rem, sxRem } from '../../../tokens/relative';
-import { EN_US_EMPTY_STATE_LABELS } from '../../../copy/en-US/empty-state';
+import { EN_US_EMPTY_STATE_LABELS } from '../../../copy/en-US.empty-state';
 import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The shared action list names its glyph; the web draws it with MUI's icon. */

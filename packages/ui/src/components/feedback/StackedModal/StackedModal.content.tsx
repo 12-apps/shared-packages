@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import React, { useEffect } from 'react';
-import { EN_US_STACKED_MODAL_LABELS } from '../../../copy/en-US/stacked-modal';
+import { EN_US_STACKED_MODAL_LABELS } from '../../../copy/en-US.stacked-modal';
 import type { StackedModalProps } from './StackedModal.types';
 
 /**

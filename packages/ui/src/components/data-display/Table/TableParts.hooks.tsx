@@ -1,4 +1,4 @@
-import { EN_US_TABLE_LABELS } from '../../../copy/en-US/table';
+import { EN_US_TABLE_LABELS } from '../../../copy/en-US.table';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { rowReactKey } from '../../../utils/row-identity';
 import type React from 'react';

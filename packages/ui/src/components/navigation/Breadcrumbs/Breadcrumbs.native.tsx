@@ -8,7 +8,7 @@ import { makeTestId, resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
 import { barStyle, listStyle, type CrumbLook } from './Breadcrumbs.look.native';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA, separatorGap } from './Breadcrumbs.metrics';
 import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types.native';
-import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US/breadcrumbs';
+import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US.breadcrumbs';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize, type IconName } from '../../../icons/Icon.types';
 import { resolveTestId } from '../../../platform/test-id';

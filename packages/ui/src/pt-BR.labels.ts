@@ -3,154 +3,71 @@
  * component's `labels` prop (or one entry to its `…Label` prop); see
  * `copy/labels.ts`.
  */
-import { PT_BR_APP_HEADER_LABELS } from './copy/pt-BR/app-header';
-import { PT_BR_CONTENT_TOOLBAR_LABELS } from './copy/pt-BR/content-toolbar';
+import { PT_BR_ALERT_DIALOG_LABELS } from './copy/pt-BR.alert-dialog';
+import { PT_BR_ANIMATED_ICON_LABELS } from './copy/pt-BR.animated-icon';
+import { PT_BR_APP_HEADER_LABELS } from './copy/pt-BR.app-header';
+import { PT_BR_AVATAR_LABELS } from './copy/pt-BR.avatar';
+import { PT_BR_BREADCRUMBS_LABELS } from './copy/pt-BR.breadcrumbs';
+import { PT_BR_CALENDAR_LABELS } from './copy/pt-BR.calendar';
+import { PT_BR_CARD_GRID_LABELS } from './copy/pt-BR.card-grid';
+import { PT_BR_CODE_LABELS } from './copy/pt-BR.code';
+import { PT_BR_COLUMNS_MENU_LABELS } from './copy/pt-BR.columns-menu';
+import { PT_BR_COMMAND_LABELS } from './copy/pt-BR.command';
+import { PT_BR_COMMON_LABELS } from './copy/pt-BR.common';
+import { PT_BR_CONTENT_TOOLBAR_LABELS } from './copy/pt-BR.content-toolbar';
+import { PT_BR_DASHBOARD_LABELS } from './copy/pt-BR.dashboard';
+import { PT_BR_DATE_RANGE_PICKER_LABELS } from './copy/pt-BR.date-range-picker';
+import { PT_BR_DRAWER_LABELS } from './copy/pt-BR.drawer';
+import { PT_BR_EMPTY_STATE_LABELS } from './copy/pt-BR.empty-state';
+import { PT_BR_ERROR_STATE_LABELS } from './copy/pt-BR.error-state';
+import { PT_BR_FORM_ERROR_SNACKBAR_LABELS } from './copy/pt-BR.form-error-snackbar';
+import { PT_BR_INFINITE_SCROLL_LABELS } from './copy/pt-BR.infinite-scroll';
+import { PT_BR_LAZY_IMAGE_LABELS } from './copy/pt-BR.lazy-image';
+import { PT_BR_LOADING_STATE_LABELS } from './copy/pt-BR.loading-state';
+import { PT_BR_NAVIGATION_MENU_LABELS } from './copy/pt-BR.navigation-menu';
+import { PT_BR_RICH_TEXT_EDITOR_LABELS } from './copy/pt-BR.rich-text-editor';
+import { PT_BR_SETTINGS_LAYOUT_LABELS } from './copy/pt-BR.settings-layout';
+import { PT_BR_SOCIAL_LOGIN_LABELS } from './copy/pt-BR.social-login';
+import { PT_BR_SONNER_LABELS } from './copy/pt-BR.sonner';
+import { PT_BR_STACKED_MODAL_LABELS } from './copy/pt-BR.stacked-modal';
+import { PT_BR_STEPPER_LABELS } from './copy/pt-BR.stepper';
+import { PT_BR_TABLE_LABELS } from './copy/pt-BR.table';
+import { PT_BR_TABLE_FILTER_LABELS } from './copy/pt-BR.table-filter';
+import { PT_BR_TIMELINE_LABELS } from './copy/pt-BR.timeline';
+import { PT_BR_WORKFLOW_STEP_LABELS } from './copy/pt-BR.workflow-step';
 import type { UiLabels } from './copy/labels';
 
 export const PT_BR_UI_LABELS: UiLabels = {
-  common: {
-    loading: "Carregando",
-    close: "Fechar",
-    delete: "Excluir",
-  },
-  stepper: {
-    step: (position, label) => `Etapa ${position}: ${label}`,
-    optional: "opcional",
-    completed: "concluída",
-    current: "atual",
-  },
-  timeline: {
-    expandDetails: "Mostrar detalhes do item",
-    collapseDetails: "Ocultar detalhes do item",
-    item: (title) => `Item da linha do tempo: ${title}`,
-  },
-  lazyImage: {
-    loadingAlt: (alt) => `${alt} (carregando)`,
-    fallbackAlt: (alt) => `${alt} (imagem alternativa)`,
-  },
-  sonner: {
-    hiddenCount: (count) => `+${count} a mais`,
-  },
-  richTextEditor: {
-    placeholder: "Comece a digitar...",
-    ariaLabel: "Editor de texto",
-    listItem: "Item da lista",
-    bold: "Negrito",
-    italic: "Itálico",
-    underline: "Sublinhado",
-    strikethrough: "Tachado",
-    numberedList: "Lista numerada",
-    bulletedList: "Lista com marcadores",
-    insertLink: "Inserir link",
-    insertImage: "Inserir imagem",
-    codeBlock: "Bloco de código",
-    quote: "Citação",
-    linkPrompt: "Informe a URL:",
-    imagePrompt: "Informe a URL da imagem:",
-    limitReached: "Limite de caracteres atingido",
-    promptConfirm: "OK",
-    promptCancel: "Cancelar",
-  },
-  table: {
-    sortBy: (header) => `Ordenar por ${header}`,
-    selectRow: (rowNumber) => `Selecionar a linha ${rowNumber}`,
-    selectAllRows: "Selecionar todas as linhas",
-    columnMenu: "Mostrar ou ocultar colunas",
-    sortedAscending: "ordem crescente",
-    sortedDescending: "ordem decrescente",
-    notSorted: "sem ordenação",
-  },
-  code: {
-    copy: "Copiar código",
-    copied: "Copiado!",
-  },
+  common: PT_BR_COMMON_LABELS,
+  stepper: PT_BR_STEPPER_LABELS,
+  timeline: PT_BR_TIMELINE_LABELS,
+  lazyImage: PT_BR_LAZY_IMAGE_LABELS,
+  sonner: PT_BR_SONNER_LABELS,
+  richTextEditor: PT_BR_RICH_TEXT_EDITOR_LABELS,
+  table: PT_BR_TABLE_LABELS,
+  code: PT_BR_CODE_LABELS,
   contentToolbar: PT_BR_CONTENT_TOOLBAR_LABELS,
-  dashboard: {
-    breadcrumb: "Trilha de navegação",
-    moreFilters: "Mais filtros",
-  },
-  navigationMenu: {
-    collapse: "Recolher",
-    expand: "Expandir",
-  },
-  workflowStep: {
-    step: (position, title) => `Etapa ${position}: ${title}`,
-    progress: (position, total) => `Etapa ${position} de ${total}`,
-  },
-  alertDialog: {
-    cancel: "Cancelar",
-    confirm: "Confirmar",
-  },
-  avatar: {
-    name: "Avatar",
-  },
-  emptyState: {
-    refresh: "Atualizar",
-    create: "Criar novo",
-  },
-  errorState: {
-    retry: "Tentar novamente",
-  },
-  loadingState: {
-    skeleton: "Carregando conteúdo",
-    spinner: "Carregando",
-  },
-  stackedModal: {
-    loading: "Carregando...",
-  },
-  command: {
-    placeholder: "Digite um comando ou pesquise...",
-    empty: "Nenhum resultado encontrado",
-    loading: "Carregando...",
-  },
-  formErrorSnackbar: {
-    message: "Corrija os campos destacados e tente novamente.",
-  },
-  columnsMenu: {
-    title: "Colunas",
-    toggle: "Mostrar ou ocultar colunas",
-  },
-  drawer: {
-    close: "Fechar painel",
-  },
-  settingsLayout: {
-    navigation: "Configurações",
-    searchPlaceholder: "Buscar configurações",
-    emptySearch: "Nenhuma configuração corresponde à busca.",
-    back: "Voltar",
-  },
-  tableFilter: {
-    filters: "Filtros",
-    keywordPlaceholder: "Pressione Enter para filtrar",
-    keywordLabel: "Filtrar por palavra-chave",
-  },
+  dashboard: PT_BR_DASHBOARD_LABELS,
+  navigationMenu: PT_BR_NAVIGATION_MENU_LABELS,
+  workflowStep: PT_BR_WORKFLOW_STEP_LABELS,
+  alertDialog: PT_BR_ALERT_DIALOG_LABELS,
+  avatar: PT_BR_AVATAR_LABELS,
+  emptyState: PT_BR_EMPTY_STATE_LABELS,
+  errorState: PT_BR_ERROR_STATE_LABELS,
+  loadingState: PT_BR_LOADING_STATE_LABELS,
+  stackedModal: PT_BR_STACKED_MODAL_LABELS,
+  command: PT_BR_COMMAND_LABELS,
+  formErrorSnackbar: PT_BR_FORM_ERROR_SNACKBAR_LABELS,
+  columnsMenu: PT_BR_COLUMNS_MENU_LABELS,
+  drawer: PT_BR_DRAWER_LABELS,
+  settingsLayout: PT_BR_SETTINGS_LAYOUT_LABELS,
+  tableFilter: PT_BR_TABLE_FILTER_LABELS,
   appHeader: PT_BR_APP_HEADER_LABELS,
-  breadcrumbs: {
-    navigation: "Trilha de navegação",
-  },
-  animatedIcon: {
-    name: (variant) => `Ícone animado: ${variant}`,
-  },
-  infiniteScroll: {
-    loadFailed: "Ocorreu um erro ao carregar mais itens",
-  },
-  socialLogin: {
-    title: "Entre para continuar",
-    divider: "ou",
-  },
-  dateRangePicker: {
-    calendar: "Calendário",
-    openEnded: "Sem data de término.",
-  },
-  calendar: {
-    chooseMonth: (month) => `${month}, escolher mês`,
-    chooseYear: (year) => `${year}, escolher ano`,
-    previousMonth: "Mês anterior",
-    nextMonth: "Próximo mês",
-    months: "Meses",
-    years: "Anos",
-  },
-  cardGrid: {
-    scroll: "Itens",
-  },
+  breadcrumbs: PT_BR_BREADCRUMBS_LABELS,
+  animatedIcon: PT_BR_ANIMATED_ICON_LABELS,
+  infiniteScroll: PT_BR_INFINITE_SCROLL_LABELS,
+  socialLogin: PT_BR_SOCIAL_LOGIN_LABELS,
+  dateRangePicker: PT_BR_DATE_RANGE_PICKER_LABELS,
+  calendar: PT_BR_CALENDAR_LABELS,
+  cardGrid: PT_BR_CARD_GRID_LABELS,
 };

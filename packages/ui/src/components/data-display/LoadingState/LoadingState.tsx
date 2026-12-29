@@ -26,7 +26,7 @@ import {
 } from './LoadingState.metrics';
 import type { LoadingStateProps, LoadingStateSize } from './LoadingState.types';
 import type { LoadingStateLabels } from '../../../copy/labels';
-import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US/loading-state';
+import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US.loading-state';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
 import { resolveLabels } from '../../../utils/resolve-labels';

@@ -22,7 +22,7 @@ import {
 import { megaColumns, resolveNavigationProps, type ResolvedNavigationProps } from './NavigationMenu.metrics';
 import type { NavigationMenuItem as Item, NavigationMenuProps } from './NavigationMenu.types.native';
 import { NavigationMenuItem } from './NavigationMenuItem.native';
-import { EN_US_NAVIGATION_MENU_LABELS } from '../../../copy/en-US/navigation-menu';
+import { EN_US_NAVIGATION_MENU_LABELS } from '../../../copy/en-US.navigation-menu';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { asPage } from '../../../platform/as-page.native';

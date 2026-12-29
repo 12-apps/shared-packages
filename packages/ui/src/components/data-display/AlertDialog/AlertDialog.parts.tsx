@@ -12,7 +12,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem } from '../../../tokens/relative';
-import { EN_US_ALERT_DIALOG_LABELS } from '../../../copy/en-US/alert-dialog';
+import { EN_US_ALERT_DIALOG_LABELS } from '../../../copy/en-US.alert-dialog';
 
 import { effectiveEmphasis, focusesCancel, inSlotOrder } from './AlertDialog.base';
 import { ALERT_DIALOG_ACTIONS, ALERT_DIALOG_BUTTON_HEIGHT, ALERT_DIALOG_NARROW_BELOW } from './AlertDialog.metrics';

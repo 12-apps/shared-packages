@@ -17,7 +17,7 @@ import {
   TableFilterRangeField,
   TableFilterSection,
 } from './TableFilterFields.native';
-import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US/table-filter';
+import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US.table-filter';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';

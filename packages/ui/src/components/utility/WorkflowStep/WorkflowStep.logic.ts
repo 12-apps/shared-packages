@@ -1,6 +1,6 @@
 import type { WorkflowStepBaseProps, WorkflowStepItem } from './WorkflowStep.base';
 import type { WorkflowStepLabels } from '../../../copy/labels';
-import { EN_US_WORKFLOW_STEP_LABELS } from '../../../copy/en-US/workflow-step';
+import { EN_US_WORKFLOW_STEP_LABELS } from '../../../copy/en-US.workflow-step';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
 /**

@@ -15,7 +15,7 @@ import {
 import type { DrawerHeaderProps, DrawerProps } from './Drawer.types.native';
 import { DrawerBody, bodyText } from './DrawerBody.native';
 import { EdgePanel, edgePanelLength, type EdgePanelBackdrop } from './EdgePanel.native';
-import { EN_US_DRAWER_LABELS } from '../../../copy/en-US/drawer';
+import { EN_US_DRAWER_LABELS } from '../../../copy/en-US.drawer';
 import { CloseButton } from '../../../platform/close-button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';

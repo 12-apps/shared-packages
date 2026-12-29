@@ -1,5 +1,5 @@
 import type { RichTextEditorLabels } from '../../../copy/labels';
-import { EN_US_RICH_TEXT_EDITOR_LABELS } from '../../../copy/en-US/rich-text-editor';
+import { EN_US_RICH_TEXT_EDITOR_LABELS } from '../../../copy/en-US.rich-text-editor';
 
 /**
  * What both `RichTextEditor` renderers share. No MUI and no react-native here:

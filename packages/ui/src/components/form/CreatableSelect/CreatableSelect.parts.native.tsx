@@ -13,7 +13,7 @@ import { ARROW_REACH, CLEAR_REACH, arrowStyle, buttonStyle, buttonsStyle } from 
 import { CREATABLE_SELECT, FIELD_BUTTONS } from './CreatableSelect.metrics';
 import type { CreatableSelectProps } from './CreatableSelect.types.native';
 import type { CreatableSelectRules } from './useCreatableSelect.native';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeepsFocus } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

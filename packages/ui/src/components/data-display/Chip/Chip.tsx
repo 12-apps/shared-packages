@@ -11,7 +11,7 @@ import {
   makeKeyDownHandler,
 } from './Chip.styles';
 import type { ChipProps } from './Chip.types';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 
 type MuiChipColor =
   | 'primary'

@@ -4,7 +4,7 @@ import type { FilterTriggerProps } from './ContentToolbar.types';
 import { filterToggleName } from './FilterTrigger.base';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { PT_BR_CONTENT_TOOLBAR_LABELS } from '../../../copy/pt-BR/content-toolbar';
+import { PT_BR_CONTENT_TOOLBAR_LABELS } from '../../../copy/pt-BR.content-toolbar';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Button } from '../../form/Button/Button.native';
 import { buttonPalette, quietInk } from '../../form/Button/Button.metrics';

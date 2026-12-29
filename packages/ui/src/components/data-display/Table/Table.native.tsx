@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ScrollView, useWindowDimensions, View, type DimensionValue, type LayoutChangeEvent } from 'react-native';
 
-import { EN_US_TABLE_LABELS } from '../../../copy/en-US/table';
+import { EN_US_TABLE_LABELS } from '../../../copy/en-US.table';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';

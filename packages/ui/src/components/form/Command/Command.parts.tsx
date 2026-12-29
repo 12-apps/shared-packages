@@ -12,7 +12,7 @@ import type {
 } from './Command.types';
 import { hairlineIn } from '../../../tokens/drawn-in';
 import { rem } from '../../../tokens/relative';
-import { EN_US_COMMAND_LABELS } from '../../../copy/en-US/command';
+import { EN_US_COMMAND_LABELS } from '../../../copy/en-US.command';
 
 /** The ink of a gradient palette; `undefined` on the theme's own paper, where each part keeps its own. */
 export const CommandInkContext = React.createContext<string | undefined>(undefined);

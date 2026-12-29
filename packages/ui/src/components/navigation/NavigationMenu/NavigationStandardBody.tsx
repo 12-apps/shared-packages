@@ -13,7 +13,7 @@ import { CollapseToggle, LogoBar, MenuList } from './NavigationMenu.shell';
 import { slideIn } from './NavigationMenu.styles';
 import type { NavigationMenuItem } from './NavigationMenu.types';
 import { renderMenuItem } from './NavigationMenuItem';
-import { EN_US_NAVIGATION_MENU_LABELS } from '../../../copy/en-US/navigation-menu';
+import { EN_US_NAVIGATION_MENU_LABELS } from '../../../copy/en-US.navigation-menu';
 import { sxRem } from '../../../tokens/relative';
 
 const DividerRule: FC = () => (

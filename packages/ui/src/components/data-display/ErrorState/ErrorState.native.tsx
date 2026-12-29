@@ -24,7 +24,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
-import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US/error-state';
+import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 

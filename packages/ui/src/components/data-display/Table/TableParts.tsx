@@ -1,4 +1,4 @@
-import { EN_US_TABLE_LABELS } from '../../../copy/en-US/table';
+import { EN_US_TABLE_LABELS } from '../../../copy/en-US.table';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Checkbox from '@mui/material/Checkbox/index.js';
 import TableBody from '@mui/material/TableBody/index.js';

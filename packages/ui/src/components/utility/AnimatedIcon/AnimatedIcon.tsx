@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import React from 'react';
 
 import { withDefaults } from '../../../utils/withDefaults';
-import { EN_US_ANIMATED_ICON_LABELS } from '../../../copy/en-US/animated-icon';
+import { EN_US_ANIMATED_ICON_LABELS } from '../../../copy/en-US.animated-icon';
 
 import { ANIMATED_ICON_DEFAULTS } from './AnimatedIcon.base';
 import { ANIMATED_ICON_SIZES as sizeConfigs } from './AnimatedIcon.metrics';

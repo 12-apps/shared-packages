@@ -43,7 +43,7 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { nodeHolds } from '../../../platform/node-holds.native';
 import { webKeyDown } from '../../../platform/aria';
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { useControlPressOn, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';

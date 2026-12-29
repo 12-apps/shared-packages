@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { LAZY_IMAGE_SPINNER } from './LazyImage.metrics';
 import { Picture, type PictureSize, pictureSize } from './LazyImage.picture.native';
 import type { ResolvedNativeProps } from './LazyImage.state.native';
-import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US/lazy-image';
+import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US.lazy-image';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';

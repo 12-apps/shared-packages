@@ -8,7 +8,7 @@
  * {@link DateRangeStatus} and keeps its own confirm button shut.
  */
 import { isoToMasked } from '../../data-display/DataViews/data-views-day-text';
-import { EN_US_DATE_RANGE_PICKER_LABELS } from '../../../copy/en-US/date-range-picker';
+import { EN_US_DATE_RANGE_PICKER_LABELS } from '../../../copy/en-US.date-range-picker';
 
 import { dayCount, isAfterDay } from './DateRangePicker.dates';
 import type {

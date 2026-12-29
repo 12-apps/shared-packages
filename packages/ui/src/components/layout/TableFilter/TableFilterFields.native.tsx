@@ -13,7 +13,7 @@ import type {
 } from './TableFilter.types.native';
 import { useTableFilterContext } from './TableFilterContext';
 import { useBlurOnClose, useDraft } from './TableFilterDraft.native';
-import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US/table-filter';
+import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US.table-filter';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';

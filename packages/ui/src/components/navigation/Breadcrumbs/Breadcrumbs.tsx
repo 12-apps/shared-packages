@@ -11,7 +11,7 @@ import {
   breadcrumbsBarStyles,
   sizeIconMap } from './Breadcrumbs.styles';
 import { BreadcrumbEntry } from './BreadcrumbEntry';
-import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US/breadcrumbs';
+import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US.breadcrumbs';
 import { collapseItems } from './Breadcrumbs.collapse';
 import { resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA } from './Breadcrumbs.metrics';

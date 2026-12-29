@@ -10,7 +10,7 @@ import React from 'react';
 import { resolveDrawerAnchor, type DrawerAnchor, type DrawerPaperStyle } from './Drawer.base';
 import { DRAWER_CONTENT_PADDING_UNITS, DRAWER_GLASS, DRAWER_HEADER, DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerContentProps,DrawerHeaderProps, DrawerProps } from './Drawer.types';
-import { EN_US_DRAWER_LABELS } from '../../../copy/en-US/drawer';
+import { EN_US_DRAWER_LABELS } from '../../../copy/en-US.drawer';
 import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';

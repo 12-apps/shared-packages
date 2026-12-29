@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { EN_US_INFINITE_SCROLL_LABELS } from '../../../copy/en-US/infinite-scroll';
+import { EN_US_INFINITE_SCROLL_LABELS } from '../../../copy/en-US.infinite-scroll';
 import { rem } from '../../../tokens/relative';
 import { alertEdge } from '../../../utils/raised-paper';
 

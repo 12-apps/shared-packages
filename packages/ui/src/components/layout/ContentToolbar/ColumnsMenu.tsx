@@ -10,7 +10,7 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import React, { useState } from 'react';
 
 import type { ColumnVisibilityOption, ColumnsMenuProps } from './ContentToolbar.types';
-import { EN_US_COLUMNS_MENU_LABELS } from '../../../copy/en-US/columns-menu';
+import { EN_US_COLUMNS_MENU_LABELS } from '../../../copy/en-US.columns-menu';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';

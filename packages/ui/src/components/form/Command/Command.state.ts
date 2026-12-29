@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { CommandBaseProps, CommandItem } from './Command.base';
-import { EN_US_COMMAND_LABELS } from '../../../copy/en-US/command';
+import { EN_US_COMMAND_LABELS } from '../../../copy/en-US.command';
 
 /**
  * THE RULES BOTH `Command` RENDERERS FOLLOW: the defaults, the search, the

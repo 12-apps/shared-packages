@@ -1,5 +1,5 @@
 import type { SettingsLayoutBaseProps } from './SettingsLayout.base';
-import { EN_US_SETTINGS_LAYOUT_LABELS } from '../../../copy/en-US/settings-layout';
+import { EN_US_SETTINGS_LAYOUT_LABELS } from '../../../copy/en-US.settings-layout';
 import { withDefaults } from '../../../utils/withDefaults';
 
 const DEFAULTS = {

@@ -10,7 +10,7 @@ import {
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { MultiSelectMenu } from './MultiSelectMenu.native';
 import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers.native';
-import { EN_US_CONTENT_TOOLBAR_LABELS } from '../../../copy/en-US/content-toolbar';
+import { EN_US_CONTENT_TOOLBAR_LABELS } from '../../../copy/en-US.content-toolbar';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /**

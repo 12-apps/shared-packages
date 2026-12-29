@@ -4,7 +4,7 @@ import Paper from '@mui/material/Paper/index.js';
 import React, { useCallback } from 'react';
 
 import { asPage } from '../../../platform/as-page';
-import { EN_US_CALENDAR_LABELS } from '../../../copy/en-US/calendar';
+import { EN_US_CALENDAR_LABELS } from '../../../copy/en-US.calendar';
 import { rem, sxRem } from '../../../tokens/relative';
 import { resolveLabels } from '../../../utils/resolve-labels';
 

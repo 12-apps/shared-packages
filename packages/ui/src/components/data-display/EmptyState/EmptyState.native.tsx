@@ -39,7 +39,7 @@ import { alpha } from '../../../tokens/color';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
-import { EN_US_EMPTY_STATE_LABELS } from '../../../copy/en-US/empty-state';
+import { EN_US_EMPTY_STATE_LABELS } from '../../../copy/en-US.empty-state';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { wordHere } from '../../../tokens/words-on-fill';
 

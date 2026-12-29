@@ -13,7 +13,7 @@ import { createSonnerInstance } from './Sonner.instance';
 import { moreStyle, moreTextStyle } from './Sonner.look.native';
 import type { SonnerContextType, SonnerItem, SonnerProps, SonnerProviderProps } from './Sonner.types.native';
 import { SonnerToast } from './SonnerToast.native';
-import { EN_US_SONNER_LABELS } from '../../../copy/en-US/sonner';
+import { EN_US_SONNER_LABELS } from '../../../copy/en-US.sonner';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useCompact } from '../../layout/useCompact/useCompact.native';

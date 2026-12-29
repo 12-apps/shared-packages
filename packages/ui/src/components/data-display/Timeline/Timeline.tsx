@@ -1,4 +1,4 @@
-import { EN_US_TIMELINE_LABELS } from '../../../copy/en-US/timeline';
+import { EN_US_TIMELINE_LABELS } from '../../../copy/en-US.timeline';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
