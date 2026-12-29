@@ -8,7 +8,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
-import { FormSubmitContext } from '../BoxForm/BoxForm.submit.native';
+import { useBoxFormButton } from '../BoxForm/BoxForm.submit.native';
 
 /**
  * A button unless the caller says otherwise, by either name. React Native
@@ -28,15 +28,15 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
 export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, hover: _hover, ...props }, ref) => {
   const { style, rest, common, inert } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
-  const submit = React.useContext(FormSubmitContext);
   const { text } = useUiTheme().palette;
+  const off = disabled === true || inert;
+  const submit = useBoxFormButton(type !== 'button', off);
   const press = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
     // The field, not `isDefaultPrevented()`: react-native-web's key press hands over the browser's own event.
-    if (type !== 'button' && !event.defaultPrevented) submit?.(event);
+    if (!event.defaultPrevented) submit?.(event);
   };
-  const off = disabled === true || inert;
   return (
     <Pressable
       ref={ref}
