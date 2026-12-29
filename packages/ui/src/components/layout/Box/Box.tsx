@@ -112,34 +112,28 @@ function tapFloorSx(size: BoxBelow['minTapSize'], theme: Theme): Record<string, 
   return { '& button, & a, & [role="button"]': { minHeight: least, minWidth: least } };
 }
 
-/** What `takesNoRoom` writes where it holds and where it is off, or `null` for a box it cannot pull up. */
-interface NoRoom {
-  on: Record<string, string>;
-  off: Record<string, string>;
-}
+/** What `takesNoRoom` writes, on the box or in a `below` entry: nothing when unsaid, or for a box it cannot pull up. */
+type NoRoom = (takes: boolean | undefined) => Record<string, string>;
 
 /**
  * `takesNoRoom`: a `sticky` box's margin below is less its own height, so what
  * follows starts where it does. Off, the margin is the box's own again.
  */
-function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['marginBottom'], theme: Theme): NoRoom | null {
-  if (position !== 'sticky') return null;
+function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['marginBottom'], theme: Theme): NoRoom {
   const px = parsePx(height);
-  if (px === null && typeof height !== 'number') return null;
-  const length = px === null ? rem(theme, Number(height)) : rawPx(px);
-  const own = typeof marginBottom === 'number' ? rawPx(marginBottom) : (marginBottom ?? '0px');
-  return { on: { marginBottom: `calc(-1 * ${length})` }, off: { marginBottom: own } };
+  const pulls = position === 'sticky' && (px !== null || typeof height === 'number');
+  return (takes): Record<string, string> => {
+    if (!pulls || takes === undefined) return {};
+    if (takes) return { marginBottom: `calc(-1 * ${px === null ? rem(theme, Number(height)) : rawPx(px)})` };
+    return { marginBottom: typeof marginBottom === 'number' ? rawPx(marginBottom) : (marginBottom ?? '0px') };
+  };
 }
 
-/** A `below` entry's say on {@link noRoomOf}: nothing when it says nothing. */
-const noRoomIn = (takes: boolean | undefined, noRoom: NoRoom | null): Partial<NoRoom['on']> =>
-  takes === undefined || noRoom === null ? {} : noRoom[takes ? 'on' : 'off'];
-
 /** The box's own `takesNoRoom`. */
-const noRoomSx = (takes: boolean | undefined, noRoom: NoRoom | null): SxProps<Theme>[] => (takes === true ? [noRoomIn(takes, noRoom)] : []);
+const noRoomSx = (takes: boolean | undefined, noRoom: NoRoom): SxProps<Theme>[] => (takes ? [noRoom(true)] : []);
 
 /** What one `below` entry writes, as CSS. */
-function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids: string | null, noRoom: NoRoom | null): Record<string, string | Record<string, string>> {
+function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids: string | null, noRoom: NoRoom): Record<string, string | Record<string, string>> {
   const props = belowOverrides(entry);
   return {
     ...(grids !== null && gridsBox(entry) ? { display: grids, alignContent: 'start' } : {}),
@@ -149,7 +143,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids:
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(props.pr === undefined ? {} : { paddingRight: textOf(theme, 'paddingRight', theme.spacing(props.pr)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
-    ...noRoomIn(entry.takesNoRoom, noRoom),
+    ...noRoom(entry.takesNoRoom),
     ...tapFloorSx(entry.minTapSize, theme),
   };
 }
@@ -159,7 +153,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids:
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
-function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, grids: string | null, noRoom: NoRoom | null): SxProps<Theme>[] {
+function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, grids: string | null, noRoom: NoRoom): SxProps<Theme>[] {
   const entries = belowList(below);
   const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(theme) : belowQuery(theme, entry));
   // A later entry that makes the box a grid never brings back one that is hidden there.

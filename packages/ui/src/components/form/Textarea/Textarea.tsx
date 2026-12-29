@@ -6,7 +6,7 @@ import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { lazy, Suspense, useState } from 'react';
 
-import { TEXTAREA_LABEL, TEXTAREA_MIN_ROWS, TEXTAREA_SIZES } from './Textarea.metrics';
+import { TEXTAREA_MIN_ROWS, TEXTAREA_SIZES } from './Textarea.metrics';
 import {
   getColorFromTheme,
   textareaEmphasisStyles } from './Textarea.styles';
@@ -118,7 +118,7 @@ const StyledTextarea = styled(TextareaAutosize, {
 const StyledLabel = styled(InputLabel, {
   shouldForwardProp: (prop) => !['glass', 'error', 'labelWeight'].includes(prop as string) })<{ glass?: boolean; error?: boolean; labelWeight?: TextWeight }>(({ theme, glass, error, labelWeight }) => ({
   marginBottom: theme.spacing(1),
-  fontWeight: labelWeight ? TEXT_WEIGHTS[labelWeight] : TEXTAREA_LABEL.fontWeight,
+  fontWeight: TEXT_WEIGHTS[labelWeight ?? 'medium'],
   color: error ? theme.palette.error.main : theme.palette.text.primary,
   ...(glass && {
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
