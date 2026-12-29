@@ -340,6 +340,11 @@ export const OnlyACardAloneIsHeldByItsBottom: Story = {
     }
     await keeps('both', 'lane', 'top');
     await keeps('both', 'slot', 'top');
+    // Each card at its own top is not enough: a lane shorter than its card lets the slot's card stand over it.
+    await waitFor(() => {
+      const [lane, slot] = [placeIn(canvasElement, 'both', 'lane'), placeIn(canvasElement, 'both', 'slot')];
+      return expect({ over: Math.max(0, lane.child.bottom - slot.child.top) }).toEqual({ over: 0 });
+    });
   },
 };
 
