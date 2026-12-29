@@ -8,7 +8,7 @@ import { belowList, belowOverrides, containerIdent } from './box-below';
 import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
-import { parseCorner } from './box-corner';
+import { parseCorner, parseRem } from './box-corner';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { parsePx } from './box-px';
@@ -55,6 +55,12 @@ const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
 /** A length that is px by contract: the theme's own, or one spelled `px(N)`. */
 const rawPx = (value: number): string => `${value}px`;
 
+/** A string as it is, unless it is a padding's `rem(N)`, which follows the type scale. */
+function textOf(theme: Theme, key: string, value: unknown): unknown {
+  const designPx = key.startsWith('padding') ? parseRem(value) : null;
+  return designPx === null ? value : rem(theme, designPx);
+}
+
 function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
   if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);
   return PX_KEYS.has(key) ? rawPx(value) : value;
@@ -66,7 +72,7 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
       // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
       key === 'scale'
         ? ['transform', `scale(${value})`]
-        : [key, typeof value === 'number' ? lengthOf(theme, key as keyof BoxLayout, value) : value],
+        : [key, typeof value === 'number' ? lengthOf(theme, key as keyof BoxLayout, value) : textOf(theme, key, value)],
     ),
   );
 }

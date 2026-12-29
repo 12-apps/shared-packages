@@ -589,6 +589,20 @@ export const DividerGround: Story = {
   ),
 };
 
+/** A padding spelled `rem(N)` follows the type scale, as `radius` does; a number stays spacing units. */
+export const RemPadding: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      <Box bg="paper" bordered p="rem(12)" dataTestId="padding-rem">
+        <Text>12 px de desenho em rem</Text>
+      </Box>
+      <Box bg="paper" bordered pt="rem(68)" px={2} pb="rem(8)" dataTestId="padding-rem-top">
+        <Text>68 px no topo</Text>
+      </Box>
+    </Box>
+  ),
+};
+
 function KeptEndLog() {
   const [lines, setLines] = React.useState(8);
   return (

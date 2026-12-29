@@ -9,11 +9,13 @@ import {
   type BoxOffset,
   type BoxRing,
   type BoxTransformOrigin,
+  type BoxPadding,
 } from './Box.base';
 import { flexAlign } from './box-align';
 import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
+import { parseRem } from './box-corner';
 import type { BoxPx, WithoutPx } from './box-px';
 import { writePx } from './box-px-write';
 import { alpha } from '../../../tokens/color';
@@ -51,10 +53,11 @@ export interface BoxLayout {
   gap?: number;
   rowGap?: number;
   columnGap?: number;
-  paddingTop?: number;
-  paddingRight?: number;
-  paddingBottom?: number;
-  paddingLeft?: number;
+  /** Spacing units resolved to px, or a `rem(N)` length as asked, which each renderer draws. */
+  paddingTop?: BoxPadding;
+  paddingRight?: BoxPadding;
+  paddingBottom?: BoxPadding;
+  paddingLeft?: BoxPadding;
   /** Spacing units resolved to px, or `auto` (the free room on that side). */
   marginTop?: number | 'auto';
   marginRight?: number | 'auto';
@@ -134,12 +137,12 @@ const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProp
 ];
 
 function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  const layout: Partial<Record<SpacingKey, number | 'auto'>> = {};
+  const layout: Partial<Record<SpacingKey, BoxPadding | 'auto'>> = {};
   for (const [key, sources] of SIDES) {
     const units = sources.map((source) => props[source]).find((value) => value !== undefined);
     if (typeof units === 'number') layout[key] = theme.spacing(units);
-    // `auto` is a margin's only: padding props are numbers by type.
-    else if (units === 'auto') layout[key] = 'auto';
+    // `auto` is a margin's only, and `rem(N)` a padding's only: the props' types hold both.
+    else if (units === 'auto' || parseRem(units) !== null) layout[key] = units;
   }
   return layout as BoxLayout;
 }
@@ -306,8 +309,11 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
+type NativePaddingKey = 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft';
+const PADDINGS: readonly NativePaddingKey[] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'top'>> {
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'top' | NativePaddingKey>>, Partial<Record<NativePaddingKey, number>> {
   cursor?: 'pointer' | 'auto';
   minWidth?: BoxDimension;
   top?: number | `${number}%`;
@@ -336,6 +342,11 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
   const native = writePx(rest, (px) => px) as NativeBoxLayout;
+  // Native has no type scale in a style: a `rem(N)` padding is N dp.
+  PADDINGS.forEach((side) => {
+    const designPx = parseRem(rest[side]);
+    if (designPx !== null) native[side] = designPx;
+  });
   if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];

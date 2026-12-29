@@ -20,6 +20,7 @@ export type {
   BoxLayer,
   BoxLengthExpression,
   BoxMargin,
+  BoxPadding,
   BoxMaxHeight,
   BoxOffset,
   BoxPosition,

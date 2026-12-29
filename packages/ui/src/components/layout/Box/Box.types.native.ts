@@ -26,6 +26,7 @@ export type {
   BoxJustify,
   BoxLayer,
   BoxMargin,
+  BoxPadding,
   BoxMaxHeight,
   BoxOffset,
   BoxPosition,

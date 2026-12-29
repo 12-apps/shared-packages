@@ -112,14 +112,20 @@ export interface BoxRing {
   offset?: number;
 }
 
+/**
+ * A padding: spacing units, or `'rem(N)'`, a length drawn at N px in the design
+ * that follows the type scale, as `radius` spells it; native draws N dp.
+ */
+export type BoxPadding = number | `rem(${number})`;
+
 export interface BoxSpacingProps {
-  p?: number;
-  px?: number;
-  py?: number;
-  pt?: number;
-  pr?: number;
-  pb?: number;
-  pl?: number;
+  p?: BoxPadding;
+  px?: BoxPadding;
+  py?: BoxPadding;
+  pt?: BoxPadding;
+  pr?: BoxPadding;
+  pb?: BoxPadding;
+  pl?: BoxPadding;
   m?: BoxMargin;
   mx?: BoxMargin;
   my?: BoxMargin;
