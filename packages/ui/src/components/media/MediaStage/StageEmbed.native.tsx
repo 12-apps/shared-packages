@@ -2,10 +2,10 @@ import * as React from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import type { WebView } from 'react-native-webview';
 
-import { buildScript, pagePlayer, readWord, youtubePage, type PlayerReading, type PlayerWord } from './MediaStage.pages.native';
+import { buildScript, pagePlayer, PLAYER_WORDS, readWord, youtubePage, type PlayerReading, type PlayerWord } from './MediaStage.pages.native';
 import { playerFrameSize, STAGE_EMBED_TEST_ID, type StageSize } from './MediaStage.metrics';
 import type { StageEmbedProps } from './MediaStage.types.native';
-import { PageView } from './PageView.native';
+import { PageView, usePageTurn } from './PageView.native';
 import { guardPlayer, PLAYER_ORIGIN, type PlayerPlace, type YouTubePlayer, type YouTubePlayerEvents } from './player-guard';
 import { appSight } from './screen-sight.native';
 import { FILL, sightStyle, spokenAs } from './stage-view.native';
@@ -79,27 +79,39 @@ function EmbedAttempt(props: StageEmbedProps): React.JSX.Element {
   const [box, setBox] = React.useState<StageSize | null>(null);
   const [shown, setShown] = React.useState(false);
   const { over, fail } = useAttempt(onFail);
+  const [turn, begin] = usePageTurn();
   const latest = useLatest({ stallSeconds, onShown });
+  const told = React.useRef(false);
+
+  const show = React.useCallback(
+    (playing: boolean) => {
+      if (told.current === playing) return;
+      told.current = playing;
+      setShown(playing);
+      latest.current.onShown?.(playing);
+    },
+    [latest],
+  );
 
   React.useLayoutEffect(() => {
+    begin();
+    // A new page has its overlays to draw again.
+    show(false);
     const made = linkPage((script) => view.current?.injectJavaScript(script));
     link.current = made;
     const release = guardPlayer(made.place, videoId, {
       stallMs: () => latest.current.stallSeconds * 1000,
       onFail: fail,
-      onPlaying: (playing) => {
-        setShown(playing);
-        latest.current.onShown?.(playing);
-      },
+      onPlaying: show,
     });
     return () => {
       link.current = null;
       release();
     };
-  }, [videoId, fail, latest]);
+  }, [videoId, fail, latest, begin, show]);
 
   const hear = (data: string): void => {
-    const word = readWord<PlayerWord>(data);
+    const word = readWord<PlayerWord>(data, PLAYER_WORDS);
     if (word !== null) link.current?.hear(word);
   };
   const measure = ({ nativeEvent: { layout } }: LayoutChangeEvent): void => setBox({ width: layout.width, height: layout.height });
@@ -111,7 +123,7 @@ function EmbedAttempt(props: StageEmbedProps): React.JSX.Element {
         {...spokenAs(alt)}
         style={[{ flexShrink: 0 }, playerFrameSize(box, fit) ?? { width: '100%', height: '100%' }, sightStyle(!shown || over)]}
       >
-        {over ? null : <PageView ref={view} html={youtubePage()} baseUrl={PLAYER_ORIGIN} onWord={hear} onLost={() => link.current?.lose()} />}
+        {over ? null : <PageView key={turn} ref={view} html={youtubePage()} baseUrl={PLAYER_ORIGIN} onWord={hear} onLost={() => link.current?.lose()} />}
       </View>
     </View>
   );

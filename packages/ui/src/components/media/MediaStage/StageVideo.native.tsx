@@ -2,11 +2,11 @@ import * as React from 'react';
 import { View } from 'react-native';
 import type { WebView } from 'react-native-webview';
 
-import { callScript, readWord, videoPage, type VideoWord } from './MediaStage.pages.native';
+import { callScript, readWord, VIDEO_WORDS, videoPage, type VideoWord } from './MediaStage.pages.native';
 import { STAGE_VIDEO_TEST_ID } from './MediaStage.metrics';
 import type { StageFailReason } from './MediaStage.base';
 import type { StageVideoProps } from './MediaStage.types.native';
-import { PageView } from './PageView.native';
+import { PageView, usePageTurn } from './PageView.native';
 import { appSight } from './screen-sight.native';
 import { FILL, sightStyle, spokenAs } from './stage-view.native';
 import { createStallClock, type StallClock } from './stall-clock';
@@ -33,6 +33,7 @@ function VideoAttempt({ src, poster, fit, alt = '', stallSeconds, onFail, ...ids
   const clock = React.useRef<StallClock | null>(null);
   const { over, fail } = useAttempt(onFail);
   const seconds = useLatest(stallSeconds);
+  const [turn, begin] = usePageTurn();
   const look = { fit, poster: poster ?? null };
 
   const end = React.useCallback(
@@ -47,6 +48,7 @@ function VideoAttempt({ src, poster, fit, alt = '', stallSeconds, onFail, ...ids
   );
 
   React.useLayoutEffect(() => {
+    begin();
     clock.current = createStallClock(
       appSight,
       () => seconds.current * 1000,
@@ -58,15 +60,18 @@ function VideoAttempt({ src, poster, fit, alt = '', stallSeconds, onFail, ...ids
     return () => {
       clock.current?.dispose();
       clock.current = null;
+      // A hidden screen keeps its web view: the page lets go of its decoder, as the web's element does.
+      view.current?.injectJavaScript(callScript('release'));
     };
-  }, [src, end, seconds]);
+  }, [src, end, seconds, begin]);
 
-  React.useEffect(() => {
+  const dress = React.useCallback(() => {
     view.current?.injectJavaScript(callScript('dress', { fit, poster: poster ?? null }));
   }, [fit, poster]);
+  React.useEffect(dress, [dress]);
 
   const hear = (data: string): void => {
-    const word = readWord<VideoWord>(data);
+    const word = readWord<VideoWord>(data, VIDEO_WORDS);
     if (word === null) return;
     const reason = endOf(word);
     if (reason !== null) end(reason);
@@ -75,7 +80,7 @@ function VideoAttempt({ src, poster, fit, alt = '', stallSeconds, onFail, ...ids
 
   return (
     <View testID={resolveTestId(ids, STAGE_VIDEO_TEST_ID)} pointerEvents="none" {...spokenAs(alt)} style={[FILL, sightStyle(over && poster === undefined)]}>
-      {src === '' ? null : <PageView ref={view} html={videoPage(src, look)} onWord={hear} onLost={() => end('error')} />}
+      {src === '' ? null : <PageView key={turn} ref={view} html={videoPage(src, look)} onWord={hear} onOpen={dress} onLost={() => end('error')} />}
     </View>
   );
 }

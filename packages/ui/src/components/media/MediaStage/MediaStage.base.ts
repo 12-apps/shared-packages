@@ -86,7 +86,8 @@ export interface StageEmbedBaseProps extends StageMediaProps {
   onFail?: (reason: StageFailReason) => void;
   /**
    * The player came into sight, or went out of it. It is out of sight whenever it
-   * has no clean frame to show, so the host draws a still under it.
+   * has no clean frame to show, so the host draws a still under it. A failure is
+   * told by `onFail` only: no `onShown(false)` comes with it.
    */
   onShown?: (shown: boolean) => void;
 }

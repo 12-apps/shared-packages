@@ -67,7 +67,8 @@ retries.
 YouTube draws its title bar and buttons for 3 to 4 s after every start, with
 controls off too, and a black frame at each loop. `StageEmbed` stays out of
 sight for 4.5 s after a start and during the last second of a pass, and says so
-through `onShown`.
+through `onShown`. A failure is told by `onFail` only: a player that fails while it
+shows goes out of sight with no `onShown(false)`.
 
 ## One decoder
 

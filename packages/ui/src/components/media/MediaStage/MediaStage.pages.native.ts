@@ -31,6 +31,8 @@ export interface VideoLook {
 
 export type VideoWord = { type: 'progress' } | { type: 'error' } | { type: 'refused'; name: string };
 
+export const VIDEO_WORDS: readonly VideoWord['type'][] = ['progress', 'error', 'refused'];
+
 export function videoPage(src: string, look: VideoLook): string {
   return page(`<video muted loop playsinline preload="auto" disablepictureinpicture></video>
 <script>
@@ -40,7 +42,7 @@ var last = 0;
 window.dress = function (look) {
   video.style.objectFit = look.fit;
   if (look.poster === null) video.removeAttribute('poster');
-  else video.setAttribute('poster', look.poster);
+  else if (video.getAttribute('poster') !== look.poster) video.setAttribute('poster', look.poster);
 };
 window.start = function () {
   var started = video.play();
@@ -74,6 +76,8 @@ export type PlayerWord =
   | ({ type: 'reading' } & PlayerReading)
   | ({ type: 'ready' | 'state' | 'error'; data: number } & PlayerReading);
 
+export const PLAYER_WORDS: readonly PlayerWord['type'][] = ['api', 'offline', 'reading', 'ready', 'state', 'error'];
+
 /** How often the page reads the playhead: twice per read of the guard's. */
 const READ_MS = 250;
 
@@ -96,11 +100,11 @@ window.command = function (name, args) { try { player[name].apply(player, args);
 <script src="https://www.youtube.com/iframe_api" onerror="tell({ type: 'offline' })"></script>`);
 }
 
-/** The page's word, or `null` for anything else a page may post. */
-export function readWord<T extends { type: string }>(data: string): T | null {
+/** The page's word, or `null` for anything that is not one of `types`. */
+export function readWord<T extends { type: string }>(data: string, types: readonly T['type'][]): T | null {
   try {
-    const word: unknown = JSON.parse(data);
-    return typeof word === 'object' && word !== null && 'type' in word ? (word as T) : null;
+    const word = JSON.parse(data) as Partial<T> | null;
+    return types.some((type) => type === word?.type) ? (word as T) : null;
   } catch {
     return null;
   }
