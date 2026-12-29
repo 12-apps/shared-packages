@@ -25,6 +25,31 @@ interface UpgradeTarget {
   feature?: string;
 }
 
+/** Where one ask stands: not sent, on its way, received, or refused. */
+interface UpgradeAsk {
+  sent: boolean;
+  pending: boolean;
+  error: Error | null;
+}
+
+export type UpgradeAskState = [ask: UpgradeAsk, setAsk: (next: UpgradeAsk) => void];
+
+/** One ask, not sent yet. A surface that moves its button keeps this above it. */
+export function useUpgradeAsk(): UpgradeAskState {
+  return useState<UpgradeAsk>({ sent: false, pending: false, error: null });
+}
+
+/**
+ * The ref of an answer to a press, a refusal with the button to try again: it
+ * comes into view as it appears, where the button scrolls with the rows. A device's view has no such call,
+ * and nothing there moves the page off the answer: it takes the button's place.
+ */
+function showAnswer(node: object | null): void {
+  if (node !== null && 'scrollIntoView' in node) {
+    if (typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' });
+  }
+}
+
 /**
  * The ask-for-the-plan action. Mirrors the plan page's gate: the WRITE requires
  * `plan:request` server-side, so a caller without it gets told which plan
@@ -35,16 +60,16 @@ export function UpgradeCta({
   target,
   planName,
   config,
+  ask: kept,
 }: {
   target: UpgradeTarget;
   planName: string | null;
   config: ResolvedWebConfig;
+  /** The ask a surface keeps itself; without it the button keeps its own. */
+  ask?: UpgradeAskState;
 }): JSX.Element | null {
-  const [state, setState] = useState<{ sent: boolean; pending: boolean; error: Error | null }>({
-    sent: false,
-    pending: false,
-    error: null,
-  });
+  const own = useUpgradeAsk();
+  const [state, setState] = kept ?? own;
   const copy = config.copy.upsell;
   const { requiredPlan, feature } = target;
   if (requiredPlan === null) return null;
@@ -59,7 +84,7 @@ export function UpgradeCta({
     // Never the raw plan key, not even here: while the commercial name is
     // still loading, `requestReceived` gets null and drops the clause.
     return (
-      <Alert variant="info" data-testid="upsell-request-sent">
+      <Alert ref={showAnswer} variant="info" data-testid="upsell-request-sent">
         {copy.requestReceived({ planName })}
       </Alert>
     );
@@ -79,7 +104,7 @@ export function UpgradeCta({
       );
   };
   return (
-    <Box gap={1}>
+    <Box ref={state.error === null ? undefined : showAnswer} gap={1}>
       {state.error === null ? null : (
         <Alert variant="danger" data-testid="upsell-request-error">
           {state.error.message}

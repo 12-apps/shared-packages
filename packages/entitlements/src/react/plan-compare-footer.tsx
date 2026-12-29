@@ -11,7 +11,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 import { EachPlanActions } from './plan-compare-each';
 import type { CompareOffer, CompareOffers } from './plan-compare-layout';
-import { PlanPitchLine, UpgradeCta } from './upgrade-cta';
+import { PlanPitchLine, UpgradeCta, type UpgradeAskState } from './upgrade-cta';
 import type { ResolvedWebConfig } from './web-config';
 
 /** A 16 px line of text is not a target. */
@@ -51,11 +51,13 @@ function AllPlansLink({
 function SingleAskFooter({
   offer,
   feature,
+  ask,
   config,
   onClose,
 }: {
   offer: CompareOffer;
   feature: string | undefined;
+  ask: UpgradeAskState;
   config: ResolvedWebConfig;
   onClose: () => void;
 }): JSX.Element {
@@ -70,7 +72,7 @@ function SingleAskFooter({
         </Text>
       ) : null}
       <PlanPitchLine planName={offered?.name ?? null} config={config} />
-      <UpgradeCta target={target} planName={offered?.name ?? null} config={config} />
+      <UpgradeCta target={target} planName={offered?.name ?? null} config={config} ask={ask} />
       <AllPlansLink config={config} onClose={onClose} />
     </Box>
   );
@@ -80,12 +82,15 @@ export function CompareFooter({
   offer,
   each,
   feature,
+  ask,
   config,
   onClose,
 }: {
   offer: CompareOffer;
   each: CompareOffers | null;
   feature: string | undefined;
+  /** Kept by the dialog: the footer moves when the reader's text grows. */
+  ask: UpgradeAskState;
   config: ResolvedWebConfig;
   onClose: () => void;
 }): JSX.Element {
@@ -99,5 +104,7 @@ export function CompareFooter({
       />
     );
   }
-  return <SingleAskFooter offer={offer} feature={feature} config={config} onClose={onClose} />;
+  return (
+    <SingleAskFooter offer={offer} feature={feature} ask={ask} config={config} onClose={onClose} />
+  );
 }

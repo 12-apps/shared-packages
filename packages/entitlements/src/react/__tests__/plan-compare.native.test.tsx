@@ -88,7 +88,10 @@ function mount(
   return { navigate, onClose };
 }
 
-const loads = (count: number): typeof fetch => async () => payload(tiersOf(count));
+const loads =
+  (count: number): typeof fetch =>
+  async () =>
+    payload(tiersOf(count));
 
 /** No class of the web renderer anywhere, the overlay included: the native pieces drew this. */
 const expectNoWebRenderer = (): void => expect(document.body.innerHTML).not.toContain('Mui');
@@ -150,9 +153,12 @@ describe('the open dialog on native', () => {
   });
 
   it('says who can ask when this person cannot', async () => {
+    mount(loads(3));
+    expect(await screen.findByTestId('upsell-cta')).toBeTruthy();
+    cleanup();
     mount(loads(3), {}, { canRequestPlanChange: false });
     expect((await screen.findByTestId('upsell-ask-admin')).textContent).toBe(COPY.upsell.askAdmin);
-    expect(screen.queryByTestId('upsell-cta')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('upsell-cta')).toBeNull());
   });
 
   it('opens the plans page through the navigator, and closes', async () => {
@@ -161,6 +167,14 @@ describe('the open dialog on native', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate.mock.calls[0]?.[0]).toBe('/acme/plans');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the link to every plan a 40 px target', async () => {
+    mount(loads(3));
+    // The inline style: jsdom computes no line height.
+    const { style } = await screen.findByTestId('plan-compare-all-plans');
+    const parts = [style.paddingTop, style.lineHeight, style.paddingBottom];
+    expect(parts.reduce((sum, px) => sum + Number.parseFloat(px), 0)).toBeCloseTo(40);
   });
 
   it.each([2, 3, 6])('of %i plans, offers each one on sale, at its own address', async (count) => {
@@ -188,9 +202,9 @@ describe('the open dialog on native', () => {
 });
 
 describe('the rows where a table cannot fit, on native', () => {
-  it('puts the label on its own line and every plan under it', () => {
+  it('puts the label on its own line and every plan under it', async () => {
     const tiers = tiersOf(3);
-    render(
+    const at = (width: number) => (
       <CompareMatrixView
         tiers={tiers}
         sections={buildMatrix(tiers)}
@@ -200,11 +214,14 @@ describe('the rows where a table cannot fit, on native', () => {
           offeredKey: 'network',
           offeredLabel: COPY.planCompare.offeredBadge,
         }}
-        width={262}
-      />,
+        width={width}
+      />
     );
+    const { rerender } = render(at(900));
+    expect(screen.getByRole('table')).toBeTruthy();
+    rerender(at(262));
     expect(screen.getByTestId('plan-compare-stacked')).toBeTruthy();
-    expect(screen.queryByRole('table')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('table')).toBeNull());
     const [row] = screen.getAllByTestId('plan-matrix-row');
     expect(within(row as HTMLElement).getByTestId('plan-matrix-label').textContent).toBe(
       'Export reports',
@@ -220,7 +237,7 @@ describe('the rows where a table cannot fit, on native', () => {
 describe('the plan page comparison on native', () => {
   it('opens and closes under its own button', async () => {
     render(<ComparisonTable tiers={tiersOf(3)} copy={COPY.comparisonTable} />);
-    expect(screen.queryByRole('table')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('table')).toBeNull());
     fireEvent.click(screen.getByText(COPY.comparisonTable.open));
     expect(await screen.findByRole('table')).toBeTruthy();
     fireEvent.click(screen.getByText(COPY.comparisonTable.close));

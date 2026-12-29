@@ -25,7 +25,8 @@
  * width it measured (`plan-compare-layout.tsx`): a table where it fits,
  * stacked rows where it does not. The footer — the plan line and the ask —
  * sits in the dialog's actions slot, pinned under the scrolling rows, so the
- * one action is on screen at 320 px without a scroll.
+ * one action is on screen at 320 px without a scroll. For a reader with large
+ * text it scrolls after the rows instead: pinned, it would take their room.
  */
 import type { JSX } from 'react';
 
@@ -42,12 +43,9 @@ import { matrixForRequest } from './comparison-rows';
 import { createPlanApi, useRead } from './plan-api';
 import { CompareFooter } from './plan-compare-footer';
 import { CompareFootnote, CompareIntro } from './plan-compare-intro';
-import {
-  compareOffer,
-  compareOffers,
-  CompareMatrixView,
-  knownWidth,
-} from './plan-compare-layout';
+import { compareOffer, compareOffers, CompareMatrixView, knownWidth } from './plan-compare-layout';
+import { useTextScale } from './text-scale';
+import { useUpgradeAsk } from './upgrade-cta';
 import type { ResolvedWebConfig } from './web-config';
 
 // The request and its opener live in a module that draws nothing, so the portable
@@ -77,7 +75,8 @@ type PlanCompareRead = Omit<PlanCompareProps, 'open' | 'onClose'>;
  * The loaded body, as the dialog's two slots: the rows (or their empty
  * sentence) scroll in the content, and the footer, then the screen's footnote
  * (table, then action, then note, as the approved frame orders them), is
- * pinned in the actions.
+ * pinned in the actions. With large text the footer ends the content instead:
+ * whole button names wrap there, and would leave the rows almost no room.
  */
 function PlanCompareBody({
   tiers,
@@ -93,6 +92,8 @@ function PlanCompareBody({
   onClose: () => void;
 }): JSX.Element {
   const { measureProps, width } = useMeasure();
+  const { scale, ruler } = useTextScale();
+  const ask = useUpgradeAsk();
   const { selected, sections } = matrixForRequest(tiers, request);
   const rowCount = sections.reduce((sum, section) => sum + section.rows.length, 0);
   const offer = compareOffer(
@@ -109,6 +110,20 @@ function PlanCompareBody({
     offeredKey: each !== null && config.plansPath !== null ? null : (offer.tier?.key ?? null),
     offeredLabel: copy.planCompare.offeredBadge,
   };
+  const footer = (
+    <Box width="100%">
+      <CompareFooter
+        offer={offer}
+        each={each}
+        feature={request.feature}
+        ask={ask}
+        config={config}
+        onClose={onClose}
+      />
+      <CompareFootnote footnote={request.footnote} />
+    </Box>
+  );
+  const pinned = scale === 1;
   return (
     <>
       <DialogContent dense={dense}>
@@ -133,19 +148,10 @@ function PlanCompareBody({
             />
           )}
         </Box>
+        <Box position="relative">{ruler}</Box>
+        {pinned ? null : <Box mt={2}>{footer}</Box>}
       </DialogContent>
-      <DialogActions alignment="left">
-        <Box width="100%">
-          <CompareFooter
-            offer={offer}
-            each={each}
-            feature={request.feature}
-            config={config}
-            onClose={onClose}
-          />
-          <CompareFootnote footnote={request.footnote} />
-        </Box>
-      </DialogActions>
+      {pinned ? <DialogActions alignment="left">{footer}</DialogActions> : null}
     </>
   );
 }
@@ -249,4 +255,3 @@ export function PlanCompareDialog({
     </Dialog>
   );
 }
-
