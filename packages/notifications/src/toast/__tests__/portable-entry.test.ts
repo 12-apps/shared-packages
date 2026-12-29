@@ -49,11 +49,20 @@ describe('the toast queue entry runs on every device', () => {
     expect(entry?.['react-native']).toEqual({ types: entry?.types, default: entry?.default });
   });
 
-  it('leaves the React host without one: it draws through react-dom and MUI, which a device has not', () => {
+  it('gives the React host a native build of its own, first, which reaches no web renderer', () => {
     const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8')) as {
       exports: Record<string, Record<string, unknown>>;
     };
-    expect(pkg.exports['./toast/react']).not.toHaveProperty('react-native');
+    const entry = pkg.exports['./toast/react'];
+    expect(Object.keys(entry ?? {})[0]).toBe('react-native');
+    expect(entry?.['react-native']).toEqual({
+      types: './dist/toast/react/index.native.d.ts',
+      default: './dist/toast/react/index.native.js',
+    });
+    expect([...bareClosure(join(pkgRoot, 'src/toast/react/index.native.ts'))].sort()).toEqual([
+      '@12-apps/ui/feedback/ToastLayer',
+      'react',
+    ]);
   });
 });
 /* eslint-enable test-flakiness/no-unmocked-fs */
