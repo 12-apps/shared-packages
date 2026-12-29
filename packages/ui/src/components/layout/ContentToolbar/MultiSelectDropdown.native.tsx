@@ -88,6 +88,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
         searchPlaceholder={searchPlaceholder}
         noResultsLabel={noResultsLabel}
         matchAnchorWidth={layout === 'stacked'}
+        staysPut={namesSelection === true && layout === 'pill'}
         testId={testId}
       />
     </>
