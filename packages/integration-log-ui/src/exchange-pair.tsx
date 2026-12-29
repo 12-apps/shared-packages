@@ -1,10 +1,14 @@
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
+import { Text } from '@12-apps/ui/typography/Text';
 import type { IntegrationAttempt } from '@12-apps/integration-log';
 import type { JSX } from 'react';
 
 import { bodyText, requestHead, responseHead } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
+import { useWindowShare } from './platform';
+
+const FOCUS_RING = { width: 2, offset: 1 } as const;
 
 /**
  * A monospace block that wraps instead of scrolling sideways: the prototype's
@@ -12,30 +16,26 @@ import type { IntegrationDiagnosticsMessages } from './messages';
  * never buries the response under it; it takes keyboard focus to be scrolled.
  */
 function Block({ text, label, testId }: { text: string; label: string; testId: string }): JSX.Element {
+  // 45% of a phone's height, 60% of a wider window's.
+  const maxHeight = useWindowShare(useCompact(900) ? 0.45 : 0.6);
   return (
     <Box
       component="pre"
-      data-testid={testId}
+      dataTestId={testId}
       tabIndex={0}
       aria-label={label}
-      sx={{
-        m: 0,
-        p: 1.25,
-        fontFamily: 'ui-monospace, Menlo, monospace',
-        fontSize: '0.75rem',
-        lineHeight: 1.5,
-        whiteSpace: 'pre-wrap',
-        overflowWrap: 'anywhere',
-        maxHeight: { xs: '45vh', md: '60vh' },
-        overflowY: 'auto',
-        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '1px' },
-        bgcolor: 'action.hover',
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 1.5,
-      }}
+      m={0}
+      p={1.25}
+      maxHeight={maxHeight}
+      scroll={maxHeight !== undefined}
+      focusRing={FOCUS_RING}
+      bg="hover"
+      bordered
+      radius="1.5x"
     >
-      {text}
+      <Text family="mono" size="xs" lineHeight={1.5} align="start" preserveLines wrapAnywhere>
+        {text}
+      </Text>
     </Box>
   );
 }
@@ -43,10 +43,10 @@ function Block({ text, label, testId }: { text: string; label: string; testId: s
 function Column({ label, text, testId }: { label: string; text: string; testId: string }): JSX.Element {
   return (
     // 240px: two columns fit side by side in the detail from 900px wide (1024 included).
-    <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: '0.75rem' }}>
+    <Box grow={1} shrink={1} basis={240} minWidth={0}>
+      <Text size="xs" lineHeight={1.66} color="secondary" align="start">
         {label}
-      </Typography>
+      </Text>
       <Block text={text} label={label} testId={testId} />
     </Box>
   );
@@ -87,7 +87,7 @@ interface ExchangePairProps {
 export function ExchangePair({ attempt, messages }: ExchangePairProps): JSX.Element {
   const inbound = attempt.direction === 'inbound';
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 1.5 }} data-testid="integration-exchange">
+    <Box direction="row" wrap align="stretch" gap={1.5} dataTestId="integration-exchange">
       <Column
         label={inbound ? messages.requestReceived : messages.requestSent}
         text={requestText(attempt, messages)}

@@ -7,8 +7,10 @@ export const SCREEN_EDGES: readonly ScreenEdge[] = ['top', 'right', 'bottom', 'l
 /** Padding and gap apply to the content, inside the selected safe-area edges. */
 export interface ScreenBaseProps extends Pick<
   BoxBaseProps,
-  'children' | 'p' | 'px' | 'py' | 'pt' | 'pr' | 'pb' | 'pl' | 'gap' | 'bg' | 'testID' | 'dataTestId'
+  'children' | 'p' | 'px' | 'py' | 'pt' | 'pb' | 'pl' | 'gap' | 'bg' | 'testID' | 'dataTestId'
 > {
+  /** Spacing units, without `Box`'s CSS expression. */
+  pr?: number;
   /** Vertical scrolling; turn off when a child owns scrolling. Default true. */
   scroll?: boolean;
   /** Omit bottom when a navigator's tab bar already owns that inset. */
