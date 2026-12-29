@@ -510,6 +510,12 @@ rule to it: `[data-ui-toast-column=""]`, never the bare attribute.
 `TOAST_VIEWPORT_SX` is an `sx` object: its `top`, `bottom`, `left` and `right`
 are functions of the theme, so the gap follows the density. Spread it in an
 `sx`; a host that needs one length calls it (`TOAST_VIEWPORT_SX.top(theme)`).
+`ToastHostProps['bottomOffset']` is `string | number`: a host that hands it on
+types its own prop the same.
+
+A card taller than the room under a lowered top column keeps its bottom, so its
+buttons, on the screen while it stands alone; with more than one card the newest
+keeps its top.
 
 The entry has a native build (`react-native` condition): the same queue, host,
 `<Toast>` and `<ToastPortal>` on a device. What differs there:
