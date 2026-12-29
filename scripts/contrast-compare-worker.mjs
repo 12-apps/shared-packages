@@ -12,8 +12,8 @@ const send = (kind, value) => process.send({ kind, value });
 
 const browser = await chromium.launch({
   executablePath: options.browser || undefined,
-  // Nothing a story asks the network for is there on either side.
-  args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "--force-color-profile=srgb", "--disable-lcd-text", "--disable-gpu-vsync", "--disable-frame-rate-limit"],
+  // Nothing a story asks the network for is there on either side, nor through a proxy of the machine.
+  args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "--force-color-profile=srgb", "--disable-lcd-text", "--disable-gpu-vsync", "--disable-frame-rate-limit"],
 });
 
 /** The palette of every theme on both sides, read once a run. */
