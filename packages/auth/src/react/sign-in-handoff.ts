@@ -127,11 +127,11 @@ export function hostSignIn(open: OpenSignIn): OpenSignIn {
 }
 
 /**
- * Sign out of an app that keeps its own credential. The request goes first
- * because it needs the credential; its failure is dropped because forgetting
- * the credential is what signs this device out. A rejection of `forget` leaves
- * before the re-read, which offline would answer "nobody" with the credential
- * still there.
+ * Sign out of an app that clears its own proof of the sign-in, the stored
+ * credential and the cookies. The request goes first because it needs them; its
+ * failure is dropped because clearing them is what signs this device out. A
+ * rejection of `forget` leaves before the re-read, which offline would answer
+ * "nobody" with the proof still there. Offline `forget` is the only witness.
  */
 export async function signOutOfDevice(
   post: () => Promise<void>,

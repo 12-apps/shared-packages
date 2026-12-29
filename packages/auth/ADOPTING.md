@@ -380,7 +380,7 @@ const { SessionProvider, useSession } = createSessionAuth({
   basePath: "https://shop.example/api/auth", // absolute on a phone
   fetchImpl: appFetch,                        // sends this app's credential
   openSignIn,                                 // Google and Apple, below
-  forgetSignIn,                               // drops the credential appFetch sends
+  forgetSignIn,                               // clears the credential and the cookies
 });
 const emailAuth = createEmailAuth({
   basePath: "https://shop.example/api/auth/email", // absolute here too
@@ -404,15 +404,39 @@ const emailAuth = createEmailAuth({
   one. Without `openSignIn`, the browser's rule holds: a path, or an address on
   the page's own origin.
 - **`forgetSignIn()`** is its counterpart, and an app that keeps a credential
-  needs it: without it the sign-out request goes out, the credential stays, and
-  the next read signs the person back in. `signOut()` posts the sign-out, then
-  awaits `forgetSignIn()` **even when that request failed or the phone is
-  offline**, then reads the session. A failed request does not reject; your
-  `appFetch` sees it, and should time out so that a dead network does not hold
-  the sign-out. Reject from `forgetSignIn` when the credential may still be
-  there: `signOut()` then rejects and the person still shows as signed in.
-- Without `openSignIn`, `signIn(provider)` posts the form in a browser, as `createWebAuth`
-  does, and rejects on a phone. Passwords need nothing extra.
+  needs it: without it the credential stays, and the next read signs the person
+  back in. It clears **everything on the device that proves the sign-in to this
+  backend**: what `openSignIn` kept, and the app's cookies (example below).
+- `signOut()` posts the sign-out, then awaits `forgetSignIn()` **even when that
+  request failed or the phone is offline**, then reads the session. A failed
+  request does not reject; your `appFetch` sees it, and should time out so that
+  a dead network does not hold the sign-out.
+- **Resolving means it is gone; reject when any of it may still be there**, a
+  cookie you cannot clear included. `signOut()` then rejects and the person
+  still shows as signed in. Offline the package cannot check: a hook that
+  resolves too early shows "signed out", and the person is signed in again when
+  the network returns.
+- `forgetSignIn` must always settle, may be called twice (nothing left to clear
+  is a success), and a sign-in started during a sign-out ends signed out.
+- Without `openSignIn`, `signIn(provider)` posts the form in a browser, as
+  `createWebAuth` does, and rejects on a phone.
+- Passwords and confirmation links need nothing extra to sign in. They leave the
+  session in the app's cookies, not in the credential `openSignIn` keeps, which
+  is why `forgetSignIn` clears both. Without `forgetSignIn`, only the backend
+  ends that session, and `signOut()` rejects when it cannot be reached.
+
+A `forgetSignIn` for an app that keeps its credential in `expo-secure-store` and
+its cookies with `@react-native-cookies/cookies` (both are yours to choose):
+
+```ts
+async function forgetSignIn() {
+  await SecureStore.deleteItemAsync("credential");
+  await CookieManager.clearAll(); // every cookie of the app, HttpOnly ones too
+  if (Platform.OS === "android") await CookieManager.flush(); // gone after a restart too
+  const left = await CookieManager.get("https://shop.example/api/auth");
+  if (Object.keys(left).length > 0) throw new Error("The cookies are still there");
+}
+```
 
 ### Browser
 

@@ -139,12 +139,12 @@ export interface SessionAuthConfig {
    */
   openSignIn?: OpenSignIn;
   /**
-   * The counterpart of `openSignIn`: forget the credential this app keeps and
-   * `fetchImpl` sends. `signOut` calls it after the sign-out request, which
-   * still needs the credential, and also when that request fails, so a person
-   * offline can sign out. Resolve only once the credential is gone, and reject
-   * if it may still be there. An app that keeps none (a browser, whose cookie
-   * the backend clears) leaves it out.
+   * Clear EVERYTHING on this device that proves the sign-in to this backend:
+   * what `openSignIn` kept and the app's cookies, where a password or a link
+   * leaves the session. `signOut` calls it after its request, failed or not.
+   * Resolving means it is gone; reject if any may be left. It must always
+   * settle and may be called twice; a sign-in started during a sign-out ends
+   * signed out. Without it `signOut` needs the backend, so it rejects offline.
    */
   forgetSignIn?: () => Promise<void>;
 }

@@ -30,8 +30,11 @@ function phone(online: { signout: boolean } = { signout: true }) {
   return { asked, fetchImpl, forget };
 }
 
-/** Mount a signed-in app and hand back its live session value. */
-async function mounted(config: SessionAuthConfig): Promise<() => SessionContextValue> {
+/** Mount an app, signed in unless told otherwise, and hand back its live session value. */
+async function mounted(
+  config: SessionAuthConfig,
+  first: SessionContextValue["status"] = "authenticated",
+): Promise<() => SessionContextValue> {
   const auth = createSessionAuth({ basePath: API, ...config });
   const seen: SessionContextValue[] = [];
   function Probe() {
@@ -44,7 +47,7 @@ async function mounted(config: SessionAuthConfig): Promise<() => SessionContextV
       <Probe />
     </auth.SessionProvider>,
   );
-  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("authenticated"));
+  await waitFor(() => expect(screen.getByRole("status").textContent).toBe(first));
   return () => seen[seen.length - 1] as SessionContextValue;
 }
 
@@ -95,6 +98,55 @@ describe("signing out of an app that keeps its own credential", () => {
     await act(() => expect(signOut()).rejects.toThrow("The sign-out did not complete"));
 
     expect(status()).toBe("authenticated");
+  });
+});
+
+/** A phone whose session came from a password: it is in the cookies, and nothing else is kept. */
+async function signedInWithPassword(forget: (clearCookies: () => void) => Promise<void>) {
+  const cookies = new Set<string>();
+  const network = { up: true };
+  const fetchImpl: typeof fetch = async (input) => {
+    if (!network.up) throw new TypeError("Network request failed");
+    const path = String(input).slice(API.length);
+    if (path === "/session") return Response.json(cookies.has("session") ? { user: { id: "u1" } } : {});
+    if (path === "/csrf") return Response.json({ csrfToken: "token" });
+    if (path === "/signout") cookies.delete("session");
+    else cookies.add("session");
+    return Response.json({ url: "https://api.example.com/" });
+  };
+  const session = await mounted({ fetchImpl, forgetSignIn: () => forget(() => cookies.clear()) }, "unauthenticated");
+  await act(async () => {
+    await session().signInWithPassword({ email: "a@example.com", password: "secret" });
+  });
+  expect(status()).toBe("authenticated");
+  const connect = (up: boolean): void => {
+    network.up = up;
+  };
+  return { session, connect };
+}
+
+describe("signing out offline of a session that a password left in the cookies", () => {
+  it("rejects and still shows the person when the host cannot clear the cookies", async () => {
+    const { session, connect } = await signedInWithPassword(async () => {
+      throw new Error("the cookies are still there");
+    });
+    connect(false);
+
+    await act(() => expect(session().signOut()).rejects.toThrow("the cookies are still there"));
+
+    expect(status()).toBe("authenticated");
+  });
+
+  it("stays signed out once the network is back when the host cleared them", async () => {
+    const { session, connect } = await signedInWithPassword(async (clearCookies) => clearCookies());
+    connect(false);
+
+    await act(() => session().signOut());
+    expect(status()).toBe("unauthenticated");
+    connect(true);
+    await act(() => session().refresh());
+
+    expect(status()).toBe("unauthenticated");
   });
 });
 
