@@ -11,7 +11,7 @@ the host once if a source cannot be shown, so the host can fall back.
 |---|---|
 | `@12-apps/media-player` | `guardVideo`, the framework-free failure guard, `parseYouTubeUrl`, and the types. No React, no DOM access at import. |
 | `@12-apps/media-player/youtube-url` | `parseYouTubeUrl` alone. Nothing it loads names `document`, `window` or `navigator`, so a module that also runs outside a browser (a native app, a server) can import it. |
-| `@12-apps/media-player/react` | `MediaSlot`, the component, and its prop types, for the web and React Native. It draws only with `@12-apps/ui/media/MediaStage`: `react` and `@12-apps/ui` are optional peers, and a React Native host adds `react-native-webview`. |
+| `@12-apps/media-player/react` | `MediaSlot`, the component, and its prop types, for the web and React Native. It draws only with `@12-apps/ui/media/MediaStage`: `react` and `@12-apps/ui` are optional peers, and a React Native host adds `react-native-webview`. `@12-apps/ui` is at the version this package's peer range names or newer (the release writes the number); one without `./media/MediaStage` is too old. |
 
 ## Use
 
