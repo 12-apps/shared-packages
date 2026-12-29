@@ -22,6 +22,7 @@ import {
   GLASS_BORDER_ALPHA,
   buttonPalette,
   gradientStops,
+  pressesOnALine,
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
@@ -31,6 +32,7 @@ import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
+import { pressedLook } from './Button.native.press';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
@@ -285,7 +287,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       ...shape,
       paint.container,
       waiting?.container,
-      state.pressed && !inactive ? paint.pressed : null,
+      state.pressed && !inactive ? pressedLook(paint, own, variant, pressesOnALine({ ...props, sides: paddingX })) : null,
       glowing,
       roomStyle(props),
       labelAlign === 'start' ? styles.start : null,

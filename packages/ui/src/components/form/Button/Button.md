@@ -171,7 +171,7 @@ import { softGround } from '@12-apps/ui/button-extras';
   holds is not changed, and each one moves only toward the theme's own black or
   white, by the least that passes: no colour is added.
 - The web's press is one more wash of the button's colour, where a button with
-  no `ground` ripples in its label's own ink.
+  no `ground` draws a ring inside its edge.
 - `glow` brightens less where its full filter would take the label or the edge
   under its floor. `pulse` draws its own light and is not measured.
 - The hover is drawn only where a pointer hovers (`@media (hover: hover)`), so a
@@ -397,15 +397,23 @@ overlays behave as before. Truncate the label (a child), not the button root.
 
 A `pulse` button is the exception: its ring (`::after`, `z-index: -1`) is meant
 to paint behind the fill, which a stacking context would reverse, so it keeps
-MUI's ripple layer and MUI's ripple colour exactly as before.
+MUI's ripple layer and, on a `solid` or `gradient` button, MUI's ripple colour.
 
 A button that paints its own fill (`solid`, `gradient`) also tints its PRESS
 ripple against the label: in the absolute on the fill's side of the ink (black
 under a light label, white under a dark one), so holding it down never moves the
-fill toward the ink. `outline`, `text`, `ghost` and `glass` sit on whatever the
-host paints, which the button cannot read, so they keep MUI's `currentColor`
-ripple (a host-coloured pane is not read for any variant). The focus pulsate,
-where it is drawn, keeps `currentColor`, and opacity and timing are MUI's.
+fill toward the ink. The focus pulsate, where it is drawn, keeps `currentColor`,
+and opacity and timing are MUI's.
+
+`outline`, `text`, `ghost` and `glass` sit on whatever the host paints, which
+the button cannot read, so a press lays nothing under their label (FUT-8231):
+the button wears its rest fill and ink while it is held, and the press is a 2px
+ring inside its edge, in the label's ink. An `inline` button, or one with a
+`paddingX` under 4, has no room for a ring beside its label and draws a 2px line
+along its bottom edge instead. The label then reads exactly as it does
+at rest, on any ground, and the ring stands out as much as the label. React Native draws the same ring. A
+button told its `ground` shows a wash instead, which its label is held on, and a
+browser with no `:has()` keeps MUI's ripple.
 
 MUI ties the ripple of the Space key to that pulsate, so pressing Space on a
 keyboard-focused button shows the press on a `glass` button with no `ground`
