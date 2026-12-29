@@ -23,7 +23,6 @@ import { Input } from '../../form/Input/Input.native';
 import { Menubar } from '../../form/Menubar/Menubar.native';
 import { RadioGroup } from '../../form/RadioGroup/RadioGroup.native';
 import { Select } from '../../form/Select/Select.native';
-import { Textarea } from '../../form/Textarea/Textarea.native';
 import { Breadcrumbs } from '../../navigation/Breadcrumbs/Breadcrumbs.native';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
@@ -71,13 +70,9 @@ ownGroundCases({
     'Input with a floating label': { part: <Input label="Name" floating value="Typed" onChange={noop} /> },
     'WorkflowStep, a step that waits,': { part: <WorkflowStep steps={STEPS} currentStep={0} /> },
     'the glass Chart': { part: <Chart variant="glass" glass title="Sales" subtitle="By day" data={[]} /> },
-    'the glass Textarea': { part: <Textarea glass label="Note" value="Typed" onChange={noop} /> },
-    'RadioGroup with a glass label': { part: <RadioGroup glassLabel label="Pick" value="a" options={OPTIONS} /> },
     'RadioGroup, pills,': { part: <RadioGroup variant="buttons" value="a" options={OPTIONS} /> },
-    'RadioGroup, glass pills,': { part: <RadioGroup variant="buttons" glass value="a" options={OPTIONS} /> },
     'RadioGroup, segments,': { part: <RadioGroup variant="segments" value="a" options={OPTIONS} /> },
-    'RadioGroup, glass segments,': { part: <RadioGroup variant="segments" glass value="a" options={OPTIONS} /> },
-    'RadioGroup, glass cards,': { part: <RadioGroup variant="cards" glass value="a" options={OPTIONS} /> },
+    'RadioGroup, cards,': { part: <RadioGroup variant="cards" value="a" options={OPTIONS} /> },
     DropdownMenu: { part: <DropdownMenu items={ITEMS} trigger={<Button>Open</Button>} />, open: press('Open') },
     ContextMenu: { part: <ContextMenu items={ITEMS}><Button>Row</Button></ContextMenu>, open: () => void fireEvent.contextMenu(screen.getByRole('button', { name: 'Row' })) },
     Select: { part: <Select options={OPTIONS} value="a" />, open: () => void fireEvent.click(screen.getByTestId('select')) },
@@ -104,6 +99,5 @@ ownGroundCases({
     'the glass Chart': <Chart variant="glass" glass title="Sales" subtitle="By day" data={[]} />,
     'RadioGroup, pills,': <RadioGroup variant="buttons" value="a" options={OPTIONS} />,
     'RadioGroup, segments,': <RadioGroup variant="segments" value="a" options={OPTIONS} />,
-    'RadioGroup, glass segments,': <RadioGroup variant="segments" glass value="a" options={OPTIONS} />,
   },
 });

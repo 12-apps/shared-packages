@@ -60,7 +60,7 @@ export function inkBandCases({ parts, themed }: Renderer): void {
     });
 
     it.each(MODES)('is on the page again on a solid Box, and as typed under a theme of its own on the band: %s', (mode) => {
-      const { theme, wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
+      const { wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
       render(wrap(<NavigationProvider binding={HERE}>
         {words('outside')}
         <Box bg="inverse">
@@ -70,10 +70,7 @@ export function inkBandCases({ parts, themed }: Renderer): void {
         </Box>
       </NavigationProvider>));
       expect(inksAt('on paper')).toEqual(inksAt('outside'));
-      // The band holds the body and the muted ink it hands down; a palette the scope states over them is the host's word.
-      const branded = PAGE.filter((name) => name !== 'muted' && name !== 'body');
-      expect(inksAt('in a scope', branded)).toEqual(inksAt('on the band', branded));
-      expect(inksAt('in a scope', ['muted', 'body']).map(hexOf)).toEqual([theme.palette.text.secondary, theme.palette.text.primary].map(hexOf));
+      expect(inksAt('in a scope')).toEqual(inksAt('on the band'));
       expect(inkOfText('main on the band')).not.toBe(inkOfText('main outside'));
     });
 
