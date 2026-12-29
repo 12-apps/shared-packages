@@ -3,7 +3,7 @@ import { holdContrast, INK_ENDS, LABEL_MIN_CONTRAST, solidLook } from '../../for
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 import { alpha, blend, decomposeColor, mix } from '../../../tokens/color';
-import { WHITE } from '../../../tokens/shadow';
+import { WHITE } from '../../../tokens/absolutes';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
