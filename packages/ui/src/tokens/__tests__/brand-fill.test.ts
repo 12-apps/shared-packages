@@ -71,6 +71,16 @@ describe('the ink on a brand (FUT-8028)', () => {
     expect(inkOf('primary', 'onSolid', source)).toBe('#ffffff');
   });
 
+  it('names the solid fill it stands on, held as text: the exact brand, or a signal whose fill moves under its ink', () => {
+    const theme = createUiTheme({ palette: { primary: '#d8337b', warning: '#d8337b' }, contrast: { brand: 3 } });
+    const { mode, palette } = theme;
+    const inkOn = (color: 'primary' | 'warning', ink: 'onFill' | 'onSolid') =>
+      inkOf(color, ink, { mode, text: palette.text, paper: '#ffffff', page: '#ffffff', role: palette[color], theme: contentTheme(theme, { bg: color, opacity: 0.5 }, '#d8337b') });
+    expect(inkOn('primary', 'onSolid')).toBe('#000');
+    expect(inkOn('primary', 'onFill')).toBe('#fff');
+    expect(inkOn('warning', 'onSolid')).toBe('#fff');
+  });
+
   it('is kept on a bare MUI theme where it is not the one MUI derives', () => {
     const paint = (contrastText: string) => brandPaint(PAGE, { main: MID, contrastText });
     expect(paint('#fffbe6').ink).toBe('#fffbe6');

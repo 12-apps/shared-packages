@@ -105,8 +105,9 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
 
   test('Button variants paint from the palette', async ({ page }) => {
     await openGallery(page);
-    // FUT-4894: white on the default primary is 4.47:1, so the solid rest fill is held one 4% step darker, to AA.
-    await expect(page.getByTestId('button-variant-solid')).toHaveCSS('background-color', 'rgb(95, 97, 231)');
+    // The brand is painted as typed: white on it is 4.47:1, under AA, so the label takes the dark ink instead (FUT-8028).
+    await expect(page.getByTestId('button-variant-solid')).toHaveCSS('background-color', PRIMARY);
+    await expect(page.getByTestId('button-variant-solid').getByText('solid', { exact: true })).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(page.getByTestId('button-variant-outline')).toHaveCSS('border-top-color', PRIMARY);
     await expect(page.getByTestId('button-variant-outline')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.getByTestId('button-color-danger')).toHaveCSS('background-color', 'rgb(211, 47, 47)');

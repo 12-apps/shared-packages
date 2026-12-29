@@ -357,8 +357,10 @@ describe('what a row draws', () => {
   });
 
   it('stands on the page, opened from a filled Box too', () => {
+    // A brand whose own ink is white, which the page does not take: a dark ink is the same on both.
+    const theme = createUiTheme({ palette: { primary: '#5b5eea' } });
     const word = (at: string) => <UiText color="primary" ink="onFill">{at}</UiText>;
-    render(page(<>{word('outside')}<Box bg="primary">{word('on the fill')}<Subject suggestions={[option('Abacate')]} renderSuggestion={() => word('listed')} /></Box></>));
+    render(<UiProvider theme={theme}><PortalHost>{word('outside')}<Box bg="primary">{word('on the fill')}<Subject suggestions={[option('Abacate')]} renderSuggestion={() => word('listed')} /></Box></PortalHost></UiProvider>);
     enter('aba');
     const [outside, onFill, listed] = ['outside', 'on the fill', 'listed'].map((at) => screen.getByText(at).style.color);
     expect(onFill).not.toBe(outside);
