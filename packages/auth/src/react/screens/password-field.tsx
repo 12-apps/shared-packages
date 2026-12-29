@@ -9,6 +9,15 @@ import { useScreens } from "./context";
 import { KEEP_FIELD_FOCUS, useLeave } from "./field-focus";
 
 /**
+ * The room on each side of the toggle's word: 8px at every text size and under
+ * any host's spacing, which `px` would follow. Never a transparent border: a
+ * browser in forced colours draws every border.
+ */
+function ToggleSide(): JSX.Element {
+  return <Box width="px(8)" shrink={0} />;
+}
+
+/**
  * A password input with a show/hide toggle.
  *
  * The toggle is not a nicety. Every one of these forms asks somebody to type a
@@ -70,18 +79,20 @@ export function PasswordField({
       // field's box is at least that tall, so the adornment does not grow it.
       minHeight="px(40)"
       p={0}
-      // The 8px beside the word, as an edge nobody sees: a fixed 8px at every
-      // text size, so the word takes no more of the field than it needs.
+      direction="row"
+      align="center"
+      justify="center"
       bordered
-      borderWidth={8}
-      borderColor="transparent"
+      borderWidth={0}
       bg="transparent"
       cursor="pointer"
       opacity={0.7}
     >
+      <ToggleSide />
       <InlineText color="neutral" size={12.8}>
         {visible ? copy.passwordField.hide : copy.passwordField.show}
       </InlineText>
+      <ToggleSide />
     </BoxButton>
   );
   return (
