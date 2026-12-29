@@ -63,7 +63,7 @@ function FlagRow(props: {
       <Text weight="semibold" wrapAnywhere>
         {flag.label}
       </Text>
-      <Box alignSelf="start">
+      <Box alignSelf="start" maxWidth="100%">
         <Text variant="code" size="sm" wrapAnywhere>
           {flag.key}
         </Text>

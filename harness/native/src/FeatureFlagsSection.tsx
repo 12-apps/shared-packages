@@ -12,6 +12,11 @@ type Grant = GrantsPage['items'][number];
 
 const PER_PAGE = 5;
 
+/** Words with no space or hyphen to break at: a key as hosts write them, and one longer than any phone line. */
+const LONG_KEY = 'extended_reporting_preview_release_v2';
+const LONG_WORD = 'unbroken'.repeat(9);
+const LONG_ADDRESS = `${'unbroken'.repeat(5)}@harness.dev`;
+
 function grant(userId: string, over: Partial<Grant> = {}): Grant {
   return {
     userId,
@@ -34,7 +39,17 @@ function memoryApi(): FeatureFlagsApiClient {
     grant('u-3', { email: null }),
     ...Array.from({ length: 4 }, (_, index) => grant(`tester-${index + 1}`)),
   ];
-  const of = (key: string): Grant[] => (key === 'new-dashboard' ? grants : []);
+  const long = grant('long', {
+    email: LONG_ADDRESS,
+    name: LONG_WORD,
+    flagKey: LONG_KEY,
+    note: LONG_WORD,
+    grantedBy: LONG_ADDRESS,
+  });
+  const of = (key: string): Grant[] => {
+    if (key === LONG_KEY) return [long];
+    return key === 'new-dashboard' ? grants : [];
+  };
   const tally = (key: string): { grantCount: number; enabledCount: number } => ({
     grantCount: of(key).length,
     enabledCount: of(key).filter((row) => row.enabled).length,
@@ -44,8 +59,13 @@ function memoryApi(): FeatureFlagsApiClient {
       flags: [
         { key: 'new-dashboard', label: 'New dashboard', description: 'Sales at a glance', ...tally('new-dashboard') },
         { key: 'offline-mode', label: 'Offline mode', description: null, ...tally('offline-mode') },
+        { key: LONG_KEY, label: LONG_WORD, description: LONG_WORD, ...tally(LONG_KEY) },
+        { key: LONG_WORD, label: 'Long key', description: null, ...tally(LONG_WORD) },
       ],
-      orphans: [{ flagKey: 'retired-flag', grantCount: 2 }],
+      orphans: [
+        { flagKey: 'retired-flag', grantCount: 2 },
+        { flagKey: LONG_WORD, grantCount: 1 },
+      ],
     }),
     listGrants: async (key, page) => ({
       items: of(key).slice((page - 1) * PER_PAGE, page * PER_PAGE),
