@@ -828,14 +828,14 @@ export const Flow: Story = {
   render: () => (
     <Box gap={2} width={320}>
       <Box dataTestId="sentence">
-        <Text component="span">The total is </Text>
+        <Text as="span">The total is </Text>
         <Box component="span" flow="inline" direction="row" gap={0.5} align="center" px={1} bg="paper" bordered radius="sm" dataTestId="flow-inline">
-          <Text component="span" weight="bold">42</Text>
-          <Text component="span">items</Text>
+          <Text as="span" weight="bold">42</Text>
+          <Text as="span">items</Text>
         </Box>
-        <Text component="span"> today.</Text>
+        <Text as="span"> today.</Text>
         <Box component="span" flow="block" pt={1} dataTestId="flow-block">
-          <Text component="span">A span on a line of its own.</Text>
+          <Text as="span">A span on a line of its own.</Text>
         </Box>
       </Box>
       <Box direction="row" gap={1} dataTestId="flow-parent">

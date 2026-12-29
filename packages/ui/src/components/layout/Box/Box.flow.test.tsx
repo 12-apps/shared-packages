@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
 import { BOX_BASE_KEYS, type BoxBaseProps } from './Box.base';
-import { flowDisplay } from './box-flow';
+import { flowSx } from './box-flow';
 import { Stack } from '../Stack/Stack';
 
 /** `flow`, web half: the box in the line, on its own line, or not drawn. The native half is `Box.flow.native.test.tsx`. */
@@ -40,7 +40,7 @@ describe('Box (web): flow', () => {
   });
 
   it.each(CASES)('%s', (_name, props, expected) => {
-    expect(flowDisplay(props)).toBe(expected);
+    expect(flowSx(props)).toEqual({ display: expected });
     render(<Box component="span" {...props} dataTestId="box" />);
     expect(display()).toBe(expected);
   });

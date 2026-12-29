@@ -47,7 +47,7 @@ describe('Box (web): plain', () => {
   it('gives way to the role the caller names', () => {
     render(<Box component="ul" plain role="listbox" aria-label="Sizes" />);
     expect(screen.getByRole('listbox', { name: 'Sizes' })).toBeTruthy();
-    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.queryAllByRole('list')).toHaveLength(0);
   });
 
   it('is off unless asked: a list keeps the browser\'s look and no role', () => {

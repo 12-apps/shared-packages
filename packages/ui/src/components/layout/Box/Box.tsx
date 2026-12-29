@@ -9,8 +9,8 @@ import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
-import { flowDisplay, PLAIN, plainRole } from './box-flow';
-import { warnOfFlow } from './box-flow.warning';
+import { flowSx, plainRole, plainSx } from './box-flow';
+import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { parsePx } from './box-px';
@@ -242,6 +242,11 @@ const styledFill = (style: React.CSSProperties | undefined): boolean => ![undefi
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
 const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 
+/** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
+function checkFlow(use: FlowUse): void {
+  if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') warnOfFlow(use);
+}
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
@@ -258,14 +263,13 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const inside = useInside(styledFill(props.style) ? onOwnFill(muiTheme) : contentTheme(muiTheme, layout, boxLayout.backgroundColor), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
-    // Written out so that a bundler drops it whole from a production build.
-    if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') warnOfFlow({ ...layout, ...rest });
+    checkFlow(props);
     const merged: SxProps<Theme> = [
-      layout.plain ? PLAIN : false,
+      plainSx(layout.plain),
       resolved,
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme, gapsOf),
-      layout.flow ? { display: flowDisplay(layout) } : false,
+      flowSx(layout),
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
       ...roleSx(layout, muiTheme),

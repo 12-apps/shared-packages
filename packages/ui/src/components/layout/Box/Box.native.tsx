@@ -368,7 +368,6 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   );
   if (layout.flow === 'none') return <Unboxed below={layout.below} hidden={hidden}>{children}</Unboxed>;
   const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
-
   if (!layout.scroll) {
     return (
       <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>

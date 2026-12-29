@@ -31,7 +31,7 @@ describe('Box (native): flow', () => {
 
   it('none draws the children and no view', () => {
     render(<Box dataTestId="parent"><Box flow="none" p={2} bg="paper" dataTestId="box">{child}</Box></Box>);
-    expect(screen.queryByTestId('box')).toBeNull();
+    expect(screen.queryAllByTestId('box')).toHaveLength(0);
     expect(screen.getByTestId('child').parentElement).toBe(screen.getByTestId('parent'));
   });
 
