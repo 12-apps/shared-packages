@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+
+import { solveBrandPalette, type BrandPalette } from '../brand-palette';
+import { DISC_OPACITY, NEUTRALS, PAGE_BAND, PROMO_OPACITY } from '../brand-palette.constants';
+import { over, rgbToOklch } from '../brand-palette.math';
+import type { UiContrastOptions } from '../contrast.core';
+import { DEFAULT_BRAND } from '../theme';
+import { DIGESTS } from './brand-palette.digests';
+import { digestOf, flat, GENERATED, MODES, PAIRS } from './brand-palette.pairs';
+import { exactSeen } from './measure';
+
+const [primary, secondary] = ['#1B263B', '#F8D7A8'];
+
+/** The lightness of a page the solver painted, against the mode's own. */
+const pageMoved = ({ mode, background }: BrandPalette): number => rgbToOklch(background.default).L - NEUTRALS[mode].page[0];
+/** Half a step: an eight-bit colour is never read back exactly at the lightness it was drawn at. */
+const HALF_STEP = 0.0025;
+
+describe('a palette solved from two colours (FUT-9367)', () => {
+  it.each([['light', 0], ['dark', 113]] as const)('is the storefront algorithm\'s to the last digit in %s mode, but for the %i pairs of a thousand whose page moved', (mode, moves) => {
+    const solved = PAIRS.map(([one, other]) => solveBrandPalette({ primary: one, secondary: other, mode }));
+    const differ = solved.flatMap((palette, i) => (digestOf(palette) === DIGESTS[mode].slice(i * 8, i * 8 + 8) ? [] : [i]));
+    const moved = solved.flatMap((palette, i) => (Math.abs(pageMoved(palette)) > HALF_STEP ? [i] : []));
+    expect(DIGESTS[mode]).toHaveLength(PAIRS.length * 8);
+    expect(differ).toEqual(moved);
+    expect(moved.filter((i) => i >= PAIRS.length - GENERATED.length)).toHaveLength(moves);
+  });
+
+  it('takes the package\'s own colour for one left out, each on its own', () => {
+    const { primary: own, secondary: other } = DEFAULT_BRAND.light;
+    const whole = solveBrandPalette({ mode: 'light' });
+    expect([whole.primary.main, whole.secondary.main]).toEqual([own.toUpperCase(), other.toUpperCase()]);
+    expect(solveBrandPalette({ primary: null, secondary: '', mode: 'light' })).toEqual(whole);
+    expect(solveBrandPalette({ primary, mode: 'light' }).secondary.main).toBe(whole.secondary.main);
+  });
+
+  it('writes a short hex long and in upper case, and refuses what is no hex colour', () => {
+    expect(solveBrandPalette({ primary: '#1af', secondary, mode: 'dark' }).primary.main).toBe('#11AAFF');
+    for (const wrong of ['teal', 'rgb(1, 2, 3)', '#12345', '#11223344', '1b263b', ' #1b263b']) {
+      expect(() => solveBrandPalette({ primary: wrong, mode: 'light' })).toThrow(RangeError);
+      expect(() => solveBrandPalette({ secondary: wrong, mode: 'light' })).toThrow('secondary');
+    }
+    expect(() => solveBrandPalette({ mode: 'sepia' as 'light' })).toThrow(RangeError);
+  });
+
+  it('gives the same answer twice', () => {
+    expect(solveBrandPalette({ primary, secondary, mode: 'dark' })).toEqual(solveBrandPalette({ primary, secondary, mode: 'dark' }));
+  });
+});
+
+type Asked = readonly [ink: string, number: number, grounds: readonly string[]];
+
+/** The ticket's own table, written out here: what each ink is held at, and on what. The solver's list is not read. */
+const askedAt = (text: number, nonText: number, brand: number): Asked[] => {
+  const plain = ['background.default', 'background.paper'];
+  const fills = (role: string): string[] => [`${role}.main`, `${role}.dark`, `${role}.light`];
+  const row = ['action.selected', 'action.hover'];
+  return [
+    ...['primary', 'secondary'].flatMap((role): Asked[] => [
+      [`${role}.contrastText`, brand, fills(role)],
+      [`${role}.text`, text, plain],
+      [`${role}.mark`, nonText, plain],
+      [`${role}.selectedText`, text, row],
+      [`${role}.selectedMark`, nonText, row],
+      [`${role}.washInk`, text, [`${role}.wash`]],
+    ]),
+    ...['success', 'warning', 'error', 'info'].flatMap((role): Asked[] => [
+      [`${role}.contrastText`, text, fills(role)],
+      [`${role}.main`, text, [...plain, `${role}.ground`]],
+      [`${role}.border`, nonText, plain],
+    ]),
+    ['secondary.text', text, ['secondary.bannerWash']],
+    ['text.primary', Math.max(7, text), [...plain, 'action.hover', 'secondary.bannerWash']],
+    ['text.secondary', text + 0.1, [...plain, ...row, 'action.focus', 'secondary.bannerWash']],
+    ['text.disabled', nonText + 0.05, plain],
+    ['border', nonText + 0.05, plain],
+    ['focus', nonText, plain],
+    ['favourite', nonText, [...plain, 'favouriteWash', 'disc black', 'disc white']],
+    ['selectedPillBorder', nonText, ['primary.main']],
+    ['promo.ink', text, ['promo.fill', 'promo black', 'promo white']],
+    ...['band', 'shelf'].flatMap((tint): Asked[] => [
+      [`${tint}.text`, text + 0.1, [`${tint}.ground`]],
+      [`${tint}.muted`, text + 0.1, [`${tint}.ground`]],
+      [`${tint}.mark`, nonText, [`${tint}.ground`]],
+    ]),
+    ['common.black', text, ['grey.50', 'grey.100', 'grey.200', 'grey.300', 'grey.400']],
+    ['common.white', text, ['grey.600', 'grey.700', 'grey.800', 'grey.900']],
+  ];
+};
+
+const [BLACK, WHITE] = ['#000000', '#FFFFFF'];
+
+/** Every colour by its path, with what lies over a photograph as it shows on a black one and on a white one. */
+const seenIn = (palette: BrandPalette): Map<string, string> =>
+  new Map([
+    ...flat(palette).map(([path, value]) => [path, String(value)] as const),
+    ['disc black', over(palette.background.paper, BLACK, DISC_OPACITY)],
+    ['disc white', over(palette.background.paper, WHITE, DISC_OPACITY)],
+    ['promo black', over(palette.promo.fill, BLACK, PROMO_OPACITY)],
+    ['promo white', over(palette.promo.fill, WHITE, PROMO_OPACITY)],
+  ]);
+
+/** The pairs of the table under their number as this file measures them: `ink ratio`. */
+const missesOf = (palette: BrandPalette, asked: readonly Asked[]): string[] => {
+  const seen = seenIn(palette);
+  return asked.flatMap(([ink, number, grounds]) => {
+    const colour = seen.get(ink) ?? '';
+    const read = grounds.map((ground) => exactSeen(colour, seen.get(ground) ?? ''));
+    return read.filter((ratio) => ratio < number).map((ratio) => `${ink.replace(/^(success|warning|error|info)\.main$/, '$1.text')} ${ratio.toFixed(6)}`);
+  }).sort();
+};
+
+const SETTINGS = MODES.flatMap((mode) => [3, 4.5, 7].flatMap((text) => [undefined, 3].map((brand) => ({ mode, text, brand }))));
+
+describe('for any two colours, at any declared contrast', () => {
+  it.each(SETTINGS)('$mode at text $text and brand $brand: the brands as typed, and every pair at its number or told', ({ mode, text, brand }) => {
+    const contrast: UiContrastOptions = { text, nonText: 3, ...(brand === undefined ? {} : { brand }) };
+    const asked = askedAt(text, 3, brand ?? text);
+    const [least, most] = PAGE_BAND[mode];
+    const faults = GENERATED.flatMap(([one, other]) => {
+      const palette = solveBrandPalette({ primary: one, secondary: other, mode, contrast });
+      const { L } = rgbToOklch(palette.background.default);
+      const plain = Object.values(palette.background);
+      const reads = (ink: string): boolean => plain.every((ground) => exactSeen(ink, ground) >= 3);
+      const told = palette.belowDeclared.map(({ role, ratio }) => `${role} ${ratio.toFixed(6)}`).sort();
+      return [
+        [palette.primary.main, palette.secondary.main].join() === [one, other].join() ? '' : 'main moved',
+        String(told) === String(missesOf(palette, asked)) ? '' : `told ${String(told)}, measured ${String(missesOf(palette, asked))}`,
+        L >= least - HALF_STEP && L <= most + HALF_STEP ? '' : `page at ${L}`,
+        ...[palette.primary, palette.secondary].map(({ main, outline }) =>
+          (reads(main) ? outline === null : outline !== null && reads(outline)) ? '' : `outline ${String(outline)} of ${main}`),
+      ].flatMap((fault) => (fault ? [`${one} ${other}: ${fault}`] : []));
+    });
+    expect({ count: faults.length, first: faults.slice(0, 3) }).toEqual({ count: 0, first: [] });
+  }, 60_000);
+
+  it('asks 4.5 and 3 where no contrast is declared, and `brand` as `text`', () => {
+    const { contrast } = solveBrandPalette({ mode: 'light' });
+    expect(contrast).toMatchObject({ text: 4.5, nonText: 3, brand: 4.5 });
+    expect(solveBrandPalette({ mode: 'light', contrast: { text: 6 } }).contrast.brand).toBe(6);
+  });
+});

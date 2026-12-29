@@ -7,6 +7,7 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
   — a caller should not have to learn that.
 */
 export { contrastText, inkOver };
+import type { BrandPalette, PaletteExtras, PaletteGreyAccent, UiSolvedColor } from './brand-palette.types';
 import { brandRole } from './brand-role';
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
 import {
@@ -63,7 +64,7 @@ export type { UiFontWeight, UiHeadingStep, UiTypeStep } from './type-tables';
 
 export type UiThemeMode = 'light' | 'dark';
 
-export interface UiPaletteColor {
+export interface UiPaletteColor extends UiSolvedColor {
   main: string;
   light: string;
   dark: string;
@@ -78,7 +79,8 @@ export interface UiPaletteColor {
 
 export type UiGreyStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
 
-export interface UiPalette {
+/** A solved palette states {@link PaletteExtras} too; any other leaves them out. */
+export interface UiPalette extends Partial<PaletteExtras> {
   mode: UiThemeMode;
   primary: UiPaletteColor;
   secondary: UiPaletteColor;
@@ -100,7 +102,7 @@ export interface UiPalette {
     disabledBackground: string;
     focus: string;
   };
-  grey: Record<UiGreyStep, string>;
+  grey: Record<UiGreyStep, string> & Partial<Record<PaletteGreyAccent, string>>;
 }
 
 export interface UiTypography {
@@ -148,10 +150,16 @@ export interface UiTheme extends StatedContrast {
 }
 
 /** A seed for one palette slot: a hex `main`, or any subset of the four shades. */
-export type UiPaletteSeed = string | Partial<UiPaletteColor>;
+export type UiPaletteSeed = string | Partial<Omit<UiPaletteColor, keyof UiSolvedColor>>;
 
 export interface UiThemeOptions {
   mode?: UiThemeMode;
+  /**
+   * Every colour, solved from two brand colours by `solveBrandPalette` of `@12-apps/ui/tokens/brand-palette`, and copied
+   * as it is. The mode and the contrast are the palette's. A role stated in `palette` wins over the solved one.
+   * A `RangeError` where another `mode` or `contrast`, or a `palette.background`, is stated beside it.
+   */
+  brandPalette?: BrandPalette;
   palette?: Partial<{
     primary: UiPaletteSeed;
     secondary: UiPaletteSeed;
@@ -322,33 +330,36 @@ export const NEUTRAL: UiPaletteColor = {
  * seed gets every dependent shade recomputed, on both renderers, identically.
  */
 export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
-  const mode = options.mode ?? 'light';
-  const seeds = options.palette ?? {};
+  const { brandPalette: solved, palette: seeds = {} } = options;
+  const mode = options.mode ?? solved?.mode ?? 'light';
   const brand = DEFAULT_BRAND[mode];
   const defaults = MODE_DEFAULTS[mode];
   const density = resolveDensityFactor(options.density, options.densityFactors);
   const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
-  const contrast = resolveContrast(options.contrast);
-  const ground = { palette: { background: { ...defaults.background, ...seeds.background } }, contrast };
+  const contrast = resolveContrast(options.contrast ?? solved?.contrast);
+  if (solved && (seeds.background || mode !== solved.mode || String(Object.values(contrast)) !== String(Object.values(solved.contrast)))) {
+    throw new RangeError('@12-apps/ui: `brandPalette` was solved for another mode, contrast or background.');
+  }
+  const ground = { palette: { background: { ...defaults.background, ...solved?.background, ...seeds.background } }, contrast };
 
   /** The role with its colour as a word beside it: what every text of this theme reads. */
   const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main }) });
 
+  /** A role as the host stated it, else as it was solved, else the package's own. */
+  const role = (key: Exclude<UiPaletteKey, 'neutral'>, own: (seed?: UiPaletteSeed) => UiPaletteColor): UiPaletteColor =>
+    (seeds[key] === undefined && solved?.uiPalette[key]) || inked(own(seeds[key]));
+
   const palette: UiPalette = {
+    ...(solved?.uiPalette ?? { ...defaults, neutral: inked(NEUTRAL), grey: GREY }),
     mode,
-    primary: inked(brandOf(ground, seeds.primary ?? brand.primary)),
-    secondary: inked(brandOf(ground, seeds.secondary ?? brand.secondary)),
-    success: inked(semantic(mode, 'success', seeds.success)),
-    warning: inked(semantic(mode, 'warning', seeds.warning)),
-    info: inked(semantic(mode, 'info', seeds.info)),
-    danger: inked(semantic(mode, 'danger', seeds.danger)),
-    neutral: inked(NEUTRAL),
-    text: defaults.text,
     background: ground.palette.background,
-    divider: defaults.divider,
-    action: defaults.action,
-    grey: GREY,
+    primary: role('primary', (seed = brand.primary) => brandOf(ground, seed)),
+    secondary: role('secondary', (seed = brand.secondary) => brandOf(ground, seed)),
+    success: role('success', (seed) => semantic(mode, 'success', seed)),
+    warning: role('warning', (seed) => semantic(mode, 'warning', seed)),
+    info: role('info', (seed) => semantic(mode, 'info', seed)),
+    danger: role('danger', (seed) => semantic(mode, 'danger', seed)),
   };
 
   return {
