@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { spacingAt } from './AppFrame.base';
+import { endRoomPx, spacingAt } from './AppFrame.base';
 import { APP_FRAME_GUTTER } from './AppFrame.metrics';
 import type {
   AppFrameColumnProps,
@@ -83,17 +83,18 @@ function AppFrameColumn({
  * The one scroll region: a `View` at layer 0 holding a vertical `ScrollView`,
  * padded by the gutter in force at the window's width.
  */
-function AppFrameMain({ children, as: _as, p = APP_FRAME_GUTTER, ...ids }: AppFrameMainProps): React.JSX.Element {
+function AppFrameMain({ children, as: _as, p = APP_FRAME_GUTTER, endRoom, ...ids }: AppFrameMainProps): React.JSX.Element {
   const theme = useUiTheme();
   const { width } = useWindowDimensions();
   const { refreshControl, inside } = useScrollerRefresh();
   const testID = resolveTestId(ids);
+  const gutter = theme.spacing(spacingAt(p, width));
   return (
     <View testID={testID} style={styles.main}>
       <FieldScrollView
         refreshControl={refreshControl}
         style={styles.scroller}
-        contentContainerStyle={[styles.content, { padding: theme.spacing(spacingAt(p, width)) }]}
+        contentContainerStyle={[styles.content, { padding: gutter, paddingEnd: Math.max(gutter, endRoomPx(endRoom)) }]}
         testID={testID ? `${testID}-viewport` : undefined}
       >
         <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>

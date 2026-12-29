@@ -31,7 +31,7 @@ import { AppFrame } from '@12-apps/ui/layout/AppFrame';
 | `AppFrame` | the fixed viewport: `display: flex`, `direction` (`column` default), `height: 100dvh`, `overflow: hidden`. Nothing outside it scrolls |
 | `AppFrame.Row` | a flex row that takes the room left (`flex: 1`, `min-height: 0`) and is the positioning parent of what lays over the page; with `contents`, `display: contents`. It is the SAME element both ways, so crossing a breakpoint never moves the page in the tree and React never remounts it |
 | `AppFrame.Column` | a clipped flex column that takes the room (`flex: 1`, `min-width: 0`, `min-height: 0`); publishes `--app-bottom-inset`; stands the bottom bar at layer 2; draws the narrowest phones' chrome a size smaller |
-| `AppFrame.Main` | the one scroll region: the `<main>` landmark (`as`), `position: relative; z-index: 0` (its own stacking context, so a page's sticky layers rank only against the page), `flex: 1`, `min-height: 0`, `overflow-y: auto`, padded by `p` (default `{ xs: 2, md: 3 }`). Its ref reaches the element |
+| `AppFrame.Main` | the one scroll region: the `<main>` landmark (`as`), `position: relative; z-index: 0` (its own stacking context, so a page's sticky layers rank only against the page), `flex: 1`, `min-height: 0`, `overflow-y: auto`, padded by `p` (default `{ xs: 2, md: 3 }`); `endRoom` widens the end padding to at least that length (a CSS length on the web, `var(--app-edge-room, 0px)` read live; px on native), for something the host floats on the end edge. Its ref reaches the element |
 
 ## The column's bottom bar
 
