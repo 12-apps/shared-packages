@@ -80,6 +80,7 @@ export function Link({
   iconPosition,
   weight,
   minTapHeight,
+  fullWidth,
   disabled = false,
   onClick,
   children,
@@ -104,6 +105,7 @@ export function Link({
         iconPosition={iconPosition}
         weight={weight}
         minTapHeight={minTapHeight}
+        fullWidth={fullWidth}
         disabled={disabled}
         role="link"
         accessibilityHint={hint}
