@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkThemeDefinition, solveBrandPalette } from '../brand-palette';
+import { belowDeclaredIn } from '../brand-palette.check';
 import { createUiTheme } from '../theme';
 import { GENERATED, MODES } from './brand-palette.pairs';
 import { exactSeen } from './measure';
@@ -23,6 +24,14 @@ describe('the check of a theme definition (FUT-9367)', () => {
     });
     // At these numbers a mid tone carries no ink: the list is not empty for every pair.
     expect(told.some((count) => count > 0)).toBe(true);
+  });
+
+  it('reads the quiet ink on every wash it can stand on, the focused row included', () => {
+    const { text, background, action } = solveBrandPalette(HOST);
+    const lost = { background, text, action: { ...action, focus: text.secondary } };
+    const contrast = { text: 4.5, nonText: 3, brand: 4.5 };
+    expect(belowDeclaredIn({ background, text, action }, contrast)).toEqual([]);
+    expect(belowDeclaredIn(lost, contrast)).toEqual([expect.objectContaining({ role: 'text.secondary', ground: 'action.focus', ratio: 1 })]);
   });
 
   it('names a pair a host forced under its number, and what was solved for the colour it replaced', () => {
