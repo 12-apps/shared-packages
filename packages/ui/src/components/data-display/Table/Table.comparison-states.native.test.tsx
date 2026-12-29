@@ -7,6 +7,7 @@
  */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
+import { Text as RNText, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DataGrid } from '../DataGrid/DataGrid.native';
@@ -20,6 +21,8 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
+import { Heading } from '../../typography/Heading/Heading.native';
+import { Paragraph } from '../../typography/Paragraph/Paragraph.native';
 import { Text } from '../../typography/Text/Text.native';
 
 type Handler = (event: { nativeEvent: Record<string, unknown> }) => void;
@@ -133,6 +136,17 @@ describe('native Table cells that render their words, on a device', () => {
       </Stack>,
     );
     expect(name).toBe('Small, Yes up to ten');
+  });
+
+  it.each<[string, React.ReactNode, string]>([
+    ['a text in pieces, as written', <Text key="x">{10}%</Text>, 'Small, 10%'],
+    ['a heading', <Heading key="x">Ten</Heading>, 'Small, Ten'],
+    ['a paragraph', <Paragraph key="x">Ten</Paragraph>, 'Small, Ten'],
+    ['a plain view and text', <View key="x"><RNText>Ten</RNText></View>, 'Small, Ten'],
+    ['a box that only measures itself', <View key="x" onLayout={() => undefined}><Text>Ten</Text></View>, 'Small, Ten'],
+  ])('reads %s', (_what, content, name) => {
+    runOnDevice();
+    expect(nameWhenDrawing(content)).toBe(name);
   });
 
   it('leaves out what is hidden from a reader', () => {
@@ -270,6 +284,7 @@ describe('native Table sections in a scroller', () => {
   it.each<[string, Partial<TableProps>]>([
     ['a percent height', { virtualScrolling: true, containerHeight: '50%' }],
     ['a containerHeight alone', { containerHeight: 200 }],
+    ['no sections and no rows', { sections: undefined, data: [], virtualScrolling: true, containerHeight: 200 }],
   ])('leaves the header in the scroller with %s', (_what, props) => {
     draw({ data: undefined, sections, ...props });
     expect(within(screen.getByTestId('table-rows')).getByTestId('table-header')).toBeTruthy();

@@ -111,6 +111,9 @@ describe('Table looks, on the web', () => {
     const words = screen.getByText('Inside');
     expect(heading().contains(words)).toBe(true);
     expect([words.style.position, words.style.insetInlineStart]).toEqual(['sticky', '0.75rem']);
+    // No wider than its words, or it would have no room to stick in; no wider than the window, so it wraps.
+    expect(words.style.width).toBe('fit-content');
+    expect(words.style.maxWidth).toContain('100vw');
     expect(window.getComputedStyle(screen.getByRole('table')).overflow).toBe('clip');
   });
 
