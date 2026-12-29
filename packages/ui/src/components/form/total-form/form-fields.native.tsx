@@ -133,7 +133,7 @@ export function createFormFields(submit: () => void): { fields: FormFields; scop
         return () => void listeners.delete(listener);
       },
     },
-    scope: { submit, addSubmitter },
+    scope: { submit: () => submit(), addSubmitter },
   };
 }
 

@@ -333,7 +333,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     onClick?.(event);
     onPress?.(event);
     // The browser's own order: the press first, and a handler may stop the submit.
-    if (!event?.isDefaultPrevented?.()) form?.submit();
+    // The field, not `isDefaultPrevented()`: react-native-web's key press hands over the browser's own event.
+    if (!event?.defaultPrevented) form?.submit(event);
   };
 
   const content = progress ? (

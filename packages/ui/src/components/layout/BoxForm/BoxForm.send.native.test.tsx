@@ -1,10 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { BoxForm } from './index.native';
 import { Button } from '../../form/Button/Button.native';
 import { Input } from '../../form/Input/index.native';
+import { layFieldsOut } from '../../form/total-form/__tests__/lay-fields-out';
+import { FormContainer, TextField } from '../../form/total-form/index.native';
+import { Modal } from '../../feedback/Modal/index.native';
+import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { BoxButton } from '../BoxButton/index.native';
 
 const enter = (init: object = {}): void => {
@@ -75,19 +79,88 @@ describe('BoxForm onSend (native)', () => {
       <BoxForm onSubmit={() => calls.push(`submit ${n}`)} onSend={() => calls.push(`send ${n}`)}>
         <Input label="E-mail" />
         <BoxButton>Save</BoxButton>
+        <Button type="submit">Send</Button>
       </BoxForm>
     );
     const { rerender } = render(screenOf(1));
     rerender(screenOf(2));
-    press('Save');
-    enter();
-    expect(calls).toEqual(['submit 2', 'send 2', 'send 2']);
+    for (const send of [() => press('Save'), () => press('Send'), enter]) {
+      calls.length = 0;
+      send();
+      expect(calls).toEqual(['submit 2', 'send 2']);
+    }
   });
 
-  it('may be stopped by onSubmit, as on the web', () => {
+  it('may be stopped by onSubmit whatever sends the form, as on the web', () => {
     const onSend = vi.fn();
-    render(<BoxForm onSubmit={(event) => event.preventDefault()} onSend={onSend}><BoxButton>Save</BoxButton></BoxForm>);
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <BoxForm onSubmit={onSubmit} onSend={onSend}>
+        <Input label="E-mail" />
+        <BoxButton>Save</BoxButton>
+        <Button type="submit">Send</Button>
+      </BoxForm>,
+    );
     press('Save');
+    press('Send');
+    enter();
+    expect(onSubmit).toHaveBeenCalledTimes(3);
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("is not run by an Enter the field's own handler used, nor by a press a button's own handler used", () => {
+    const onSend = vi.fn();
+    const onSubmit = vi.fn();
+    const used = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <BoxForm onSubmit={onSubmit} onSend={onSend}>
+        <Input label="E-mail" onSubmitEditing={used} />
+        <Button type="submit" onClick={used}>Send</Button>
+      </BoxForm>,
+    );
+    enter();
+    press('Send');
+    expect(used).toHaveBeenCalledTimes(2);
+    // It never asked for the form: neither of the two hears of it.
+    expect([...onSubmit.mock.calls, ...onSend.mock.calls]).toEqual([]);
+  });
+
+  it('is still run by Enter with a BoxButton that is off in a BoxForm of its own inside, which sends something else', () => {
+    const onSend = vi.fn();
+    render(
+      <BoxForm onSend={onSend}>
+        <Input label="E-mail" />
+        <BoxForm onSubmit={() => undefined}><BoxButton disabled>Save</BoxButton></BoxForm>
+      </BoxForm>,
+    );
+    enter();
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves Enter to a FormContainer around, whose submit buttons a BoxForm's BoxButton is none of", async () => {
+    layFieldsOut();
+    const onSubmit = vi.fn();
+    render(
+      <FormContainer initialValues={{ name: 'Ana' }} onSubmit={onSubmit}>
+        <TextField name="name" label="Name" />
+        <BoxForm onSubmit={() => undefined}><BoxButton disabled>Save</BoxButton></BoxForm>
+        <BoxButton disabled>Loose</BoxButton>
+      </FormContainer>,
+    );
+    enter();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  });
+
+  it('is not run from an overlay over the form, whose buttons are not its own', () => {
+    const onSend = vi.fn();
+    render(
+      <PortalHost>
+        <BoxForm onSend={onSend}>
+          <Modal open onClose={() => undefined} aria-label="Over"><BoxButton>Over</BoxButton></Modal>
+        </BoxForm>
+      </PortalHost>,
+    );
+    press('Over');
     expect(onSend).not.toHaveBeenCalled();
   });
 

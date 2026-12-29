@@ -9,7 +9,8 @@ export interface BoxFormSendProps {
    * `BoxButton`) or by Enter in an `Input`, the same on both renderers. The
    * page never leaves for it. As in a browser, Enter sends nothing while every
    * submit button is off. It runs after `onSubmit`, which may stop it with
-   * `event.preventDefault()`.
+   * `event.preventDefault()`. Turn the submit button off while it sends: a double
+   * tap runs it twice.
    */
   onSend?: () => void;
 }

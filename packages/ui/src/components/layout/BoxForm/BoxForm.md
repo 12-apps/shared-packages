@@ -22,7 +22,10 @@ import { BoxForm } from '@12-apps/ui/layout/BoxForm';
 | `ref` | `HTMLFormElement` | |
 
 A screen drawn on both renderers uses `onSend`: a device has no form of its own,
-and `onSubmit` there is run by a `BoxButton` only.
+and `onSubmit` alone is run there by a `BoxButton` only. Given both, `onSubmit`
+runs first whatever sends the form, and its `event.preventDefault()` stops
+`onSend`. Turn the submit button off while the form sends: a double tap sends
+it twice.
 
 ```tsx
 <BoxForm gap={2} onSend={save}>
