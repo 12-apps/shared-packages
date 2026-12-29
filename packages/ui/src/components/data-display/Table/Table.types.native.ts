@@ -8,9 +8,11 @@ export type {
   TableDensity,
   TableLabels,
   TableRowKeyExtractor,
+  TableSection,
   TableSortDirection,
   TableStripeColor,
   TableVariant,
+  TableVerticalAlign,
 } from './Table.base';
 
 /**
