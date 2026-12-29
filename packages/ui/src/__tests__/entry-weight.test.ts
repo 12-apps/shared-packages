@@ -45,6 +45,15 @@ describe('a component of the first screen', () => {
     expect(files.filter((file) => HEAVY.includes(file))).toEqual([]);
   });
 
+  it.each(['components/form/Checkbox/Checkbox.tsx', 'social-login-button/social-login-button.tsx'])(
+    '%s loads its own colour set and no other: two lazy screens share it, so a host puts what it loads in the entry',
+    (component) => {
+      const files = reached(component);
+      expect(files.length).toBeGreaterThan(3);
+      expect(files.filter((file) => ['tokens/ink.core.ts', 'tokens/ui-ink.ts'].includes(file))).toEqual([]);
+    },
+  );
+
   it('and the walk does find those files from where they are used', () => {
     expect(reached('locales.ts')).toEqual(expect.arrayContaining(['en-US.labels.ts', 'pt-BR.labels.ts']));
     expect(reached('components/data-display/Chart/Chart.tsx')).toEqual(expect.arrayContaining(['tokens/ink.core.ts', 'tokens/ui-ink.ts']));

@@ -21,12 +21,17 @@ import {
 } from './Checkbox.metrics';
 import type { CheckboxProps } from './Checkbox.types';
 import { splitTestId } from '../../../platform/test-id';
-import { uiInk } from '../../../tokens/ui-ink';
+import { EFFECT_GLOW } from '../../../tokens/effect-glow.core';
+import type { UiInk } from '../../../tokens/ui-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The hue `glow` and `pulse` draw in: the host's `uiInk.effectGlow`, MUI's blue by default. */
-const glowInk = (theme: Theme): string => uiInk(theme).effectGlow.muiBlue;
+const glowInk = (theme: Theme): string => {
+  // Read here, not through `uiInk(theme)`: that one loads every named set with a checkbox.
+  const glow: UiInk['effectGlow'] = theme.uiInk?.effectGlow ?? EFFECT_GLOW;
+  return glow.muiBlue;
+};
 
 const pulse = (theme: Theme) => keyframes`
   0% {

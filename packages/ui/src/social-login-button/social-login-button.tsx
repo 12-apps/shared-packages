@@ -13,7 +13,8 @@ import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
 import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US/social-login';
 import { BOUNDARY_MIN_CONTRAST, holdContrast } from '../components/form/Button/Button.hover';
 import { blend } from '../tokens/color';
-import { uiInk, type UiInk } from '../tokens/ui-ink';
+import { SOCIAL_BRAND } from '../tokens/social-brand.core';
+import type { UiInk } from '../tokens/ui-ink';
 import { absoluteInk } from '../tokens/ink';
 import { rem, sxRem } from '../tokens/relative';
 import {
@@ -32,6 +33,9 @@ import { APPLE_LOGO_PATH, FACEBOOK_LOGO_PATH, GOOGLE_LOGO_PATHS, SOCIAL_LOGO_VIE
 
 export type { SocialProvider } from './social-login-button.base';
 
+/** The providers' colours: the host's `uiInk.socialBrand` whole, or the default. Not `uiInk(theme)`, which loads every named set. */
+const socialBrand = (theme: Theme): UiInk['socialBrand'] => theme.uiInk?.socialBrand ?? SOCIAL_BRAND;
+
 /** A provider logo's box: 20 design px square, through the type scale. */
 const logoStyle = (theme: Theme): React.CSSProperties => ({ width: rem(theme, SOCIAL_LOGO_SIZE), height: rem(theme, SOCIAL_LOGO_SIZE) });
 
@@ -40,7 +44,7 @@ const logoStyle = (theme: Theme): React.CSSProperties => ({ width: rem(theme, SO
  */
 const GoogleIcon = (): React.ReactElement => {
   const theme = useTheme();
-  const logo = uiInk(theme).socialBrand.googleLogo;
+  const logo = socialBrand(theme).googleLogo;
   return (
     <svg style={logoStyle(theme)} viewBox={SOCIAL_LOGO_VIEW_BOX} fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
@@ -65,7 +69,7 @@ const GoogleIcon = (): React.ReactElement => {
 
 const FacebookIcon = (): React.ReactElement => {
   const theme = useTheme();
-  const { logo } = uiInk(theme).socialBrand.facebook;
+  const { logo } = socialBrand(theme).facebook;
   return (
     <svg style={logoStyle(theme)} viewBox={SOCIAL_LOGO_VIEW_BOX} fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
@@ -119,7 +123,7 @@ const GOOGLE_LOGO_WHEN_DISABLED_SX = {
  * and dark: still visibly inactive, never invisible.
  */
 const googleInactiveInk = (theme: Theme): string => {
-  const { background, text } = uiInk(theme).socialBrand.google;
+  const { background, text } = socialBrand(theme).google;
   const faded = blend(background, text, theme.palette.action.disabledOpacity);
   return holdContrast(faded, [background], BOUNDARY_MIN_CONTRAST, absoluteInk(theme));
 };
@@ -146,7 +150,7 @@ const FACEBOOK_LOGO_IN_BUTTON_COLOUR_SX = {
 const brand =
   (pick: (colours: UiInk['socialBrand']) => string) =>
   (theme: Theme): string =>
-    pick(uiInk(theme).socialBrand);
+    pick(socialBrand(theme));
 
 interface ProviderConfig {
   Icon: () => React.ReactElement;

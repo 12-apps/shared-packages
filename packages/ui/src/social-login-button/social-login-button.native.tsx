@@ -41,7 +41,7 @@ import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
 import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US/social-login';
 import type { InlineLevel } from '../platform/inline-level';
 import { useUiTheme } from '../provider/use-ui-theme.native';
-import { SOCIAL_BRAND } from '../tokens/ink.core';
+import { SOCIAL_BRAND } from '../tokens/social-brand.core';
 import type { UiTheme } from '../tokens/theme';
 import { tooltipHint, tooltipHold, type TooltipHoldRuled } from '../platform/tooltip-press';
 
