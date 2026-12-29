@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-import { inkWithNoFill } from './Menubar.ink';
+import { glassOf, inkOnGlass, inkWithNoFill } from './Menubar.ink';
 import { BAR_ELEVATION, GLOW, MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types.native';
 import { alpha } from '../../../tokens/color';
@@ -43,7 +43,7 @@ function variantStyle(theme: UiTheme, props: MenubarProps): ViewStyle {
   switch (variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(palette.background.paper, glass ? 0.1 : 0.8),
+        backgroundColor: glassOf(theme, glass),
         borderBottomWidth: 1,
         borderBottomColor: alpha(palette.divider, 0.1),
       };
@@ -58,12 +58,13 @@ function variantStyle(theme: UiTheme, props: MenubarProps): ViewStyle {
   }
 }
 
-/** The ink on the bar. A brand's is for the brand's fill: on the glass (the paper's) the bar writes in the page's, and with no fill in {@link inkWithNoFill}. */
-function barInk(theme: UiTheme, { variant, color = 'neutral', transparent }: MenubarProps): string {
+/** The ink on the bar. A brand's is for the brand's fill: on the glass (the paper's) the bar writes in the page's, and with no fill in {@link inkWithNoFill}'s. */
+function barInk(theme: UiTheme, { variant, color = 'neutral', transparent, glass }: MenubarProps): string {
   const { palette } = theme;
-  if (color === 'neutral' || variant === 'glass') return palette.text.primary;
+  if (variant === 'glass') return inkOnGlass(theme, ABSOLUTE_INK, glass);
+  if (color === 'neutral') return palette.text.primary;
   const own = palette[color].contrastText;
-  return transparent ? inkWithNoFill(theme, own) : own;
+  return transparent ? inkWithNoFill(theme, own, ABSOLUTE_INK) : own;
 }
 
 export function barLook(theme: UiTheme, props: MenubarProps): BarLook {

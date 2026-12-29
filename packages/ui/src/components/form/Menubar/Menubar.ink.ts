@@ -1,20 +1,19 @@
-import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core';
-import { worstRatio } from '../../../tokens/hold-contrast';
-import { inkOver } from '../../../tokens/ink-over';
+import type { FillTheme } from '../../../tokens/brand-fill';
+import { inkThrough } from '../../../tokens/brand-ramp';
+import { alpha } from '../../../tokens/color';
+import type { Absolutes } from '../../../tokens/hold-contrast';
 import { fillAround, type SurfaceKeys } from '../../../tokens/page-around';
 
-interface BarTheme extends SurfaceKeys {
-  palette: { text: { primary: string } };
-  contrast?: Partial<UiContrast>;
-}
+/** The theme a bar is drawn in, either renderer's. */
+type BarTheme = FillTheme & SurfaceKeys & { palette: { text: { primary: string } } };
 
-/**
- * The ink of a bar with no fill of its own, for both renderers: the page's, and inside a filled `Box` the one that
- * reads on what that `Box` painted, `own` (the bar's `contrastText`) where it does.
- */
-export function inkWithNoFill(theme: BarTheme, own: string): string {
-  const fill = fillAround(theme);
-  if (!fill) return theme.palette.text.primary;
-  const { text } = resolveContrast(theme.contrast);
-  return worstRatio(own, fill, text) >= text ? own : inkOver([...fill], own);
-}
+/** The paper a glass bar lays over what is behind it, thinner with `glass`. */
+export const glassOf = ({ palette }: BarTheme, glass = false): string => alpha(palette.background.paper, glass ? 0.1 : 0.8);
+
+/** The ink on that glass: the page's, held on what shows through it. */
+export const inkOnGlass = (theme: BarTheme, absolutes: Absolutes, glass?: boolean): string =>
+  inkThrough(theme, theme.palette.text.primary, absolutes, glassOf(theme, glass));
+
+/** The ink of a bar with no fill of its own: the page's, and inside a filled `Box` its `own` (its `contrastText`), held on that fill. */
+export const inkWithNoFill = (theme: BarTheme, own: string, absolutes: Absolutes): string =>
+  fillAround(theme) ? inkThrough(theme, own, absolutes) : theme.palette.text.primary;

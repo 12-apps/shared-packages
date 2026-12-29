@@ -9,6 +9,7 @@ import type { CommandProps } from '../../components/form/Command/Command.types';
 import { commandInk, commandPaperStyles, commandRowWash } from '../../components/form/Command/Command.styles';
 import type { MenubarProps } from '../../components/form/Menubar/Menubar.types';
 import { barStyles } from '../../components/form/Menubar/Menubar.styles';
+import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { buttonRadioSx } from '../../components/form/RadioGroup/RadioGroup.styles';
 import { sliderSx } from '../../components/form/Slider/Slider.styles';
 import { baseStyles, effectStyles, getColorFromTheme, variantStyles } from '../../components/form/Toggle/Toggle.styles';
@@ -86,11 +87,13 @@ const others = (theme: Theme): Drawn[] => [
 
 brandInkGroundCases(
   'web',
-  (ui) => {
-    const theme = createTheme(muiThemeOptionsFrom(ui));
-    return [...menubar(theme), ...command(theme), ...toggle(theme), ...others(theme)];
+  (ui, fill) => {
+    const page = createTheme(muiThemeOptionsFrom(ui));
+    const theme = fill ? wordsAsTyped(page, fill) : page;
+    // A Command is a dialog: it stands over the page, never on the Box it is opened from.
+    return [...menubar(theme), ...(fill ? [] : command(theme)), ...toggle(theme), ...others(theme)];
   },
-  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
+  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
   {
     ...reads('the signals and the neutral only', ['Alert.metrics.ts', 'Tabs.tsx', 'schedule-tones.base.ts', 'toast-inverse.core.ts']),
     ...reads('its own flat colour, never a brand', ['heat-map-colors.ts', 'Progress.metrics.ts']),

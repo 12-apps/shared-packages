@@ -3,12 +3,21 @@ import { isReadable } from './color';
 import { resolveContrast } from './contrast.core';
 import { absoluteOver, type Absolutes, paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
+import { fillAround, type SurfaceKeys } from './page-around';
 
 /** `ink` where it reads at the theme's number on every one of `grounds`, what a label really stands on, else the absolute that reads better there. */
 export const inkHeldOn = (theme: Pick<FillTheme, 'contrast'>, ink: string, grounds: readonly string[], absolutes: Absolutes): string => {
   const { brand } = resolveContrast(theme.contrast);
   return worstRatio(ink, grounds, brand) >= brand ? ink : absoluteOver(grounds, absolutes);
 };
+
+/** What shows through a see-through surface: the fill of the `Box` around it, else the page and the paper. */
+export const behind = (theme: FillTheme & SurfaceKeys): readonly string[] =>
+  (fillAround(theme) ?? [theme.palette.background.default, theme.palette.background.paper]).filter(isReadable);
+
+/** `ink` on a see-through `wash`, or on none, read on what shows through it ({@link behind}). */
+export const inkThrough = (theme: FillTheme & SurfaceKeys, ink: string, absolutes: Absolutes, wash = 'rgba(0, 0, 0, 0)'): string =>
+  inkHeldOn(theme, ink, paintedOver([wash], behind(theme)), absolutes);
 
 /**
  * A brand's role for a surface that runs between its shades (FUT-8028): the solid's own fill, ink

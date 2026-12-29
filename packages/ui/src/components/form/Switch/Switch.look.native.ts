@@ -24,7 +24,9 @@ import {
   type SwitchLook,
 } from './Switch.metrics';
 import { tapReach } from '../../../platform/tap-reach';
+import { inkThrough } from '../../../tokens/brand-ramp';
 import { alpha } from '../../../tokens/color';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { inkOver } from '../../../tokens/theme';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -140,10 +142,10 @@ export function trackStyle(
  * the list and only `light` is on screen.
  *
  * So the gradient case is ONE fill, which is the one it paints. `glass` paints no brand at all, only a
- * wash of the paper, so what is written on it is in the ink of the page.
+ * wash of the paper, so what is written on it is in the ink of the page, held on what shows through the wash.
  */
 export function checkedInk(theme: UiTheme, paint: SwitchPaint, palette: SwitchPalette): string {
-  if (paint.glass) return theme.palette.text.primary;
+  if (paint.glass) return inkThrough(theme, theme.palette.text.primary, ABSOLUTE_INK, alpha(theme.palette.background.paper, SWITCH_GLASS.trackAlpha));
   const fills = [paint.gradient ? palette.light || palette.main : palette.main];
 
   return inkOver(fills, palette.contrastText || NEUTRAL_CONTRAST);

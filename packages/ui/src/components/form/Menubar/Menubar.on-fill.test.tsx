@@ -24,11 +24,13 @@ describe('Menubar (web), with no fill of its own', () => {
       <ThemeProvider theme={theme}>
         <Menubar transparent color="primary" logo="On the page" items={[]} />
         <Box bg="primary" bgStep="solid" dataTestId="fill">
-          <Menubar transparent color="primary" logo="On the fill" items={[]} />
+          <Menubar transparent color="primary" logo="Its own brand" items={[]} />
+          <Menubar transparent color="secondary" logo="The other brand" items={[]} />
         </Box>
       </ThemeProvider>,
     );
-    expect(getContrastRatio(inkOf('On the fill'), getComputedStyle(screen.getByTestId('fill')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    const { backgroundColor } = getComputedStyle(screen.getByTestId('fill'));
+    for (const word of ['Its own brand', 'The other brand']) expect(getContrastRatio(inkOf(word), backgroundColor)).toBeGreaterThanOrEqual(4.5);
     expect(getContrastRatio(inkOf('On the page'), theme.palette.background.default)).toBeGreaterThanOrEqual(4.5);
   });
 });

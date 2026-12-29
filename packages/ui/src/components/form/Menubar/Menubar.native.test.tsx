@@ -325,15 +325,14 @@ describe('Menubar (native), its paint', () => {
     expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.text.primary)]);
   });
 
-  it.each([
-    ['light', undefined],
-    ['dark', undefined],
-    ['light', '#1e293b'],
-    ['dark', '#d8337b'],
-  ] as const)('is transparent in the ink of the filled Box around it, in %s with %s', (mode, primary) => {
+  it.each(
+    ([['light', undefined], ['dark', undefined], ['light', '#1e293b'], ['dark', '#d8337b']] as const).flatMap(([mode, primary]) =>
+      (['primary', 'secondary'] as const).map((color) => [mode, primary, color] as const),
+    ),
+  )('is transparent in an ink that reads on the filled Box around it, in %s with %s, %s', (mode, primary, color) => {
     render(
       <UiProvider theme={{ mode, palette: primary ? { primary } : {} }}>
-        <Box bg="primary" bgStep="solid" dataTestId="fill">{draw({ color: 'primary', transparent: true })}</Box>
+        <Box bg="primary" bgStep="solid" dataTestId="fill">{draw({ color, transparent: true })}</Box>
       </UiProvider>,
     );
     expect(getContrastRatio(inkOf('Help'), styleOf(screen.getByTestId('fill')).backgroundColor)).toBeGreaterThanOrEqual(4.5);

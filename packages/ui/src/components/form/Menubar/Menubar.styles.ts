@@ -1,10 +1,11 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { inkWithNoFill } from './Menubar.ink';
+import { glassOf, inkOnGlass, inkWithNoFill } from './Menubar.ink';
 import { MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types';
 import { brandRamp } from '../../../tokens/brand-ramp';
+import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem } from '../../../tokens/scales';
 
 type Size = NonNullable<MenubarProps['size']>;
@@ -31,7 +32,7 @@ const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObjec
       : { backgroundColor: accentFor(theme, color).main, color: accentFor(theme, color).contrastText };
 
   if (!transparent) return surface;
-  return { backgroundColor: 'transparent', color: color === 'neutral' ? surface.color : inkWithNoFill(theme, surface.color) };
+  return { backgroundColor: 'transparent', color: color === 'neutral' ? surface.color : inkWithNoFill(theme, surface.color, absoluteInk(theme)) };
 };
 
 interface MenubarStyleFlags {
@@ -54,9 +55,9 @@ interface MenubarStyleFlags {
  */
 const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSObject> = {
   glass: (theme, { glass }) => ({
-    backgroundColor: alpha(theme.palette.background.paper, glass ? 0.1 : 0.8),
+    backgroundColor: glassOf(theme, glass),
     // The glass is the paper's whatever `color` says, and so is the ink on it.
-    color: theme.palette.text.primary,
+    color: inkOnGlass(theme, absoluteInk(theme), glass),
     backdropFilter: `blur(${rem(theme, 20)})`,
     borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
   }),
