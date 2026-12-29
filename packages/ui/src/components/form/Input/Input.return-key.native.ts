@@ -6,6 +6,7 @@
 import type { TextInputProps as RNTextInputProps } from 'react-native';
 
 import type { InputProps } from './Input.types.native';
+import type { FormScope } from '../../../platform/form-scope.native';
 import { textChangeHandler } from '../../../platform/text-change.native';
 
 type SubmitEditing = RNTextInputProps['onSubmitEditing'];
@@ -14,6 +15,8 @@ type OwnField = Pick<RNTextInputProps, 'readOnly' | 'editable' | 'multiline'>;
 /** The caller's `onSubmit` and own `onSubmitEditing`, and whether the field takes typing. */
 interface ReturnKey {
   onSubmit: (() => void) | undefined;
+  /** The form around the field, for its own Enter in a `BoxForm` with `onSend`. */
+  form?: FormScope | null;
   own: SubmitEditing;
   /** Disabled or loading. */
   off: boolean;
@@ -45,19 +48,23 @@ function heldModifier(event: Parameters<NonNullable<SubmitEditing>>[0]): boolean
 
 /**
  * What the person types (`onChange`, as the web's event) and the keyboard's
- * return key: the caller's own `onSubmitEditing` first, then its `onSubmit`.
+ * return key: the caller's own `onSubmitEditing` first, then its `onSubmit`,
+ * then the form's.
  */
 export function typedAndSubmitted(
   onChange: InputProps['onChange'],
-  { onSubmit, own, off, field }: ReturnKey,
+  { onSubmit, form, own, off, field }: ReturnKey,
 ): Pick<RNTextInputProps, 'onChange' | 'onSubmitEditing'> {
   const typed = textChangeHandler(onChange);
-  if (onSubmit === undefined || takesNoSubmit(off, field)) return { onChange: typed, onSubmitEditing: own };
+  const enter = form?.enter;
+  if ((onSubmit === undefined && enter === undefined) || takesNoSubmit(off, field)) return { onChange: typed, onSubmitEditing: own };
   return {
     onChange: typed,
     onSubmitEditing: (event) => {
       own?.(event);
-      if (!heldModifier(event)) onSubmit();
+      if (heldModifier(event)) return;
+      onSubmit?.();
+      enter?.();
     },
   };
 }

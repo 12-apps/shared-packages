@@ -6,6 +6,21 @@ export interface FormScope {
   submit: () => void;
   /** Tells the form of a submit button and whether it is off now; what it answers takes the button away. */
   addSubmitter?: (off: boolean) => () => void;
+  /** Enter in a plain `Input`. A form that moves from field to field by itself leaves it out. */
+  enter?: () => void;
+}
+
+/** The submit buttons of one form. As in a browser, Enter sends a form with submit buttons only through one that is on. */
+export function createSubmitters(): { addSubmitter: (off: boolean) => () => void; enterSends: () => boolean } {
+  const submitters = new Set<{ off: boolean }>();
+  return {
+    addSubmitter: (off) => {
+      const button = { off };
+      submitters.add(button);
+      return () => void submitters.delete(button);
+    },
+    enterSends: () => submitters.size === 0 || [...submitters].some(({ off }) => !off),
+  };
 }
 
 const FormScopeContext = React.createContext<FormScope | null>(null);

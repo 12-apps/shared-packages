@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 
 import type { BoxButtonProps } from './BoxButton.types.native';
+import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -37,6 +38,7 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
     if (type !== 'button' && !event.defaultPrevented) submit?.(event);
   };
   const off = disabled === true || inert;
+  useSubmitterScope(submit !== undefined && type !== 'button', off);
   return (
     <Pressable
       ref={ref}
