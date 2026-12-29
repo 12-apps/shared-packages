@@ -18,6 +18,7 @@ import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { alpha, blend } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import { holdContrast, INK_ENDS, inkOn, LABEL_MIN_CONTRAST, solidLook, type Look } from '../../form/Button/Button.hover';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 export { solidLook, type Look };
 
@@ -125,11 +126,12 @@ function labelInk(theme: UiTheme, { variant, color }: TabsPaintArgs, state: TabS
   const { selected, disabled, pressed } = state;
   // These two name the selected ink themselves on the web, over MUI's disabled one.
   if (selected && variant === 'pills') return selectedPill(theme).ink;
-  if (selected && variant === 'underline') return palette.primary.main;
+  if (selected && variant === 'underline') return heldOnFill(theme, palette.primary.main);
   if (disabled) return palette.text.disabled;
-  if (selected) return palette[color].main;
-  if (pressed && variant === 'underline') return palette.primary.main;
-  return palette.text.secondary;
+  // The open enclosed tab has a paper of its own.
+  if (selected) return variant === 'enclosed' ? palette[color].main : heldOnFill(theme, palette[color].main);
+  if (pressed && variant === 'underline') return heldOnFill(theme, palette.primary.main);
+  return wordHere(theme, 'secondary');
 }
 
 function indicatorOf(theme: UiTheme, args: TabsPaintArgs): ViewStyle | null {

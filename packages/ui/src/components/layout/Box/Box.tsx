@@ -259,7 +259,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
       resolved,
-      ...(props.color === undefined ? inheritedInkSx(muiTheme, inside) : []),
+      ...(props.color === undefined ? inheritedInkSx(muiTheme, inside as Theme) : []),
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme, gapsOf),
       ...containerSx(layout.container),

@@ -32,11 +32,12 @@ import { Code } from '../../typography/Code/Code.native';
 import { Text } from '../../typography/Text/Text.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { WorkflowStep } from '../../utility/WorkflowStep/WorkflowStep.native';
+import { Card } from '../Card/Card.native';
 import { Drawer } from '../Drawer/Drawer.native';
 
 const noop = () => undefined;
 const OPTIONS = [{ value: 'a', label: 'First', description: 'One' }, { value: 'b', label: 'Second', description: 'Two' }];
-const STEPS = [{ id: 'a', title: 'Placed', description: 'By phone' }, { id: 'b', title: 'Paid', description: 'By card' }];
+const STEPS = [{ id: 'a', title: 'Placed', status: 'current' as const, description: 'By phone' }, { id: 'b', title: 'Paid', status: 'pending' as const, description: 'By card' }];
 const ITEMS = [{ id: 'a', label: 'Rename' }, { id: 'b', label: 'Copy' }];
 const TABS = [{ id: 'a', label: 'First', content: 'One' }, { id: 'b', label: 'Second', content: 'Two' }];
 const words = <><Text>Inside</Text><Text color="secondary">Quieter</Text></>;
@@ -70,7 +71,7 @@ ownGroundCases({
     'Input with a floating label': { part: <Input label="Name" floating value="Typed" onChange={noop} /> },
     'WorkflowStep, a step that waits,': { part: <WorkflowStep steps={STEPS} currentStep={0} /> },
     'the glass Chart': { part: <Chart variant="glass" glass title="Sales" subtitle="By day" data={[]} /> },
-    'the glass Textarea': { part: <Textarea variant="glass" glass label="Note" value="Typed" onChange={noop} /> },
+    'the glass Textarea': { part: <Textarea glass label="Note" value="Typed" onChange={noop} /> },
     'RadioGroup with a glass label': { part: <RadioGroup glassLabel label="Pick" value="a" options={OPTIONS} /> },
     'RadioGroup, pills,': { part: <RadioGroup variant="buttons" value="a" options={OPTIONS} /> },
     'RadioGroup, glass pills,': { part: <RadioGroup variant="buttons" glass value="a" options={OPTIONS} /> },
@@ -90,15 +91,16 @@ ownGroundCases({
     Tooltip: { part: <Tooltip open title="Hint"><Button>Tip</Button></Tooltip>, open: noop },
   },
   onTheFill: {
-    'Input, label and helper,': <Input label="Name" helperText="As on the card" />,
+    'Input, label and helper,': <Input label="Name" helperText="As on the card" value="Typed" onChange={noop} />,
     'Form label and message': <><FormLabel>Name</FormLabel><FormMessage>As on the card</FormMessage></>,
-    Tabs: <Tabs items={TABS} value="a" onChange={noop} />,
-    'underlined Tabs': <Tabs variant="underline" items={TABS} value="a" onChange={noop} />,
-    'pill Tabs': <Tabs variant="pills" items={TABS} value="a" onChange={noop} />,
-    Breadcrumbs: <Breadcrumbs items={[{ label: 'Home', href: '#' }, { label: 'Orders', href: '#' }, { label: 'Late', active: true }]} />,
+    Tabs: <Tabs closeTabLabel="Close" items={TABS} value="a" onChange={noop} />,
+    'underlined Tabs': <Tabs closeTabLabel="Close" variant="underline" items={TABS} value="a" onChange={noop} />,
+    'pill Tabs': <Tabs closeTabLabel="Close" variant="pills" items={TABS} value="a" onChange={noop} />,
+    Breadcrumbs: <Breadcrumbs copy={{ showMore: 'More', moreItems: 'More items' }} items={[{ label: 'Home', href: '#' }, { label: 'Orders', href: '#' }, { label: 'Late', active: true }]} />,
     'a Progress label': <><Progress value={40} showLabel /><Progress variant="circular" value={40} showLabel /></>,
     EmptyState: <EmptyState title="Nothing yet" description="Come back later" />,
     'inline Code': <Code>const</Code>,
+    'a glass Card': <Card variant="glass"><Text>Loud</Text><Text color="secondary">Quiet</Text></Card>,
     'the glass Chart': <Chart variant="glass" glass title="Sales" subtitle="By day" data={[]} />,
     'RadioGroup, pills,': <RadioGroup variant="buttons" value="a" options={OPTIONS} />,
     'RadioGroup, segments,': <RadioGroup variant="segments" value="a" options={OPTIONS} />,

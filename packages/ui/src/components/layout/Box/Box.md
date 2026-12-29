@@ -236,10 +236,12 @@ ink="onTint"`.
 ## Words on a fill
 
 State the fill with `bg`, never through `sx`, and name the ink with the fill's
-colour: `onFill` is then calculated on what the `Box` painted. The plain inks (a
-label, a `Text` with no `color` or `secondary`) need no name: the `Box` hands
-them down as the theme typed them where they read on the fill at the declared
-contrast, and as the nearest ink that does where they do not.
+colour: `onFill` is then calculated on what the `Box` painted. The plain inks need no
+name. The `Box` hands every ink down as the theme typed it and says which fill it
+painted; what writes straight on that fill (a label, a `Text` with no `color` or
+`secondary`, and on the web your own words that state no `color`) keeps the typed
+ink where it reads there at the declared contrast, and takes the nearest ink that
+does where it does not.
 
 ```tsx
 <Box bg="primary" p={2}>
@@ -247,11 +249,13 @@ contrast, and as the nearest ink that does where they do not.
 </Box>
 ```
 
-A host theme inside the `Box` keeps that fill. A `bg="paper"`, a `Card` that
-paints a paper, or anything opened over the page from it (a dialog, a menu, a
-popover) is on the page again. A paper the host paints itself (a `sx`, a raw
-`Paper`) is not: it still reads the inks of the fill, so use a `Card` or a `Box`
-with `bg="paper"` for it.
+Paper inside a filled `Box` is a `Card` or a `Box` with `bg="paper"`. Those two,
+a part with an opaque paper of its own (a `Menubar`), and anything opened over the
+page (a dialog, a menu, a popover) are on the page again; a `glass` card is held
+on the mix of its paper and the fill. A paper you paint yourself (a `sx`, a raw
+`Paper`) keeps the page's inks for the words that read `palette.text`, but no one
+knows of it: a `Text` or a label on it is still written for the fill.
+A host theme inside the `Box` keeps the fill.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.
 

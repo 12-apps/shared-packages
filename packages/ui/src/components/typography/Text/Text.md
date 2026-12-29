@@ -96,7 +96,9 @@ A `Text` on a `Box` that is no page (a palette fill, `inverse`,
 `inverse-opaque`, or `white` by night) keeps the ink the theme typed where that
 reads at the declared contrast (`contrast.brand` on a brand's fill,
 `contrast.text` on any other), and takes the nearest one that does where it does
-not. That holds for the plain inks: for a role's colour name the ink that reads
+not. The `Box` only says which fill it painted; the `Text` calculates its own ink
+there, so `theme.palette.text` stays as typed inside the `Box`. That holds for the
+plain inks: for a role's colour name the ink that reads
 on the fill (`onFill`, `inverse`), or state the fill in the `grounds` of the
 theme around it.
 

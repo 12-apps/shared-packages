@@ -11,7 +11,7 @@ import React from 'react';
 import type { DisplayItem } from './Breadcrumbs.collapse';
 import { makeTestId } from './Breadcrumbs.defaults';
 import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX, CRUMB_GLASS } from './Breadcrumbs.metrics';
-import { breadcrumbLinkStyles } from './Breadcrumbs.styles';
+import { activeInk, breadcrumbLinkStyles } from './Breadcrumbs.styles';
 import type { BreadcrumbItem } from './Breadcrumbs.types';
 import type { BreadcrumbCopy } from '../../../copy';
 import { sheen, uiInk } from '../../../tokens/ink';
@@ -30,7 +30,7 @@ const BreadcrumbText = styled(Typography, {
   gap: theme.spacing(CRUMB_BOX.gap),
   fontSize: rem(theme, crumbFontSize(size, false)),
   fontWeight: ACTIVE_CRUMB.weight,
-  color: theme.palette.primary.main,
+  color: activeInk(theme, visualStyle),
   padding: theme.spacing(CRUMB_BOX.wide.y, CRUMB_BOX.wide.x),
   borderRadius: theme.spacing(CRUMB_BOX.radius),
   position: 'relative',
@@ -41,7 +41,7 @@ const BreadcrumbText = styled(Typography, {
     border: `1px solid ${alpha(theme.palette.primary.main, CRUMB_GLASS.border)}` }),
 
   '& .breadcrumb-icon': {
-    color: theme.palette.primary.main },
+    color: activeInk(theme, visualStyle) },
 
   // Mobile responsiveness
   [theme.breakpoints.down('sm')]: {

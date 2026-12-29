@@ -12,6 +12,9 @@ export interface Glass {
   layers?: number;
 }
 
+/** A pane of `color` at `share`. */
+export const paneOf = (color: string, share: number): Glass => ({ color, share });
+
 /** The pane as one see-through colour. */
 export const glassOf = ({ color, share, layers = 1 }: Glass): string => alpha(color, layers === 1 ? share : 1 - (1 - share) ** layers);
 

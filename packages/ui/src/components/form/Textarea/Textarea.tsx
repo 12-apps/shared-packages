@@ -87,7 +87,7 @@ const StyledTextarea = styled(TextareaAutosize, {
     borderRadius: fieldRadius(theme),
     border: error ? `${FIELD_BORDER_WIDTH}px solid ${errorColor.main}` : fieldBorder(theme),
     backgroundColor: theme.palette.background.paper,
-    color: glass ? wordHere(theme, 'primary', alpha(theme.palette.background.paper, 0.1)) : theme.palette.text.primary,
+    color: glass ? wordHere(theme, 'primary', { color: theme.palette.background.paper, share: 0.1 }) : theme.palette.text.primary,
     transition: 'all 0.3s ease',
     resize: customVariant === 'resizable' ? 'vertical' : 'none',
     outline: 'none',
@@ -118,7 +118,7 @@ const StyledLabel = styled(InputLabel, {
   shouldForwardProp: (prop) => !['glass', 'error'].includes(prop as string) })<{ glass?: boolean; error?: boolean }>(({ theme, glass, error }) => ({
   marginBottom: theme.spacing(1),
   fontWeight: 500,
-  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? alpha(theme.palette.background.paper, 0.1) : undefined),
+  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? { color: theme.palette.background.paper, share: 0.1 } : undefined),
   ...(glass && {
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
     backdropFilter: `blur(${rem(theme, 10)})`,

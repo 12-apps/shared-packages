@@ -46,7 +46,7 @@ const StyledSegmentContainer = styled(Box, {
 
 const StyledSegmentButton = styled(ButtonBase, {
   shouldForwardProp: (prop) =>
-    !['selected', 'customColor', 'customSize', 'animated'].includes(prop as string),
+    !['selected', 'customColor', 'customSize', 'animated', 'glass'].includes(prop as string),
 })<SurfaceFlags>(({ theme, ...flags }) => ({ ...segmentButtonSx(theme, flags) }));
 
 
@@ -320,6 +320,7 @@ export const SegmentRadios: React.FC<VariantProps> = ({
         selected={value === option.value}
         customColor={color}
         customSize={size}
+        glass={glass}
         animated
         disabled={option.disabled}
         data-testid={testId(dataTestId, `segment-${index}`)}

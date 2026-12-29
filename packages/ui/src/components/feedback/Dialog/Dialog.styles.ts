@@ -18,6 +18,7 @@ import {
 import { scrim, shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { dynamicViewportHeight } from '../../../utils/viewport';
+import { DIALOG_ELEVATION, PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 /**
  * Paper/backdrop styling for the Dialog component (FUT-181 gate cleanup):
@@ -67,6 +68,7 @@ function maxWidthOf(theme: Theme, size: VariantStyleOptions['size']): string {
 
 function baseStylesOf(theme: Theme, opts: VariantStyleOptions) {
   return {
+    ...PLAIN_PAPER,
     borderRadius: borderRadiusOf(theme, opts.borderRadius),
     maxWidth: maxWidthOf(theme, opts.size),
     width: `${DIALOG_WIDTH_PERCENT}vw`,
@@ -138,6 +140,15 @@ function defaultVariantStyles(theme: Theme, opts: VariantStyleOptions) {
  */
 const NO_FOCUS_OUTLINE = { outline: 0 } as const;
 
+/**
+ * The paper's edge by night, in place of no outline. The whole screen needs
+ * none drawn; a `gradient` never had MUI's wash.
+ */
+const edgeOf = (theme: Theme, opts: { drawn?: boolean; gradient?: boolean } = {}) => ({
+  ...NO_FOCUS_OUTLINE,
+  ...(opts.gradient ? {} : raisedEdge(theme, DIALOG_ELEVATION, opts)),
+});
+
 /** What a sheet flush with the screen's foot is, whichever variant draws it. */
 const EDGE_WIDTH = { width: '100%', maxWidth: '100%' } as const;
 /** Clears the home indicator; 0 where there is none. */
@@ -191,13 +202,14 @@ function phoneFlushStyles(theme: Theme) {
 function sheetStylesOf(theme: Theme, opts: VariantStyleOptions, decorations: object) {
   const radius = borderRadiusOf(theme, opts.borderRadius);
   return {
+    ...PLAIN_PAPER,
     borderRadius: `${radius} ${radius} 0 0`,
     margin: 0,
     ...EDGE_WIDTH,
     maxHeight: `calc(100% - ${theme.spacing(DIALOG_SHEET.topGapUnits)})`,
     paddingBottom: SAFE_AREA_BOTTOM,
     ...decorations,
-    ...NO_FOCUS_OUTLINE,
+    ...edgeOf(theme),
   };
 }
 
@@ -226,7 +238,7 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
       return {
         ...baseStylesOf(theme, opts),
         ...decorations,
-        ...NO_FOCUS_OUTLINE,
+        ...edgeOf(theme),
         backgroundColor: alpha(theme.palette.background.paper, DIALOG_GLASS.backgroundAlpha),
         backdropFilter: `blur(${rem(theme, DIALOG_GLASS.blurPx)})`,
         border: `${DIALOG_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, DIALOG_GLASS.borderAlpha)}`,
@@ -234,6 +246,7 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
       };
     case 'fullscreen':
       return {
+        ...PLAIN_PAPER,
         borderRadius: 0,
         margin: 0,
         width: '100vw',
@@ -242,11 +255,12 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
         maxWidth: 'none',
         maxHeight: 'none',
         ...decorations,
-        ...NO_FOCUS_OUTLINE,
+        ...edgeOf(theme, { drawn: false }),
       };
     case 'drawer': {
       const radius = borderRadiusOf(theme, opts.borderRadius);
       return {
+        ...PLAIN_PAPER,
         // `radius` is already a length (`theme.spacing(n)` → '16px', or 0): gluing
         // another `px` on wrote '16pxpx', which the browser dropped, leaving the
         // panel's leading corners square.
@@ -259,7 +273,7 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
         ...dynamicViewportHeight('height'),
         maxHeight: 'none',
         ...decorations,
-        ...NO_FOCUS_OUTLINE,
+        ...edgeOf(theme),
       };
     }
     case 'sheet':
@@ -273,7 +287,7 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
         ...(opts.variant === 'bottom-sheet' ? { marginTop: 'auto', ...phoneFlushStyles(theme) } : {}),
         ...decorations,
         ...defaultVariantStyles(theme, opts),
-        ...NO_FOCUS_OUTLINE,
+        ...edgeOf(theme, { gradient: opts.gradient }),
       };
   }
 }

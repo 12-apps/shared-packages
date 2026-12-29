@@ -20,6 +20,7 @@ import { GLASS_SLATE } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 
 export { tapReach } from '../../../platform/tap-reach';
 
@@ -80,8 +81,11 @@ export function listStyle({ theme, narrow }: CrumbLook): ViewStyle {
   };
 }
 
-export const crumbInk = ({ theme }: CrumbLook, active: boolean): string =>
-  active ? theme.palette.primary.main : theme.palette.text.secondary;
+export const crumbInk = ({ theme, variant }: CrumbLook, active: boolean): string => {
+  const ink = active ? theme.palette.primary.main : theme.palette.text.secondary;
+  // These two bars paint a ground of their own; the others leave the words on what lies around.
+  return variant === 'glass' || variant === 'elevated' ? ink : heldOnFill(theme, ink);
+};
 
 export function crumbTextStyle(look: CrumbLook, active: boolean): TextStyle {
   const { theme, size, narrow } = look;

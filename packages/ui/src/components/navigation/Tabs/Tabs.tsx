@@ -24,9 +24,9 @@ import { OnPage } from '../../../platform/on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const StyledTabs = styled(MuiTabs, {
-  shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean }>(
-  ({ theme, customVariant, size, density, showDividers }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, density, showDividers }) }),
+  shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers', 'sticky'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean; sticky?: boolean }>(
+  ({ theme, customVariant, size, density, showDividers, sticky, textColor }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, sticky, textColor: textColor === 'secondary' ? 'secondary' : 'primary' }) }),
 );
 
 const CloseButton = styled(Box)(({ theme }) => ({
@@ -254,6 +254,7 @@ const TabsBar: React.FC<
     size={p.size}
     density={p.density}
     showDividers={p.showDividers}
+    sticky={p.sticky}
     orientation={p.orientation}
     centered={p.centered}
     // MUI only scrolls when its own `variant` is `scrollable`; map our

@@ -209,7 +209,7 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
       ? `linear-gradient(135deg, ${light}, ${main})`
       : 'unset',
     // MUI's own white belongs to the signals; on a brand's run the ink is the brand's. A bubble with no run paints nothing, so its white is held on the fill around it.
-    ...(gradient ? isBrand(customColor) && { color: runInk } : { color: heldOnFill(theme, theme.palette.common.white) }),
+    ...(gradient ? isBrand(customColor) && { color: runInk } : { color: heldOnFill(theme, absoluteInk(theme).white) }),
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,

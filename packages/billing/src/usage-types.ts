@@ -76,7 +76,7 @@ export interface OverageLine {
   amountCents: number;
 }
 
-export type CycleChargeLine = BaseLine | OverageLine | UnitLine | ProratedLine;
+export type CycleChargeLine = BaseLine | OverageLine | UnitLine | ProratedLine | UpgradeDifferenceLine;
 
 /**
  * Units charged at one price for one period (FUT-8321): `quantity` units at
@@ -122,6 +122,33 @@ export interface ProratedLine {
   daysLeft: number;
   /** The regular per-unit year price, never a promoted one. */
   yearPriceCents: number;
+  amountCents: number;
+}
+
+/**
+ * The difference an upgrade owes for the rest of a paid period (FUT-9290):
+ * per unit, `(toPriceCents - fromPriceCents)` prorated over the days left
+ * (`prorateYear` for a year, `prorateMonth` over `periodDays` for a month),
+ * rounded half-up to whole minor units, then times `quantity` units. The
+ * period runs from the upgrade to the renewal.
+ */
+export interface UpgradeDifferenceLine {
+  kind: "UPGRADE_DIFFERENCE";
+  period: UsagePeriod;
+  interval: "MONTH" | "YEAR";
+  /** Whole calendar days, the upgrade's day inclusive, the renewal's exclusive. */
+  daysLeft: number;
+  /** The paid period's own days: the month's divisor; 365 for a year. */
+  periodDays: number;
+  /** The per-unit regular price of the plan left, never a promoted one. */
+  fromPriceCents: number;
+  /** The per-unit list price of the plan taken. */
+  toPriceCents: number;
+  /** The units the difference is owed for. */
+  quantity: number;
+  /** One unit's prorated difference. */
+  unitAmountCents: number;
+  /** `quantity * unitAmountCents`, exact. */
   amountCents: number;
 }
 
