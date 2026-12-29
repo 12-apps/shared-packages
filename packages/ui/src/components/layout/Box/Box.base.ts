@@ -5,8 +5,11 @@ import type { BoxLengthExpression } from './box-expression';
 import type { BoxHalo } from './box-halo';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
+import type { BoxSpacingProps } from './box-spacing';
 import type { BoxColumns, BoxTrack } from './box-track';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
+
+export type { BoxMargin, BoxPadding, BoxSpacingProps } from './box-spacing';
 
 /**
  * THE LAYOUT PRIMITIVE BOTH RENDERERS SHARE.
@@ -96,8 +99,6 @@ export type BoxBorderStep = 'main' | 'light' | 'dark';
 export type BoxBackgroundStep = 'main' | 'solid';
 /** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
 export type BoxBorderWidth = 1 | 2 | 3 | 4 | 5 | 6 | 8;
-/** A margin: spacing units, or `auto`, which takes the free room on that side (pushes the box to the far end). */
-export type BoxMargin = number | 'auto';
 /** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
 export type BoxTransformOrigin =
   | 'center' | 'top' | 'bottom' | 'left' | 'right'
@@ -115,39 +116,6 @@ export interface BoxRing {
   color?: BoxBorderColor;
   /** How far outside the border the ring starts; `0` touches it. */
   offset?: number;
-}
-
-/**
- * A padding: spacing units, or `'rem(N)'`, a length drawn at N px in the design
- * that follows the type scale, as `radius` spells it; native draws N dp.
- */
-export type BoxPadding = number | `rem(${number})`;
-
-export interface BoxSpacingProps {
-  p?: BoxPadding;
-  px?: BoxPadding;
-  py?: BoxPadding;
-  pt?: BoxPadding;
-  /**
-   * Spacing units, or a CSS length expression ({@link BoxLengthExpression}):
-   * `pr="var(--edge-room, 0px)"`. Native draws none: `px` or `p` gives that side there.
-   */
-  pr?: BoxPadding | BoxLengthExpression;
-  pb?: BoxPadding;
-  pl?: BoxPadding;
-  m?: BoxMargin;
-  mx?: BoxMargin;
-  my?: BoxMargin;
-  mt?: BoxMargin;
-  mr?: BoxMargin;
-  mb?: BoxMargin;
-  ml?: BoxMargin;
-  /** Between children. Setting it makes the box a flex container. */
-  gap?: number;
-  /** Between rows of a wrapping box only; wins over `gap` on that axis. Makes the box a flex container. */
-  rowGap?: number;
-  /** Between the children along a row only; wins over `gap` on that axis. Makes the box a flex container. */
-  columnGap?: number;
 }
 
 export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {

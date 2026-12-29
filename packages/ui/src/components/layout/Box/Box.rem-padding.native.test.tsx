@@ -26,6 +26,10 @@ describe('Box rem(N) padding (native)', () => {
     expect(paddingOf({ p: 'rem(68)', px: 'rem(14)', pl: 0 })).toEqual(['68px', '14px', '68px', '0px']);
   });
 
+  it('draws a below entry’s pr the same, where the entry holds', () => {
+    expect(paddingOf({ p: 1, below: { phoneOrTouch: true, pr: 'rem(14)' } })[1]).toBe('14px');
+  });
+
   it('counts it in a scrolling box, whose padding is its content’s', () => {
     render(
       <UiProvider theme={theme}>

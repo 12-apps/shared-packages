@@ -32,6 +32,18 @@ describe('Box rem(N) padding (web)', () => {
     expect(paddingOf({ p: 2, px: 'rem(14)', py: 'rem(7)', pl: 0 })).toEqual([y, x, y, '0px']);
   });
 
+  it('writes a below entry’s pr through the type scale too', () => {
+    const { unmount } = render(
+      <ThemeProvider theme={theme}>
+        <Box below={{ from: 0, pr: 'rem(14)' }} dataTestId="box" />
+      </ThemeProvider>,
+    );
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).join('');
+    expect(rules).toContain(`padding-right: ${theme.typography.pxToRem(14)}`);
+    expect(rules).not.toContain('rem(14)');
+    unmount();
+  });
+
   it('draws a number as before and nothing for a value that is no length', () => {
     expect(paddingOf({ p: 1.5 })).toEqual(['12px', '12px', '12px', '12px']);
     expect(paddingOf({ p: 'rem(x)' as BoxBaseProps['p'] })).toEqual(['', '', '', '']);

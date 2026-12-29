@@ -137,10 +137,6 @@ describe.each(['light', 'dark'] as const)('Box divider ground (web, %s)', (mode)
         <Box bg="divider" dataTestId="lines" />
       </ThemeProvider>,
     );
-    const probe = document.createElement('div');
-    probe.style.backgroundColor = theme.palette.divider;
-    document.body.append(probe);
-    expect(getComputedStyle(screen.getByTestId('lines')).backgroundColor).toBe(getComputedStyle(probe).backgroundColor);
-    probe.remove();
+    expect(getComputedStyle(screen.getByTestId('lines')).backgroundColor).toBe(asComputed(theme.palette.divider));
   });
 });

@@ -1,11 +1,25 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import * as ReactNative from 'react-native';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
 import type { ButtonProps } from './Button.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+
+/**
+ * Each `Pressable` writes the names of the props it is handed round itself:
+ * react-native-web drops an unknown one before the DOM, a phone's view does not.
+ */
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof ReactNative>();
+  const { createElement, forwardRef } = await import('react');
+  const Pressable = forwardRef<ReactNative.View, ReactNative.PressableProps>((props, ref) =>
+    createElement('div', { 'data-handed': Object.keys(props).join(' ') }, createElement(actual.Pressable, { ...props, ref })),
+  );
+  return { ...actual, Pressable };
+});
 
 /** `shape="pill"` and `borderStyle` on the native button (FUT-9455). */
 describe('Button pill and dashed (native)', () => {
@@ -31,6 +45,18 @@ describe('Button pill and dashed (native)', () => {
       expect(edgeOf({ ...props, shape: 'pill', borderStyle: 'dashed' })).toEqual(['dashed', '999px']);
     },
   );
+
+  it('keeps both props off the pressable', () => {
+    render(
+      <UiProvider theme={theme}>
+        <Button shape="pill" borderStyle="dashed" dataTestId="edge">Another</Button>
+      </UiProvider>,
+    );
+    const names = screen.getByTestId('edge').parentElement?.getAttribute('data-handed')?.split(' ');
+    expect(names).toContain('testID');
+    expect(names).not.toContain('shape');
+    expect(names).not.toContain('borderStyle');
+  });
 
   it('rounds the progress fill with the button', () => {
     render(
