@@ -64,6 +64,10 @@ const MUST_CONTAIN = [
   // line every caught crash prints: both entries of a route were bundled (FUT-7307).
   ['the native @12-apps/app-shell/react/server-data-views', 'no ListSearchProvider above this list'],
   ['@12-apps/observability-frontend/react', '[route] page crashed'],
+  // What the native factory says of an address it refuses, and the consent
+  // dialog's button, which the shell loads on demand (FUT-7307).
+  ['createNativeAppShell of @12-apps/app-shell/react', 'must be an absolute http(s) address'],
+  ['the consent dialog of @12-apps/app-shell/react', 'terms-consent-accept'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
