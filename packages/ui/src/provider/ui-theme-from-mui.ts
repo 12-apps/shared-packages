@@ -1,6 +1,7 @@
 import type { PaletteColor, Theme } from '@mui/material/styles/index.js';
 
 import { accentFor } from '../tokens/accent';
+import type {} from '../tokens/contrast';
 import { cssLengthToPx, cssTrackingToEm } from '../tokens/css-units';
 import { resolveDensityFactor } from '../tokens/density.core';
 import { resolveFieldHeight } from '../tokens/field-height.core';
@@ -123,5 +124,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       tooltip: theme.zIndex.tooltip,
     },
     breakpoints: { ...theme.breakpoints.values },
+    ...(theme.contrast ? { contrast: theme.contrast } : {}),
+    ...(theme.uiSurfaces ? { uiSurfaces: theme.uiSurfaces } : {}),
   };
 }

@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { BackdropProps } from '@mui/material/Backdrop/index.js';
 import React, { useId } from 'react';
 
+import { onPage } from '../../../platform/on-page';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import {
@@ -203,7 +204,7 @@ export const Sheet: React.FC<SheetProps> = (props) => {
   // would be a second thing moving it.
   const isSwipeable = swipeable && !orientation.isDraggableVariant;
 
-  return (
+  return onPage(
     <>
       {showOverlay && isOpen && (
         <SheetOverlay open onClick={handleOverlayClick} blur={variant === 'glass'} animated={resolved.animated} style={veilStyleOf(zIndex)} />
@@ -224,6 +225,6 @@ export const Sheet: React.FC<SheetProps> = (props) => {
           {body}
         </Drawer>
       )}
-    </>
+    </>,
   );
 };

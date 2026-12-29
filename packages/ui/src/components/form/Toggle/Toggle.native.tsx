@@ -11,6 +11,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { OnPage } from '../../../platform/on-page.native';
 import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** How far past its drawn edge a side of `drawn` px reaches so the press area is 44px. */
@@ -89,13 +90,15 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
       onLayout={touch.onLayout}
       style={[toggleFrame(theme, size, fullWidth), paint.frame, props.style]}
     >
-      {icon ? (
-        <View testID={ids.icon} style={{ marginRight: children ? TOGGLE_ICON_GAP_PX : 0 }}>
-          {/* React Native draws no string or number outside a `Text`. */}
-          {renderTextChildren(inked(icon, paint.ink), toggleLabel(theme, size, paint.ink))}
-        </View>
-      ) : null}
-      {renderTextChildren(children, toggleLabel(theme, size, paint.ink))}
+      <OnPage veil fill={Boolean(selected)}>
+        {icon ? (
+          <View testID={ids.icon} style={{ marginRight: children ? TOGGLE_ICON_GAP_PX : 0 }}>
+            {/* React Native draws no string or number outside a `Text`. */}
+            {renderTextChildren(inked(icon, paint.ink), toggleLabel(theme, size, paint.ink))}
+          </View>
+        ) : null}
+        {renderTextChildren(children, toggleLabel(theme, size, paint.ink))}
+      </OnPage>
     </Pressable>
   );
 });

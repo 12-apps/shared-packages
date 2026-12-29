@@ -19,7 +19,7 @@ import {
   summaryLook,
   type AccordionState,
 } from './Accordion.look.native';
-import { ACCORDION_DETAILS, ACCORDION_SUMMARY, ACCORDION_TRANSITION } from './Accordion.metrics';
+import { ACCORDION_DETAILS, ACCORDION_SUMMARY, ACCORDION_TRANSITION, isSeeThrough } from './Accordion.metrics';
 import type {
   AccordionActionsProps,
   AccordionDetailsProps,
@@ -33,6 +33,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPage } from '../../../platform/on-page.native';
 import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -97,22 +98,24 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
 
   return (
     <AccordionContext.Provider value={{ ...state, disableGutters, toggle, setPressed }}>
-      <View
-        ref={ref}
-        testID={resolveTestId(others, 'accordion')}
-        style={[accordionLook(theme, variant, state), style]}
-        {...withoutTestIdProps(others)}
-      >
-        {summary}
+      <OnPage veil={isSeeThrough(variant, disabled)}>
         <View
-          role="region"
-          id={header?.['aria-controls']}
-          aria-labelledby={header?.id}
-          style={expanded ? undefined : HIDDEN}
+          ref={ref}
+          testID={resolveTestId(others, 'accordion')}
+          style={[accordionLook(theme, variant, state), style]}
+          {...withoutTestIdProps(others)}
         >
-          {content}
+          {summary}
+          <View
+            role="region"
+            id={header?.['aria-controls']}
+            aria-labelledby={header?.id}
+            style={expanded ? undefined : HIDDEN}
+          >
+            {content}
+          </View>
         </View>
-      </View>
+      </OnPage>
     </AccordionContext.Provider>
   );
 });

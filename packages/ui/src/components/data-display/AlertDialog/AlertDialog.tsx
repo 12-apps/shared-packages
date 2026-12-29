@@ -26,6 +26,7 @@ import {
 } from './AlertDialog.metrics';
 import { ALERT_DIALOG_CONTAINER, AlertDialogFooter, narrowDialog } from './AlertDialog.parts';
 import type { AlertDialogProps } from './AlertDialog.types';
+import { onPage } from '../../../platform/on-page';
 import { rem, rems } from '../../../tokens/relative';
 
 // Define pulse animation
@@ -336,7 +337,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
       onClose?.({}, 'backdropClick');
     };
 
-    return (
+    return onPage(
       <StyledDialog
         ref={ref}
         customVariant={variant}
@@ -379,7 +380,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
           onConfirm={() => onConfirm?.()}
           dataTestId={dataTestId}
         />
-      </StyledDialog>
+      </StyledDialog>,
     );
   }
 );

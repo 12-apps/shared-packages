@@ -6,12 +6,11 @@ import Menu from '@mui/material/Menu/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
 import Skeleton from '@mui/material/Skeleton/index.js';
 import Switch from '@mui/material/Switch/index.js';
-import MuiTable from '@mui/material/Table/index.js';
 import TableBody from '@mui/material/TableBody/index.js';
 import TableCell from '@mui/material/TableCell/index.js';
 import TableContainer from '@mui/material/TableContainer/index.js';
 import TableRow from '@mui/material/TableRow/index.js';
-import { styled, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import type { ColumnConfig, TableDensity, TableProps, TableStripeColor } from './Table.types';
@@ -30,33 +29,8 @@ import { useTableSelection, useVirtualScrolling } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
-import { tableStyles } from './Table.styles';
+import { StyledTable } from './TablePaper';
 import { rem } from '../../../tokens/relative';
-
-// Helper function to get stripe color from theme
-const StyledTable = styled(MuiTable, {
-  shouldForwardProp: (prop) =>
-    !['customVariant', 'glow', 'pulse', 'hoverable', 'density', 'stickyHeader', 'stripeColor', 'virtualised'].includes(prop as string) })<{
-  customVariant?: string;
-  glow?: boolean;
-  pulse?: boolean;
-  hoverable?: boolean;
-  density?: TableDensity;
-  stickyHeader?: boolean;
-  stripeColor?: TableStripeColor;
-  virtualised?: boolean;
-}>(({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor = 'neutral', virtualised }) => {
-  return tableStyles({
-    theme,
-    customVariant,
-    glow,
-    pulse,
-    hoverable,
-    density,
-    stickyHeader,
-    stripeColor,
-    virtualised });
-});
 
 // Virtual Scrolling Hook
 const TableShell: React.FC<{

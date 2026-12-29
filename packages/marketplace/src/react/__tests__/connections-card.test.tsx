@@ -5,6 +5,7 @@
  * refused its credentials and where to fix them, and a linked connection whose
  * store is still to choose reads as unfinished, never Conectado.
  */
+import { createTheme } from '@12-apps/ui/mui/styles';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -159,27 +160,36 @@ describe('the copy action beside the meta', () => {
 });
 
 /**
- * A caption's default fade drew this card's small text under 4.5:1 (3.44:1 on
- * "Não conectado" in light); each caption here is drawn at full strength.
+ * A caption fades by default: it takes a quieter ink than its colour's own.
+ * Each caption here is drawn at full strength, in the theme's ink itself with
+ * nothing around it making it fainter.
  */
 describe('the captions', () => {
+  const { text, error } = createTheme().palette;
+  const inkOf = (color: string) => {
+    const probe = document.createElement('i');
+    probe.style.color = color;
+    return probe.style.color;
+  };
+  function expectFullStrength(caption: HTMLElement, color: string) {
+    expect(getComputedStyle(caption).color, caption.textContent ?? '').toBe(inkOf(color));
+    for (let at: HTMLElement | null = caption; at; at = at.parentElement) expect(['', '1']).toContain(getComputedStyle(at).opacity);
+  }
+
   it('draw at full strength: the permission line, the meta, Não conectado and the refused sentence', () => {
     draw([{ ...CONNECTION, status: 'FAILED' }], ['IFOOD']);
     const notConnected = within(screen.getByTestId('marketplace-connection-RAPPI')).getByText(PT_BR_MARKETPLACE_WEB_COPY.connections.notConnected);
-    const captions = [
-      screen.getByTestId('marketplace-connections-permission'),
-      screen.getByTestId('marketplace-connection-IFOOD-refused'),
-      screen.getByTestId('marketplace-connection-IFOOD-copy').parentElement!,
-      notConnected,
-    ];
-    for (const caption of captions) expect(getComputedStyle(caption).opacity).toBe('1');
+    expectFullStrength(screen.getByTestId('marketplace-connections-permission'), text.secondary);
+    expectFullStrength(screen.getByTestId('marketplace-connection-IFOOD-refused'), error.main);
+    expectFullStrength(screen.getByTestId('marketplace-connection-IFOOD-copy').parentElement!, text.secondary);
+    expectFullStrength(notConnected, text.secondary);
   });
 
   it("draw a linked store's meta at full strength too", () => {
     draw([{ ...CONNECTION, authMode: 'LINKED' }], ['IFOOD']);
     const meta = within(screen.getByTestId('marketplace-connection-IFOOD')).getByText(/^Loja cantina0/u);
     expect(screen.queryAllByTestId('marketplace-connection-IFOOD-copy')).toHaveLength(0);
-    expect(getComputedStyle(meta).opacity).toBe('1');
+    expectFullStrength(meta, text.secondary);
   });
 });
 

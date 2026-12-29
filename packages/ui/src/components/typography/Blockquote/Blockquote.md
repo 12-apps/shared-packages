@@ -92,7 +92,7 @@ The component supports all theme colors:
 ## Accessibility
 
 - Uses semantic `<blockquote>` element
-- Proper text contrast ratios
+- Text holds the contrast the theme declares (`theme.contrast`)
 - Compatible with screen readers
 - Citation markup follows best practices
 

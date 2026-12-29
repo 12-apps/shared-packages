@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box/index.js';
 import Stack from '@mui/material/Stack/index.js';
+import { createTheme } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -7,7 +8,10 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { must } from '../../../test-utils/must';
 
 import { CodeEditor } from './CodeEditor';
+import { heldChrome, syntaxInks } from './CodeEditor.inks';
 import { PT_BR_CODE_EDITOR_COPY } from '../../../pt-BR';
+import { rgbaValues } from '../../../tokens/hold-contrast';
+import { CODE_EDITOR_CHROME } from '../../../tokens/ink.core';
 
 const meta: Meta<typeof CodeEditor> = {
   args: { copy: PT_BR_CODE_EDITOR_COPY },
@@ -22,6 +26,21 @@ const meta: Meta<typeof CodeEditor> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/**
+ * The words Monaco draws. Its own class for a colour (`mtk18`) is a place in the theme's list of colours, which
+ * moves with the theme, so a word is known by its text and its colour.
+ */
+const wordsOf = (root: Element): Element[] => Array.from(root.querySelectorAll('.view-line span span'));
+const inkOf = (word: Element): number[] => rgbaValues(getComputedStyle(word).color);
+/** How many colours the code is drawn in, its brackets apart: they are coloured with no highlighter at work. */
+const inksIn = (root: Element): number =>
+  new Set(wordsOf(root).filter((word) => !word.className.includes('bracket')).map((word) => String(inkOf(word)))).size;
+/** The stories stand in the light theme. */
+const keywordInk = (): number[] => {
+  const theme = createTheme();
+  return rgbaValues(syntaxInks(theme, 'light', heldChrome(theme, CODE_EDITOR_CHROME.light)).keyword);
+};
 
 // Sample code for testing
 const sampleCode = `function fibonacci(n) {
@@ -57,13 +76,14 @@ export const BasicInteraction: Story = {
     const viewLines = canvasElement.querySelector('.view-lines');
     await expect(viewLines).toBeInTheDocument();
 
-    // Verify specific JavaScript keywords are syntax highlighted
+    // Verify the keyword is a word of its own, in the theme's keyword colour
     await waitFor(
       () => {
-        const functionKeyword = Array.from(
-          canvasElement.querySelectorAll('.mtk5, .mtk6, .mtk7'),
-        ).find((el) => el.textContent?.includes('function'));
-        return expect(functionKeyword).toBeInTheDocument();
+        const words = wordsOf(canvasElement);
+        const keyword = words.find((el) => el.textContent === 'function');
+        const plain = words.find((el) => el.textContent?.trim() === 'fibonacci');
+        expect(inkOf(must(keyword))).toEqual(keywordInk());
+        expect(inkOf(must(plain))).not.toEqual(keywordInk());
       },
       { timeout: 3000 },
     );
@@ -130,12 +150,7 @@ export const BasicInteraction: Story = {
 
     // Verify syntax highlighting for strings in the actual code
     await waitFor(() => {
-      // Look for the 'console' keyword or numbers like '10' which are in the code
-      const tokens = canvasElement.querySelectorAll(
-        '.mtk1, .mtk5, .mtk6, .mtk7, .mtk8, .mtk9, .mtk10',
-      );
-      const hasHighlighting = tokens.length > 0;
-      return expect(hasHighlighting).toBe(true);
+      expect(inksIn(canvasElement)).toBeGreaterThan(1);
     });
 
     // Test copy functionality - simplified
@@ -422,8 +437,7 @@ export const ThemeVariations: Story = {
 
     // Verify syntax highlighting is working
     await waitFor(() => {
-      const tokens = canvasElement.querySelectorAll('.mtk1, .mtk5, .mtk6, .mtk7, .mtk8');
-      return expect(tokens.length).toBeGreaterThan(0);
+      expect(inksIn(canvasElement)).toBeGreaterThan(1);
     });
 
     // Test completed successfully
@@ -565,8 +579,7 @@ export const EdgeCases: Story = {
     // Test JSON syntax highlighting with proper timing
     await waitFor(() => {
       const jsonEditor = must(canvasElement.querySelectorAll('.monaco-editor')[1]);
-      const jsonTokens = jsonEditor.querySelectorAll('.mtk1, .mtk5, .mtk8');
-      return expect(jsonTokens.length).toBeGreaterThan(0);
+      expect(inksIn(jsonEditor)).toBeGreaterThan(1);
     }, { timeout: 3000 });
 
     // Test completed successfully

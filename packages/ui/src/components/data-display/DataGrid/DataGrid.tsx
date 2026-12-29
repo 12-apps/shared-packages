@@ -20,6 +20,7 @@ import { GridBody, GridHeader } from './DataGrid.body';
 import { useDataGridModel } from './DataGrid.model';
 import { DataGridEmpty, DataGridError, DataGridLoading } from './DataGrid.states';
 import type { DataGridProps, GridDensity } from './DataGrid.types';
+import { onPage } from '../../../platform/on-page';
 
 /**
  * The chrome every render needs, with the defaults resolved ONCE.
@@ -83,7 +84,7 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
     model.visibleColumns.length + leadingColumns + (props.expansion ? 1 : 0);
   const section = { model, props, totalColumns };
 
-  return (
+  return onPage(
     <Paper
       ref={model.containerRef}
       {...dataAttrs}
@@ -107,7 +108,7 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
           <GridBody {...section} />
         </Table>
       </TableContainer>
-    </Paper>
+    </Paper>,
   );
 };
 

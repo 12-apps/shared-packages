@@ -28,6 +28,7 @@ import type {
   TableFilterSectionProps,
 } from './TableFilter.types';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
+import { onPage } from '../../../platform/on-page';
 import { sxRem } from '../../../tokens/relative';
 
 /** The open panel's width, 280 design px through the type scale. */
@@ -103,7 +104,7 @@ const TableFilterPanel = ({
   clearTestId,
 }: TableFilterPanelProps): React.JSX.Element => {
   const { open, copy } = useTableFilterContext();
-  return (
+  return onPage(
     <Box
       component="aside"
       aria-label={ariaLabel}
@@ -153,7 +154,7 @@ const TableFilterPanel = ({
           {children}
         </Box>
       </Box>
-    </Box>
+    </Box>,
   );
 };
 TableFilterPanel.displayName = 'TableFilter.Panel';

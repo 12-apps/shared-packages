@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { Animated, Easing, Platform, StyleSheet } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, type ViewStyle } from 'react-native';
 
-import { PULSE_ALPHA, PULSE_DURATION_MS, PULSE_SPREAD } from './Button.metrics';
+import { GLOW_INNER_ALPHA, GLOW_RADIUS, PULSE_ALPHA, PULSE_DURATION_MS, PULSE_SPREAD } from './Button.metrics';
+import type { UiPaletteColor } from '../../../tokens/theme';
 
 /** The web's `::after` pulse ring: a looped scale-and-fade behind the button. */
 export function Pulse({ color, radius, testID }: { color: string; radius: number; testID: string }): React.JSX.Element {
@@ -38,4 +39,17 @@ export function Pulse({ color, radius, testID }: { color: string; radius: number
       ]}
     />
   );
+}
+
+/** The glow around the button: a shadow in its own colour. */
+export function glowStyle(palette: UiPaletteColor): ViewStyle {
+  return Platform.select<ViewStyle>({
+    android: { elevation: 8 },
+    default: {
+      shadowColor: palette.main,
+      shadowOpacity: GLOW_INNER_ALPHA,
+      shadowRadius: GLOW_RADIUS,
+      shadowOffset: { width: 0, height: 0 },
+    },
+  });
 }

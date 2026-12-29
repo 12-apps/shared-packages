@@ -1,3 +1,5 @@
+import type { AccordionVariant } from './Accordion.base';
+
 /**
  * THE NUMBERS BOTH `Accordion` RENDERERS DRAW WITH.
  *
@@ -74,3 +76,6 @@ export const ACCORDION_MUI = {
   disabledOpacity: 0.38,
   actionsGap: 8,
 } as const;
+
+/** Whether a panel lets what lies around show through: glass, the default under a pointer, the grey of a disabled one. */
+export const isSeeThrough = (variant: AccordionVariant, disabled: boolean): boolean => variant === 'glass' || variant === 'default' || disabled;
