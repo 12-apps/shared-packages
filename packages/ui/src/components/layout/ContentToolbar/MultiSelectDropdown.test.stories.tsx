@@ -116,7 +116,7 @@ export const NamesShortenOnOneLine: Story = {
       await expect(drawn.top).toBeGreaterThanOrEqual(box.top);
       await expect(drawn.bottom).toBeLessThanOrEqual(box.bottom);
       await expect(box.right).toBeLessThanOrEqual(260);
-      await expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+      await expect(drawn.width).toBeGreaterThan(text.getBoundingClientRect().width);
     }
     const all = 'Situação: Aguardando pagamento, Em preparo na cozinha';
     await expect(canvas.getByTestId('duas')).toHaveAccessibleName(expect.stringContaining(all));
