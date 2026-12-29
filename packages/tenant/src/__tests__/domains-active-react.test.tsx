@@ -1,0 +1,276 @@
+// @vitest-environment jsdom
+/**
+ * A live (ACTIVE) domain's row, FUT-6499: its three checks with their real
+ * state, the TXT record on demand, Verificar beside Remover, and the answers of
+ * a re-verify (busy, found, too many tries, not in the plan). A pack without
+ * the `active` group keeps today's live row.
+ */
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  TENANT_DOMAINS_COPY_SHAPE,
+  createDomainsScreen,
+  validateDomainsScreen,
+  type TenantDomainItem,
+  type TenantDomainRefusal,
+  type TenantDomainsComponents,
+  type TenantDomainsCopy,
+} from '../domains/react';
+
+afterEach(cleanup);
+
+/** Every word names its key: text `«key»`, a sentence `«key arg…»`. */
+function group(shape: Record<string, 'text' | 'sentence'>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(shape).map(([key, kind]) => [
+      key,
+      kind === 'text' ? `«${key}»` : (...args: unknown[]) => `«${[key, ...args.map(String)].join(' ')}»`,
+    ]),
+  );
+}
+
+function packOf(withActive: boolean): TenantDomainsCopy {
+  const pair = {
+    ...group(TENANT_DOMAINS_COPY_SHAPE.pair),
+    pairAnnouncement: () => ({ before: '', and: ' + ', after: '' }),
+    answersAt: () => ({ before: '«answersAt»', after: '' }),
+    redirectsFrom: () => ({ before: '', after: '' }),
+    locale: 'en-GB',
+  };
+  return {
+    records: group(TENANT_DOMAINS_COPY_SHAPE.records),
+    pair,
+    ...(withActive ? { active: group(TENANT_DOMAINS_COPY_SHAPE.active) } : {}),
+    closeAlert: '«close»',
+  } as unknown as TenantDomainsCopy;
+}
+
+const PACK = packOf(true);
+const components: TenantDomainsComponents = {
+  ConfirmButton: ({ children, dataTestId }) => (
+    <button type="button" data-testid={dataTestId}>
+      {children}
+    </button>
+  ),
+  Segmented: ({ dataTestId }) => <div data-testid={dataTestId} />,
+};
+const screenOf = createDomainsScreen({ copy: { locales: { 'x-test': PACK }, defaultLocale: 'x-test' }, components });
+
+function item(extra: Partial<TenantDomainItem> = {}): TenantDomainItem {
+  return {
+    id: 'd1',
+    hostname: 'example.net',
+    wwwHostname: 'www.example.net',
+    principal: 'root',
+    principalHostname: 'example.net',
+    status: 'ACTIVE',
+    recordName: '_check.example.net',
+    dnsRecords: { verification: { type: 'TXT', name: '_check', fqdn: '_check.example.net', values: ['tok-123'] }, pointing: [] },
+    dnsPointsHere: true,
+    canonical: true,
+    archived: false,
+    archivedAt: null,
+    archivedBy: null,
+    verifiedAt: '2026-12-29T09:10:00.000Z',
+    createdAt: '2026-01-01T00:00:00Z',
+    ...extra,
+  };
+}
+
+interface Props {
+  domain?: TenantDomainItem;
+  copy?: TenantDomainsCopy;
+  busy?: boolean;
+  errors?: TenantDomainRefusal<TenantDomainItem>[];
+  run?: () => void;
+  dismiss?: () => void;
+  onShowPlans?: () => void;
+}
+
+function Card({ domain = item(), copy = PACK, busy = false, errors = [], run = vi.fn(), dismiss = vi.fn(), onShowPlans }: Props) {
+  return (
+    <screenOf.DomainsCard
+      domains={[domain]}
+      removed={[]}
+      dnsTargets={['203.0.113.10']}
+      disabled={false}
+      copy={copy}
+      platformAddress="app.example.org/loja"
+      onShowPlans={onShowPlans}
+      writes={{ writes: { errors, isPending: () => busy, dismiss }, run, remove: vi.fn(async () => undefined) }}
+    />
+  );
+}
+
+const refusal = (reason?: 'plan' | 'rate'): TenantDomainRefusal<TenantDomainItem> => ({
+  key: 'd1',
+  message: '«route says no»',
+  input: { kind: 'verify', domain: item() },
+  reason,
+});
+
+const check = (id: string) => screen.getByTestId(`domain-check-${id}`);
+
+describe('a live domain: the three checks', () => {
+  it('a pair pointing here: the TXT seen and kept, both names pointing, the platform address, all passed', () => {
+    render(<Card />);
+    expect(check('txt').dataset.state).toBe('ok');
+    expect(check('txt').textContent).toContain('«txtFound»');
+    expect(check('txt').textContent).toContain('«txtSeen 2026-12-29T09:10:00.000Z» «txtKeep»');
+    expect(check('pointing').dataset.state).toBe('ok');
+    expect(check('pointing').textContent).toBe('✓«pointingPair»«pointingNames example.net,www.example.net»');
+    expect(check('platform').dataset.state).toBe('ok');
+    expect(check('platform').textContent).toContain('app.example.org/loja');
+  });
+
+  it('a subdomain says one address, never "both"', () => {
+    render(<Card domain={item({ hostname: 'loja.example.net', wwwHostname: null })} />);
+    expect(check('pointing').textContent).toContain('«pointingOne»');
+    expect(check('pointing').textContent).not.toContain('«pointingPair»');
+  });
+
+  it('a pair is read name by name: only the www pointing elsewhere is a warning, named', () => {
+    render(
+      <Card
+        domain={item({
+          dnsPointsHere: false,
+          names: [
+            { hostname: 'example.net', dnsPointsHere: true },
+            { hostname: 'www.example.net', dnsPointsHere: false },
+          ],
+        })}
+      />,
+    );
+    expect(check('pointing').dataset.state).toBe('warn');
+    expect(check('pointing').textContent).toContain('«pointingNot www.example.net»');
+    expect(check('pointing').textContent).not.toContain('«pointingPair»');
+    // The record and its warning stay the row's own, told once, never inside the check.
+    expect(screen.getAllByTestId('domain-not-pointed')).toHaveLength(1);
+    expect(within(check('pointing')).queryAllByTestId('domain-not-pointed')).toHaveLength(0);
+  });
+
+  it('an unknown pointing is "not checked yet", never a problem', () => {
+    render(<Card domain={item({ dnsPointsHere: null })} />);
+    expect(check('pointing').dataset.state).toBe('unknown');
+    expect(check('pointing').textContent).toContain('«pointingUnknown true»');
+    expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
+  });
+
+  it('a record never seen by a verify still says to keep it', () => {
+    render(<Card domain={item({ verifiedAt: null })} />);
+    expect(check('txt').textContent).toContain('«txtKeep»');
+    expect(check('txt').textContent).not.toContain('«txtSeen');
+  });
+
+  it('"Ver o registro TXT" shows the record, without the step number, and hides it again', () => {
+    render(<Card />);
+    const toggle = screen.getByTestId('domain-txt-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryAllByTestId('domain-txt-record')).toHaveLength(0);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.textContent).toBe('«hideTxt»');
+    const shown = screen.getByTestId('domain-txt-record');
+    expect(toggle.getAttribute('aria-controls')).toBe(shown.id);
+    expect(within(shown).getAllByRole('textbox').map((field) => (field as HTMLInputElement).value)).toContain('tok-123');
+    expect(shown.textContent).not.toContain('«txtStepPair»');
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toBe('«showTxt»');
+    expect(screen.queryAllByTestId('domain-txt-record')).toHaveLength(0);
+  });
+});
+
+describe('a live domain: Verificar and its answers', () => {
+  it('offers Verificar beside Remover, and it runs a verify of that domain', () => {
+    const run = vi.fn();
+    render(<Card run={run} />);
+    expect(screen.getByTestId('domain-remove')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    expect(run).toHaveBeenCalledWith({ kind: 'verify', domain: expect.objectContaining({ id: 'd1' }) });
+  });
+
+  it('while it runs the button says "Verificando…" and takes no second tap', () => {
+    const run = vi.fn();
+    render(<Card busy run={run} />);
+    const button = screen.getByTestId('domain-verify');
+    expect(button.textContent).toContain('«verifying»');
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    fireEvent.click(button);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('a verify that saw the TXT again says so in the row; closing it clears it', async () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(0);
+    rerender(<Card domain={item({ verifiedAt: '2026-12-29T10:00:00.000Z' })} />);
+    const found = screen.getByTestId('domain-verify-found');
+    expect(found.textContent).toContain('«verifyFound»');
+    fireEvent.click(within(found).getByRole('button', { name: '«close»' }));
+    await waitFor(() => expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(0));
+  });
+
+  it('a verify that did not move the last-seen time claims nothing found', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card />);
+    expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(0);
+  });
+
+  it('too many tries: the warning in the row, Verificar held until it is closed', async () => {
+    const dismiss = vi.fn();
+    render(<Card errors={[refusal('rate')]} dismiss={dismiss} />);
+    const told = screen.getByTestId('domains-error');
+    expect(told.textContent).toContain('«verifyRate»');
+    expect(told.textContent).not.toContain('«route says no»');
+    expect((screen.getByTestId('domain-verify') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(told).getByRole('button', { name: '«close»' }));
+    await waitFor(() => expect(dismiss).toHaveBeenCalledWith('d1'));
+  });
+
+  it('not in the plan: the locked chip in the button\'s place, opening the plans, and the line under it', () => {
+    const onShowPlans = vi.fn();
+    render(<Card errors={[refusal('plan')]} onShowPlans={onShowPlans} />);
+    expect(screen.queryAllByTestId('domain-verify')).toHaveLength(0);
+    const locked = screen.getByTestId('domain-verify-plan');
+    expect(locked.textContent).toContain('«planLocked»');
+    fireEvent.click(locked);
+    expect(onShowPlans).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('domains-error').textContent).toBe('«planNote»');
+    expect(screen.getByTestId('domain-remove')).toBeTruthy();
+  });
+
+  it('a refusal with no reason is told by its own message', () => {
+    render(<Card errors={[refusal()]} />);
+    expect(screen.getByTestId('domains-error').textContent).toContain('«route says no»');
+    expect((screen.getByTestId('domain-verify') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('a pending row keeps its own verify: no checks, and a plan refusal told by its message', () => {
+    render(<Card domain={item({ status: 'PENDING', verifiedAt: null })} errors={[refusal('plan')]} />);
+    expect(screen.queryAllByTestId('domain-checks')).toHaveLength(0);
+    expect(screen.getByTestId('domain-verify').textContent).toBe('«verifyAction»');
+    expect(screen.getByTestId('domains-error').textContent).toContain('«route says no»');
+  });
+});
+
+describe('a pack without the live row\'s words', () => {
+  it('keeps today\'s live row: no checks and no Verificar', () => {
+    render(<Card copy={packOf(false)} />);
+    expect(screen.queryAllByTestId('domain-checks')).toHaveLength(0);
+    expect(screen.queryAllByTestId('domain-verify')).toHaveLength(0);
+  });
+
+  it('boots without the group, and refuses a group missing a key, named', () => {
+    const config = (copy: TenantDomainsCopy) => ({ copy: { locales: { 'x-test': copy }, defaultLocale: 'x-test' }, components });
+    expect(() => validateDomainsScreen(config(packOf(false)))).not.toThrow();
+    const partial = packOf(true) as unknown as { active: Record<string, unknown> };
+    delete partial.active.verifyRate;
+    expect(() => validateDomainsScreen(config(partial as unknown as TenantDomainsCopy))).toThrow(
+      'domainsScreen.copy.locales.x-test.active.verifyRate',
+    );
+  });
+});

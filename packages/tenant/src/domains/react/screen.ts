@@ -7,7 +7,12 @@
 import { TenantConfigError } from '../../validate';
 import { PairAnnouncement, makeDomainsCard } from './card';
 import type { TenantDomainsComponents } from './context';
-import { TENANT_DOMAINS_COPY_SHAPE, TENANT_DOMAINS_OPTIONAL_COPY_KEYS, type TenantDomainsCopy } from './copy';
+import {
+  TENANT_DOMAINS_COPY_SHAPE,
+  TENANT_DOMAINS_OPTIONAL_COPY_GROUPS,
+  TENANT_DOMAINS_OPTIONAL_COPY_KEYS,
+  type TenantDomainsCopy,
+} from './copy';
 
 export interface TenantDomainsScreenConfig {
   copy: { locales: Record<string, TenantDomainsCopy>; defaultLocale: string };
@@ -48,6 +53,14 @@ function checkPack(value: unknown, key: string): void {
     checkEntry(value, kind, `${key}.${group}.${name}`);
   }
   checkEntry(pack.closeAlert, TENANT_DOMAINS_COPY_SHAPE.closeAlert, `${key}.closeAlert`);
+  // An optional group may be absent whole; given, every key of it is required.
+  for (const group of TENANT_DOMAINS_OPTIONAL_COPY_GROUPS) {
+    if (pack[group] === undefined) continue;
+    const given = requireBag(pack[group], `${key}.${group}`);
+    for (const [name, kind] of Object.entries(TENANT_DOMAINS_COPY_SHAPE[group])) {
+      checkEntry(given[name], kind, `${key}.${group}.${name}`);
+    }
+  }
 }
 
 function checkCopy(value: unknown): void {

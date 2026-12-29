@@ -83,10 +83,50 @@ export interface TenantDomainPairCopy {
   readonly removeConsequence: string;
 }
 
+/**
+ * An ACTIVE domain's checks and its re-verify answers (FUT-6499). The whole
+ * group is OPTIONAL: a pack without it keeps today's live row (no checks), and
+ * Verificar answers with the pack's other words.
+ */
+export interface TenantDomainActiveCopy {
+  /** The TXT check's title. */
+  readonly txtFound: string;
+  /** When the TXT record was last seen, from the ISO time of the last successful verify. */
+  txtSeen(verifiedAt: string): string;
+  /** Keep the record at the provider. */
+  readonly txtKeep: string;
+  /** The button that shows the TXT record, and the one that hides it again. */
+  readonly showTxt: string;
+  readonly hideTxt: string;
+  /** Both names of a pair point here. */
+  readonly pointingPair: string;
+  /** The one subdomain points here. */
+  readonly pointingOne: string;
+  /** The names that point here, as one line under the check ("a e b"). */
+  pointingNames(hostnames: readonly string[]): string;
+  /** The names that do NOT point here (one or both). */
+  pointingNot(hostnames: readonly string[]): string;
+  /** No answer yet for where the name (or a pair's names) points: never told as a problem. */
+  pointingUnknown(pair: boolean): string;
+  /** The platform address check's title. */
+  readonly platformWorks: string;
+  /** The verify button while its write is in flight. */
+  readonly verifying: string;
+  /** A re-verify found the TXT record. */
+  readonly verifyFound: string;
+  /** A re-verify refused for asking too often. */
+  readonly verifyRate: string;
+  /** In the verify button's place when the plan does not include it, and the line under it. */
+  readonly planLocked: string;
+  readonly planNote: string;
+}
+
 /** One language's pack for the screen. */
 export interface TenantDomainsCopy {
   records: TenantDomainRecordsCopy;
   pair: TenantDomainPairCopy;
+  /** OPTIONAL (FUT-6499): without it an ACTIVE row shows no checks. */
+  active?: TenantDomainActiveCopy;
   /** The accessible name of an alert's close button. */
   closeAlert: string;
 }
@@ -150,12 +190,34 @@ export const TENANT_DOMAINS_COPY_SHAPE = {
     removeFromList: 'text',
     removeConsequence: 'text',
   },
+  active: {
+    txtFound: 'text',
+    txtSeen: 'sentence',
+    txtKeep: 'text',
+    showTxt: 'text',
+    hideTxt: 'text',
+    pointingPair: 'text',
+    pointingOne: 'text',
+    pointingNames: 'sentence',
+    pointingNot: 'sentence',
+    pointingUnknown: 'sentence',
+    platformWorks: 'text',
+    verifying: 'text',
+    verifyFound: 'text',
+    verifyRate: 'text',
+    planLocked: 'text',
+    planNote: 'text',
+  },
   closeAlert: 'text',
 } as const satisfies {
   records: { [K in keyof TenantDomainRecordsCopy]-?: Kind };
   pair: { [K in keyof TenantDomainPairCopy]-?: Kind };
+  active: { [K in keyof TenantDomainActiveCopy]-?: Kind };
   closeAlert: Kind;
 };
+
+/** The groups a pack may leave out whole; given, every key of it is checked. */
+export const TENANT_DOMAINS_OPTIONAL_COPY_GROUPS: ReadonlySet<'active'> = new Set(['active']);
 
 /** The keys a pack may leave out (added after the first release): the screen omits what they would say. */
 export const TENANT_DOMAINS_OPTIONAL_COPY_KEYS: ReadonlySet<string> = new Set(['pair.edgePrincipalPending']);

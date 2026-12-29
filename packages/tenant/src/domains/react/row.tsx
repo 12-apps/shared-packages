@@ -3,15 +3,17 @@
  * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/mui/Box';
 import { Stack } from '@12-apps/ui/mui/Stack';
+import { Icon } from '@12-apps/ui/icons';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ActiveChecks } from './checks';
 import { usePhoneCopy, useDomainsScreen, type TenantDomainItem } from './context';
 import {
   PairPointingRecord,
@@ -59,14 +61,19 @@ export function RowRefusal({
 }
 
 /**
- * The row's action buttons: verify (while pending) and the confirm-gated
- * remove, from the left, the primary solid and the secondary its inverse.
+ * The row's action buttons: verify and the confirm-gated remove, from the
+ * left, the primary solid and the secondary its inverse. An ACTIVE domain is
+ * verified again from here too (FUT-6499), when the host's pack has the live
+ * row's words: while it runs the button says so; a store whose plan leaves it
+ * out sees that in the button's place.
  */
 function DomainActions({
   domain,
   pending,
   busy,
   disabled,
+  answer,
+  onShowPlans,
   onVerify,
   onRemove,
 }: {
@@ -74,23 +81,37 @@ function DomainActions({
   pending: boolean;
   busy: boolean;
   disabled: boolean;
+  /** A live row's refused re-verify the row answers itself; `rate` holds the button until it is closed. */
+  answer: 'plan' | 'rate' | null;
+  onShowPlans?: () => void;
   onVerify: () => void;
   onRemove: () => Promise<void>;
 }): JSX.Element {
   const { copy, components } = useDomainsScreen();
   const { ConfirmButton } = components;
+  const live = copy.active;
+  const reVerify = !pending && live !== undefined;
   return (
     <Stack direction="row" spacing={1}>
-      {pending ? (
+      {reVerify && answer === 'plan' ? (
+        <Chip
+          label={live.planLocked}
+          icon={<Icon name="LockOutlined" size="xs" />}
+          variant="outlined"
+          onClick={onShowPlans}
+          dataTestId="domain-verify-plan"
+        />
+      ) : pending || reVerify ? (
         <Button
           variant="solid"
           color="primary"
           size="sm"
-          disabled={disabled || busy}
+          disabled={disabled || (busy && !reVerify) || answer === 'rate'}
+          loading={reVerify && busy}
           onClick={onVerify}
           dataTestId="domain-verify"
         >
-          {copy.records.verifyAction}
+          {reVerify && busy ? live.verifying : copy.records.verifyAction}
         </Button>
       ) : null}
       {/* Confirm-gated: it archives the domain and frees its name, which the popup says. */}
@@ -261,6 +282,72 @@ export interface RowRefusalState {
   message: string;
   testId: string;
   onDismiss: () => void;
+  /** A refused verify the host could name (FUT-6499): a live row answers it in its own words. */
+  reason?: 'plan' | 'rate';
+}
+
+/**
+ * The answer of a live row's re-verify, in the row (FUT-6499): found (the TXT
+ * record was seen again, so the last verify time moved), too many tries, or
+ * not in the plan. Each closes; a refused one closes its refusal.
+ */
+function ReVerifyAnswer({
+  found,
+  refusal,
+  onCloseFound,
+}: {
+  found: boolean;
+  refusal: RowRefusalState | null;
+  onCloseFound: () => void;
+}): JSX.Element | null {
+  const { copy } = useDomainsScreen();
+  const live = copy.active;
+  if (live === undefined) return null;
+  if (refusal?.reason === 'rate') {
+    return (
+      <Alert
+        variant="warning"
+        description={live.verifyRate}
+        closable
+        closeLabel={copy.closeAlert}
+        onClose={refusal.onDismiss}
+        data-testid={refusal.testId}
+      />
+    );
+  }
+  if (refusal?.reason === 'plan') {
+    return (
+      <Text variant="caption" size="xs" wrapAnywhere data-testid={refusal.testId}>
+        {live.planNote}
+      </Text>
+    );
+  }
+  if (!found) return null;
+  return (
+    <Alert
+      variant="success"
+      description={live.verifyFound}
+      closable
+      closeLabel={copy.closeAlert}
+      onClose={onCloseFound}
+      data-testid="domain-verify-found"
+    />
+  );
+}
+
+/**
+ * Did the re-verify this row asked for find the TXT record? Only a successful
+ * verify writes `verifiedAt`, so a time newer than the one at the tap says so;
+ * a verify that did not see it leaves the time as it was.
+ */
+function useReVerifyFound(domain: TenantDomainItem, busy: boolean) {
+  const [asked, setAsked] = useState<{ at: string | null } | null>(null);
+  const found = asked !== null && !busy && domain.verifiedAt !== null && domain.verifiedAt !== asked.at;
+  return {
+    found,
+    ask: () => setAsked({ at: domain.verifiedAt }),
+    close: () => setAsked(null),
+  };
 }
 
 /** A restored row is brought into view and focused once the list shows it. */
@@ -328,6 +415,8 @@ export function DomainRow({
   refusal = null,
   reveal = false,
   onRevealed = () => undefined,
+  platformAddress,
+  onShowPlans,
   onVerify,
   onPrincipal,
   onRemove,
@@ -341,6 +430,10 @@ export function DomainRow({
   /** Just restored: scroll it into view and focus it. */
   reveal?: boolean;
   onRevealed?: () => void;
+  /** The store's platform address, under the live row's third check. */
+  platformAddress?: string;
+  /** Opens the plans, from a live row whose plan leaves its verify out. */
+  onShowPlans?: () => void;
   onVerify: () => void;
   onPrincipal: (principal: 'root' | 'www') => void;
   onRemove: () => Promise<void>;
@@ -349,9 +442,32 @@ export function DomainRow({
   const pending = domain.status !== 'ACTIVE';
   const isPair = domain.wwwHostname !== null;
   const row = useReveal(reveal, onRevealed);
+  const live = pending ? undefined : copy.active;
+  const reVerify = useReVerifyFound(domain, busy);
+  // A live row answers a refusal it can name in its own words; anything else is the row's refusal.
+  const answered = live !== undefined && refusal?.kind === 'other' && refusal.reason !== undefined ? refusal : null;
   const told = (kind: RowRefusalState['kind']) =>
-    refusal !== null && refusal.kind === kind ? (
+    refusal !== null && refusal.kind === kind && refusal !== answered ? (
       <RowRefusal message={refusal.message} testId={refusal.testId} onDismiss={refusal.onDismiss} />
+    ) : null;
+  const actions = (
+    <DomainActions
+      domain={domain}
+      pending={pending}
+      busy={busy}
+      disabled={disabled}
+      answer={answered?.reason ?? null}
+      onShowPlans={onShowPlans}
+      onVerify={() => {
+        reVerify.ask();
+        onVerify();
+      }}
+      onRemove={onRemove}
+    />
+  );
+  const principal =
+    isPair && !edgeDecidesPrincipal(domain) ? (
+      <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
     ) : null;
 
   return (
@@ -371,23 +487,31 @@ export function DomainRow({
           <StatusChip domain={domain} />
         </Stack>
 
-        {isPair && !edgeDecidesPrincipal(domain) ? (
-          <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
-        ) : null}
-        <EdgePrincipalLine domain={domain} pending={pending} />
-        {told('principal')}
-        <RowRecords domain={domain} dnsTargets={dnsTargets} />
-        <AnswersLine domain={domain} />
+        {live !== undefined ? (
+          // The live row, as drawn (FUT-6499): its checks, what still needs doing, the
+          // answer and the buttons, then where it answers.
+          <>
+            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} />
+            <RowRecords domain={domain} dnsTargets={dnsTargets} />
+            <ReVerifyAnswer found={reVerify.found} refusal={answered} onCloseFound={reVerify.close} />
+            {told('other')}
+            {actions}
+            {principal}
+            {told('principal')}
+            <AnswersLine domain={domain} />
+          </>
+        ) : (
+          <>
+            {principal}
+            <EdgePrincipalLine domain={domain} pending={pending} />
+            {told('principal')}
+            <RowRecords domain={domain} dnsTargets={dnsTargets} />
+            <AnswersLine domain={domain} />
 
-        {told('other')}
-        <DomainActions
-          domain={domain}
-          pending={pending}
-          busy={busy}
-          disabled={disabled}
-          onVerify={onVerify}
-          onRemove={onRemove}
-        />
+            {told('other')}
+            {actions}
+          </>
+        )}
       </Stack>
     </Box>
   );
