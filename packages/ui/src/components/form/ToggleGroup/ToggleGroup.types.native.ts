@@ -11,8 +11,8 @@ export type { ToggleGroupBaseProps, ToggleGroupLook, ToggleGroupTone, ToggleLabe
 export interface TintablePaint {
   part: (chosen: boolean, disabled: boolean, first: boolean, previousChosen: boolean) => ViewStyle;
   label: (chosen: boolean, disabled: boolean) => TextStyle;
-  /** A tinted label stays on one line. */
-  labelLines?: number;
+  /** The box of the icon and the label: a tint keeps it inside its part, so the label folds there. */
+  content?: ViewStyle;
 }
 
 /** `tinted` (`@12-apps/ui/toggle-group-extras`): pass it to `selection` as it is. */

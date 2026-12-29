@@ -27,12 +27,20 @@ function draw(mode: 'light' | 'dark', props: Partial<ToggleGroupProps> = {}) {
 }
 
 describe.each(['light', 'dark'] as const)('native ToggleGroup selection={tinted}, %s theme', (mode) => {
-  it('outlines an unchosen option in the divider, on the paper, its label on one line', () => {
+  it('outlines an unchosen option in the divider, on the paper', () => {
     const { palette, part, label } = draw(mode);
     const style = part('late');
     expect([style.borderTopWidth, style.borderTopColor, style.backgroundColor, style.minWidth]).toEqual(['1px', css(palette.divider), css(palette.background.paper), '0px']);
     expect(label('Demorou').style.color).toBe(css(palette.text.primary));
-    expect(getComputedStyle(label('Demorou')).whiteSpace).toBe('nowrap');
+  });
+
+  it('folds a label too long for its option, centred, and never past the option', () => {
+    const { label } = draw(mode);
+    for (const text of ['Demorou', 'Veio errado']) {
+      const { whiteSpace, textAlign, flexShrink, minWidth } = getComputedStyle(label(text));
+      expect([whiteSpace, textAlign, flexShrink, minWidth]).toEqual(['pre-wrap', 'center', '1', '0px']);
+      expect(getComputedStyle(label(text).parentElement!).maxWidth).toBe('100%');
+    }
   });
 
   it('draws the chosen one in a tenth of the colour, the colour\'s line and a readable dark ink', () => {

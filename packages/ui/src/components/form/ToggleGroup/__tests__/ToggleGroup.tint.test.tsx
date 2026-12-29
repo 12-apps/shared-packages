@@ -27,18 +27,22 @@ function draw(mode: 'light' | 'dark', props: Pick<ToggleGroupProps, 'color' | 'g
 }
 
 describe.each(['light', 'dark'] as const)('ToggleGroup selection={tinted}, %s theme', (mode) => {
-  it('outlines an unchosen option in the divider, on the paper, its label on one line', () => {
+  it('outlines an unchosen option in the divider, on the paper', () => {
     const { palette, part } = draw(mode);
     for (const value of ['late', 'other']) {
       const style = part(value);
       expect([style.borderTopWidth, style.borderLeftWidth, style.borderTopColor, style.borderLeftColor]).toEqual(['1px', '1px', css(palette.divider), css(palette.divider)]);
-      expect([style.backgroundColor, style.color, style.whiteSpace, Number.parseFloat(style.minWidth)]).toEqual([css(palette.background.paper), css(palette.text.primary), 'nowrap', 0]);
+      expect([style.backgroundColor, style.color]).toEqual([css(palette.background.paper), css(palette.text.primary)]);
     }
   });
 
-  it('cuts the end of a label too long for its option, never its start', () => {
+  it('folds a label too long for its option, inside a word when the word alone is too wide', () => {
     const { part } = draw(mode);
-    for (const value of ['late', 'wrong']) expect([part(value).overflow, part(value).justifyContent]).toEqual(['hidden', 'safe center']);
+    for (const value of ['late', 'wrong']) {
+      const { whiteSpace, overflow, overflowWrap, minWidth } = part(value);
+      expect([overflowWrap, Number.parseFloat(minWidth)]).toEqual(['anywhere', 0]);
+      expect([whiteSpace, overflow]).not.toContainEqual(expect.stringMatching(/nowrap|hidden|clip/u));
+    }
   });
 
   it('draws the chosen one in a tenth of the colour, the colour\'s line and a readable dark ink', () => {

@@ -8,7 +8,7 @@ export const tinted: ToggleGroupTint = (paint, theme, fill) => {
   const tint = tintOf(theme, fill);
   return {
     ...paint,
-    labelLines: 1,
+    content: { maxWidth: '100%' },
     part: (chosen, disabled, first, previousChosen) => ({
       ...paint.part(chosen, disabled, first, previousChosen),
       minWidth: 0,
@@ -16,6 +16,12 @@ export const tinted: ToggleGroupTint = (paint, theme, fill) => {
       borderColor: chosen ? fill.main : theme.palette.divider,
       backgroundColor: chosen ? tint.ground : paper,
     }),
-    label: (chosen, disabled) => ({ ...paint.label(chosen, disabled), ...(chosen ? { color: tint.ink } : {}) }),
+    label: (chosen, disabled) => ({
+      ...paint.label(chosen, disabled),
+      textAlign: 'center',
+      flexShrink: 1,
+      minWidth: 0,
+      ...(chosen ? { color: tint.ink } : {}),
+    }),
   };
 };

@@ -47,12 +47,12 @@ The ToggleGroup component is ideal for:
 
 ### Tint
 
-`selection={tinted}` outlines every option of the grouped look: a `divider` line on `background.paper`, the label on one line. The chosen one takes a tenth of `color` as its ground, `color` as its line and its dark step as its ink, held at the theme's text contrast on that ground. The value comes from its own entry, so an app that draws none ships none. Use it for a short row of equal answers where a filled option would weigh more than the action under it.
+`selection={tinted}` outlines every option of the grouped look: a `divider` line on `background.paper`. The chosen one takes a tenth of `color` as its ground, `color` as its line and its dark step as its ink, held at the theme's text contrast on that ground. The value comes from its own entry, so an app that draws none ships none. Use it for a short row of equal answers where a filled option would weigh more than the action under it.
 
 - The line is inside the option's size, so no option moves when the choice does.
 - An unchosen option takes the `action.hover` wash only where a pointer hovers. The chosen one keeps its look under the pointer and under keyboard focus, which adds the ring.
 - `gradient` is ignored. An option that is off keeps its line; a chosen one keeps its ink too.
-- A label that does not fit loses its end at the option's edge: give the row the width its labels need, or `partPaddingX`.
+- A label that does not fit folds between its words, and a word wider than its option breaks. The option grows taller, and the others with it.
 
 ```tsx
 import { tinted } from '@12-apps/ui/toggle-group-extras';

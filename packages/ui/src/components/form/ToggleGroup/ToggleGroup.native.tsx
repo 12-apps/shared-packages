@@ -306,9 +306,9 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             style={[paint.part(chosen, off, index === 0, previousChosen), least.part]}
           >
             {paint.sidePadding === undefined ? (
-              <View style={styles.content}>
+              <View style={[styles.content, paint.content]}>
                 {renderTextChildren(option.icon, { color: paint.label(chosen, off).color })}
-                <RNText style={paint.label(chosen, off)} numberOfLines={paint.labelLines}>{option.label}</RNText>
+                <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
               </View>
             ) : (
               <FramedContent
