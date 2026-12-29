@@ -100,6 +100,7 @@
 //     every sibling's paint counts, so an ornament's refuses the label's ink;
 //   - a ground painted inside `@media` or a breakpoint, or under a selector built
 //     from a variable;
+//   - a ground painted under an ancestor selector (`'.Mui-selected &'`);
 //   - words laid on a part (`& .part`) by a style written elsewhere, and a MUI
 //     element that paints a role with no `color` prop, or whose `variant` comes
 //     from a prop or a spread;

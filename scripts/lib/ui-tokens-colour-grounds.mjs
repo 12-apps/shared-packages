@@ -98,13 +98,22 @@ const isNested = (property) => /^[&:@]|^\[(`&|.*\bbreakpoints\b)/.test(nameOf(pr
 const OWN_STATE = /^(?=[&:])&*(:(?!before\b|after\b)[\w-]+(\([^()]*(\([^()]*\)[^()]*)*\))?|\.[\w-]+|\[[^\]]*\])+$/;
 /** `'&:hover, &:focus'`: a state when any selector of the list is one. */
 const isState = (property) => nameOf(property).split(/,(?![^(]*\))/).some((selector) => OWN_STATE.test(selector.trim()));
-const stylesIn = (value, names) => casesOf(value, names).map((c) => c.leaf).filter(isStyle);
+/** The whole styles a value may be where `known` holds: `on ? { … } : { … }` meets an ink of the same branch only. */
+const stylesIn = (value, names, known) => casesOf(value, names).filter((c) => !contradicts(c.when, known)).map((c) => c.leaf).filter(isStyle);
 
 /** The grounds a style paints under its ink: its own, and a hover's that states no ink of its own. */
 function groundsOf(style, names, known) {
-  const states = writtenIn(style, names).filter(({ property, when }) => isState(property) && !contradicts(when, known)).flatMap(({ property }) => stylesIn(valueOf(property), names))
+  const states = writtenIn(style, names).filter(({ property, when }) => isState(property) && !contradicts(when, known)).flatMap(({ property }) => stylesIn(valueOf(property), names, known))
     .filter((inner) => !writtenIn(inner, names).some(({ property }) => nameOf(property) === "color"));
   return [style, ...states].flatMap((o) => paintedBy(o, names, known));
+}
+
+/** Is this handed to an element or to `StyleSheet.create`? There `fill` paints a glyph, not what is behind the words. */
+function isRealStyle(style) {
+  let p = style.parent;
+  while (p && !ts.isJsxAttribute(p) && !ts.isCallExpression(p)) p = p.parent;
+  if (!p) return false;
+  return ts.isJsxAttribute(p) ? STYLE_PROP.test(p.name.getText()) : p.expression.getText() === "StyleSheet.create";
 }
 
 /** `{ ground: x.main, ink: x.contrastText }`: a look names its ground in its own words. An ink held as a `fill` is no ground. */
@@ -117,7 +126,7 @@ function groundsOfLook(style, names, known) {
 /** The grounds the style around an ink paints itself, a look's when it paints none by a style's own keys. */
 function ownGrounds(style, names, known) {
   const painted = groundsOf(style, names, known);
-  return painted.length > 0 ? painted : groundsOfLook(style, names, known);
+  return painted.length > 0 || isRealStyle(style) ? painted : groundsOfLook(style, names, known);
 }
 
 /** The grounds of the style around an ink: its own, the ones of the style it is a state of, or of its siblings (`{ container, label }`, as native styles are written), or of the other items of its list. */
@@ -130,7 +139,7 @@ function groundsInStyle(style, names, known) {
   if (painted.length > 0 || !ts.isPropertyAssignment(holder)) return painted;
   const outer = styleAround(holder);
   if (isNested(holder)) return groundsInStyle(outer, names, known);
-  return outer ? propertiesOf(outer).flatMap((p) => stylesIn(valueOf(p), names)).flatMap((o) => groundsOf(o, names, known)) : [];
+  return outer ? propertiesOf(outer).flatMap((p) => stylesIn(valueOf(p), names, known)).flatMap((o) => groundsOf(o, names, known)) : [];
 }
 
 /** The grounds an element paints itself: `sx`, `style`, a scroll view's content, `bgcolor`. */
@@ -139,7 +148,7 @@ function groundsOfElement(element, names, known) {
     const value = ts.isJsxExpression(a.initializer) ? a.initializer.expression : a.initializer;
     const key = a.name.getText();
     if (GROUND_KEY.test(key)) return paintsFor(value, names, [], known);
-    return STYLE_KEY.test(key) ? stylesIn(value, names).flatMap((o) => groundsOf(o, names, known)) : [];
+    return STYLE_KEY.test(key) ? stylesIn(value, names, known).flatMap((o) => groundsOf(o, names, known)) : [];
   });
 }
 

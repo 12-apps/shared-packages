@@ -51,6 +51,8 @@ export const INK_CASES = {
         `import { a, b } from './x'; const f = () => { const { a } = b; return { color: a }; }; const g = () => { const { b } = a; return b; }; const j2 = { color: accent.main };`,
       ],
       native: [
+        // An svg's `fill` in a real style is the glyph, not the ground of the words.
+        `const j = StyleSheet.create({ icon: { fill: p.main, color: p.contrastText } });`,
         `const g = <View><Text style={[styles.count, { color: p.contrastText }]}>1</Text></View>;`,
         `const h = { fill: p.contrastText, ink: p.contrastText };`,
         `const a = { color: theme.palette.primary.main };`,
@@ -103,6 +105,7 @@ export const INK_CASES = {
         `const e = <ScrollView contentContainerStyle={[{ backgroundColor: p.main }]}><Text style={{ color: p.contrastText }}>1</Text></ScrollView>;`,
         `const f = { container: [styles.dot, { backgroundColor: p.main }], label: [styles.words, { color: p.contrastText }] };`,
         `const g = { ground: fill.main, ink: fill.contrastText }; const h = { fill: p.main, ink: p.contrastText }; const i = { railFill: p.main, railInk: p.contrastText };`,
+        `const j = <Rail look={{ fill: p.main, ink: p.contrastText }} />; const k = useMemo(() => ({ fill: p.main, ink: p.contrastText }), [p]);`,
         `const a = { container: { backgroundColor: accent.main }, label: { color: accent.contrastText } };`],
     },
   },
@@ -137,6 +140,9 @@ export const INK_CASES = {
         `const v = <Box sx={[{ bgcolor: 'primary.main' }, on ? { bgcolor: 'action.hover' } : {}, on ? { color: 'primary.contrastText' } : {}]} />;`,
         `const w = { ground: 'primary.wash', ink: 'primary.contrastText' };`,
         `const x = { bgcolor: 'primary.bannerWash', color: 'primary.contrastText' };`,
+        // Two whole styles, the branches crossed.
+        `const g2 = <Box sx={on ? { bgcolor: 'primary.main' } : { bgcolor: 'primary.wash' }}><Typography sx={{ color: on ? 'primary.washInk' : 'primary.contrastText' }} /></Box>;`,
+        `const h3 = { bgcolor: 'primary.main', color: on ? 'primary.contrastText' : 'inherit', '&:hover': on ? { bgcolor: 'background.paper' } : { bgcolor: 'primary.dark' } };`,
         // A state in every spelling, and a pseudo-element with words of its own.
         `const y = { bgcolor: 'primary.main', color: 'primary.contrastText', '&.Mui-selected:not(:disabled), & .part': { bgcolor: 'background.paper' } };`,
         `const z = { bgcolor: 'primary.main', color: 'primary.contrastText', ':hover': { bgcolor: 'background.paper' } };`,
@@ -150,6 +156,10 @@ export const INK_CASES = {
         `const e = <Pressable style={({ pressed }) => [{ backgroundColor: p.main }, pressed && { backgroundColor: p.wash }]}><Text style={{ color: p.contrastText }}>1</Text></Pressable>;`,
         `const f = <Text style={({ pressed }) => { return [{ backgroundColor: p.main, color: p.contrastText }, { backgroundColor: p.wash }]; }}>1</Text>;`,
         `const g = <Field labelStyle={[{ backgroundColor: p.main, color: p.contrastText }, { backgroundColor: p.wash }]} />;`,
+        // An svg's `fill` in a real style is the glyph, not the ground of the words.
+        `const l = <View style={{ backgroundColor: theme.palette.background.paper }}><Icon style={{ fill: p.main, color: p.contrastText }} /></View>;`,
+        `const j = { container: on ? { backgroundColor: p.main } : { backgroundColor: p.wash }, label: { color: on ? p.washInk : p.contrastText } };`,
+        `const k = <View style={on ? { backgroundColor: p.main } : { backgroundColor: p.wash }}><Text style={{ color: on ? p.washInk : p.contrastText }}>1</Text></View>;`,
         `const h = { fill: p.wash, ink: p.contrastText };`,
         `const i = { fill: on ? p.main : p.wash, ink: on ? p.ink : p.contrastText };`,
         `const a = { container: { backgroundColor: alpha(accent.main, 0.1) }, label: { color: accent.contrastText } };`,
@@ -176,6 +186,11 @@ export const INK_CASES = {
         `const n = { bgcolor: 'primary.main', ...(!on && { bgcolor: 'action.selected' }), color: on ? 'primary.contrastText' : 'inherit' };`,
         `const p = { ...(look === 'solid' && { bgcolor: 'primary.main', color: 'primary.contrastText' }), ...(look === 'quiet' && { '&:hover': { bgcolor: 'action.hover' } }) };`,
         `const FILL = { brand: 'primary.main', plain: 'action.selected' }; const o = { bgcolor: FILL[tone], color: tone === 'brand' ? 'primary.contrastText' : 'inherit' };`,
+        // One condition picks between two whole styles: of the element, of its words, of a state.
+        `const u = <Box sx={on ? { bgcolor: 'primary.main' } : { bgcolor: 'primary.wash' }}><Typography sx={{ color: on ? 'primary.contrastText' : 'primary.washInk' }} /></Box>;`,
+        `const v = <Box sx={on ? { bgcolor: 'primary.main' } : { bgcolor: 'background.paper' }}><Typography sx={on ? { color: 'primary.contrastText' } : { color: 'primary.ink' }} />{on && <Icon sx={{ color: 'primary.contrastText' }} />}</Box>;`,
+        `const BOX = { brand: { bgcolor: 'primary.main' }, plain: { bgcolor: 'primary.wash' } }; const INK = { brand: 'primary.contrastText', plain: 'primary.washInk' }; const w = <Box sx={BOX[tone]}><Typography sx={{ color: INK[tone] }} /></Box>;`,
+        `const x = { bgcolor: 'primary.main', color: on ? 'primary.contrastText' : 'inherit', '&:hover': on ? { bgcolor: 'primary.dark' } : { bgcolor: 'background.paper' } };`,
         // Paint of a pseudo-element or of a part inside is not under the words.
         `const q = { bgcolor: 'primary.main', color: 'primary.contrastText', '&::after': { bgcolor: 'background.paper' }, '&:before': { bgcolor: 'background.paper' }, '&:after': { bgcolor: 'background.paper' } };`,
         `const r = { bgcolor: 'primary.main', color: 'primary.contrastText', '& .MuiSwitch-thumb': { bgcolor: 'background.paper' }, '&:hover .part': { bgcolor: 'action.hover' } };`,
@@ -185,6 +200,8 @@ export const INK_CASES = {
       native: [
         `const e = <View style={[{ backgroundColor: p.wash }, on && { backgroundColor: p.main }]}>{on && <Text style={{ color: p.contrastText }}>1</Text>}</View>;`,
         `const f = { fill: on ? p.main : p.wash, ink: on ? p.contrastText : p.washInk };`,
+        `const g = <View style={on ? { backgroundColor: p.main } : { backgroundColor: p.wash }}><Text style={{ color: on ? p.contrastText : p.washInk }}>1</Text></View>;`,
+        `const h = { container: on ? { backgroundColor: p.main } : { backgroundColor: p.wash }, label: { color: on ? p.contrastText : p.washInk } };`,
         // A list of DATA is not one style: each item is its own pair.
         `const LOOKS = [{ backgroundColor: p.main, color: p.contrastText }, { backgroundColor: p.wash, color: p.washInk }];`,
         `const a = { backgroundColor: accent.main, color: accent.contrastText };`,
