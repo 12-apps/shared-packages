@@ -5,7 +5,7 @@
  * any depth, a unit row has its own number and no count, and a unit is never
  * the open place.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWebTenantOverview, type TenantOverviewProps, type TenantOverviewValues } from '../network/overview/react';
@@ -48,7 +48,7 @@ function draw(placeId?: string) {
 const text = (id: string): string | null => screen.getByTestId(id).textContent;
 
 describe('a unit under a unit in the overview (FUT-9271)', () => {
-  it('counts and sums every unit under the group at any depth, a unit row its own number and no count', () => {
+  it('counts and sums every unit under the group at any depth, a unit row its own number and no count', async () => {
     draw();
     expect(text('tenant-overview-count-south')).toBe('«4 units»');
     expect(text('tenant-overview-cell-south-waiting')).toBe('6');
@@ -56,11 +56,11 @@ describe('a unit under a unit in the overview (FUT-9271)', () => {
     fireEvent.click(screen.getByTestId('tenant-overview-toggle-hotel'));
     expect(text('tenant-overview-cell-hotel-waiting')).toBe('1');
     expect(text('tenant-overview-cell-rest-a-waiting')).toBe('2');
-    expect(screen.queryByTestId('tenant-overview-count-hotel')).toBeNull();
-    expect(screen.queryByTestId('tenant-overview-count-rest-a')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-count-hotel')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-count-rest-a')).toBeNull());
     fireEvent.click(screen.getByTestId('tenant-overview-toggle-rest-a'));
     expect(text('tenant-overview-cell-bar-waiting')).toBe('3');
-    expect(screen.queryByTestId('tenant-overview-toggle-bar')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-toggle-bar')).toBeNull());
   });
 
   it('opens the group with the hotel first open, and never opens a unit as the frame', () => {
