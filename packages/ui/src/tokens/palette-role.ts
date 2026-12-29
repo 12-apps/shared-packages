@@ -134,8 +134,11 @@ function solidOnPage<T extends SolidShades>(theme: SolidTheme, role: T): T & Hel
 const isExact = ({ main, contrastText, declared }: SolidShades): boolean =>
   declared?.exact === 'solved' ? declared.to?.main === main && declared.to.contrastText === contrastText : declared?.exact === true;
 
+/** The grounds a role is painted on where they are not the page's own. */
+const groundsUnder = (theme: SolidTheme): readonly string[] | undefined => theme.heldOn ?? surfaceAround(theme)?.grounds;
+
 /** An exact role as it is painted on `grounds`: its fill never moves, so a solved one's `outline` answers for them. Its own is the page's and the card's. */
-const exactOn = <T extends SolidShades>(theme: SolidTheme, role: T, grounds = theme.heldOn ?? surfaceAround(theme)?.grounds): T & HeldSolid => {
+const exactOn = <T extends SolidShades>(theme: SolidTheme, role: T, grounds = groundsUnder(theme)): T & HeldSolid => {
   const own = brandRole(theme, role);
   const on = grounds ?? (role.declared?.to?.main === role.main ? undefined : flatGrounds(theme));
   if (role.outline === undefined || !on) return own;

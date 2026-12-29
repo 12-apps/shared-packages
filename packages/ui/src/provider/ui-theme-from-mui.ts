@@ -49,28 +49,9 @@ export const EXTRAS = [
   'promo',
 ] as const satisfies readonly (keyof PaletteExtras)[];
 
+/** A solved role has every field it was solved with; of any other, the ones this package reads. */
 const slot = (color: PaletteColor): UiPaletteColor =>
-  pick(color, [
-    'main',
-    'light',
-    'dark',
-    'contrastText',
-    'hover',
-    'ink',
-    'declared',
-    'text',
-    'mark',
-    'selectedText',
-    'selectedMark',
-    'wash',
-    'washInk',
-    'bannerWash',
-    'bannerBorder',
-    'outline',
-    'ground',
-    'border',
-    'hue',
-  ]);
+  color.outline === undefined ? pick(color, ['main', 'light', 'dark', 'contrastText', 'hover', 'ink', 'declared']) : { ...color };
 
 function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
   return Object.fromEntries(

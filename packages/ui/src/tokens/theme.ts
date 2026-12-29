@@ -325,32 +325,28 @@ export const NEUTRAL: UiPaletteColor = {
   contrastText: '#fff',
 };
 
-/**
- * Build the theme. Every field is derived here so a host that changes one
- * seed gets every dependent shade recomputed, on both renderers, identically.
- */
-export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
-  const { brandPalette: solved, palette: seeds = {} } = options;
-  const mode = options.mode ?? solved?.mode ?? 'light';
-  const brand = DEFAULT_BRAND[mode];
-  const defaults = MODE_DEFAULTS[mode];
-  const density = resolveDensityFactor(options.density, options.densityFactors);
-  const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
-
-  const contrast = resolveContrast(options.contrast ?? solved?.contrast);
-  if (solved && (seeds.background || mode !== solved.mode || String(Object.values(contrast)) !== String(Object.values(solved.contrast)))) {
+/** The mode and the contrast of a theme: a solved palette brings its own, and its inks read on no other. */
+function basisOf({ brandPalette: solved, palette, ...options }: UiThemeOptions): Pick<UiTheme, 'mode' | 'contrast'> {
+  const from: Partial<BrandPalette> = solved ?? {};
+  const mode = options.mode ?? from.mode ?? 'light';
+  const contrast = resolveContrast(options.contrast ?? from.contrast);
+  if (solved && (palette?.background || mode !== solved.mode || String(Object.values(contrast)) !== String(Object.values(solved.contrast)))) {
     throw new RangeError('@12-apps/ui: `brandPalette` was solved for another mode, contrast or background.');
   }
-  const ground = { palette: { background: { ...defaults.background, ...solved?.background, ...seeds.background } }, contrast };
+  return { mode, contrast };
+}
 
+/** Each role as the host stated it, else as it was solved, else the package's own. */
+function paletteOf({ brandPalette: solved, palette: seeds = {} }: UiThemeOptions, { mode, contrast }: Pick<UiTheme, 'mode' | 'contrast'>): UiPalette {
+  const brand = DEFAULT_BRAND[mode];
+  const defaults = MODE_DEFAULTS[mode];
+  const ground = { palette: { background: { ...defaults.background, ...solved?.background, ...seeds.background } }, contrast };
   /** The role with its colour as a word beside it: what every text of this theme reads. */
   const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main }) });
-
-  /** A role as the host stated it, else as it was solved, else the package's own. */
   const role = (key: Exclude<UiPaletteKey, 'neutral'>, own: (seed?: UiPaletteSeed) => UiPaletteColor): UiPaletteColor =>
     (seeds[key] === undefined && solved?.uiPalette[key]) || inked(own(seeds[key]));
 
-  const palette: UiPalette = {
+  return {
     ...(solved?.uiPalette ?? { ...defaults, neutral: inked(NEUTRAL), grey: GREY }),
     mode,
     background: ground.palette.background,
@@ -361,11 +357,20 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
     info: role('info', (seed) => semantic(mode, 'info', seed)),
     danger: role('danger', (seed) => semantic(mode, 'danger', seed)),
   };
+}
+
+/**
+ * Build the theme. Every field is derived here so a host that changes one
+ * seed gets every dependent shade recomputed, on both renderers, identically.
+ */
+export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
+  const basis = basisOf(options);
+  const density = resolveDensityFactor(options.density, options.densityFactors);
+  const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
   return {
-    mode,
-    palette,
-    contrast,
+    ...basis,
+    palette: paletteOf(options, basis),
     spacing: (units: number) => units * spacingUnit,
     spacingUnit,
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },
