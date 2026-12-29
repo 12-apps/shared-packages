@@ -1,6 +1,6 @@
 /** `selection={tinted}`: outlined options, the chosen one in a wash of the colour. */
 import { alpha, createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -15,7 +15,7 @@ const options = [
   { value: 'other', label: 'Outro' },
 ];
 
-function draw(mode: 'light' | 'dark', props: Pick<ToggleGroupProps, 'color' | 'gradient' | 'look'> = {}) {
+function draw(mode: 'light' | 'dark', props: Pick<ToggleGroupProps, 'color' | 'gradient' | 'look' | 'selection'> = {}) {
   const theme = createTheme({ palette: { mode, primary: { main: '#c0392b' } } });
   render(
     <ThemeProvider theme={theme}>
@@ -36,13 +36,16 @@ describe.each(['light', 'dark'] as const)('ToggleGroup selection={tinted}, %s th
     }
   });
 
-  it('folds a label too long for its option, inside a word when the word alone is too wide', () => {
-    const { part } = draw(mode);
-    for (const value of ['late', 'wrong']) {
-      const { whiteSpace, overflow, overflowWrap, minWidth } = part(value);
-      expect([overflowWrap, Number.parseFloat(minWidth)]).toEqual(['anywhere', 0]);
-      expect([whiteSpace, overflow]).not.toContainEqual(expect.stringMatching(/nowrap|hidden|clip/u));
-    }
+  it('folds a long label as a filled option does: never cut, never inside a word', () => {
+    const wrapping = (selection: ToggleGroupProps['selection']) => {
+      const { part } = draw(mode, { selection });
+      const drawn = ['late', 'wrong'].map(part).map(({ whiteSpace, overflow, overflowWrap, wordBreak, minWidth }) => [whiteSpace, overflow, overflowWrap, wordBreak, minWidth]);
+      cleanup();
+      return drawn;
+    };
+    const tint = wrapping(tinted);
+    expect(tint).toEqual(wrapping('fill'));
+    expect(tint.flat()).not.toContainEqual(expect.stringMatching(/nowrap|hidden|clip|anywhere|break/u));
   });
 
   it('draws the chosen one in a tenth of the colour, the colour\'s line and a readable dark ink', () => {
