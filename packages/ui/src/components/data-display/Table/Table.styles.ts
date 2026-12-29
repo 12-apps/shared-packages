@@ -251,15 +251,6 @@ export const tableStyles = ({
 
     // Variant styles
 
-
-
-
-
-
-
-
-
-
     // Hoverable rows
 
 

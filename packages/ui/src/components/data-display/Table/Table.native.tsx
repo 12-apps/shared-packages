@@ -1,14 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  Animated,
-  ScrollView,
-  useWindowDimensions,
-  View,
-  type DimensionValue,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { ScrollView, useWindowDimensions, View, type DimensionValue, type LayoutChangeEvent } from 'react-native';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -26,7 +17,7 @@ import type { ColumnConfig, TableDensity, TableLabels, TableProps, TableSection 
 import { BodyRow, callerContent, cellScaleCap, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { fitColumns } from './TableFit.native';
-import { SectionHeading, type SidewaysScroll } from './TableSection.native';
+import { SectionHeading, useSideways, type SidewaysScroll } from './TableSection.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
@@ -69,22 +60,6 @@ const useColumnLayout = (columns: ColumnConfig[], selectable: boolean, factor: n
   }, []);
   const leading = selectable ? TABLE_CHECKBOX_COLUMN_WIDTH * factor : 0;
   return { onLayout, leading, available, ...layoutColumns(columns, available, factor, leading) };
-};
-
-/** The sideways scroller's offset, followed only by a table with `sections`, whose headings stay in sight. */
-const useSideways = (sectioned: boolean, { scrolls, total, available }: { scrolls: boolean; total: number; available: number }) => {
-  const [x] = useState(() => new Animated.Value(0));
-  const furthest = total - available;
-  const onScroll = useCallback(
-    // A bounce past either end moves the rows, never the heading off its own.
-    (event: NativeSyntheticEvent<NativeScrollEvent>) =>
-      x.setValue(Math.min(Math.max(event.nativeEvent.contentOffset.x, 0), furthest)),
-    [x, furthest],
-  );
-  return {
-    sideways: { x, shown: scrolls ? available : 0 },
-    follow: sectioned ? { onScroll, scrollEventThrottle: 16 } : undefined,
-  };
 };
 
 /** One body row: the caller's `renderRow`, else a `BodyRow`. */

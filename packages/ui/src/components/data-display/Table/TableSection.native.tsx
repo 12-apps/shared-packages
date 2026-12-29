@@ -1,5 +1,5 @@
-import React from 'react';
-import { Animated, Platform, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Animated, Platform, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { plainText } from '../../../platform/text-children';
 import type { UiTheme } from '../../../tokens/theme';
@@ -18,6 +18,25 @@ export interface SidewaysScroll {
   x: Animated.Value;
   shown: number;
 }
+
+/** The sideways scroller's offset, followed only by a table with `sections`, whose headings stay in sight. */
+export const useSideways = (
+  sectioned: boolean,
+  { scrolls, total, available }: { scrolls: boolean; total: number; available: number },
+) => {
+  const [x] = useState(() => new Animated.Value(0));
+  const furthest = total - available;
+  const onScroll = useCallback(
+    // A bounce past either end moves the rows, never the heading off its own.
+    (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+      x.setValue(Math.min(Math.max(event.nativeEvent.contentOffset.x, 0), furthest)),
+    [x, furthest],
+  );
+  return {
+    sideways: { x, shown: scrolls ? available : 0 },
+    follow: sectioned ? { onScroll, scrollEventThrottle: 16 } : undefined,
+  };
+};
 
 /**
  * The heading over a section's rows, the width of the table. A browser hears
