@@ -8,15 +8,11 @@
  */
 import { useMemo } from 'react';
 
-import { alpha, type UiTheme } from '@12-apps/ui/tokens';
 import { useStorage } from '@12-apps/ui/utility/Storage';
 
 import { useCollapsedSectionsIn, useSidebarRailIn, type SidebarStore } from './sidebar-state-core';
 
-export { sidebarStorageKey } from './sidebar-state-core';
-
-/** The web's sidebar tint, from the renderer-neutral theme (`useUiTheme()`). */
-export const sidebarPanelBg = (t: UiTheme): string => alpha(t.palette.primary.main, 0.04);
+export { sidebarPanelBg, sidebarStorageKey } from './sidebar-state-core';
 
 function useHostStore(): SidebarStore {
   const storage = useStorage();

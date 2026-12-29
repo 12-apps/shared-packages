@@ -118,6 +118,8 @@ is `children`.
 - **The theme** is `@12-apps/ui`'s, from the same palette rules as the web's: one seed is
   one colour on both. `components` and `densityTheme` hold MUI's half and are not options
   here; `density` alone applies.
+- **A list** drawn with `useServerDataViews` needs `ListSearchProvider` above it, from
+  `./react/server-data-views`: the search has no address bar to live in.
 - **The nav's memory** (`useCollapsedSections`, `useSidebarRail`) is kept in the store
   `StorageProvider` (`@12-apps/ui/utility/Storage`) binds. With none it lasts until the
   app is closed. On the web it stays in `localStorage` whatever is bound.

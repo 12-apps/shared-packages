@@ -7,6 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { alpha } from '@12-apps/ui/mui/styles';
 import { createUiTheme } from '@12-apps/ui/tokens';
 import { StorageProvider, type UiStorage } from '@12-apps/ui/utility/Storage';
 
@@ -78,10 +79,8 @@ describe('the native sidebar state', () => {
   it('names an entry and tints the panel as the web does', () => {
     expect(native.sidebarStorageKey).toBe(web.sidebarStorageKey);
     const theme = createUiTheme({ mode: 'light' });
-    const main = theme.palette.primary.main;
-    expect(native.sidebarPanelBg(theme)).toBe(
-      web.sidebarPanelBg({ palette: { primary: { main } } } as Parameters<typeof web.sidebarPanelBg>[0]),
-    );
+    expect(native.sidebarPanelBg(theme)).toBe(alpha(theme.palette.primary.main, 0.04));
+    expect(web.sidebarPanelBg).toBe(native.sidebarPanelBg);
   });
 });
 

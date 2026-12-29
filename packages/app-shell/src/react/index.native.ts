@@ -66,3 +66,6 @@ export {
   useCollapsedSections,
   useSidebarRail,
 } from './sidebar-state.native';
+
+/** Its `ListSearchProvider` is `./server-data-views`' own, as that entry says. */
+export { useServerDataViews } from './server-data-views.native';

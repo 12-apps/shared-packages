@@ -3,19 +3,9 @@
  * `localStorage`, whatever `StorageProvider` is mounted above. An operator's
  * saved nav is already there, under the same key.
  */
-import { alpha } from '@12-apps/ui/mui/styles';
-import type { Theme } from '@12-apps/ui/mui/styles';
-
 import { useCollapsedSectionsIn, useSidebarRailIn, type SidebarStore } from './sidebar-state-core';
 
-export { sidebarStorageKey } from './sidebar-state-core';
-
-/**
- * The subtle primary tint that separates the sidebar panel from the content
- * beside it. A function of the theme, so it follows a tenant's brand colour and
- * both colour-scheme modes instead of being a second hard-coded grey.
- */
-export const sidebarPanelBg = (t: Theme): string => alpha(t.palette.primary.main, 0.04);
+export { sidebarPanelBg, sidebarStorageKey } from './sidebar-state-core';
 
 /** Read per call: a server render has no `window`, and private mode throws on the property itself. */
 const browserStore: SidebarStore = {

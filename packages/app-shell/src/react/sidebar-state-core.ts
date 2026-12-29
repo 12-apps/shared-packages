@@ -30,6 +30,20 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
+import { alpha } from '@12-apps/ui/tokens';
+
+/** The one colour the panel tint is made from: both renderers' themes hold it. */
+interface PanelTheme {
+  palette: { primary: { main: string } };
+}
+
+/**
+ * The subtle primary tint that separates the sidebar panel from the content
+ * beside it. A function of the theme, so it follows a tenant's brand colour and
+ * both colour-scheme modes instead of being a second hard-coded grey.
+ */
+export const sidebarPanelBg = (t: PanelTheme): string => alpha(t.palette.primary.main, 0.04);
+
 /**
  * The storage key for one sidebar's state: `prefix` and every `segment`,
  * colon-joined.
