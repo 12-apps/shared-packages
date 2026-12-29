@@ -5,15 +5,18 @@
 import { ThemeProvider, createTheme, rgbToHex, type Theme } from '@mui/material/styles';
 import { fireEvent, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { drawnColor } from './drawn-color';
+import { EN_US_DATA_VIEWS_COPY } from '../../../en-US.data-display';
+import { DataViewsCopyProvider } from '../../data-display/DataViews/data-views-copy-context';
 import { DayBoundInput } from '../../data-display/DataViews/data-views-day-input';
 import { NumberBoundInput } from '../../data-display/DataViews/data-views-number-input';
+import { RangePresets } from '../../data-display/DataViews/data-views-preset-chips';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
 import { Input } from '../Input/Input';
 import { FILLED_WASH, INPUT_GRADIENT } from '../Input/Input.metrics';
@@ -36,7 +39,7 @@ const themeAt = ({ mode, text, primary }: { mode: 'light' | 'dark'; text: number
 /** The colour the label is painted in, its field focused by the keyboard or a click. */
 function labelInk(field: ReactElement, theme: Theme): string {
   const { container, unmount } = render(<ThemeProvider theme={theme}>{field}</ThemeProvider>);
-  fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"]') as HTMLElement);
+  fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"], select') as HTMLElement);
   const ink = drawnColor(container.querySelector('label.Mui-focused') as HTMLElement);
   unmount();
   return ink;
@@ -68,6 +71,37 @@ describe.each(Object.entries(FIELDS))('the focused label of %s', (_name, field) 
   });
 });
 
+describe('the focused label of the range presets, in a row too narrow for their chips', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(casesOf(PRIMARIES.slice(0, 3)))('reads at $text by $mode with $primary', ({ mode, text, primary }) => {
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly report: (entries: { contentRect: { width: number } }[]) => void) {}
+      observe(): void { this.report([{ contentRect: { width: 1 } }]); }
+      disconnect(): void {}
+    });
+    const presets = many.map(({ value, label }) => ({ id: value, label, range: { min: value } }));
+    const { ui, mui } = themeAt({ mode, text, primary });
+    const field = (
+      <DataViewsCopyProvider copy={EN_US_DATA_VIEWS_COPY}>
+        <RangePresets presets={presets} value={{}} onChange={nothing} testId="range" />
+      </DataViewsCopyProvider>
+    );
+    const ink = labelInk(field, mui);
+    expect(exactSeen(ink, ui.palette.background.paper)).toBeGreaterThanOrEqual(text);
+  });
+});
+
+describe('the focused label of a Select that paints the gradient', () => {
+  it.each(casesOf(PRIMARIES))('reads at $text on both ends and off it by $mode with $primary', ({ mode, text, primary }) => {
+    const { ui, mui } = themeAt({ mode, text, primary });
+    const { background, secondary } = ui.palette;
+    const ink = labelInk(<Select variant="gradient" label="Street" options={options} />, mui);
+    const washed = [primary, secondary.main].map((stop) => blend(background.paper, stop, INPUT_GRADIENT.fill.focused));
+    [background.paper, ...washed].forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text));
+  });
+});
+
 describe.each(['filled', 'gradient'] as const)('the focused label of an Input that paints a %s wash', (variant) => {
   it.each(casesOf(PRIMARIES))('reads at $text on the wash and off it by $mode with $primary', ({ mode, text, primary }) => {
     const { ui, mui } = themeAt({ mode, text, primary });
@@ -91,5 +125,11 @@ describe('what the focused label leaves alone', () => {
   it('gives way to error and to the warning tone', () => {
     expect(labelInk(<Input label="Street" error />, theme)).toBe(hex(theme.palette.error.main));
     expect(labelInk(<Input label="Street" tone="warning" />, theme)).toBe(hex(theme.palette.warning.main));
+  });
+
+  it.each(Object.entries(FIELDS))("keeps a host theme's own colour on %s", (_name, field) => {
+    const root = { '&&.Mui-focused': { color: '#123456' } };
+    const host = createTheme(muiThemeOptionsFrom(createUiTheme()), { components: { MuiFormLabel: { styleOverrides: { root } } } });
+    expect(labelInk(field, host)).toBe('#123456');
   });
 });

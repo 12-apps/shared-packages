@@ -11,9 +11,13 @@ const washOf = ({ palette }: Theme, variant?: InputVariant | 'default'): FieldWa
   return undefined;
 };
 
-/** The label of a focused field, as a word. Error and disabled are left out, for MUI's own rules to win. */
+/**
+ * The label of a focused field, as a word. Error and disabled are left out, for MUI's own rules to win. The selector
+ * weighs two classes and an element: over MUI's own (two classes), under a host theme's `&&.Mui-focused` (three),
+ * which keeps the colour the host chose. `:where()` weighs nothing.
+ */
 export const focusedLabelStyles = (theme: Theme, variant?: InputVariant | 'default'): CSSObject => ({
-  '& .MuiInputLabel-root.Mui-focused:not(.Mui-error):not(.Mui-disabled)': {
+  '& label.Mui-focused:where(.MuiInputLabel-root:not(.Mui-error):not(.Mui-disabled))': {
     color: fieldLabelInk(theme, washOf(theme, variant)),
   },
 });
