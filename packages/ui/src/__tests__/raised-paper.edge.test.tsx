@@ -24,7 +24,7 @@ import { DropdownMenu } from '../components/navigation/DropdownMenu';
 import { createTheme } from '../mui/styles';
 import { decomposeColor, getContrastRatio } from '../tokens/color';
 import { DIALOG_ELEVATION, raisedEdge } from '../utils/raised-paper';
-import { overlayAlpha, raisedEdgeColor } from '../utils/raised-paper.core';
+import { overlayAlpha, raisedEdgeColor } from '../tokens/raised-paper.core';
 
 afterEach(() => {
   cleanup();

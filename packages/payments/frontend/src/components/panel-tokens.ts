@@ -160,10 +160,13 @@ export const BAR_SX = {
   flexWrap: 'wrap',
 } as const;
 
+/** The quiet ink of the action bar: its sentence, and a secondary button that is off. */
+const MUTED_INK = { color: T.ink3 } as const;
+
 /** The sentence beside the button — why it is enabled, or what just happened. */
 export const BAR_MSG_SX = {
+  ...MUTED_INK,
   fontSize: '12.5px',
-  color: T.ink3,
   flex: 1,
   minWidth: '140px',
   lineHeight: 1.4,
@@ -197,7 +200,7 @@ export const BTN_SECONDARY_SX = {
   color: T.ink2,
   '&:hover': { borderColor: T.ink4, background: T.bg },
   // The ground stays white by night, where the theme's own disabled ink is white too.
-  '&.Mui-disabled': { color: T.ink3 },
+  '&.Mui-disabled': MUTED_INK,
 } as const;
 
 /**

@@ -13,7 +13,7 @@ import { measureInWindowLate } from '../../../__tests__/device-host.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
-import { raisedEdgeColor } from '../../../utils/raised-paper.core';
+import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 

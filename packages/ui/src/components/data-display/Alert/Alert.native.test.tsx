@@ -9,7 +9,7 @@ import { Alert } from './Alert.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, darken, getContrastRatio, lighten } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
-import { raisedEdgeColor } from '../../../utils/raised-paper.core';
+import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid`, plain style

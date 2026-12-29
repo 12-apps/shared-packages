@@ -22,7 +22,7 @@ import { DefaultError } from '../components/utility/InfiniteScroll/InfiniteScrol
 import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY } from '../pt-BR';
 import { getContrastRatio } from '../tokens/color';
 import { RAISED_EDGE_VAR } from '../utils/raised-paper';
-import { raisedEdgeColor } from '../utils/raised-paper.core';
+import { raisedEdgeColor } from '../tokens/raised-paper.core';
 
 afterEach(() => {
   cleanup();

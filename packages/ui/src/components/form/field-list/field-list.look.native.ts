@@ -6,7 +6,7 @@ import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
-import { raisedEdgeColor } from '../../../utils/raised-paper.core';
+import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { selectedWashAlpha } from '../Select/Select.metrics';
 
 /** What MUI's `List` and dense `ListItem` are drawn with. */

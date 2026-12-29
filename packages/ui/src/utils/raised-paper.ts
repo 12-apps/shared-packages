@@ -1,6 +1,6 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { raisedEdgeColor } from './raised-paper.core';
+import { raisedEdgeColor } from '../tokens/raised-paper.core';
 
 /**
  * THE GROUND OF A RAISED SURFACE: the theme's paper, and nothing over it (FUT-7379).

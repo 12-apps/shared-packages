@@ -15,7 +15,7 @@ import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY as COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend } from '../../../tokens/color';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
-import { raisedEdgeColor } from '../../../utils/raised-paper.core';
+import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
 /** react-native-web drops `accessibilityHint`: what a device would read is kept here. */
