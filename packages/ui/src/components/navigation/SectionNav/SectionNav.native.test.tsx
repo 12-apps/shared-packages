@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act as act_, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +11,7 @@ import { Icon } from '../../../icons/Icon.native';
 import AddGlyph from '../../../icons/glyphs/Add';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
-import { createUiTheme } from '../../../tokens/theme';
+import { createUiTheme, type UiTheme, type UiThemeOptions } from '../../../tokens/theme';
 
 /** What the device reported at launch; `null` is a host with no native module. */
 const launch = vi.hoisted(() => ({ metrics: null as { insets: { bottom: number } } | null }));
@@ -52,9 +52,9 @@ const act = (more: Partial<SectionNavAction> = {}): SectionNavAction => ({
   ...more,
 });
 
-function show(props: Partial<SectionNavProps> = {}, { bottom = 0, mode = 'light' as 'light' | 'dark' } = {}) {
+function show(props: Partial<SectionNavProps> = {}, { bottom = 0, ...theme }: (UiTheme | UiThemeOptions) & { bottom?: number } = {}) {
   return render(
-    <UiProvider theme={{ mode }}>
+    <UiProvider theme={theme}>
       <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom, left: 0 }}>
         <SectionNav layout="bar" label="Operations" destinations={[slot('a')]} copy={EN_US_SECTION_NAV_COPY} {...props} />
       </SafeAreaInsetsContext.Provider>
@@ -401,12 +401,114 @@ describe('SectionNav (native)', () => {
       for (const ink of inks) expect(ratio(ink)).toBeGreaterThanOrEqual(4.5);
     });
 
-    it.each(['disabled', 'dimmed', 'loading'] as const)('is the theme’s disabled ink while %s', (state) => {
-      show({ destinations: [slot('off', { [state]: true })], primary: act({ [state]: true }) }, { mode });
+    it.each(['disabled', 'loading'] as const)('is the theme’s disabled ink while %s, dimmed or not', (state) => {
+      const off = { [state]: true, dimmed: true };
+      show({ destinations: [slot('off', { [state]: true }), slot('both', off)], primary: act(off) }, { mode });
       const { disabled } = createUiTheme({ mode }).palette.text;
       const expected = ratio(disabled);
       expect(ratio(labelOf('off').color)).toBeCloseTo(expected, 1);
+      expect(ratio(labelOf('both').color)).toBeCloseTo(expected, 1);
       expect(ratio(styleOf(within(primary()).getByText('Pay all')).color)).toBeCloseTo(expected, 1);
+    });
+
+    it.each([4.5, 7])('holds the theme’s %s while dimmed, in a slot and under the raised button', (text) => {
+      show({ destinations: [slot('why', { dimmed: true })], primary: act({ dimmed: true }) }, Object.assign(createUiTheme({ mode }), { contrast: { text } }));
+      expect(ratio(labelOf('why').color)).toBeGreaterThanOrEqual(text);
+      expect(ratio(styleOf(within(primary()).getByText('Pay all')).color)).toBeGreaterThanOrEqual(text);
+    });
+  });
+
+  it('keeps, while dimmed, a disabled ink that already reads', () => {
+    const theme = createUiTheme();
+    theme.palette.text = { ...theme.palette.text, disabled: '#595959' };
+    show({ destinations: [slot('why', { dimmed: true })], primary: act({ dimmed: true }) }, theme);
+    expect(decomposeColor(labelOf('why').color).values).toEqual([89, 89, 89]);
+    expect(decomposeColor(styleOf(within(primary()).getByText('Pay all')).color).values).toEqual([89, 89, 89]);
+  });
+
+  describe('the room for the last slot’s count', () => {
+    const long = act({ label: 'Adicionar itens' });
+    const four = (badge?: SectionNavDestination['badge']) => [slot('a'), slot('b', { badge: 120 }), slot('c'), slot('d', { badge })];
+    const cell = (id: string) => styleOf(dest(id).parentElement as HTMLElement);
+    /** Lays the bar out at `width`: jsdom has no layout of its own to report. */
+    const layOut = (width: number) => {
+      const bar = nav() as HTMLElement & { __reactLayoutHandler?: (event: unknown) => void };
+      act_(() => bar.__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width, height: 60 } }, timeStamp: 0 }));
+    };
+    const capAt = (width: number) => {
+      layOut(width);
+      return parseFloat(styleOf(primary()).maxWidth);
+    };
+
+    it.each([
+      [120, 90],
+      [42, 81],
+      [7, 73],
+      ['!', 70],
+    ] as const)('is kept for %s', (badge, least) => {
+      show({ destinations: four(badge), primary: long });
+      const room = parseFloat(cell('d').minWidth);
+      expect(room).toBeGreaterThanOrEqual(least);
+      expect(room).toBeLessThan(least + 3);
+      expect(cell('a').minWidth).toBe('0px');
+    });
+
+    it('comes out of the caption at 320, and the other slots stay 44 or more', () => {
+      show({ destinations: four(120), primary: long });
+      const cap = capAt(320);
+      expect(cap).toBeGreaterThanOrEqual(60);
+      expect(cap).toBeLessThan(90);
+      expect((320 - cap - parseFloat(cell('d').minWidth)) / 3).toBeGreaterThanOrEqual(44);
+    });
+
+    it('takes nothing off the caption at 390', () => {
+      show({ destinations: four(120), primary: long });
+      expect(capAt(390)).toBeGreaterThan(110);
+    });
+
+    it('never squeezes the raised button, nor pushes the bar past its width', () => {
+      show({ destinations: [slot('z'), ...four(120)], primary: long });
+      expect(capAt(320)).toBe(60);
+    });
+
+    it.each([undefined, 0])('is not asked for by a count of %s: the bar is drawn as before', (badge) => {
+      show({ destinations: four(badge), primary: long });
+      for (const id of ['a', 'b', 'c', 'd']) expect([cell(id).minWidth, cell(id).flexGrow]).toEqual(['0px', '1']);
+      expect(styleOf(primary()).maxWidth).toBe('40%');
+    });
+
+    /** The bar under a counter of its renders; `draw` gives the last slot another count. */
+    const counted = (badge: SectionNavDestination['badge'], action?: SectionNavAction) => {
+      const onRender = vi.fn();
+      const tree = (last: SectionNavDestination['badge']) => (
+        <UiProvider>
+          <React.Profiler id="bar" onRender={onRender}>
+            <SectionNav layout="bar" label="Bill" destinations={four(last)} primary={action} copy={EN_US_SECTION_NAV_COPY} />
+          </React.Profiler>
+        </UiProvider>
+      );
+      const { rerender } = render(tree(badge));
+      onRender.mockClear();
+      return { onRender, draw: (last: SectionNavDestination['badge']) => rerender(tree(last)) };
+    };
+
+    it.each([
+      ['no count', undefined, long],
+      ['no raised button', 120, undefined],
+    ] as const)('renders nothing again for its width with %s', (_, badge, action) => {
+      const { onRender } = counted(badge, action);
+      layOut(320);
+      expect(onRender).not.toHaveBeenCalled();
+    });
+
+    it('measures the bar it was laid out in for a count that arrives later', () => {
+      const { onRender, draw } = counted(undefined, long);
+      layOut(390);
+      draw(120);
+      expect(onRender).toHaveBeenCalled();
+      const arrived = parseFloat(styleOf(primary()).maxWidth);
+      expect(arrived).toBeGreaterThan(110);
+      expect(arrived).toBe(capAt(390));
     });
   });
 

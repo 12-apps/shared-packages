@@ -29,6 +29,7 @@ import {
 import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { ToggleGroup } from './ToggleGroup';
+import { tinted } from './ToggleGroup.tint';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 import { Stack } from '../../layout/Stack';
 import { Text } from '../../typography/Text';
@@ -823,6 +824,51 @@ function FloorCount({ chosen, count, children }: { chosen: boolean; count: numbe
     </Stack>
   );
 }
+
+const ANSWERS = [
+  { value: 'late', label: 'Demorou' },
+  { value: 'wrong', label: 'Veio errado' },
+  { value: 'other', label: 'Outro motivo' },
+];
+
+/**
+ * `selection={tinted}`: a short row of answers, each outlined on the paper, the
+ * chosen one in a wash of the colour with its line and its dark ink.
+ */
+export const TintedChoice: Story = {
+  render: () => {
+    const Row = ({ title, ...props }: { title: string } & Partial<Omit<ComponentProps<typeof ToggleGroup>, 'ref'>>) => {
+      const [value, setValue] = useState<string | null>('wrong');
+      return (
+        <Stack gap={0.5}>
+          <Text size="sm" color="secondary">{title}</Text>
+          <ToggleGroup
+            selection={tinted}
+            variant="exclusive"
+            size="sm"
+            fullWidth
+            partPaddingX={0.5}
+            options={ANSWERS}
+            value={value}
+            onChange={(_, next: string | null) => setValue(next)}
+            aria-label={title}
+            dataTestId={`tint-${title}`}
+            {...props}
+          />
+        </Stack>
+      );
+    };
+    return (
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 420 }}>
+        <Row title="Primário" />
+        <Row title="Sucesso" color="success" />
+        <Row title="Neutro" color="neutral" />
+        <Row title="Uma opção desligada" options={ANSWERS.map((one) => ({ ...one, disabled: one.value === 'other' }))} />
+        <Row title="Tudo desligado" disabled />
+      </Box>
+    );
+  },
+};
 
 /**
  * The floor's filter (FUT-9158): the framed look on the raised surface, the
