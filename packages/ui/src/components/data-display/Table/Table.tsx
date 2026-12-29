@@ -189,13 +189,13 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
   const finalColumns = columnsFor(p, selection);
   const showToggle = showsColumnToggle(p, selection);
   const headRef = React.useRef<globalThis.HTMLTableSectionElement>(null);
-  const { windowHeight, visibleItems, handleScroll } = useTableWindow(p, headRef);
+  const { virtualWindow, onScroll } = useTableWindow(p, headRef);
 
   return (
     <Box position="relative">
       <TableContainer
         style={containerStyle(theme, p)}
-        onScroll={windowHeight ? handleScroll : undefined}
+        onScroll={onScroll}
       >
         <StyledTable
           ref={innerRef}
@@ -206,7 +206,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
           hoverable={p.hoverable}
           density={p.density}
           stickyHeader={p.stickyHeader}
-          virtualised={Boolean(windowHeight)}
+          virtualised={Boolean(virtualWindow)}
           {...rest}
         >
           <EnhancedTableHeader
@@ -239,7 +239,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
             hoverable={p.hoverable}
             renderRow={p.renderRow}
             renderCell={p.renderCell}
-            virtualWindow={windowHeight ? visibleItems : undefined}
+            virtualWindow={virtualWindow}
             rowHeight={p.rowHeight}
             labels={p.labels}
           />

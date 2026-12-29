@@ -214,7 +214,7 @@ export const useResolvedTable = (props: TableProps): TableProps => {
   return { ...resolved, density: resolveTableDensity(resolved.density), data: rows };
 };
 
-/** The resolved table's virtual window: `windowHeight` is undefined when it has none. */
+/** The resolved table's virtual window and the scroll that moves it; neither when the table has none. */
 export const useTableWindow = (table: TableProps, headRef: RefObject<globalThis.HTMLTableSectionElement | null>) => {
   const windowHeight = virtualHeight(table);
   const { visibleItems, handleScroll } = useVirtualScrolling(
@@ -224,5 +224,5 @@ export const useTableWindow = (table: TableProps, headRef: RefObject<globalThis.
     table.overscan,
     headerRefFor(windowHeight, headRef),
   );
-  return { windowHeight, visibleItems, handleScroll };
+  return windowHeight ? { virtualWindow: visibleItems, onScroll: handleScroll } : {};
 };
