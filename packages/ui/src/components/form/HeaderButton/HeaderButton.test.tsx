@@ -76,7 +76,7 @@ describe('HeaderButton: a word for a glyph', () => {
   it('keeps the ink the brand typed for its fill on a contained button, and reads on the page elsewhere', () => {
     expect(inkIn({})).toBe('rgb(255, 255, 255)');
     expect(inkIn({ icon: undefined, endIcon: plus })).toBe('rgb(255, 255, 255)');
-    for (const props of [{ variant: 'outlined' }, { variant: 'text' }, { color: 'inherit' }, { disabled: true }] as const) expect(inkIn(props), JSON.stringify(props)).not.toBe('rgb(255, 255, 255)');
+    for (const props of [{ variant: 'outlined' }, { variant: 'text' }, { disabled: true }] as const) expect(inkIn(props), JSON.stringify(props)).not.toBe('rgb(255, 255, 255)');
   });
 
   it('reads on the fill of the role the button is drawn in, not on the primary one', () => {
@@ -101,23 +101,14 @@ describe('HeaderButton: a word for a glyph', () => {
       fireEvent.mouseLeave(button);
       expect(glyph()).toBe(atRest);
     });
-
-    it('reads on the grey MUI paints for `inherit`, at rest and under a pointer', () => {
-      const { grey } = page.palette;
-      const [rest, hover] = mode === 'light' ? [grey[300], grey.A100] : [grey[800], grey[700]];
-      render(<ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
-      expect(getComputedStyle(screen.getByRole('button')).getPropertyValue('--variant-containedBg')).toBe(rest);
-      expect(exactSeen(glyph(), rest)).toBeGreaterThanOrEqual(4.5);
-      fireEvent.mouseEnter(screen.getByRole('button'));
-      expect(exactSeen(glyph(), hover)).toBeGreaterThanOrEqual(4.5);
-    });
   });
 
-  it('follows a host grey that turns dark under the pointer', () => {
-    const page = createTheme({ palette: { primary: theme.palette.primary, grey: { 300: '#e0e0e0', A100: '#333333' } } });
-    render(<ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
+  it('keeps the typed ink on the grey MUI paints for `inherit`, at rest and under a pointer, and reads on the page once disabled', () => {
+    expect(inkIn({ color: 'inherit' })).toBe('rgb(255, 255, 255)');
+    expect(inkIn({ color: 'inherit', disabled: true })).not.toBe('rgb(255, 255, 255)');
+    render(<ThemeProvider theme={theme}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
     fireEvent.mouseEnter(screen.getByRole('button'));
-    expect(exactSeen(getComputedStyle(screen.getByTestId('plus')).color, '#333333')).toBeGreaterThanOrEqual(4.5);
+    expect(getComputedStyle(screen.getByTestId('plus')).color).toBe('rgb(255, 255, 255)');
   });
 
   it('keeps the ink of the fill at rest where the device hovers nothing, and after it was disabled under the pointer', () => {

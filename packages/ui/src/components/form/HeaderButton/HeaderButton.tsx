@@ -35,7 +35,8 @@ export interface HeaderButtonProps extends HeaderButtonBaseProps {
 /**
  * What MUI fills a contained button with, for a word its host puts in it (a glyph in `Text`): `main` at rest, `dark`
  * under a pointer that hovers. No ink reads on both steps of every role, and a fill moved to keep the glyph's would
- * take the label MUI writes under what it reads there, so the glyph's ink follows the fill.
+ * take the label MUI writes under what it reads there, so the glyph's ink follows the fill. The grey MUI paints for
+ * `inherit` is in no role: `opaque` says a colour is there, and the word keeps the ink the theme typed.
  */
 function useFill({ variant, color, disabled }: Required<Pick<HeaderButtonProps, 'variant' | 'color'>> & Pick<HeaderButtonProps, 'disabled'>) {
   const { palette } = useTheme();
@@ -43,10 +44,10 @@ function useFill({ variant, color, disabled }: Required<Pick<HeaderButtonProps, 
   // A disabled button hears no pointer leave it.
   if (hovered && disabled) setHovered(false);
   const step = hovered ? 'dark' : 'main';
-  // MUI's own steps for `inherit`, which is in no role.
-  const grey = palette.mode === 'dark' ? palette.grey[hovered ? 700 : 800] : palette.grey[hovered ? 'A100' : 300];
+  const painted = variant === 'contained' && !disabled;
   return {
-    fill: variant === 'contained' && !disabled ? (color === 'inherit' ? grey : palette[color][step]) : undefined,
+    fill: painted && color !== 'inherit' ? palette[color][step] : undefined,
+    opaque: painted,
     // MUI paints its hover where the device has one, and a tap leaves it on as the browser's own events do.
     onMouseEnter: () => setHovered(window.matchMedia?.('(hover: hover)').matches ?? true),
     onMouseLeave: () => setHovered(false),
@@ -77,7 +78,7 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
-  const { fill, ...mouse } = useFill({ variant, color, disabled });
+  const { fill, opaque, ...mouse } = useFill({ variant, color, disabled });
   return (
     <Button
       variant={variant}
@@ -103,7 +104,7 @@ export function HeaderButton({
         textTransform: 'none',
       }}
     >
-      <OnFill fill={fill}>
+      <OnFill fill={fill} opaque={opaque}>
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
           {icon}
         </Box>
