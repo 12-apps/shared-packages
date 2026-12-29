@@ -14,6 +14,9 @@
  *     --most <n>        at most n of them: the change's own first, then an even spread
  *                       of the rest. How many stories that leaves out is printed.
  *   node scripts/contrast-gate.mjs --themes light,dark  only these themes, and their lines of the list
+ *   node scripts/contrast-gate.mjs --shard 2/3         one of three parts of the components, of about as many stories each
+ *   node scripts/contrast-gate.mjs --resume            what an interrupted run left in --out is not read again,
+ *                       as long as packages/, scripts/ and the themes are the same
  *   node scripts/contrast-gate.mjs --update            take what no longer fails off the list
  *
  *   --platform <web,native>, --out <dir>, --workers <n>, --browser <path>: as in contrast-compare.mjs
@@ -34,7 +37,8 @@
  * Exits 1 when the gate fails, 2 when the run itself could not be made.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,7 +47,7 @@ import { parseArgs } from "node:util";
 import { build, readAll, serve } from "./lib/contrast-compare-run.mjs";
 import { openTree } from "./lib/contrast-compare-trees.mjs";
 import { STATES } from "./lib/contrast-compare-visit.mjs";
-import { componentOf, editedComponents, evaluate, failuresOf, inReach, inThemes, lower, reached, spread, swapped } from "./lib/contrast-gate-ledger.mjs";
+import { componentOf, editedComponents, evaluate, failuresOf, inReach, inThemes, lower, reached, shardOf, spread, swapped } from "./lib/contrast-gate-ledger.mjs";
 import { readLedger, summarize } from "./lib/exception-ledger.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -64,7 +68,7 @@ function readOptions() {
   const text = (value) => ({ type: "string", default: value });
   const { values } = parseArgs({
     options: {
-      only: text(""), changed: { type: "string" }, most: text("0"), themes: text(THEMES.map(({ name }) => name).join(",")), update: { type: "boolean", default: false }, platform: text("web,native"),
+      only: text(""), changed: { type: "string" }, most: text("0"), shard: text("1/1"), resume: { type: "boolean", default: false }, themes: text(THEMES.map(({ name }) => name).join(",")), update: { type: "boolean", default: false }, platform: text("web,native"),
       out: text(join(tmpdir(), "contrast-gate")), workers: text("3"), browser: text(process.env.CONTRAST_BROWSER ?? ""),
     },
   });
@@ -118,13 +122,50 @@ function sayLeft({ taken, left }) {
   console.log(`::warning::${LABEL} NOT READ HERE: about ${stories} stories of ${left.length} components this change reaches (${taken.length} components are read). The daily run reads them: ${left.map(({ name }) => name).join(", ")}`);
 }
 
+/** What a reading depends on: another tree, another reader or other themes, and nothing kept is used. */
+function stampOf({ themes }) {
+  const trees = git("rev-parse", "HEAD:packages", "HEAD:scripts");
+  return createHash("sha256").update(trees).update(git("diff", "HEAD", "--", "packages", "scripts")).update(JSON.stringify(themes)).digest("hex");
+}
+
+/** Each component is written as soon as it is read, so a run that is stopped goes on from there. */
+function openStore(options) {
+  const stamp = stampOf(options);
+  const dir = join(options.out, "read");
+  if (!options.resume) rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const pathFor = ({ name }) => join(dir, `${name.replace(/\W+/g, "_")}.json`);
+  const kept = readdirSync(dir).map((file) => JSON.parse(readFileSync(join(dir, file), "utf8"))).filter((one) => one.stamp === stamp);
+  return { kept, keep: (job, read) => writeFileSync(pathFor(job), JSON.stringify({ stamp, name: job.name, platform: job.platform, ...read })) };
+}
+
 async function read(jobs, options) {
-  const findings = [];
+  const store = openStore(options);
+  const names = new Set(jobs.map(({ name }) => name));
+  const done = store.kept.filter(({ name }) => names.has(name));
+  const kept = new Set(done.map(({ name }) => name));
+  if (kept.size > 0) console.log(`${LABEL} ${kept.size} components were read by the run before this one.`);
+  const found = new Map(jobs.map(({ name }) => [name, []]));
   const server = await serve(options.out);
-  const { count } = await readAll(jobs, options, server.url, (finding) => findings.push(finding));
+  const left = jobs.filter(({ name }) => !kept.has(name));
+  await readAll(left, options, server.url, (finding, { name }) => found.get(name).push(finding), (job, count, seconds) => {
+    const one = { count, seconds, findings: found.get(job.name) };
+    store.keep(job, one);
+    done.push({ name: job.name, platform: job.platform, ...one });
+  });
   server.close();
+  const read = new Map(done.map((one) => [one.name, one.findings]));
+  const findings = jobs.flatMap(({ name }) => read.get(name) ?? found.get(name));
   writeFileSync(join(options.out, "findings.ndjson"), findings.map((one) => `${JSON.stringify(one)}\n`).join(""));
-  return { findings, count };
+  return { findings, ...totals(done) };
+}
+
+/** The counts of every component, and the minutes a worker spent on each platform. */
+function totals(done) {
+  const sum = (key, of = done) => of.reduce((total, { count }) => total + count[key], 0);
+  const count = Object.fromEntries(["stories", "scenes", "pictured", "repeated", "held", "covered"].map((key) => [key, sum(key)]));
+  const spent = [...Map.groupBy(done, ({ platform }) => platform)].map(([platform, of]) => `${platform} ${sum("stories", of)} stories in ${(of.reduce((total, { seconds }) => total + seconds, 0) / 60).toFixed(1)} min of one worker`);
+  return { count, spent: spent.join(", ") };
 }
 
 function update(failing, ledger, mine, base) {
@@ -160,17 +201,17 @@ async function main() {
   const { jobs: all, graphs } = await build(options, [openTree(ROOT, {})]);
   const components = byComponent(all);
   const chosen = options.changed ? changedJobs(components, graphs, options, ledger, base) : { taken: components, left: [] };
-  const jobs = chosen.taken;
+  const jobs = shardOf(chosen.taken, options.shard);
   sayLeft(chosen);
   if (jobs.length === 0) {
     console.log(`${LABEL} the change reaches no component.`);
     return 0;
   }
-  const { findings, count } = await read(jobs, options);
+  const { findings, count, spent } = await read(jobs, options);
   const known = options.only.length > 0 || options.platforms.length < 2 ? null : new Set(components.map(({ name }) => name));
   const mine = inThemes(inReach(ledger, new Set(jobs.map(({ name }) => name)), known), options.themes.map(({ name }) => name));
   const off = findings.filter(({ verdict }) => verdict === "off").length;
-  console.log(`\n${LABEL} ${jobs.length} of ${components.length} components, ${count.stories} stories, ${count.scenes} scenes, ${count.pictured} pictured, ${count.repeated} stories whose controls another had shown (not hovered, focused and pressed again), ${off} disabled under the number, ${count.covered} covered or clipped away, ${Math.round((Date.now() - started) / 1000)} s. Every reading that does not hold: ${join(options.out, "findings.ndjson")}`);
+  console.log(`\n${LABEL} ${jobs.length} of ${components.length} components, ${count.stories} stories, ${count.scenes} scenes, ${count.pictured} pictured, ${count.repeated} stories whose controls another had shown (not hovered, focused and pressed again), ${off} disabled under the number, ${count.covered} covered or clipped away, ${Math.round((Date.now() - started) / 1000)} s (${spent}). Every reading that does not hold: ${join(options.out, "findings.ndjson")}`);
   const failing = failuresOf(findings);
   return options.update ? update(failing, ledger, mine, base) : check(failing, mine, base, count);
 }

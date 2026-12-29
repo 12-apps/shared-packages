@@ -48,7 +48,7 @@ export async function build(options, trees, onFinding) {
 }
 
 /** Hands the files to the browsers; a browser that dies names the file it held. */
-export function readAll(jobs, options, url, onFinding) {
+export function readAll(jobs, options, url, onFinding, onRead = () => {}) {
   const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0, held: 0, covered: 0, repeated: 0 };
   const queue = [...jobs];
   let finished = 0;
@@ -58,16 +58,19 @@ export function readAll(jobs, options, url, onFinding) {
       const { root, themes, states, browser, hold } = options;
       const child = fork(join(root, "scripts/contrast-compare-worker.mjs"), [JSON.stringify({ root, url, themes, states, browser, hold })]);
       let holding = null;
+      let since = 0;
       const next = () => {
         holding = queue.shift() ?? null;
+        since = Date.now();
         child.send(holding);
       };
       child.on("message", ({ kind, value }) => {
-        if (kind === "finding") return onFinding(value);
+        if (kind === "finding") return onFinding(value, holding);
         if (kind === "palettes") return palettes.push(...value);
         if (kind === "done") {
           for (const key of Object.keys(count)) count[key] += value[key];
           finished += 1;
+          onRead(holding, value, (Date.now() - since) / 1000);
           process.stderr.write(`\r${finished}/${jobs.length} read, ${count.stories} stories, ${count.scenes} scenes `);
         }
         return next();
@@ -75,7 +78,7 @@ export function readAll(jobs, options, url, onFinding) {
       child.on("exit", (code) => {
         if (!holding) return done();
         const { platform, file } = holding;
-        onFinding(unopened(platform, file, `the browser stopped (${code})`));
+        onFinding(unopened(platform, file, `the browser stopped (${code})`), holding);
         return done(one());
       });
     });

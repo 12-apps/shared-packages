@@ -15,7 +15,7 @@ import { flatPalette, movedColours, report } from "./lib/contrast-compare-report
 import { openTree, storyFiles } from "./lib/contrast-compare-trees.mjs";
 import { judge, minimumFor, onlyColour, paintedDifferences, ratio, statedReasons, verdict } from "./lib/contrast-compare-verdict.mjs";
 import { hold } from "./lib/contrast-gate-judge.mjs";
-import { componentOf, editedComponents, evaluate, failuresOf, inReach, inThemes, lower, reached, spread, swapped } from "./lib/contrast-gate-ledger.mjs";
+import { componentOf, editedComponents, evaluate, failuresOf, inReach, inThemes, lower, reached, shardOf, spread, swapped } from "./lib/contrast-gate-ledger.mjs";
 
 const LABEL = "[contrast-compare selftest]";
 let failures = 0;
@@ -253,6 +253,11 @@ const under = (limit) => (job) => job < limit;
 same("a run with room reads every component", spread(numbers, 10, under(0)), { taken: numbers, left: [] });
 same("one with less reads the change's own, then an even spread of the others, and says what it left", spread(numbers, 4, under(2)), { taken: [0, 1, 2, 6], left: [3, 4, 5, 7, 8, 9] });
 same("one with less than the change's own spreads those", spread(numbers, 2, under(8)).taken, [0, 4]);
+const sized = [3, 9, 4, 5].map((stories) => ({ stories }));
+const sizes = (part) => shardOf(sized, part).map(({ stories }) => stories);
+same("the parts of a run are even in stories, longest first", [sizes("1/2"), sizes("2/2")], [[9, 3], [5, 4]]);
+same("one part is all of it", sizes("1/1"), [9, 5, 4, 3]);
+same("a part that is not there is refused", ["3/2", "0/2", "x"].map((part) => { try { return shardOf(sized, part); } catch ({ message }) { return message; } }), ["3/2", "0/2", "x"].map((part) => `--shard ${part}: say it as 2/3`));
 
 const graph = { "<stdin>": ["app", "s/A", "s/B"], app: ["theme"], "s/A": ["pill"], "s/B": ["box", "pill"], pill: ["theme", "ink"], box: ["loop"], loop: ["box"], theme: [], ink: [] };
 const reach = (...changed) => reached({ files: ["A", "B"], graph, changed, storyPath: (file) => `s/${file}` });

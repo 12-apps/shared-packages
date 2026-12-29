@@ -133,6 +133,19 @@ export function spread(jobs, most, isFirst) {
   return { taken: jobs.filter((job) => chosen.has(job)), left: jobs.filter((job) => !chosen.has(job)) };
 }
 
+/** Part `2/3` of the jobs: each, longest first, goes to the part with the fewest stories so far. */
+export function shardOf(jobs, part) {
+  const [mine, of] = part.split("/").map(Number);
+  if (!(mine >= 1 && mine <= of)) throw new Error(`--shard ${part}: say it as 2/3`);
+  const parts = Array.from({ length: of }, () => ({ stories: 0, jobs: [] }));
+  for (const job of [...jobs].sort((a, b) => b.stories - a.stories)) {
+    const least = parts.reduce((low, one) => (one.stories < low.stories ? one : low));
+    least.stories += job.stories;
+    least.jobs.push(job);
+  }
+  return parts[mine - 1].jobs;
+}
+
 /** The story files a change reaches through what they import; all of them when it reaches the page they stand in. */
 export function reached({ files, graph, changed, storyPath }) {
   const importers = new Map();
