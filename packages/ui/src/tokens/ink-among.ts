@@ -34,6 +34,6 @@ export function readableInk(
 ): string {
   const last = theme.palette.getContrastText?.(background) ?? contrastText(background);
   const inks = [...candidates, last];
-  const ratio = (index: number): number => getContrastRatio(inkOn(inks[index] ?? last, background), background);
+  const ratio = (index: number, ink = inks[index] ?? last): number => getContrastRatio(blend(background, ink, decomposeColor(ink).values[3] ?? 1), background);
   return inks[firstHeld([...inks.keys()], ratio, minimum, 0)] ?? last;
 }

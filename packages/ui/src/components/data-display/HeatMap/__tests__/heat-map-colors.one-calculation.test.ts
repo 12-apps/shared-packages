@@ -52,4 +52,14 @@ describe("the heat map asks the tokens and answers as before", () => {
     );
     expect(moved).toEqual([]);
   });
+
+  it.each([4.5, 7])("a ground written with spaces instead of commas, held at %d:1", (minimum) => {
+    const moved = THEMES.flatMap((theme) =>
+      ANY_SEED.map((seed) => `rgb(${decomposeColor(seed).values.slice(0, 3).join(" ")})`).filter((ground, index) => {
+        const inks = [...offered(index), theme.palette.getContrastText(ground)];
+        return readableInk(theme, ground, offered(index), minimum) !== formerInk(inks, ground, minimum);
+      }),
+    );
+    expect(moved).toEqual([]);
+  });
 });
