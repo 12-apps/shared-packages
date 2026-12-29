@@ -3,6 +3,7 @@ import { alpha, darken, lighten } from '../../../tokens/color';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
+import { edgeStrength } from '../../../tokens/raised-paper.core';
 import { deriveGradient, gradientBasis } from './Alert.gradient.core';
 
 /**
@@ -250,15 +251,19 @@ export interface AlertSurface {
 
 export const SEMANTIC_VARIANTS: ReadonlySet<AlertVariant> = new Set(['info', 'success', 'warning', 'danger']);
 
-/** The opaque tint and same-hue ink, inverted for dark mode; the hairline keeps its alpha. */
+/** The hairline's alpha over `fill` by night, as strong as the paper needs (FUT-7379). */
+export const semanticEdgeAlpha = (main: string, fill: string, paper: string): number =>
+  edgeStrength(main, fill, paper, SEMANTIC_SURFACE.borderAlpha);
+
+/** The opaque tint and same-hue ink, inverted for dark mode; the hairline is an alpha of the hue. */
 export function semanticSurface(theme: UiTheme, palette: AlertPalette): AlertSurface {
   const dark = theme.mode === 'dark';
+  const fill = dark ? darken(palette.main, SEMANTIC_SURFACE.tint.dark) : lighten(palette.main, SEMANTIC_SURFACE.tint.light);
+  const edge = dark ? semanticEdgeAlpha(palette.main, fill, theme.palette.background.paper) : SEMANTIC_SURFACE.borderAlpha;
   return {
-    backgroundColor: dark
-      ? darken(palette.main, SEMANTIC_SURFACE.tint.dark)
-      : lighten(palette.main, SEMANTIC_SURFACE.tint.light),
+    backgroundColor: fill,
     color: dark ? lighten(palette.main, SEMANTIC_SURFACE.ink) : darken(palette.main, SEMANTIC_SURFACE.ink),
-    borderColor: alpha(palette.main, SEMANTIC_SURFACE.borderAlpha),
+    borderColor: alpha(palette.main, edge),
     iconColor: palette.main,
   };
 }
