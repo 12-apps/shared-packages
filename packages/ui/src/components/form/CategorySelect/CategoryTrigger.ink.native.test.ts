@@ -10,7 +10,7 @@ describe.each(['light', 'dark'] as const)('native category ink in %s mode', (mod
   const theme = createUiTheme({ mode });
 
   it('writes the selected trigger and its × in the accent ink', () => {
-    expect(triggerInk(theme, true)).toBe(accentInk(theme.palette));
+    expect(triggerInk(theme, true)).toBe(accentInk(theme));
   });
 
   it('keeps the unselected trigger in the text colour', () => {
@@ -18,6 +18,6 @@ describe.each(['light', 'dark'] as const)('native category ink in %s mode', (mod
   });
 
   it('writes the picked chips in the accent ink', () => {
-    expect(chipInk(theme)).toBe(accentInk(theme.palette));
+    expect(chipInk(theme)).toBe(accentInk(theme));
   });
 });

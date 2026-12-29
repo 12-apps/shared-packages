@@ -25,16 +25,19 @@ import { sxRem } from '../../../tokens/relative';
 export function HighlightedName({
   text,
   query,
+  top = false,
 }: {
   text: string;
   query: string;
+  /** Written in the ink of a top row; the others and the headings use the quieter one. */
+  top?: boolean;
 }): React.JSX.Element {
   const segments = highlightSegments(text, query);
   return (
     <>
       {segments.map((segment, index) =>
         segment.match ? (
-          <Box component="mark" key={`${segment.text}-${index}`} sx={markSx}>
+          <Box component="mark" key={`${segment.text}-${index}`} sx={(theme) => markSx(theme, top)}>
             {segment.text}
           </Box>
         ) : (
@@ -195,7 +198,7 @@ export function CategoryTreeRow({
       />
       <RowControl checkState={checkState} single={single} />
       <Box component="span" sx={(theme) => rowNameSx(theme, depth === 0)}>
-        <HighlightedName text={option.name} query={query} />
+        <HighlightedName text={option.name} query={query} top={depth === 0} />
       </Box>
       {meta && (
         <Box component="span" sx={(theme) => rowMetaSx(theme, meta.selected)}>

@@ -1,10 +1,12 @@
 'use client';
 
 import Box from '@mui/material/Box/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import { useMemo } from 'react';
 
 import type { CategorySelectCopy } from '../../../copy';
 import { sxRem } from '../../../tokens/relative';
+import { roleWord } from '../../../tokens/role-paint';
 
 import { collectBranchIds, collectLeafIds } from './category-tree';
 import type { CategorySelectState } from './useCategorySelect';
@@ -16,7 +18,7 @@ const linkButtonSx = {
   padding: 0,
   font: 'inherit',
   fontSize: sxRem(12),
-  color: 'primary.main',
+  color: (theme: Theme) => roleWord(theme.palette.primary),
   cursor: 'pointer',
   fontWeight: 550,
   '&:hover': { textDecoration: 'underline' },

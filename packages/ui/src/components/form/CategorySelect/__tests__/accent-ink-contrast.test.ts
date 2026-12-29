@@ -1,37 +1,76 @@
-import { createTheme } from '@mui/material/styles/index.js';
+import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { blend, getContrastRatio } from '../../../../tokens/color';
+import { resolveContrast } from '../../../../tokens/contrast.core';
+import { paintedOver, worstRatio } from '../../../../tokens/hold-contrast';
+import { uiInk } from '../../../../tokens/ink';
+import { roleWordOver } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
-import { accentInk } from '../accent-ink';
-import { ACCENT_ALPHA, TRIGGER_CLEAR } from '../CategorySelect.metrics';
-import { triggerClearSx, triggerSx } from '../CategorySelect.styles';
+import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
+import { accentInk, accentWash } from '../accent-ink';
+import { checkboxSx, pinnedSx, rowMetaSx, rowSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
+
+const SEEDS = ['#6366F1', '#F8D7A8', '#C0392B', '#00C853', '#1B263B'];
+const MODES = ['light', 'dark'] as const;
+
+const solved = (seed: string, mode: 'light' | 'dark', text: number): Theme =>
+  createTheme(muiThemeOptionsFrom(createUiTheme({ brandPalette: solveBrandPalette({ primary: seed, secondary: '#0F766E', mode, contrast: { text } }) })));
+
+/** The lowest an ink reads on what is drawn there over the card. */
+const reads = (theme: Theme, ink: string, ground: string): number => worstRatio(ink, paintedOver([ground], [theme.palette.background.paper]));
+
+describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed) => [mode, text, seed] as const))))(
+  'the category picker on a solved theme, %s at %s, brand %s',
+  (mode, text, seed) => {
+    const theme = solved(seed, mode, text);
+    const { nonText } = resolveContrast(theme.contrast);
+    const { palette } = theme;
+
+    it('writes the selected trigger, its × and a chip in an ink that reads on their tint', () => {
+      expect(reads(theme, accentInk(theme), accentWash(theme))).toBeGreaterThanOrEqual(text);
+    });
+
+    it('writes the tray and the row under the cursor in inks that read on their tint', () => {
+      const grounds = [pinnedSx(theme).background, rowSx(theme, true, false).background].map(String);
+      for (const ground of grounds) {
+        for (const ink of [palette.text.primary, palette.text.secondary, String(rowMetaSx(theme, true).color)]) {
+          expect(reads(theme, ink, ground)).toBeGreaterThanOrEqual(text);
+        }
+      }
+    });
+
+    it('writes a query hit in an ink that reads on its mark', () => {
+      const mark = uiInk(theme).highlightMark;
+      for (const ink of [palette.text.primary, palette.text.secondary]) {
+        expect(reads(theme, roleWordOver(theme, { main: ink }, mark), mark)).toBeGreaterThanOrEqual(text);
+      }
+    });
+
+    it('draws the open, selected and focused trigger and a ticked box with a line that stands out', () => {
+      const lines = [triggerSx(theme, true, false).border, triggerSx(theme, false, true).border, checkboxSx(theme, 'on').border];
+      for (const line of lines) {
+        expect(reads(theme, String(line).split('solid ')[1] ?? '', palette.background.paper)).toBeGreaterThanOrEqual(nonText);
+      }
+    });
+  },
+);
 
 // FUT-9251: the selected trigger wrote its label and × in `primary.dark` in both modes, which on the
 // dark field read 3.1:1 and about 1.8:1.
-describe.each(['light', 'dark'] as const)('the selected trigger in %s mode', (mode) => {
-  const theme = createUiTheme({ mode });
-  const ground = blend(theme.palette.background.paper, theme.palette.primary.main, ACCENT_ALPHA.soft);
-  const ink = accentInk(theme.palette);
+describe.each(MODES)('the selected trigger of a theme nobody solved, in %s mode', (mode) => {
+  const ui = createUiTheme({ mode });
 
-  it('writes its label at 4.5:1 or more on its tinted ground', () => {
-    expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  it('writes its label and × at 4.5:1 or more on its tinted ground', () => {
+    const ground = blend(ui.palette.background.paper, ui.palette.primary.main, 0.08);
+    expect(getContrastRatio(accentInk(ui), ground)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('draws its clear × at 3:1 or more, faded as the web draws it', () => {
-    const cross = blend(ground, ink, TRIGGER_CLEAR.opacity);
-    expect(getContrastRatio(cross, ground)).toBeGreaterThanOrEqual(3);
-  });
-});
-
-describe.each(['light', 'dark'] as const)('the web trigger in %s mode', (mode) => {
-  const theme = createTheme({ palette: { mode } });
-
-  it('writes the selected label, and so its ×, in the accent ink', () => {
-    expect(triggerSx(theme, true, false).color).toBe(accentInk(theme.palette));
-  });
-
-  it('rests the × at the fade the contrast floor was measured at', () => {
-    expect(triggerClearSx(theme).opacity).toBe(TRIGGER_CLEAR.opacity);
+  it('writes the selected label in the accent ink, and its × in the same, not faded', () => {
+    const theme = createTheme({ palette: { mode } });
+    expect(triggerSx(theme, true, false).color).toBe(accentInk(theme));
+    expect(triggerClearSx(theme)).toMatchObject({ color: 'inherit' });
+    expect(triggerClearSx(theme)).not.toHaveProperty('opacity');
   });
 });

@@ -5,7 +5,7 @@ import { TOUCH, type PressState, capsStyle, focusOutline, px, reachPast, type } 
 import { CHECK_MARK, CHEVRON, LIST, METRICS, ROW, SECTION_HEAD, SKELETON } from './CategorySelect.metrics';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { HIGHLIGHT_MARK } from '../../../tokens/ink.core';
-import { inkOver } from '../../../tokens/ink-over';
+import { roleMark, roleSelectedWord, roleWordOver } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** What the native panel's list paints. */
@@ -90,6 +90,9 @@ const controlBase = (theme: UiTheme): ViewStyle => ({
   borderStyle: 'solid',
 });
 
+/** A ticked box's fill, and what is drawn on it. */
+export const tickPaint = ({ palette: { primary } }: UiTheme): { fill: string; ink: string } => ({ fill: primary.main, ink: primary.contrastText });
+
 export const checkboxStyle = (theme: UiTheme, state: CategoryCheckState): ViewStyle => {
   const { background, divider, primary } = theme.palette;
   return {
@@ -97,9 +100,9 @@ export const checkboxStyle = (theme: UiTheme, state: CategoryCheckState): ViewSt
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: px(theme, CHECK_MARK.borderWidth),
-    borderColor: state === 'off' ? divider : primary.main,
+    borderColor: state === 'off' ? divider : roleMark(theme, primary),
     borderRadius: px(theme, CHECK_MARK.radius),
-    backgroundColor: state === 'off' ? background.paper : primary.main,
+    backgroundColor: state === 'off' ? background.paper : tickPaint(theme).fill,
   };
 };
 
@@ -107,13 +110,13 @@ export const checkboxBarStyle = (theme: UiTheme): ViewStyle => ({
   width: px(theme, CHECK_MARK.barWidth),
   height: px(theme, CHECK_MARK.barHeight),
   borderRadius: px(theme, CHECK_MARK.barRadius),
-  backgroundColor: theme.palette.primary.contrastText,
+  backgroundColor: tickPaint(theme).ink,
 });
 
 export const radioStyle = (theme: UiTheme, on: boolean): ViewStyle => ({
   ...controlBase(theme),
   borderWidth: px(theme, on ? CHECK_MARK.radioOnBorderWidth : CHECK_MARK.borderWidth),
-  borderColor: on ? theme.palette.primary.main : theme.palette.divider,
+  borderColor: on ? roleMark(theme, theme.palette.primary) : theme.palette.divider,
   borderRadius: controlSize(theme) / 2,
   backgroundColor: theme.palette.background.paper,
 });
@@ -128,7 +131,7 @@ export const nameStyle = (theme: UiTheme, top: boolean): TextStyle => ({
 });
 
 export const metaStyle = (theme: UiTheme, selected: boolean): TextStyle => ({
-  ...type(theme, ROW.metaFontSize, selected ? theme.palette.primary.main : theme.palette.text.secondary),
+  ...type(theme, ROW.metaFontSize, selected ? roleSelectedWord(theme.palette.primary) : theme.palette.text.secondary),
   fontFamily: monoFamily(theme),
   flexShrink: 0,
   fontWeight: selected ? '600' : '500',
@@ -137,7 +140,7 @@ export const metaStyle = (theme: UiTheme, selected: boolean): TextStyle => ({
 /** The mark is as light in both modes, so a dark theme's light ink gives way to a dark one on it. */
 export const markStyle = (theme: UiTheme, top: boolean): TextStyle => ({
   backgroundColor: HIGHLIGHT_MARK,
-  color: inkOver([HIGHLIGHT_MARK], nameInk(theme, top)),
+  color: roleWordOver(theme, { main: nameInk(theme, top) }, HIGHLIGHT_MARK),
 });
 
 export const sectionHeadStyle = (theme: UiTheme): ViewStyle => ({

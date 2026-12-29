@@ -1,14 +1,13 @@
-/**
- * The accent colour the selected trigger, its clear × and the pinned chips are written in.
- *
- * Light mode keeps the darker shade of the brand. In dark mode that shade sits on a near-black
- * field: on the default brand the selected label read 3.1:1 and its × about 1.8:1 (FUT-9251), so
- * dark mode takes the lighter shade, which a white-labelled palette carries through the same way.
- */
-export interface AccentInkPalette {
-  mode: 'light' | 'dark';
-  primary: { light: string; dark: string };
-}
+import { ACCENT_ALPHA } from './CategorySelect.metrics';
+import type { InkTheme } from '../../../tokens/ink-for';
+import { type PaintedRole, roleWash, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
-export const accentInk = (palette: AccentInkPalette): string =>
-  palette.mode === 'dark' ? palette.primary.light : palette.primary.dark;
+/** What the selected trigger, its clear × and the pinned chips read of a theme, on either renderer. */
+type AccentTheme = InkTheme & { palette: { primary: PaintedRole } };
+
+/** The tint of the selected trigger and of a pinned chip. */
+export const accentWash = ({ palette }: AccentTheme): string => roleWash(palette.primary, ACCENT_ALPHA.soft);
+
+/** The accent as a word or a × on that tint. */
+export const accentInk = (theme: AccentTheme): string =>
+  roleWordOver(theme, { main: roleWashWord(theme.palette.primary) }, accentWash(theme));

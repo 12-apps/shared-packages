@@ -1,10 +1,12 @@
-import { alpha, type CSSObject, type Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
-import { absoluteInk, uiInk } from '../../../tokens/ink';
+import { glassOf } from '../../../tokens/glass';
+import { uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { roleBannerLine, roleBannerWash, roleHalo, roleMark, roleSelectedMark, roleSelectedWord, roleWordOver } from '../../../tokens/role-paint';
 import {
   ACCENT_ALPHA,
   CHECK_MARK,
@@ -27,17 +29,17 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
-import { accentInk } from './accent-ink';
+import { accentInk, accentWash } from './accent-ink';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
 /** Accent family, derived so a white-labelled palette carries through. */
 const accent = (theme: Theme) => ({
-  main: theme.palette.primary.main,
-  ink: accentInk(theme.palette),
-  soft: alpha(theme.palette.primary.main, ACCENT_ALPHA.soft),
-  edge: alpha(theme.palette.primary.main, ACCENT_ALPHA.edge),
-  ring: alpha(theme.palette.primary.main, ACCENT_ALPHA.ring),
+  mark: roleMark(theme, theme.palette.primary),
+  ink: accentInk(theme),
+  soft: accentWash(theme),
+  edge: roleBannerLine(theme.palette.primary, ACCENT_ALPHA.edge),
+  ring: roleHalo(theme.palette.primary, ACCENT_ALPHA.ring),
 });
 
 /** The closed control. `selected` swaps it to the accent-tinted "has filter" skin. */
@@ -50,7 +52,7 @@ export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSOb
     height: fieldHeight(theme),
     padding: rems(theme, 0, TRIGGER.paddingEnd, 0, TRIGGER.paddingStart),
     borderRadius: fieldRadiusPx(theme),
-    border: `1px solid ${open || selected ? brand.edge : fieldEdge(theme)}`,
+    border: `1px solid ${open || selected ? brand.mark : fieldEdge(theme)}`,
     background: selected ? brand.soft : theme.palette.background.paper,
     color: selected ? brand.ink : theme.palette.text.primary,
     font: 'inherit',
@@ -59,13 +61,13 @@ export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSOb
     maxWidth: '100%',
     transition: 'border-color .12s, box-shadow .12s',
     boxShadow: open ? `0 0 0 ${rem(theme, TRIGGER.ringWidth)} ${brand.ring}` : 'none',
-    '&:hover': { borderColor: open || selected ? brand.edge : theme.palette.text.disabled },
+    '&:hover': { borderColor: open || selected ? brand.mark : theme.palette.text.disabled },
     '&:focus-visible': {
       outline: 'none',
-      borderColor: brand.main,
-      boxShadow: `0 0 0 ${rem(theme, TRIGGER.ringWidth)} ${alpha(brand.main, ACCENT_ALPHA.focusRing)}`,
+      borderColor: brand.mark,
+      boxShadow: `0 0 0 ${rem(theme, TRIGGER.ringWidth)} ${roleHalo(theme.palette.primary, ACCENT_ALPHA.focusRing)}`,
     },
-    '&:disabled': { opacity: TRIGGER.disabledOpacity, cursor: 'default' },
+    '&:disabled': { opacity: TRIGGER.disabledOpacity, cursor: 'default', '& > svg': { opacity: TRIGGER_CHEVRON.disabledOpacity } },
   };
 };
 
@@ -94,16 +96,14 @@ export const triggerClearSx = (theme: Theme): CSSObject => ({
   placeItems: 'center',
   cursor: 'pointer',
   color: 'inherit',
-  opacity: TRIGGER_CLEAR.opacity,
   padding: 0,
-  '&:hover': { background: alpha(absoluteInk(theme).black, TRIGGER_CLEAR.hoverInkAlpha), opacity: 1 },
+  '&:hover': { background: theme.palette.action.hover },
 });
 
 export const triggerChevronSx = (theme: Theme, open: boolean): CSSObject => ({
   width: rem(theme, TRIGGER_CHEVRON.size),
   height: rem(theme, TRIGGER_CHEVRON.size),
   flex: '0 0 auto',
-  opacity: TRIGGER_CHEVRON.opacity,
   transition: 'transform .15s',
   transform: open ? `rotate(${TRIGGER_CHEVRON.openRotateDeg}deg)` : 'none',
 });
@@ -113,8 +113,8 @@ const panelShadow = (theme: Theme): string => {
   const { near, far } = PANEL_SHADOW;
   const ink = uiInk(theme).panelShadowInk;
   return [
-    `${rems(theme, near.x, near.y, near.blur)} ${alpha(ink, near.alpha)}`,
-    `${rems(theme, far.x, far.y, far.blur, far.spread)} ${alpha(ink, far.alpha)}`,
+    `${rems(theme, near.x, near.y, near.blur)} ${glassOf({ color: ink, share: near.alpha })}`,
+    `${rems(theme, far.x, far.y, far.blur, far.spread)} ${glassOf({ color: ink, share: far.alpha })}`,
   ].join(', ');
 };
 
@@ -165,7 +165,7 @@ export const panelHeadSx = (theme: Theme, sheet: boolean): CSSObject => ({
 export const pinnedSx = (theme: Theme): CSSObject => ({
   padding: rems(theme, PINNED.paddingY, PINNED.paddingX),
   borderBottom: `1px solid ${theme.palette.divider}`,
-  background: alpha(theme.palette.primary.main, ACCENT_ALPHA.pinnedTray),
+  background: roleBannerWash(theme.palette.primary, ACCENT_ALPHA.pinnedTray),
 });
 
 export const pinnedLabelSx = (theme: Theme): CSSObject => ({
@@ -210,10 +210,9 @@ export const chipSx = (theme: Theme): CSSObject => {
       borderRadius: rem(theme, CHIP.removeRadius),
       display: 'grid',
       placeItems: 'center',
-      opacity: CHIP.removeOpacity,
       fontSize: rem(theme, CHIP.removeFontSize),
       lineHeight: CHIP.removeLineHeight,
-      '&:hover': { background: alpha(theme.palette.primary.main, ACCENT_ALPHA.chipRemoveHover), opacity: 1 },
+      '&:hover': { background: theme.palette.action.hover },
     },
   };
 };
@@ -241,17 +240,17 @@ export const rowSx = (theme: Theme, active: boolean, sheet: boolean): CSSObject 
   border: 0,
   textAlign: 'left',
   font: 'inherit',
-  background: active ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow) : 'transparent',
+  background: active ? roleBannerWash(theme.palette.primary, ACCENT_ALPHA.activeRow) : 'transparent',
   boxShadow: active
-    ? `inset 0 0 0 ${rem(theme, ROW.activeEdgeWidth)} ${alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRowEdge)}`
+    ? `inset 0 0 0 ${rem(theme, ROW.activeEdgeWidth)} ${roleSelectedMark(theme, theme.palette.primary)}`
     : 'none',
   '&:hover': {
     background: active
-      ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow)
+      ? roleBannerWash(theme.palette.primary, ACCENT_ALPHA.activeRow)
       : theme.palette.action.hover,
   },
   '&:focus-visible': {
-    outline: `${rem(theme, ROW.focusOutlineWidth)} solid ${theme.palette.primary.main}`,
+    outline: `${rem(theme, ROW.focusOutlineWidth)} solid ${roleMark(theme, theme.palette.primary)}`,
     outlineOffset: rem(theme, ROW.focusOutlineOffset),
   },
 });
@@ -280,15 +279,15 @@ export const rowNameSx = (theme: Theme, isCategory: boolean): CSSObject => ({
 
 export const rowMetaSx = (theme: Theme, selected: boolean): CSSObject => ({
   font: `${ROW.metaFontWeight} ${rem(theme, ROW.metaFontSize)}/${ROW.metaLineHeight} ui-monospace, SFMono-Regular, Menlo, monospace`,
-  color: selected ? theme.palette.primary.main : theme.palette.text.secondary,
+  color: selected ? roleSelectedWord(theme.palette.primary) : theme.palette.text.secondary,
   fontWeight: selected ? ROW.selectedMetaFontWeight : ROW.metaFontWeight,
   flex: '0 0 auto',
 });
 
 /** The query hit inside a row label. */
-export const markSx = (theme: Theme): CSSObject => ({
+export const markSx = (theme: Theme, top: boolean): CSSObject => ({
   background: uiInk(theme).highlightMark,
-  color: 'inherit',
+  color: roleWordOver(theme, { main: theme.palette.text[top ? 'primary' : 'secondary'] }, uiInk(theme).highlightMark),
   borderRadius: rem(theme, MARK.radius),
   padding: rems(theme, 0, MARK.paddingX),
 });
@@ -319,7 +318,7 @@ export const checkboxSx = (theme: Theme, state: 'off' | 'partial' | 'on'): CSSOb
   width: rem(theme, METRICS.boxSizePx),
   height: rem(theme, METRICS.boxSizePx),
   flex: '0 0 auto',
-  border: `${rem(theme, CHECK_MARK.borderWidth)} solid ${state === 'off' ? theme.palette.divider : theme.palette.primary.main}`,
+  border: `${rem(theme, CHECK_MARK.borderWidth)} solid ${state === 'off' ? theme.palette.divider : roleMark(theme, theme.palette.primary)}`,
   borderRadius: rem(theme, CHECK_MARK.radius),
   background: state === 'off' ? theme.palette.background.paper : theme.palette.primary.main,
   display: 'grid',
@@ -328,7 +327,7 @@ export const checkboxSx = (theme: Theme, state: 'off' | 'partial' | 'on'): CSSOb
   '& svg': {
     width: rem(theme, CHECK_MARK.iconSize),
     height: rem(theme, CHECK_MARK.iconSize),
-    color: theme.palette.primary.contrastText,
+    color: state === 'off' ? theme.palette.text.primary : theme.palette.primary.contrastText,
   },
 });
 
@@ -347,7 +346,7 @@ export const radioSx = (theme: Theme, on: boolean): CSSObject => ({
   borderRadius: '50%',
   background: theme.palette.background.paper,
   border: on
-    ? `${rem(theme, CHECK_MARK.radioOnBorderWidth)} solid ${theme.palette.primary.main}`
+    ? `${rem(theme, CHECK_MARK.radioOnBorderWidth)} solid ${roleMark(theme, theme.palette.primary)}`
     : `${rem(theme, CHECK_MARK.borderWidth)} solid ${theme.palette.divider}`,
   boxSizing: 'border-box',
 });

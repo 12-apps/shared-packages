@@ -115,7 +115,7 @@ export function CategoryPanelHead(props: PanelHeadProps): React.JSX.Element {
     <View style={headStyle(theme, sheet, single)}>
       <View style={{ justifyContent: 'center' }}>
         <View style={searchGlyphStyle(theme)}>
-          <Icon name="Search" size={searchGlyphSize(theme)} color={theme.palette.text.primary} />
+          <Icon name="Search" size={searchGlyphSize(theme)} color={theme.palette.text.secondary} />
         </View>
         <TextInput
           ref={props.fieldRef}
