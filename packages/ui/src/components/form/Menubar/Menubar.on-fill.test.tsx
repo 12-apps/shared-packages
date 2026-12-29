@@ -22,10 +22,10 @@ describe('Menubar (web), with no fill of its own', () => {
     const theme = themeOf(mode, primary);
     render(
       <ThemeProvider theme={theme}>
-        <Menubar transparent color="primary" logo="On the page" items={[]} />
+        <Menubar transparent color="primary" logo="On the page" items={[]} ariaLabel="Menu" />
         <Box bg="primary" bgStep="solid" dataTestId="fill">
-          <Menubar transparent color="primary" logo="Its own brand" items={[]} />
-          <Menubar transparent color="secondary" logo="The other brand" items={[]} />
+          <Menubar transparent color="primary" logo="Its own brand" items={[]} ariaLabel="Menu" />
+          <Menubar transparent color="secondary" logo="The other brand" items={[]} ariaLabel="Menu" />
         </Box>
       </ThemeProvider>,
     );

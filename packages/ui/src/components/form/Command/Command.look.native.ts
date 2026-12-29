@@ -2,7 +2,7 @@ import * as React from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { CommandBaseProps } from './Command.base';
-import { COMMAND_GLASS, COMMAND_GLOW, COMMAND_SIZE } from './Command.metrics';
+import { COMMAND_GLASS, COMMAND_GLOW, COMMAND_INK_HAIRLINE_ALPHA, COMMAND_SIZE } from './Command.metrics';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
 import { absoluteAway } from '../../../tokens/hold-contrast';
@@ -46,7 +46,7 @@ export const paperInks = (theme: UiTheme): CommandInks => ({
 export function inksFor(theme: UiTheme, { variant, color }: Surface): CommandInks {
   if (variant !== 'gradient') return paperInks(theme);
   const ink = accentOf(theme, color).contrastText;
-  const hairline = alpha(ink, 0.4);
+  const hairline = alpha(ink, COMMAND_INK_HAIRLINE_ALPHA);
   return { text: ink, quiet: ink, accent: ink, icon: ink, hairline, chipHairline: hairline, wash: absoluteAway(ink, ABSOLUTE_INK) };
 }
 

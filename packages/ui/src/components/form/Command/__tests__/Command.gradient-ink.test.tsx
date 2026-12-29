@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme, ThemeProvider } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
+import { EN_US_UI_LABELS } from '../../../../en-US.labels';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Command } from '../Command';
 import type { CommandProps } from '../Command.types';
@@ -44,6 +45,15 @@ const inksOf = (variant: CommandProps['variant'], items: CommandProps['items'] =
 describe('the words on a gradient Command (FUT-8028)', () => {
   it.each([['a row', ITEMS], ['the empty message', []]])('are all in the ink of the gradient, %s', (_, items) => {
     expect(new Set(Object.values(inksOf('gradient', items)))).toEqual(new Set([dark.palette.primary.contrastText]));
+  });
+
+  it('are in the ink of the gradient while it loads', () => {
+    render(
+      <ThemeProvider theme={dark}>
+        <Command open loading variant="gradient" items={[]} autoFocus={false} />
+      </ThemeProvider>,
+    );
+    expect(inkOf(screen.getByText(EN_US_UI_LABELS.command.loading))).toBe(dark.palette.primary.contrastText);
   });
 
   it('stay in the inks of the page on the paper', () => {
