@@ -1,11 +1,8 @@
-import { alpha } from '@mui/material/styles/index.js';
-
 import { chosenSx } from './ToggleGroup.chosen';
 import { framedRestSx } from './ToggleGroup.framed';
-import { TINT_ALPHA } from './ToggleGroup.metrics';
 import type { ToggleGroupTint } from './ToggleGroup.types';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
-import { inkFor } from '../../../tokens/ink-for';
+import { tintOf } from '../../../tokens/tint';
 
 /**
  * The value `ToggleGroup`'s `selection` takes for outlined options. Each is
@@ -15,8 +12,9 @@ import { inkFor } from '../../../tokens/ink-for';
  * held at the theme's text contrast on that wash. `!important` meets MUI's own
  * `border-left` between two parts.
  */
-export const tinted: ToggleGroupTint = (theme, { main, dark }) => {
-  const wash = alpha(main, TINT_ALPHA);
+export const tinted: ToggleGroupTint = (theme, palette) => {
+  const { main } = palette;
+  const tint = tintOf(theme, palette);
   return {
     ...framedRestSx(theme),
     border: `${FIELD_BORDER_WIDTH}px solid ${theme.palette.divider} !important`,
@@ -25,9 +23,9 @@ export const tinted: ToggleGroupTint = (theme, { main, dark }) => {
     overflow: 'hidden',
     justifyContent: 'safe center',
     ...chosenSx(theme, main, {
-      backgroundColor: wash,
+      backgroundColor: tint.ground,
       borderColor: `${main} !important`,
-      color: inkFor(theme, { ink: dark, on: [wash] }),
+      color: tint.ink,
     }),
   };
 };

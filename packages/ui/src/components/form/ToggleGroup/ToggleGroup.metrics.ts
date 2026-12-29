@@ -59,9 +59,6 @@ export const SIZE_MAP = {
   xl: { side: 24, fontSize: 20 },
 };
 
-/** How much of the colour the chosen part's ground takes under `selection={tinted}`. */
-export const TINT_ALPHA = 0.1;
-
 /** A grouped part's label weights, the numbers `Text` draws them at. */
 export const GROUPED_LABEL_WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 } as const;
 

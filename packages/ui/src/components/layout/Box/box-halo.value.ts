@@ -1,7 +1,8 @@
-import { alpha, keyframes } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
 
 import type { BoxHalo } from './box-halo';
 import { BOX_HALO } from './box-halo.metrics';
+import { ringShadow } from '../../../tokens/ring';
 import type { UiPaletteKey } from '../../../tokens/theme';
 
 /**
@@ -14,10 +15,10 @@ export function breathingHalo(color: UiPaletteKey): BoxHalo {
   return {
     color,
     sx: (theme, rem, shadow) => {
-      const ink = theme.palette[color].main;
+      const { main } = theme.palette[color];
       const under = shadow === undefined ? '' : `, ${shadow}`;
       const drawn = ({ spread, alpha: strength }: { spread: number; alpha: number }) =>
-        `0 0 0 ${rem(spread)} ${alpha(ink, strength)}${under}`;
+        `${ringShadow(main, rem(spread), strength)}${under}`;
       const breath = keyframes`
         0%, 100% { box-shadow: ${drawn(BOX_HALO.rest)}; }
         50% { box-shadow: ${drawn(BOX_HALO.peak)}; }

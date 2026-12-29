@@ -25,7 +25,7 @@ const aroundCorner = (radius: unknown, spread: Animated.AnimatedInterpolation<nu
  * says whether it reduces motion the ring stands still.
  */
 function BreathingRing({ color, style, testID }: BoxHaloFrame & { color: UiPaletteKey }): React.JSX.Element {
-  const ink = useUiTheme().palette[color].main;
+  const { main } = useUiTheme().palette[color];
   const reduced = useReducedMotion();
   const breath = React.useRef(new Animated.Value(0)).current;
 
@@ -55,7 +55,7 @@ function BreathingRing({ color, style, testID }: BoxHaloFrame & { color: UiPalet
         bottom: outside(style.borderBottomWidth),
         left: outside(style.borderLeftWidth),
         borderWidth: spread,
-        borderColor: ink,
+        borderColor: main,
         borderRadius: aroundCorner(style.borderRadius, spread),
         opacity: between(rest.alpha, peak.alpha, still.alpha),
       }}
