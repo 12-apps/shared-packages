@@ -417,11 +417,14 @@ const emailAuth = createEmailAuth({
   the package cannot undo a cookie it stores after that. A read that was stopped
   is asked again once the sign-out is over.
 - A sign-out request that hangs does not block the next sign-in: after the same
-  two seconds, reads and sign-ins go on beside it. When it ends, a read still
-  open beside it is stopped at once, not waited for. If the backend answers
-  such a read and the sign-out at the same moment, the read can renew the
-  session. `signOut()` reads the session at its end, so the screen then shows
-  the person as signed in, which is true, and they can sign out again.
+  two seconds, reads and sign-ins go on beside it. The two seconds count from
+  when the read was asked, and include the sign-out's own wait for the open
+  reads: after a long one, a read can go out beside a sign-out that does not
+  hang. When the sign-out ends, a read still open beside it is stopped at once,
+  not waited for. If the backend answers such a read and the sign-out at the
+  same moment, the read can renew the session. `signOut()` reads the session at
+  its end, so the screen then shows the person as signed in, which is true, and
+  they can sign out again.
 - **Resolving means it is gone; reject when any of it may still be there**, a
   cookie you cannot clear included. `signOut()` then rejects and the person
   still shows as signed in. Offline the package cannot check: a hook that
