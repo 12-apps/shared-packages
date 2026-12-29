@@ -109,7 +109,7 @@ function StackedHead({
         <Box
           key={tier.key}
           position="relative"
-          py={1}
+          py={1.25}
           px={0.25}
           bg={shade(tier, badges)}
           data-current={tier.current ? 'true' : undefined}

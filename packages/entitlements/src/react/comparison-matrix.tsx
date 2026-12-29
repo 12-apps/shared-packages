@@ -142,6 +142,9 @@ export function CurrentTierLine(): JSX.Element {
 const CELL_PX = 1.5;
 const CELL_PY = 0.75;
 
+/** What a row's content is at least, so a one-line row is 41 px tall and not the `Table`'s 36. */
+const ROW_MIN_HEIGHT = 28;
+
 function TierHead({
   tier,
   style,
@@ -156,8 +159,10 @@ function TierHead({
       position="relative"
       mx={-CELL_PX}
       px={style.headPx}
+      gap={0.25}
+      pt={0.5}
       mb={-CELL_PY}
-      pb={CELL_PY}
+      pb={CELL_PY + 0.25}
       data-current={tier.current ? 'true' : undefined}
       dataTestId={`plan-matrix-tier-${tier.key}`}
     >
@@ -218,18 +223,22 @@ function labelColumn(style: MatrixStyle, copy: ComparisonTableCopy): ColumnConfi
     label: copy.featureColumn,
     rowHeader: true,
     header: (
-      <Text align="start" size="xs" weight="bold" color="secondary">
-        {copy.featureColumn}
-      </Text>
+      <Box pb={0.25}>
+        <Text align="start" size="xs" weight="bold" color="secondary">
+          {copy.featureColumn}
+        </Text>
+      </Box>
     ),
     headerVerticalAlign: 'bottom',
     verticalAlign: 'middle',
     minWidth: style.labelMinWidth,
     // One long word breaks rather than widen the label column.
     render: (label) => (
-      <Text align="start" size="sm" wrapAnywhere>
-        {String(label)}
-      </Text>
+      <Box minHeight={ROW_MIN_HEIGHT} justify="center">
+        <Text align="start" size="sm" wrapAnywhere>
+          {String(label)}
+        </Text>
+      </Box>
     ),
   };
 }
@@ -278,7 +287,7 @@ export function ComparisonMatrix({
       ]}
       sections={sections.map((section) => ({
         key: section.title,
-        ...(sectionTitles ? { title: <SectionTitle title={section.title} /> } : {}),
+        ...(sectionTitles ? { title: <TableSectionTitle title={section.title} /> } : {}),
         data: section.rows.map(rowData),
       }))}
       rowTestId={() => 'plan-matrix-row'}
@@ -294,5 +303,14 @@ export function SectionTitle({ title }: { title: string }): JSX.Element {
     <Text align="start" size="xs" weight="bold" color="secondary">
       {title.toUpperCase()}
     </Text>
+  );
+}
+
+/** The same heading at the height of the table's own rows. */
+function TableSectionTitle({ title }: { title: string }): JSX.Element {
+  return (
+    <Box minHeight={ROW_MIN_HEIGHT} justify="center">
+      <SectionTitle title={title} />
+    </Box>
   );
 }
