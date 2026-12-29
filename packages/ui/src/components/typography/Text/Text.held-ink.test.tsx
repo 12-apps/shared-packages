@@ -72,7 +72,7 @@ describe('Text (web): the held inks (FUT-9036)', () => {
     expect(screen.getByTestId('surface')).toHaveStyle({ backgroundColor: theme.palette.background.paper });
   });
 
-  // onWash (FUT-9056): the page, the paper and a popover's raised paper (lifted by night), each bare and under the
+  // onWash (FUT-9056): the page, the paper and a host popover's raised paper (lifted by night), each bare and under the
   // hover, the selected and the pressed-button washes; the indigo seeds and a yellow no fixed shade of itself holds.
   it.each([
     ['light', SEEDS.light],

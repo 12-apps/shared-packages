@@ -15,6 +15,7 @@ import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/relative';
+import { raisedPaper } from '../../../utils/raised-paper';
 
 /**
  * THE SELECT, PAST FIVE OPTIONS: a search box over a list of bounded height.
@@ -189,6 +190,7 @@ export const SearchableSelect = React.forwardRef<HTMLDivElement, SelectProps>((p
         slotProps={{
           // Above stacked sheets and dialogs, as `CreatableSelect` does.
           popper: { sx: { zIndex: stackedOverlayZIndex } },
+          paper: { sx: raisedPaper(1) },
           // THE bounded height: MUI's own default is 40vh, which on a tall
           // screen is the whole page again.
           // The list is already the field's width and its spaces already break.
