@@ -64,6 +64,26 @@ describe('ToastFrame', () => {
   });
 });
 
+describe('where a surface stands in its column', () => {
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+    ['stretch', 'stretch'],
+    ['baseline', 'baseline'],
+  ] as const)('puts one that asks for %s at %s', (alignSelf, drawn) => {
+    render(<ToastSurface testId="surface" alignSelf={alignSelf}>Receipt</ToastSurface>);
+
+    expect(getComputedStyle(screen.getByTestId('surface')).alignSelf).toBe(drawn);
+  });
+
+  it('writes nothing for one that asks for no place', () => {
+    render(<ToastSurface testId="surface">Receipt</ToastSurface>);
+
+    expect(getComputedStyle(screen.getByTestId('surface')).alignSelf).toBe('');
+  });
+});
+
 describe('the inverse surface', () => {
   it.each(['light', 'dark'] as const)('writes a text inside it in the ink of the card on a %s screen', (mode) => {
     render(

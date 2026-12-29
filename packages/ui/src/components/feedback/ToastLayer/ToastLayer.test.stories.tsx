@@ -392,6 +392,44 @@ export const WrappedCardsInOneChildKeepTheNewest: Story = {
   tags: ['native-skip'],
 };
 
+const PLACES = ['start', 'center', 'end'] as const;
+
+/** Under a card as wide as the column, or alone in it: a surface is as wide as its content and stands where it asks. */
+export const ASurfaceStandsWhereItAsks: Story = {
+  render: () => (
+    <Box p={2} gap={2} direction="column">
+      {PLACES.map((place) => (
+        <React.Fragment key={place}>
+          <Box dataTestId={`alone-${place}`} direction="column">
+            <ToastSurface testId={`alone-${place}-surface`} alignSelf={place}><Box p={1}>mais</Box></ToastSurface>
+          </Box>
+          <Box dataTestId={`pile-${place}`} direction="column" gap={0.5}>
+            <ToastSurface testId={`pile-${place}-card`}><Box p={1}>aviso</Box></ToastSurface>
+            <ToastSurface testId={`pile-${place}-surface`} alignSelf={place}><Box p={1}>mais</Box></ToastSurface>
+          </Box>
+        </React.Fragment>
+      ))}
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const box = (testId: string): DOMRect => canvas.getByTestId(testId).getBoundingClientRect();
+    for (const shape of ['alone', 'pile']) {
+      for (const place of PLACES) {
+        const name = `${shape}-${place}`;
+        await waitFor(() => {
+          const column = box(name);
+          const surface = box(`${name}-surface`);
+          const [before, after] = [surface.left - column.left, column.right - surface.right];
+          const stands = before < 1 ? 'start' : after < 1 ? 'end' : Math.abs(before - after) < 1 ? 'center' : 'nowhere';
+          return expect({ name, narrow: surface.width < column.width / 2, stands }).toEqual({ name, narrow: true, stands: place });
+        });
+      }
+    }
+    // With no place asked, the column's whole width.
+    await expect(box('pile-start-card').width).toBeCloseTo(box('pile-start').width, 0);
+  },
+};
+
 /** Over the button's own colour: its edge is the card's ink, and so is the ring the keyboard's focus draws. */
 export const AButtonIsEdgedAndRingedInTheInk: Story = {
   // The web card's own rule: a native outline keeps its colour, held at 3:1 (`Button.label-ink.native.test.ts`).

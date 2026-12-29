@@ -62,6 +62,24 @@ export const BottomLane: Story = {
   ),
 };
 
+/** Under a card, a surface as wide as its content: `alignSelf` says where it stands across the column. */
+export const Placed: Story = {
+  render: (args) => (
+    <ToastLayer {...args}>
+      <ToastLane>
+        <Notice severity="error" message="Não foi possível salvar" />
+      </ToastLane>
+      {(['start', 'center', 'end'] as const).map((alignSelf) => (
+        <ToastSurface key={alignSelf} alignSelf={alignSelf} testId={`placed-${alignSelf}`}>
+          <Box px={1.5} py={0.5}>
+            <Text variant="caption">{`Ver mais 2 avisos (${alignSelf})`}</Text>
+          </Box>
+        </ToastSurface>
+      ))}
+    </ToastLayer>
+  ),
+};
+
 /** The surface alone, with a body of its own. */
 export const OwnBody: Story = {
   render: (args) => (

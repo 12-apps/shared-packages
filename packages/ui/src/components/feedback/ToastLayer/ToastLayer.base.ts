@@ -1,5 +1,7 @@
 import type * as React from 'react';
 
+import type { BoxAlign } from '../../layout/Box/Box.base';
+
 /**
  * THE PARTS A TOAST QUEUE IS DRAWN WITH, FOR BOTH RENDERERS (FUT-7304).
  *
@@ -41,6 +43,8 @@ export interface ToastFrameProps {
 
 export interface ToastSurfaceBaseProps {
   children: React.ReactNode;
+  /** Where the card stands across its column, as `Box`'s own. Unset, it fills the column; any other value but `stretch` leaves it as wide as its content. */
+  alignSelf?: BoxAlign;
   testId?: string;
 }
 

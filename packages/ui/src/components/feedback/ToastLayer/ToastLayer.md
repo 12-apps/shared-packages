@@ -48,6 +48,7 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
 | `severity` | `ToastCard` | `success` `info` `warning` `error` `neutral` `loading` | `loading` spins, `neutral` has no glyph |
 | `title` | `ToastCard` | string | the bold lead, `title · message` |
 | `testId` | `ToastCard` | string | `toast` by default; the parts are `<testId>-message`, `-action` and `-close`, and on a device `-words`, what scrolls |
+| `alignSelf` | `ToastSurface` | `start` `center` `end` `stretch` `baseline` | where the card stands across its column, as on `Box`. Unset, it fills the column; `start`, `center` and `end` leave it as wide as its content |
 | `sx` | `ToastSurface` | object | web only |
 
 - **Buttons stay 40 high** at every density: a finger does not shrink with the
