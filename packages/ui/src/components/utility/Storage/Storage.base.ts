@@ -20,15 +20,43 @@ export interface UiStorage {
   setItem(key: string, value: string): void;
   /** Forgets `key`; does nothing when the store refuses. */
   removeItem(key: string): void;
+  /**
+   * How a bound store tells of its own changes to `key`, when it can (MMKV's
+   * listener): `onChange` gets the value kept, or `null` once there is none, and
+   * the function returned ends it. Leave it out and `useStorage` tells of the
+   * writes made through it.
+   */
+  subscribe?(key: string, onChange: StorageListener): () => void;
+}
+
+/** What `subscribe` calls: the value written under the key, or `null` once it is forgotten. */
+export type StorageListener = (value: string | null) => void;
+
+/** The store `useStorage` returns: a {@link UiStorage} that can always be followed. */
+export interface FollowedStorage extends UiStorage {
+  /**
+   * Calls `onChange` after each write of `key`, and returns the function that
+   * ends it. A value the store refused is told too, so a screen can go on with
+   * the choice until it reloads. The listener of a key is React's
+   * `useSyncExternalStore` one as well.
+   */
+  subscribe(key: string, onChange: StorageListener): () => void;
 }
 
 /**
  * `target` behind a guard: a call that throws (a browser in private mode, a
  * full quota, a store that is not there) reads `null` and writes nothing, so
  * a screen never needs its own try/catch. `target` is read on every call, so a
- * store that appears or goes away later is met as it is then.
+ * store that appears or goes away later is met as it is then. It tells its
+ * listeners of every write made through it; `elsewhere` adds the ones made
+ * where it cannot see (another tab).
  */
-export function guardStorage(target: () => UiStorage | null | undefined): UiStorage {
+export function guardStorage(target: () => UiStorage | null | undefined, elsewhere?: FollowedStorage['subscribe']): FollowedStorage {
+  const listeners = new Set<{ key: string; onChange: StorageListener }>();
+  const tell = (key: string, value: string | null) =>
+    listeners.forEach((listener) => {
+      if (listener.key === key) listener.onChange(value);
+    });
   return {
     getItem: (key) => {
       try {
@@ -43,6 +71,7 @@ export function guardStorage(target: () => UiStorage | null | undefined): UiStor
       } catch {
         // Refused: nothing is kept, as the contract says.
       }
+      tell(key, value);
     },
     removeItem: (key) => {
       try {
@@ -50,6 +79,22 @@ export function guardStorage(target: () => UiStorage | null | undefined): UiStor
       } catch {
         // Refused: nothing is forgotten, as the contract says.
       }
+      tell(key, null);
+    },
+    subscribe: (key, onChange) => {
+      try {
+        const end = target()?.subscribe?.(key, onChange);
+        if (end) return end;
+      } catch {
+        // Refused: the writes made here are still told, below.
+      }
+      const listener = { key, onChange };
+      listeners.add(listener);
+      const endElsewhere = elsewhere?.(key, onChange);
+      return () => {
+        listeners.delete(listener);
+        endElsewhere?.();
+      };
     },
   };
 }
