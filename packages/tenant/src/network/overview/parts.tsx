@@ -26,6 +26,7 @@ import {
   type TenantOverviewNoticeGroup,
   type TenantOverviewValues,
 } from './model';
+import { DEPTH_STEP, FIGURE_CELL, rowLine, TOGGLE_CELL } from './row-line';
 
 /** One number the frame shows, defined by the host. */
 export interface TenantOverviewFigure {
@@ -38,16 +39,6 @@ export interface TenantOverviewFigure {
   /** The number as shown, from the sum and how many units it covers. */
   format(total: number, units: number): string;
 }
-
-/**
- * A figure's cell width in the table, in px: wide, then on a phone, where two
- * 112 cells beside a nested unit left its name about 20 px (390 wide).
- */
-const FIGURE_CELL = { wide: 112, compact: 80 } as const;
-/** The toggle's place in a row, kept by a unit beside groups so names line up. */
-const TOGGLE_CELL = 40;
-/** Each level of a group's rows steps in by this much (spacing units), wide and on a phone. */
-const DEPTH_STEP = { wide: 3, compact: 2 } as const;
 
 interface PathProps {
   readonly copy: TenantOverviewCopy;
@@ -170,6 +161,7 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
           onClick={onOpen}
           width="auto"
           minHeight={TOGGLE_CELL}
+          direction="row"
           align="center"
           radius="sm"
           data-testid={`tenant-overview-open-${place.id}`}
@@ -189,21 +181,34 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
 }
 
 function Row(props: RowProps): JSX.Element {
-  const { copy, node, depth, compact, columns, values } = props;
+  const { copy, node, depth, compact, columns, values, hasGroups } = props;
   const size = compact ? 'compact' : 'wide';
+  const line = rowLine(hasGroups || opensRow(node), columns.length, FIGURE_CELL[size]);
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-overview-row-${node.place.id}`}>
-      {/* On a phone a name too long to sit beside the figures takes the row, and the figures go under it, at their columns. */}
-      <Box direction="row" align="center" gap={1} wrap={compact} pl={depth * DEPTH_STEP[size]}>
-        <RowName {...props} />
-        <Box direction="row" gap={1} grow={compact ? 1 : 0} justify="end" shrink={0}>
-          {columns.map((figure) => (
-            <Box key={figure.key} width={FIGURE_CELL[size]} shrink={0}>
-              <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
-                {cellText(node, values, figure, copy.noFigure)}
-              </Text>
-            </Box>
-          ))}
+      {/* A table line (FUT-9280): the name beside its figures and level with them, a long one wrapping between words
+          in its own cell, and the figures in fixed cells under the header's columns, for a group and a unit alike.
+          Only where the row is too narrow to leave the name NAME_CELL_MIN does the line wrap: a name that fits on one
+          line stays beside its figures, and a longer one takes the row, the figures under it at their columns. */}
+      <Box container="overview-row" pl={depth * DEPTH_STEP[size]}>
+        <Box
+          direction="row"
+          align="center"
+          gap={1}
+          wrap={false}
+          below={{ width: line, container: 'overview-row', wrap: true }}
+          dataTestId={`tenant-overview-line-${node.place.id}`}
+        >
+          <RowName {...props} />
+          <Box direction="row" gap={1} shrink={0} ml="auto">
+            {columns.map((figure) => (
+              <Box key={figure.key} width={FIGURE_CELL[size]} shrink={0}>
+                <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
+                  {cellText(node, values, figure, copy.noFigure)}
+                </Text>
+              </Box>
+            ))}
+          </Box>
         </Box>
       </Box>
     </List.Item>
