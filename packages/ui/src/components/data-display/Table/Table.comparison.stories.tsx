@@ -217,3 +217,58 @@ export const WithSortingAndSelection: Story = {
     );
   },
 };
+
+const FIXED: Partial<TableProps> = { fixedColumns: { left: 1 } };
+
+/** `feature` in place of the first column, then five things: wider than a phone. */
+const five = (feature: Partial<ColumnConfig> = {}): ColumnConfig[] => [
+  { ...FEATURE, ...feature },
+  ...NAMES.map((name, at) => thing(name, name, { minWidth: 110, shaded: at === 1 })),
+];
+
+const fiveSections: NonNullable<TableProps['sections']> = [
+  { key: 'first', title: 'What every one of them has', data: manyRows },
+  { key: 'last', title: 'Finish', data: manyRows.map(row => ({ ...row, id: `${row.id}-finish` })) },
+];
+
+/** The labels stay at the left while five columns, one of them shaded, scroll sideways under them. */
+export const FixedLabels: Story = compared({ ...FIXED, columns: five(), sections: fiveSections });
+
+/** Every column fits, so nothing scrolls and nothing is held. */
+export const FixedLabelsThatFit: Story = compared({ ...FIXED, columns: COLUMNS });
+
+/** A label never takes more than half of what the table shows: it wraps, and a long word breaks. */
+export const FixedLongLabels: Story = compared({
+  ...FIXED,
+  columns: five({ minWidth: 420 }),
+  sections: undefined,
+  data: [
+    { ...manyRows[0], id: 'long', feature: 'A long label made of short words that wraps over several lines in its column' },
+    { ...manyRows[1], id: 'word', feature: 'Selfclosinghingemechanismwithsoftstopandadjustabletension' },
+  ],
+});
+
+/** The fixed labels lay the stripe, the selection, their own shade and the header's ground over what passes under them. */
+export const FixedLabelsOnEveryGround: Story = {
+  render: () => (
+    <Box p={2} gap={2} bg="default">
+      {(['default', 'striped', 'gradient'] as const).map(variant => (
+        <Table
+          key={variant}
+          {...FIXED}
+          variant={variant}
+          stripeColor="primary"
+          emptyText="Nothing to compare"
+          columns={five({ shaded: variant === 'default' })}
+          data={[...manyRows, { ...manyRows[0], id: 'legs', feature: 'Adjustable legs' }]}
+          sortable
+          selectable
+          selectedRows={['lock']}
+        />
+      ))}
+    </Box>
+  ),
+};
+
+/** The labels are held while the table loads, too. */
+export const FixedLabelsLoading: Story = compared({ ...FIXED, columns: five(), sections: undefined, data: [], loading: true });

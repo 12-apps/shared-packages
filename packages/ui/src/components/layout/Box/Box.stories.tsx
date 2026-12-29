@@ -822,3 +822,19 @@ function TransitionDemo() {
  * padding; none for a person who asked for less motion, and native draws the end state at once (FUT-9157).
  */
 export const Transition: Story = { render: () => <TransitionDemo /> };
+
+/** `px(N)` sizes: the first mark keeps its 24 px at any text size, the second is a design length and grows with the text. */
+export const PxSizes: Story = {
+  render: () => (
+    <Box gap={1.5} maxWidth={320}>
+      <Box direction="row" align="center" gap={1}>
+        <Box width="px(24)" height="px(24)" shrink={0} radius="full" bg="success" dataTestId="px-size" />
+        <Text>Etapa enviada</Text>
+      </Box>
+      <Box direction="row" align="center" gap={1}>
+        <Box width={24} height={24} shrink={0} radius="full" bg="success" dataTestId="design-size" />
+        <Text>Etapa conferida</Text>
+      </Box>
+    </Box>
+  ),
+};

@@ -18,6 +18,8 @@ import {
   getSizeStyles,
   pulseAnimation,
 } from './Progress.styles';
+import type { TimedFill } from './Progress.timed';
+import { timedFillStyles } from './Progress.timed.styles';
 import { CircularTrack, TrackedDial, splitRootStyling, type ArcProps } from './Progress.tracked';
 import type {
   ProgressBaseProps,
@@ -25,33 +27,48 @@ import type {
   ProgressSize,
   ProgressVariant,
 } from './Progress.types';
+import { useFillPlace } from './use-fill-place';
 import { rem, rems } from '../../../tokens/relative';
 
 const StyledLinearProgress = styled(LinearProgress, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'customSize', 'customColor', 'glow', 'pulse'].includes(prop as string),
-})<{
+    ![
+      'customVariant',
+      'customSize',
+      'customColor',
+      'glow',
+      'pulse',
+      'fillMs',
+      'paused',
+      'track',
+      'steps',
+    ].includes(prop as string),
+})<TimedFill & {
+  steps?: number;
   customVariant?: ProgressVariant;
   customSize?: ProgressSize;
   customColor?: string;
   glow?: boolean;
   pulse?: boolean;
-}>(({ theme, customVariant, customSize, customColor = 'primary', glow, pulse }) => {
+}>(({ theme, customVariant, customSize, customColor = 'primary', glow, pulse, ...timed }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
   const sizeStyles = getSizeStyles(customSize);
 
-  return {
-    height: rem(theme, sizeStyles.heightPx),
-    borderRadius: rem(theme, sizeStyles.heightPx / 2),
-    backgroundColor: alpha(colorPalette.main, 0.1),
+  return [
+    {
+      height: rem(theme, sizeStyles.heightPx),
+      borderRadius: rem(theme, sizeStyles.heightPx / 2),
+      backgroundColor: alpha(colorPalette.main, 0.1),
 
-    '& .MuiLinearProgress-bar': {
-      borderRadius: 'inherit',
-      transition: 'all 0.3s ease',
-      ...barVariantStyles(theme, customVariant, colorPalette),
-      ...barEmphasisStyles(theme, colorPalette, glow, pulse),
+      '& .MuiLinearProgress-bar': {
+        borderRadius: 'inherit',
+        transition: 'all 0.3s ease',
+        ...barVariantStyles(theme, customVariant, colorPalette),
+        ...barEmphasisStyles(theme, colorPalette, glow, pulse),
+      },
     },
-  };
+    timedFillStyles(theme, timed),
+  ];
 });
 
 const StyledCircularProgress = styled(CircularProgress, {
@@ -277,28 +294,39 @@ const SegmentedView = React.forwardRef<HTMLDivElement, ViewProps & { segments: n
 
 SegmentedView.displayName = 'ProgressSegmentedView';
 
-const LinearView = React.forwardRef<HTMLDivElement, ViewProps & { variant: ProgressVariant }>(
+const LinearView = React.forwardRef<HTMLDivElement, ViewProps & TimedFill & { variant: ProgressVariant }>(
   (
-    { size, color, glow, pulse, showLabel, displayValue, displayLabel, value, dataTestId, variant, ...props },
+    { size, color, glow, pulse, showLabel, displayValue, displayLabel, value, dataTestId, variant, fillMs, paused, track, ...props },
     ref,
-  ) => (
-    <Box ref={ref} sx={{ width: '100%' }} data-testid={dataTestId}>
-      <StyledLinearProgress
-        variant={value !== undefined ? 'determinate' : 'indeterminate'}
-        value={displayValue}
-        customVariant={variant}
-        customSize={size}
-        customColor={color}
-        glow={glow}
-        pulse={pulse}
-        data-testid={`${dataTestId}-linear`}
-        {...props}
-      />
-      {showLabel && (
-        <ProgressLabel size={size} label={displayLabel} testId={`${dataTestId}-label`} />
-      )}
-    </Box>
-  ),
+  ) => {
+    const timed = useFillPlace(fillMs);
+
+    return (
+      <Box ref={ref} sx={{ width: '100%' }} data-testid={dataTestId}>
+        <StyledLinearProgress
+          ref={timed.ref}
+          steps={timed.steps}
+          variant={value !== undefined || fillMs !== undefined ? 'determinate' : 'indeterminate'}
+          value={displayValue}
+          customVariant={variant}
+          customSize={size}
+          customColor={color}
+          glow={glow}
+          pulse={pulse}
+          data-testid={`${dataTestId}-linear`}
+          fillMs={fillMs}
+          paused={paused}
+          track={track}
+          // The bar draws the time and reports no value.
+          {...(fillMs !== undefined && { 'aria-hidden': true, 'aria-valuenow': undefined })}
+          {...props}
+        />
+        {showLabel && (
+          <ProgressLabel size={size} label={displayLabel} testId={`${dataTestId}-label`} />
+        )}
+      </Box>
+    );
+  },
 );
 
 LinearView.displayName = 'ProgressLinearView';
@@ -319,6 +347,8 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       circularSize,
       track,
       roundCap,
+      fillMs,
+      paused,
       value,
       dataTestId,
       testID,
@@ -359,7 +389,9 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       return <SegmentedView ref={ref} {...shared} segments={segments} />;
     }
 
-    return <LinearView ref={ref} {...shared} variant={variant} />;
+    return (
+      <LinearView ref={ref} {...shared} variant={variant} fillMs={fillMs} paused={paused} track={track} />
+    );
   },
 );
 

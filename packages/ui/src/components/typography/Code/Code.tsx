@@ -37,6 +37,7 @@ import type { CodeProps } from './Code.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { rem, rems } from '../../../tokens/relative';
 import { WEB_MONOSPACE_FONT_FAMILY } from '../../../tokens/type-tables';
+import { copyText } from '../../utility/copyText/copyText';
 
 /**
  * The badge's inset, its own height (12px type at the block's 1.5 line height,
@@ -243,11 +244,11 @@ const CodeCopyButton: React.FC<{ variant: string; source: React.ReactNode; copyL
   const handleCopy = async () => {
     if (typeof source !== 'string') return;
     try {
-      await navigator.clipboard.writeText(source);
+      if (!(await copyText(source))) return;
       setCopied(true);
       window.setTimeout(() => setCopied(false), COPIED_FLASH_MS);
     } catch {
-      // Silently fail if clipboard access is denied
+      // Nothing was copied, so the button keeps saying "copy".
     }
   };
 

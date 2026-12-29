@@ -127,7 +127,8 @@ theme's `divider`, and a colour name (`"info"`, `"neutral"`) draws it in that
 colour. `roundCap` rounds the ends of the arc. Both are optional and
 independent, both work while indeterminate, and without them the dial is drawn
 as before. At `value={0}` there is no arc, so no cap is drawn: only the track
-shows. Other variants ignore both.
+shows. Other variants ignore both, but for a bar with
+[`fillMs`](#a-bar-that-fills-by-itself), which takes `track`.
 
 ```tsx
 <Progress variant="circular" value={40} color="info" track roundCap aria-label="Time spent" />
@@ -139,6 +140,36 @@ shows. Other variants ignore both.
 whole dial (track, arc and centre together); the arc's colour comes from `color`.
 A theme's `MuiCircularProgress` margin, padding, border, offset and background are
 not applied to that arc, which stays on its track.
+
+## A bar that fills by itself
+
+`fillMs` makes the linear bar fill from empty to full, at an even pace, over
+that many milliseconds: the time left before something happens. `paused` holds
+it where it is, in the theme's secondary text colour, and `paused={false}` goes
+on from there. A bar that starts paused is empty.
+
+```tsx
+<Progress size="sm" track fillMs={3000} paused={held} />
+```
+
+- The bar only draws the time. The caller's own timer does what happens at the
+  end, and keeps the time that was left while it is paused.
+- Another `fillMs` keeps the bar where it is, and what is left fills at the new
+  pace: a bar half way that goes from 3000 to 6000 takes 3000 ms more. A full bar
+  stays full, also after a while with a `value`. The change never moves the bar back.
+- On the web, a bar hidden with `display: none` (or inside something that is)
+  starts from empty when it is shown again: the browser restarts its animation.
+  On native it goes on.
+- To start over, give the component a new `key`.
+- It takes the place of `value`, and `pulse` is ignored. The circular and
+  segmented variants ignore `fillMs` and `paused`.
+- `track` colours the track as it does on a dial; without it the track is the
+  bar's own hue at a tenth.
+- It has no percentage to show, so `showLabel` needs a `label`.
+- It is hidden from assistive technology: say the wait in text beside it. To
+  announce the bar itself, pass `aria-hidden={false}` and an `aria-label`.
+- Under `prefers-reduced-motion` it does not glide: it steps once a second.
+  The number of steps stays that of the first `fillMs`, also when `fillMs` changes.
 
 ## Props
 
@@ -156,8 +187,10 @@ not applied to that arc, which stays on its track.
 | `segments`     | `number`                                                                     | `8`         | Number of segments (segmented variant) |
 | `thickness`    | `number`                                                                     | -           | Circle thickness (circular variant)    |
 | `circularSize` | `number`                                                                     | -           | Circle size (circular variant)         |
-| `track`        | `boolean \| 'divider' \| ColorValue`                                         | `false`     | Ring behind the arc (circular variant); `true` is `divider` |
+| `track`        | `boolean \| 'divider' \| ColorValue`                                         | `false`     | Ring behind the arc (circular variant), or the track of a bar with `fillMs`; `true` is `divider` |
 | `roundCap`     | `boolean`                                                                    | `false`     | Round the arc's ends (circular variant) |
+| `fillMs`       | `number`                                                                     | -           | The linear bar fills by itself over this many milliseconds |
+| `paused`       | `boolean`                                                                    | `false`     | Holds a bar with `fillMs` where it is  |
 
 ## Accessibility
 
