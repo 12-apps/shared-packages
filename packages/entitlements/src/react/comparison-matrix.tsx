@@ -67,10 +67,19 @@ interface MatrixStyle {
 export const COMPACT_LABEL_MIN_PX = 160;
 export const COMPACT_TIER_MIN_PX = 88;
 
+/** The full table's label floor, what `fullMatrixLayoutFor` asks the held column to have. */
+export const FULL_LABEL_MIN_PX = 220;
+
 const STYLES: Record<MatrixDensity, MatrixStyle> = {
   // Held so the row label survives the horizontal scroll a five-column
   // table needs on anything narrower than a laptop.
-  full: { headPx: 1.5, labelMinWidth: 220, tierMinWidth: 110, scrolls: true, detailSize: 'sm' },
+  full: {
+    headPx: 1.5,
+    labelMinWidth: FULL_LABEL_MIN_PX,
+    tierMinWidth: 110,
+    scrolls: true,
+    detailSize: 'sm',
+  },
   compact: {
     headPx: 1,
     labelMinWidth: COMPACT_LABEL_MIN_PX,
@@ -115,7 +124,7 @@ export interface TierBadges {
   offeredLabel: string | null;
 }
 
-const NO_BADGES: TierBadges = { currentLabel: null, offeredKey: null, offeredLabel: null };
+export const NO_BADGES: TierBadges = { currentLabel: null, offeredKey: null, offeredLabel: null };
 
 /** The badge a tier wears, if any — its own tier wins over being offered. */
 function badgeFor(tier: ComparisonTier, badges: TierBadges): string | null {
