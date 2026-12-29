@@ -1314,6 +1314,14 @@ General-purpose utility components.
 **Location**: `src/components/utility/lazyComponent`
 **Docs**: `src/components/utility/lazyComponent/lazyComponent.md`
 
+### copyText
+**Purpose**: Puts a text on the clipboard and answers whether it got there (web AND React Native)
+**Use Cases**: A copy button of a screen's own: a link, a code, a key; instead of a screen calling `navigator.clipboard`
+**Features**: `copyText(text)` → `true` once copied, `false` when the browser refuses or the web page has no clipboard, any other error thrown; draws nothing, so the caller owns the button and its words; `Code` and `CodeEditor` copy through it
+**Native**: yes
+**Location**: `src/components/utility/copyText`
+**Docs**: `src/components/utility/copyText/copyText.md`
+
 ### Storage
 **Purpose**: The small values a screen keeps across reloads, read synchronously at mount (web AND React Native)
 **Use Cases**: The last answer a screen read, kept so a reload with no network still draws it; a choice the person made; instead of a screen reading `localStorage`

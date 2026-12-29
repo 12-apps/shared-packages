@@ -120,14 +120,6 @@ export interface TableProps extends TableBaseProps, Omit<MuiTableProps, 'variant
   onRowsReorder?: (fromIndex: number, toIndex: number) => void;
 
   /**
-   * Fixed columns configuration
-   */
-  fixedColumns?: {
-    left?: number; // Number of columns to fix on the left
-    right?: number; // Number of columns to fix on the right
-  };
-
-  /**
    * Custom styling for different row states
    */
   rowStyleConfig?: {
@@ -151,6 +143,8 @@ export interface TableHeaderProps {
   labels?: Partial<TableLabels>;
   density?: TableDensity;
   stickyHeader?: boolean;
+  /** Whether the first column stays while the others scroll sideways. */
+  fixed?: boolean;
   /** The `<thead>`, so the virtual window can subtract its height from the scroller's offset. */
   headRef?: React.Ref<globalThis.HTMLTableSectionElement>;
 }
@@ -178,6 +172,8 @@ export interface TableBodyProps {
   sections?: TableSection[];
   rowTestId?: TableBaseProps['rowTestId'];
   columns: ColumnConfig[];
+  /** Whether the first column stays while the others scroll sideways. */
+  fixed?: boolean;
   selectedRows?: (string | number)[];
   onRowClick?: (event: React.MouseEvent<globalThis.HTMLTableRowElement>, rowData: Record<string, unknown>) => void;
   onRowFocus?: (event: React.FocusEvent<globalThis.HTMLTableRowElement>, rowData: Record<string, unknown>) => void;
