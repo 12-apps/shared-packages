@@ -122,6 +122,7 @@ function FormatRow({
         background: "none",
         cursor: "pointer",
         font: "inherit",
+        color: "text.primary",
         textAlign: "left",
         "&:hover": { bgcolor: "action.hover" },
       }}

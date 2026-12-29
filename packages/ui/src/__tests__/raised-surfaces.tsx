@@ -82,6 +82,12 @@ const savedViews = (
   <SavedViewsMenu testIdPrefix="v" labels={viewLabels} views={[{ id: 'a', name: 'Alpha', isOwner: true, isDefault: false, pinned: true, shared: false }]} onApply={noop} onSelectMain={noop} onSaveCurrent={noop} onEdit={noop} onDelete={noop} onSetDefault={noop} onTogglePin={noop} onToggleShare={noop} onManageAll={noop} />
 );
 
+/** Saved views, so that the panel draws the button that opens them. */
+const VIEW = {
+  dirty: false, onReset: noop, onSaveAs: noop,
+  nav: { views: [], onSelectView: noop, onEditView: noop, onPatchView: noop, onDeleteView: noop },
+};
+
 /** Each surface that raises a paper, and what opens it. */
 export const SURFACES: Array<[string, ReactElement, (() => void)?]> = [
   ...(['default', 'glass', 'fullscreen', 'drawer', 'bottom-sheet', 'side-panel'] as const).map((variant): [string, ReactElement] => [
@@ -141,7 +147,7 @@ export const SURFACES: Array<[string, ReactElement, (() => void)?]> = [
   ['DataViews export', <DataViewsExportMenu testIdPrefix="g" config={{ onExport: noop }} query={{} as never} totalCount={1} selectedIds={[]} columns={[]} />, press('g-export-trigger')],
   ['DataViews range', <RangePill testIdPrefix="g" field={range} value={{}} onChange={noop} />, press('g-range-n')],
   ['DataViews more filters', <MoreFilters testIdPrefix="g" fields={[{ id: 'n', label: 'N', group: 'range', range }]} pills={{}} ranges={{}} anyApplied={false} onClearAll={noop} onTogglePill={noop} onChangeRange={noop} />, press('g-more-filters')],
-  ['DataViews display panel', <DataViewsGrid testIdPrefix="g" rows={[]} fields={[]} columns={[{ id: 'a', header: 'A', accessor: 'a' }]} getRowId={String} />, press('g-display-trigger')],
+  ['DataViews display panel', <DataViewsGrid testIdPrefix="g" rows={[]} fields={[]} columns={[{ id: 'a', header: 'A', accessor: 'a' }]} getRowId={String} displayView={VIEW} />, press('g-display-trigger')],
   ['Dashboard info', <Dashboard testIdPrefix="d"><Dashboard.Info title="T" ariaLabel="Info">x</Dashboard.Info></Dashboard>, pressButton('Info')],
   ['Dashboard settings', <Dashboard testIdPrefix="d"><Dashboard.Settings title="T" ariaLabel="Settings" closeLabel="Close">x</Dashboard.Settings></Dashboard>, pressButton('Settings')],
   ['Dashboard export', <Dashboard testIdPrefix="d"><Dashboard.Export label="Export" onExport={noop} /></Dashboard>, press('d-export-trigger')],

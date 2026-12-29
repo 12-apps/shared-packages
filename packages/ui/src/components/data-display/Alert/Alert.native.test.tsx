@@ -7,8 +7,9 @@ import { alertLook, descriptionStyle, messageTextStyle, titleStyle } from './Ale
 import { alertPalette, glassSurface, gradientSurface, semanticSurface } from './Alert.metrics';
 import { Alert } from './Alert.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, darken, lighten } from '../../../tokens/color';
+import { alpha, blend, darken, getContrastRatio, lighten } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { raisedEdgeColor } from '../../../utils/raised-paper.core';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid`, plain style
@@ -80,6 +81,18 @@ describe('Alert (native)', () => {
     );
     expect(screen.getByTestId('s')).toHaveStyle({ backgroundColor: surface.backgroundColor });
     expect(screen.getByTestId('s-title').style.color).toBe(surface.color);
+  });
+
+  it.each(['info', 'success', 'warning', 'danger'] as const)('%s keeps, by night, the edge it had on a washed dialog (FUT-7379)', (hue) => {
+    const dark = createUiTheme({ mode: 'dark' });
+    const { main } = dark.palette[hue];
+    const { paper } = dark.palette.background;
+    const fill = darken(main, 0.8);
+    const edgeOn = (strength: number, ground: string): number => getContrastRatio(blend(fill, main, strength), ground);
+    const { borderColor = '' } = semanticSurface(dark, dark.palette[hue]);
+    const strength = Number(/([\d.]+)\)$/.exec(borderColor)?.[1]);
+    expect(borderColor).toBe(alpha(main, strength));
+    expect(edgeOn(strength, paper)).toBeGreaterThanOrEqual(edgeOn(0.35, raisedEdgeColor(paper, 24)) - 0.01);
   });
 
   it('lets color override the variant palette, neutral coming from the greys', () => {

@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { decomposeColor, getContrastRatio } from '../../../tokens/color';
 
 import { FormLabel, FormMessage } from './Form';
-import { errorTextInk, lightestPaper } from './Form.ink';
+import { dialogPaper, errorTextInk } from './Form.ink';
 
-/** MUI's own dark theme, and a store's night palette whose red read 3.13:1 on MUI's washed dialog. */
+/** MUI's own dark theme, and a store's night palette whose red read 3.13:1 on a dialog. */
 const DARK = {
   default: createTheme({ palette: { mode: 'dark' } }),
   branded: createTheme({
@@ -17,9 +17,9 @@ const DARK = {
 
 describe('the error ink of a form label and message (FUT-7907)', () => {
   for (const [name, theme] of Object.entries(DARK)) {
-    it(`reads at AA on the lightest paper a host may paint, and on the flat one, with the ${name} palette`, () => {
-      expect(getContrastRatio(theme.palette.error.main, lightestPaper(theme))).toBeLessThan(4.5);
-      expect(getContrastRatio(errorTextInk(theme), lightestPaper(theme))).toBeGreaterThanOrEqual(4.5);
+    it(`reads at AA on a dark dialog, and on the flat paper, with the ${name} palette`, () => {
+      expect(getContrastRatio(theme.palette.error.main, dialogPaper(theme))).toBeLessThan(4.5);
+      expect(getContrastRatio(errorTextInk(theme), dialogPaper(theme))).toBeGreaterThanOrEqual(4.5);
       expect(getContrastRatio(errorTextInk(theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
     });
   }
@@ -47,7 +47,7 @@ describe('the error ink of a form label and message (FUT-7907)', () => {
     const theme = createTheme({
       palette: { mode: 'dark', background: { paper: '#060606' }, error: { main: '#db6868' } },
     });
-    expect(exactContrast(errorTextInk(theme), lightestPaper(theme))).toBeGreaterThanOrEqual(4.5);
+    expect(exactContrast(errorTextInk(theme), dialogPaper(theme))).toBeGreaterThanOrEqual(4.5);
   });
 
   for (const paper of ['var(--paper)', 'black', 'oklch(0.3 0 0)']) {
