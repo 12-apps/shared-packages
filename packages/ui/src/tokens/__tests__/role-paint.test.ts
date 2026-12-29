@@ -6,6 +6,8 @@ import { alpha, getContrastRatio } from '../color';
 import {
   roleBannerLine,
   roleBannerWash,
+  roleGradient,
+  roleHalo,
   roleLine,
   roleMark,
   roleSelectedMark,
@@ -14,6 +16,7 @@ import {
   roleWashWord,
   roleWord,
 } from '../role-paint';
+import { paintedOver } from '../hold-contrast';
 import { createUiTheme } from '../theme';
 
 const SEEDS = ['#6366F1', '#F8D7A8', '#1B263B', '#00C853'];
@@ -56,6 +59,36 @@ describe('what a role is painted as', () => {
         expect([roleWord(role), roleWashWord(role), roleSelectedWord(role)]).toEqual([role.ink, role.ink, role.ink]);
         expect([roleMark(theme, role), roleLine(theme, role), roleSelectedMark(theme, role)]).toEqual([mark, mark, mark]);
         for (const tint of [roleWash, roleBannerWash, roleBannerLine]) expect(tint(role, 0.08)).toBe(alpha(role.main, 0.08));
+      }
+    });
+  });
+
+  describe.each(CASES)('a gradient and a halo: $primary, $mode, text at $text', ({ mode, text, primary }) => {
+    const solved = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) });
+    const unsolved = createUiTheme({ mode, contrast: { text }, palette: { primary } });
+
+    it('holds the word over every stop of a tinted gradient, on the page and the card', () => {
+      // The strongest tint a field paints (`INPUT_GRADIENT.fill.focused`).
+      for (const theme of [solved, unsolved]) {
+        const { background, primary: from, secondary: to, text: words } = theme.palette;
+        const stops = [roleWash(from, 0.2), roleWash(to, 0.2)];
+        expect(roleGradient(135, ...stops)).toBe(`linear-gradient(135deg, ${stops[0]}, ${stops[1]})`);
+        for (const ground of paintedOver(stops, [background.paper, background.default])) {
+          const [word] = paintedOver([words.primary], [ground]);
+          expect(getContrastRatio(word as string, ground)).toBeGreaterThanOrEqual(text);
+        }
+      }
+    });
+
+    it('draws the halo in the mark of a solved role, and in the main of an unsolved one', () => {
+      const { mark } = solved.palette.primary;
+      expect(roleHalo(solved.palette.primary, 0.3)).toBe(alpha(mark as string, 0.3));
+      expect(roleHalo(unsolved.palette.primary, 0.3)).toBe(alpha(unsolved.palette.primary.main, 0.3));
+      // What the focused control draws beside it is the line that marks focus.
+      for (const theme of [solved, unsolved]) {
+        for (const ground of [theme.palette.background.paper, theme.palette.background.default]) {
+          expect(getContrastRatio(roleMark(theme, theme.palette.primary), ground)).toBeGreaterThanOrEqual(3);
+        }
       }
     });
   });

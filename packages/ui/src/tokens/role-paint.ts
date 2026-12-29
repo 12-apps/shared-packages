@@ -73,3 +73,12 @@ export const roleBannerLine = (role: PaintedRole, strength: number): string => {
   const solved = solvedOf(role);
   return solved?.bannerBorder ?? solved?.border ?? alpha(role.main, strength);
 };
+
+/**
+ * Roles run into one another as a GROUND, at `angle` degrees: tints ({@link roleWash}), or the exact `main`s of a ring no
+ * word is written on. A word over it is held on every stop, not on the middle.
+ */
+export const roleGradient = (angle: number, ...stops: readonly string[]): string => `linear-gradient(${angle}deg, ${stops.join(', ')})`;
+
+/** The role's glow round a control: decoration. It marks no focus on its own, so a focused control draws a {@link roleMark} line too. */
+export const roleHalo = (role: PaintedRole, strength: number): string => alpha(solvedOf(role)?.mark ?? role.main, strength);
