@@ -16,6 +16,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend } from '../../../tokens/color';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
+import { BoxForm } from '../../layout/BoxForm/BoxForm.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
 /** react-native-web drops `accessibilityHint`: what a device would read is kept here. */
@@ -841,6 +842,21 @@ describe('keys', () => {
     await settle();
     expect(services.getDetails).toHaveBeenCalledExactlyOnceWith(PAULISTA);
     expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it('keep the Enter that picks a row from a form around, and send it with a text of the person, as on the web', async () => {
+    const onSend = vi.fn();
+    render(<BoxForm onSend={onSend}>{page()}</BoxForm>);
+    await search();
+    press('ArrowDown');
+    press('Enter');
+    await settle();
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onSend).not.toHaveBeenCalled();
+    write('Rua Nova, 5');
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onSend).toHaveBeenCalledTimes(1);
   });
 
   it('close the list with one Escape, keep the text, and open it again with an arrow', async () => {

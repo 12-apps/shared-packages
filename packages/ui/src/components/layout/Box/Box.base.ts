@@ -21,6 +21,8 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
  * Spacing props are in SPACING UNITS, exactly as MUI's own `Box` reads them.
  */
 export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
+/** How a box sits among what is around it: in the line of text, on a line of its own, or with no box drawn. */
+export type BoxFlow = 'inline' | 'block' | 'none';
 export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
 /**
@@ -56,7 +58,7 @@ export type BoxDimension = number | 'auto' | `${number}%`;
 export type BoxSize = BoxDimension | BoxPx;
 /** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
 export type BoxOffset = number | `${number}%` | BoxPx;
-export type BoxPosition = 'relative' | 'absolute' | 'sticky';
+export type BoxPosition = 'relative' | 'absolute' | 'sticky' | 'static';
 /** The viewport's height less this many px (never below 0), following a rotation or a resize. */
 export interface BoxViewportHeight {
   viewportMinus: number;
@@ -120,10 +122,8 @@ export interface BoxSpacingProps {
   py?: number;
   pt?: number;
   /**
-   * Spacing units, or a CSS length expression ({@link BoxLengthExpression}) for
-   * a strip the page keeps in a custom property, such as something floating at
-   * the screen's edge: `pr="var(--edge-room, 0px)"`. The browser reads it live.
-   * Native draws nothing for an expression: `px` or `p` gives that side there.
+   * Spacing units, or a CSS length expression ({@link BoxLengthExpression}):
+   * `pr="var(--edge-room, 0px)"`. Native draws none: `px` or `p` gives that side there.
    */
   pr?: number | BoxLengthExpression;
   pb?: number;
@@ -150,6 +150,23 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   align?: BoxAlign;
   justify?: BoxJustify;
   wrap?: boolean;
+  /**
+   * How the box sits among what is around it. `inline`: in the line of text
+   * (with a flex prop, an inline flex box; native puts it at the start of its
+   * line). `block`: on a line of its own, for a `component` that is inline by
+   * nature. `none`: no box is drawn and the children belong to the parent, so
+   * the box's own ground, padding, gap and border draw nothing. Never `none` on
+   * an element with a role, a name or the focus: a browser or a phone may drop
+   * them. `inert` still shuts off all the box holds.
+   */
+  flow?: BoxFlow;
+  /**
+   * On `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets,
+   * margin, padding and border the browser gives it. A list is still announced
+   * as one, and any margin, padding or border the box names still draws. No effect on
+   * native, where no element has a look of its own.
+   */
+  plain?: boolean;
   /** Where this box sits across its flex parent, overriding the parent's `align` for it alone. */
   alignSelf?: BoxAlign;
   flex?: number;
@@ -164,12 +181,9 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   shrink?: number;
   /**
    * px, a percentage, `auto` (the box's own size) or `min-content`: the box
-   * starts at its longest word and then grows. In a row that wraps, a name
-   * with `basis="min-content"`, `grow={1}`, `shrink={1}` and `minWidth={0}`
-   * folds its words beside a value, and the value goes below only when that
-   * longest word no longer fits beside it. `min-content` is web only: Yoga has
-   * no such basis, so native starts the box at 0, where it gives way beside
-   * its sibling (`auto` would send the sibling below any name of several words).
+   * starts at its longest word and then grows. In a row that wraps, a name with
+   * `basis="min-content"`, `grow={1}`, `shrink={1}` and `minWidth={0}` folds beside
+   * a value, which goes below only when that word no longer fits. Web only: native starts at 0.
    */
   basis?: BoxDimension | 'min-content';
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
@@ -269,9 +283,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * A ring that stays around the box for as long as it is given: something on
    * it waits for a person. Its value comes from `@12-apps/ui/box-extras`
    * (`halo={breathingHalo('danger')}`), so an app that draws none ships none.
-   * It takes no room and leaves `outline` and the border alone, and it is
-   * drawn instead of a `doneRing`. A person who asked for less motion sees it
-   * standing still.
+   * It takes no room and replaces a `doneRing`. With less motion it stands still.
    */
   halo?: BoxHalo;
   /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
@@ -311,6 +323,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * `sticky` keeps the box in view at its offset while its parent scrolls past
    * (web); native has none, so the box is drawn in place and its offsets are
    * ignored.
+   * `static` is a box in its own place, for one that is `sticky` only at times.
    */
   position?: BoxPosition;
   /** The four offsets at once; a side set on its own wins over it. */
@@ -378,7 +391,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

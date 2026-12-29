@@ -85,6 +85,7 @@ import { Card, CardContent } from '@/components/layout/Card';
 | accentSide   | 'start' \| 'all'                                                   | 'start'    | The 4px start edge, or a 2px ring all round: see [Accent](#accent) |
 | dashed       | boolean                                                           | false      | The 1px border dashed in `text.secondary`: see [Dashed](#dashed) |
 | surface      | 'paper' \| 'transparent'                                           | 'paper'    | An accent card's ground                           |
+| overflow     | 'visible'                                                         | -          | Lets a child paint past the card's edge (a focus ring, a pinned bar) instead of being clipped to its corners |
 | as           | 'div' \| 'section' \| 'article' \| 'aside' \| 'li'                  | 'div'      | The element on the web; native draws a `View`     |
 | aria-labelledby | string                                                         | -          | The id of the element that names the card         |
 | dataTestId   | string                                                            | -          | Custom test ID for testing purposes               |
