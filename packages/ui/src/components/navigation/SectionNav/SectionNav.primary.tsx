@@ -2,6 +2,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import type { ReactNode } from 'react';
 
+import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { rem } from '../../../tokens/scales';
 
 import {
@@ -14,7 +15,7 @@ import {
   RAISED_SIDE_UNITS,
   sectionNavBarMetrics,
 } from './SectionNav.metrics';
-import { Box, CONTROL_RESET, NOT_LIVE, SlotIcon } from './SectionNav.parts';
+import { Box, CONTROL_RESET, isDimmed, NOT_LIVE, SlotIcon } from './SectionNav.parts';
 
 export interface RaisedActionButtonProps {
   /**
@@ -88,9 +89,11 @@ export function RaisedActionButton({
   const theme = useTheme();
   const expanded = open === true;
   const inert = disabled || dimmed || loading;
+  const state = raisedState({ onClick, disabled, dimmed, loading });
   return (
     <Box
       sx={{
+        // Never squeezed by a host's row; a bar short of room for a count lets it shrink (`countRoomSx`).
         flex: 'none',
         display: 'flex',
         flexDirection: 'column',
@@ -102,7 +105,7 @@ export function RaisedActionButton({
       <Box
         component="button"
         type="button"
-        {...raisedState({ onClick, disabled, dimmed, loading })}
+        {...state}
         {...raisedNames({ label, closeLabel, expanded, compact })}
         aria-expanded={open}
         data-testid={dataTestId}
@@ -110,7 +113,7 @@ export function RaisedActionButton({
       >
         <SlotIcon icon={icon} loading={loading} />
       </Box>
-      <RaisedCaption shown={captioned && !compact} label={label} inert={inert} />
+      <RaisedCaption shown={captioned && !compact} label={label} inert={inert} dimmed={isDimmed(state, loading)} />
     </Box>
   );
 }
@@ -161,9 +164,22 @@ function raisedState({
 /**
  * The label under a captioned button — none on a compact bar. Hidden from assistive tech: the button
  * already carries the same words as its name, and reading them twice is noise.
+ * A `dimmed` button still answers a tap, so its words hold the theme's contrast on the bar's paper.
  */
-function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string; inert: boolean }): React.JSX.Element | null {
+function RaisedCaption({
+  shown,
+  label,
+  inert,
+  dimmed,
+}: {
+  shown: boolean;
+  label: string;
+  inert: boolean;
+  dimmed: boolean;
+}): React.JSX.Element | null {
+  const theme = useTheme();
   if (!shown) return null;
+  const resting = inert ? 'text.disabled' : 'text.primary';
   return (
     <Typography
       component="span"
@@ -173,8 +189,11 @@ function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string;
       sx={{
         lineHeight: LABEL_LINE_HEIGHT,
         mt: LABEL_GAP_UNITS,
+        maxWidth: '100%',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
-        color: inert ? 'text.disabled' : 'text.primary',
+        color: dimmed ? dimmedInk(theme) : resting,
         // A live caption keeps the theme's weight (400 in most), so there the icon is the cue.
         ...(inert ? { fontWeight: LABEL_WEIGHT.notLive } : {}),
       }}
@@ -206,6 +225,8 @@ function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: bool
     // The ring OUTSIDE the button: the shared ring sits inside the box, in the
     // primary colour, where this button's own fill swallowed it whole.
     '&:focus-visible': { outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, FOCUS_RING_WIDTH) },
+    // Its padding inside its size: a page's reset can hand it another box, and a wider one is an oval.
+    boxSizing: 'border-box',
     width: size,
     height: size,
     // Lifted half out of the bar: the one control that is not a place.
