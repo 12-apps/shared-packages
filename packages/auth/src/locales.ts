@@ -1,9 +1,8 @@
 import { EN_US_ACCESS } from "./react/access/en-US";
 import type { AccessCopy } from "./react/access/copy";
 import { PT_BR_ACCESS } from "./react/access/pt-BR";
+import type { AuthErrorCopy, AuthPagesCopy } from "./react/pages/copy";
 import { EN_US_AUTH_ERRORS, EN_US_PAGES } from "./react/pages/en-US";
-import type { AuthErrorCopy } from "./react/pages/errors";
-import type { AuthPagesCopy } from "./react/pages/index";
 import { PT_BR_AUTH_ERRORS, PT_BR_PAGES } from "./react/pages/pt-BR";
 import type { EmailAuthCopy } from "./react/screens/copy";
 import { EN_US } from "./react/screens/en-US";

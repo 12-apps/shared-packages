@@ -22,6 +22,7 @@ export type {
   BoxBorderSide,
   BoxBaseProps,
   BoxDimension,
+  BoxSize,
   BoxDirection,
   BoxJustify,
   BoxLayer,

@@ -7,6 +7,7 @@ import type { RegionMapProps } from './RegionMap.types';
 import { RegionMapDrawing } from './RegionMapDrawing';
 import { RegionMapLegend } from './RegionMapLegend';
 import { RegionMapList } from './RegionMapList';
+import { backOnPage } from '../../../tokens/page-around';
 
 /** One empty list, so the default does not change identity per render. */
 const NO_IDS: readonly string[] = [];
@@ -74,7 +75,7 @@ export function RegionMap({
             label={copy.mapLabel}
             tappable={onToggle !== undefined}
             testId={dataTestId}
-            theme={theme}
+            theme={backOnPage(theme)}
           />
           <RegionMapLegend
             copy={copy}

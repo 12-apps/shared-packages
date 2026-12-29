@@ -9,13 +9,14 @@ import type { CommandProps } from '../../components/form/Command/Command.types';
 import { commandInk, commandPaperStyles, commandRowWash } from '../../components/form/Command/Command.styles';
 import type { MenubarProps } from '../../components/form/Menubar/Menubar.types';
 import { barStyles } from '../../components/form/Menubar/Menubar.styles';
+import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { buttonRadioSx } from '../../components/form/RadioGroup/RadioGroup.styles';
 import { sliderSx } from '../../components/form/Slider/Slider.styles';
 import { baseStyles, effectStyles, getColorFromTheme, variantStyles } from '../../components/form/Toggle/Toggle.styles';
 import { paginationStyles } from '../../components/navigation/Pagination/Pagination.styles';
 import { createTheme, type Theme } from '../../mui/styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
-import { blend } from '../color';
+import { alpha, blend, decomposeColor } from '../color';
 import { createUiTheme } from '../theme';
 
 type Rule = Record<string, unknown>;
@@ -48,10 +49,16 @@ const BADGE = on<BadgeVariant>({ default: true, dot: true, count: true, gradient
 /** The chips that write in the colour itself, or in a signal's: no brand's ink is on them. */
 const BADGE_WITHOUT = new Set<BadgeVariant>(['dot', 'glass', 'outline', 'secondary', 'destructive', 'success', 'warning']);
 
+/** A horizontal bar's glass as a browser shows it: laid on the header, on the toolbar inside it, and once more by that toolbar's blur of the header (read from pixels). */
+const barGlass = (fill: string): string => alpha(fill, 1 - (1 - (decomposeColor(fill).values[3] ?? 1)) ** 3);
+
 const menubar = (theme: Theme): Drawn[] =>
   MENUBAR.flatMap((variant) => BRANDS.flatMap((color) => FLAGS.flatMap((flag) => FLAGS.flatMap((transparent) => {
-    const rule = barStyles(theme, { variant, color, transparent, size: 'md', glow: false, pulse: false, glass: flag, gradient: flag, blur: false, elevation: 1 });
-    return drawnIn(`Menubar ${variant} ${color} ${flag} ${transparent}`, rule as Rule);
+    const seen = (vertical: boolean): Drawn[] => {
+      const rule = barStyles(theme, { variant, color, transparent, vertical, size: 'md', glow: false, pulse: false, glass: flag, gradient: flag, blur: false, elevation: 1 });
+      return drawnIn(`Menubar ${variant} ${color} ${flag} ${transparent} ${vertical}`, rule as Rule);
+    };
+    return variant === 'glass' ? [...seen(true), ...seen(false).map((each) => ({ ...each, fills: each.fills.map(barGlass) }))] : seen(false);
   }))));
 
 const command = (theme: Theme): Drawn[] =>
@@ -86,18 +93,20 @@ const others = (theme: Theme): Drawn[] => [
 
 brandInkGroundCases(
   'web',
-  (ui) => {
-    const theme = createTheme(muiThemeOptionsFrom(ui));
-    return [...menubar(theme), ...command(theme), ...toggle(theme), ...others(theme)];
+  (ui, fill) => {
+    const page = createTheme(muiThemeOptionsFrom(ui));
+    const theme = fill ? wordsAsTyped(page, fill) : page;
+    // A Command is a dialog: it stands over the page, never on the Box it is opened from.
+    return [...menubar(theme), ...(fill ? [] : command(theme)), ...toggle(theme), ...others(theme)];
   },
-  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
+  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
   {
     ...reads('the signals and the neutral only', ['Alert.metrics.ts', 'Tabs.tsx', 'schedule-tones.base.ts', 'toast-inverse.core.ts']),
     ...reads('its own flat colour, never a brand', ['heat-map-colors.ts', 'Progress.metrics.ts']),
     ...reads("the brand's flat colour", ['Avatar.view.tsx', 'Button.progress.colors.ts', 'Carousel.parts.tsx', 'CategorySelect.styles.ts', 'Tabs.styles.ts']),
     ...reads('the paint under it, calculated in the file', ['AnimatedIcon.base.ts', 'Button.hover.ts', 'Button.styles.ts', 'Button.variants.ts', 'Calendar.band.ts', 'Card.styles.ts', 'Switch.styles.ts']),
     ...reads('nothing: the ink is carried in the palette and no text is written in it', ['InputOTP.styles.ts', 'Textarea.styles.ts']),
-    ...reads('both stops, the second one the fill the ink is held on', ['ToggleGroup.tsx']),
+    ...reads('both stops, the second one the fill the ink is held on', ['ToggleGroup.chosen.ts', 'ToggleGroup.tsx']),
     ...reads('nothing: a comment names it', ['Chip.styles.tsx']),
   },
 );

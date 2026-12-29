@@ -27,6 +27,7 @@ import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { inText } from '../../typography/Text/in-text.native';
 import { Calendar } from '../Calendar/Calendar.native';
+import { OnPage } from '../../../platform/on-page.native';
 
 /** What `Calendar` shows in range mode when nobody says how many. */
 const DEFAULT_MONTHS = 2;
@@ -178,12 +179,14 @@ function InPageLayout({ view }: { view: PickerView }): React.JSX.Element {
       {...disabledGroup(view)}
       style={[inPageRoot(theme, sideBySide), props.style]}
     >
-      <View
-        testID={`${view.testId}-frame`}
-        style={monthsFrame(theme, { placement: layout.placement, fill: view.fill, months: layout.months, row, quick })}
-      >
-        <Body view={shown} />
-      </View>
+      <OnPage>
+        <View
+          testID={`${view.testId}-frame`}
+          style={monthsFrame(theme, { placement: layout.placement, fill: view.fill, months: layout.months, row, quick })}
+        >
+          <Body view={shown} />
+        </View>
+      </OnPage>
       <View style={fieldsColumn(sideBySide, view.fill)}>
         <TypedHalf view={shown} placement={layout.placement} />
       </View>
@@ -197,10 +200,12 @@ function PopoverLayout({ view }: { view: PickerView }): React.JSX.Element {
   const { props } = view;
   const typed = <TypedHalf view={view} placement="below" />;
   return (
-    <View testID={view.testId} {...disabledGroup(view)} style={[popoverRoot(theme), props.style]}>
-      <Body view={view} />
-      {props.renderFields ? typed : <View style={fieldsDivider(theme)}>{typed}</View>}
-    </View>
+    <OnPage>
+      <View testID={view.testId} {...disabledGroup(view)} style={[popoverRoot(theme), props.style]}>
+        <Body view={view} />
+        {props.renderFields ? typed : <View style={fieldsDivider(theme)}>{typed}</View>}
+      </View>
+    </OnPage>
   );
 }
 

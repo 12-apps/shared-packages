@@ -112,6 +112,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     zIndex: pick(theme.zIndex, ['appBar', 'drawer', 'modal', 'snackbar', 'tooltip']),
     breakpoints: { ...theme.breakpoints.values },
     ...(theme.contrast ? { contrast: theme.contrast } : {}),
+    ...(theme.captionFade === undefined ? {} : { captionFade: theme.captionFade }),
     ...(theme.uiSurfaces ? { uiSurfaces: theme.uiSurfaces } : {}),
   };
 }

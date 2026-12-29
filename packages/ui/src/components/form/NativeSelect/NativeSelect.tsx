@@ -1,6 +1,7 @@
 import MuiSelect from '@mui/material/Select/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import type { JSX } from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { NATIVE_SELECT_MIN_HEIGHT, NATIVE_SELECT_SIZE, NATIVE_SELECT_TEST_ID } from './NativeSelect.metrics';
 import type { NativeSelectProps } from './NativeSelect.types';
@@ -24,7 +25,7 @@ const Field = styled(MuiSelect<string>)(({ theme }) => ({
 }));
 
 /** The browser's own select. See NativeSelect.md. */
-export function NativeSelect({
+export const NativeSelect = asPage(function NativeSelect({
   'aria-label': ariaLabel,
   options,
   value,
@@ -51,4 +52,4 @@ export function NativeSelect({
       ))}
     </Field>
   );
-}
+});

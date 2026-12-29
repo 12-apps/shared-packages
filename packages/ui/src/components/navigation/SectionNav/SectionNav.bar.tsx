@@ -3,6 +3,7 @@ import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles/
 import { useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
+import { asPage } from '../../../platform/as-page';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
 
@@ -332,7 +333,7 @@ function barSx(theme: Theme, sheetOpen: boolean, compact: boolean, animate: bool
 }
 
 /** The phone layout: a bottom bar, with its menus as bottom sheets. */
-export function SectionNavBar({
+export const SectionNavBar = asPage(function SectionNavBar({
   label,
   destinations,
   primary,
@@ -392,4 +393,4 @@ export function SectionNavBar({
       ) : null}
     </>
   );
-}
+});

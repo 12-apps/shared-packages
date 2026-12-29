@@ -50,6 +50,19 @@ describe('Text (native)', () => {
     expectQuieter(faded.color, full.color, theme.palette.background.paper);
   });
 
+  it('keeps every caption at full ink where the theme says so, but one whose own `fade` asks for less', () => {
+    render(
+      <UiProvider theme={createUiTheme({ captionFade: false })}>
+        <Text variant="caption" testID="kept">a</Text>
+        <Text variant="caption" fade testID="asked">b</Text>
+        <Text variant="body" testID="body">c</Text>
+      </UiProvider>,
+    );
+    const [kept, asked, body] = ['kept', 'asked', 'body'].map((id) => screen.getByTestId(id).style.color);
+    expect(kept).toBe(body);
+    expectQuieter(asked ?? '', body ?? '', theme.palette.background.paper);
+  });
+
   it('renders its children under the test id', () => {
     render(<Text dataTestId="greeting">Olá</Text>);
     expect(screen.getByTestId('greeting')).toHaveTextContent('Olá');

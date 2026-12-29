@@ -20,6 +20,7 @@ import {
 } from './Tabs.metrics';
 import { tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
+import { OnPage } from '../../../platform/on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const StyledTabs = styled(MuiTabs, {
@@ -349,16 +350,19 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
 
     return (
       <Box className={className} ref={ref} data-testid={dataTestId || 'tabs'}>
-        <TabsBar
-          {...resolved}
-          // The destructuring above drops the props this component USES;
-          // `domPassthrough` drops the ones it merely OWNS. Both have to go:
-          // `rest` is spread onto the DOM node, and the second group is where
-          // 12-86's warnings came from.
-          rest={domPassthrough(rest as unknown as Record<string, unknown>)}
-          onChange={handleChange}
-          onCloseTab={handleTabClose}
-        />
+        {/* A pinned bar paints the page's own ground, so its labels read the page's inks. */}
+        <OnPage off={!resolved.sticky}>
+          <TabsBar
+            {...resolved}
+            // The destructuring above drops the props this component USES;
+            // `domPassthrough` drops the ones it merely OWNS. Both have to go:
+            // `rest` is spread onto the DOM node, and the second group is where
+            // 12-86's warnings came from.
+            rest={domPassthrough(rest as unknown as Record<string, unknown>)}
+            onChange={handleChange}
+            onCloseTab={handleTabClose}
+          />
+        </OnPage>
 
         {showDividers && variant !== 'enclosed' && <Divider />}
 

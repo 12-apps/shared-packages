@@ -13,6 +13,8 @@ import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { sxRem } from '../../../tokens/relative';
+import { asPage } from '../../../platform/as-page';
+import { OnPage } from '../../../platform/on-page';
 
 export interface TriggerProps {
   label: string;
@@ -55,37 +57,39 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
       <Typography id={`${baseId}-label`} component="label" sx={{ fontSize: sxRem(MULTI_SELECT.stacked.labelFontSize), fontWeight: MULTI_SELECT.stacked.labelFontWeight, color: 'text.secondary' }}>
         {label}
       </Typography>
-      <Button
-        variant="outlined"
-        color="inherit"
-        fullWidth
-        data-testid={testId}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-labelledby={`${baseId}-label ${baseId}-value`}
-        onClick={onOpen}
-        endIcon={<ChevronDownIcon sx={{ fontSize: sxRem(MULTI_SELECT.stacked.chevron), color: 'text.secondary' }} />}
-        sx={{
-          justifyContent: 'space-between',
-          height: fieldHeight,
-          borderRadius: fieldRadiusPx,
-          px: 1.5,
-          color: 'text.primary',
-          textTransform: 'none',
-          fontWeight: MULTI_SELECT.stacked.fontWeight,
-          fontSize: sxRem(MULTI_SELECT.stacked.fontSize),
-          borderColor: fieldEdge,
-          bgcolor: 'background.paper',
-          '&:hover': { borderColor: 'text.primary', bgcolor: 'background.paper' },
-        }}
-      >
-        <Box
-          component="span" id={`${baseId}-value`}
-          sx={{ flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+      <OnPage>
+        <Button
+          variant="outlined"
+          color="inherit"
+          fullWidth
+          data-testid={testId}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-labelledby={`${baseId}-label ${baseId}-value`}
+          onClick={onOpen}
+          endIcon={<ChevronDownIcon sx={{ fontSize: sxRem(MULTI_SELECT.stacked.chevron), color: 'text.secondary' }} />}
+          sx={{
+            justifyContent: 'space-between',
+            height: fieldHeight,
+            borderRadius: fieldRadiusPx,
+            px: 1.5,
+            color: 'text.primary',
+            textTransform: 'none',
+            fontWeight: MULTI_SELECT.stacked.fontWeight,
+            fontSize: sxRem(MULTI_SELECT.stacked.fontSize),
+            borderColor: fieldEdge,
+            bgcolor: 'background.paper',
+            '&:hover': { borderColor: 'text.primary', bgcolor: 'background.paper' },
+          }}
         >
-          {triggerLabel}
-        </Box>
-      </Button>
+          <Box
+            component="span" id={`${baseId}-value`}
+            sx={{ flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+          >
+            {triggerLabel}
+          </Box>
+        </Button>
+      </OnPage>
     </Box>
   );
 }
@@ -122,7 +126,7 @@ function PillText({ label, selectedCount, names }: Pick<PillTriggerProps, 'label
   );
 }
 
-export function PillTrigger({
+export const PillTrigger = asPage(function PillTrigger({
   label,
   open,
   onOpen,
@@ -197,4 +201,4 @@ export function PillTrigger({
       <PillText label={label} selectedCount={selectedCount} names={names} />
     </Button>
   );
-}
+}, ({ selectedCount }) => ({ off: selectedCount > 0 }));

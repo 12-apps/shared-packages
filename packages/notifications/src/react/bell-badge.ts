@@ -51,6 +51,8 @@
  */
 import { useMemo, useSyncExternalStore } from 'react';
 
+import { useStorage } from '@12-apps/ui/utility/Storage';
+
 import { useBadgeState, type BadgeSyncOptions } from './hooks';
 import type { InboxStore } from './inbox-state';
 import type { LiveActivitiesConfig } from './live-config';
@@ -128,7 +130,9 @@ export function useLiveBellBadge(
   const enabled = options.enabled ?? true;
   const { unread } = useBadgeState(store, options);
   const activities = live.useActivities({ active: enabled });
-  const seenAt = useSyncExternalStore(seen.subscribe, seen.read, seen.read);
+  const storage = useStorage();
+  const readSeen = (): ReturnType<LiveSeenStore['read']> => seen.read(storage);
+  const seenAt = useSyncExternalStore(seen.subscribe, readSeen, readSeen);
   // The store's own half is already blanked by `useBadgeState`; the `enabled`
   // guard here is for the ACTIVITIES half, which comes from a host hook that
   // may have ignored the hint.

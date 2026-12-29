@@ -133,8 +133,9 @@ describe("the build emits one module per component", () => {
     // 194 → 195 adds `button-extras`, what a Button takes as a value, so an app that uses neither does not ship it (FUT-7256).
     // 195 → 196 adds `icons/GlyphIcon`, an imported glyph without the table of names (FUT-7299).
     // 196 → 197 adds `feedback/ToastLayer`, the pieces a toast host is composed of, web and native.
-    // 197 → 198 adds `tokens/brand-palette`, the solver of a brand's colours, web and native.
-    expect(Object.keys(entries).length - internal.length).toBe(198);
+    // 197 → 198 adds `utility/copyText`, a text put on the clipboard, web and native (FUT-9317).
+    // 198 → 199 adds `tokens/brand-palette`, the solver of a brand's colours, web and native.
+    expect(Object.keys(entries).length - internal.length).toBe(199);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { asPage } from '../../../platform/as-page.native';
 
-import { plotHeightPx } from './Chart.metrics';
+import { chartPaint, plotHeightPx } from './Chart.metrics';
 import type { ChartProps, ChartType } from './Chart.types.native';
 import { ChartCartesian } from './ChartCartesian.native';
 import type { ChartPlotProps } from './ChartFrame.native';
@@ -69,7 +70,7 @@ function ChartBox({ chart, height, testID }: { chart: ChartProps; height: number
 }
 
 /** The native `Chart`: the web's numbers (`chart-cartesian`, `chart-polar`) drawn with `react-native-svg`. */
-export function Chart(props: ChartProps): React.JSX.Element {
+export const Chart = asPage(function Chart(props: ChartProps): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const testID = resolveTestId(props, 'chart') ?? 'chart';
@@ -98,7 +99,7 @@ export function Chart(props: ChartProps): React.JSX.Element {
       {pulse}
     </View>
   );
-}
+}, chartPaint);
 
 /** Loading, it draws a spinner in place of the plot, and with no rows no point: there is nothing to press. */
 (Chart as NoPressRuled<ChartProps>).takesNoPressWith = ({ data, loading, onClick }) => Boolean(onClick && (loading || !data?.length));

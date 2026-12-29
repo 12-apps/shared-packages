@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Path, Pattern, Rect } from 'react-native-svg';
+import { asPage } from '../../../platform/as-page.native';
 
 import type { DrawnRegion, PlaneBox, Projection } from './RegionMap.helpers';
 import { mapLabels } from './RegionMap.labels';
@@ -31,7 +32,7 @@ export interface RegionMapDrawingProps extends Pick<RegionMapProps, 'overlay' | 
  * over it, each at its share of the square. Strokes and dashes are dp whatever
  * the zoom, and `maxHeight` caps the square on a wide screen.
  */
-export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Element {
+export const RegionMapDrawing = asPage(function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Element {
   const { model, moving, highlightedIds, maxHeight, label, onToggle, testId } = props;
   const { view, drawn, projection } = model;
   const theme = useUiTheme();
@@ -73,7 +74,7 @@ export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Elemen
       </View>
     </View>
   );
-}
+});
 
 /** The square inside the border: its size, read as it mounts and again as it changes. */
 function useStage(): { stage: BoxSize | null; stageProps: { ref: React.RefObject<View | null>; onLayout: (event: LayoutChangeEvent) => void } } {

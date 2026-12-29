@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { asPage } from '../../../platform/as-page.native';
 
 import { barSlots } from './SectionNav.helpers';
 import { sectionNavBarInset } from './SectionNav.inset.native';
@@ -23,7 +24,7 @@ const HAIRLINE = 1;
  * parent and the bar still takes `sectionNavBarInset` of the column. The strip
  * lets a touch beside the button through to the page.
  */
-export function SectionNav({
+export const SectionNav = asPage(function SectionNav({
   label,
   destinations,
   primary,
@@ -70,9 +71,8 @@ export function SectionNav({
       })}
     </View>
   );
-}
+});
 
-SectionNav.displayName = 'SectionNav';
 (SectionNav as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({

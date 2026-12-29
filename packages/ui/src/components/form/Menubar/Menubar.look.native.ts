@@ -1,8 +1,10 @@
 import type { ViewStyle } from 'react-native';
 
+import { barGlass, inkWithNoFill } from './Menubar.ink';
 import { BAR_ELEVATION, GLOW, MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types.native';
 import { alpha } from '../../../tokens/color';
+import { glassOf, inkOnGlass } from '../../../tokens/glass';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { halo } from '../../../tokens/shadow';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -42,7 +44,7 @@ function variantStyle(theme: UiTheme, props: MenubarProps): ViewStyle {
   switch (variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(palette.background.paper, glass ? 0.1 : 0.8),
+        backgroundColor: glassOf(barGlass(theme, glass)),
         borderBottomWidth: 1,
         borderBottomColor: alpha(palette.divider, 0.1),
       };
@@ -57,9 +59,14 @@ function variantStyle(theme: UiTheme, props: MenubarProps): ViewStyle {
   }
 }
 
-/** The ink on the bar. A brand's is for the brand's fill: on the glass (the paper's) or on no fill the bar writes in the page's. */
-const barInk = (palette: UiTheme['palette'], color: NonNullable<MenubarProps['color']>, onPage: boolean): string =>
-  color === 'neutral' || onPage ? palette.text.primary : palette[color].contrastText;
+/** The ink on the bar. A brand's is for the brand's fill: on the glass (the paper's) the bar writes in the page's, and with no fill in {@link inkWithNoFill}'s. */
+function barInk(theme: UiTheme, { variant, color = 'neutral', transparent, glass }: MenubarProps): string {
+  const { palette } = theme;
+  if (variant === 'glass') return inkOnGlass(theme, palette.text.primary, barGlass(theme, glass), ABSOLUTE_INK);
+  if (color === 'neutral') return palette.text.primary;
+  const own = palette[color].contrastText;
+  return transparent ? inkWithNoFill(theme, own, ABSOLUTE_INK) : own;
+}
 
 export function barLook(theme: UiTheme, props: MenubarProps): BarLook {
   const { palette } = theme;
@@ -77,7 +84,7 @@ export function barLook(theme: UiTheme, props: MenubarProps): BarLook {
       ...glowing,
       ...variantStyle(theme, props),
     },
-    ink: barInk(palette, color, transparent || variant === 'glass'),
+    ink: barInk(theme, props),
   };
 }
 

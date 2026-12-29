@@ -14,7 +14,7 @@ import {
   UNDERLINE_TAB,
   type TabSizeMetrics,
 } from './Tabs.metrics';
-import { brandPaint } from '../../../tokens/brand-fill';
+import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { alpha, blend } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import { holdContrast, INK_ENDS, inkOn, LABEL_MIN_CONTRAST, solidLook, type Look } from '../../form/Button/Button.hover';
@@ -75,8 +75,11 @@ function tabBox(theme: UiTheme, args: TabsPaintArgs): ViewStyle {
   };
 }
 
+/** The selected pill: the brand as typed, its ink and its hover. */
+const selectedPill = (theme: UiTheme): SolidPaint => controlPaint(theme, 'primary', theme.palette.primary);
+
 function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { fill, hover } = brandPaint(theme, theme.palette.primary);
+  const { fill, hover } = selectedPill(theme);
   const { y, blur, opacity } = PILL_TAB.shadow;
   const frame: ViewStyle = {
     borderRadius: theme.spacing(PILL_TAB.radius),
@@ -121,7 +124,7 @@ function labelInk(theme: UiTheme, { variant, color }: TabsPaintArgs, state: TabS
   const { palette } = theme;
   const { selected, disabled, pressed } = state;
   // These two name the selected ink themselves on the web, over MUI's disabled one.
-  if (selected && variant === 'pills') return brandPaint(theme, palette.primary).ink;
+  if (selected && variant === 'pills') return selectedPill(theme).ink;
   if (selected && variant === 'underline') return palette.primary.main;
   if (disabled) return palette.text.disabled;
   if (selected) return palette[color].main;
@@ -197,8 +200,8 @@ export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): 
 
 /** The close affordance: `onSolid` is on a selected pill, where a grey or a red glyph is lost in the fill. */
 export function closeLook(theme: UiTheme, onSolid: boolean, pressed: boolean): Look {
-  const { action, danger, primary } = theme.palette;
+  const { action, danger } = theme.palette;
   const own = pressed ? danger.main : action.active;
-  const ink = onSolid ? brandPaint(theme, primary).ink : own;
+  const ink = onSolid ? selectedPill(theme).ink : own;
   return { ground: pressed ? alpha(ink, TAB_CLOSE.hoverWash) : 'transparent', ink };
 }

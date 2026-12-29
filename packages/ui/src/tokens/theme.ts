@@ -171,6 +171,8 @@ export interface UiThemeOptions {
   }>;
   /** The contrast the theme's colours are read at (`./contrast.core`); WCAG AA where left out, `brand` as `text`. */
   contrast?: UiContrastOptions;
+  /** Whether a `caption` Text is drawn quieter (as unset); `false` keeps its full ink. A Text's own `fade` wins. */
+  captionFade?: boolean;
   typography?: Partial<Pick<UiTypography, 'fontFamily' | 'monospaceFontFamily'>>;
   /**
    * `spacingUnit` and `fieldHeight` below still win over EVERYTHING, including
@@ -360,6 +362,8 @@ function paletteOf({ brandPalette: solved, palette: seeds = {} }: UiThemeOptions
   };
 }
 
+const statedFade = ({ captionFade }: UiThemeOptions) => (captionFade === undefined ? {} : { captionFade });
+
 /**
  * Build the theme. Every field is derived here so a host that changes one
  * seed gets every dependent shade recomputed, on both renderers, identically.
@@ -372,6 +376,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   return {
     ...basis,
     palette: paletteOf(options, basis),
+    ...statedFade(options),
     spacing: (units: number) => units * spacingUnit,
     spacingUnit,
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },

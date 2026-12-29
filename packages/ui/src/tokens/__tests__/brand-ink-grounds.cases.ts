@@ -28,14 +28,13 @@ const laid = (color: string, under: string): string => {
 };
 
 /**
- * What is wrong with `drawn`, or nothing. It is read on every stop, over the page and over the paper. Asked of
+ * What is wrong with `drawn`, or nothing. It is read on every stop, over each of `behind`. Asked of
  * it is the theme's number, or what the brand's ink reads on its own solid where a host stated one under it, or
  * the better absolute where neither reads.
  */
-const faultOf = (theme: UiTheme, onSolid: number, { what, ink, fills, opacity = 1 }: Drawn): string | undefined => {
-  const { default: page, paper } = theme.palette.background;
+const faultOf = (theme: UiTheme, onSolid: number, behind: readonly string[], { what, ink, fills, opacity = 1 }: Drawn): string | undefined => {
   const lowest = (color: string): number =>
-    Math.min(...fills.flatMap((fill) => [page, paper].map((under) => {
+    Math.min(...fills.flatMap((fill) => behind.map((under) => {
       const ground = laid(fill, under);
       return exactSeen(blend(under, laid(color, ground), opacity), blend(under, ground, opacity));
     })));
@@ -55,7 +54,7 @@ const PAIRS: ReadonlyArray<readonly [string, string] | undefined> = [
 const COMPONENTS = join(__dirname, '../../components');
 const SOURCE = /\.tsx?$/;
 const NOT_PAINT = /\.(test|cases|stories)\.|__tests__/;
-const READS_AN_INK = /contrastText|(solidRole|solidGround|brandPaint|brandRamp|inkOnFill)\(/;
+const READS_AN_INK = /contrastText|(solidRole|solidGround|brandPaint|controlPaint|brandRamp|inkAcross|inkOnFill)\(/;
 const MIXES_A_GROUND = /(gradient|alpha|blend)\(|glass/;
 
 /** The component files that read an ink made for one solid and also paint something that is not one. */
@@ -76,14 +75,24 @@ const mixedReaders = (native: boolean): string[] =>
  * `drawnBy` paints every variant of the components that put a brand under something else; `apart` says
  * why each other file that could is right as it is. A new file of the kind is in neither, and fails.
  */
-export function brandInkGroundCases(renderer: 'web' | 'native', drawnBy: (theme: UiTheme) => readonly Drawn[], measured: readonly string[], apart: Readonly<Record<string, string>>): void {
+export function brandInkGroundCases(renderer: 'web' | 'native', drawnBy: (theme: UiTheme, fill?: string) => readonly Drawn[], measured: readonly string[], apart: Readonly<Record<string, string>>): void {
   describe(`an ink is read from the ground it stands on, ${renderer} (FUT-8028)`, () => {
-    it.each((['light', 'dark'] as const).flatMap((mode) => PAIRS.map((pair) => [mode, pair?.join(' ') ?? 'default', pair] as const)))('%s, %s', (mode, _, pair) => {
+    const THEMES = (['light', 'dark'] as const).flatMap((mode) => PAIRS.map((pair) => [mode, pair?.join(' ') ?? 'default', pair] as const));
+
+    it.each(THEMES)('%s, %s', (mode, _, pair) => {
       const theme = createUiTheme({ mode, ...(pair && { palette: { primary: pair[0], secondary: pair[1] } }) });
       const onSolid = Math.min(...BRANDS.map((brand) => exactSeen(theme.palette[brand].contrastText, theme.palette[brand].main)));
       const drawn = drawnBy(theme);
       expect(drawn.length).toBeGreaterThan(20);
-      expect(drawn.flatMap((each) => faultOf(theme, onSolid, each) ?? [])).toEqual([]);
+      expect(drawn.flatMap((each) => faultOf(theme, onSolid, [theme.palette.background.default, theme.palette.background.paper], each) ?? [])).toEqual([]);
+    });
+
+    it.each(THEMES)('inside a filled Box, %s, %s', (mode, _, pair) => {
+      const theme = createUiTheme({ mode, ...(pair && { palette: { primary: pair[0], secondary: pair[1] } }) });
+      const onSolid = Math.min(...BRANDS.map((brand) => exactSeen(theme.palette[brand].contrastText, theme.palette[brand].main)));
+      const faults = [...BRANDS.map((brand) => theme.palette[brand].main), '#000000', '#ffffff'].flatMap((fill) =>
+        drawnBy(theme, fill).flatMap((each) => faultOf(theme, onSolid, [fill], each) ?? []).map((fault) => `on ${fill}: ${fault}`));
+      expect(faults).toEqual([]);
     });
 
     it('every file that reads an ink made for a solid and paints another ground is measured here, or says why not', () => {

@@ -20,6 +20,7 @@ import { sxRem } from "../../../tokens/relative";
 import { STICKY_BAR_ATTR } from "./data-views-sticky-head";
 import { bandEndBleed } from "./data-views-band-end-bleed";
 import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
+import { OnPage } from '../../../platform/on-page';
 
 export interface GridToolbarProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
@@ -155,46 +156,48 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
   const copy = useDataViewsCopy();
   const { testIdPrefix, selectedRows } = props;
   return (
-    <Box
-      ref={props.barRef}
-      {...(props.sticky ? { [STICKY_BAR_ATTR]: "" } : {})}
-      sx={(theme) => ({
-        ...(props.sticky && { position: "sticky", top: 0, zIndex: 3, bgcolor: "background.default" }),
-        borderTop: 1,
-        borderBottom: 1,
-        borderColor: "divider",
-        py: 1.25,
-        ml: { xs: -TOOLBAR_BAND_INSET.compact, md: -TOOLBAR_BAND_INSET.wide },
-        pl: { xs: TOOLBAR_BAND_INSET.compact, md: TOOLBAR_BAND_INSET.wide },
-        ...bandEndBleed(theme),
-      })}
-    >
-      <ContentToolbar
-        selectAllLabel={copy.selection.selectAll}
-        selectAllText={copy.selection.selectAllOnPage}
-        clearAllText={copy.selection.clearSelection}
-        hasSelection={selectedRows.length > 0}
-        selectedCount={selectedRows.length}
-        selectedCountLabel={copy.selection.selectedCount}
-        selectAll={props.selectAll}
-        clearSelection={props.clearSelection}
-        selectAllTestId={`${testIdPrefix}-select-all`}
-        clearAllTestId={`${testIdPrefix}-clear-all`}
-        selectionExtra={props.selectionExtra}
-        allSelected={props.allOnPageSelected}
-        actions={renderBulkActions({
-          rowActions: props.rowActions,
-          bulkActions: props.bulkActions,
-          selectedRows,
-          clearSelection: props.clearSelection,
-          testIdPrefix,
+    <OnPage off={!props.sticky}>
+      <Box
+        ref={props.barRef}
+        {...(props.sticky ? { [STICKY_BAR_ATTR]: "" } : {})}
+        sx={(theme) => ({
+          ...(props.sticky && { position: "sticky", top: 0, zIndex: 3, bgcolor: "background.default" }),
+          borderTop: 1,
+          borderBottom: 1,
+          borderColor: "divider",
+          py: 1.25,
+          ml: { xs: -TOOLBAR_BAND_INSET.compact, md: -TOOLBAR_BAND_INSET.wide },
+          pl: { xs: TOOLBAR_BAND_INSET.compact, md: TOOLBAR_BAND_INSET.wide },
+          ...bandEndBleed(theme),
         })}
-        leadingControls={props.filterControls}
-        // Selection takes the whole line: no Select All while browsing, and no
-        // search/filters/Exibir/Exportar once a row is ticked.
-        exclusiveSelection
-        rightControls={<ToolbarRightControls {...props} />}
-      />
-    </Box>
+      >
+        <ContentToolbar
+          selectAllLabel={copy.selection.selectAll}
+          selectAllText={copy.selection.selectAllOnPage}
+          clearAllText={copy.selection.clearSelection}
+          hasSelection={selectedRows.length > 0}
+          selectedCount={selectedRows.length}
+          selectedCountLabel={copy.selection.selectedCount}
+          selectAll={props.selectAll}
+          clearSelection={props.clearSelection}
+          selectAllTestId={`${testIdPrefix}-select-all`}
+          clearAllTestId={`${testIdPrefix}-clear-all`}
+          selectionExtra={props.selectionExtra}
+          allSelected={props.allOnPageSelected}
+          actions={renderBulkActions({
+            rowActions: props.rowActions,
+            bulkActions: props.bulkActions,
+            selectedRows,
+            clearSelection: props.clearSelection,
+            testIdPrefix,
+          })}
+          leadingControls={props.filterControls}
+          // Selection takes the whole line: no Select All while browsing, and no
+          // search/filters/Exibir/Exportar once a row is ticked.
+          exclusiveSelection
+          rightControls={<ToolbarRightControls {...props} />}
+        />
+      </Box>
+    </OnPage>
   );
 }

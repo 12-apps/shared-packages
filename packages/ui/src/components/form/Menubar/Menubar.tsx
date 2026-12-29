@@ -60,6 +60,7 @@ export const Menubar: React.FC<MenubarProps> = (props) => {
 
   const barSx = barStyles(theme, {
     variant, size, color, glow, pulse, glass, gradient, blur, transparent, elevation,
+    vertical: isVertical,
   });
 
   const content = (

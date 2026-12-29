@@ -5,12 +5,14 @@ import { alpha, useTheme, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
+import { quietSelectedSx, selectedSx } from './ToggleGroup.chosen';
 import { FRAMED_CONTENT_SX, FRAMED_LABEL_SX, framedDisabledSx, framedPartSx, framedRestSx } from './ToggleGroup.framed';
 import { framedVariants } from './ToggleGroup.framed-variants';
 import { useKeepFocus } from './ToggleGroup.keep-focus';
 import { groupedSizing, SIZE_MAP, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
+import { asPage } from '../../../platform/as-page';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { controlNeutral } from '../../../tokens/ink';
@@ -26,25 +28,8 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     return { ...neutral, hover: neutral.dark, contrastText: theme.palette.getContrastText(neutral.main) };
   }
 
-  const colorMap = {
-    primary: theme.palette.primary,
-    secondary: theme.palette.secondary,
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    danger: theme.palette.error,
-  };
-
-  const palette = colorMap[color as keyof typeof colorMap] || theme.palette.primary;
-
-  // Ensure palette has required properties
-  return {
-    main: palette.main,
-    dark: palette.dark || palette.main,
-    hover: palette.hover ?? (palette.dark || palette.main),
-    light: palette.light || palette.main,
-    contrastText: palette.contrastText || theme.palette.getContrastText(palette.main),
-  };
+  const role = theme.palette[color === 'danger' ? 'error' : (color as 'primary')] ?? theme.palette.primary;
+  return { ...role, hover: role.hover ?? role.dark };
 };
 
 /** The glass frame's radius: the field radius plus its padding, the buttons' margin and its border. */
@@ -52,22 +37,22 @@ const glassFrameRadius = (theme: Theme): number =>
   fieldRadius(theme) + remPx(theme, 4) + cssLengthToPx(theme.spacing(0.5), 4) + FIELD_BORDER_WIDTH;
 
 const StyledToggleGroup = styled(ToggleButtonGroup, {
-  shouldForwardProp: (prop) => !['customColor', 'customSize', 'glass'].includes(prop as string),
-})<{
-  customColor?: string;
-  customSize?: string;
-  glass?: boolean;
-}>(({ theme, glass }) => {
+  shouldForwardProp: (prop) => prop !== 'glass',
+})<{ glass?: boolean }>(({ theme, glass }) => {
   // Each button is the field, so it takes the field radius. The glass frame
   // around them is inset by its padding, the buttons' margin and its border,
   // and rounds by that much more so the two corners stay concentric.
   const radius = fieldRadius(theme);
   return {
-    backgroundColor: glass ? alpha(theme.palette.background.paper, 0.1) : 'transparent',
-    backdropFilter: glass ? `blur(${rem(theme, 20)})` : 'none',
-    borderRadius: glass ? glassFrameRadius(theme) : radius,
-    padding: glass ? glassPadding(theme) : 0,
-    border: glass ? `${FIELD_BORDER_WIDTH}px solid ${alpha(theme.palette.divider, 0.2)}` : 'none',
+    ...(glass
+      ? {
+          backgroundColor: alpha(theme.palette.background.paper, 0.1),
+          backdropFilter: `blur(${rem(theme, 20)})`,
+          borderRadius: glassFrameRadius(theme),
+          padding: glassPadding(theme),
+          border: `${FIELD_BORDER_WIDTH}px solid ${alpha(theme.palette.divider, 0.2)}`,
+        }
+      : { backgroundColor: 'transparent', backdropFilter: 'none', borderRadius: radius, padding: 0, border: 'none' }),
 
     '& .MuiToggleButtonGroup-grouped': {
       margin: theme.spacing(0.5),
@@ -76,58 +61,6 @@ const StyledToggleGroup = styled(ToggleButtonGroup, {
     },
   };
 });
-
-type Palette = ReturnType<typeof getColorFromTheme>;
-
-/**
- * The chosen option's fill, in every state. MUI's own `.Mui-selected:hover` (and
- * its focus-visible) out-rank a plain `.Mui-selected` rule and paint the chosen
- * option a translucent grey under white text: hovered — as it always is right
- * after a click — or focused, it stopped reading as chosen (FUT-3831). It keeps
- * its colour's fill, the darker step on hover, and keyboard focus adds a ring,
- * never a new fill. `steady` (the framed look) keeps the resting fill under the
- * pointer: a tap on a touch screen leaves the hover on, and the darker step of
- * a warm brand reads as red.
- */
-function selectedSx(theme: Theme, palette: Palette, gradient: boolean, steady: boolean) {
-  const ring = rem(theme, FIELD_BORDER_WIDTH * 2);
-  return {
-    '&.Mui-selected': {
-      backgroundColor: palette.main,
-      color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${palette.main}, ${palette.hover})` }),
-    },
-    '&.Mui-selected:hover': {
-      backgroundColor: steady ? palette.main : palette.hover,
-      color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${steady ? palette.main : palette.hover}, ${palette.hover})` }),
-    },
-    '&.Mui-selected.Mui-focusVisible': { backgroundColor: palette.main, color: palette.contrastText },
-    '&.Mui-focusVisible': { outline: `${ring} solid ${palette.main}`, outlineOffset: ring },
-  };
-}
-
-/**
- * The chosen option drawn NEUTRAL (`selection="quiet"`, FUT-4063): the text ink
- * on a faint wash of it, ringed by a hairline in the secondary ink (an inset
- * shadow, so the option does not grow when chosen). The ring and the ink carry
- * the choice, never a brand colour.
- */
-function quietSelectedSx(theme: Theme, steady: boolean) {
-  const ring = rem(theme, FIELD_BORDER_WIDTH * 2);
-  const hairline = `inset 0 0 0 ${rem(theme, FIELD_BORDER_WIDTH)} ${theme.palette.text.secondary}`;
-  const chosen = {
-    backgroundColor: alpha(theme.palette.text.primary, 0.08),
-    color: theme.palette.text.primary,
-    boxShadow: hairline,
-  };
-  return {
-    '&.Mui-selected': chosen,
-    '&.Mui-selected:hover': steady ? chosen : { ...chosen, backgroundColor: alpha(theme.palette.text.primary, 0.12) },
-    '&.Mui-selected.Mui-focusVisible': chosen,
-    '&.Mui-focusVisible': { outline: `${ring} solid ${theme.palette.text.primary}`, outlineOffset: ring },
-  };
-}
 
 const sizeOf = (size: string) => SIZE_MAP[size as keyof typeof SIZE_MAP] ?? SIZE_MAP.md;
 
@@ -155,7 +88,7 @@ function framedSetup(theme: Theme, size: string, sizing: GroupedSizing, glass: b
   return { framed, sidePadding, glassy: glass && !framed };
 }
 
-export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
+const Group = forwardRef<HTMLDivElement, ToggleGroupProps>(
   (
     {
       variant = 'single',
@@ -183,8 +116,6 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     return (
       <StyledToggleGroup
         ref={keep.ref}
-        customColor={color}
-        customSize={size}
         glass={glassy}
         value={value}
         exclusive={variant === 'exclusive' || variant === 'single'}
@@ -229,4 +160,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
   },
 );
 
-ToggleGroup.displayName = 'ToggleGroup';
+Group.displayName = 'ToggleGroup';
+
+/** Every look but `grouped` paints a paper of its own under its parts. */
+export const ToggleGroup = asPage(Group, ({ look = 'grouped' }) => ({ off: look === 'grouped' }));

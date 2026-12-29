@@ -6,6 +6,7 @@ import { styled, useTheme, type Theme } from '@mui/material/styles/index.js';
 import type { editor } from 'monaco-editor';
 import type { FC} from 'react';
 import React, {  } from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { makeTestId, resolveCodeEditorProps } from './CodeEditor.helpers';
 import { useCodeEditor } from './CodeEditor.hooks';
@@ -110,7 +111,7 @@ const buildEditorOptions = ({
     fontFamily: 'Monaco, Menlo, "Ubuntu Mono", Consolas, source-code-pro, monospace',
     fontLigatures: true });
 
-export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
+export const CodeEditor = asPage(function CodeEditor(componentProps: CodeEditorProps) {
   const {
     language,
     height,
@@ -178,4 +179,4 @@ export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
       </EditorWrapper>
     </EditorContainer>
   );
-};
+});

@@ -29,6 +29,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React, { useRef } from 'react';
 
+import { OnPage, onPage } from '../../../platform/on-page';
 import type { CalendarLabels } from '../../../copy/labels';
 import { Calendar } from '../Calendar';
 
@@ -288,9 +289,11 @@ function InPageLayout({
         minWidth: 0,
       }}
     >
-      <Paper variant="outlined" sx={frameSx(sideBySide, props.fullWidth === true, layout.months ?? 1)}>
-        {body}
-      </Paper>
+      <OnPage>
+        <Paper variant="outlined" sx={frameSx(sideBySide, props.fullWidth === true, layout.months ?? 1)}>
+          {body}
+        </Paper>
+      </OnPage>
       <Box sx={fieldsColumnSx(sideBySide, props.fullWidth === true)}>
         <TypedHalf props={props} picker={picker} placement={layout.placement} />
       </Box>
@@ -319,7 +322,7 @@ function PopoverLayout({
   body: React.ReactNode;
 }): React.JSX.Element {
   const typed = <TypedHalf props={props} picker={picker} placement="below" />;
-  return (
+  return onPage(
     <Paper
       className={props.className}
       data-testid={props.dataTestId ?? 'date-range-picker'}

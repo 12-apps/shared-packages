@@ -12,6 +12,7 @@ import {
   TRACK_ALPHA,
   progressPalette,
 } from './Progress.metrics';
+import { timedTrack, type TimedFill } from './Progress.timed';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import { alpha } from '../../../tokens/color';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -23,14 +24,25 @@ const glowShadow = (
   { blur, spread, alpha: a }: { blur: number; spread: number; alpha: number },
 ): string => `0 0 ${blur}px ${spread}px ${alpha(main, a)}`;
 
+const trackPaint = (theme: UiTheme, name: ColorValue | 'divider'): string =>
+  name === 'divider' ? theme.palette.divider : progressPalette(theme, name).main;
+
 /** The unfilled track a linear bar runs in. */
-export function trackStyle(theme: UiTheme, size: ProgressSize, color: ColorValue): ViewStyle {
+export function trackStyle(
+  theme: UiTheme,
+  size: ProgressSize,
+  color: ColorValue,
+  { fillMs, track }: TimedFill = {},
+): ViewStyle {
   const { height } = PROGRESS_SIZES[size];
+  const name = fillMs === undefined ? undefined : timedTrack(track);
   return {
     width: '100%',
     height,
     borderRadius: height / 2,
-    backgroundColor: alpha(progressPalette(theme, color).main, TRACK_ALPHA),
+    backgroundColor: name
+      ? trackPaint(theme, name)
+      : alpha(progressPalette(theme, color).main, TRACK_ALPHA),
     // The bar inherits the track's radius on the web; here it is clipped to it.
     overflow: 'hidden',
   };
@@ -69,6 +81,12 @@ export function barStyle(
     ...(a.glow ? { boxShadow: glowShadow(palette.main, BAR_GLOW) } : {}),
   };
 }
+
+/** A bar that fills by itself: a straight moving edge, in the muted ink while it is held. */
+export const timedBarStyle = (theme: UiTheme, paused: boolean | undefined): ViewStyle => ({
+  borderRadius: 0,
+  ...(paused ? { backgroundColor: theme.palette.text.secondary } : {}),
+});
 
 /** One segment of the segmented variant: filled with the hue, or a tenth of it. */
 export function segmentStyle(

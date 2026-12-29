@@ -51,7 +51,7 @@ const getColorFromTheme = (theme: Theme, { color = 'neutral', ink = 'main', vari
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
   return inkOf(color, ink, {
     mode, text, paper: background.paper, page: background.default, role, washes: [action.hover, action.selected], theme,
-    quiet: variant === 'caption' && fade !== false,
+    quiet: variant === 'caption' && (fade ?? theme.captionFade) !== false,
     under: variant === 'code' ? codeGround(theme) : undefined,
   });
 };

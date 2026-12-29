@@ -6,10 +6,8 @@ import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
-import { inkHeldOn } from '../../../tokens/brand-ramp';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
-import { isReadable } from '../../../tokens/color';
-import { paintedOver } from '../../../tokens/hold-contrast';
+import { type Glass, glassOf, inkOnGlass } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem, remPx, rems } from '../../../tokens/relative';
 
@@ -260,11 +258,13 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
   };
 };
 
-/** The ink on a chosen pill of glass: what is behind it shows, so the ink is read on the mix, over the page and the paper. */
+/** A chosen pill of glass. */
+const chosenGlass = (color: string): Glass => ({ color, share: 0.8 });
+
+/** The ink on a chosen pill of glass: what is behind it shows, so the ink is read on the mix. */
 const glassInk = (theme: Theme, { main, contrastText }: ColorPalette): string => {
-  const { default: page, paper } = theme.palette.background;
   const absolutes = absoluteInk(theme);
-  return inkHeldOn(theme, contrastText || absolutes.white, paintedOver([alpha(main, 0.8)], [page, paper].filter(isReadable)), absolutes);
+  return inkOnGlass(theme, contrastText || absolutes.white, chosenGlass(main), absolutes);
 };
 
 export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
@@ -275,7 +275,7 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
     ...buttonBase(theme, flags, palette),
     ...(glass && {
       backgroundColor: selected
-        ? alpha(palette.main, 0.8)
+        ? glassOf(chosenGlass(palette.main))
         : alpha(theme.palette.background.paper, 0.1),
       ...(selected && !gradient && { color: glassInk(theme, palette) }),
       backdropFilter: `blur(${rem(theme, 20)})`,

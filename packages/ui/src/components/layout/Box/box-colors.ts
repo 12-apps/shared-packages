@@ -11,6 +11,7 @@ import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { wordsOnFill } from '../../../tokens/words-on-fill';
 
 /**
  * EVERY COLOUR A BOX DRAWS, resolved once for both renderers: `box-layout.ts`
@@ -52,8 +53,9 @@ const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' |
 const typedThemes = new WeakMap<object, Map<string | undefined, object>>();
 
 /**
- * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): an ink
- * moved to read on the page can move the wrong way there, so a word or an icon keeps the one the theme typed.
+ * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): a word or an
+ * icon keeps the ink the theme typed where that reads on the fill at the number the theme declares, and is handed the
+ * nearest one that does where it does not ({@link wordsOnFill}). A role's colour stays as typed.
  * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
  * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
  * `painted` is what the Box paints, step and all, and lets through what lies around where it is see-through: a word that
@@ -67,7 +69,8 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
   const page = backOnPage(theme);
   const around = fillAround(theme) ?? plainSurfaces(page);
   const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted], around))];
-  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill } });
+  const palette = painted !== undefined && fill ? wordsOnFill(page, fill, painted) : { ...page.palette };
+  const typed = handedTheme({ ...page, palette: handedDown(palette, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill } });
   typedThemes.set(theme, perFill.set(painted, typed));
   return typed;
 };
@@ -86,8 +89,8 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 const isFaded = ({ grayscale, inert, opacity = 1 }: Pick<BoxBaseProps, 'grayscale' | 'inert' | 'opacity'>): boolean => grayscale === 'faded' || Boolean(inert) || opacity < 1;
 
 /**
- * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
- * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. A wash is the page's
+ * The theme a Box's content reads: on a ground that is no page its words have the inks typed, or the nearest that read
+ * there ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. A wash is the page's
  * where it lies on the page, and part of the fill where one lies around. `painted` is the colour the Box draws under them.
  */
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }: Pick<BoxBaseProps, 'bg' | 'tint' | 'grayscale' | 'inert' | 'opacity'>, painted?: string): T {
@@ -98,6 +101,9 @@ export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }
   return isAsTyped(theme) ? backOnPage(theme) : theme;
 }
 
+/** The inks a Box paints WITH (its ground, its wash, its border): inside a filled Box they are the page's, not the ones its words were handed. */
+const pageInks = (theme: UiTheme): UiTheme['palette']['text'] => (isAsTyped(theme) ? backOnPage(theme) : theme).palette.text;
+
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
 export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
 
@@ -106,9 +112,9 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // White by day and by night, from the tokens: the tile behind a QR code, which a scanner reads dark on light.
   if (isWhite(bg)) return ABSOLUTE_INK.white;
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
-  if (bg === 'inverse') return theme.palette.text.primary;
+  if (bg === 'inverse') return pageInks(theme).primary;
   // The same ink flattened onto the paper, so nothing shows through a floating layer.
-  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
+  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, pageInks(theme).primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
@@ -122,7 +128,7 @@ const isTextInk = (color: string): color is keyof typeof TEXT_INK => color in TE
 
 /** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
 export function tintOf(theme: UiTheme, tint: BoxTint): string {
-  return alpha(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha);
+  return alpha(isTextInk(tint.color) ? pageInks(theme)[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha);
 }
 
 /** `borderAlpha` on a colour that takes one; a number that is not finite draws the colour as it is. */
@@ -139,5 +145,5 @@ export function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBo
   if (color === 'divider' || color === 'on-sunken') return theme.palette.divider;
   if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
   if (color === 'transparent') return 'transparent';
-  return atAlpha(isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step], borderAlpha);
+  return atAlpha(isTextInk(color) ? pageInks(theme)[TEXT_INK[color]] : theme.palette[color][step], borderAlpha);
 }

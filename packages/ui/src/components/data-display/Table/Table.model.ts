@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
+
 import { rowIdWithFallback } from '../../../utils/row-identity';
 
-import type { SortConfig, TableRowKeyExtractor, TableSortDirection } from './Table.base';
+import type { ColumnConfig, SortConfig, TableBaseProps, TableRowKeyExtractor, TableSection, TableSortDirection } from './Table.base';
 
 /**
  * The table's rules, shared by the web and the native build. Imports no MUI
@@ -42,3 +44,30 @@ export const selectAllState = (selectedCount: number, rowCount: number) => ({
   checked: selectedCount === rowCount && rowCount > 0,
   indeterminate: selectedCount > 0 && selectedCount < rowCount,
 });
+
+/** Every row the table holds, in order: its sections' rows, else its `data`. */
+export const tableRows = ({ sections, data }: Pick<TableBaseProps, 'sections' | 'data'>): TableBaseProps['data'] =>
+  sections ? sections.flatMap(section => section.data) : data;
+
+/** Whether a node draws nothing: no node, a boolean (`cond && <X/>` with no `cond`) or an empty string. */
+const drawsNothing = (node: ReactNode): boolean =>
+  node === undefined || node === null || node === '' || typeof node === 'boolean';
+
+/** What a column's header shows in place of its `label`, or undefined when the label itself is drawn. */
+export const ownHeader = ({ header }: ColumnConfig): ReactNode => (drawsNothing(header) ? undefined : header);
+
+/** A section as it is drawn: whether a heading shows, and the index of its first row among the table's rows. */
+export interface DrawnSection extends TableSection {
+  headed: boolean;
+  start: number;
+}
+
+/** The sections that have rows; one with none draws nothing. */
+export const drawnSections = (sections: readonly TableSection[]): DrawnSection[] => {
+  let start = 0;
+  return sections.flatMap(section => {
+    const first = start;
+    start += section.data.length;
+    return section.data.length === 0 ? [] : [{ ...section, headed: !drawsNothing(section.title), start: first }];
+  });
+};

@@ -2,9 +2,8 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { SliderBaseProps } from './Slider.base';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
-import { alpha, blend, darken, lighten } from '../../../tokens/color';
-import { resolveContrast } from '../../../tokens/contrast.core';
-import { paintedOver, worstRatio } from '../../../tokens/hold-contrast';
+import { alpha, darken, lighten } from '../../../tokens/color';
+import { inkFadedWith } from '../../../tokens/glass';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { inkOver, type UiTheme } from '../../../tokens/theme';
 
@@ -218,17 +217,9 @@ function bubbleFill({ flags, main, light }: SliderLook): string {
 /** How much of a glass bubble, its text included, is laid over what is behind it. */
 const GLASS_BUBBLE_OPACITY = 0.9;
 
-/** The ink on a glass bubble: ink and fill both let the page through, so they are read as they show over it and over the paper. */
-function glassBubbleInk({ theme, main, contrastText }: SliderLook): string {
-  const { default: page, paper } = theme.palette.background;
-  const { brand } = resolveContrast(theme.contrast);
-  const shows = (typed: string): number => {
-    const [ink = typed] = paintedOver([typed], [main]);
-    return Math.min(...[page, paper].map((under) => worstRatio(blend(under, ink, GLASS_BUBBLE_OPACITY), [blend(under, main, GLASS_BUBBLE_OPACITY)], brand)));
-  };
-  if (shows(contrastText) >= brand) return contrastText;
-  return shows(ABSOLUTE_INK.white) > shows(ABSOLUTE_INK.black) ? ABSOLUTE_INK.white : ABSOLUTE_INK.black;
-}
+/** The ink on a glass bubble, which is faded with its text. */
+const glassBubbleInk = ({ theme, main, contrastText }: SliderLook): string =>
+  inkFadedWith(theme, contrastText, { color: main, share: GLASS_BUBBLE_OPACITY }, ABSOLUTE_INK);
 
 /** The room a bubble may be drawn in, and where in it the thumb's middle is. */
 export interface BubbleRoom {

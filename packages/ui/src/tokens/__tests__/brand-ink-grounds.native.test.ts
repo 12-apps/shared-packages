@@ -8,6 +8,7 @@ import type { CommandBaseProps } from '../../components/form/Command/Command.bas
 import { inksFor, paperStyle } from '../../components/form/Command/Command.look.native';
 import { barLook } from '../../components/form/Menubar/Menubar.look.native';
 import type { MenubarProps } from '../../components/form/Menubar/Menubar.types.native';
+import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { bubbleStyle, bubbleTextStyle, sliderLook } from '../../components/form/Slider/Slider.look.native';
 import { checkedInk, switchPalette, trackStyle } from '../../components/form/Switch/Switch.look.native';
 import { geometryOf } from '../../components/form/Switch/Switch.metrics';
@@ -53,10 +54,11 @@ const ON_ITEM = { selected: true, disabled: false, pressed: false } as Parameter
 
 brandInkGroundCases(
   'native',
-  (theme) => [
+  (page, fill) => [fill ? wordsAsTyped(page, fill) : page].flatMap((theme) => [
     ...menubar(theme),
     ...BRANDS.flatMap((color) => [
-      ...command(theme, color),
+      // A Command is a dialog: it stands over the page, never on the Box it is opened from.
+      ...(fill ? [] : command(theme, color)),
       ...FLAGS.flatMap((glass) => FLAGS.map((gradient) => slider(theme, color, gradient, glass))),
       ...[{}, { glass: true }, { gradient: true }].map((paint) => {
         const palette = switchPalette(theme, color);
@@ -71,7 +73,7 @@ brandInkGroundCases(
         drawn(`Badge ${variant} ${color}`, badgeTextStyle(theme, variant, 'md', color).color, badgeBoxStyle(theme, { variant, color, size: 'md', glow: false }).backgroundColor)),
     ]),
     ...(['default', 'rounded'] as const).map((variant) => drawn(`Pagination ${variant}`, itemInk(theme, variant, ON_ITEM), itemStyle(theme, { variant, size: 'md', color: 'primary' }, ON_ITEM).backgroundColor)),
-  ],
+  ]),
   ['Badge.look.native.ts', 'Command.look.native.ts', 'Menubar.look.native.ts', 'Pagination.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
   {
     ...reads('its own flat colour, never a brand', ['Carousel.paint.native.ts', 'InteractiveTooltip.look.native.ts', 'TimingDiagram.views.native.tsx', 'Tooltip.look.native.ts']),

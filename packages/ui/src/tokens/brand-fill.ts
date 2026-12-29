@@ -116,3 +116,13 @@ export const brandPaint = (theme: FillTheme, role: FillRole, as: keyof UiContras
     return { fill: typed.main, ink, hover: hoverUnder(typed, ink, over, min) };
   });
 };
+
+/**
+ * What a control paints for the palette role `color`: a brand's own solid ({@link brandPaint}), and for a signal, whose
+ * fill is the package's to move, what the control says in `signal`, or the role as it is.
+ */
+export const controlPaint = <T = SolidPaint>(theme: FillTheme, color: string, role: FillRole, signal?: () => T, as?: keyof UiContrast): SolidPaint | T => {
+  if (isBrand(color)) return brandPaint(theme, role, as);
+  const { main, contrastText: ink, dark = main, hover = dark } = role;
+  return signal ? signal() : { fill: main, ink, hover };
+};

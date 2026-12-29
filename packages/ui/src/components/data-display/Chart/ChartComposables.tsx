@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 import { Legend, ResponsiveContainer, Tooltip } from 'recharts';
+import { asPage } from '../../../platform/as-page';
 
 import { rem, remPx, sxRem } from '../../../tokens/relative';
 
@@ -82,12 +83,12 @@ export interface ChartTooltipContentProps {
 }
 
 /** Theme-aware tooltip content (light/dark correct, semantic colors only). */
-export const ChartTooltipContent: React.FC<ChartTooltipContentProps> = ({
+export const ChartTooltipContent = asPage(function ChartTooltipContent({
   active,
   label,
   payload,
   valueFormatter,
-}) => {
+}: ChartTooltipContentProps) {
   const theme = useTheme();
   if (!active || !payload || payload.length === 0) return null;
   const formatValue = (value: TooltipEntry['value']): string | number => {
@@ -117,7 +118,7 @@ export const ChartTooltipContent: React.FC<ChartTooltipContentProps> = ({
       ))}
     </Paper>
   );
-};
+});
 
 export interface ChartLegendContentProps {
   payload?: Array<{ value?: string | number; color?: string; payload?: { strokeDasharray?: string | number } }>;

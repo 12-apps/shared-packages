@@ -89,12 +89,16 @@ is drawn as the theme states it; any other takes the nearest shade that does:
 - `onPage` and `onWash` keep to the page inside a filled `Box` too: a paper
   of your own opened from it reads the same theme and stands on the page.
 - A `caption` is drawn quieter, as far as that number allows. `fade={false}`
-  keeps the full ink.
+  keeps the full ink; `captionFade: false` in the theme's options keeps it for
+  every caption whose `fade` is unset.
 
 A `Text` on a `Box` that is no page (a palette fill, `inverse`,
-`inverse-opaque`, or `white` by night) keeps the ink the theme typed and is not
-held there: name the ink that reads on it (`onFill` with the fill's colour,
-`inverse`), or state the fill in the `grounds` of the theme around it.
+`inverse-opaque`, or `white` by night) keeps the ink the theme typed where that
+reads at the declared contrast (`contrast.brand` on a brand's fill,
+`contrast.text` on any other), and takes the nearest one that does where it does
+not. That holds for the plain inks: for a role's colour name the ink that reads
+on the fill (`onFill`, `inverse`), or state the fill in the `grounds` of the
+theme around it.
 
 A colour whose ratio cannot be read (`var(--brand)`) is drawn as given and
 reported in development.

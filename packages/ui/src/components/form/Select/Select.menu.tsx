@@ -2,6 +2,7 @@ import FormHelperText from '@mui/material/FormHelperText/index.js';
 import InputLabel from '@mui/material/InputLabel/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
 import MuiSelect from '@mui/material/Select/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { joinIds } from './Select.aria';
@@ -10,6 +11,7 @@ import type { MenuSelectProps, SelectProps } from './Select.types';
 
 import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
+import { backOnPage } from '../../../tokens/page-around';
 
 /**
  * `wrapOptions` on a menu row. MUI gives the menu the field's width as its
@@ -17,6 +19,12 @@ import { asFieldSize } from '../../../tokens/field-height';
  * own, and fills what it gets, leaves the menu at the field's.
  */
 const WRAPPED_ROW = { ...WRAPPED_OPTION, width: 0, minWidth: '100%' } as const;
+
+/** The menu is the page's paper, and so are its words: the field alone stands in the filled `Box` around it. */
+const rowSx = (wrapOptions: boolean | undefined) => (theme: Theme) => ({
+  color: backOnPage(theme).palette.text.primary,
+  ...(wrapOptions && WRAPPED_ROW),
+});
 
 /**
  * Build the placeholder item plus one MenuItem per option. Returns a flat ARRAY
@@ -29,7 +37,7 @@ function renderMenuItems(
   dataTestId: string | undefined,
   wrapOptions: boolean | undefined,
 ): React.ReactNode[] {
-  const sx = wrapOptions ? WRAPPED_ROW : undefined;
+  const sx = rowSx(wrapOptions);
   const optionTestId = (value: string | number): string =>
     dataTestId ? `${dataTestId}-option-${value}` : `option-${value}`;
   const items = options.map((option) => (

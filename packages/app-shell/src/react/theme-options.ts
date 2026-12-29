@@ -82,6 +82,8 @@ export interface AppThemeOptions {
    * control's label reads at on a primary or secondary fill (`text` where left out). WCAG AA by default.
    */
   contrast?: UiContrastOptions;
+  /** Whether a `caption` Text is drawn quieter (as unset); `false` keeps its full ink. A Text's own `fade` wins. */
+  captionFade?: boolean;
   /** A tenant's white-label seed. Corrected for legibility before it is painted. */
   override?: PaletteOverride | null;
   /** The host's own platform tokens. Defaults to {@link DEFAULT_THEME_TOKENS}. */

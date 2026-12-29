@@ -5,12 +5,12 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { commandHairline } from './Command.styles';
 import type {
   CommandEmptyProps,
   CommandLoadingProps,
   CommandSeparatorProps,
 } from './Command.types';
+import { hairlineIn } from '../../../tokens/drawn-in';
 import { rem } from '../../../tokens/relative';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
@@ -61,7 +61,7 @@ export const CommandLoading: React.FC<CommandLoadingProps> = ({
         ...style,
       }}
     >
-      <CircularProgress size={rem(theme, 24)} color={ink ? 'inherit' : 'primary'} />
+      <CircularProgress size={rem(theme, 24)} {...(ink && { color: 'inherit' })} />
       <Typography variant="body2" color={ink ?? 'text.secondary'}>
         {message}
       </Typography>
@@ -74,5 +74,5 @@ export const CommandSeparator: React.FC<CommandSeparatorProps> = ({
   style,
 }) => {
   const ink = React.useContext(CommandInkContext);
-  return <Divider className={className} sx={{ my: 1, ...(ink && { borderColor: commandHairline(ink) }), ...style }} />;
+  return <Divider className={className} sx={{ my: 1, ...(ink && { borderColor: hairlineIn(ink) }), ...style }} />;
 };

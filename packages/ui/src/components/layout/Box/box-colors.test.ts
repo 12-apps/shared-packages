@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { background, borderColorOf, contentTheme, wordsAsTyped } from './box-colors';
-import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { background, borderColorOf, contentTheme, tintOf, wordsAsTyped } from './box-colors';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { laidOver } from '../../../tokens/hold-contrast';
 import { carryFill, isAsTyped, surfaceAround, type SurfaceKeys } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
@@ -102,6 +102,43 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     expect(contentTheme(carryFill(host, typed), { bg: 'paper' })).toEqual({ ...host, paintedOn: undefined });
     expect(carryFill(typed, wordsAsTyped(page, '#102030'))).toBe(typed);
     for (const outer of [null, page, { ...typed, grounds: ['#ffffff'] }]) expect(carryFill(host, outer)).toBe(host);
+  });
+});
+
+describe('the inks a filled Box hands down (FUT-8028)', () => {
+  /** An invented fill the white a dark theme types falls just short of 4.5 on. */
+  const FILL = '#777777';
+  const themeOf = (primary: string, brand = 4.5) => createUiTheme({ mode: 'dark', palette: { primary }, contrast: { brand } });
+
+  it('is the one the theme typed, byte for byte, where that reads at the number for a brand', () => {
+    for (const theme of [themeOf('#204060'), themeOf(FILL, 3.5)]) {
+      expect(wordsAsTyped(theme, theme.palette.primary.main).palette.text.primary).toBe(theme.palette.text.primary);
+    }
+  });
+
+  it('is the nearest that reads where the typed one does not, on a brand and on any other fill', () => {
+    const theme = themeOf(FILL);
+    for (const fill of [theme.palette.primary.main, '#7a7a7a']) {
+      const { text } = wordsAsTyped(theme, fill).palette;
+      expect(getContrastRatio(theme.palette.text.secondary, fill)).toBeLessThan(4.5);
+      for (const ink of [text.primary, text.secondary]) expect(getContrastRatio(laidOver(fill, alpha(ink, 1), decomposeColor(ink).values[3] ?? 1), fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('holds a fill that is no brand at the number for text, whatever the one for a brand is', () => {
+    const { text } = wordsAsTyped(themeOf('#204060', 3), '#7a7a7a').palette;
+    expect(getContrastRatio(laidOver('#7a7a7a', alpha(text.primary, 1), decomposeColor(text.primary).values[3] ?? 1), '#7a7a7a')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('moves no ground, no wash and no edge a Box paints inside the fill', () => {
+    const theme = themeOf(FILL);
+    const inside = wordsAsTyped(theme, theme.palette.primary.main);
+    expect(inside.palette.text).not.toEqual(theme.palette.text);
+    for (const bg of ['inverse', 'inverse-opaque', 'paper', 'soft-info'] as const) expect(background(inside, bg)).toBe(background(theme, bg));
+    for (const color of ['text', 'secondary'] as const) {
+      expect(tintOf(inside, { color, alpha: 0.2 })).toBe(tintOf(theme, { color, alpha: 0.2 }));
+      expect(borderColorOf(inside, color)).toBe(borderColorOf(theme, color));
+    }
   });
 });
 

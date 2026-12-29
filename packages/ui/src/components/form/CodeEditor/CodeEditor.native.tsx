@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { View } from 'react-native';
+import { asPage } from '../../../platform/as-page.native';
 
 import { makeTestId, resolveEditorScheme } from './CodeEditor.base';
 import { heldChrome, placeholderInk } from './CodeEditor.inks';
@@ -15,6 +16,8 @@ import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { CODE_EDITOR_CHROME } from '../../../tokens/ink.core';
 import { withDefaults } from '../../../utils/withDefaults';
+import { browserClipboard } from '../../utility/copyText/copyText.base';
+import { copyText } from '../../utility/copyText/copyText.native';
 
 const DEFAULTS = {
   theme: 'auto',
@@ -27,10 +30,6 @@ const DEFAULTS = {
 
 type ResolvedProps = CodeEditorProps & { -readonly [K in keyof typeof DEFAULTS]-?: NonNullable<CodeEditorProps[K]> };
 
-/** The platform's clipboard, where it has one: a browser's. A device has none without a native module. */
-const clipboard = (): { writeText: (text: string) => Promise<void> } | undefined =>
-  (globalThis as { navigator?: { clipboard?: { writeText: (text: string) => Promise<void> } } }).navigator?.clipboard;
-
 /** The text being edited: the caller's `value`, and what was typed until the caller answers with a new one. */
 function useDraft(value: string, onChange: ((value: string) => void) | undefined) {
   const [draft, setDraft] = React.useState(value);
@@ -42,7 +41,7 @@ function useDraft(value: string, onChange: ((value: string) => void) | undefined
   return [draft, change] as const;
 }
 
-/** Copied for two seconds, as the web's button says. */
+/** Copied for two seconds, as the web's button says. Offered only where a browser has a clipboard: a device draws no button. */
 function useCopy(text: string) {
   const [isCopied, setIsCopied] = React.useState(false);
   React.useEffect(() => {
@@ -51,12 +50,11 @@ function useCopy(text: string) {
     return () => clearTimeout(timer);
   }, [isCopied]);
   const copy = (): void => {
-    clipboard()
-      ?.writeText(text)
-      .then(() => setIsCopied(true))
+    copyText(text)
+      .then((copied) => copied && setIsCopied(true))
       .catch(() => undefined);
   };
-  return { isCopied, copy, canCopy: clipboard() !== undefined };
+  return { isCopied, copy, canCopy: browserClipboard() !== undefined };
 }
 
 /** The layer the editor fills while fullscreen: the window, less its insets and the keyboard over it (ADR 0497). */
@@ -107,7 +105,7 @@ function useFocusReturn(isFullscreen: boolean) {
  * Monaco is a DOM editor and has no native build; what it does that this does
  * not (highlighting, the minimap, formatting, Ctrl+S) is in NATIVE-NOTES.md.
  */
-export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
+export const CodeEditor = asPage(function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
   const props = withDefaults(rawProps, DEFAULTS) as ResolvedProps;
   const { copy, language, readOnly, showToolbar, placeholder } = props;
   const theme = useUiTheme();
@@ -174,6 +172,6 @@ export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
       </FullscreenLayer>
     </View>
   );
-}
+});
 
 (CodeEditor as InlineLevel).inlineLevel = false;

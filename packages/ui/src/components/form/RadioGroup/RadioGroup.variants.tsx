@@ -141,6 +141,8 @@ export const DefaultRadios: React.FC<VariantProps> = ({
         key={option.value}
         value={option.value}
         disabled={option.disabled}
+        // Stated, not inherited: on a filled Box the page's own ink would not read.
+        sx={{ color: 'text.primary' }}
         data-testid={testId(dataTestId, `option-${index}`)}
         control={
           <Radio

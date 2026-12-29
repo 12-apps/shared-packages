@@ -5,7 +5,7 @@ import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from
 import { ABSOLUTE_INK } from './ink.core';
 import { type Surfaced, type SurfaceKeys, wordGrounds } from './page-around';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
-import { remember, rememberFor } from './remember';
+import { remember } from './remember';
 
 /**
  * THE INK OF A WORD OR AN ICON, CALCULATED FROM THE THEME (FUT-8225, FUT-8230).
@@ -117,7 +117,7 @@ const nearestHeld = (ink: string, grounds: readonly string[], min: number): stri
   });
 };
 
-const answers = rememberFor<string>(500);
+const answers = remember<string>(500);
 
 /** Whether the words of `theme` stand on its own page: a surface around them, or a palette held on other grounds, has its own answers. */
 const onOwnPage = (theme: InkTheme): boolean => !(theme.heldOn ?? theme.grounds ?? wordGrounds(theme));
@@ -145,5 +145,5 @@ export function inkFor(theme: InkTheme, request: InkRequest): string {
   }
   // A word on the plain surfaces is most of what is asked: its ink alone is the key, and none is built.
   const plain = !request.on?.length && !request.quiet && (request.as ?? 'text') === 'text';
-  return answers(theme, plain ? ink : JSON.stringify(request), () => calculated(theme, request, plain));
+  return answers(plain ? ink : JSON.stringify(request), () => calculated(theme, request, plain), theme);
 }

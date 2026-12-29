@@ -4,6 +4,7 @@ import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.j
 import type { ElementType, ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
+import { asPage } from '../../../platform/as-page';
 import { rem } from '../../../tokens/scales';
 
 import { destinationState, isMenu, quietNamer } from './SectionNav.helpers';
@@ -321,7 +322,7 @@ function RailDestination({
  * sidebar it stands in for. `compact` draws every row as its icon for a
  * column 64px wide; the words stay the rows' names.
  */
-export function SectionNavRail({
+export const SectionNavRail = asPage(function SectionNavRail({
   label,
   destinations,
   primary,
@@ -389,4 +390,4 @@ export function SectionNavRail({
       ) : null}
     </Box>
   );
-}
+});

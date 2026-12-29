@@ -16,6 +16,8 @@ declare module '@mui/material/styles' {
   interface Theme {
     /** The contrast this theme declares. Read it with {@link themeContrast}. */
     contrast?: UiContrastOptions;
+    /** Whether a `caption` is drawn quieter; unset, it is. */
+    captionFade?: boolean;
     /** The colours really behind what is drawn, where they are not the page and the paper. Data: no palette follows it. */
     grounds?: readonly string[];
     /** Those same `grounds` in the colours the theme typed, one for one: what a faint wash or a disabled text has to show as well as. */
@@ -30,6 +32,8 @@ declare module '@mui/material/styles' {
   interface ThemeOptions {
     /** The contrast this theme declares. Read it with {@link themeContrast}. */
     contrast?: UiContrastOptions;
+    /** Whether a `caption` is drawn quieter; unset, it is. */
+    captionFade?: boolean;
     grounds?: readonly string[];
     typedOn?: readonly string[];
   }

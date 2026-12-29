@@ -34,12 +34,13 @@ import {
   LANGUAGE_PADDING,
   type CodeStep,
 } from './Code.metrics';
-import { copyCode } from './Code.copy.native';
+import { copyText } from '../../utility/copyText/copyText.native';
 import type { CodeProps, CodeVariant } from './Code.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import Check from '../../../icons/glyphs/Check';
 import ContentCopy from '../../../icons/glyphs/ContentCopy';
 import { Icon } from '../../../icons/Icon.native';
+import { asPage } from '../../../platform/as-page.native';
 import { webRole } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -194,7 +195,7 @@ function CodeCopyButton({
 
   const handleCopy = async (): Promise<void> => {
     if (typeof source !== 'string') return;
-    if (!(await copyCode(source)) || !mounted.current) return;
+    if (!(await copyText(source)) || !mounted.current) return;
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), COPIED_FLASH_MS);
@@ -260,7 +261,7 @@ type CodeBlockProps = Omit<CodeProps, 'variant' | 'size' | 'style'> & {
 };
 
 /** `block` and `highlight`: a horizontal scroll that never wraps, with the badge and the copy button. */
-const CodeBlock = React.forwardRef<View, CodeBlockProps>(
+const Listing = React.forwardRef<View, CodeBlockProps>(
   (
     {
       variant,
@@ -313,7 +314,10 @@ const CodeBlock = React.forwardRef<View, CodeBlockProps>(
     );
   },
 );
-CodeBlock.displayName = 'CodeBlock';
+Listing.displayName = 'CodeBlock';
+
+/** The block is its own paper; `highlight` is a wash over what lies around it. */
+const CodeBlock = asPage(Listing, ({ variant }) => ({ off: variant !== 'block' }));
 
 export const Code = React.forwardRef<View, CodeProps>(
   ({ variant = 'inline', size = 'md', children, style, ...others }, ref) => {

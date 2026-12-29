@@ -52,15 +52,18 @@ const KNOWN_REASONS: readonly string[] = [
  * into a user's face as `OAuthCallbackError` helps nobody.
  */
 export function parseSignInUrl(rawUrl: string): PasswordSignInResult {
-  let url: URL;
+  let error: string | null;
+  let code: string | null;
   try {
-    url = new URL(rawUrl, "http://localhost");
+    // Inside the `try` whole: React Native's `URLSearchParams` throws on a
+    // malformed `%`, where a browser's does not.
+    const { searchParams } = new URL(rawUrl, "http://localhost");
+    error = searchParams.get("error");
+    code = searchParams.get("code");
   } catch {
     return { ok: false, reason: "unknown" };
   }
-  const error = url.searchParams.get("error");
   if (!error) return { ok: true, url: rawUrl };
-  const code = url.searchParams.get("code");
   return {
     ok: false,
     reason: code && KNOWN_REASONS.includes(code) ? (code as EmailAuthFailure) : "unknown",

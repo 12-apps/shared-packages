@@ -8,6 +8,7 @@ import React from 'react';
 
 import { RAIL_WIDTH } from './NavigationMenu.metrics';
 import { slideIn } from './NavigationMenu.styles';
+import { OnPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -195,11 +196,14 @@ export interface NavigationShellProps extends PropsWithChildren {
   style?: CSSProperties;
 }
 
+/** Every look but `minimal` paints a paper of its own. */
 export const NavigationShell = React.forwardRef<HTMLDivElement, NavigationShellProps>(
   ({ children, ...props }, ref) => (
-    <NavigationContainer ref={ref} {...props}>
-      {children}
-    </NavigationContainer>
+    <OnPage off={props.minimal}>
+      <NavigationContainer ref={ref} {...props}>
+        {children}
+      </NavigationContainer>
+    </OnPage>
   ),
 );
 
@@ -223,5 +227,7 @@ export const CollapseToggle: React.FC<
 );
 
 export const MegaSection: React.FC<{ children: ReactNode }> = ({ children }) => (
-  <MegaMenuSection>{children}</MegaMenuSection>
+  <OnPage>
+    <MegaMenuSection>{children}</MegaMenuSection>
+  </OnPage>
 );

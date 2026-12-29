@@ -1,10 +1,11 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { CSSObject } from '@mui/material/styles/index.js';
 
+import { backOnPage } from '../../../tokens/page-around';
 import { rem, sxRem } from '../../../tokens/relative';
 import { layoutBounds, trackCount } from './schedule-grid-layout';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
-import { blockToneStyles, breakHatch } from './schedule-tones';
+import { blockToneStyles, breakHatch, signalInk } from './schedule-tones';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
 /**
@@ -16,6 +17,18 @@ export const rootSx: SxProps<Theme> = { containerType: 'inline-size', minWidth: 
 /** `@container (width < px)`: every bound is "from px up" (ranges are exclusive below, inclusive above). */
 function below(theme: Theme, px: number): string {
   return `@container (width < ${rem(theme, px)})`;
+}
+
+/** The names' own page ground, drawn only where they are pinned: inside a filled `Box` they take the page's inks there. */
+function pinnedInks(theme: Theme): CSSObject {
+  const page = backOnPage(theme);
+  if (page === theme) return {};
+  const { background, text } = page.palette;
+  return {
+    '& [role="rowheader"] [data-schedule-name]': { color: text.primary },
+    '& [role="rowheader"] [data-schedule-meta="default"]': { color: text.secondary },
+    '& [role="rowheader"] [data-schedule-meta="warning"]': { color: signalInk(page, 'warning', background.default) },
+  };
 }
 
 /**
@@ -74,6 +87,7 @@ export function frameSx(dayCount: number, hasTotal: boolean): SxProps<Theme> {
           // Covers the gap after it too, so nothing scrolling shows between the name and the days.
           boxShadow: `${rem(theme, M.gap)} 0 0 ${theme.palette.background.default}`,
         },
+        ...pinnedInks(theme),
         // A group's title is pinned with the names. A sticky box stays inside its containing block,
         // and a group as wide as the visible days ran out of room long before the days did: past
         // that it slid off under the names ("COZINHA" read "IA"). The group is as wide as its rows.

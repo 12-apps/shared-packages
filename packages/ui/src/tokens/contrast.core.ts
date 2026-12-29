@@ -44,6 +44,8 @@ export const resolveContrast = (options: UiContrastOptions = {}): UiContrast => 
 export interface StatedContrast {
   /** The contrast the theme declares; the WCAG AA defaults where left out. */
   contrast?: UiContrastOptions;
+  /** Whether a `caption` is drawn quieter; unset, it is. */
+  captionFade?: boolean;
   /** The surfaces the host states beside its page and paper; MUI's `theme.uiSurfaces` on the web. */
   uiSurfaces?: { raised?: string; sunken?: string };
 }
