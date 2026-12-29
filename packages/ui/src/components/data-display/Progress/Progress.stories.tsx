@@ -9,6 +9,9 @@ import { Progress } from './Progress';
 import type { ProgressProps } from './Progress.types';
 import { PROGRESS_SIZES } from './Progress.metrics';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
+import { Button as UiButton } from '../../form/Button/Button';
+import { Box as UiBox } from '../../layout/Box/Box';
+import { Text } from '../../typography/Text/Text';
 
 const meta: Meta<typeof Progress> = {
   title: 'Feedback/Progress',
@@ -538,27 +541,27 @@ type PausableBarProps = Pick<ProgressProps, 'fillMs' | 'color' | 'size' | 'track
 const PausableBar = ({ startsPaused = false, ...bar }: PausableBarProps) => {
   const [paused, setPaused] = useState(startsPaused);
   return (
-    <Stack spacing={1}>
-      <Stack direction="row" spacing={2} alignItems="center">
-        <Typography variant="body2" sx={{ flex: 1 }}>
-          {paused ? 'Pausado' : 'Abrindo o próximo item'}
-        </Typography>
-        <Button size="small" variant="outlined" onClick={() => setPaused(!paused)}>
+    <UiBox gap={1}>
+      <UiBox direction="row" align="center" gap={2} wrap>
+        <UiBox grow={1}>
+          <Text size="sm">{paused ? 'Pausado' : 'Abrindo o próximo item'}</Text>
+        </UiBox>
+        <UiButton size="sm" variant="outline" onClick={() => setPaused(!paused)}>
           {paused ? 'Continuar' : 'Pausar'}
-        </Button>
-      </Stack>
+        </UiButton>
+      </UiBox>
       <Progress size="sm" track {...bar} paused={paused} />
-    </Stack>
+    </UiBox>
   );
 };
 
 /** The bar draws the time left, holds its place while paused and goes on from there. */
 export const FillsByItself: Story = {
   render: () => (
-    <Stack spacing={4}>
+    <UiBox gap={4}>
       <PausableBar fillMs={3000} />
       <PausableBar fillMs={3000} startsPaused />
       <PausableBar fillMs={20000} color="success" size="md" track={false} />
-    </Stack>
+    </UiBox>
   ),
 };
