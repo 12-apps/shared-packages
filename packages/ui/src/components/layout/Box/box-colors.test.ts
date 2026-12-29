@@ -72,7 +72,7 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     expect(wordsAsTyped(typed, '#102030')).toBe(inner);
     expect(inner).toEqual(wordsAsTyped(page, '#102030'));
     expect(contentTheme(page, { bg: 'primary' }, '#102030')).toBe(wordsAsTyped(page, '#102030'));
-    expect(wordsAsTyped(page, '#102030')).toHaveProperty('paintedOn', { grounds: [], typedOn: [], fill: ['#102030'] });
+    expect(wordsAsTyped(page, '#102030')).toHaveProperty('paintedOn', { grounds: [], typedOn: [], fill: ['#102030'], as: 'text' });
     expect(surfaceAround(typed)).toBeUndefined();
     expect([isAsTyped(typed), isAsTyped({ ...typed, grounds: ['#ffffff'] })]).toEqual([true, false]);
   });

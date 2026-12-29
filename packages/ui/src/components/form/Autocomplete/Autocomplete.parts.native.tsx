@@ -64,8 +64,8 @@ export function AutocompleteField<T>({ rules, listed, placeholder, showGhost, ..
   const theme = useUiTheme();
   const [textBox, setTextBox] = React.useState<{ x: number; width: number } | null>(null);
   const { state } = rules;
-  const press = (key: string, event?: KeyPress): void =>
-    rules.onKeyDown({ key, preventDefault: () => event?.preventDefault() } satisfies AutocompleteKeyEvent);
+  const press = (key: string, event: Pick<KeyPress, 'preventDefault'>): void =>
+    rules.onKeyDown({ key, preventDefault: () => event.preventDefault() } satisfies AutocompleteKeyEvent);
   return (
     <View>
       <Input
@@ -80,7 +80,7 @@ export function AutocompleteField<T>({ rules, listed, placeholder, showGhost, ..
           // reports it here too, and a suggestion must be picked once.
           if (key !== 'Enter' && !isComposing(event)) press(key, event);
         }}
-        onSubmitEditing={() => press('Enter')}
+        onSubmitEditing={(event) => press('Enter', event)}
         onFocus={rules.onFocus}
         onBlur={() => {
           rules.onBlur();

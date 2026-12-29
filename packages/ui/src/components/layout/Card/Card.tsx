@@ -22,6 +22,7 @@ import { cardStyles } from './Card.styles';
 import { OnPage } from '../../../platform/on-page';
 import { paintedBy } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
+import { wordHere } from '../../../tokens/words-on-fill';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
   CardActionsProps,
@@ -114,6 +115,7 @@ type CardLook = Record<string, unknown>;
 interface CardAccentArgs extends CardAccentOptions {
   accent: CardAccent | undefined;
   surface: CardSurface | undefined;
+  overflow: CardProps['overflow'];
 }
 
 /** The look the accent (or a plain dashed border) writes over the variant's. */
@@ -130,7 +132,7 @@ function overLook(theme: Theme, look: CardLook, { accent, surface, side, dashed 
  */
 function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: CardProps['sx']): SxProps<Theme> {
   const over = overLook(theme, look, accentArgs);
-  const base = over ? { ...look, ...over } : look;
+  const base = { ...look, ...over, ...(accentArgs.overflow ? { overflow: accentArgs.overflow } : null) };
   if (sx === undefined || sx === null) return base as SxProps<Theme>;
   if (typeof sx === 'function') return [base, sx] as SxProps<Theme>;
   if (Array.isArray(sx)) return [base, ...sx] as SxProps<Theme>;
@@ -140,7 +142,7 @@ function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: Ca
 /** The ink of the words that name none, where the card paints its own ground: MUI reads it from the theme around the card. */
 function ownInk(theme: Theme, paint: ReturnType<typeof cardGround>): string | undefined {
   const inside = paintedBy(theme, paint);
-  return inside === theme ? undefined : inside.palette.text.primary;
+  return inside === theme ? undefined : wordHere(inside, 'primary');
 }
 
 export const Card: React.FC<CardProps> = (rawProps) => {
@@ -169,6 +171,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     accentSide,
     dashed,
     surface,
+    overflow,
     as,
     ...restProps
   } = resolveCardProps(rawProps);
@@ -184,7 +187,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
-  const paint = cardGround({ variant, accent, surface });
+  const paint = cardGround({ variant, accent, surface }, theme.palette.mode);
   const ink = ownInk(theme, paint);
 
   return (
@@ -200,7 +203,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           opacity: loading ? CARD_LOADING.opacity : 1,
           pointerEvents: loading ? 'none' : 'auto',
         },
-        theme, { accent, surface, side: accentSide, dashed }, sx,
+        theme, { accent, surface, side: accentSide, dashed, overflow }, sx,
       )}
       component={as}
       {...props}

@@ -85,3 +85,19 @@ it('leaves a disabled field to MUI, and lets the tones win', () => {
     expect(exactSeen(drawnColor(screen.getByText('Street', { selector: 'label' })), fill)).toBeCloseTo(exactSeen(heldOnFill(filled, roleWord(filled.palette[role])), fill), 1);
   }
 });
+
+/** A `floating` label lifts onto the page's paper, so the fill around is no longer under it. */
+it.each(['light', 'dark'] as const)('writes a lifted floating label on its own paper in %s', (mode) => {
+  const theme = themeOf(mode, 4.5);
+  const { paper } = theme.palette.background;
+  const show = (field: React.ReactElement) => <ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>;
+  const label = () => drawnColor(screen.getByText('Street', { selector: 'label' }));
+  const { rerender } = render(show(<Input floating label="Street" defaultValue="Elm" />));
+  expect(exactSeen(label(), paper)).toBeGreaterThanOrEqual(4.5);
+  rerender(show(<Input floating key="e" label="Street" defaultValue="Elm" error />));
+  expect(exactSeen(label(), paper)).toBeGreaterThanOrEqual(4.5);
+  rerender(show(<Input floating key="w" label="Street" defaultValue="Elm" tone="warning" />));
+  expect(exactSeen(label(), paper)).toBeGreaterThanOrEqual(4.5);
+  rerender(show(<Input floating key="f" label="Street" autoFocus />));
+  expect(exactSeen(label(), paper)).toBeGreaterThanOrEqual(4.5);
+});

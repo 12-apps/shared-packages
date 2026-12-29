@@ -154,16 +154,18 @@ interface CardAccentArgs {
   accentSide?: CardAccentSide;
   dashed?: boolean;
   surface?: CardSurface;
+  overflow?: CardProps['overflow'];
 }
 
 /** What the accent (or a plain dashed border) lays over the variant, and the dashed start edge's strip. */
-function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: CardAccentArgs): {
-  over: ViewStyle | null;
+function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface, overflow }: CardAccentArgs): {
+  over: ViewStyle;
   strip: ViewStyle | null;
 } {
-  if (!accent) return { over: dashed ? dashedCardLook(theme) : null, strip: null };
+  const open: ViewStyle | null = overflow ? { overflow } : null;
+  if (!accent) return { over: { ...(dashed ? dashedCardLook(theme) : null), ...open }, strip: null };
   const options = { side: accentSide, dashed };
-  return { over: accentCardLook(theme, accent, surface, options), strip: accentEdgeStripLook(theme, accent, options) };
+  return { over: { ...accentCardLook(theme, accent, surface, options), ...open }, strip: accentEdgeStripLook(theme, accent, options) };
 }
 
 interface CardBodyProps {
@@ -208,7 +210,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const resolved = resolveCardProps(rawProps);
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
   const theme = useUiTheme();
-  const ground = cardGround(resolved);
+  const ground = cardGround(resolved, theme.mode);
   // Words with no ink of their own take the card's: the page's on its paper.
   const look = cardLook(paintedBy(theme, ground), resolved);
 
@@ -229,10 +231,10 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     animationDelay: _animationDelay,
     skeleton: _skeleton,
     hoverScale: _hoverScale,
-    accent, accentSide, dashed, surface, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
+    accent, accentSide, dashed, surface, overflow, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
     ...viewProps
   } = rest;
-  const { over: accentLook, strip } = accentLooks(theme, { accent, accentSide, dashed, surface });
+  const { over: accentLook, strip } = accentLooks(theme, { accent, accentSide, dashed, surface, overflow });
 
   // A loading card is inert: no handler fires and pointer events are off, so a
   // half-rendered card cannot be pressed through. Same rule as the web.

@@ -30,6 +30,7 @@ import {
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
 import { accentInk, accentWash } from './accent-ink';
+import { ownPaper } from '../../../tokens/own-paper';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
@@ -122,7 +123,7 @@ const panelShadow = (theme: Theme): string => {
 export const panelSx = (theme: Theme): CSSObject => ({
   width: rem(theme, METRICS.panelWidthPx),
   maxWidth: '100%',
-  background: theme.palette.background.paper,
+  ...ownPaper(theme),
   border: `1px solid ${theme.palette.divider}`,
   borderRadius: rem(theme, METRICS.panelRadiusPx),
   boxShadow: panelShadow(theme),

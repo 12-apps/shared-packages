@@ -1,3 +1,7 @@
+import { alpha } from './color';
+import { paintedOver } from './hold-contrast';
+import { remember } from './remember';
+
 /**
  * WHERE A FILLED SURFACE (a gradient Card) ENDS AND THE PAGE AROUND IT BEGINS (FUT-8028).
  * Which palette was handed down for which page's: {@link handedDown} writes it, {@link pageAround} reads it.
@@ -82,6 +86,8 @@ export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surf
   return again;
 };
 
+type Glazed = Surfaced & SurfaceKeys & { pageTheme?: Surfaced; palette: { background: { paper: string } } };
+
 const UNDESCRIBED: PaintedGrounds = { grounds: [], typedOn: [] };
 const ownFills = new WeakMap<object, object>();
 
@@ -104,13 +110,34 @@ export interface PartPaint {
    * on the page they are calculated on the page, as around the part.
    */
   veil?: boolean;
+  /** The see-through paper of a {@link veil}, where the part says how opaque it is (at rest, and lifted): over a fill its words are calculated on the mix. */
+  paper?: readonly number[];
+  /** What it paints see-through under its words, the lowest layer first, each as every colour it may have: over a fill its words are calculated on the mix. */
+  layers?: readonly (readonly string[])[];
   /** A fill of its own, which it does not describe: the words are drawn as typed anywhere. */
   fill?: boolean;
 }
 
+const underGlass = remember<object>(32);
+
+/** `theme` for what stands on see-through `layers` over the `fill` around: the inks as typed, and that mix to calculate on. */
+const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: readonly (readonly string[])[]): T =>
+  underGlass(layers.map((layer) => layer.join()).join('|'), () => {
+    const mix = layers.reduce<readonly string[]>((under, layer) => paintedOver(layer, under), fill);
+    return { ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: [...new Set(mix)], as: theme.paintedOn?.as } };
+  }, theme) as T;
+
+/** What a part lets a fill through: the layers it states, or its see-through paper. */
+const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
+  layers ?? (paper && [paper.map((share) => alpha(theme.palette.background.paper, share))]);
+
 /** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
-export const paintedBy = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T, { off, veil, fill }: PartPaint): T => {
-  if (fill || (veil && fillAround(theme))) return onOwnFill(theme);
+export const paintedBy = <T extends Glazed>(theme: T, paint: PartPaint): T => {
+  const { off, veil, fill } = paint;
+  const layers = seeThrough(theme, paint);
+  const around = fillAround(theme);
+  if (layers && around && !fill) return onGlass(theme, around, layers);
+  if (fill || (veil && around)) return onOwnFill(theme);
   return off || veil ? theme : backOnPage(theme);
 };
 

@@ -14,6 +14,7 @@ import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { Box } from '../../layout/Box/Box.native';
+import { BoxForm } from '../../layout/BoxForm/BoxForm.native';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 import { Text as UiText } from '../../typography/Text/Text.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
@@ -300,6 +301,17 @@ describe('keys', () => {
     press('Enter');
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(fruits[1]);
     expect(field()).toHaveValue('Abacaxi');
+  });
+
+  it('keep the Enter that picks from a form around, and every other, as on the web', () => {
+    const onSend = vi.fn();
+    render(page(<BoxForm onSend={onSend}><Subject /></BoxForm>));
+    enter('aba');
+    press('ArrowDown');
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(fruits[1]);
+    press('Enter');
+    expect(onSend).not.toHaveBeenCalled();
   });
 
   it('closes on one Escape and keeps the text', () => {

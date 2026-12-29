@@ -3,7 +3,9 @@ import { alpha } from '@mui/material/styles/index.js';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { controlPaint } from '../../../tokens/brand-fill';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
+import { fillAround, isAsTyped } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
     ...(size === 'sm' && {
@@ -156,6 +158,27 @@ const densityStyles = (theme: Theme, density?: string): CSSObject => ({
   }),
 });
 
+/** The labels in a filled `Box`, which no variant paints under: held on that fill. The chosen pill and the open enclosed tab have a ground of their own. */
+const labelsOnFill = (theme: Theme, { customVariant, textColor, sticky }: Pick<TabsRootLook, 'customVariant' | 'textColor' | 'sticky'>): CSSObject => {
+  if (sticky || !isAsTyped(theme) || !fillAround(theme)) return {};
+  return {
+    '& .MuiTab-root:not(.Mui-selected):not(.Mui-disabled)': { color: wordHere(theme, 'secondary') },
+    ...(customVariant !== 'pills' && customVariant !== 'enclosed' && {
+      '& .MuiTab-root.Mui-selected:not(.Mui-disabled)': { color: heldOnFill(theme, theme.palette[textColor ?? 'primary'].main) },
+    }),
+  };
+};
+
+interface TabsRootLook {
+  customVariant?: string;
+  size?: string;
+  showDividers?: boolean;
+  density?: string;
+  /** The strip paints the page's ground under itself. */
+  sticky?: boolean;
+  textColor?: 'primary' | 'secondary';
+}
+
 // The root Tabs styling, kept out of Tabs.tsx so the styled() call stays small.
 // Spread into a fresh literal at the call site: handing styled() a named-type
 // value makes TypeScript demand a `variants` key (CSSObjectWithVariants).
@@ -165,13 +188,9 @@ export const tabsRootStyles = ({
   size,
   showDividers,
   density,
-}: {
-  theme: Theme;
-  customVariant?: string;
-  size?: string;
-  showDividers?: boolean;
-  density?: string;
-}): CSSObject => ({
+  sticky,
+  textColor,
+}: TabsRootLook & { theme: Theme }): CSSObject => ({
     position: 'relative',
 
     // Collapse disabled scroll buttons (e.g. the left button at the start of a
@@ -187,4 +206,5 @@ export const tabsRootStyles = ({
   ...variantStyles(theme, customVariant),
   ...dividerStyles(theme, customVariant, showDividers),
   ...densityStyles(theme, density),
+  ...labelsOnFill(theme, { customVariant, textColor, sticky }),
 });

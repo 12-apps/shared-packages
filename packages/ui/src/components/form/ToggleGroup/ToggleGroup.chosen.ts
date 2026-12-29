@@ -8,6 +8,8 @@ type Sx = Record<string, unknown>;
 
 export interface ChosenPalette {
   main: string;
+  /** The step a `tinted` option writes its label from. */
+  dark: string;
   /** The step under the pointer, the theme's `hover` where it has one. */
   hover: string;
   contrastText: string;

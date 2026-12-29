@@ -73,6 +73,12 @@ export interface CardBaseProps {
   dashed?: boolean;
   /** An accent card's ground: `paper` (default) or `transparent`, for one drawn on another card. */
   surface?: CardSurface;
+  /**
+   * `visible` lets a child paint past the card's edge: a focus ring, a badge
+   * on the corner, a bar pinned to the screen. Without it the card clips its
+   * children to its corners, except an accent card.
+   */
+  overflow?: 'visible';
   /** The element the card is on the web (`section`, `li`…); native draws a `View`. */
   as?: CardElement;
   /** The id of the element that names the card (`aria-labelledby`), on both renderers. */

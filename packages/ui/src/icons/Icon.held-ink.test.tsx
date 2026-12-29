@@ -8,7 +8,7 @@ import { alpha, blend, decomposeColor, getContrastRatio } from '../tokens/color'
 
 /**
  * The web half of `Icon ink="onWash"` (FUT-9069): the same fill the native
- * `Icon` draws, held at 3:1 on the page, the paper and a popover's raised
+ * `Icon` draws, held at 3:1 on the page, the paper and a host popover's raised
  * paper, bare and under the hover, selected and pressed washes. The native
  * half is `Icon.held-ink.native.test.tsx`.
  */

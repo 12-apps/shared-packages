@@ -18,7 +18,8 @@ import type { JSX } from 'react';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
 import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialog';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { Link } from '@12-apps/ui/navigation/Link';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { AppShellMessages } from '../messages';
@@ -30,6 +31,22 @@ interface TermsConsentSurfaceProps {
   /** The accept call is in flight — the button holds its own spinner. */
   accepting: boolean;
   accept: () => void;
+}
+
+/**
+ * One of the two documents, opened outside the app: a new tab in the browser,
+ * the device's browser on React Native. Underlined at rest, because inside a
+ * line of text a link told apart by its colour alone is not told apart by
+ * everyone, and `Link` underlines on hover only.
+ */
+function DocumentLink({ href, children }: { href: string; children: string }): JSX.Element {
+  return (
+    <Link external to={href}>
+      <Text variant="body" size="sm" color="primary" underline>
+        {children}
+      </Text>
+    </Link>
+  );
 }
 
 export function TermsConsentSurface({
@@ -48,7 +65,7 @@ export function TermsConsentSurface({
       data-testid="terms-consent-dialog"
     >
       <DialogContent>
-        <Stack spacing={2}>
+        <Stack gap={2}>
           <Text variant="body" size="sm">
             {messages.consentBody}
           </Text>
@@ -63,13 +80,9 @@ export function TermsConsentSurface({
             description={messages.consentWhyBody}
           />
           <Text variant="body" size="sm" color="secondary">
-            <a href={termsHref} target="_blank" rel="noreferrer">
-              {messages.consentTermsLink}
-            </a>
+            <DocumentLink href={termsHref}>{messages.consentTermsLink}</DocumentLink>
             {' · '}
-            <a href={privacyHref} target="_blank" rel="noreferrer">
-              {messages.consentPrivacyLink}
-            </a>
+            <DocumentLink href={privacyHref}>{messages.consentPrivacyLink}</DocumentLink>
           </Text>
         </Stack>
       </DialogContent>

@@ -248,6 +248,7 @@ export function fieldLook(
   const inset = borderInset(variant, state.focused);
   const sides = BORDER_SIDES[variant];
   const horizontal = sides === 'all' ? inset : 0;
+  const ground = backgroundFor(theme, variant, state);
   const wash = fieldWash(theme, variant);
 
   return {
@@ -256,7 +257,7 @@ export function fieldLook(
       alignItems: 'center',
       paddingLeft: padding.left - horizontal,
       paddingRight: padding.right - horizontal,
-      backgroundColor: backgroundFor(theme, variant, state),
+      backgroundColor: ground,
       ...radiusFor(theme, variant),
       ...borderStyle(variant, width, borderColorFor(theme, variant, state), state),
     },

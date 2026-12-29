@@ -21,8 +21,12 @@ import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
 import { roleMark } from '../../../tokens/role-paint';
 import { onPage } from '../../../platform/on-page';
+import { raisedPaper } from '../../../utils/raised-paper';
 import { FIELD_LIST } from '../field-list/field-list.metrics';
 import { placeholderStyles } from '../Input/Input.styles';
+
+/** Inside: the popper around the list clips what the paper draws around itself. */
+const LIST_PAPER_SX = raisedPaper(FIELD_LIST.elevation, { inset: true });
 
 const StyledPopper = styled(Popper)(({ theme }) => ({
   zIndex: theme.zIndex.tooltip,
@@ -322,7 +326,7 @@ export function SuggestionListBox<T>({
       disablePortal={!portal}
       modifiers={[SAME_WIDTH_MODIFIER]}
     >
-      <Paper elevation={FIELD_LIST.elevation} className={listClassName} data-testid="suggestions-dropdown">
+      <Paper elevation={FIELD_LIST.elevation} sx={LIST_PAPER_SX} className={listClassName} data-testid="suggestions-dropdown">
         <List
           ref={listRef}
           role="listbox"

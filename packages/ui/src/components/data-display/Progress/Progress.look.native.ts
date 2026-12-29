@@ -17,6 +17,7 @@ import { MUI_TYPE } from '../../../tokens/mui-type';
 import { alpha } from '../../../tokens/color';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** `0 0 <blur>px <spread>px alpha(main, a)`, the string both renderers write. */
 const glowShadow = (
@@ -124,6 +125,6 @@ export function labelStyle(theme: UiTheme, size: ProgressSize, muted = false): T
     letterSpacing: fontSize * caption.letterSpacingEm,
     fontWeight: String(LABEL_FONT_WEIGHT) as TextStyle['fontWeight'],
     textAlign: 'center',
-    color: muted ? theme.palette.text.secondary : theme.palette.text.primary,
+    color: wordHere(theme, muted ? 'secondary' : 'primary'),
   };
 }

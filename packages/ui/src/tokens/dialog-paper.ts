@@ -1,7 +1,7 @@
 import { blend, isReadable } from './color';
 import { ABSOLUTE_INK } from './ink.core';
 
-/** How much white MUI lays over the paper of a dark `Dialog` (its elevation 24, `getOverlayAlpha`): the one place this is written. */
+/** How much white MUI lays over the paper of a dark `Dialog` (its elevation 24, `getOverlayAlpha`): the one place this is written. Ours paint their paper plain; a host's own MUI dialog still lifts it. */
 export const DIALOG_LIFT = 0.165;
 
 interface PaperTheme {
@@ -10,8 +10,8 @@ interface PaperTheme {
 }
 
 /**
- * The paper a dialog stands on, on either renderer's theme: the card's, lifted in a dark theme. It is the lightest paper a
- * dark form sits on. A paper that cannot be measured is returned as it is.
+ * The paper a dialog stands on, on either renderer's theme: the card's, lifted in a dark theme as a host's own MUI dialog paints
+ * it. It is the lightest paper a dark form may sit on. A paper that cannot be measured is returned as it is.
  */
 export function dialogPaper(theme: PaperTheme): string {
   const { paper } = theme.palette.background;

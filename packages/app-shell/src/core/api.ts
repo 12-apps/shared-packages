@@ -54,15 +54,16 @@ function extractMessage(parsed: unknown): string | undefined {
 }
 
 /**
- * Fetch `path` and parse the JSON response, throwing {@link ApiError} on
- * non-2xx statuses (with the parsed error body attached when available).
+ * {@link apiFetch} through a `fetch` the caller names. For this package's own
+ * modules: the entries export `apiFetch` alone.
  */
-export async function apiFetch<T = unknown>(
+export async function apiFetchWith<T = unknown>(
+  fetchImpl: typeof fetch,
   path: string,
   options: ApiFetchOptions = {},
 ): Promise<T> {
   const { body, headers, ...rest } = options;
-  const response = await fetch(path, {
+  const response = await fetchImpl(path, {
     ...rest,
     credentials: 'same-origin',
     headers: {
@@ -87,6 +88,17 @@ export async function apiFetch<T = unknown>(
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+/**
+ * Fetch `path` and parse the JSON response, throwing {@link ApiError} on
+ * non-2xx statuses (with the parsed error body attached when available).
+ */
+export async function apiFetch<T = unknown>(
+  path: string,
+  options: ApiFetchOptions = {},
+): Promise<T> {
+  return apiFetchWith<T>(fetch, path, options);
 }
 
 /**

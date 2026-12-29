@@ -9,6 +9,8 @@ import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
+import { flowSx, gridBelow, plainReset, plainRole } from './box-flow';
+import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { parsePx } from './box-px';
@@ -91,8 +93,8 @@ function gridSx(props: BoxBaseProps, theme: Theme, gapsOf: GapsOf): SxProps<Them
 }
 
 /** `container`: a size container its descendants' `below` queries; inline size only, so the box keeps its own height. */
-const containerSx = (name: string | undefined): SxProps<Theme>[] =>
-  name === undefined ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
+const containerSx = ({ container: name, flow }: BoxBaseProps): SxProps<Theme>[] =>
+  name === undefined || flow === 'none' ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
 
 /** `columns` or `rows` makes the box a grid, in a `below` entry too. */
 const gridsBox = (entry: BoxBelow): boolean => entry.columns !== undefined || entry.rows !== undefined;
@@ -106,14 +108,15 @@ function tapFloorSx(size: BoxBelow['minTapSize'], theme: Theme): Record<string, 
 }
 
 /** What one `below` entry writes, as CSS. */
-function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid: boolean): Record<string, string | Record<string, string>> {
+function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids: string | null): Record<string, string | Record<string, string>> {
   const props = belowOverrides(entry);
   return {
-    ...(!isGrid && gridsBox(entry) ? { display: 'grid', alignContent: 'start' } : {}),
+    ...(grids !== null && gridsBox(entry) ? { display: grids, alignContent: 'start' } : {}),
     ...(props.wrap === undefined ? {} : { flexWrap: props.wrap ? 'wrap' : 'nowrap' }),
     ...(props.direction === undefined ? {} : { flexDirection: props.direction }),
     ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
+    ...(props.pr === undefined ? {} : { paddingRight: theme.spacing(props.pr) }),
     ...(entry.hidden ? { display: 'none' } : {}),
     ...tapFloorSx(entry.minTapSize, theme),
   };
@@ -124,13 +127,13 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
-function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, isGrid: boolean): SxProps<Theme>[] {
+function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, grids: string | null): SxProps<Theme>[] {
   const entries = belowList(below);
   const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(theme) : belowQuery(theme, entry));
   // A later entry that makes the box a grid never brings back one that is hidden there.
-  const hides = !isGrid && entries.some(gridsBox) ? entries.filter((entry) => entry.hidden) : [];
+  const hides = grids !== null && entries.some(gridsBox) ? entries.filter((entry) => entry.hidden) : [];
   return [
-    ...entries.map((entry) => ({ [queryOf(entry)]: belowDeclarations(entry, theme, gapsOf, isGrid) })),
+    ...entries.map((entry) => ({ [queryOf(entry)]: belowDeclarations(entry, theme, gapsOf, grids) })),
     ...hides.map((entry) => ({ [queryOf(entry)]: { display: 'none' } })),
   ];
 }
@@ -161,8 +164,7 @@ const MOTION = '@media (prefers-reduced-motion: no-preference)';
  * it again each time the animation is written anew (`false` to `true`). The
  * animation holds `box-shadow`, so a box's own `shadow` is kept under each frame.
  */
-export function doneRingSx(doneRing: boolean | undefined, theme: Theme, shadow?: string): SxProps<Theme>[] {
-  if (!doneRing) return [];
+function doneRingSx(theme: Theme, shadow?: string): SxProps<Theme>[] {
   const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
   const ink = theme.palette.success.main;
   const under = shadow === undefined ? '' : `, ${shadow}`;
@@ -173,6 +175,13 @@ export function doneRingSx(doneRing: boolean | undefined, theme: Theme, shadow?:
     100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}${under}; }
   `;
   return [{ [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } }];
+}
+
+/** The ring around the box, over its own `shadow`: its `halo`, which draws itself, or its `doneRing`. */
+function ringSx({ halo, doneRing, shadow }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
+  const under = shadowCssOf(shadow, theme);
+  if (halo?.sx) return [halo.sx(uiTheme, (px) => rem(theme, px), under)];
+  return doneRing ? doneRingSx(theme, under) : [];
 }
 
 /** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
@@ -238,8 +247,20 @@ function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
 /** A ground the caller's own `style` paints: `Box` does not know what it is. */
 const styledFill = (style: React.CSSProperties | undefined): boolean => ![undefined, 'transparent'].includes(style?.backgroundColor);
 
+/** The theme the content reads: a box that is not drawn (`flow="none"`) paints no ground, so its words stay on the one around it. */
+const themeInside = (theme: Theme, layout: BoxBaseProps, style: React.CSSProperties | undefined, painted: string | undefined): Theme =>
+  layout.flow === 'none' ? theme : styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, painted);
+
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
 const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+
+/** The ink the words inherit, unless the caller names one. */
+const inkSx = (color: BoxProps['color'], theme: Theme, inside: Theme) => (color === undefined ? inheritedInkSx(theme, inside) : []);
+
+/** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
+function checkFlow(use: FlowUse): void {
+  if (process.env.NODE_ENV !== 'production') warnOfFlow(use);
+}
 
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
@@ -254,15 +275,19 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
-    const inside = useInside(styledFill(props.style) ? onOwnFill(muiTheme) : contentTheme(muiTheme, layout, boxLayout.backgroundColor), muiTheme);
+    const contents = themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor);
+    const inside = useInside(contents, muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
+    checkFlow(props);
     const merged: SxProps<Theme> = [
+      layout.plain && { listStyle: 'none' },
       resolved,
-      ...(props.color === undefined ? inheritedInkSx(muiTheme, inside) : []),
+      ...inkSx(props.color, muiTheme, contents),
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme, gapsOf),
-      ...containerSx(layout.container),
+      flowSx(layout),
+      ...containerSx(layout),
       ...surfaceSx(layout, muiTheme),
       ...roleSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
@@ -272,14 +297,14 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
-      ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
-      ...belowSx(layout.below, muiTheme, gapsOf, resolveBoxGrid(layout) !== null),
+      ...ringSx(layout, muiTheme, theme),
+      ...belowSx(layout.below, muiTheme, gapsOf, gridBelow(layout)),
       ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} role={plainRole(layout.plain, props.component)} {...plainReset(layout.plain)} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
         {inTheme(inside, children)}
       </MuiBox>
     );

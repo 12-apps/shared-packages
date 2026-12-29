@@ -214,19 +214,22 @@ export const outlinedStyles = (theme: Theme): CSSObject => ({
 
 /**
  * The focused label is a word: MUI paints it in the primary's fill, which need not read as one. Error and disabled
- * are left out, for MUI's own rules to win; the warning tone has its own ({@link warningStyles}).
+ * are left out, for MUI's own rules to win; the warning tone has its own ({@link warningStyles}). A `floating` label
+ * lifts onto a paper of its own when focused, so no fill around it is under the word.
  */
-export const focusedLabelStyles = (theme: Theme): CSSObject => ({
-  '& .MuiInputLabel-root.Mui-focused:not(.Mui-error):not(.Mui-disabled)': {
-    color: heldOnFill(theme, roleWord(theme.palette.primary)),
-  },
-});
+export const focusedLabelStyles = (theme: Theme, floating?: boolean): CSSObject => {
+  const word = roleWord(theme.palette.primary);
+  return {
+    '& .MuiInputLabel-root.Mui-focused:not(.Mui-error):not(.Mui-disabled)': { color: floating ? word : heldOnFill(theme, word) },
+  };
+};
 
 /** The label and the helper text of a field in error, as words: MUI writes both in the role's fill. A disabled field keeps MUI's. */
-export const errorWordStyles = (theme: Theme): CSSObject => ({
+export const errorWordStyles = (theme: Theme, floating?: boolean): CSSObject => ({
   '& .MuiInputLabel-root.Mui-error:not(.Mui-disabled), & .MuiFormHelperText-root.Mui-error:not(.Mui-disabled)': {
     color: heldOnFill(theme, roleWord(theme.palette.error)),
   },
+  ...(floating ? { '& .MuiInputLabel-shrink.Mui-error:not(.Mui-disabled)': { color: roleWord(theme.palette.error) } } : {}),
 });
 
 /** The see-through tint a variant paints under its words, at the strength of a focused field: the farthest it moves from what lies around. */
@@ -246,21 +249,23 @@ export const fieldWash = (theme: Theme, variant?: InputVariant): string | undefi
 /**
  * The words of a field with no tone, held on the fill of a `Box` around: the value and what sits beside it (over the
  * field's own `wash`), the label at rest and the helper text. Anywhere else MUI's own inks are the theme's, so nothing is
- * written. A disabled field keeps MUI's; the rules of focus, error and warning win over these.
+ * written. A `floating` label brings a paper of its own when it lifts, and keeps MUI's ink there. A disabled field keeps
+ * MUI's; the rules of focus, error and warning win over these.
  */
-const wordsOnFill = (theme: Theme, wash?: string): CSSObject => {
+const wordsOnFill = (theme: Theme, wash?: string, floating?: boolean): CSSObject => {
   const quiet = wordHere(theme, 'secondary');
   if (heldOnFill(theme, theme.palette.text.primary, wash) === theme.palette.text.primary && quiet === theme.palette.text.secondary) return {};
   return {
     '& .MuiInputBase-input:not(.Mui-disabled)': { color: wordHere(theme, 'primary', wash) },
     '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: wordHere(theme, 'secondary', wash) },
     '& .MuiInputLabel-root:not(.Mui-disabled), & .MuiFormHelperText-root:not(.Mui-disabled)': { color: quiet },
+    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled)': { color: theme.palette.text.secondary } } : {}),
   };
 };
 
 /** The placeholder is a word in the quiet ink: MUI fades the value's by an opacity that need not read. A disabled field keeps MUI's. */
-export const placeholderStyles = (theme: Theme, wash?: string): CSSObject => ({
-  ...wordsOnFill(theme, wash),
+export const placeholderStyles = (theme: Theme, wash?: string, floating?: boolean): CSSObject => ({
+  ...wordsOnFill(theme, wash, floating),
   '& .MuiInputBase-input:not(.Mui-disabled)::placeholder': {
     color: wordHere(theme, 'secondary', wash),
     opacity: 1,
@@ -273,7 +278,7 @@ export const placeholderStyles = (theme: Theme, wash?: string): CSSObject => ({
  * Declared after `outlinedStyles` so it wins hover and focus, as `.Mui-error`
  * does. Never applied while `error` is set: error wins.
  */
-export const warningStyles = (theme: Theme): CSSObject => {
+export const warningStyles = (theme: Theme, floating?: boolean): CSSObject => {
   const { warning } = theme.palette;
   const line = roleLine(theme, warning);
   return {
@@ -286,6 +291,7 @@ export const warningStyles = (theme: Theme): CSSObject => {
     '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiFormHelperText-root, & .MuiInputLabel-root:not(.Mui-disabled), & .MuiFormHelperText-root:not(.Mui-disabled)': {
       color: heldOnFill(theme, roleWord(warning)),
     },
+    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled)': { color: roleWord(warning) } } : {}),
   };
 };
 

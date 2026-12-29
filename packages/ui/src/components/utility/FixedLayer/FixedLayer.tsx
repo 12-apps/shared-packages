@@ -7,6 +7,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme';
 import { surfaces } from '../../../tokens/surfaces';
 import { Portal } from '../Portal';
 import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
+import { computedLength, useBoxLength, useMarginLength, useOffsetLength, widestPx } from './fixed-layer-lengths';
 import { setFixedLayerRoom } from './fixed-layer-room';
 
 export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerLevel, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
@@ -19,11 +20,6 @@ export type FixedLayerProps = FixedLayerBaseProps;
 export interface ColumnBox {
   left: number;
   width: number;
-}
-
-function computedLength(value: string): number {
-  const parsed = Number.parseFloat(value);
-  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 /**
@@ -81,13 +77,15 @@ function useColumnBox(anchor: React.RefObject<HTMLSpanElement | null>, width: Fi
  * variable, each time it changes, and 0 (the part removed) when the layer
  * goes. Read after every render and on every resize of the layer's content or
  * of `ruler`, as tall as the edge's safe-area inset: one that changes while the
- * layer shows moves only its padding or margin, which resizes no content.
+ * layer shows moves only its padding or margin, which resizes no content. An
+ * `offset` the page's variable sets is read again when the window resizes.
  */
 function useHeightReport(
   layer: HTMLDivElement | null,
   ruler: React.RefObject<HTMLSpanElement | null>,
   edge: FixedLayerEdge,
   onHeightChange: ((height: number) => void) | undefined,
+  offset: string,
 ): void {
   const report = React.useRef(onHeightChange);
   report.current = onHeightChange;
@@ -96,14 +94,15 @@ function useHeightReport(
 
   const measure = React.useCallback(() => {
     if (!layer) return;
-    // What it covers from its edge: a `margin` is outside the box, so it is added.
+    // What it covers from its edge: a `margin` and an `offset` are outside the box, so they are added.
     const style = window.getComputedStyle(layer);
-    const height = layer.getBoundingClientRect().height + computedLength(edge === 'bottom' ? style.marginBottom : style.marginTop);
+    const outside = computedLength(edge === 'bottom' ? style.marginBottom : style.marginTop) + (offset ? computedLength(style[edge]) : 0);
+    const height = layer.getBoundingClientRect().height + outside;
     if (height === last.current) return;
     last.current = height;
     setFixedLayerRoom(edge, owner, height);
     report.current?.(height);
-  }, [layer, edge, owner]);
+  }, [layer, edge, offset, owner]);
 
   React.useLayoutEffect(measure);
 
@@ -112,13 +111,17 @@ function useHeightReport(
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(layer);
     if (ruler.current) observer?.observe(ruler.current);
+    // A page's own offset may move with the window (`offsetVar` set in a media query), which resizes no content.
+    const follows = offset.startsWith('var(');
+    if (follows) window.addEventListener('resize', measure);
     return () => {
+      if (follows) window.removeEventListener('resize', measure);
       observer?.disconnect();
       last.current = null;
       setFixedLayerRoom(edge, owner, null);
       report.current?.(0);
     };
-  }, [layer, ruler, edge, owner, measure]);
+  }, [layer, ruler, edge, offset, owner, measure]);
 }
 
 /** The variable `AppFrame.Column` publishes: its docked bottom bar's height, safe area included. */
@@ -198,12 +201,21 @@ const inset = (side: 'top' | 'right' | 'bottom' | 'left'): string => `env(safe-a
 const edgePadding = (edge: FixedLayerEdge, clearance: string): string =>
   clearance ? `max(0px, calc(${inset(edge)} - ${clearance}))` : inset(edge);
 
+/** The box no wider than `maxWidth`, centred on the screen, never past the `margin` and the safe area. */
+function centred(margin: string, maxWidth: string): React.CSSProperties {
+  const sides = `2 * ${margin || '0px'} + ${inset('left')} + ${inset('right')}`;
+  return { left: 0, right: 0, width: `min(${maxWidth}, calc(100% - (${sides})))`, marginLeft: 'auto', marginRight: 'auto' };
+}
+
 /** Horizontal placement: the measured column, else the whole screen (also before the column is measured). */
-function horizontal(box: ColumnBox | null, margin: string): React.CSSProperties {
+function horizontal(box: ColumnBox | null, margin: string, maxWidth: string | undefined): React.CSSProperties {
   if (box) {
     const sides = margin ? { marginLeft: margin, marginRight: margin } : null;
-    return { left: box.left, width: Math.max(0, box.width - 2 * computedLength(margin)), ...sides };
+    const room = Math.max(0, box.width - 2 * computedLength(margin));
+    const width = Math.min(widestPx(maxWidth), room);
+    return { left: box.left + (room - width) / 2, width, ...sides };
   }
+  if (maxWidth) return centred(margin, maxWidth);
   if (!margin) return { left: 0, right: 0, paddingLeft: inset('left'), paddingRight: inset('right') };
   return { left: 0, right: 0, marginLeft: outside(margin, inset('left')), marginRight: outside(margin, inset('right')) };
 }
@@ -240,6 +252,12 @@ export interface FixedLayerPlacement {
   background?: string;
   /** The length kept outside the box, in px, at the edge and both sides; none: `''`. */
   margin?: string;
+  /** The CSS length it stands off its edge, in place of the margin, the safe area and the clearance there; none: `''`. */
+  offset?: string;
+  /** The widest the box grows, as a CSS length in rem or px, centred; none: it fills its width. */
+  maxWidth?: string;
+  /** The radius of its corners, as a CSS length. */
+  radius?: string;
 }
 
 /**
@@ -250,17 +268,28 @@ export interface FixedLayerPlacement {
  * as the margin is, and the box touches no edge.
  * Exported for its test: jsdom drops `env()` values from a rendered style.
  */
-export function fixedLayerStyle({ edge, box, zIndex, clearance = '', background, margin = '' }: FixedLayerPlacement): React.CSSProperties {
+export function fixedLayerStyle({
+  edge,
+  box,
+  zIndex,
+  clearance = '',
+  background,
+  margin = '',
+  offset = '',
+  maxWidth,
+  radius,
+}: FixedLayerPlacement): React.CSSProperties {
   return {
     position: 'fixed',
-    [edge]: clearance || 0,
-    ...horizontal(box, margin),
-    ...heldEdge(edge, clearance, margin),
+    [edge]: offset || clearance || 0,
+    ...horizontal(box, margin, maxWidth),
+    ...(offset ? null : heldEdge(edge, clearance, margin)),
     zIndex,
     boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',
     ...(background ? { backgroundColor: background } : null),
+    ...(radius ? { borderRadius: radius } : null),
   };
 }
 
@@ -271,19 +300,14 @@ function useSurfaceColour(surface: FixedLayerSurface | undefined): string | unde
   return surface ? muiTheme.palette.background[surface] : undefined;
 }
 
-/** `units` of the theme's spacing as a CSS length; `''` for none. */
-function useMarginLength(units: number): string {
-  const theme = useUiTheme();
-  return units ? `${theme.spacing(units)}px` : '';
-}
-
 /**
  * A layer held to an edge of the SCREEN (the viewport), not to the scroller
  * the caller sits in: a floating bar such as an undo receipt. Portalled to
  * `document.body` through `Portal`, so no ancestor's scroll, `transform` or
  * container query re-anchors it (`disablePortal` draws it in place instead), and
  * drawn at `zIndex.appBar`: above the page's content, under a Drawer, every
- * Dialog and every toast. `layer="modal"` draws it level with a Dialog.
+ * Dialog and every toast. `layer="modal"` draws it level with a Dialog, and
+ * `layer="snackbar"` level with a toast.
  *
  * It takes no room in the page (ADR 0121). It publishes its height instead —
  * `onHeightChange`, and the `--ui-fixed-layer-<edge>` variable that
@@ -306,6 +330,10 @@ export function FixedLayer({
   label,
   surface,
   margin = 0,
+  offset,
+  offsetVar,
+  maxWidth,
+  radius,
   layer: level = 'appBar',
   disablePortal = false,
   ...testIdProps
@@ -321,10 +349,13 @@ export function FixedLayer({
   React.useLayoutEffect(() => setContainer(document.body), []);
   const box = useColumnBox(anchor, width);
   const clearance = useAppBottomInset(anchor, edge, layer, ruler);
-  useHeightReport(layer, ruler, edge, onHeightChange);
+  const held = useOffsetLength(offset, offsetVar);
+  useHeightReport(layer, ruler, edge, onHeightChange, held);
 
   const outer = useMarginLength(margin);
-  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: outer });
+  const widest = useBoxLength(maxWidth);
+  const corners = useBoxLength(radius);
+  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: outer, offset: held, maxWidth: widest, radius: corners });
 
   const drawn = (
     <div

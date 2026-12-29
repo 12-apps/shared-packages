@@ -73,9 +73,9 @@ function styledField(TextField: TextFieldSlimComponent) {
     ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
-    ...placeholderStyles(theme, fieldWash(theme, variant)),
-    ...errorWordStyles(theme),
-    ...(warning ? warningStyles(theme) : focusedLabelStyles(theme)),
+    ...placeholderStyles(theme, fieldWash(theme, variant), floating),
+    ...errorWordStyles(theme, floating),
+    ...(warning ? warningStyles(theme, floating) : focusedLabelStyles(theme, floating)),
     ...valueTypeStyles(valueType),
   }));
 }

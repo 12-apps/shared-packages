@@ -28,10 +28,49 @@ const groundUnder = (element: Element): string => {
   return layers.reduceRight((under, layer) => (shareOf(layer) >= 1 ? layer : blend(under, alpha(layer, 1), shareOf(layer))), '#ffffff');
 };
 
-/** The ink `element` is written in: one that only says `inherit` has its parent's. */
-const inkOf = (element: Element): string => {
-  const { color } = getComputedStyle(element);
-  return color === 'inherit' && element.parentElement ? inkOf(element.parentElement) : color;
+/** A selector's weight: its ids, then its classes, attributes and states, then its tags; `:not()` weighs what it names. */
+const weightOf = (selector: string): number => {
+  const named = selector.replaceAll(/:where\([^)]*\)/gu, '').replaceAll(/:(?:not|is)\(/gu, ' ');
+  const count = (pattern: RegExp): number => named.match(pattern)?.length ?? 0;
+  return count(/#[\w-]+/gu) * 1e6 + count(/\.[\w-]+|\[[^\]]*\]|:[\w-]+/gu) * 1e3 + count(/(?<![\w.#:[-])[a-z][\w-]*/gu);
+};
+
+/** Whether `element` is one `selector` names: never for a selector jsdom cannot read. */
+const isNamedBy = (element: Element, selector: string): boolean => {
+  try {
+    return element.matches(selector);
+  } catch {
+    return false;
+  }
+};
+
+/** The weight of the heaviest of `selectors` that names `element`. */
+const matching = (element: Element, selectors: string): number =>
+  Math.max(...selectors.split(/,(?![^(]*\))/u).map((selector) => (isNamedBy(element, selector) ? weightOf(selector) : -1)));
+
+/** The colour the page states for `element` itself. jsdom lets the last rule win whatever its selector weighs, so the winner is read by hand. */
+const statedInk = (element: Element): string => {
+  let [won, heaviest] = [element instanceof HTMLElement ? element.style.color : '', 0];
+  if (won) return won;
+  for (const rule of [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])) {
+    if (!(rule instanceof CSSStyleRule) || !rule.style.color || rule.selectorText.includes('::')) continue;
+    const weight = matching(element, rule.selectorText);
+    if (weight >= heaviest) [won, heaviest] = [rule.style.color, weight];
+  }
+  return won;
+};
+
+/** The variable a `var()` names, as `element` states it. */
+const named = (element: Element, color: string): string => {
+  const [, name] = /^var\((--[\w-]+)\)$/u.exec(color) ?? [];
+  return name === undefined ? color : getComputedStyle(element).getPropertyValue(name);
+};
+
+/** The ink `element` is written in: its own, or that of what it stands in. */
+export const inkOf = (element: Element): string => {
+  const color = named(element, statedInk(element));
+  if (!['', 'inherit', 'currentcolor'].includes(color.toLowerCase())) return color;
+  return element.parentElement ? inkOf(element.parentElement) : getComputedStyle(element).color;
 };
 
 /** Every word drawn inside `root`, a field's own value among them; the bubble over a slider's thumb is a ground of its own. */

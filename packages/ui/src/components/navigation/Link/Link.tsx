@@ -44,7 +44,11 @@ function useRouterClick(to: LinkProps['to'], { replace, state, disabled, externa
   };
 }
 
-type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'children' | 'aria-label'>;
+/** The `data-*` the caller marks the anchor with, but for the test id, which is resolved apart. */
+const dataMarks = (rest: object): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(rest).filter(([name]) => name.startsWith('data-') && name !== 'data-testid'));
+
+type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'fullWidth' | 'children' | 'aria-label'>;
 
 /** `appearance="button"`: the house `Button`, still an anchor with a real `href`. */
 function LinkButton({
@@ -60,12 +64,15 @@ function LinkButton({
   icon,
   iconPosition,
   weight,
+  fullWidth,
   tapFloor,
   children,
   'aria-label': ariaLabel,
-}: ButtonLook & { href?: string; target?: string; rel?: string; tapFloor: LinkProps['minTapHeight']; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
+  marks,
+}: ButtonLook & { marks: Record<string, unknown>; href?: string; target?: string; rel?: string; tapFloor: LinkProps['minTapHeight']; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
   return (
     <Button
+      {...marks}
       component="a"
       href={href}
       target={target}
@@ -76,6 +83,7 @@ function LinkButton({
       icon={icon}
       iconPosition={iconPosition}
       weight={weight}
+      fullWidth={fullWidth}
       minTapHeight={tapFloor}
       disabled={disabled}
       aria-label={ariaLabel}
@@ -128,7 +136,7 @@ export function Link({
   'aria-label': ariaLabel,
   ...rest
 }: LinkProps): React.JSX.Element {
-  const { variant, color, size, icon, iconPosition, weight, minTapHeight: tapFloor, ...ids } = rest;
+  const { variant, color, size, icon, iconPosition, weight, fullWidth, minTapHeight: tapFloor, ...ids } = rest;
   const { inert, href: target } = useLinkAddress(to, { external, disabled, needsRouter: false });
   const testId = resolveTestId(ids, LINK_TEST_ID);
   const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
@@ -136,12 +144,13 @@ export function Link({
   const newTab = external ? EXTERNAL_ANCHOR : {};
 
   if (appearance === 'button') {
-    const look = { variant, color, size, icon, iconPosition, weight, children, 'aria-label': ariaLabel };
-    return <LinkButton {...look} {...newTab} tapFloor={tapFloor} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
+    const look = { variant, color, size, icon, iconPosition, weight, fullWidth, children, 'aria-label': ariaLabel };
+    return <LinkButton {...look} {...newTab} marks={dataMarks(ids)} tapFloor={tapFloor} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
   }
 
   return (
     <MuiLink
+      {...dataMarks(ids)}
       href={target}
       {...newTab}
       underline="hover"
