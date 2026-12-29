@@ -6,10 +6,8 @@ import type { SharedThemeOptions } from './theme-tokens';
 // The tokens and the options no renderer owns, under the names they always had.
 export {
   DEFAULT_THEME_TOKENS,
-  type ModeSurfaces,
   type ModeTokens,
   type PaletteOverride,
-  type SemanticTokens,
   type ThemeMode,
 } from './theme-tokens';
 
