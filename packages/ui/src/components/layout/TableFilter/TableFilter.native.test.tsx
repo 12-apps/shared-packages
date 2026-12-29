@@ -4,6 +4,7 @@ import * as ReactNative from 'react-native';
 import { AccessibilityInfo, Animated, BackHandler, Dimensions, Keyboard, Text, UIManager, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import { BoxForm } from '../BoxForm/index.native';
 import { TableFilter, type TableFilterRange, type TableFilterRangeFieldProps } from './index.native';
 import { PT_BR_TABLE_FILTER_COPY as copy } from '../../../pt-BR';
 
@@ -400,6 +401,16 @@ describe('TableFilter.Keyword (native)', () => {
     show('arroz');
     fireEvent.blur(input('kw'));
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps its Enter from a form around, as on the web', () => {
+    const onSend = vi.fn();
+    const onChange = vi.fn();
+    render(<BoxForm onSend={onSend}><Shell><TableFilter.Keyword label="Palavra-chave" value="" onChange={onChange} testId="kw" /></Shell></BoxForm>);
+    change('kw', 'arroz');
+    fireEvent.keyDown(input('kw'), { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('arroz');
+    expect(onSend).not.toHaveBeenCalled();
   });
 
   it('empties at once from its clear button, which keeps the field from blurring first', () => {

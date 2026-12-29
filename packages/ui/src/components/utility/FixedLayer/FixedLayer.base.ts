@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { BoxPx } from '../../layout/Box/box-px';
+
 /**
  * THE CONTRACT BOTH `FixedLayer` RENDERERS HONOUR. No MUI and no react-native:
  * this file ships in both declaration outputs.
@@ -20,10 +22,11 @@ export type FixedLayerSurface = 'default' | 'paper' | 'raised' | 'sunken';
 /**
  * How high the layer is drawn, by name: `appBar` is above the page's content
  * and under every Drawer, Dialog and toast; `modal` is level with a Dialog, for
- * a notice that must stay above the app's own bars. Two layers of one name
- * stack in the order they were mounted.
+ * a notice that must stay above the app's own bars; `snackbar` is level with a
+ * toast, above every Dialog. Two layers of one name stack in the order they
+ * were mounted.
  */
-export type FixedLayerLevel = 'appBar' | 'modal';
+export type FixedLayerLevel = 'appBar' | 'modal' | 'snackbar';
 
 export interface FixedLayerBaseProps {
   /** What floats: a bar, a receipt. Laid out as a column on the layer's `surface`. */
@@ -54,6 +57,29 @@ export interface FixedLayerBaseProps {
    * the box touches the edge.
    */
   margin?: number;
+  /**
+   * How far off the held edge the layer stands, in spacing units: a notice
+   * under the page's header. It takes the place of `margin`, of the safe-area
+   * inset and of a docked bar at that edge; `margin` still keeps the sides. A
+   * device adds the edge's safe-area inset to it.
+   */
+  offset?: number;
+  /**
+   * Web: the name of a CSS variable that a page may set to a length of its own
+   * in place of `offset` (`--page-notice-top`). Unset, `offset` stands. A
+   * device has no CSS variables, so there it changes nothing. Read only with
+   * an `offset`.
+   */
+  offsetVar?: `--${string}`;
+  /**
+   * The widest the layer's box grows, centred in its `width`: the page shows at
+   * its sides and takes the taps there. A number is design px and follows the
+   * type scale, `'px(440)'` is that very px at any scale, both as `Box`'s
+   * `maxWidth` reads them; a device draws either as that number. None: it fills its `width`.
+   */
+  maxWidth?: number | BoxPx;
+  /** The radius of the box's corners, for a `surface` that floats off the edge: a length as `maxWidth`'s. None: square. */
+  radius?: number | BoxPx;
   /** How high it is drawn: the theme's `zIndex` of that name. Defaults to `appBar`. */
   layer?: FixedLayerLevel;
   /**
