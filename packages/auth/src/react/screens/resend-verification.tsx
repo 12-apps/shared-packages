@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
 import { Input } from "@12-apps/ui/form/Input";
+import { BoxForm } from "@12-apps/ui/layout/BoxForm";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
 
 import { useScreens } from "./context";
@@ -69,8 +70,7 @@ export function ResendForDeadLink(): JSX.Element {
   }
   const ready = email.includes("@") && !pending;
   // A form, so Enter in the field sends it as the button does.
-  const send = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
+  const send = (): void => {
     if (!ready) return;
     setPending(true);
     // The endpoint always acknowledges — it must not reveal whether the
@@ -81,7 +81,7 @@ export function ResendForDeadLink(): JSX.Element {
       .finally(() => setPending(false));
   };
   return (
-    <form onSubmit={send} data-testid="verify-resend-form">
+    <BoxForm onSend={send} dataTestId="verify-resend-form">
       <Input
         id="verify-resend-email"
         name="email"
@@ -105,6 +105,6 @@ export function ResendForDeadLink(): JSX.Element {
       >
         {copy.signIn.resend}
       </Button>
-    </form>
+    </BoxForm>
   );
 }

@@ -1,8 +1,12 @@
-import { useState, type FocusEvent, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 import { Input } from "@12-apps/ui/form/Input";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxButton } from "@12-apps/ui/layout/BoxButton";
+import { InlineText } from "@12-apps/ui/typography/InlineText";
 
 import { useScreens } from "./context";
+import { KEEP_FIELD_FOCUS, useLeave } from "./field-focus";
 
 /**
  * A password input with a show/hide toggle.
@@ -50,40 +54,38 @@ export function PasswordField({
 }): JSX.Element {
   const { copy } = useScreens();
   const [visible, setVisible] = useState(false);
-  const leave = (event: FocusEvent<HTMLDivElement>): void => {
-    const next = event.relatedTarget;
-    if (next instanceof Node && event.currentTarget.contains(next)) return;
-    onBlur?.();
-  };
+  const leave = useLeave(onBlur);
   // The toggle is the input's END ADORNMENT, so the field lays it out: centred
   // on the input's own box at every height, and the `<input>` stops short of
   // it. Positioned by hand (`top: 18`) it sat on the bottom border and the
   // input ran underneath it — drawn over each other, U2 (FUT-3475).
   const toggle = (
-    <button
+    <BoxButton
       type="button"
-      onMouseDown={(event) => event.preventDefault()}
+      {...KEEP_FIELD_FOCUS}
       onClick={() => setVisible((current) => !current)}
-      data-testid={`${dataTestId}-toggle`}
+      dataTestId={`${dataTestId}-toggle`}
       aria-label={visible ? copy.passwordField.hideAria : copy.passwordField.showAria}
-      style={{
-        background: "none",
-        border: "none",
-        cursor: "pointer",
-        fontSize: "0.8rem",
-        // A 40px tap target, the floor below 600px (`ui-quality` Q3); the
-        // field's box is at least that tall, so the adornment does not grow it.
-        minHeight: 40,
-        padding: "0 8px",
-        color: "inherit",
-        opacity: 0.7,
-      }}
+      // A 40px tap target, the floor below 600px (`ui-quality` Q3); the
+      // field's box is at least that tall, so the adornment does not grow it.
+      minHeight="px(40)"
+      p={0}
+      // The 8px beside the word, as an edge nobody sees: a fixed 8px at every
+      // text size, so the word takes no more of the field than it needs.
+      bordered
+      borderWidth={8}
+      borderColor="transparent"
+      bg="transparent"
+      cursor="pointer"
+      opacity={0.7}
     >
-      {visible ? copy.passwordField.hide : copy.passwordField.show}
-    </button>
+      <InlineText color="neutral" size={12.8}>
+        {visible ? copy.passwordField.hide : copy.passwordField.show}
+      </InlineText>
+    </BoxButton>
   );
   return (
-    <div onBlur={leave}>
+    <Box onBlur={leave}>
       <Input
         id={id}
         name={id}
@@ -99,6 +101,6 @@ export function PasswordField({
         {...(helperText === undefined ? {} : { helperText })}
         data-testid={dataTestId}
       />
-    </div>
+    </Box>
   );
 }

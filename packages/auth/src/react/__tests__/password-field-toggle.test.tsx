@@ -55,4 +55,22 @@ describe("the password field's show/hide toggle", () => {
     fireEvent.click(toggle);
     expect(input.getAttribute("type")).toBe("password");
   });
+
+  it("leaves the caret in the field when the toggle is pressed", () => {
+    renderSignup();
+    // `false`: the press was stopped before the browser moved the focus.
+    expect(fireEvent.mouseDown(screen.getByTestId("signup-password-toggle"))).toBe(false);
+  });
+
+  it("judges the password on leaving the field, not on going to its toggle", () => {
+    renderSignup();
+    const input = screen.getByLabelText(SCREEN_COPY.signUp.passwordLabel);
+    const invalid = (): boolean => input.getAttribute("aria-invalid") === "true";
+    fireEvent.change(input, { target: { value: "curta" } });
+
+    fireEvent.blur(input, { relatedTarget: screen.getByTestId("signup-password-toggle") });
+    expect(invalid()).toBe(false);
+    fireEvent.blur(input, { relatedTarget: document.body });
+    expect(invalid()).toBe(true);
+  });
 });

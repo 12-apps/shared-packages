@@ -1,7 +1,9 @@
-import { useState, type FormEvent, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxForm } from "@12-apps/ui/layout/BoxForm";
 import { Container } from "@12-apps/ui/layout/Container";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
 import { SocialLoginContainer } from "@12-apps/ui/social-login-button";
@@ -80,7 +82,7 @@ interface ResetState {
   setPassword: (value: string) => void;
   setConfirmation: (value: string) => void;
   dismiss: () => void;
-  submit: (event: FormEvent) => Promise<void>;
+  submit: () => Promise<void>;
 }
 
 function useReset(token: string | null): ResetState {
@@ -92,8 +94,7 @@ function useReset(token: string | null): ResetState {
   const [done, setDone] = useState(false);
   const mismatch = confirmation.length > 0 && password !== confirmation;
 
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault();
+  async function submit(): Promise<void> {
     if (pending || mismatch || !token) return;
     setPending(true);
     refusal.clear();
@@ -182,9 +183,13 @@ function ResetForm({ form }: { form: ResetState }): JSX.Element {
   return (
     <Container variant="centered" padding="lg">
       <SocialLoginContainer title={copy.resetPassword.title} showDivider={false}>
-        <Text color="secondary" size="sm" style={{ textAlign: "center", marginBottom: "1rem" }}>
-          {copy.resetPassword.intro}
-        </Text>
+        <Box>
+          <Text color="secondary" size="sm" align="center">
+            {copy.resetPassword.intro}
+          </Text>
+          {/* A box and not a margin: the container's stack clears its children's margins. */}
+          <Box height={16} />
+        </Box>
 
         <FailureBanner
           title={copy.resetPassword.failureTitle}
@@ -194,7 +199,7 @@ function ResetForm({ form }: { form: ResetState }): JSX.Element {
           onDismiss={form.dismiss}
         />
 
-        <form onSubmit={(event) => void form.submit(event)} data-testid="reset-password-form">
+        <BoxForm onSend={() => void form.submit()} dataTestId="reset-password-form">
           <PasswordField
             id="reset-password"
             label={copy.resetPassword.newPasswordLabel}
@@ -227,7 +232,7 @@ function ResetForm({ form }: { form: ResetState }): JSX.Element {
           >
             {copy.resetPassword.submit}
           </Button>
-        </form>
+        </BoxForm>
       </SocialLoginContainer>
     </Container>
   );

@@ -105,14 +105,25 @@ describe("the account-created screen", () => {
 
     const button = screen.getByTestId("signup-open-inbox");
     expect(screen.getByTestId("signup-verification-sent").contains(button)).toBe(true);
-    expect(button.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(button.querySelector("img[aria-hidden='true']")?.getAttribute("alt")).toBe("");
+  });
+
+  it("lays white behind the button only, never on the alert's space above it", async () => {
+    await signUp("ana@gmail.com", "Paladira");
+
+    const button = screen.getByTestId("signup-open-inbox");
+    const ground = button.parentElement?.previousElementSibling as HTMLElement;
+    expect(getComputedStyle(ground).position).toBe("absolute");
+    expect(getComputedStyle(ground).top).toBe("4px");
+    expect(Number.parseFloat(getComputedStyle(ground).bottom)).toBe(0);
   });
 
   it("offers to open Outlook for a Hotmail address", async () => {
     await signUp("ana@hotmail.com", "Paladira");
 
-    expect(screen.getByTestId("signup-open-inbox").textContent).toBe("Abrir o Outlook");
-    expect(screen.getByTestId("signup-open-inbox").querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    const button = screen.getByTestId("signup-open-inbox");
+    expect(button.textContent).toBe("Abrir o Outlook");
+    expect(button.querySelector("img[aria-hidden='true']")?.getAttribute("alt")).toBe("");
   });
 
   it("offers no button for an address whose webmail it cannot tell", async () => {
