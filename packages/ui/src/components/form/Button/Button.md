@@ -408,9 +408,9 @@ ripple (a host-coloured pane is not read for any variant). The focus pulsate,
 where it is drawn, keeps `currentColor`, and opacity and timing are MUI's.
 
 MUI ties the ripple of the Space key to that pulsate, so pressing Space on a
-keyboard-focused button draws a ripple on a `glass` button with no `ground`
-alone. Every other button keeps its ring while Space is held, and mouse and
-touch presses ripple on every variant.
+keyboard-focused button shows the press on a `glass` button with no `ground`
+alone. Every other button keeps its focus ring while Space is held, and a mouse
+or touch press shows on every variant.
 
 ## Rendering as something else
 
