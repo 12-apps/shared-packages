@@ -60,6 +60,6 @@ describe('a unit under a unit in the tree screen (FUT-9271)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '«toggle South»' }));
     await waitFor(() => expect(screen.queryByTestId('tenant-network-row-bar')).toBeNull());
-    expect(screen.queryByTestId('tenant-network-row-hotel')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-row-hotel')).toBeNull());
   });
 });
