@@ -144,7 +144,7 @@ function useReserveFocusRoom(ref: RefObject<HTMLElement | null>, pinnable: boole
 }
 
 /** Where the block goes, whether it is pinned there now, and what to attach it with. */
-export interface SignupPin {
+interface SignupPin {
   attach: (node: unknown) => void;
   place: object;
   pinned: boolean;
