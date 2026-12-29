@@ -26,7 +26,7 @@ export const useSideways = (
 ) => {
   const [x] = useState(() => new Animated.Value(0));
   const offset = useRef(0);
-  const furthest = Math.max(total - available, 0);
+  const furthest = total - available;
   const follow = useCallback(
     (to: number) => {
       // A bounce past either end moves the rows, never the heading off its own.

@@ -127,15 +127,16 @@ describe('Table looks, on the web', () => {
     (screen.getByRole('table').parentElement as HTMLElement).style.getPropertyValue('--table-shown-width');
 
   it('tells the headings the width their scroller shows, again when it changes, in no table but theirs', () => {
-    const observer = { resized: () => undefined as void, disconnect: vi.fn() };
+    const observer = { resized: () => undefined as void, observe: vi.fn(), disconnect: vi.fn() };
     vi.stubGlobal('ResizeObserver', class {
       constructor(resized: () => void) { observer.resized = resized; }
-      observe = vi.fn();
+      observe = observer.observe;
       disconnect = observer.disconnect;
     });
     const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
     const { again, unmount } = draw({ data: undefined, sections });
     expect(shownWidth()).toBe('300px');
+    expect(observer.observe).toHaveBeenCalledExactlyOnceWith(screen.getByRole('table').parentElement);
     width.mockReturnValue(640);
     observer.resized();
     expect(shownWidth()).toBe('640px');

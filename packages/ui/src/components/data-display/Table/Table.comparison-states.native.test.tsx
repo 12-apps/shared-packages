@@ -149,6 +149,7 @@ describe('native Table cells that render their words, on a device', () => {
     ['a box that is one element already', <Box key="x" accessible><Text>Ten</Text></Box>, 'Small, Ten'],
     ['a heading by its role', <RNText key="x" role="heading" aria-level={3}>Ten</RNText>, 'Small, Ten'],
     ['a text by its native role', <RNText key="x" accessibilityRole="text">Ten</RNText>, 'Small, Ten'],
+    ['a text left to the platform', <RNText key="x" importantForAccessibility="auto">Ten</RNText>, 'Small, Ten'],
     ['a text that matters to a reader', <RNText key="x" importantForAccessibility="yes">Ten</RNText>, 'Small, Ten'],
     ['a prop that was left out', <RNText key="x" accessibilityHint={undefined}>Ten</RNText>, 'Small, Ten'],
     ['a box that wraps in a narrow container', <Box key="x" below={{ width: 200, wrap: true }}><Text>Ten</Text></Box>, 'Small, Ten'],
