@@ -230,8 +230,9 @@ colour: `onFill` is then calculated on what the `Box` painted.
 </Box>
 ```
 
-A host theme inside the `Box` keeps that fill, and a `bg="paper"` or anything
-opened over the page from it (a dialog, a menu, a popover) is on the page again.
+A host theme inside the `Box` keeps that fill. A `bg="paper"`, a `Card` that
+paints a paper, or anything opened over the page from it (a dialog, a menu, a
+popover) is on the page again.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.
 

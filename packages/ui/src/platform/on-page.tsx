@@ -16,10 +16,10 @@ export function useInside(contents: Theme, muiTheme: Theme): object {
   }, [outer, contents, muiTheme]);
 }
 
-/** What a dialog or a menu opens in: its paper is the page's, whatever fill it was opened from. */
-export function OnPage({ children }: { children: React.ReactNode }): React.JSX.Element {
+/** What a dialog or a menu opens in: its paper is the page's, whatever fill it was opened from; `off` where nothing opaque is painted. */
+export function OnPage({ children, off }: { children: React.ReactNode; off?: boolean }): React.JSX.Element {
   const theme = useTheme();
-  return <ThemeContext.Provider value={useInside(backOnPage(theme), theme)}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={useInside(off ? theme : backOnPage(theme), theme)}>{children}</ThemeContext.Provider>;
 }
 
 /** An overlay as {@link OnPage} opens it. */

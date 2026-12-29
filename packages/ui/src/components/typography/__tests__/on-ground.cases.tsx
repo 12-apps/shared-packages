@@ -27,8 +27,12 @@ const paintedUnder = (word: string): string => {
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
 export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Renderer): void {
   const { Text, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
-  const { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
+  const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
   const opened: [string, (words: React.ReactNode) => React.ReactElement][] = [
+    ['Card', (words) => <Card>{words}</Card>],
+    ['outlined Card', (words) => <Card variant="outlined">{words}</Card>],
+    ['neumorphic Card', (words) => <Card variant="neumorphic">{words}</Card>],
+    ['glass Card with an accent', (words) => <Card variant="glass" accent="error">{words}</Card>],
     ['Dialog', (words) => <Dialog open>{words}</Dialog>],
     ['Dialog at the side', (words) => <Dialog open variant="drawer">{words}</Dialog>],
     ['AlertDialog', (words) => <AlertDialog open title="t" icon={words} />],
@@ -222,6 +226,16 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
         if (pressed) for (const event of ['mouseEnter', 'contextMenu', 'click'] as const) fireEvent[event](pressed);
         await screen.findByText('main opened');
         for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} opened`), ink).toBe(inkOfText(`${ink} outside`));
+      },
+    );
+
+    it.each([{ variant: 'glass' }, { variant: 'section' }, { variant: 'gradient' }, { accent: 'error', surface: 'transparent' }])(
+      'reads the filled Box around still in a Card that paints no paper: %o',
+      (look) => {
+        const { wrap } = themed('light', {}, PALE);
+        const words = (at: string) => (['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>);
+        render(wrap(<Box bg="danger">{words('around')}<Card {...look}>{words('carded')}</Card></Box>));
+        for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} carded`), ink).toBe(inkOfText(`${ink} around`));
       },
     );
 

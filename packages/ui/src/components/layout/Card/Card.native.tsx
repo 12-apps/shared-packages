@@ -13,13 +13,14 @@ import {
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { resolveCardProps } from './Card.helpers';
+import { isNoPaper, resolveCardProps } from './Card.helpers';
 import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
 import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPage } from '../../../platform/on-page.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -167,6 +168,8 @@ function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: Ca
 interface CardBodyProps {
   theme: UiTheme;
   look: CardLook;
+  /** What {@link isNoPaper} says: the words stay on what lies around the card. */
+  noPaper: boolean;
   strip: ViewStyle | null;
   pulse: boolean;
   loading: boolean;
@@ -180,7 +183,7 @@ interface CardBodyProps {
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, noPaper, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
     <CardInkContext.Provider value={look.ink}>
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
@@ -196,7 +199,7 @@ function CardBody({ theme, look, strip, pulse, loading, idFor, children }: CardB
         />
       ) : null}
       {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
-      {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
+      <OnPage off={noPaper}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</OnPage>
     </CardInkContext.Provider>
   );
 }
@@ -238,7 +241,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} noPaper={isNoPaper(resolved)} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

@@ -17,6 +17,7 @@ import { Modal } from '../../feedback/Modal/Modal';
 import { StackedModal } from '../../feedback/StackedModal/StackedModal';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal';
 import { Box } from '../../layout/Box/Box';
+import { Card } from '../../layout/Card/Card';
 import { Drawer } from '../../layout/Drawer/Drawer';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu';
@@ -44,7 +45,7 @@ const renderer: Renderer = {
     ThemeProvider: (theme, children) => <ThemeProvider theme={theme as Theme}>{children}</ThemeProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as Theme}>{children}</ThemeScope>,
   },
-  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
+  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
   nested: (mode, stated, children) => (
     <ThemeProvider theme={themeOf(mode, stated)}>
       <ThemeProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</ThemeProvider>

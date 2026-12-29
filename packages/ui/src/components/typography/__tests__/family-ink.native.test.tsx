@@ -20,6 +20,7 @@ import { Modal } from '../../feedback/Modal/Modal.native';
 import { StackedModal } from '../../feedback/StackedModal/StackedModal.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
 import { Box } from '../../layout/Box/Box.native';
+import { Card } from '../../layout/Card/Card.native';
 import { Drawer } from '../../layout/Drawer/Drawer.native';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
@@ -50,7 +51,7 @@ const renderer: Renderer = {
     UiProvider: (theme, children) => <UiProvider theme={theme as UiTheme}>{children}</UiProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as UiTheme}>{children}</ThemeScope>,
   },
-  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
+  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
   nested: (mode, stated, children) => (
     <UiProvider theme={themeOf(mode, stated)}>
       <UiProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</UiProvider>
