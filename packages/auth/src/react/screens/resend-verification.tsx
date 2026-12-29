@@ -32,6 +32,7 @@ export function ResendVerification({
       variant="outline"
       color="primary"
       fullWidth
+      wrapLabel
       loading={pending}
       disabled={pending || disabled}
       dataTestId="resend-verification"
@@ -99,6 +100,7 @@ export function ResendForDeadLink(): JSX.Element {
         variant="outline"
         color="primary"
         fullWidth
+        wrapLabel
         loading={pending}
         disabled={!ready}
         dataTestId="resend-verification"
