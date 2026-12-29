@@ -985,6 +985,10 @@ jobs:
         run: |
           set -o pipefail
           pnpm quality:viewport-key 2>&1 | tee viewport-key.log
+      # The rules of scripts/contrast-compare.mjs, with no browser and no ledger:
+      # under a second (FUT-8226).
+      - name: Contrast comparison selftest
+        run: pnpm quality:contrast-compare
 
   # The only gate that sees what a CONSUMER sees. Every other job above runs
   # inside the pnpm workspace, where a sibling import resolves whether or not the
