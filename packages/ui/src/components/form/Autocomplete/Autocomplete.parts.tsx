@@ -19,8 +19,11 @@ import type { SuggestionItemState, SuggestionType } from './Autocomplete.types';
 import type { AutocompleteCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
-import { PLAIN_PAPER } from '../../../utils/raised-paper';
+import { raisedPaper } from '../../../utils/raised-paper';
 import { FIELD_LIST } from '../field-list/field-list.metrics';
+
+/** Inside: the popper around the list clips what the paper draws around itself. */
+const LIST_PAPER_SX = raisedPaper(FIELD_LIST.elevation, { inset: true });
 
 const StyledPopper = styled(Popper)(({ theme }) => ({
   zIndex: theme.zIndex.tooltip,
@@ -321,7 +324,7 @@ export function SuggestionListBox<T>({
       disablePortal={!portal}
       modifiers={[SAME_WIDTH_MODIFIER]}
     >
-      <Paper elevation={FIELD_LIST.elevation} sx={PLAIN_PAPER} className={listClassName} data-testid="suggestions-dropdown">
+      <Paper elevation={FIELD_LIST.elevation} sx={LIST_PAPER_SX} className={listClassName} data-testid="suggestions-dropdown">
         <List
           ref={listRef}
           role="listbox"

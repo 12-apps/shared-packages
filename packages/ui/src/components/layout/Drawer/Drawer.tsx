@@ -13,7 +13,7 @@ import type { DrawerContentProps,DrawerHeaderProps, DrawerProps } from './Drawer
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
-import { PLAIN_PAPER } from '../../../utils/raised-paper';
+import { DRAWER_ELEVATION, PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 /**
  * A `width`/`height` prop as CSS. `sx` reads a number of 1 or less as a
@@ -54,6 +54,8 @@ const buildDrawerStyles = (
   // without reaching for the MUI paper class from outside. Undefined by default:
   // omit it and the drawer styles exactly as it always has.
   paperSx?: DrawerProps['paperSx'],
+  // What the paper is raised to: 0 for a persistent drawer, which MUI docks with a border.
+  elevation = 0,
 ) => {
   const widthCss = drawerLength(theme, width);
   const heightCss = drawerLength(theme, height);
@@ -70,6 +72,7 @@ const buildDrawerStyles = (
       ...baseStyles,
       '& .MuiDrawer-paper': {
         ...PLAIN_PAPER,
+        ...raisedEdge(theme, elevation),
         width: widthCss,
         height: '100%',
         backgroundColor: alpha(theme.palette.background.paper, DRAWER_GLASS.backgroundAlpha),
@@ -86,6 +89,7 @@ const buildDrawerStyles = (
     ...baseStyles,
     '& .MuiDrawer-paper': {
       ...PLAIN_PAPER,
+      ...raisedEdge(theme, elevation),
       width: ['left', 'right'].includes(anchor) ? widthCss : '100%',
       height: ['top', 'bottom'].includes(anchor) ? heightCss : '100%',
       boxSizing: 'border-box',
@@ -129,7 +133,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           invisible: !backdrop,
         },
       }}
-      sx={buildDrawerStyles(theme, drawerAnchor, variant, width ?? DRAWER_WIDTH, height, paperStyle, paperSx)}
+      sx={buildDrawerStyles(theme, drawerAnchor, variant, width ?? DRAWER_WIDTH, height, paperStyle, paperSx, persistent ? 0 : (DRAWER_ELEVATION))}
       className={className}
       data-testid={dataTestId || 'drawer'}
       {...rest}

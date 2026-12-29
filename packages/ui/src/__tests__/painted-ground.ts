@@ -2,10 +2,10 @@
  * The colour a paper is really painted in, read from the document's own rules.
  *
  * MUI lays a white wash over a raised paper in dark: `background-image:
- * var(--Paper-overlay)`, with the wash in the element's inline style. jsdom
- * neither resolves the variable nor ranks rules by specificity, so this ranks
- * the matching rules itself, and blends the wash when it is still there. It
- * reads a rule's text, as jsdom's own getters drop a gradient.
+ * var(--Paper-overlay)`, with the wash in the element's inline style. A
+ * surface that wants none states the variable over it. jsdom neither resolves
+ * the variable nor ranks rules by specificity, so this ranks the matching
+ * rules itself, and blends the wash when it is still there. It reads a rule's text, as jsdom's own getters drop a gradient.
  */
 import { blend, decomposeColor } from '../tokens/color';
 
@@ -23,10 +23,10 @@ function answers(element: Element, selector: string): boolean {
 
 /** The last of `names` that a rule's own text declares. */
 const statedIn = (css: string, names: readonly string[]): string | undefined =>
-  [...css.matchAll(/[;{]\s*([a-z-]+)\s*:\s*([^;}]+)/g)].filter(([, name]) => names.includes(name ?? '')).at(-1)?.[2];
+  [...css.matchAll(/[;{]\s*(-{0,2}[a-zA-Z][\w-]*)\s*:\s*([^;}]+)/g)].filter(([, name]) => names.includes(name ?? '')).at(-1)?.[2];
 
 /** The value of the winning declaration of the first property of `names` a rule states, in cascade order. */
-function winning(element: Element, names: readonly string[]): string {
+export function winning(element: Element, names: readonly string[]): string {
   const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
   const stated = rules.flatMap((rule) => {
     if (!(rule instanceof CSSStyleRule)) return [];
@@ -38,14 +38,34 @@ function winning(element: Element, names: readonly string[]): string {
   return stated.sort((one, other) => one.weight - other.weight).at(-1)?.value ?? '';
 }
 
-/** `background-image` as the cascade leaves it: `none`, a gradient, or MUI's overlay variable. */
-export const paintedImage = (paper: Element): string => winning(paper, ['background-image', 'background']);
+/** Whether MUI's wash is still drawn: a stylesheet's `none !important` beats the inline value. */
+const isWashed = (paper: Element, image: string): boolean =>
+  image.includes('--Paper-overlay') && !/^none\s*!important/.test(winning(paper, ['--Paper-overlay']));
+
+/** The image the paper really draws: `none`, a gradient, or MUI's overlay variable. */
+export function paintedImage(paper: Element): string {
+  const image = winning(paper, ['background-image', 'background']);
+  return image.includes('--Paper-overlay') && !isWashed(paper, image) ? 'none' : image;
+}
+
+/** `color` over `under`, by its own alpha. */
+export const over = (under: string, color: string): string => blend(under, color, decomposeColor(color).values[3] ?? 1);
+
+const COLOR = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/i;
+
+/** The paper's own colour over `page`, then the wash MUI gives its elevation: what it was painted in before. */
+export function washedGround(paper: HTMLElement, page: string): string {
+  const ground = over(page, winning(paper, ['background-color', 'background']));
+  const wash = COLOR.exec(paper.style.getPropertyValue('--Paper-overlay'))?.[0];
+  return wash === undefined ? ground : over(ground, wash);
+}
 
 /** The paper's ground over `page`: its own colour, then MUI's wash where the paper still draws it. */
-export function paintedGround(paper: HTMLElement, page: string): string {
-  const color = winning(paper, ['background-color', 'background']);
-  const ground = blend(page, color, decomposeColor(color).values[3] ?? 1);
-  if (!paintedImage(paper).includes('--Paper-overlay')) return ground;
-  const wash = /rgba?\([^)]*\)/.exec(paper.style.getPropertyValue('--Paper-overlay'))?.[0];
-  return wash === undefined ? ground : blend(ground, wash, decomposeColor(wash).values[3] ?? 1);
+export const paintedGround = (paper: HTMLElement, page: string): string =>
+  isWashed(paper, paintedImage(paper)) ? washedGround(paper, page) : over(page, winning(paper, ['background-color', 'background']));
+
+/** The colour of the line around the paper, over `ground`: its outline, else its border, else none. */
+export function paintedEdge(paper: Element, ground: string): string | undefined {
+  const color = COLOR.exec(winning(paper, ['outline']))?.[0] ?? COLOR.exec(winning(paper, ['border', 'border-color']))?.[0];
+  return color === undefined ? undefined : over(ground, color);
 }

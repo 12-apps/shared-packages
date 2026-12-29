@@ -28,6 +28,7 @@ import {
   MESSAGE_LINE_HEIGHT,
   PULSE,
   seconds,
+  semanticEdgeAlpha,
   SEMANTIC_SURFACE,
   SEMANTIC_VARIANTS,
 } from './Alert.metrics';
@@ -256,14 +257,16 @@ export const alertLayoutStyles = (
  */
 const semanticSurface = (theme: Theme, colorPalette: AlertPalette): CSSObject => {
   const dark = theme.palette.mode === 'dark';
+  const fill = dark
+    ? darken(colorPalette.main, SEMANTIC_SURFACE.tint.dark)
+    : lighten(colorPalette.main, SEMANTIC_SURFACE.tint.light);
+  const edge = dark ? semanticEdgeAlpha(colorPalette.main, fill, theme.palette.background.paper) : SEMANTIC_SURFACE.borderAlpha;
   return {
-    backgroundColor: dark
-      ? darken(colorPalette.main, SEMANTIC_SURFACE.tint.dark)
-      : lighten(colorPalette.main, SEMANTIC_SURFACE.tint.light),
+    backgroundColor: fill,
     color: dark
       ? lighten(colorPalette.main, SEMANTIC_SURFACE.ink)
       : darken(colorPalette.main, SEMANTIC_SURFACE.ink),
-    border: `1px solid ${alpha(colorPalette.main, SEMANTIC_SURFACE.borderAlpha)}`,
+    border: `1px solid ${alpha(colorPalette.main, edge)}`,
     '.MuiAlert-icon': {
       color: colorPalette.main,
     },

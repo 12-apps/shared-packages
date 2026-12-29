@@ -21,7 +21,7 @@ import type { ReactNode } from 'react';
 import type { ConnectedOAuthAccount, PaymentEnvironment } from '@12-apps/payments-backend';
 
 import { useLiveSandboxCopy } from './LiveSandboxBand';
-import { BTN_PRIMARY_SX, BTN_SECONDARY_SX, LINKISH_SX, PLAIN_PAPER, T } from './panel-tokens';
+import { BTN_PRIMARY_SX, BTN_SECONDARY_SX, DIALOG_ELEVATION, DRAWER_ELEVATION, LINKISH_SX, T, alertEdgeSx, raisedPaperSx } from './panel-tokens';
 import { rems, sxRem } from './rem';
 import { usePaymentsSettingsCopy } from './settings-copy-context';
 
@@ -222,7 +222,7 @@ export function DisconnectDialog(props: {
           ))}
         </Stack>
         {props.error ? (
-          <Alert severity="error" sx={{ mt: sxRem(14) }} data-testid="payments-disconnect-error">
+          <Alert severity="error" sx={[{ mt: sxRem(14) }, alertEdgeSx('error')]} data-testid="payments-disconnect-error">
             {props.error}
           </Alert>
         ) : null}
@@ -266,7 +266,7 @@ function RemovalFrame(props: { open: boolean; sheet: boolean; onClose?: () => vo
           role: 'dialog',
           'aria-modal': true,
           'aria-labelledby': REMOVAL_TITLE_ID,
-          sx: { ...PLAIN_PAPER, borderRadius: (t) => rems(t, 18, 18, 0, 0), maxHeight: '90%' },
+          sx: [raisedPaperSx(DRAWER_ELEVATION), { borderRadius: (t) => rems(t, 18, 18, 0, 0), maxHeight: '90%' }],
         }}
       >
         {props.children}
@@ -277,7 +277,7 @@ function RemovalFrame(props: { open: boolean; sheet: boolean; onClose?: () => vo
     <Dialog
       open={props.open}
       onClose={props.onClose}
-      PaperProps={{ sx: PLAIN_PAPER }}
+      PaperProps={{ sx: raisedPaperSx(DIALOG_ELEVATION) }}
       aria-labelledby={REMOVAL_TITLE_ID}
       data-testid="payments-disconnect-confirm"
     >

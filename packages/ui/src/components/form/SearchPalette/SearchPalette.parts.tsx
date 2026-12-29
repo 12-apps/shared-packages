@@ -27,7 +27,7 @@ import {
 import { splitMatch, type PaletteState } from './SearchPalette.state';
 import type { SearchFilterChip, SearchPaletteProps, SearchResultLead } from './SearchPalette.types';
 import { rem, sxRem } from '../../../tokens/relative';
-import { PLAIN_PAPER } from '../../../utils/raised-paper';
+import { raisedPaper } from '../../../utils/raised-paper';
 
 /** Bold the first case-insensitive occurrence of `query` within `text`. */
 export function highlight(text: string, query: string): React.ReactNode {
@@ -297,16 +297,18 @@ export function PaletteBody<T>({ props, state }: BodyProps<T>): React.JSX.Elemen
  * the input and the filter chips stay pinned while only the results scroll and a
  * long result set can never push the palette past the bottom of the viewport.
  */
-export const PALETTE_CARD_SX = {
-  ...PLAIN_PAPER,
-  width: '100%',
-  maxWidth: sxRem(PALETTE_CARD.maxWidth),
-  maxHeight: '100%',
-  borderRadius: PALETTE_CARD.radiusUnits,
-  overflow: 'hidden',
-  display: 'flex',
-  flexDirection: 'column',
-} as const;
+export const PALETTE_CARD_SX = [
+  ...raisedPaper(PALETTE_CARD.elevation),
+  {
+    width: '100%',
+    maxWidth: sxRem(PALETTE_CARD.maxWidth),
+    maxHeight: '100%',
+    borderRadius: PALETTE_CARD.radiusUnits,
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+] as const;
 
 /** The scrolling region of the card — the results, and nothing above them. */
 export function PaletteScrollArea({ children }: { children: React.ReactNode }): React.JSX.Element {

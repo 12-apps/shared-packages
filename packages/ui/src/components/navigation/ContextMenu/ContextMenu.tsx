@@ -11,13 +11,17 @@ import React, { cloneElement, isValidElement,useState } from 'react';
 import type { ContextMenuItem,ContextMenuProps } from './ContextMenu.types';
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
-import { PLAIN_PAPER } from '../../../utils/raised-paper';
+import { PLAIN_PAPER, POPUP_ELEVATION, raisedEdge } from '../../../utils/raised-paper';
 
 const StyledMenu = styled(Menu, {
   shouldForwardProp: (prop) => prop !== 'customVariant' && prop !== 'size',
 })<{ customVariant?: string; size?: string }>(({ theme, customVariant, size }) => ({
-  '& .MuiPaper-root': {
+  // The menu's own paper only: a card inside an item keeps its lift.
+  '& > .MuiPaper-root': {
     ...PLAIN_PAPER,
+    ...raisedEdge(theme, POPUP_ELEVATION, {
+      ground: customVariant === 'dark' ? neutralTones(theme).inverseSurface : undefined,
+    }),
     minWidth: rem(theme, 160),
     borderRadius: theme.spacing(1),
 

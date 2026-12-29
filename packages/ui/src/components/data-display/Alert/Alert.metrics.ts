@@ -1,8 +1,9 @@
 import type { AlertVariant } from './Alert.base';
-import { alpha, darken, lighten } from '../../../tokens/color';
+import { alpha, blend, darken, getContrastRatio, lighten } from '../../../tokens/color';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
+import { raisedEdgeColor } from '../../../utils/raised-paper.core';
 import { deriveGradient, gradientBasis } from './Alert.gradient.core';
 
 /**
@@ -250,15 +251,33 @@ export interface AlertSurface {
 
 export const SEMANTIC_VARIANTS: ReadonlySet<AlertVariant> = new Set(['info', 'success', 'warning', 'danger']);
 
-/** The opaque tint and same-hue ink, inverted for dark mode; the hairline keeps its alpha. */
+/** How far one try strengthens the hairline. */
+const EDGE_STEP = 0.05;
+
+/**
+ * The hairline's alpha over `fill`. On a dark paper the fill is almost the
+ * paper's own colour, so the hairline is the box: it is made as strong as the
+ * box read on the lighter paper MUI used to paint a dialog in (FUT-7379).
+ */
+export function semanticEdgeAlpha(main: string, fill: string, paper: string): number {
+  const washed = raisedEdgeColor(paper, 24);
+  const edgeAt = (strength: number): string => blend(fill, main, strength);
+  const { borderAlpha } = SEMANTIC_SURFACE;
+  const target = Math.max(getContrastRatio(fill, washed), getContrastRatio(edgeAt(borderAlpha), washed));
+  let strength: number = borderAlpha;
+  while (strength < 1 && getContrastRatio(edgeAt(strength), paper) < target) strength += EDGE_STEP;
+  return Math.min(1, Number(strength.toFixed(2)));
+}
+
+/** The opaque tint and same-hue ink, inverted for dark mode; the hairline is an alpha of the hue. */
 export function semanticSurface(theme: UiTheme, palette: AlertPalette): AlertSurface {
   const dark = theme.mode === 'dark';
+  const fill = dark ? darken(palette.main, SEMANTIC_SURFACE.tint.dark) : lighten(palette.main, SEMANTIC_SURFACE.tint.light);
+  const edge = dark ? semanticEdgeAlpha(palette.main, fill, theme.palette.background.paper) : SEMANTIC_SURFACE.borderAlpha;
   return {
-    backgroundColor: dark
-      ? darken(palette.main, SEMANTIC_SURFACE.tint.dark)
-      : lighten(palette.main, SEMANTIC_SURFACE.tint.light),
+    backgroundColor: fill,
     color: dark ? lighten(palette.main, SEMANTIC_SURFACE.ink) : darken(palette.main, SEMANTIC_SURFACE.ink),
-    borderColor: alpha(palette.main, SEMANTIC_SURFACE.borderAlpha),
+    borderColor: alpha(palette.main, edge),
     iconColor: palette.main,
   };
 }

@@ -32,7 +32,7 @@ import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { tableStyles } from './Table.styles';
 import { rem } from '../../../tokens/relative';
-import { PLAIN_POPUP } from '../../../utils/raised-paper';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 // Helper function to get stripe color from theme
 const StyledTable = styled(MuiTable, {
@@ -148,7 +148,7 @@ const ColumnToggleMenu: React.FC<{
     <IconButton onClick={(event) => setAnchor(event.currentTarget)} size="small">
       <MoreVertIcon />
     </IconButton>
-    <Menu sx={PLAIN_POPUP} anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+    <Menu sx={RAISED_POPUP} anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
       {columns.map((column, index) => (
         <MenuItem key={column.key}>
           <FormControlLabel
