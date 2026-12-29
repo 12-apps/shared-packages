@@ -1,14 +1,11 @@
 // The fixtures of the COLOUR rules (FUT-8228), for `../ui-tokens-selftest.mjs`.
 // Each rule has sources it must refuse and sources that do the same job through
 // the theme, which no colour rule may flag; both on a web and a `.native.` file.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-
-import { collectFindings } from "./ui-tokens-collect.mjs";
+// The two rules that pair a role's ink with its ground are `./ui-tokens-selftest-inks.mjs`.
 import { COLOUR_RULES } from "./ui-tokens-colour-words.mjs";
 import { DATA_GROUNDS } from "./ui-tokens-data-grounds.mjs";
 import { scanSource } from "./ui-tokens-scan.mjs";
+import { INK_CASES } from "./ui-tokens-selftest-inks.mjs";
 
 const FOLDER = "packages/ui/src/components/form/Selftest";
 const PATHS = {
@@ -113,127 +110,7 @@ const CASES = {
       native: [`const a = { color: theme.palette.text.primary }; const s = { offsetY: 2, blurRadius: 4, color: '#000' };`],
     },
   },
-  "role-ink": {
-    red: {
-      web: [
-        `const a = { color: theme.palette.primary.main };`,
-        `const b = <Box sx={{ color: 'primary.dark' }} />;`,
-        `const c = { iconColor: accent.light };`,
-        `const { main } = theme.palette.primary; const d = { color: main };`,
-        `const { main: fill } = accent; const h = { color: fill };`,
-        `const e = { color: theme.palette.warning.dark };`,
-        `const g = <Box sx={{ color: (t) => t.palette.primary.main }} />;`,
-        `const f = { color: theme.palette.primary.contrastText };`,
-        // A status role's main is a fill too: warning is 3.11 on white in the default theme.
-        `const i = { color: theme.palette.error.main };`,
-        `const j = <Box sx={{ color: 'success.main' }} />;`,
-        `const k = { color: 'warning.main' }; const l = { color: 'info.main' };`,
-        // The role is chosen, the shade is written.
-        "const m = { color: `${color}.main` };",
-        "const n = { color: `${color}.contrastText` };",
-        `const o = { color: color + '.main' };`,
-        `const p = { color: theme.palette[color]['main'] };`,
-        // MUI resolves the bare role to its main.
-        `import Typography from '@mui/material/Typography/index.js'; const q = <Typography color="primary" />;`,
-        `import { Typography as T } from '../../../mui'; const r = <T color={on ? 'error' : 'text.secondary'} />;`,
-        `import CheckIcon from '@mui/icons-material/Check'; const s = <CheckIcon color="success" />;`,
-        // A table of the same file.
-        `const INK = { brand: theme.palette.primary.main, plain: 'inherit' }; const t = { color: INK[tone] };`,
-        `const INK = { brand: theme.palette.primary.main, plain: 'inherit' }; const u = { color: INK.brand };`,
-        `const LOOK = { brand: { text: theme.palette.primary.main } }; const v = { color: LOOK[tone].text };`,
-        `const LOOK = { brand: { text: theme.palette.primary.main } }; const { text } = LOOK.brand; const w = { color: text };`,
-        `const { main: color } = accent; const x = { color };`,
-      ],
-      native: [
-        `const a = { color: theme.palette.primary.main };`,
-        `const b = <Icon color={accent.main} />;`,
-        `const c = { color: theme.palette.danger.main };`,
-        `const d = <Icon color="danger.main" />;`,
-        "const e = <Icon color={`${tone}.main`} />;",
-        `const INK = { brand: accent.main, plain: theme.palette.text.primary }; const f = { color: INK[tone] };`,
-      ],
-    },
-    green: {
-      web: [
-        `const a = { color: theme.palette.primary.ink }; const b = <Icon color={accent.mark} />;`,
-        `const c = { color: theme.palette.error.ink }; const d = <Box sx={{ color: 'success.ink' }} />;`,
-        // The token of a table that also holds a fill, and a component that solves its own color prop.
-        `const INK = { brand: theme.palette.primary.main, plain: theme.palette.text.primary }; const h = { color: INK.plain };`,
-        `import Typography from '@mui/material/Typography/index.js'; import { Text } from '../../typography/Text'; const i = <Typography color="text.secondary" />; const j = <Text color="primary" />;`,
-        `import { Link } from '../../navigation/Link'; const s = <Link color="primary" />;`,
-        // The fill is around the ink: a state, a spread, the element that holds it.
-        `const k = { bgcolor: 'primary.main', '&:hover': { color: 'primary.contrastText' } };`,
-        `const FILL = { bgcolor: 'primary.main' }; const l = { ...FILL, color: 'primary.contrastText' };`,
-        `const m = { bgcolor: 'primary.main', ...(on ? { color: 'primary.contrastText' } : {}) };`,
-        `const n = <Box sx={{ bgcolor: 'primary.main' }}><Box><Icon sx={{ color: 'primary.contrastText' }} /></Box></Box>;`,
-        `const o = <Box bgcolor="primary.main" color="primary.contrastText" />;`,
-        "const q = { bgcolor: `${color}.main`, color: `${color}.contrastText` };",
-        `const p = theme.palette.primary; const r = { backgroundColor: theme.palette.primary.main, color: p.contrastText };`,
-        `const e = { borderColor: theme.palette.primary.main };`,
-        `const f = { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.contrastText };`,
-        `const g = { bgcolor: 'primary.dark', color: 'primary.contrastText' };`,
-      ],
-      native: [`const a = { container: { backgroundColor: accent.main }, label: { color: accent.contrastText } };`],
-    },
-  },
-  "brand-ink-ground": {
-    red: {
-      web: [
-        `const a = { backgroundColor: alpha(theme.palette.primary.main, 0.7), color: theme.palette.primary.contrastText };`,
-        `const b = { bgcolor: 'background.paper', color: 'primary.contrastText' };`,
-        `const c = { backgroundColor: theme.palette.secondary.main, color: theme.palette.primary.contrastText };`,
-        "const d = { background: `linear-gradient(90deg, ${p.main}, ${p.dark})`, color: p.contrastText };",
-        `const e = { background: sheen(theme), color: theme.palette.primary.onFill };`,
-        `const f = { backgroundColor: p.main, color: p.contrastText, '&:hover': { backgroundColor: theme.palette.action.hover } };`,
-        `const g = { backgroundColor: theme.palette.background.paper, color: inkOver([accent.main]) };`,
-        // The branches crossed: the brand's ink on the branch that paints no brand.
-        `const h = { bgcolor: on ? 'primary.main' : 'action.selected', color: on ? 'text.secondary' : 'primary.contrastText' };`,
-        `const i = { bgcolor: on ? 'primary.main' : 'action.selected', color: !on ? 'primary.contrastText' : 'text.secondary' };`,
-        `const j = { bgcolor: tone !== 'brand' ? 'primary.main' : 'action.selected', color: tone === 'brand' ? 'primary.contrastText' : 'inherit' };`,
-        `const h2 = { bgcolor: on ? 'primary.main' : 'action.selected', color: 'primary.contrastText' };`,
-        `const k = { bgcolor: on ? 'primary.main' : 'action.selected', color: other ? 'primary.contrastText' : 'inherit' };`,
-        `const FILL = { brand: 'action.selected', plain: 'primary.main' }; const INK = { brand: 'primary.contrastText', plain: 'inherit' }; const l = { bgcolor: FILL[tone], color: INK[tone] };`,
-        `const PAPER = { bgcolor: 'background.paper' }; const m = { bgcolor: 'primary.main', ...PAPER, color: 'primary.contrastText' };`,
-        `const n = <Box sx={{ bgcolor: 'primary.main' }}><Box sx={{ bgcolor: 'background.paper' }}><Icon sx={{ color: 'primary.contrastText' }} /></Box></Box>;`,
-        "const o = { bgcolor: `${other}.main`, color: `${color}.contrastText` };",
-        "const q = { bgcolor: 'primary.main', backgroundImage: `linear-gradient(90deg, ${a}, ${b})`, color: 'primary.contrastText' };",
-        "const r = { backgroundImage: `linear-gradient(90deg, ${a}, ${b})`, bgcolor: 'primary.main', color: 'primary.contrastText' };",
-        `const s = { bgcolor: 'background.paper', ...(on ? { bgcolor: 'primary.main' } : {}), color: 'primary.contrastText' };`,
-      ],
-      native: [
-        `const a = { container: { backgroundColor: alpha(accent.main, 0.1) }, label: { color: accent.contrastText } };`,
-        `const b = { backgroundColor: theme.palette.background.paper, color: accent.contrastText };`,
-        `const c = { container: { backgroundColor: on ? accent.main : theme.palette.background.paper }, label: { color: on ? accent.ink : accent.contrastText } };`,
-      ],
-    },
-    green: {
-      web: [
-        `const a = { backgroundColor: p.main, color: p.contrastText, '&:hover': { backgroundColor: p.hover } };`,
-        `const b = { backgroundColor: p.main, color: p.contrastText, '&:hover': { backgroundColor: theme.palette.action.hover, color: p.ink } };`,
-        `const c = { backgroundColor: p.wash, color: p.washInk };`,
-        // Ink and ground chosen by one condition: each branch is its own pair.
-        `const d = { bgcolor: on ? 'primary.main' : 'action.selected', color: on ? 'primary.contrastText' : 'text.secondary' };`,
-        `const e = { bgcolor: !on ? 'action.selected' : 'primary.main', color: on ? 'primary.contrastText' : 'text.secondary' };`,
-        `const f = { bgcolor: tone === 'brand' ? 'primary.main' : 'action.selected', color: tone !== "brand" ? 'text.secondary' : 'primary.contrastText' };`,
-        `const g = { bgcolor: on && ready ? 'primary.main' : 'action.selected', color: on && ready ? 'primary.contrastText' : 'inherit' };`,
-        `const h = { bgcolor: on || ready ? 'action.selected' : 'primary.main', color: !(on || ready) ? 'primary.contrastText' : 'inherit' };`,
-        `const FILL = { brand: 'primary.main', plain: 'action.selected' }; const INK = { brand: 'primary.contrastText', plain: 'inherit' }; const i = { bgcolor: FILL[tone], color: INK[tone] };`,
-        `const j = { bgcolor: 'background.paper', ...(on ? { bgcolor: 'primary.main', color: 'primary.contrastText' } : { color: 'inherit' }) };`,
-        `const k = <Box sx={{ bgcolor: on ? 'primary.main' : 'background.paper' }}>{on ? <Icon sx={{ color: 'primary.contrastText' }} /> : null}</Box>;`,
-        `const l = <Box sx={{ bgcolor: on ? 'background.paper' : 'primary.main' }}>{on ? null : <Icon sx={{ color: 'primary.contrastText' }} />}</Box>;`,
-        `const m = <Box sx={{ bgcolor: on ? 'primary.main' : 'background.paper' }}>{on && <Icon sx={{ color: 'primary.contrastText' }} />}</Box>;`,
-        `const n = { bgcolor: 'primary.main', ...(!on && { bgcolor: 'action.selected' }), color: on ? 'primary.contrastText' : 'inherit' };`,
-        `const p = { ...(look === 'solid' && { bgcolor: 'primary.main', color: 'primary.contrastText' }), ...(look === 'quiet' && { '&:hover': { bgcolor: 'action.hover' } }) };`,
-        `const FILL = { brand: 'primary.main', plain: 'action.selected' }; const o = { bgcolor: FILL[tone], color: tone === 'brand' ? 'primary.contrastText' : 'inherit' };`,
-      ],
-      native: [
-        `const a = { backgroundColor: accent.main, color: accent.contrastText };`,
-        `const b = { backgroundColor: on ? accent.main : theme.palette.background.paper, color: on ? accent.contrastText : theme.palette.text.primary };`,
-        `const c = { container: { backgroundColor: on ? accent.main : theme.palette.action.selected }, label: { color: on ? accent.contrastText : accent.ink } };`,
-        `const d = { solid: { backgroundColor: accent.main, color: accent.contrastText }, plain: { backgroundColor: theme.palette.background.paper } };`,
-      ],
-    },
-  },
+  ...INK_CASES,
   "ground-not-token": {
     red: {
       web: [
@@ -351,64 +228,11 @@ function fixtureFailures(rule, { red, alsoRed, green }) {
   return [...missed, ...cried, ...sides.map((where) => `${rule} lacks a red or a green ${where} case`)];
 }
 
-// ---- a tree on disk: scope and `no-story` ------------------------------------
-
-const BAD = `export const look = (theme) => ({ color: theme.palette.primary.main });`;
-const drawn = (name) => `export const ${name} = () => <div />;`;
-/** A small repository nobody listed anywhere: what is found comes from the folders alone. */
-const TREE = {
-  "packages/ui/src/components/form/New/New.styles.ts": BAD,
-  "packages/ui/src/components/form/New/New.look.native.ts": BAD,
-  "packages/app-shell/src/react/new.ts": BAD,
-  "packages/report-builder/src/react/new.ts": BAD,
-  "packages/payments/frontend/src/new.ts": BAD,
-  "packages/ui/src/tokens/new.ts": BAD,
-  "packages/ui/src/components/form/New/New.test.ts": BAD,
-  "packages/ui/src/index.ts": `export * from './components/form/Told'; export * from './components/form/Nested'; export { Untold, renderRow, Sizes, type Shape } from './components/form/Untold/Untold';`,
-  "packages/ui/src/index.native.ts": `export { Told } from './components/form/Told/Told'; export { OnlyNative } from './components/form/OnlyNative/OnlyNative';`,
-  "packages/ui/src/components/form/Told/index.ts": `export * from './Told';`,
-  "packages/ui/src/components/form/Told/Told.tsx": drawn("Told"),
-  "packages/ui/src/components/form/Told/Told.native.tsx": drawn("Told"),
-  "packages/ui/src/components/form/Told/Told.stories.tsx": `import { Told } from './Told'; /* Untold */ export const A = () => <Told />;`,
-  "packages/ui/src/components/form/Untold/Untold.tsx": `${drawn("Untold")} ${drawn("renderRow")} export const Sizes = { small: 1 }; export type Shape = string;`,
-  "packages/ui/src/components/form/Nested/index.ts": `export * from './Nested';`,
-  "packages/ui/src/components/form/Nested/Nested.tsx": `export const Nested = styled('div')({ margin: 0 });`,
-  "packages/ui/src/components/form/OnlyNative/OnlyNative.native.tsx": drawn("OnlyNative"),
-};
-const FOUND_IN_TREE = [
-  "packages/app-shell/src/react/new.ts — role-ink ×1",
-  "packages/payments/frontend/src/new.ts — role-ink ×1",
-  "packages/report-builder/src/react/new.ts — role-ink ×1",
-  "packages/ui/src/components/form/Nested/Nested.tsx — no-story ×1",
-  "packages/ui/src/components/form/New/New.look.native.ts — role-ink ×1",
-  "packages/ui/src/components/form/New/New.styles.ts — role-ink ×1",
-  "packages/ui/src/components/form/OnlyNative/OnlyNative.native.tsx — no-story ×1",
-  "packages/ui/src/components/form/Untold/Untold.tsx — no-story ×1",
-];
-
-/** The findings of {@link TREE}, read from a temporary folder that is removed again. */
-export function findingsOfNewTree() {
-  const root = mkdtempSync(join(tmpdir(), "ui-tokens-selftest-"));
-  try {
-    for (const [path, source] of Object.entries(TREE)) {
-      mkdirSync(dirname(join(root, path)), { recursive: true });
-      writeFileSync(join(root, path), source);
-    }
-    return collectFindings(root);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}
-
-/** Every colour rule that did not bite, or bit the wrong thing. `tree` is {@link findingsOfNewTree}'s answer. */
-export function colourFailures(tree) {
+/** Every colour rule that did not bite, or bit the wrong thing. */
+export function colourFailures() {
   const failures = Object.entries(CASES).flatMap(([rule, cases]) => fixtureFailures(rule, cases));
   failures.push(...EXACT.flatMap(exactFailures));
-  // `no-story` reads a whole tree, so its red and green cases, web and native, are in TREE.
+  // `no-story` reads a whole tree, so its red and green cases, web and native, are in `./ui-tokens-selftest-tree.mjs`.
   for (const rule of COLOUR_RULES.filter((r) => r !== "no-story" && !(r in CASES))) failures.push(`${rule} has no fixture`);
-  const found = [...tree.counts].map(([key, n]) => `${key} ×${n}`).sort();
-  if (JSON.stringify(found) !== JSON.stringify(FOUND_IN_TREE)) {
-    failures.push(`a new tree: expected\n      ${FOUND_IN_TREE.join("\n      ")}\n    got\n      ${found.join("\n      ")}`);
-  }
   return failures;
 }

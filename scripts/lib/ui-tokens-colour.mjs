@@ -16,7 +16,7 @@ import { claimsAround, elementOf, groundsUnder, objectAround, styleAround, tagOf
 import { calledName, casesOf, isFixedColour, isText, leavesOf, nameOf, paintOf, propertiesOf, readNames, shadeRead, valueOf } from "./ui-tokens-colour-read.mjs";
 import {
   CONSTANT_READ, CONTRAST_CALLS, DATA_GROUND_CALL, DISABLED, FILL_SHADES, FLOOR_NAME, GROUND_KEY, INK_KEY, LUMINANCE_WEIGHT, MATH_CALLS,
-  MEASURE_NAME, MIX_CALLS, MUI_INKED, PAINT_CLASS, PAINT_KEY, ROLE_NAMES, WORD_KEY, WORD_TAG,
+  MEASURE_NAME, MIX_CALLS, MUI_BUTTON, MUI_FILLED, MUI_INKED, PAINT_CLASS, PAINT_KEY, ROLE_NAMES, WORD_KEY, WORD_TAG,
 } from "./ui-tokens-colour-words.mjs";
 import { DATA_GROUNDS } from "./ui-tokens-data-grounds.mjs";
 import { unwrap } from "./ui-tokens-relative.mjs";
@@ -118,12 +118,21 @@ function brandInkRule(role, { leaf: e, when }, node, ctx) {
 const FILL_SHADE = /^(main|dark|light)$/;
 const ROLE_NAME = new RegExp(`^(${ROLE_NAMES})$`);
 
+/** `<Button color="primary">` draws its words in the role's `main` unless it is `contained`; a `variant` read from elsewhere, or in a spread, may be. */
+function isUnfilledButton(imported, element, ctx) {
+  if (!MUI_BUTTON.test(imported.name)) return false;
+  const props = element.attributes.properties;
+  const variant = props.find((a) => ts.isJsxAttribute(a) && a.initializer && a.name.getText() === "variant");
+  if (!variant) return !props.some(ts.isJsxSpreadAttribute);
+  return leavesOf(attributeValue(variant), ctx.names).some((e) => isText(e) && e.text !== MUI_FILLED);
+}
+
 /** `<Typography color="primary">` of MUI: the prop is that role's `main`. */
 function isMuiRole(e, node, ctx) {
-  if (!ts.isJsxAttribute(node) || !isText(e) || !ROLE_NAME.test(e.text)) return false;
+  if (!ts.isJsxAttribute(node) || !isText(e) || !ROLE_NAME.test(e.text) || nameOf(node) !== "color") return false;
   const imported = ctx.names.imports.get(tagOf(elementOf(node)));
   if (!imported || !/^@mui\/|(^|\/)mui(\/|$)/.test(imported.from)) return false;
-  return MUI_INKED.test(imported.name) || imported.from.startsWith("@mui/icons-material");
+  return MUI_INKED.test(imported.name) || isUnfilledButton(imported, elementOf(node), ctx) || imported.from.startsWith("@mui/icons-material");
 }
 
 function inkRule(found, node, ctx) {

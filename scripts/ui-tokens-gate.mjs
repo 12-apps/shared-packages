@@ -63,12 +63,16 @@
 //   role-ink           `main` / `dark` / `light` of a role as an ink, a status
 //                      role included (`warning.main` is 3.11 on white in the
 //                      default theme), written `${color}.main` or as MUI's
-//                      `<Typography color="primary">` too; and `contrastText`
-//                      with no fill of that role under it.
+//                      `<Typography color="primary">`, `<IconButton>` or an
+//                      unfilled `<Button>` too; and `contrastText` with no
+//                      fill of that role under it.
 //   brand-ink-ground   `contrastText` / `onFill` / `inkOver([main])` over
 //                      anything but that role's solid: glass, a mix, a
 //                      gradient, the paper, another role. Where one
 //                      condition chooses ink and ground, branch meets branch.
+//                      A list (`style={[a, b]}`) is one style; `{ ground, ink }`
+//                      and `{ fill, ink }` are a pair; the paint of `&::after`
+//                      or `& .part` is not under the words.
 //   ground-not-token   a background that is a literal, a mix or a gradient.
 //   text-opacity       `opacity` on words, except in the disabled state.
 //   passed-colour      a colour in `sx` / `className` / `style` handed to a
@@ -86,7 +90,19 @@
 //     those: the `brand-ink-grounds` test in `packages/ui/src/tokens/__tests__/`;
 //   - two conditions that mean the same and are written differently: the pair is
 //     refused, and so is one split over two separate `const` styles;
-//   - whether a ground with an unknown name is that brand's solid: not reported;
+//   - whether a ground whose VALUE has an unknown name is that brand's solid: not
+//     reported. A look object whose ground has another KEY than `ground`, `fill`,
+//     `surface`, `…Ground`, `…Fill` or `…Background` counts as having none, and
+//     its `contrastText` is refused;
+//   - a style that a call answers (`StyleSheet.compose`, `useMemo`): what it paints
+//     is not seen, so a `contrastText` over that alone is refused;
+//   - which part of a native style object holds the words: in `{ root, sheen, label }`
+//     every sibling's paint counts, so an ornament's refuses the label's ink;
+//   - a ground painted inside `@media` or a breakpoint, or under a selector built
+//     from a variable;
+//   - words laid on a part (`& .part`) by a style written elsewhere, and a MUI
+//     element that paints a role with no `color` prop, or whose `variant` comes
+//     from a prop or a spread;
 //   - a name declared twice in one file: it is not followed;
 //   - a colour in CSS text (a `styled` template, `var(--mui-palette-…)`,
 //     `filter: brightness()`), or a hex alpha added with `+`;

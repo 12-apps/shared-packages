@@ -37,19 +37,32 @@ export const FLOOR_NAME = /contrast|luminance/i;
 export const MEASURE_NAME = /contrast|luminance|\bratio\b/i;
 
 /** The keys, props and names that hold an INK: the colour of words or of a glyph. */
-export const INK_KEY = /^(color|ink|caretColor|textColor|labelColor|iconColor|tintColor|placeholderTextColor|textFillColor|WebkitTextFillColor)$|Ink$/;
+export const INK_KEY = /^(color|ink|caretColor|textColor|labelColor|iconColor|htmlColor|tintColor|placeholderTextColor|textFillColor|WebkitTextFillColor)$|Ink$/;
 export const GROUND_KEY = /^(background|backgroundColor|bgcolor|backgroundImage|experimental_backgroundImage)$/;
+/** What a look object of this package calls its ground, beside its ink: `{ ground, ink }`, `{ fill, ink }`. */
+export const LOOK_GROUND_KEY = /^(ground|fill|surface)$|(Ground|Fill|Background)$/;
+/** The props that style the element they are written on, under what it holds. */
+export const STYLE_KEY = /^(sx|style|contentContainerStyle)$/;
+/** Any prop that hands over a style, `labelStyle` too. */
+export const STYLE_PROP = /^(sx|style|\w+Sx|\w+Style)$/;
 /** Any key that holds a colour, for what one component passes to another. */
 export const PAINT_KEY = /^(color|background|backgroundColor|bgcolor|backgroundImage|fill|stroke|caretColor|boxShadow|textShadow|(border|outline)(Top|Right|Bottom|Left)?Color)$/;
 /** A utility class that paints: `text-red-500`, `bg-white`, `border-[#ccc]`. */
 export const PAINT_CLASS = /(^|[\s:])(text|bg|border|fill|stroke|from|via|to|ring)-(\w+-\d{2,3}|white|black|primary|secondary|success|warning|error|danger|info|\[(#|rgb|hsl|var))/;
 
 export const FILL_SHADES = new Set(["main", "dark", "light", "hover"]);
+/** The shades solved as a fine ground: a brand's `contrastText` was not solved for them. */
+export const SOFT_SHADE = /^(wash|bannerWash)$/;
+/** The shades that are inks, never what is under one. */
+export const INK_SHADE = /^(contrastText|onFill|ink|mark|washInk|selectedText|selectedMark)$/;
 /** `danger` is what the native theme calls `error`. */
 export const ROLE_NAMES = "primary|secondary|success|warning|error|danger|info|neutral";
 
 /** The MUI elements that paint words or a glyph, and resolve `color="primary"` to that role's `main`. */
-export const MUI_INKED = /^(Typography|Link|SvgIcon|Icon)$/;
+export const MUI_INKED = /^(Typography|Link|SvgIcon|Icon|IconButton|Checkbox|Radio|CircularProgress)$/;
+/** The same for a `Button`, unless its `variant` fills it. */
+export const MUI_BUTTON = /^Button$/;
+export const MUI_FILLED = "contained";
 
 /** Keys that make a style object the style of WORDS. */
 export const WORD_KEY = /^(color|typography|font|fontSize|fontWeight|fontFamily|fontStyle|lineHeight|letterSpacing|textAlign|textTransform|textDecoration)$/;

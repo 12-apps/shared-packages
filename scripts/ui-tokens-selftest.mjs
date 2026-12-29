@@ -10,8 +10,8 @@
 // The fixtures are inline source handed to the gate's own `scanSource`, under
 // a pretend path inside `packages/ui/src/components`, so there is no fixture
 // directory for knip, ESLint or tsc to trip over. The colour rules' fixtures are
-// `lib/ui-tokens-selftest-colour.mjs`; its one tree is written to a temporary
-// folder and removed.
+// `lib/ui-tokens-selftest-colour.mjs`; the trees that must be on disk are
+// `lib/ui-tokens-selftest-tree.mjs`, written to a temporary folder and removed.
 import { existsSync, readFileSync } from "node:fs";
 
 import ts from "typescript";
@@ -19,7 +19,8 @@ import ts from "typescript";
 import { COLOUR_RULES } from "./lib/ui-tokens-colour-words.mjs";
 import { COLOUR_MESSAGES } from "./lib/ui-tokens-messages.mjs";
 import { SCANNER_FILES, scannerChanged } from "./lib/ui-tokens-scanner-changed.mjs";
-import { colourFailures, findingsOfNewTree } from "./lib/ui-tokens-selftest-colour.mjs";
+import { colourFailures } from "./lib/ui-tokens-selftest-colour.mjs";
+import { doorFailures, findingsOfNewTree, treeFailures } from "./lib/ui-tokens-selftest-tree.mjs";
 import {
   findingOf,
   parseFinding,
@@ -213,7 +214,7 @@ for (const part of [/\.native\.tsx$/, /\.stories\.tsx$/, /^packages\/app-shell\/
 }
 
 const tree = findingsOfNewTree();
-failures.push(...colourFailures(tree));
+failures.push(...colourFailures(), ...treeFailures(tree), ...doorFailures());
 
 // ---- the ratchet: what the gate DECIDES from counts ---------------------------
 const RATCHET_KEY = "a/b.ts — role-ink";
@@ -262,11 +263,9 @@ for (const name of ["messages", "data-grounds"]) {
 }
 // What the measure imports is the measure, unless it is one of the two above.
 const NOT_MEASURE = /ui-tokens-data-grounds\.mjs$/;
-for (const path of SCANNER_FILES) {
-  for (const [, name] of readFileSync(path, "utf8").matchAll(/from "\.\/(ui-tokens-[\w-]+\.mjs)"/g)) {
-    if (!NOT_MEASURE.test(name) && !SCANNER_FILES.includes(`scripts/lib/${name}`)) failures.push(`${path} reads ${name}, which SCANNER_FILES does not name`);
-  }
-}
+const importsOf = (path) => [...readFileSync(path, "utf8").matchAll(/from "\.\/(ui-tokens-[\w-]+\.mjs)"/g)].map(([, name]) => ({ path, name }));
+failures.push(...SCANNER_FILES.flatMap(importsOf).filter(({ name }) => !NOT_MEASURE.test(name) && !SCANNER_FILES.includes(`scripts/lib/${name}`))
+  .map(({ path, name }) => `${path} reads ${name}, which SCANNER_FILES does not name`));
 if (Object.keys(COLOUR_MESSAGES).join() !== COLOUR_RULES.join()) failures.push("a colour rule has no message, or a message no rule");
 
 // Every line of a refused bucket is printed, the last one included.

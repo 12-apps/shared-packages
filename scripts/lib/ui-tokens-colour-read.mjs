@@ -5,7 +5,7 @@
 // native files and the other packages cost a parse and nothing more.
 import ts from "typescript";
 
-import { FILL_SHADES, GLASS_CALLS, MIX_CALLS, ROLE_NAMES } from "./ui-tokens-colour-words.mjs";
+import { FILL_SHADES, GLASS_CALLS, MIX_CALLS, ROLE_NAMES, SOFT_SHADE } from "./ui-tokens-colour-words.mjs";
 import { COLOR_FN, HEX, NAMED_COLORS, RAMP_STRING } from "./ui-tokens-keys.mjs";
 import { unwrap } from "./ui-tokens-relative.mjs";
 
@@ -143,7 +143,8 @@ function memberRead(e, names) {
 function tableCases(e, names, hops, when) {
   const read = memberRead(e, names);
   if (!read || hops === 0) return [];
-  const tables = casesOf(read.of, names, hops, when).filter((c) => ts.isObjectLiteralExpression(c.leaf));
+  // A destructured name leads to another name, so it costs a hop: two of them may lead to each other.
+  const tables = casesOf(read.of, names, ts.isIdentifier(e) ? hops - 1 : hops, when).filter((c) => ts.isObjectLiteralExpression(c.leaf));
   return tables.flatMap((table) => propertiesOf(table.leaf).filter((p) => read.index !== undefined || nameOf(p) === read.key).flatMap((p) => {
     const claims = read.index === undefined ? [] : claimEqual(read.index, `'${nameOf(p)}'`, true);
     return casesOf(valueOf(p), names, hops - 1, [...table.when, ...claims]);
@@ -171,7 +172,7 @@ export function casesOf(expr, names, hops = 3, when = []) {
 
 export const leavesOf = (expr, names) => casesOf(expr, names).map((c) => c.leaf);
 
-const SHADES = "main|dark|light|contrastText";
+const SHADES = "main|dark|light|contrastText|wash|bannerWash";
 const SHADE_STRING = new RegExp(`^(${ROLE_NAMES})\\.(${SHADES})$`);
 const SHADE_TAIL = new RegExp(`^\\.(${SHADES})$`);
 
@@ -231,6 +232,7 @@ const PLAIN_GROUND = /(^|\.)(background\.\w+|action\.\w+)$|^transparent$/;
 function readPaint(e, names) {
   const read = shadeRead(e, names);
   if (read && FILL_SHADES.has(read.shade)) return { kind: "solid", role: read.role };
+  if (read && SOFT_SHADE.test(read.shade)) return { kind: "plain" };
   return { kind: PLAIN_GROUND.test(isText(e) ? e.text.trim() : e.getText()) ? "plain" : "unknown" };
 }
 
