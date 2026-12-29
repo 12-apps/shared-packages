@@ -11,6 +11,8 @@ import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { TextWeight } from '../../typography/Text/Text.base';
+import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 
 /** WHAT A NATIVE `Textarea` PAINTS, AND HOW TALL IT IS, AS ARITHMETIC. */
 export interface TextareaState {
@@ -128,12 +130,12 @@ const GROWS_IN_A_BROWSER: TextStyle =
   Platform.OS === 'web' ? ({ fieldSizing: 'content' } as TextStyle) : {};
 
 /** The web's static label: body type at a medium weight, in the text's own ink. */
-export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
+export function textareaLabelStyle(theme: UiTheme, error: boolean, weight?: TextWeight): TextStyle {
   return {
     color: error ? theme.palette.danger.main : theme.palette.text.primary,
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE,
-    fontWeight: TEXTAREA_LABEL.fontWeight,
+    fontWeight: weight ? TEXT_WEIGHTS[weight] : TEXTAREA_LABEL.fontWeight,
     lineHeight: INPUT_LINE_HEIGHT,
     marginBottom: theme.spacing(TEXTAREA_LABEL.gap),
   };
