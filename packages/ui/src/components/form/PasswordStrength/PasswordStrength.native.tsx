@@ -303,7 +303,7 @@ export const PasswordStrength = asPage(function PasswordStrength({
   );
 });
 
-(PasswordStrength as { displayName?: string }).displayName = 'PasswordStrength';
+PasswordStrength.displayName = 'PasswordStrength';
 (PasswordStrength as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
