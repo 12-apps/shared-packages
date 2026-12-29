@@ -15,6 +15,7 @@ import { createRbacLabels } from '@12-apps/rbac/react/labels';
 import { createWebTenantNetwork } from '@12-apps/tenant/network/react';
 import { Button } from '@12-apps/ui/form/Button';
 import { useUiTheme } from '@12-apps/ui/provider';
+import { solveBrandPalette } from '@12-apps/ui/tokens/brand-palette';
 import { stackedOverlayZIndex } from '@12-apps/ui/tokens/layers';
 import { Text } from '@12-apps/ui/typography/Text';
 import { exportRows, REVEAL_GAP, revealDelta, withDefaults } from '@12-apps/ui/utils';
@@ -34,7 +35,8 @@ import { Section } from './Section';
  * hands a warning to the same bound reporter, tagged and with its personal data
  * redacted. `@12-apps/ui/utils` (FUT-7868) answers the reveal
  * arithmetic and `withDefaults`, and `@12-apps/ui/tokens/layers` lifts a
- * stacked overlay above the theme's modal layer. `@12-apps/payments-frontend`
+ * stacked overlay above the theme's modal layer; `@12-apps/ui/tokens/brand-palette`
+ * solves a palette and paints the brand as typed (FUT-9367). `@12-apps/payments-frontend`
  * (FUT-7155) answers its copy packs from `./locales` and, from
  * `./hosted-return`, whether a buyer is coming back from a provider's page:
  * `false` until the button hands in the deep link a provider sends the buyer
@@ -107,6 +109,7 @@ export function PortableEntriesSection(): React.JSX.Element {
       </Button>
       <Text testID="entries-payments-parked">{hostedOrderStorage.getItem(HOSTED_ORDER_STORAGE_KEY) ?? 'nothing parked'}</Text>
       <Text testID="entries-layer">{String(stackedOverlayZIndex(theme) - theme.zIndex.modal)}</Text>
+      <Text testID="entries-brand-palette">{solveBrandPalette({ primary: '#1b263b', mode: 'light' }).primary.main}</Text>
     </Section>
   );
 }

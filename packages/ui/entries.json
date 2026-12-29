@@ -8,6 +8,7 @@
   "utils": "src/utils/index.ts",
   "tokens": "src/tokens/scales.ts",
   "tokens/layers": "src/tokens/layers.ts",
+  "tokens/brand-palette": "src/tokens/brand-palette.ts",
   "provider": "src/provider/index.ts",
   "icons": "src/icons/index.ts",
   "icons/GlyphIcon": "src/icons/GlyphIcon.tsx",
