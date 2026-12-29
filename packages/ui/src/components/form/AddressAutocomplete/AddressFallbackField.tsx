@@ -10,6 +10,7 @@ import type { AddressAutocompleteProps } from './AddressAutocomplete.types';
 import { AddressTextField } from './AddressTextField';
 
 import { rem } from '../../../tokens/relative';
+import { alertEdge } from '../../../utils/raised-paper';
 
 export interface AddressFallbackFieldProps {
   copy: AddressAutocompleteProps['copy'];
@@ -65,7 +66,7 @@ export const AddressFallbackField: FC<AddressFallbackFieldProps> = ({
         helperText={mapsError}
         InputProps={{ startAdornment }}
       />
-      <Alert severity="error" sx={{ mt: 1 }}>
+      <Alert severity="error" sx={[{ mt: 1 }, alertEdge('error')]}>
         {copy.mapsLoadFailed}
       </Alert>
     </Box>

@@ -5,12 +5,12 @@ import { absoluteInk } from '../../../tokens/ink';
 
 /** WCAG 2.1 AA for text (4.5), plus what `getLuminance`'s three decimals can hide. */
 const MIN_CONTRAST = 4.55;
-/** The elevation MUI draws a dialog at: the lightest paper a dark form sits on. */
+/** The elevation MUI draws a dialog at: the lightest paper a host may still paint under a dark form. */
 const DIALOG_ELEVATION = 24;
 /** How far one try moves the ink towards white. */
 const STEP = 0.02;
 
-/** Dark paper under MUI's white elevation overlay, as a dialog paints it. */
+/** Dark paper under MUI's white elevation overlay, as a host's own MUI dialog paints it. Ours paint it plain. */
 export function dialogPaper(theme: Theme): string {
   return blend(theme.palette.background.paper, absoluteInk(theme).white, Number(getOverlayAlpha(DIALOG_ELEVATION)));
 }
