@@ -2,7 +2,7 @@ import ToggleButton from '@mui/material/ToggleButton/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
-import { isChosenFill, TOGGLE_ICON_GAP_PX } from './Toggle.metrics';
+import { TOGGLE_ICON_GAP_PX } from './Toggle.metrics';
 import {
   baseStyles,
   effectStyles,
@@ -78,7 +78,8 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
         data-testid={testIds.container}
         {...props}
       >
-        <OnPage veil fill={isChosenFill(props.selected, variant)}>
+        {/* A chosen one paints a fill, and `soft` a wash that a pointer moves past what an ink at rest can hold. */}
+        <OnPage veil fill={Boolean(props.selected)}>
           {icon && (
             <span
               style={{ marginRight: children ? rem(theme, TOGGLE_ICON_GAP_PX) : '0' }}

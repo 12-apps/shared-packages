@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Pressable, View, type GestureResponderEvent, type LayoutChangeEvent, type ViewProps } from 'react-native';
 
 import { toggleFrame, toggleLabel, togglePaint } from './Toggle.look.native';
-import { isChosenFill, TOGGLE_ICON_GAP_PX, TOGGLE_TOUCH_PX } from './Toggle.metrics';
+import { TOGGLE_ICON_GAP_PX, TOGGLE_TOUCH_PX } from './Toggle.metrics';
 import type { ToggleProps } from './Toggle.types.native';
 import { webAria } from '../../../platform/aria';
 import { useControlPress, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
@@ -90,7 +90,7 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
       onLayout={touch.onLayout}
       style={[toggleFrame(theme, size, fullWidth), paint.frame, props.style]}
     >
-      <OnPage veil fill={isChosenFill(selected, variant)}>
+      <OnPage veil fill={Boolean(selected)}>
         {icon ? (
           <View testID={ids.icon} style={{ marginRight: children ? TOGGLE_ICON_GAP_PX : 0 }}>
             {/* React Native draws no string or number outside a `Text`. */}
