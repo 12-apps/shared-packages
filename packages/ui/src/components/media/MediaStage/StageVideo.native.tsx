@@ -80,7 +80,7 @@ function VideoAttempt({ src, poster, fit, alt = '', stallSeconds, onFail, ...ids
 
   return (
     <View testID={resolveTestId(ids, STAGE_VIDEO_TEST_ID)} pointerEvents="none" {...spokenAs(alt)} style={[FILL, sightStyle(over && poster === undefined)]}>
-      {src === '' ? null : <PageView key={turn} ref={view} html={videoPage(src, look)} onWord={hear} onOpen={dress} onLost={() => end('error')} />}
+      {src === '' || turn === 0 ? null : <PageView key={turn} ref={view} html={videoPage(src, look)} onWord={hear} onOpen={dress} onLost={() => end('error')} />}
     </View>
   );
 }

@@ -17,18 +17,16 @@ const NOWHERE = 'about:blank';
 
 /**
  * Which page an attempt is on: the `key` of its `PageView`, and what its layout effect calls first.
+ * At 0 there is no page to draw yet.
  *
- * React ends that effect on a screen it hides and runs it again when the screen is shown, and keeps
- * the web view all along. A page says some words only once (the API is there, the start was
- * refused), so an effect that runs again gets a page of its own, and hears them.
+ * A page says some words only once (the API is there, the start was refused), and only that effect
+ * hears them. React draws a hidden screen without running it, ends it on a screen it hides and runs
+ * it again when the screen is shown, and keeps the web view all along. So a page is drawn only once
+ * the effect listens, in the same frame, and each run of it gets a page of its own.
  */
 export function usePageTurn(): readonly [turn: number, begin: () => void] {
   const [turn, setTurn] = React.useState(0);
-  const begun = React.useRef(false);
-  const begin = React.useCallback(() => {
-    if (begun.current) setTurn((last) => last + 1);
-    begun.current = true;
-  }, []);
+  const begin = React.useCallback(() => setTurn((last) => last + 1), []);
   return [turn, begin];
 }
 

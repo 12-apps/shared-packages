@@ -698,3 +698,126 @@ describe("StageEmbed on a device", () => {
     expect(onShown.mock.calls).toEqual([[true], [false], [true]]);
   });
 });
+
+/**
+ * A screen that is there before anyone sees it, then shown: React draws it hidden and runs no effect
+ * until then. `load` opens every web view as soon as it is drawn, hidden or not, as an engine does.
+ */
+function preDrawn(stage: React.ReactElement, open: () => void) {
+  const opened = new Set<Element>();
+  const load = async (): Promise<void> => {
+    const drawn = screen.queryAllByTestId("web-view");
+    for (const element of drawn.filter((each) => !opened.has(each))) {
+      opened.add(element);
+      open();
+    }
+    await pass(0);
+  };
+  const screenOf = (mode: "hidden" | "visible"): React.ReactElement => (
+    <React.Activity mode={mode}>{stage}</React.Activity>
+  );
+  const { rerender } = render(screenOf("hidden"));
+  const turnTo = async (mode: "hidden" | "visible"): Promise<void> => {
+    await act(async () => rerender(screenOf(mode)));
+  };
+  return { load, hide: () => turnTo("hidden"), show: () => turnTo("visible") };
+}
+
+/** Lets the player run for ten seconds, its playhead moving. */
+async function playOn(
+  player: ReturnType<typeof openPlayer> | undefined,
+): Promise<void> {
+  player?.emit("onReady");
+  player?.emit("onStateChange", 1);
+  for (let second = 1; second <= 10; second += 1) {
+    if (player) Object.assign(player.player, { state: 1, time: second });
+    await pass(1000);
+  }
+}
+
+describe("a stage on a screen that starts hidden", () => {
+  it("StageEmbed plays once shown, and is never offline", async () => {
+    const onFail = vi.fn();
+    const onShown = vi.fn();
+    const players: ReturnType<typeof openPlayer>[] = [];
+    const { load, show } = preDrawn(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={9}
+        onFail={onFail}
+        onShown={onShown}
+      />,
+      () => void players.push(openPlayer()),
+    );
+    await load();
+    await pass(20_000);
+    // It opens no page that nobody hears, and one once shown.
+    expect(players).toHaveLength(0);
+    await show();
+    await load();
+    await playOn(players.at(-1));
+    expect(players).toHaveLength(1);
+    expect(onFail).not.toHaveBeenCalled();
+    expect(onShown.mock.calls).toEqual([[true]]);
+  });
+
+  it("StageVideo hears a refused start once shown, once", async () => {
+    const onFail = vi.fn();
+    const { load, show } = preDrawn(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+      () =>
+        void openVideo(() =>
+          Promise.reject(
+            Object.assign(new Error("no"), { name: "NotAllowedError" }),
+          ),
+        ),
+    );
+    await load();
+    await pass(20_000);
+    expect(onFail).not.toHaveBeenCalled();
+    await show();
+    await load();
+    await pass(20_000);
+    expect(onFail.mock.calls).toEqual([["play-rejected"]]);
+  });
+
+  it("is one page and one verdict after fast turns, a page lost while hidden and StrictMode", async () => {
+    const onFail = vi.fn();
+    const players: ReturnType<typeof openPlayer>[] = [];
+    const { load, hide, show } = preDrawn(
+      <React.StrictMode>
+        <StageEmbed
+          provider="youtube"
+          videoId="dQw4w9WgXcQ"
+          fit="contain"
+          stallSeconds={9}
+          onFail={onFail}
+        />
+      </React.StrictMode>,
+      () => void players.push(openPlayer()),
+    );
+    await show();
+    await hide();
+    await show();
+    await hide();
+    await act(async () => view().onError());
+    await show();
+    expect(screen.getAllByTestId("web-view")).toHaveLength(1);
+    await load();
+    await playOn(players.at(-1));
+    expect(onFail).not.toHaveBeenCalled();
+    // The playhead stops: that is the one verdict, whatever is hidden and shown after it.
+    await pass(10_000);
+    await hide();
+    await show();
+    await pass(20_000);
+    expect(onFail.mock.calls).toEqual([["stall"]]);
+  });
+});

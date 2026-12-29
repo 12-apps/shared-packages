@@ -123,7 +123,7 @@ function EmbedAttempt(props: StageEmbedProps): React.JSX.Element {
         {...spokenAs(alt)}
         style={[{ flexShrink: 0 }, playerFrameSize(box, fit) ?? { width: '100%', height: '100%' }, sightStyle(!shown || over)]}
       >
-        {over ? null : <PageView key={turn} ref={view} html={youtubePage()} baseUrl={PLAYER_ORIGIN} onWord={hear} onLost={() => link.current?.lose()} />}
+        {over || turn === 0 ? null : <PageView key={turn} ref={view} html={youtubePage()} baseUrl={PLAYER_ORIGIN} onWord={hear} onLost={() => link.current?.lose()} />}
       </View>
     </View>
   );
