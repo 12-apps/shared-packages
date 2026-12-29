@@ -178,11 +178,12 @@ function readBase() {
   const raw = tryGit(["show", `origin/main:${LEDGER_PATH}`]);
   if (raw === null) return { firstRun: true };
   const entries = Object.entries(JSON.parse(raw)).map(([f, e]) => ({ ...parseFinding(f), exempt: e?.kind === "exempt" })).filter((e) => e.key);
-  const edited = (tryGit(["diff", "--name-only", "--diff-filter=M", "origin/main"]) ?? "").split("\n").filter(Boolean);
+  const edited = tryGit(["diff", "--name-only", "--diff-filter=M", "origin/main"]);
+  if (edited === null) return { unreachable: true };
   return {
     counts: new Map(entries.map((e) => [e.key, e.count])),
     exempt: new Set(entries.filter((e) => e.exempt).map((e) => e.key)),
-    edited: new Set(edited),
+    edited: new Set(edited.split("\n")),
   };
 }
 
@@ -212,11 +213,11 @@ function sumByFolder(counts, exempt) {
 /**
  * Whether a finding only moved: the file is new (main's ledger does not name it,
  * and it is no file of main's edited here), and the folder holds no more of the
- * rule than on main. What main exempts pays for nothing.
+ * rule than on main. What main or this branch exempts pays for nothing.
  */
 function movedOnly(counts, { counts: base, exempt: argued = new Set(), edited = new Set() }, exempt) {
   const old = new Set([...[...base.keys()].map(fileOf), ...edited]);
-  const [now, before] = [sumByFolder(counts, exempt), sumByFolder(base, argued)];
+  const [now, before] = [sumByFolder(counts, exempt), sumByFolder(base, new Set([...argued, ...exempt]))];
   return (key) => !old.has(fileOf(key)) && now.get(folderRule(key)) <= (before.get(folderRule(key)) ?? 0);
 }
 

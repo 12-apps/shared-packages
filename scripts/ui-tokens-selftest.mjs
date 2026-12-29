@@ -257,6 +257,7 @@ const SPLITS = [
   { what: "a file main names does not gain what its folder lost", now: { [OLD]: 1, [SPLIT]: 2 }, main: { [OLD]: 2, [SPLIT]: 1 }, fails: 1 },
   { what: "a file of main's edited here does not gain what a sibling lost", now: { [SPLIT]: 2 }, main: { [OLD]: 2 }, edited: ["a/b.part.ts"], fails: 1 },
   { what: "what main exempts pays for nothing", now: { [SPLIT]: 2 }, main: { [OLD]: 2 }, argued: [OLD], fails: 1 },
+  { what: "what this branch exempts pays for nothing either", now: { [OLD]: 2, [SPLIT]: 2 }, main: { [OLD]: 2 }, exempt: [OLD], fails: 1 },
   { what: "an exemption here is not counted against the split", now: { "a/c.ts — role-ink": 5, [SPLIT]: 2 }, main: { [OLD]: 2 }, exempt: ["a/c.ts — role-ink"], fails: 0 },
   { what: "a file main names by another rule does not gain either", now: { [SPLIT]: 1 }, main: { [OLD]: 1, "a/b.part.ts — colour-mix": 1 }, fails: 1 },
 ];
