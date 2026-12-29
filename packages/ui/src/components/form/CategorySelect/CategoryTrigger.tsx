@@ -4,7 +4,6 @@ import type { CategorySelectCopy } from "../../../copy";
 import Box from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { asPage } from '../../../platform/as-page';
 
 import { CaretGlyph } from './CategoryIcons';
 import {
@@ -75,7 +74,7 @@ function useLabelCut(label: string): {
   return { ref, cut, measure };
 }
 
-export const CategoryTrigger = asPage(function CategoryTrigger({
+export function CategoryTrigger({
   placeholder,
   selectionLabel,
   count,
@@ -149,4 +148,4 @@ export const CategoryTrigger = asPage(function CategoryTrigger({
       <CaretGlyph style={triggerChevronSx(theme, open) as React.CSSProperties} />
     </Box>
   );
-});
+}

@@ -18,7 +18,6 @@ import Checkbox from "@mui/material/Checkbox/index.js";
 import type { Theme } from "@mui/material/styles/index.js";
 
 import { Box } from "../../../mui/Box";
-import { asPage } from '../../../platform/as-page';
 import { fieldHeight } from "../../../tokens/field-height";
 import { fieldEdge } from "../../../tokens/field-edge";
 import { sxRem } from "../../../tokens/relative";
@@ -31,7 +30,7 @@ function toneColor(theme: Theme, tone: QuickFilterConfig["tone"]): string {
 }
 
 /** The chip on the toolbar: pressed reads as a filled, inverted pill. */
-export const QuickChip = asPage(function QuickChip({
+export function QuickChip({
   quick,
   active,
   onToggle,
@@ -93,7 +92,7 @@ export const QuickChip = asPage(function QuickChip({
       )}
     </Box>
   );
-});
+}
 
 /** The same chip inside "Mais": a toggle row, label and count. */
 export function QuickRow({

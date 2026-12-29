@@ -11,6 +11,7 @@ import { neutralTones } from '../../../tokens/ink';
 import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { headingMetrics } from '../../../tokens/typography';
 import type { ColorValue } from '../../../tokens/scales';
+import { wordHere } from '../../../tokens/words-on-fill';
 import type { HeadingAlign } from './Heading.base';
 
 // Exhaustive over ColorValue, and deliberately without a fallback. The map
@@ -21,7 +22,7 @@ import type { HeadingAlign } from './Heading.base';
 // tightened the same way and this one was missed.
 const getColorFromTheme = (theme: Theme, color: ColorValue): string => {
   if (color === 'neutral') {
-    return inkFor(theme, { ink: theme.palette.text.primary });
+    return inkFor(theme, { ink: wordHere(theme, 'primary') });
   }
 
   const colorMap: Record<Exclude<ColorValue, 'neutral'>, PaletteColor> = {

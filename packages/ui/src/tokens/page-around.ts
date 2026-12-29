@@ -16,6 +16,8 @@ interface PaintedGrounds {
   typedOn: readonly string[];
   /** What the `Box` around painted, over what lies around it: only an ink named for a fill is calculated on it. */
   fill?: readonly string[];
+  /** The number a plain word on {@link fill} is held at: a brand's own, or a text's. */
+  as?: 'brand' | 'text';
 }
 
 export interface Surfaced {
@@ -56,7 +58,7 @@ export interface SurfaceKeys {
 export const fillAround = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : theme.paintedOn?.fill);
 
 /**
- * Whether `theme` was handed down by `Box`'s `wordsAsTyped`: a word there is drawn as the theme typed it, and what
+ * Whether `theme` was handed down by `Box`'s `wordsAsTyped`: a word there has the ink the theme typed, or the one `wordHere` calculates on the fill, and what
  * is judged on the page whatever lies around reads {@link backOnPage}. A palette the host writes over it is typed too.
  */
 export const isAsTyped = (theme: Surfaced & SurfaceKeys): boolean => !theme.grounds && theme.paintedOn?.grounds.length === 0;

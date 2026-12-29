@@ -10,6 +10,7 @@ import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/fi
 import { type Glass, glassOf, inkOnGlass } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem, remPx, rems } from '../../../tokens/relative';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * The segment track's padding (4px at the design scale); its border is the
@@ -108,7 +109,7 @@ export interface SurfaceFlags {
 export const formLabelSx = (theme: Theme, glass?: boolean, error?: boolean): CSSObject => ({
   marginBottom: theme.spacing(2),
   fontWeight: 600,
-  color: error ? theme.palette.error.main : theme.palette.text.primary,
+  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? alpha(theme.palette.background.paper, 0.1) : undefined),
   ...(glass && {
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
     backdropFilter: `blur(${rem(theme, 10)})`,
@@ -221,7 +222,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     fontWeight: 500,
     border: `${FIELD_BORDER_WIDTH}px solid ${selected ? palette.main : fieldEdge(theme)}`,
     backgroundColor: selected ? palette.main : 'transparent',
-    color: selected ? onFill : theme.palette.text.primary,
+    color: selected ? onFill : wordHere(theme, 'primary'),
     position: 'relative' as const,
     overflow: 'hidden' as const,
     ...(animated && selected && { animation: `${scaleAnimation} 0.3s ease-out` }),
@@ -277,6 +278,7 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
       backgroundColor: selected
         ? glassOf(chosenGlass(palette.main))
         : alpha(theme.palette.background.paper, 0.1),
+      ...(!selected && { color: wordHere(theme, 'primary', alpha(theme.palette.background.paper, 0.1)) }),
       ...(selected && !gradient && { color: glassInk(theme, palette) }),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,

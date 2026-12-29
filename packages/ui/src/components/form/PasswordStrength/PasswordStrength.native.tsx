@@ -21,7 +21,6 @@ import Warning from '../../../icons/glyphs/Warning';
 import { Icon } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { useAnnouncement } from '../../../platform/announce.native';
-import { asPage } from '../../../platform/as-page.native';
 import { useChangedText } from '../../../platform/changed-text.native';
 import { easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -250,7 +249,7 @@ const bandWord = (value: string, strength: number, bands: PasswordStrengthCopy['
  * It shows and says what the password is like, never the password: `value` is
  * only scored, and no label, announcement or log is built from it.
  */
-export const PasswordStrength = asPage(function PasswordStrength({
+export function PasswordStrength({
   copy,
   value = '',
   showRequirements = true,
@@ -301,7 +300,7 @@ export const PasswordStrength = asPage(function PasswordStrength({
       {showSuggestions ? <Suggestions copy={copy} value={value} requirements={requirements} /> : null}
     </View>
   );
-});
+}
 
 PasswordStrength.displayName = 'PasswordStrength';
 (PasswordStrength as InlineLevel).inlineLevel = false;

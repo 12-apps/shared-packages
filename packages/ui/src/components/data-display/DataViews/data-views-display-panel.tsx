@@ -20,7 +20,6 @@ import type { SavedViewSummary } from "./data-views-types";
 import { DisplayTab, SortTab } from "./data-views-display-tabs";
 import type { DataViewsController } from "./use-data-views-state";
 import { rem, sxRem } from "../../../tokens/relative";
-import { OnPage } from '../../../platform/on-page';
 
 /**
  * "EXIBIR" — one panel for every question about how the list is READ.
@@ -295,38 +294,36 @@ export function DataViewsDisplayPanel<T extends Record<string, unknown>>({
         onOpen={setAnchor}
         testIdPrefix={testIdPrefix}
       />
-      <OnPage>
-        <Popover
-          open={Boolean(anchor)}
-          anchorEl={anchor}
-          onClose={close}
-          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-          transformOrigin={{ vertical: "top", horizontal: "right" }}
-          slotProps={{ paper: { sx: { width: sxRem(320), maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})` } } }}
-        >
-          <PanelSurface
-            c={c}
-            view={view}
-            nav={nav}
-            tab={tab}
-            onTab={(next) => {
-              setTab(next);
-              leaveViews();
-            }}
-            viewsOpen={viewsOpen}
-            onToggleViews={() => {
-              setViewsOpen((prev) => !prev);
-              setActionsFor(null);
-            }}
-            actionsFor={actionsFor}
-            onOpenActions={setActionsFor}
-            onBack={() => setActionsFor(null)}
-            sortKinds={sortKinds}
-            onDone={close}
-            testIdPrefix={testIdPrefix}
-          />
-        </Popover>
-      </OnPage>
+      <Popover
+        open={Boolean(anchor)}
+        anchorEl={anchor}
+        onClose={close}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        slotProps={{ paper: { sx: { width: sxRem(320), maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})` } } }}
+      >
+        <PanelSurface
+          c={c}
+          view={view}
+          nav={nav}
+          tab={tab}
+          onTab={(next) => {
+            setTab(next);
+            leaveViews();
+          }}
+          viewsOpen={viewsOpen}
+          onToggleViews={() => {
+            setViewsOpen((prev) => !prev);
+            setActionsFor(null);
+          }}
+          actionsFor={actionsFor}
+          onOpenActions={setActionsFor}
+          onBack={() => setActionsFor(null)}
+          sortKinds={sortKinds}
+          onDone={close}
+          testIdPrefix={testIdPrefix}
+        />
+      </Popover>
     </>
   );
 }

@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { View } from 'react-native';
-import { asPage } from '../../../platform/as-page.native';
 
 import { makeTestId, resolveEditorScheme } from './CodeEditor.base';
 import { heldChrome, placeholderInk } from './CodeEditor.inks';
@@ -105,7 +104,7 @@ function useFocusReturn(isFullscreen: boolean) {
  * Monaco is a DOM editor and has no native build; what it does that this does
  * not (highlighting, the minimap, formatting, Ctrl+S) is in NATIVE-NOTES.md.
  */
-export const CodeEditor = asPage(function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
+export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
   const props = withDefaults(rawProps, DEFAULTS) as ResolvedProps;
   const { copy, language, readOnly, showToolbar, placeholder } = props;
   const theme = useUiTheme();
@@ -172,6 +171,6 @@ export const CodeEditor = asPage(function CodeEditor(rawProps: CodeEditorProps):
       </FullscreenLayer>
     </View>
   );
-});
+}
 
 (CodeEditor as InlineLevel).inlineLevel = false;

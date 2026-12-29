@@ -13,7 +13,6 @@ import React from 'react';
 import { SettingsRailGroup, type RailShape } from './SettingsLayout.items';
 import { RAIL, TOGGLE } from './SettingsLayout.metrics';
 import { atLeastRail, displayAcrossRail, railCardWidth, railWidth, TOUCH_TARGET } from './SettingsLayout.styles';
-import { backOnPage } from '../../../tokens/page-around';
 import { rem, sxRem } from '../../../tokens/relative';
 import type {
   SettingsEmptySearchAction,
@@ -253,19 +252,6 @@ export type SettingsRailProps = RailBodyProps & {
   railVariant?: SettingsRailVariant;
 };
 
-/** Inside a filled `Box`, the words on the card's own paper: the page's inks, from the width that draws the card. */
-function cardInks(theme: Theme): Record<string, unknown> {
-  const page = backOnPage(theme);
-  if (page === theme) return {};
-  const { primary, secondary, disabled } = page.palette.text;
-  return {
-    color: primary,
-    '& .MuiInputBase-root, & li:not(.Mui-selected), & .MuiListItemButton-root:not(.Mui-selected)': { color: primary },
-    '& .MuiInputAdornment-root svg, & [data-rail-heading], & .MuiTypography-body2': { color: secondary },
-    '& [data-rail-heading] + p': { color: disabled },
-  };
-}
-
 /** The rail's own column, as the variant draws it: ruled off, or a card. */
 function railColumnSx(theme: Theme, railVariant: SettingsRailVariant): Record<string, unknown> {
   if (railVariant === 'card') {
@@ -277,7 +263,6 @@ function railColumnSx(theme: Theme, railVariant: SettingsRailVariant): Record<st
       border: `1px solid ${theme.palette.divider}`,
       borderRadius: sxRem(RAIL.cardRadius),
       bgcolor: 'background.paper',
-      ...cardInks(theme),
       px: sxRem(RAIL.cardPaddingX),
       py: sxRem(RAIL.cardPaddingY),
     };

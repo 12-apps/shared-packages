@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { asPage } from '../../../platform/as-page.native';
 
 import { TOOLTIP } from './Chart.metrics';
 import { tooltipSurface } from './chart-look.native';
@@ -26,7 +25,7 @@ interface ChartTooltipProps {
  * own name says every row in the same words. Unseen until its size is known,
  * since its place depends on it.
  */
-export const ChartTooltip = asPage(function ChartTooltip({ words, colorOf, anchor, frame, room, testID }: ChartTooltipProps): React.JSX.Element {
+export function ChartTooltip({ words, colorOf, anchor, frame, room, testID }: ChartTooltipProps): React.JSX.Element {
   const theme = useUiTheme();
   const { measureProps, width, height } = useMeasure();
   const known = width !== null && height !== null;
@@ -54,7 +53,7 @@ export const ChartTooltip = asPage(function ChartTooltip({ words, colorOf, ancho
       ))}
     </View>
   );
-});
+}
 
 const styles = StyleSheet.create({
   box: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },

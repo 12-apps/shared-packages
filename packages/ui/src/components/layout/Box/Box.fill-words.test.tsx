@@ -1,9 +1,13 @@
+import { render, screen } from '@testing-library/react';
 import * as React from 'react';
+import { describe, expect, it } from 'vitest';
 
 import { fillWordsCases } from './__tests__/Box.fill-words.cases';
 import { Box } from './Box';
 import { ThemeProvider, createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { createUiTheme } from '../../../tokens/theme';
 import { EN_US_MAP_PREVIEW_COPY } from '../../../en-US.data-display';
 import { PT_BR_PASSWORD_STRENGTH_COPY } from '../../../pt-BR.form';
 import { Alert } from '../../data-display/Alert/Alert';
@@ -27,9 +31,9 @@ const OPTIONS = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }
 
 fillWordsCases({
   name: 'web',
-  boxed: (theme, children, bg) => (
+  boxed: (theme, children, fill) => (
     <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
-      <Box bg={bg} dataTestId="box">{children}</Box>
+      <Box {...fill} dataTestId="box">{children}</Box>
     </ThemeProvider>
   ),
   labels: (
@@ -56,4 +60,21 @@ fillWordsCases({
     Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'By phone', timestamp: '10:00' }]} />,
     ToggleGroup: <ToggleGroup look="framed" options={OPTIONS} value="a" />,
   },
+});
+
+describe("a slider's bubble that paints nothing, inside a filled Box, web (FUT-8028)", () => {
+  it.each(['main', 'solid'] as const)('is written in an ink that reads on the fill: %s', (bgStep) => {
+    for (const primary of ['#d8337b', '#6465f1', '#f0c94a']) {
+      const theme = createUiTheme({ mode: 'dark', palette: { primary } });
+      const { container, unmount } = render(
+        <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+          <Box bg="primary" bgStep={bgStep} dataTestId="box"><Slider value={40} valueLabelDisplay="on" /></Box>
+        </ThemeProvider>,
+      );
+      const bubble = container.querySelector('.MuiSlider-valueLabel') as Element;
+      const fill = getComputedStyle(screen.getByTestId('box')).backgroundColor;
+      expect(exactSeen(getComputedStyle(bubble).color, fill), primary).toBeGreaterThanOrEqual(4.5);
+      unmount();
+    }
+  });
 });

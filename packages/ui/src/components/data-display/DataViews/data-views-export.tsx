@@ -21,7 +21,6 @@ import {
 } from "./data-views-export.core";
 import type { DataViewQuery } from "./data-views-types";
 import { rem, sxRem } from "../../../tokens/relative";
-import { OnPage } from '../../../platform/on-page';
 
 /**
  * EXPORT — the current QUERY, never the rendered page.
@@ -228,33 +227,31 @@ export function DataViewsExportMenu({
   return (
     <>
       <ExportTrigger busy={busy} onOpen={open} testIdPrefix={testIdPrefix} compact={compact} />
-      <OnPage>
-        <Popover
-          open={Boolean(anchor)}
-          anchorEl={anchor}
-          onClose={close}
-          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-          transformOrigin={{ vertical: "top", horizontal: "right" }}
-          slotProps={{
-            paper: {
-              sx: {
-                width: sxRem(260),
-                maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})`,
-              },
+      <Popover
+        open={Boolean(anchor)}
+        anchorEl={anchor}
+        onClose={close}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: sxRem(260),
+              maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})`,
             },
-          }}
-        >
-          <ExportPanel
-            formats={config.formats ?? ALL_FORMATS}
-            selectedCount={selectedIds.length}
-            totalCount={totalCount}
-            columnCount={columns.length}
-            onPick={(format) => void run(format)}
-            failed={failed}
-            testIdPrefix={testIdPrefix}
-          />
-        </Popover>
-      </OnPage>
+          },
+        }}
+      >
+        <ExportPanel
+          formats={config.formats ?? ALL_FORMATS}
+          selectedCount={selectedIds.length}
+          totalCount={totalCount}
+          columnCount={columns.length}
+          onPick={(format) => void run(format)}
+          failed={failed}
+          testIdPrefix={testIdPrefix}
+        />
+      </Popover>
     </>
   );
 }

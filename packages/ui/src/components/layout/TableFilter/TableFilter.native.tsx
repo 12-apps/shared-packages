@@ -27,7 +27,6 @@ import { onPage } from '../../../platform/on-page.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
-import { backOnPage } from '../../../tokens/page-around';
 
 /** The clear link is one 18px line; this makes it 44 to a finger. */
 const CLEAR_HIT_SLOP = { top: 13, bottom: 13, left: 13, right: 13 };
@@ -104,7 +103,7 @@ const TableFilterPanel = ({
   children, onClearAll, ariaLabel = EN_US_UI_LABELS.tableFilter.filters, clearTestId,
 }: TableFilterPanelProps): React.JSX.Element => {
   const { open, onOpenChange, copy } = useTableFilterContext();
-  const theme = backOnPage(useUiTheme());
+  const theme = useUiTheme();
   const covering = useCovering();
   const progress = usePanelMotion(open);
   const [clears, setClears] = React.useState(0);

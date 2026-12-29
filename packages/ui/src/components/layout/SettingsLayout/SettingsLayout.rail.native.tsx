@@ -23,7 +23,6 @@ import { clearFromButton, type SettingsFocusParts } from './useSettingsFocus.nat
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
 import { webAria } from '../../../platform/aria';
-import { asPage } from '../../../platform/as-page.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
@@ -211,7 +210,7 @@ function RailBody({
 }
 
 /** The navigation column: its title or the `switcher`'s disclosure, then the body. */
-export const SettingsRail = asPage(function SettingsRail({
+export function SettingsRail({
   title,
   ariaLabel,
   activeLabel,
@@ -240,4 +239,4 @@ export const SettingsRail = asPage(function SettingsRail({
       {folded && !navOpen ? null : <RailBody {...body} card={railVariant === 'card'} />}
     </SettingsPane>
   );
-}, ({ shape, railVariant }) => ({ off: !shape.wide || railVariant !== 'card' }));
+}

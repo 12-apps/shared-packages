@@ -25,7 +25,6 @@ import {
 } from './InputOTP.metrics';
 import type { InputOTPProps } from './InputOTP.types.native';
 import { NO_BROWSER_OUTLINE } from '../Input/Input.look.native';
-import { asPage } from '../../../platform/as-page.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -145,7 +144,7 @@ function boxStyle(theme: UiTheme, size: SizeValue, accent: string, state: BoxSta
  * Gaps against the web:
  * `NATIVE-NOTES.md`.
  */
-const Boxes = React.forwardRef<View, InputOTPProps>((props, ref) => {
+export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
   const {
     variant = 'numeric',
     color = 'primary',
@@ -222,14 +221,11 @@ const Boxes = React.forwardRef<View, InputOTPProps>((props, ref) => {
 });
 
 /** A `masked` code is never read. */
-(Boxes as NoPressRuled<InputOTPProps>).readsWhenOffAs = ({ variant, value }) => (variant === 'masked' ? {} : readsValue(value));
-(Boxes as KeepsTouch).keepsItsTouch = true;
-(Boxes as NoPressRuled<InputOTPProps>).coveredWhenOffWith = () => true;
-Boxes.displayName = 'InputOTP';
-(Boxes as InlineLevel).inlineLevel = false;
-
-/** Its paper is the page's, wherever it is put. */
-export const InputOTP = asPage(Boxes);
+(InputOTP as NoPressRuled<InputOTPProps>).readsWhenOffAs = ({ variant, value }) => (variant === 'masked' ? {} : readsValue(value));
+(InputOTP as KeepsTouch).keepsItsTouch = true;
+(InputOTP as NoPressRuled<InputOTPProps>).coveredWhenOffWith = () => true;
+InputOTP.displayName = 'InputOTP';
+(InputOTP as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   row: {

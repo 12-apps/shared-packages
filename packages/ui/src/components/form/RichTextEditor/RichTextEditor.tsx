@@ -17,7 +17,6 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
-import { asPage } from '../../../platform/as-page';
 
 const DEFAULT_TOOLBAR: Required<Omit<ToolbarConfig, 'customItems'>> & Pick<ToolbarConfig, 'customItems'> = {
   ...DEFAULT_TOOLBAR_FORMATS,
@@ -141,7 +140,7 @@ const LimitStatus = ({ message }: { message: string }) => (
   </Box>
 );
 
-const Editor = forwardRef<HTMLDivElement, RichTextEditorProps>(
+export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
   (editorProps, ref) => {
     const {
       value,
@@ -224,8 +223,6 @@ const Editor = forwardRef<HTMLDivElement, RichTextEditorProps>(
   },
 );
 
-Editor.displayName = 'RichTextEditor';
-
-export const RichTextEditor = asPage(Editor);
+RichTextEditor.displayName = 'RichTextEditor';
 
 export default RichTextEditor;

@@ -36,7 +36,6 @@ import {
 } from './PasswordStrength.scoring';
 import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStrength.types';
 import type { PasswordStrengthCopy } from '../../../copy';
-import { asPage } from '../../../platform/as-page';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
 interface RequirementIconProps {
@@ -321,7 +320,7 @@ const PasswordStrengthBody: React.FC<{
 );
 
 // Main component
-export const PasswordStrength = asPage(function PasswordStrength({
+export const PasswordStrength: FC<PasswordStrengthProps> = ({
   copy,
   value = '',
   showRequirements = true,
@@ -330,7 +329,7 @@ export const PasswordStrength = asPage(function PasswordStrength({
   showSuggestions = false,
   variant = 'linear',
   animated = true,
-  'data-testid': dataTestId }: PasswordStrengthProps) {
+  'data-testid': dataTestId }) => {
 
   const strength = useMemo(
     () => calculatePasswordStrength(value, requirements),
@@ -364,7 +363,7 @@ export const PasswordStrength = asPage(function PasswordStrength({
       />
     </StrengthContainer>
   );
-});
+};
 
 // Export default
 export default PasswordStrength;

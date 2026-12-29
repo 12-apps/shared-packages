@@ -4,7 +4,6 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
-import { asPage } from '../../../platform/as-page';
 
 import { phaseShares, recordedPhases } from './timing-diagram-model';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
@@ -59,7 +58,7 @@ const VIEWS: Record<string, FC<TimingViewProps>> = {
 };
 
 // Main component
-export const TimingDiagram = asPage(function TimingDiagram({
+export const TimingDiagram: FC<TimingDiagramProps> = ({
   copy,
   data,
   showLabels = true,
@@ -67,7 +66,7 @@ export const TimingDiagram = asPage(function TimingDiagram({
   animated = true,
   showTooltips = true,
   variant = 'waterfall',
-}: TimingDiagramProps) {
+}) => {
   const percentages = useMemo(() => phaseShares(data), [data]);
   // A phase with no recorded time never happened — an HTTP request has no SSL
   // handshake, for instance — so it gets no bar and no legend entry.
@@ -108,7 +107,7 @@ export const TimingDiagram = asPage(function TimingDiagram({
       )}
     </DiagramContainer>
   );
-});
+};
 
 // Export default
 export default TimingDiagram;

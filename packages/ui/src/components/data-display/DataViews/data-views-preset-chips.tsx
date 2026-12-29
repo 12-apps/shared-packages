@@ -24,7 +24,6 @@ import { useTheme } from "@mui/material/styles/index.js";
 import React, { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { EN_US_DATA_VIEWS_COPY } from "../../../en-US.data-display";
-import { asPage } from '../../../platform/as-page';
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { presetsFitOneLine } from "./data-views-preset-fit";
 import { isPresetActive, resolvePreset } from "./data-views-range-presets";
@@ -35,7 +34,7 @@ import { sxRem } from "../../../tokens/relative";
 export { presetsFitOneLine };
 
 /** One preset, styled as the same pill-shaped chip the filter bar uses. */
-const PresetChip = asPage(function PresetChip({
+function PresetChip({
   preset,
   active,
   onSelect,
@@ -76,7 +75,7 @@ const PresetChip = asPage(function PresetChip({
       {preset.label}
     </Box>
   );
-}, ({ active }) => ({ off: active }));
+}
 
 /** The chip look, for the hidden row that measures each label at its natural width. */
 const MEASURE_SX = {

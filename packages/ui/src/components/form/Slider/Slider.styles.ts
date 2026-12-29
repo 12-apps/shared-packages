@@ -8,6 +8,7 @@ import { brandRamp } from '../../../tokens/brand-ramp';
 import { rem } from '../../../tokens/relative';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 interface ColorPalette {
   main: string;
@@ -207,8 +208,8 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
     background: gradient
       ? `linear-gradient(135deg, ${light}, ${main})`
       : 'unset',
-    // MUI's own white belongs to the signals; on a brand's run the ink is the brand's.
-    ...(gradient && isBrand(customColor) && { color: runInk }),
+    // MUI's own white belongs to the signals; on a brand's run the ink is the brand's. A bubble with no run paints nothing, so its white is held on the fill around it.
+    ...(gradient ? isBrand(customColor) && { color: runInk } : { color: heldOnFill(theme, theme.palette.common.white) }),
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,
@@ -245,7 +246,7 @@ const markPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject => 
 
 const markLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => ({
   fontSize: rem(theme, labelScaleFor(flags.customSize).markFont),
-  color: theme.palette.text.secondary,
+  color: wordHere(theme, 'secondary'),
   marginTop: theme.spacing(1.5),
   fontWeight: 500,
   transition: 'all 0.3s ease',

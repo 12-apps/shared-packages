@@ -22,7 +22,6 @@ import type {
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { sxRem } from '../../../tokens/relative';
-import { OnPage } from '../../../platform/on-page';
 
 /** How many non-pinned views show under "Recentes". */
 const RECENT_LIMIT = 5;
@@ -97,23 +96,21 @@ function ViewKebab<V extends SavedViewLike>({
       >
         <KebabIcon sx={{ fontSize: sxRem(16) }} />
       </IconButton>
-      <OnPage>
-        <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={close}>
-          {buildActions(view, handlers, labels).map((action) => (
-            <MenuItem
-              key={action.id}
-              data-testid={`${testIdPrefix}-item-${action.id}-${view.id}`}
-              onClick={() => {
-                action.run();
-                close();
-              }}
-              sx={action.danger ? { color: 'error.main' } : undefined}
-            >
-              {action.label}
-            </MenuItem>
-          ))}
-        </Menu>
-      </OnPage>
+      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={close}>
+        {buildActions(view, handlers, labels).map((action) => (
+          <MenuItem
+            key={action.id}
+            data-testid={`${testIdPrefix}-item-${action.id}-${view.id}`}
+            onClick={() => {
+              action.run();
+              close();
+            }}
+            sx={action.danger ? { color: 'error.main' } : undefined}
+          >
+            {action.label}
+          </MenuItem>
+        ))}
+      </Menu>
     </>
   );
 }
@@ -264,7 +261,7 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
   onTogglePin,
   onToggleShare,
   onManageAll,
-  labels,
+  labels: labelOverrides,
   testIdPrefix = 'views',
 }: SavedViewsMenuProps<V>): React.JSX.Element {
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
@@ -273,6 +270,8 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
     action();
     close();
   };
+  const labels = labelOverrides;
+  const pinned = views.filter((view) => view.pinned);
   const recent = views.filter((view) => !view.pinned).slice(0, RECENT_LIMIT);
 
   const handlers: RowHandlers<V> = {
@@ -307,28 +306,26 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
         </Box>
         <ChevronDownIcon sx={{ fontSize: sxRem(14) }} />
       </Button>
-      <OnPage>
-        <Popover
-          open={Boolean(anchorEl)}
-          anchorEl={anchorEl}
-          onClose={close}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        >
-          <PopoverBody
-            views={views}
-            pinned={views.filter((view) => view.pinned)}
-            recent={recent}
-            activeViewName={activeViewName}
-            labels={labels}
-            handlers={handlers}
-            onSelectMain={runAndClose(onSelectMain)}
-            onSaveCurrent={runAndClose(onSaveCurrent)}
-            onManageAll={runAndClose(onManageAll)}
-            testIdPrefix={testIdPrefix}
-          />
-        </Popover>
-      </OnPage>
+      <Popover
+        open={Boolean(anchorEl)}
+        anchorEl={anchorEl}
+        onClose={close}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <PopoverBody
+          views={views}
+          pinned={pinned}
+          recent={recent}
+          activeViewName={activeViewName}
+          labels={labels}
+          handlers={handlers}
+          onSelectMain={runAndClose(onSelectMain)}
+          onSaveCurrent={runAndClose(onSaveCurrent)}
+          onManageAll={runAndClose(onManageAll)}
+          testIdPrefix={testIdPrefix}
+        />
+      </Popover>
     </>
   );
 }

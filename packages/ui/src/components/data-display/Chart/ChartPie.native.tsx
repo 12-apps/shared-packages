@@ -68,7 +68,7 @@ function shrunk({ part, share }: CentreLine, width: number, em: number): TextSty
 
 function PieCentre({ lines, ring, text, variant, testID }: { lines: CentreLine[]; ring: Ring; text: ChartText; variant: ChartProps['variant']; testID: string }): React.JSX.Element {
   const width = ring.inner * PIE.holeWidth;
-  const { color } = titleStyle(text.theme, variant);
+  const { color } = titleStyle(text.theme, { variant });
   const inks: Record<CentreLine['part'], TextStyle['color']> = { title: color, label: text.theme.palette.text.secondary, value: color };
   return (
     <View testID={testID} style={[styles.centre, { left: ring.cx - width / 2, top: ring.cy - ring.inner, width, height: ring.inner * 2 }]}>

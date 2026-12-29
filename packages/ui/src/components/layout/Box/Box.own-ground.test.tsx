@@ -1,0 +1,43 @@
+import Paper from '@mui/material/Paper/index.js';
+import Typography from '@mui/material/Typography/index.js';
+import * as React from 'react';
+
+import { ownGroundCases } from './__tests__/Box.own-ground.cases';
+import { Box } from './Box';
+import { ThemeProvider, createTheme } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { Chart } from '../../data-display/Chart/Chart';
+import { Input } from '../../form/Input/Input';
+import { Menubar } from '../../form/Menubar/Menubar';
+import { RadioGroup } from '../../form/RadioGroup/RadioGroup';
+import { Textarea } from '../../form/Textarea/Textarea';
+import { Text } from '../../typography/Text/Text';
+import { WorkflowStep } from '../../utility/WorkflowStep/WorkflowStep';
+
+const OPTIONS = [{ value: 'a', label: 'First', description: 'One' }, { value: 'b', label: 'Second', description: 'Two' }];
+const STEPS = [{ id: 'a', title: 'Placed', description: 'By phone' }, { id: 'b', title: 'Paid', description: 'By card' }];
+
+ownGroundCases({
+  name: 'web',
+  boxed: (theme, children, fill) => (
+    <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+      <Box {...fill} dataTestId="box">{children}</Box>
+    </ThemeProvider>
+  ),
+  parts: {
+    "a host's own Paper": { part: <Paper><Typography color="text.primary">Host</Typography><Typography color="text.secondary">Quiet</Typography></Paper> },
+    'the opaque Menubar': { part: <Menubar logo={<Text color="secondary">Logo</Text>} endContent="End" items={[{ id: 'a', label: 'File' }]} ariaLabel="Menu" /> },
+    'the glass Menubar': { part: <Menubar variant="glass" glass orientation="vertical" logo="Logo" items={[]} ariaLabel="Menu" /> },
+    'the transparent Menubar': { part: <Menubar transparent logo="Logo" items={[]} ariaLabel="Menu" /> },
+    'Input with a floating label': { part: <Input label="Name" floating value="Typed" onChange={() => undefined} /> },
+    'WorkflowStep, a step that waits,': { part: <WorkflowStep steps={STEPS} currentStep={0} /> },
+    'the glass Chart': { part: <Chart variant="glass" glass title="Sales" subtitle="By day" data={[]} /> },
+    'the glass Textarea': { part: <Textarea variant="glass" glass label="Note" value="Typed" onChange={() => undefined} /> },
+    'RadioGroup with a glass label': { part: <RadioGroup glassLabel label="Pick" value="a" options={OPTIONS} /> },
+    'RadioGroup, pills,': { part: <RadioGroup variant="buttons" value="a" options={OPTIONS} /> },
+    'RadioGroup, glass pills,': { part: <RadioGroup variant="buttons" glass value="a" options={OPTIONS} /> },
+    'RadioGroup, segments,': { part: <RadioGroup variant="segments" value="a" options={OPTIONS} /> },
+    'RadioGroup, glass segments,': { part: <RadioGroup variant="segments" glass value="a" options={OPTIONS} /> },
+    'RadioGroup, glass cards,': { part: <RadioGroup variant="cards" glass value="a" options={OPTIONS} /> },
+  },
+});

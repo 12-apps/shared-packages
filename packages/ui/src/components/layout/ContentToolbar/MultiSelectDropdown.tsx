@@ -24,7 +24,6 @@ import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTrigger
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
-import { OnPage } from '../../../platform/on-page';
 
 /** One checkbox menu row with an optional trailing count. */
 function CheckboxRow({
@@ -257,59 +256,57 @@ function MultiSelectMenu<TValue extends string>({
   const visibleOptions = useMemo(() => filterOptions(options, query), [options, query]);
   const { anchorWidth, align } = resolveMenuPlacement(matchAnchorWidth, anchorEl);
   return (
-    <OnPage>
-      <Menu
-        anchorEl={anchorEl}
-        open={open}
-        onClose={close}
-        anchorOrigin={{ vertical: 'bottom', horizontal: align }}
-        transformOrigin={{ vertical: 'top', horizontal: align }}
-        // Keep focus on the search box (don't let the Menu grab the first item),
-        // and stop MUI's typeahead from swallowing keystrokes meant for the input.
-        autoFocus={!showSearch}
-        disableAutoFocusItem
-        slotProps={{
-          // Cap the height so a long list (e.g. many categories) scrolls instead
-          // of running off-screen; the sticky search box stays pinned on top.
-          paper: { sx: { minWidth: anchorWidth ?? sxRem(MULTI_SELECT.menuMinWidth), width: anchorWidth, maxHeight: sxRem(MULTI_SELECT.menuMaxHeight) } },
-          list: { sx: { pt: showSearch ? 0 : undefined, pb: 0 } },
-        }}
-      >
-        {showSearch && (
-          <MenuSearchField query={query} onQueryChange={onQueryChange} placeholder={searchPlaceholder} testId={testId} />
-        )}
-        {visibleOptions.length === 0 && showSearch ? (
-          <MenuItem disabled data-testid={testId ? `${testId}-no-results` : undefined} sx={{ fontSize: sxRem(MULTI_SELECT.noResults.fontSize) }}>
-            {noResultsLabel}
-          </MenuItem>
-        ) : (
-          visibleOptions.map((option) => (
-            <CheckboxRow
-              key={option.value}
-              label={option.label}
-              count={option.count}
-              checked={selected.has(option.value)}
-              onToggle={(next) => onToggle(option.value, next)}
-            />
-          ))
-        )}
-        {extraOptions && extraOptions.length > 0
-          ? [
-              <Divider key="extra-divider" />,
-              <ListSubheader key="extra-label" sx={{ px: 1, py: 0.75, fontSize: sxRem(MULTI_SELECT.heading.fontSize), fontWeight: MULTI_SELECT.heading.fontWeight }}>
-                {extraOptionsHeading}
-              </ListSubheader>,
-              ...extraOptions.map((extra) => (
-                <CheckboxRow key={extra.id} label={extra.label} checked={extra.checked} onToggle={(next) => extra.onCheckedChange(next)} />
-              )),
-            ]
-          : null}
-        <MenuClearFooter
-          clearText={clearText} clearDisabled={clearDisabled} onClear={onClear}
-          close={close} testId={testId}
-        />
-      </Menu>
-    </OnPage>
+    <Menu
+      anchorEl={anchorEl}
+      open={open}
+      onClose={close}
+      anchorOrigin={{ vertical: 'bottom', horizontal: align }}
+      transformOrigin={{ vertical: 'top', horizontal: align }}
+      // Keep focus on the search box (don't let the Menu grab the first item),
+      // and stop MUI's typeahead from swallowing keystrokes meant for the input.
+      autoFocus={!showSearch}
+      disableAutoFocusItem
+      slotProps={{
+        // Cap the height so a long list (e.g. many categories) scrolls instead
+        // of running off-screen; the sticky search box stays pinned on top.
+        paper: { sx: { minWidth: anchorWidth ?? sxRem(MULTI_SELECT.menuMinWidth), width: anchorWidth, maxHeight: sxRem(MULTI_SELECT.menuMaxHeight) } },
+        list: { sx: { pt: showSearch ? 0 : undefined, pb: 0 } },
+      }}
+    >
+      {showSearch && (
+        <MenuSearchField query={query} onQueryChange={onQueryChange} placeholder={searchPlaceholder} testId={testId} />
+      )}
+      {visibleOptions.length === 0 && showSearch ? (
+        <MenuItem disabled data-testid={testId ? `${testId}-no-results` : undefined} sx={{ fontSize: sxRem(MULTI_SELECT.noResults.fontSize) }}>
+          {noResultsLabel}
+        </MenuItem>
+      ) : (
+        visibleOptions.map((option) => (
+          <CheckboxRow
+            key={option.value}
+            label={option.label}
+            count={option.count}
+            checked={selected.has(option.value)}
+            onToggle={(next) => onToggle(option.value, next)}
+          />
+        ))
+      )}
+      {extraOptions && extraOptions.length > 0
+        ? [
+            <Divider key="extra-divider" />,
+            <ListSubheader key="extra-label" sx={{ px: 1, py: 0.75, fontSize: sxRem(MULTI_SELECT.heading.fontSize), fontWeight: MULTI_SELECT.heading.fontWeight }}>
+              {extraOptionsHeading}
+            </ListSubheader>,
+            ...extraOptions.map((extra) => (
+              <CheckboxRow key={extra.id} label={extra.label} checked={extra.checked} onToggle={(next) => extra.onCheckedChange(next)} />
+            )),
+          ]
+        : null}
+      <MenuClearFooter
+        clearText={clearText} clearDisabled={clearDisabled} onClear={onClear}
+        close={close} testId={testId}
+      />
+    </Menu>
   );
 }
 
