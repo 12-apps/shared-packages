@@ -241,36 +241,31 @@ const measuredPx = (width: number): string => `${width}px`;
  * again; not a container query, whose containment would give a table in a
  * parent that fits its content no width at all. Only a table with `sections`
  * or a `fixed` column is measured. A fixed column's own width is kept clear
- * too, so the browser brings a focused control out beside it, never under it.
+ * too, so the browser brings a focused control out beside it, never under it;
+ * `first` is that column's key, as another one held has another width.
  */
-export const useShownWidth = (needed: boolean, fixed: boolean): RefObject<HTMLDivElement | null> => {
+export const useShownWidth = (needed: boolean, fixed: boolean, first?: string): RefObject<HTMLDivElement | null> => {
   const scroller = useRef<HTMLDivElement>(null);
   useIsomorphicLayoutEffect(() => {
     const element = scroller.current;
     if (!needed || !element) return undefined;
-    let held: HTMLElement | null = null;
+    const held = fixed ? element.querySelector<HTMLElement>(`thead [${FIXED_CELL}]`) : null;
+    const heldWidth = (): number => held?.offsetWidth ?? 0;
     const measure = (): void => {
       element.style.setProperty(SHOWN_WIDTH, measuredPx(element.clientWidth));
-      if (!fixed) return;
-      const now = element.querySelector<HTMLElement>(`thead [${FIXED_CELL}]`);
-      // The column held may change: the cell that left says so, its size gone, and the new one is followed.
-      if (now !== held) {
-        if (held) observer?.unobserve(held);
-        if (now) observer?.observe(now);
-        held = now;
-      }
-      element.style.setProperty(CLEAR_OF_FIXED, measuredPx(now?.offsetWidth ?? 0));
+      if (fixed) element.style.setProperty(CLEAR_OF_FIXED, measuredPx(heldWidth()));
     };
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     measure();
     observer?.observe(element);
-    const letGo = fixed ? keepBeside(element, () => held?.offsetWidth ?? 0) : undefined;
+    if (held) observer?.observe(held);
+    const letGo = fixed ? keepBeside(element, heldWidth) : undefined;
     return () => {
       letGo?.();
       observer?.disconnect();
       element.style.removeProperty(SHOWN_WIDTH);
       element.style.removeProperty(CLEAR_OF_FIXED);
     };
-  }, [needed, fixed]);
+  }, [needed, fixed, first]);
   return scroller;
 };

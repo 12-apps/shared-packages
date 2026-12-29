@@ -36,13 +36,6 @@ const withFirst = (more: Partial<ColumnConfig>): ColumnConfig[] =>
 const withButtons = (): ColumnConfig[] =>
   COLUMNS.map((column) => ({ ...column, render: (value) => <button type="button">{String(value)}</button> }));
 
-/** Has `control` say whether the keyboard focused it, which jsdom does not know. */
-const focusedBy = (control: HTMLElement, keyboard: boolean) => {
-  const matches = Element.prototype.matches.bind(control);
-  vi.spyOn(control, 'matches').mockImplementation((selector: string) =>
-    selector === ':focus-visible' ? keyboard : matches(selector));
-};
-
 /** Every row's cells, the header's first. */
 const rows = (): HTMLElement[][] =>
   Array.from(screen.getByRole('table').querySelectorAll('tr'), (row) => Array.from(row.children) as HTMLElement[]);
@@ -160,38 +153,103 @@ describe('Table with its first column fixed, on the web', () => {
     observers.tell(first(0).nextElementSibling);
     expect(clear()).toBe('80px');
 
+    // The columns trade places: both cells stay, at the width they had.
+    const [label, small, large] = COLUMNS as [ColumnConfig, ColumnConfig, ColumnConfig];
+    again({ selectable: true, columns: [large, small, label] });
+    expect(clear()).toBe('70px');
+    widths.Large = 60;
+    observers.tell(first(0).nextElementSibling);
+    expect(clear()).toBe('60px');
+
     again({ fixedColumns: undefined });
     expect(clear()).toBe('');
   });
 
-  it('moves for the keyboard\'s focus on a control partly under the held column, and for no other', () => {
-    const moves: number[] = [];
-    vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockReturnValue(300);
-    vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation((to) => void moves.push(to));
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(130);
-    // The scroller stands at 16: the held column ends at 146.
-    const lefts: Record<string, number> = { part: 40, small: 83, large: 146 };
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
-      return new DOMRect(lefts[this.textContent ?? ''] ?? 16, 0, 64, 40);
-    });
-    const columns = withButtons();
+  describe('with a control partly under the held column', () => {
+    const buttons = withButtons();
     const data = [{ id: 'a', part: 'part', small: 'small', large: 'large' }];
-    const { again } = draw({ columns, data });
-    const focusOn = (name: string, byKeyboard = true) => {
-      const control = screen.getByRole('button', { name });
-      focusedBy(control, byKeyboard);
-      fireEvent.focusIn(control);
+    /** Lays the table out from 16 to 316, its first column 130 wide, and each control 64 wide from where `lefts` puts it. */
+    const laidOut = (lefts: Record<string, number>, props: Partial<TableProps> = {}) => {
+      const moves: number[] = [];
+      vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockReturnValue(300);
+      vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation((to) => void moves.push(to));
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(130);
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
+        const left = lefts[this.textContent ?? ''];
+        return left === undefined ? new DOMRect(16, 0, 300, 200) : new DOMRect(left, 0, 64, 40);
+      });
+      return { moves, ...draw({ columns: buttons, data, ...props }) };
     };
-    focusOn('part');
-    focusOn('large');
-    focusOn('small', false);
-    expect(moves).toEqual([]);
-    focusOn('small');
-    // 63 of it were under the column.
-    expect(moves).toEqual([237]);
-    again({ columns, data, fixedColumns: undefined });
-    focusOn('small');
-    expect(moves).toEqual([237]);
+    const control = (name: string) => screen.getByRole('button', { name });
+    /** Whatever takes the focus, a browser may ring it: a clicked field too. */
+    const focusOn = (element: HTMLElement) => {
+      vi.spyOn(Element.prototype, 'matches').mockReturnValue(true);
+      fireEvent.focusIn(element);
+      vi.mocked(Element.prototype.matches).mockRestore();
+    };
+    /** A key's focus comes while it is down. */
+    const tabTo = (element: HTMLElement) => {
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      fireEvent.blur(document.body);
+      focusOn(element);
+      fireEvent.keyUp(element, { key: 'Tab' });
+    };
+
+    it('moves it beside the column when a key brings the focus, and no other', () => {
+      const { moves, again } = laidOut({ part: 40, small: 83, large: 146 });
+      tabTo(control('part'));
+      tabTo(control('large'));
+      expect(moves).toEqual([]);
+      tabTo(control('small'));
+      // The column ends at 146: 63 of it were under.
+      expect(moves).toEqual([237]);
+      again({ columns: buttons, data, fixedColumns: undefined });
+      tabTo(control('small'));
+      expect(moves).toEqual([237]);
+    });
+
+    it('leaves a table of sections with no fixed column alone', () => {
+      const sections = [{ key: 'in', title: 'Inside', data }];
+      const { moves } = laidOut({ small: 83 }, { data: undefined, sections, fixedColumns: undefined });
+      tabTo(control('small'));
+      expect(moves).toEqual([]);
+      expect(screen.getByRole('table').parentElement?.style.getPropertyValue('scroll-padding-inline-start')).toBe('');
+    });
+
+    it('moves nothing for a click on it or on its label, with a modifier held too', () => {
+      const { moves } = laidOut({ small: 83 });
+      const small = control('small');
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      fireEvent.pointerDown(small);
+      // A held modifier says so again and again.
+      fireEvent.keyDown(document.body, { key: 'Shift' });
+      focusOn(small);
+      fireEvent.pointerUp(small);
+      focusOn(small);
+      expect(moves).toEqual([]);
+    });
+
+    it('moves nothing when the window comes back to it', () => {
+      const { moves } = laidOut({ part: 40, small: 83 });
+      const small = control('small');
+      tabTo(control('part'));
+      focusOn(small);
+      // The key that left the window never comes up in it.
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      fireEvent.blur(window);
+      focusOn(small);
+      expect(moves).toEqual([]);
+    });
+
+    it('measures from the right where the column is held there, right to left', () => {
+      // The column stands from 186 to 316.
+      const { moves } = laidOut({ small: 142, large: 100 });
+      vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'rtl' } as CSSStyleDeclaration);
+      tabTo(screen.getByText('large'));
+      expect(moves).toEqual([]);
+      tabTo(screen.getByText('small'));
+      expect(moves).toEqual([320]);
+    });
   });
 
   it.each<[string, Partial<TableProps>]>([['its rows', {}], ['its loading rows', { loading: true }], ['no rows', { data: [] }]])(

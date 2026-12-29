@@ -242,26 +242,49 @@ describe('native Table with its first column fixed: a control under it that take
     expect(offsets).toEqual([]);
   });
 
-  it('is brought out by a browser when only a part of it is under the column, for the keyboard alone', () => {
+  const rightToLeft = () => vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'rtl' } as CSSStyleDeclaration);
+
+  it('is left alone by a browser in a table of sections with no fixed column', () => {
+    draw({ columns, data: undefined, sections: [{ key: 'in', data: [drawer] }], fixedColumns: undefined });
+    const offsets = asked();
+    // It starts at 95 of the 390 shown: a column held 195 wide would cover it.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
+      return this.textContent === 'small' ? new DOMRect(95, 0, 64, 40) : new DOMRect(0, 0, 390, 200);
+    });
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    fireEvent.focusIn(within(screen.getByTestId('table-scroll')).getByRole('button', { name: 'small' }));
+    expect(offsets).toEqual([]);
+    expect(clear()).toBe('');
+  });
+
+  it('is not listened for by a browser right to left, where no column is held', () => {
+    rightToLeft();
+    const heard = vi.spyOn(window, 'addEventListener');
+    draw({ columns });
+    expect(heard.mock.calls.map(([type]) => type)).not.toContain('keydown');
+  });
+
+  it('is brought out by a browser when only a part of it is under the column, while a key is down', () => {
     draw({ columns });
     const offsets = asked();
     vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockReturnValue(300);
-    const lefts: Record<string, number> = { part: 40, small: 95, large: 195 };
+    const lefts: Record<string, number> = { part: 40, small: 95, large: 195, huge: 380 };
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
-      return new DOMRect(lefts[this.textContent ?? ''] ?? 0, 0, 64, 40);
+      const left = lefts[this.textContent ?? ''];
+      return left === undefined ? new DOMRect(0, 0, 390, 200) : new DOMRect(left, 0, 64, 40);
     });
-    const focusBy = (name: string, keyboard: boolean) => {
-      const control = buttonIn('table-row-0', name);
-      const matches = Element.prototype.matches.bind(control);
-      vi.spyOn(control, 'matches').mockImplementation((selector: string) =>
-        selector === ':focus-visible' ? keyboard : matches(selector));
-      focusOn(name);
-    };
-    focusBy('part', true);
-    focusBy('large', true);
-    focusBy('small', false);
+    focusOn('small');
     expect(offsets).toEqual([]);
-    focusBy('small', true);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    focusOn('part');
+    focusOn('large');
+    expect(offsets).toEqual([]);
+    focusOn('small');
+    expect(offsets).toEqual([200]);
+    // Right to left the column is not held, so nothing is under it.
+    rightToLeft();
+    fireEvent.focusIn(within(screen.getByTestId('table-row-0')).getByText('small'));
+    fireEvent.focusIn(within(screen.getByTestId('table-row-0')).getByText('huge'));
     expect(offsets).toEqual([200]);
   });
 

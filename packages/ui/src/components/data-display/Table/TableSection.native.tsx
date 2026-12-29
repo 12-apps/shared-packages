@@ -6,7 +6,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 
-import { keepBeside, type BrowserScroller } from './Table.beside';
+import { isRightToLeft, keepBeside, type BrowserScroller } from './Table.beside';
 import { TABLE_INK } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import type { TableDensity } from './Table.types.native';
@@ -77,10 +77,11 @@ export const useSideways = (
   };
   const held = fixed && scrolls ? (widths[0] ?? 0) : 0;
   const style = clearOf(held);
-  // In a browser the scroller is the element itself.
+  // In a browser the scroller is the element itself. Right to left the column is not held.
   useLayoutEffect(() => {
     const element = scroller.current as unknown as BrowserScroller | null;
-    return Platform.OS === 'web' && held > 0 && element ? keepBeside(element, () => held) : undefined;
+    if (Platform.OS !== 'web' || held === 0 || !element || isRightToLeft(element)) return undefined;
+    return keepBeside(element, rtl => (rtl ? 0 : held));
   }, [held]);
   const scrolling = { ref: scroller, onScroll, scrollEventThrottle: 16, style };
   return { sideways: { x, shown: scrolls ? available : 0 }, past, reach, follow: followed ? scrolling : undefined };

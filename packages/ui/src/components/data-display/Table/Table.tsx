@@ -39,6 +39,8 @@ const TableShell: React.FC<{
   density?: TableDensity;
   stickyHeader?: boolean;
   fixed?: boolean;
+  /** The first shown column's key. */
+  first?: string;
   header: React.ReactNode;
   rest: Record<string, unknown>;
   children: React.ReactNode;
@@ -52,13 +54,14 @@ const TableShell: React.FC<{
   density,
   stickyHeader,
   fixed = false,
+  first,
   header,
   rest,
   children }) => (
   // The loading and empty shells are not scrollers (no `containerHeight`), so
   // they get only the rounded clip `stickyHeader` moves off the `<table>`,
   // never a height (FUT-2677).
-  <TableContainer ref={useShownWidth(fixed, fixed)} style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
+  <TableContainer ref={useShownWidth(fixed, fixed, first)} style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
     <StyledTable
       ref={innerRef}
       customVariant={variant}
@@ -174,7 +177,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
   const headRef = React.useRef<globalThis.HTMLTableSectionElement>(null);
   const { virtualWindow, onScroll } = useTableWindow(p, headRef);
   const fixed = fixesFirstColumn(p.fixedColumns);
-  const scroller = useShownWidth(Boolean(p.sections) || fixed, fixed);
+  const scroller = useShownWidth(Boolean(p.sections) || fixed, fixed, finalColumns[0]?.key);
 
   return (
     <Box position="relative">
@@ -262,6 +265,7 @@ const buildShell = ({
   density: resolved.density,
   stickyHeader: resolved.stickyHeader,
   fixed: fixesFirstColumn(resolved.fixedColumns),
+  first: finalColumns?.[0]?.key,
   header: resolved.columns ? (
     <EnhancedTableHeader
       columns={finalColumns ?? []}
