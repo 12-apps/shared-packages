@@ -1216,6 +1216,14 @@ Components for text formatting and display.
 **Location**: `src/components/typography/BreakAfter`
 **Docs**: `src/components/typography/BreakAfter/BreakAfter.md`
 
+### InlineText
+**Purpose**: Words that look like the text around them, but for what is given (web AND React Native)
+**Use Cases**: A heavier word inside a link, whoever draws the link
+**Features**: `weight`, `color` and `size`; each one left out is the one around, the font family always. Outside any `Text` native draws it as a `Text`
+**Native**: yes
+**Location**: `src/components/typography/InlineText`
+**Docs**: `src/components/typography/InlineText/InlineText.md`
+
 ### KeepTogether
 **Purpose**: A few words of a longer text held on one line (web AND React Native)
 **Use Cases**: A name and its role (`Souza · DRIVER`), a number and its unit, a short `field: value`, inside a `Text`

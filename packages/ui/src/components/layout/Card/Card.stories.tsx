@@ -632,3 +632,21 @@ export const Dashed: Story = {
     </div>
   ),
 };
+
+/** `overflow="visible"`: a child paints past the card's edge, where a plain card clips it to its corners. */
+export const OverflowVisible: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 240px))', gap: 32, padding: 16 }}>
+      <Card dataTestId="overflow-clipped"><OverEdge>clipped</OverEdge></Card>
+      <Card overflow="visible" dataTestId="overflow-visible"><OverEdge>visible</OverEdge></Card>
+    </div>
+  ),
+};
+
+function OverEdge({ children }: { children: string }) {
+  return (
+    <CardContent>
+      <div style={{ marginInline: -24, border: '2px solid currentColor' }}>{children}</div>
+    </CardContent>
+  );
+}

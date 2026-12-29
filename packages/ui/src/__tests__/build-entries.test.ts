@@ -134,8 +134,9 @@ describe("the build emits one module per component", () => {
     // 195 → 196 adds `icons/GlyphIcon`, an imported glyph without the table of names (FUT-7299).
     // 196 → 197 adds `feedback/ToastLayer`, the pieces a toast host is composed of, web and native.
     // 197 → 198 adds `utility/copyText`, a text put on the clipboard, web and native (FUT-9317).
-    // 198 → 199 adds `typography/KeepTogether`, a few words held on one line (FUT-7309).
-    expect(Object.keys(entries).length - internal.length).toBe(199);
+    // 198 → 199 adds `typography/InlineText`, words that take the look of the text around them (FUT-9319).
+    // 199 → 200 adds `typography/KeepTogether`, a few words held on one line (FUT-7309).
+    expect(Object.keys(entries).length - internal.length).toBe(200);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

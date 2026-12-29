@@ -28,6 +28,7 @@ import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
+import { useFormScope } from '../../../platform/form-scope.native';
 import { useSaidOff } from '../../../platform/kept-focus.native';
 import { useTextInputFocusOnMount } from '../../../platform/text-input-focus-on-mount.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -329,7 +330,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // After the caller's props: an `aria-label` of `undefined` among them must not erase the name.
           aria-label={name}
           accessibilityHint={hint}
-          {...typedAndSubmitted(onChange, { onSubmit, own: onSubmitEditing, off, field: others })}
+          {...typedAndSubmitted(onChange, { onSubmit, form: useFormScope(), own: onSubmitEditing, off, field: others })}
         />
         <Slot side="end" ink={adornmentInk}>
           {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}

@@ -1504,6 +1504,14 @@
       "types": "./dist/types/components/typography/BreakAfter/index.d.ts",
       "default": "./dist/typography/BreakAfter.js"
     },
+    "./typography/InlineText": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/InlineText/index.native.d.ts",
+        "default": "./dist/native/typography/InlineText.js"
+      },
+      "types": "./dist/types/components/typography/InlineText/index.d.ts",
+      "default": "./dist/typography/InlineText.js"
+    },
     "./typography/KeepTogether": {
       "react-native": {
         "types": "./dist/types-native/components/typography/KeepTogether/index.native.d.ts",

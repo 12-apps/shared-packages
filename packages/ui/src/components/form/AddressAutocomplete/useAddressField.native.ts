@@ -47,7 +47,7 @@ export interface AddressFieldState {
   setActiveIndex: (index: number) => void;
   changeText: (text: string) => void;
   pick: (prediction: AddressPrediction) => void;
-  submit: () => void;
+  submit: (event: { preventDefault: () => void }) => void;
   locate: () => void;
   openList: () => void;
   closeList: () => void;
@@ -210,9 +210,11 @@ export function useAddressField(options: FieldOptions): AddressFieldState {
     void fill(detailsOfPrediction(options.services, prediction, options.messages));
   };
 
-  const submit = (): void => {
+  const submit = (event: { preventDefault: () => void }): void => {
     const row = list.open ? answer.rows[list.activeIndex] : undefined;
     if (row !== undefined) {
+      // Enter that picks a row sends no form; a text of the person's own is told, and the form is sent.
+      event.preventDefault();
       pick(row);
       return;
     }
