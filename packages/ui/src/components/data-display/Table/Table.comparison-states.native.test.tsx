@@ -143,21 +143,70 @@ describe('native Table cells that render their words, on a device', () => {
     ['a heading', <Heading key="x">Ten</Heading>, 'Small, Ten'],
     ['a paragraph', <Paragraph key="x">Ten</Paragraph>, 'Small, Ten'],
     ['a plain view and text', <View key="x"><RNText>Ten</RNText></View>, 'Small, Ten'],
+    ['a text\'s native label', <Text key="x" accessibilityLabel="ten dollars">$10</Text>, 'Small, ten dollars'],
+    ['a box\'s native label', <Box key="x" accessibilityLabel="4 of 5"><Text>****</Text></Box>, 'Small, 4 of 5'],
+    ['the web\'s label before the native one', <Text key="x" aria-label="ten" accessibilityLabel="10">$10</Text>, 'Small, ten'],
+    ['a box that is one element already', <Box key="x" accessible><Text>Ten</Text></Box>, 'Small, Ten'],
+    ['a heading by its role', <RNText key="x" role="heading" aria-level={3}>Ten</RNText>, 'Small, Ten'],
+    ['a text by its native role', <RNText key="x" accessibilityRole="text">Ten</RNText>, 'Small, Ten'],
+    ['a text that matters to a reader', <RNText key="x" importantForAccessibility="yes">Ten</RNText>, 'Small, Ten'],
+    ['a prop that was left out', <RNText key="x" accessibilityHint={undefined}>Ten</RNText>, 'Small, Ten'],
+    ['a box that wraps in a narrow container', <Box key="x" below={{ width: 200, wrap: true }}><Text>Ten</Text></Box>, 'Small, Ten'],
+    ['a box that is only faded', <Box key="x" opacity={0.5}><Text>Ten</Text></Box>, 'Small, Ten'],
     ['a box that only measures itself', <View key="x" onLayout={() => undefined}><Text>Ten</Text></View>, 'Small, Ten'],
   ])('reads %s', (_what, content, name) => {
     runOnDevice();
     expect(nameWhenDrawing(content)).toBe(name);
   });
 
-  it('leaves out what is hidden from a reader', () => {
+  it.each<[string, 'ios' | 'android', object, string]>([
+    ['aria-hidden', 'ios', { 'aria-hidden': true }, 'Small, New'],
+    ['inert', 'ios', { inert: true, opacity: 0 }, 'Small, New'],
+    ['accessibilityElementsHidden', 'ios', { accessibilityElementsHidden: true }, 'Small, New'],
+    ['accessibilityElementsHidden, which Android does not read', 'android', { accessibilityElementsHidden: true }, 'Small, New Gone'],
+    ['no-hide-descendants', 'android', { importantForAccessibility: 'no-hide-descendants' }, 'Small, New'],
+    ['no-hide-descendants, which iOS does not read', 'ios', { importantForAccessibility: 'no-hide-descendants' }, 'Small, New Gone'],
+    ['aria-hidden set to false', 'ios', { 'aria-hidden': false }, 'Small, New Gone'],
+  ])('leaves out only what a reader cannot reach: %s, on %s', (_what, os, props, name) => {
+    platform.os = os;
+    expect(nameWhenDrawing([<Text key="a">New</Text>, <Box key="b" {...props}><Text>Gone</Text></Box>])).toBe(name);
+  });
+
+  it.each<[string, object]>([
+    ['is not laid out', { style: [{ display: 'none' }] }],
+    ['is see-through by its style', { style: { opacity: 0 } }],
+    ['is see-through by its prop', { opacity: 0 }],
+    ['leaves in a narrow container', { below: { width: 200, hidden: true } }],
+    ['shows only in a narrow container', { below: [{ width: 200, show: true }] }],
+    ['is named by another element', { accessibilityLabelledBy: 'price' }],
+    ['is named by another element, the web\'s way', { 'aria-labelledby': 'price' }],
+    ['has a hint', { accessibilityHint: 'Per month' }],
+    ['has a state', { accessibilityState: { selected: true } }],
+    ['has a state, the web\'s way', { 'aria-checked': false }],
+    ['has a value', { accessibilityValue: { text: 'Half' } }],
+    ['tells its changes', { accessibilityLiveRegion: 'polite' }],
+    ['offers actions', { accessibilityActions: [{ name: 'more' }] }],
+    ['is spoken in another language', { accessibilityLanguage: 'fr' }],
+    ['is a control by its role', { role: 'button' }],
+    ['is a control by its native role', { accessibilityRole: 'link' }],
+    ['is no element of its own', { accessible: false }],
+    ['is passed over by a reader', { importantForAccessibility: 'no' }],
+    ['a reader is told to stop at', { screenReaderFocusable: true }],
+    ['is disabled', { disabled: true }],
+    ['makes links of its words', { dataDetectorType: 'link' }],
+  ])('gives no name to a cell with an element that %s', (_what, props) => {
     runOnDevice();
-    expect(nameWhenDrawing([<Text key="a">New</Text>, <Box key="b" aria-hidden><Text>*</Text></Box>])).toBe('Small, New');
+    const Any = Box as React.ComponentType<Record<string, unknown>>;
+    expect(nameWhenDrawing(<Any {...props}><Text>Ten</Text></Any>)).toBeNull();
   });
 
   it.each([
     ['a button', <button key="x" type="button">More</button>],
     ['a text that can be pressed', <Text key="x" onPress={() => undefined}>More</Text>],
     ['a button inside a box', <Box key="x"><Text>Ten</Text><button type="button">More</button></Box>],
+    ['a labelled box with a button in it', <Box key="x" aria-label="Ten"><button type="button">More</button></Box>],
+    ['a natively labelled box with a button in it', <Box key="x" accessibilityLabel="Ten"><button type="button">More</button></Box>],
+    ['a stack with something drawn between its children', <Stack key="x" divider={<Text>or</Text>}><Text>1</Text><Text>2</Text></Stack>],
     ['a mark with no label', <Icon key="x" name="Check" />],
   ])('gives %s no name, so it stays as it is', (_what, content) => {
     runOnDevice();
