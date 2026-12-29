@@ -14,7 +14,7 @@ import { FramedContent, LabelRuler, useWidestLabel } from './ToggleGroup.framed-
 import { contentWidths, holdsContent, withInverseChoice } from './ToggleGroup.framed-variants.native';
 import { FRAMED_FRAME, groupedSizing, leastWidthPx, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
-import type { ToggleGroupProps } from './ToggleGroup.types.native';
+import type { TintablePaint, ToggleGroupProps } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
 import { controlHandle } from '../../../platform/control-handle.native';
 import type { PressOperated } from '../../../platform/control-press';
@@ -46,10 +46,8 @@ function nextValue(value: ToggleGroupProps['value'], option: string, multiple: b
   return list.includes(option) ? list.filter((v) => v !== option) : [...list, option];
 }
 
-interface Paint {
+interface Paint extends TintablePaint {
   frame: ViewStyle;
-  part: (chosen: boolean, disabled: boolean, first: boolean, previousChosen: boolean) => ViewStyle;
-  label: (chosen: boolean, disabled: boolean) => TextStyle;
   /** `framed` only: each side padding, a spacer that gives its room to the label. */
   sidePadding?: number;
 }
@@ -222,6 +220,10 @@ const styles = StyleSheet.create({
 /** The palette entry `color` names; `primary` for one the theme has none of. */
 const fillOf = (theme: UiTheme, color: string) => theme.palette[color as ColorValue] ?? theme.palette.primary;
 
+/** The grouped paint under the caller's `selection`: a tint rewrites it. */
+const groupedChoice = (paint: Paint, theme: UiTheme, fill: UiPaletteColor, selection: ToggleGroupProps['selection']): Paint =>
+  typeof selection === 'function' ? selection(paint, theme, fill) : paint;
+
 /** The paint for the props' look. */
 function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
   const { color = 'primary', size = 'md', look = 'grouped', tone = 'surface', fullWidth } = props;
@@ -230,7 +232,7 @@ function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
     const args = { quiet: props.selection === 'quiet', sizing: groupedSizing(props) };
     return look === 'framed'
       ? withInverseChoice(framedPaint(theme, fill, size, { ...args, fullWidth: fullWidth ?? true }), theme, props.selection)
-      : groupedPaint(theme, fill, size, { ...args, fullWidth: fullWidth === true });
+      : groupedChoice(groupedPaint(theme, fill, size, { ...args, fullWidth: fullWidth === true }), theme, fill, props.selection);
   }
   const part = segmentPart(look, tone, leastWidthPx(props.partMinWidth), props.partMinHeight, props.partPaddingX);
   return segmentedPaint(theme, fill, size, look, tone, part, fullWidth ?? true);
@@ -306,7 +308,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             {paint.sidePadding === undefined ? (
               <View style={styles.content}>
                 {renderTextChildren(option.icon, { color: paint.label(chosen, off).color })}
-                <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
+                <RNText style={paint.label(chosen, off)} numberOfLines={paint.labelLines}>{option.label}</RNText>
               </View>
             ) : (
               <FramedContent

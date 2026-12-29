@@ -1,10 +1,22 @@
 import type { Ref } from 'react';
-import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
+import type { GestureResponderEvent, StyleProp, TextStyle, ViewStyle } from 'react-native';
 
 import type { ToggleGroupBaseProps } from './ToggleGroup.base';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { Focusable } from '../../utility/TopLayer/TopLayer.base';
 
 export type { ToggleGroupBaseProps, ToggleGroupLook, ToggleGroupTone, ToggleLabelWeight, ToggleOption } from './ToggleGroup.base';
+
+/** The parts of a grouped paint a tint reads and rewrites. */
+export interface TintablePaint {
+  part: (chosen: boolean, disabled: boolean, first: boolean, previousChosen: boolean) => ViewStyle;
+  label: (chosen: boolean, disabled: boolean) => TextStyle;
+  /** A tinted label stays on one line. */
+  labelLines?: number;
+}
+
+/** `tinted` (`@12-apps/ui/toggle-group-extras`): pass it to `selection` as it is. */
+export type ToggleGroupTint = <P extends TintablePaint>(paint: P, theme: UiTheme, fill: UiPaletteColor) => P;
 
 /**
  * The native `ToggleGroup`: the shared contract. `onChange` keeps the web's
@@ -12,7 +24,7 @@ export type { ToggleGroupBaseProps, ToggleGroupLook, ToggleGroupTone, ToggleLabe
  * tap on the chosen one of a `single`/`exclusive` group, as MUI reports it), or
  * the chosen values of a `multiple` one. `style` reaches the frame.
  */
-export interface ToggleGroupProps extends ToggleGroupBaseProps {
+export interface ToggleGroupProps extends ToggleGroupBaseProps<ToggleGroupTint> {
   onChange?: (event: GestureResponderEvent, next: string | string[] | null) => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;

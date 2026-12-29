@@ -134,7 +134,8 @@ describe("the build emits one module per component", () => {
     // 195 → 196 adds `icons/GlyphIcon`, an imported glyph without the table of names (FUT-7299).
     // 196 → 197 adds `feedback/ToastLayer`, the pieces a toast host is composed of, web and native.
     // 197 → 198 adds `box-extras`, what a Box takes as a value, for the same reason (FUT-7262).
-    expect(Object.keys(entries).length - internal.length).toBe(198);
+    // 198 → 199 adds `toggle-group-extras`, what a ToggleGroup takes as a value, for the same reason (FUT-7262).
+    expect(Object.keys(entries).length - internal.length).toBe(199);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

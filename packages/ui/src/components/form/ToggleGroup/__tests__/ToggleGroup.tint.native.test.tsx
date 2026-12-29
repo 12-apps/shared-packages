@@ -1,0 +1,57 @@
+/** The native `selection={tinted}`: the web's outlined options and washed choice. */
+import { render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it } from 'vitest';
+
+import { css, drawnContrast } from './off-pairs';
+import { UiProvider } from '../../../../provider/UiProvider.native';
+import { tinted } from '../../../../toggle-group-extras/index.native';
+import { alpha } from '../../../../tokens/color';
+import { createUiTheme } from '../../../../tokens/theme';
+import { ToggleGroup } from '../ToggleGroup.native';
+import type { ToggleGroupProps } from '../ToggleGroup.types.native';
+
+const options = [
+  { value: 'late', label: 'Demorou' },
+  { value: 'wrong', label: 'Veio errado' },
+];
+
+function draw(mode: 'light' | 'dark', props: Partial<ToggleGroupProps> = {}) {
+  const theme = createUiTheme({ mode });
+  render(
+    <UiProvider theme={theme}>
+      <ToggleGroup variant="exclusive" options={options} value="wrong" selection={tinted} dataTestId="why" {...props} />
+    </UiProvider>,
+  );
+  return { palette: theme.palette, part: (value: string) => screen.getByTestId(`why-item-${value}`).style, label: (text: string) => screen.getByText(text) };
+}
+
+describe.each(['light', 'dark'] as const)('native ToggleGroup selection={tinted}, %s theme', (mode) => {
+  it('outlines an unchosen option in the divider, on the paper, its label on one line', () => {
+    const { palette, part, label } = draw(mode);
+    const style = part('late');
+    expect([style.borderTopWidth, style.borderTopColor, style.backgroundColor, style.minWidth]).toEqual(['1px', css(palette.divider), css(palette.background.paper), '0px']);
+    expect(label('Demorou').style.color).toBe(css(palette.text.primary));
+    expect(getComputedStyle(label('Demorou')).whiteSpace).toBe('nowrap');
+  });
+
+  it('draws the chosen one in a tenth of the colour, the colour\'s line and a readable dark ink', () => {
+    const { palette, part, label } = draw(mode);
+    const { main, dark } = palette.primary;
+    const style = part('wrong');
+    expect([style.backgroundColor, style.borderTopColor, style.borderTopWidth]).toEqual([css(alpha(main, 0.1)), css(main), '1px']);
+    const ink = label('Veio errado').style.color;
+    if (mode === 'light') expect(ink).toBe(css(dark));
+    expect(drawnContrast(ink, style.backgroundColor, palette.background.paper)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+it('keeps the ink of a chosen option that is off, and greys an unchosen one', () => {
+  const { palette, label } = draw('light', { disabled: true });
+  expect([label('Veio errado').style.color, label('Demorou').style.color]).toEqual([css(palette.primary.dark), css(palette.text.disabled)]);
+});
+
+it.each(['framed', 'segmented'] as const)('is drawn filled by the %s look', (look) => {
+  const { palette, part } = draw('light', { look });
+  expect(part('wrong').backgroundColor).toBe(css(palette.primary.main));
+});
