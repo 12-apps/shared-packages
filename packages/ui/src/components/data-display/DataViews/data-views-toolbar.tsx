@@ -18,7 +18,8 @@ import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state";
 import { sxRem } from "../../../tokens/relative";
 import { STICKY_BAR_ATTR } from "./data-views-sticky-head";
-import { TOOLBAR_BAND_INSET, bandEndBleed } from "./data-views-toolbar-band";
+import { bandEndBleed } from "./data-views-band-end-bleed";
+import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 
 export interface GridToolbarProps<T extends Record<string, unknown>> {
   testIdPrefix: string;

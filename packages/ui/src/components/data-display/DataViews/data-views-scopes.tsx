@@ -8,7 +8,8 @@ import type { Theme } from "@mui/material/styles/index.js";
 
 import { rem, sxRem } from "../../../tokens/relative";
 
-import { TOOLBAR_BAND_INSET, bandEndBleed } from "./data-views-toolbar-band";
+import { bandEndBleed } from "./data-views-band-end-bleed";
+import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 import { activeTabIndex, arrowTarget, tabLabel, type ScopeConfig } from "./data-views-scopes.core";
 
 export {

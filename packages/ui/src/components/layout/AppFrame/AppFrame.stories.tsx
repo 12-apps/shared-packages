@@ -32,7 +32,7 @@ function Rows(): React.JSX.Element {
       {ROWS.map((row) => (
         <Stack key={row} direction="row" justifyContent="space-between" alignItems="center">
           <Text>{`Row ${String(row)}`}</Text>
-          <Button variant="outlined">Edit</Button>
+          <Button variant="outline">Edit</Button>
         </Stack>
       ))}
     </Stack>
