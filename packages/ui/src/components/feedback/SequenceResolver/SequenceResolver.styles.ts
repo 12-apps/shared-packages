@@ -1,6 +1,8 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleBannerWash, roleMark, roleWashWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import { softSignal } from '../../../tokens/surfaces';
 import { SEQUENCE_METRICS } from './SequenceResolver.metrics';
 
@@ -170,9 +172,9 @@ export const countBadgeSx: SxProps<Theme> = (theme: Theme) => ({
   height: rem(theme, SEQUENCE_METRICS.countBadge),
   px: 0.75,
   borderRadius: rem(theme, SEQUENCE_METRICS.countBadge / 2),
-  bgcolor: softSignal(theme, 'error'),
+  bgcolor: roleBannerWash(theme.palette.error, 1, softSignal(theme, 'error')),
   // The signal's deep step on its soft ground; the light step on a dark one.
-  color: theme.palette.mode === 'dark' ? 'error.light' : 'error.dark',
+  color: roleWashWord(withStepInk(theme, theme.palette.error)),
   fontWeight: 500,
 });
 
@@ -228,7 +230,7 @@ export const doneSx: SxProps<Theme> = {
 
 export const doneIconSx: SxProps<Theme> = {
   fontSize: sxRem(SEQUENCE_METRICS.doneIcon),
-  color: 'success.main',
+  color: (theme: Theme) => roleMark(theme, theme.palette.success),
 };
 
 export const doneTitleSx: SxProps<Theme> = {

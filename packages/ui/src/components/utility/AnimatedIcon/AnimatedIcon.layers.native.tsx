@@ -5,7 +5,7 @@ import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-n
 import { GLOW, RIPPLE } from './AnimatedIcon.metrics';
 import { useKeyframeRun } from './AnimatedIcon.motion.native';
 import { CSS_EASINGS } from '../../../platform/css-easing.native';
-import { alpha } from '../../../tokens/color';
+import { roleHalo } from '../../../tokens/role-paint';
 
 /** An SVG reference takes no colon, and `useId` writes them. */
 const useSvgId = (prefix: string): string => `${prefix}${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -83,8 +83,8 @@ export function Glow({ color, ring, durationMs, moving }: { color: string; ring:
         <Svg width="100%" height="100%" viewBox="0 0 2 2">
           <Defs>
             <RadialGradient id={id} cx={1} cy={1} r={1} gradientUnits="userSpaceOnUse">
-              <Stop offset={0} stopColor={alpha(color, GLOW.haloOpacity)} />
-              <Stop offset={GLOW.haloEnd} stopColor={alpha(color, 0)} />
+              <Stop offset={0} stopColor={roleHalo({ main: color }, GLOW.haloOpacity)} />
+              <Stop offset={GLOW.haloEnd} stopColor={roleHalo({ main: color }, 0)} />
             </RadialGradient>
           </Defs>
           <Circle cx={1} cy={1} r={1} fill={`url(#${id})`} />

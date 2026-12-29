@@ -30,7 +30,8 @@ import { tapReach } from '../../../platform/tap-reach';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
+import { roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
@@ -93,7 +94,7 @@ function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[]
   return [
     paperUnderWash(flags) && <PaperDisc key="paper" color={palette.background.paper} ring={ring} />,
     flags.glass && (
-      <Surface key="glass" testID="animated-icon-glass" colors={[alpha(palette.background.paper, GLASS.washFrom), alpha(palette.background.paper, GLASS.washTo)]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
+      <Surface key="glass" testID="animated-icon-glass" colors={[glassOf({ color: palette.background.paper, share: GLASS.washFrom }), glassOf({ color: palette.background.paper, share: GLASS.washTo })]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
     ),
     flags.metallic && (
       <Surface key="metallic" testID="animated-icon-metallic" colors={metallicGreys(theme)} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
@@ -129,7 +130,7 @@ function ringStyle(theme: UiTheme, flags: Flags, ring: number): ViewStyle {
     justifyContent: 'center',
     borderRadius: ring / 2,
     ...(shadow && { boxShadow: [...shadow] }),
-    ...(flags.glass && { borderWidth: GLASS.borderWidth, borderColor: alpha(theme.palette.divider, GLASS.borderOpacity) }),
+    ...(flags.glass && { borderWidth: GLASS.borderWidth, borderColor: glassOf({ color: theme.palette.divider, share: GLASS.borderOpacity }) }),
   };
 }
 
@@ -213,7 +214,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
-  const color = ownColor || theme.palette.primary.main;
+  const color = ownColor || roleMark(theme, theme.palette.primary);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);

@@ -3,9 +3,9 @@
  * and the sentence a screen reader hears.
  */
 import type { StatCardDelta, StatCardDeltaDirection, StatCardDeltaTone } from './StatCard.base';
-import { darken, lighten } from '../../../tokens/color';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
-import { readableInk, roleInk, tintOver } from '../HeatMap/heat-map-colors';
+import { roleWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 
 /** How each direction reads to a screen reader when no `ariaLabel` is given. */
 const DIRECTION_WORD: Record<StatCardDeltaDirection, string> = {
@@ -24,16 +24,11 @@ const IMPLIED_TONE: Record<StatCardDeltaDirection, StatCardDeltaTone> = {
 /**
  * A fall's ink (FUT-145): the WARNING role, never `error`. Red beside green on a
  * staff screen reads as a failure, and a figure that moved the wrong way has
- * not failed. The role's own shade for the mode where it reads at 4.5:1 on the
- * card, else a deeper step of it, else the palette's contrast text; the arrow
- * beside it carries the direction either way, so colour is never the only signal.
+ * not failed. The role as a word, or its own step for the mode where the theme
+ * solved none; the arrow beside it carries the direction either way, so colour
+ * is never the only signal.
  */
-function statCardFallInk(theme: RendererTheme): string {
-  const ground = tintOver(theme, theme.palette.warning.main, 0);
-  const shade = roleInk(theme, 'warning');
-  const deeper = theme.palette.mode === 'dark' ? lighten(shade, 0.3) : darken(shade, 0.25);
-  return readableInk(theme, ground, [shade, deeper]);
-}
+const statCardFallInk = (theme: RendererTheme): string => roleWord(withStepInk(theme, theme.palette.warning));
 
 /** The tone a delta is drawn in: the caller's, else its direction's own. */
 export function deltaTone(delta: StatCardDelta): StatCardDeltaTone {
@@ -42,7 +37,7 @@ export function deltaTone(delta: StatCardDelta): StatCardDeltaTone {
 
 /** Resolve a tone to its semantic palette colour (never a hardcoded hex). */
 export function deltaToneColor(tone: StatCardDeltaTone, theme: RendererTheme): string {
-  if (tone === 'positive') return theme.palette.success.main;
+  if (tone === 'positive') return roleWord(theme.palette.success);
   if (tone === 'negative') return statCardFallInk(theme);
   return theme.palette.text.secondary;
 }

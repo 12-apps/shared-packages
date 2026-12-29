@@ -12,6 +12,7 @@ import type { SeparatorProps, SeparatorVariant } from './Separator.types.native'
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
 import { toNativeDimension } from '../Spacer/Spacer.native';
@@ -23,7 +24,7 @@ const DASHES: Partial<Record<SeparatorVariant, number>> = { dashed: 3, dotted: 1
 const PALETTE_PATH = /^[a-z]+\.[a-z0-9]+$/i;
 
 /** The web palette's `common`, which the native theme does not declare. */
-const COMMON = { black: '#000', white: '#fff' };
+const COMMON = ABSOLUTE_INK;
 
 /**
  * A palette path (`primary.main`, `divider`) as `sx` reads it on the web, where

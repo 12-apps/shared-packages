@@ -1,4 +1,3 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import {
@@ -24,8 +23,11 @@ import {
 import { defaultGlyphColor, metallicGreys } from './AnimatedIcon.base';
 import { GRADIENT_STOPS, HOLOGRAPHIC_STOPS, spreadEvenly, type GradientRole, type HolographicRole } from './AnimatedIcon.metrics';
 import type { AnimationVariant } from './AnimatedIcon.types';
+import { glassOf } from '../../../tokens/glass';
 import { shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { roleGradient, roleHalo, roleMark } from '../../../tokens/role-paint';
+import { roundGlow } from '../../../tokens/round-glow';
 
 /**
  * Every variant produces the same shorthand — keyframes, duration, easing,
@@ -137,9 +139,9 @@ const effectStyles = (
 
   return {
     ...($glass && {
-      background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.2)}, ${alpha(theme.palette.background.paper, 0.1)})`,
+      background: roleGradient(135, glassOf({ color: theme.palette.background.paper, share: 0.2 }), glassOf({ color: theme.palette.background.paper, share: 0.1 })),
       backdropFilter: `blur(${rem(theme, 10)})`,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+      border: `1px solid ${glassOf({ color: theme.palette.divider, share: 0.2 })}`,
       boxShadow: `inset 0 ${rems(theme, 1, 1)} ${sheen(theme, 0.3)}, 0 ${rems(theme, 8, 32)} ${shadowInk(theme, 0.1)}`,
     }),
     ...($metallic && {
@@ -203,7 +205,7 @@ export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   // that reads on the face under it (the primary measured 1.01:1 on the gradient).
   // The holographic face replaces that face with a gradient clipped to text, so
   // an svg glyph sits on the page itself and keeps the primary.
-  const color = $customColor || theme.palette.primary.main;
+  const color = $customColor || roleMark(theme, theme.palette.primary);
   const glyphColor = glyphInk(theme, flags, color);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
@@ -235,11 +237,11 @@ export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
         position: 'absolute' as const,
         inset: rem(theme, -8),
         borderRadius: '50%',
-        background: `radial-gradient(circle, ${alpha(glowColor, 0.3)} 0%, transparent 70%)`,
+        background: roundGlow({ main: glowColor }, 0.3),
         animation: `${glowPulseAnimation(theme)} ${$duration * 1.2}s ease-in-out infinite`,
         zIndex: -1,
       },
-      filter: `drop-shadow(0 0 ${rem(theme, 8)} ${alpha(glowColor, 0.5)})`,
+      filter: `drop-shadow(0 0 ${rem(theme, 8)} ${roleHalo({ main: glowColor }, 0.5)})`,
     }),
     ...effectStyles(theme, flags, animation, color),
     ...($ripple && {

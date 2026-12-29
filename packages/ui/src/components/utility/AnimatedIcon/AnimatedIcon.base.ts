@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 
 import { GRADIENT_STOPS } from './AnimatedIcon.metrics';
-import { blend } from '../../../tokens/color';
-import { DARK_TEXT_PRIMARY, inkOver } from '../../../tokens/ink-over';
+import { inkOnFace, type FaceWash } from '../../../tokens/face-ink';
+import { DARK_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
+import { roleMark, type PaintedRole } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -136,9 +137,9 @@ export function metallicGreys(theme: GreyTheme): readonly string[] {
 /** The part of either renderer's theme the glyph's default colour reads. */
 export interface GlyphTheme extends GreyTheme {
   palette: GreyTheme['palette'] & {
-    primary: { main: string; contrastText: string };
+    primary: PaintedRole & { contrastText: string };
     secondary: { main: string };
-    background: { paper: string };
+    background: { default: string; paper: string };
   };
 }
 
@@ -147,10 +148,7 @@ export interface GlyphTheme extends GreyTheme {
  * are laid at. Native draws the holographic gradient so, at half opacity; the
  * web clips that gradient to the glyph itself, and paints none.
  */
-export interface Wash {
-  stops: readonly string[];
-  opacity: number;
-}
+export type Wash = FaceWash;
 
 /**
  * THE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE, on the web and on native
@@ -168,13 +166,10 @@ export interface Wash {
  * Only the glyph: the glow and the ripple keep the primary.
  */
 export function defaultGlyphColor(flags: Pick<AnimatedIconBaseProps, 'gradient' | 'metallic'>, theme: GlyphTheme, wash?: Wash): string {
-  const { primary, background } = theme.palette;
-  const under = flags.gradient ? GRADIENT_STOPS.map((role) => theme.palette[role].main) : flags.metallic ? metallicGreys(theme) : [background.paper];
-  const ink = flags.gradient
-    ? inkOver(under, primary.contrastText)
-    : flags.metallic
-      ? inkOver(under, DARK_TEXT_PRIMARY)
-      : primary.main;
-  if (!wash) return ink;
-  return inkOver(wash.stops.flatMap((stop) => under.map((fill) => blend(fill, stop, wash.opacity))), ink);
+  const { palette } = theme;
+  const over = (face: readonly string[], incumbent: string): string => inkOnFace(face, incumbent, wash);
+  if (flags.gradient) return over(GRADIENT_STOPS.map((role) => palette[role].main), palette.primary.contrastText);
+  if (flags.metallic) return over(metallicGreys(theme), DARK_TEXT_PRIMARY);
+  const mark = roleMark(theme, palette.primary);
+  return wash ? over([palette.background.paper], mark) : mark;
 }

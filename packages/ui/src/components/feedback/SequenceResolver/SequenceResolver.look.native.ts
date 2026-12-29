@@ -2,8 +2,10 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { DIALOG_BODY_PADDING_UNITS, DIALOG_CONTENT_PADDING_UNITS } from '../Dialog/Dialog.metrics';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
-import { blend } from '../../../tokens/color';
+import { flatTint } from '../../../tokens/flat-tint';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { roleBannerWash, roleWashWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import type { UiTheme } from '../../../tokens/theme';
 
 /*
@@ -119,7 +121,6 @@ export function categoryRowStyle(theme: UiTheme, last: boolean, pressed: boolean
 /** The count on a kind: the danger signal's deep step on its soft ground, the light step by night. */
 export function countBadgeStyle(theme: UiTheme): { box: ViewStyle; text: TextStyle } {
   const { danger, background } = theme.palette;
-  const { mode } = theme;
   return {
     box: {
       minWidth: M.countBadge,
@@ -128,12 +129,12 @@ export function countBadgeStyle(theme: UiTheme): { box: ViewStyle; text: TextSty
       borderRadius: M.countBadge / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: blend(background.paper, danger.main, M.softSignalOpacity),
+      backgroundColor: roleBannerWash(danger, 1, flatTint(background.paper, danger.main)),
     },
     text: {
       ...muiTypeStyle(theme, 'body1'),
       fontWeight: medium(theme),
-      color: mode === 'dark' ? danger.light : danger.dark,
+      color: roleWashWord(withStepInk(theme, danger)),
     },
   };
 }

@@ -8,6 +8,7 @@ import type { RowButtonProps } from './RowButton.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
+import { roleMark, roleWord } from '../../../tokens/role-paint';
 import { focusRingSx, layoutToSx } from '../Box/Box';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { shadowSx } from '../Box/box-roles';
@@ -36,7 +37,7 @@ const HOVER: SxProps<Theme> = { '@media (hover: hover)': { '&:hover:not(:disable
 /** `hover="ink"`: what the row holds turns primary under the pointer, and no ground is washed. */
 const HOVER_INK: SxProps<Theme> = {
   color: 'text.primary',
-  '@media (hover: hover)': { '&:hover:not(:disabled)': { color: 'primary.main' } },
+  '@media (hover: hover)': { '&:hover:not(:disabled)': { color: (theme: Theme) => roleWord(theme.palette.primary) } },
 };
 
 /** `cover`: the button's hit area, stretched over the positioned box around it. With no `content` it draws no box, and with no `inset` one of no size. */
@@ -48,7 +49,7 @@ const INLINE: SxProps<Theme> = { display: 'inline-flex' };
 /** The row's own keyboard ring, when it is not `plain` and names none. */
 const RING: SxProps<Theme> = {
   '&:focus-visible': {
-    outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${theme.palette.primary.main}`,
+    outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${roleMark(theme, theme.palette.primary)}`,
     outlineOffset: sxRem(2),
     borderRadius: 1,
   },

@@ -27,8 +27,9 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { mix } from '../../../tokens/color';
 import { MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
+import { roleLine, roleMark, roleSelectedWord, roleWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import type { UiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
 import { CARD_PAPER_SHADOW } from '../../layout/Card/Card.metrics';
@@ -37,13 +38,19 @@ import { Text } from '../../typography/Text/Text.native';
 /** What a marker draws: a check, or a numbered circle outlined in the step's colour. */
 type MarkerKind = 'done' | 'current' | 'todo' | 'invalid';
 
+/** The done marker's fill, and the check that reads on it. */
+const doneFill = ({ palette: { primary } }: UiTheme): { fill: string; ink: string } => ({ fill: primary.main, ink: primary.contrastText });
+
 /** The marker's look: filled when done, outlined otherwise (red when the answer is invalid). */
 export function markerLook(theme: UiTheme, kind: MarkerKind): { circle: ViewStyle; ink: string } {
   const { palette } = theme;
-  if (kind === 'done') return { circle: { backgroundColor: palette.primary.main }, ink: palette.primary.contrastText };
+  if (kind === 'done') {
+    const { fill, ink } = doneFill(theme);
+    return { circle: { backgroundColor: fill }, ink };
+  }
   // MUI's `error` is the theme's `danger`. The todo digit takes the page's ink: `text.secondary` on the card's `action.hover` fill read too faint (FUT-6400).
-  const edge = { invalid: palette.danger.main, current: palette.primary.main, todo: palette.divider }[kind];
-  const ink = { invalid: palette.danger.main, current: palette.primary.main, todo: palette.text.primary }[kind];
+  const edge = { invalid: roleLine(theme, palette.danger), current: roleMark(theme, palette.primary), todo: palette.divider }[kind];
+  const ink = { invalid: roleWord(palette.danger), current: roleWord(palette.primary), todo: palette.text.primary }[kind];
   return { circle: { borderWidth: MARKER_BORDER_WIDTH, borderStyle: 'solid', borderColor: edge }, ink };
 }
 
@@ -64,13 +71,12 @@ export function cardLook(theme: UiTheme, look: StepCardState): ViewStyle {
   };
 }
 
-/** The "change" word: the dark primary on a light page, the light one drawn halfway to the ink on a dark one (FUT-6400). */
+/** The "change" word: the primary as a word on the hovered card (FUT-6400). */
 export function changeWordStyle(theme: UiTheme, narrow: boolean): TextStyle {
-  const { palette } = theme;
   return {
     ...muiTypeStyle(theme, 'body2'),
     fontWeight: CHANGE_WORD_WEIGHT,
-    color: palette.mode === 'dark' ? mix(palette.primary.light, palette.text.primary, 0.5) : palette.primary.dark,
+    color: roleSelectedWord(withStepInk(theme, theme.palette.primary)),
     paddingVertical: CHANGE_WORD_PADDING,
     paddingHorizontal: narrow ? CHANGE_WORD_PADDING_NARROW_X : CHANGE_WORD_PADDING,
     flexShrink: 0,
@@ -149,7 +155,7 @@ function DoneText({ item, number, testId, errorId, described }: RowProps & { des
 /** The keyboard's ring on the done card's button: the web's 2px primary outline, drawn inside the card's clipped edge. */
 export function focusRingLook(theme: UiTheme, focused: boolean): ViewStyle {
   if (!focused) return { outlineWidth: 0 };
-  return { outlineStyle: 'solid', outlineWidth: FOCUS_RING_WIDTH, outlineOffset: -FOCUS_RING_WIDTH, outlineColor: theme.palette.primary.main };
+  return { outlineStyle: 'solid', outlineWidth: FOCUS_RING_WIDTH, outlineOffset: -FOCUS_RING_WIDTH, outlineColor: roleMark(theme, theme.palette.primary) };
 }
 
 /** The done card: what was answered, and the way back to it. */

@@ -1,5 +1,6 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+
+import { roleBannerLine, roleBannerWash, roleWashWord } from '../../../tokens/role-paint';
 
 export const installPromptStyles = (theme: Theme): CSSObject => ({
   display: 'flex',
@@ -7,14 +8,14 @@ export const installPromptStyles = (theme: Theme): CSSObject => ({
   gap: theme.spacing(1.5),
   padding: theme.spacing(1.5, 2),
   borderRadius: theme.spacing(1),
-  backgroundColor: alpha(theme.palette.primary.main, 0.08),
-  border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+  backgroundColor: roleBannerWash(theme.palette.primary, 0.08),
+  border: `1px solid ${roleBannerLine(theme.palette.primary, 0.2)}`,
 
   '.install-prompt-icon': {
     flexShrink: 0,
     marginTop: theme.spacing(0.25),
     display: 'flex',
-    color: theme.palette.primary.main,
+    color: roleWashWord(theme.palette.primary),
   },
 
   '.install-prompt-content': {

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cardLook, changeWordStyle, focusRingLook, markerLook, StepCardList } from './StepCardList.native';
 import type { StepCardItem } from './StepCardList.types.native';
 import { changeWordIsNarrow } from './StepCardList.metrics';
-import { mix } from '../../../tokens/color';
+import { roleMark, roleSelectedWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -142,7 +142,7 @@ describe('StepCardList (native)', () => {
     fireEvent.focusOut(change);
     await waitFor(() => expect(change.style.outlineWidth).toBe('0px'));
     focusVisible.mockRestore();
-    expect(focusRingLook(dark, true)).toMatchObject({ outlineColor: dark.palette.primary.main, outlineWidth: 2 });
+    expect(focusRingLook(dark, true)).toMatchObject({ outlineColor: roleMark(dark, dark.palette.primary), outlineWidth: 2 });
   });
 
   it('focuses the current heading when the step arrives, never on the landing step', async () => {
@@ -187,8 +187,8 @@ describe('StepCardList (native)', () => {
     expect(cardLook(light, 'todo')).toMatchObject({ borderStyle: 'dashed', backgroundColor: light.palette.action.hover, borderRadius: 12 });
     expect(cardLook(light, 'current')).toMatchObject({ padding: 14, overflow: 'visible' });
     expect(cardLook(light, 'done')).toMatchObject({ padding: 0, overflow: 'hidden' });
-    expect(changeWordStyle(light, false)).toMatchObject({ color: light.palette.primary.dark, paddingHorizontal: 8, fontWeight: '600' });
-    expect(changeWordStyle(dark, true)).toMatchObject({ color: mix(dark.palette.primary.light, dark.palette.text.primary, 0.5), paddingHorizontal: 4 });
+    expect(changeWordStyle(light, false)).toMatchObject({ color: roleSelectedWord(light.palette.primary), paddingHorizontal: 8, fontWeight: '600' });
+    expect(changeWordStyle(dark, true)).toMatchObject({ color: roleSelectedWord(dark.palette.primary), paddingHorizontal: 4 });
     expect(changeWordIsNarrow(null, light.breakpoints.sm)).toBe(false);
     expect(changeWordIsNarrow(light.breakpoints.sm, light.breakpoints.sm)).toBe(true);
     expect(changeWordIsNarrow(light.breakpoints.sm + 1, light.breakpoints.sm)).toBe(false);

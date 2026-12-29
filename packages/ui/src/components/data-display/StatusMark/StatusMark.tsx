@@ -11,17 +11,21 @@ import {
 import type { StatusMarkProps, StatusMarkTone } from './StatusMark.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
+import { roleBannerWash, roleMark, roleWashWord } from '../../../tokens/role-paint';
 import { softSignal } from '../../../tokens/surfaces';
 
-/** The ink: the signal's `main`, the secondary text for `neutral`, the surrounding colour for `inherit`. */
-function ink(theme: Theme, tone: StatusMarkTone): string {
-  if (isSignalTone(tone)) return theme.palette[tone].main;
-  return tone === 'neutral' ? theme.palette.text.secondary : 'currentColor';
-}
+/** Without a signal: the secondary text for `neutral`, the surrounding colour for `inherit`. */
+const plainInk = (theme: Theme, tone: StatusMarkTone): string => (tone === 'neutral' ? theme.palette.text.secondary : 'currentColor');
+
+/** The glyph: the signal as a word on its soft ground. */
+const ink = (theme: Theme, tone: StatusMarkTone): string => (isSignalTone(tone) ? roleWashWord(theme.palette[tone]) : plainInk(theme, tone));
+
+/** The solid dot: the signal as a mark. */
+const dot = (theme: Theme, tone: StatusMarkTone): string => (isSignalTone(tone) ? roleMark(theme, theme.palette[tone]) : plainInk(theme, tone));
 
 /** The ground of a mark with a glyph: the signal's soft ground, the hover wash for `neutral`. */
 function ground(theme: Theme, tone: StatusMarkTone): string {
-  if (isSignalTone(tone)) return softSignal(theme, tone);
+  if (isSignalTone(tone)) return roleBannerWash(theme.palette[tone], 1, softSignal(theme, tone));
   return tone === 'neutral' ? theme.palette.action.hover : 'transparent';
 }
 
@@ -57,7 +61,7 @@ export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size
               bgcolor: ground(theme, tone),
               color: ink(theme, tone),
             }
-          : { bgcolor: ink(theme, tone) }),
+          : { bgcolor: dot(theme, tone) }),
       })}
     >
       {hasGlyph ? glyph : null}

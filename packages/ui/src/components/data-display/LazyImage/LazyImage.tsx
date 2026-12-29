@@ -16,6 +16,7 @@ import type { LazyImageProps } from './LazyImage.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { roleMark } from '../../../tokens/role-paint';
 import { fieldHeight } from '../../../tokens/field-height';
 
 const ImageContainer = styled(Box)(() => ({
@@ -159,7 +160,7 @@ const SpinnerIndicator: React.FC<IndicatorProps> = ({ props }) => {
         // `width`/`height`, missed here.
         size={styleLength(theme, spinnerProps.size ?? 40)}
         thickness={spinnerProps.thickness ?? 4}
-        sx={{ color: spinnerProps.color || theme.palette.primary.main }}
+        sx={{ color: spinnerProps.color || roleMark(theme, theme.palette.primary) }}
         data-testid={`${props['data-testid']}-spinner`}
       />
     </SpinnerOverlay>
