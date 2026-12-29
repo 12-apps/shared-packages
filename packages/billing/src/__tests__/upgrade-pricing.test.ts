@@ -22,22 +22,28 @@ import {
   type UnitUpgradeInput,
 } from "../index";
 
-const pricing = createUnitPricing({ currency: "BRL" });
+function pricing() {
+  return createUnitPricing({ currency: "BRL" });
+}
 const ZONE = "America/Sao_Paulo";
 // 2026-03-01 00:00 and 2026-04-01 00:00 in São Paulo (UTC-3): a 31-day month.
-const MARCH = new Date("2026-03-01T03:00:00.000Z");
-const APRIL = new Date("2026-04-01T03:00:00.000Z");
+function march(): Date {
+  return new Date("2026-03-01T03:00:00.000Z");
+}
+function april(): Date {
+  return new Date("2026-04-01T03:00:00.000Z");
+}
 
 const monthly = (over: Partial<UnitUpgradeInput> = {}): UnitUpgradeInput => ({
   subscriptionId: "sub-1",
   targetPlanKey: "max",
   interval: "MONTH",
-  periodStart: MARCH,
+  periodStart: march(),
   fromPriceCents: 14900,
   toPriceCents: 24900,
   units: 3,
   entry: new Date("2026-03-17T15:00:00.000Z"),
-  renewal: APRIL,
+  renewal: april(),
   timeZone: ZONE,
   ...over,
 });
@@ -60,20 +66,20 @@ describe("the proration of a paid month", () => {
 describe("an upgrade's charge", () => {
   it("charges the monthly difference per unit, rounded, then times the units", () => {
     // 17 to 31 March in São Paulo: 15 days of 31; 10000 × 15 / 31 = 4838.7 → 4839 a unit.
-    const charge = pricing.upgrade(monthly());
+    const charge = pricing().upgrade(monthly());
     expect(charge).not.toBeNull();
     expect(charge?.amountCents).toBe(3 * 4839);
     expect(charge?.units).toBe(3);
     expect(charge?.lines).toEqual([
       expect.objectContaining({ kind: "UPGRADE_DIFFERENCE", interval: "MONTH", daysLeft: 15, periodDays: 31, quantity: 3, unitAmountCents: 4839 }),
     ]);
-    expect(charge?.idempotencyKey).toBe(upgradeChargeKey("sub-1", MARCH, "max"));
+    expect(charge?.idempotencyKey).toBe(upgradeChargeKey("sub-1", march(), "max"));
   });
 
   it("divides a year by 365", () => {
     const yearStart = new Date("2026-01-10T03:00:00.000Z");
     const renewal = new Date("2027-01-10T03:00:00.000Z");
-    const charge = pricing.upgrade(
+    const charge = pricing().upgrade(
       monthly({ interval: "YEAR", periodStart: yearStart, renewal, fromPriceCents: 100000, toPriceCents: 219000, units: 2, entry: new Date("2026-09-01T15:00:00.000Z") }),
     );
     // 1 Sep 2026 to 10 Jan 2027: 131 days; 119000 × 131 / 365 = 42709.58… → 42710.
@@ -82,24 +88,24 @@ describe("an upgrade's charge", () => {
   });
 
   it("is no charge for 0 units, on the renewal day, or when a unit's share rounds to 0", () => {
-    expect(pricing.upgrade(monthly({ units: 0 }))).toBeNull();
-    expect(pricing.upgrade(monthly({ entry: APRIL }))).toBeNull();
-    expect(pricing.upgrade(monthly({ fromPriceCents: 100, toPriceCents: 101, entry: new Date("2026-03-31T15:00:00.000Z") }))).toBeNull();
+    expect(pricing().upgrade(monthly({ units: 0 }))).toBeNull();
+    expect(pricing().upgrade(monthly({ entry: april() }))).toBeNull();
+    expect(pricing().upgrade(monthly({ fromPriceCents: 100, toPriceCents: 101, entry: new Date("2026-03-31T15:00:00.000Z") }))).toBeNull();
   });
 
   it("refuses a target price not above the price left, an entry before the period, or a count that is not whole", () => {
-    expect(() => pricing.upgrade(monthly({ toPriceCents: 14900 }))).toThrow(BillingUnitError);
-    expect(() => pricing.upgrade(monthly({ toPriceCents: 9900 }))).toThrow(BillingUnitError);
-    expect(() => pricing.upgrade(monthly({ entry: new Date("2026-02-27T15:00:00.000Z") }))).toThrow(BillingUnitError);
-    expect(() => pricing.upgrade(monthly({ units: 1.5 }))).toThrow(BillingUnitError);
+    expect(() => pricing().upgrade(monthly({ toPriceCents: 14900 }))).toThrow(BillingUnitError);
+    expect(() => pricing().upgrade(monthly({ toPriceCents: 9900 }))).toThrow(BillingUnitError);
+    expect(() => pricing().upgrade(monthly({ entry: new Date("2026-02-27T15:00:00.000Z") }))).toThrow(BillingUnitError);
+    expect(() => pricing().upgrade(monthly({ units: 1.5 }))).toThrow(BillingUnitError);
   });
 
   it("has a key disjoint from the cycle's and the prorated one's, one per plan taken", () => {
-    const key = upgradeChargeKey("sub-1", MARCH, "max");
-    expect(key).not.toBe(cycleChargeKey("sub-1", MARCH));
-    expect(key).not.toBe(proratedChargeKey("sub-1", "max", MARCH));
-    expect(key).not.toBe(upgradeChargeKey("sub-1", MARCH, "pro"));
-    expect(JSON.parse(key)).toEqual(["upgrade", "sub-1", MARCH.toISOString(), "max"]);
+    const key = upgradeChargeKey("sub-1", march(), "max");
+    expect(key).not.toBe(cycleChargeKey("sub-1", march()));
+    expect(key).not.toBe(proratedChargeKey("sub-1", "max", march()));
+    expect(key).not.toBe(upgradeChargeKey("sub-1", march(), "pro"));
+    expect(JSON.parse(key)).toEqual(["upgrade", "sub-1", march().toISOString(), "max"]);
   });
 });
 
@@ -171,73 +177,68 @@ const MONTHLY_CASES: ContractCase[] = [
   },
 ];
 
-const year = (over: Partial<UnitUpgradeInput>): Partial<UnitUpgradeInput> => ({
-  interval: "YEAR",
-  periodStart: local("2026-01-10"),
-  renewal: local("2027-01-10"),
-  fromPriceCents: 100000,
-  toPriceCents: 219000,
-  ...over,
-});
+function yearly(over: Partial<UnitUpgradeInput>): Partial<UnitUpgradeInput> {
+  return { interval: "YEAR", periodStart: local("2026-01-10"), renewal: local("2027-01-10"), fromPriceCents: 100000, toPriceCents: 219000, ...over };
+}
 
 const YEARLY_CASES: ContractCase[] = [
   // 1 Sep 2026 to 10 Jan 2027: 131 days; 119000 × 131 / 365 = 42709.59 → 42710; × 2 = 85420.
-  { id: "Y1 131 days, rounds up", input: year({ entry: noon("2026-09-01"), units: 2 }), daysLeft: 131, periodDays: 365, unitCents: 42710, totalCents: 85420 },
+  { id: "Y1 131 days, rounds up", input: yearly({ entry: noon("2026-09-01"), units: 2 }), daysLeft: 131, periodDays: 365, unitCents: 42710, totalCents: 85420 },
   // Day 0 of a period holding 29 Feb 2028: 366 days; 100000 × 366 / 365 = 100274 → capped at 100000.
   {
     id: "Y2 day 0 of a 366-day year, capped",
-    input: year({ periodStart: local("2027-03-01"), renewal: local("2028-03-01"), entry: noon("2027-03-01"), fromPriceCents: 100000, toPriceCents: 200000, units: 1 }),
+    input: yearly({ periodStart: local("2027-03-01"), renewal: local("2028-03-01"), entry: noon("2027-03-01"), fromPriceCents: 100000, toPriceCents: 200000, units: 1 }),
     daysLeft: 366,
     periodDays: 365,
     unitCents: 100000,
     totalCents: 100000,
   },
   // The last day: 1 day; 119000 / 365 = 326.03 → 326; × 2 = 652.
-  { id: "Y3 1 day left", input: year({ entry: noon("2027-01-09"), units: 2 }), daysLeft: 1, periodDays: 365, unitCents: 326, totalCents: 652 },
+  { id: "Y3 1 day left", input: yearly({ entry: noon("2027-01-09"), units: 2 }), daysLeft: 1, periodDays: 365, unitCents: 326, totalCents: 652 },
   // A 1-cent difference, 1 day: 0.003 → 0, no charge.
-  { id: "Y4 rounds to 0 cents", input: year({ fromPriceCents: 100, toPriceCents: 101, entry: noon("2027-01-09") }), unitCents: null, totalCents: null },
+  { id: "Y4 rounds to 0 cents", input: yearly({ fromPriceCents: 100, toPriceCents: 101, entry: noon("2027-01-09") }), unitCents: null, totalCents: null },
   // 0 units: no charge.
-  { id: "Y5 0 units", input: year({ entry: noon("2026-09-01"), units: 0 }), unitCents: null, totalCents: null },
+  { id: "Y5 0 units", input: yearly({ entry: noon("2026-09-01"), units: 0 }), unitCents: null, totalCents: null },
   // 1 cent, 11 Jul 2026 to 10 Jan 2027 = 183 days: 0.501 → 1 a unit; × 7 = 7 (7 × 183 / 365 = 3.51 → 4 unrounded).
   {
     id: "Y6 per unit rounded, then × units",
-    input: year({ fromPriceCents: 100, toPriceCents: 101, entry: noon("2026-07-11"), units: 7 }),
+    input: yearly({ fromPriceCents: 100, toPriceCents: 101, entry: noon("2026-07-11"), units: 7 }),
     daysLeft: 183,
     periodDays: 365,
     unitCents: 1,
     totalCents: 7,
   },
   // The renewal's own calendar day: no charge.
-  { id: "Y7 renewal day", input: year({ entry: new Date("2027-01-10T20:00:00.000Z"), units: 2 }), unitCents: null, totalCents: null },
+  { id: "Y7 renewal day", input: yearly({ entry: new Date("2027-01-10T20:00:00.000Z"), units: 2 }), unitCents: null, totalCents: null },
 ];
 
 describe("the money contract of an upgrade", () => {
   it.each([...MONTHLY_CASES, ...YEARLY_CASES])("$id", ({ input, daysLeft, periodDays, unitCents, totalCents }) => {
-    const charge = pricing.upgrade(monthly(input));
+    const upgradeCharge = pricing().upgrade(monthly(input));
     if (totalCents === null) {
-      expect(charge).toBeNull();
+      expect(upgradeCharge).toBeNull();
       return;
     }
-    expect(charge?.amountCents).toBe(totalCents);
-    expect(charge?.lines).toEqual([expect.objectContaining({ kind: "UPGRADE_DIFFERENCE", daysLeft, periodDays, unitAmountCents: unitCents, amountCents: totalCents })]);
-    expect(() => checkBreakdown(charge as CycleCharge)).not.toThrow();
+    expect(upgradeCharge?.amountCents).toBe(totalCents);
+    expect(upgradeCharge?.lines).toEqual([expect.objectContaining({ kind: "UPGRADE_DIFFERENCE", daysLeft, periodDays, unitAmountCents: unitCents, amountCents: totalCents })]);
+    expect(() => checkBreakdown(upgradeCharge as CycleCharge)).not.toThrow();
   });
 
   it("asked twice, makes the same charge under the same key, and a retry later that day owes the same", () => {
-    const first = pricing.upgrade(monthly());
-    expect(pricing.upgrade(monthly())).toEqual(first);
-    const retry = pricing.upgrade(monthly({ entry: new Date("2026-03-17T20:00:00.000Z") }));
+    const first = pricing().upgrade(monthly());
+    expect(pricing().upgrade(monthly())).toEqual(first);
+    const retry = pricing().upgrade(monthly({ entry: new Date("2026-03-17T20:00:00.000Z") }));
     expect(retry?.idempotencyKey).toBe(first?.idempotencyKey);
     expect(retry?.amountCents).toBe(first?.amountCents);
   });
 });
 
 describe("the breakdown check reads the upgrade line's own arithmetic", () => {
-  const made = (): CycleCharge => {
-    const charge = pricing.upgrade(monthly());
-    if (!charge) throw new Error("expected a charge");
-    return { ...charge, lines: charge.lines.map((line) => ({ ...line })) };
-  };
+  function made(): CycleCharge {
+    const fresh = pricing().upgrade(monthly());
+    if (!fresh) throw new Error("expected a charge");
+    return { ...fresh, lines: fresh.lines.map((line) => ({ ...line })) };
+  }
 
   it("passes the charge as made", () => {
     expect(() => checkBreakdown(made())).not.toThrow();
@@ -266,9 +267,9 @@ describe("the breakdown check reads the upgrade line's own arithmetic", () => {
   });
 
   it("refuses a year that does not divide by 365, and a unit count the line does not bill", () => {
-    const year = made();
-    year.lines = [{ ...year.lines[0], interval: "YEAR" } as (typeof year.lines)[number]];
-    expect(() => checkBreakdown(year)).toThrow(BillingBreakdownError);
+    const asYear = made();
+    asYear.lines = [{ ...asYear.lines[0], interval: "YEAR" } as (typeof asYear.lines)[number]];
+    expect(() => checkBreakdown(asYear)).toThrow(BillingBreakdownError);
     const count = made();
     count.units = 4;
     expect(() => checkBreakdown(count)).toThrow(BillingBreakdownError);
