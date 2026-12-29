@@ -367,6 +367,31 @@ inbox proves control of it exactly as a verification link does. Without this, an
 unverified account that resets its password lands in a dead end: right password,
 still refused.
 
+### The session alone, and an app on a phone
+
+`@12-apps/auth/react/session` carries the session, sign-in, sign-out and the
+e-mail calls with no screen behind them. It runs in a browser and on React
+Native, and needs no peer but React. The screens (`./react`) are web only.
+
+```tsx
+import { createSessionAuth } from "@12-apps/auth/react/session";
+
+const { SessionProvider, useSession } = createSessionAuth({
+  basePath: "https://shop.example/api/auth", // a phone has no origin: absolute
+  fetchImpl: appFetch,                        // sends this app's credential
+  openSignIn,                                 // Google and Apple, below
+});
+```
+
+- **`openSignIn({ provider, callbackUrl })`** is yours: open the system browser,
+  wait for the person to come back, keep the credential `appFetch` sends, and
+  answer `"signed-in"`, `"cancelled"` or `"failed"`. Bring the credential back as
+  a one-time code traded with a verifier (PKCE), never as a token on a URL.
+- `"signed-in"` with no session to read counts as failed. `"cancelled"` resolves
+  quietly. A second tap joins the attempt under way.
+- Without it, `signIn(provider)` posts the form in a browser, as `createWebAuth`
+  does, and rejects on a phone. Passwords need nothing extra.
+
 ### Browser
 
 ```tsx
