@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { opensInRow } from './box-flow.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The static a component carries to have its `fullWidth` fill a row (`Button` does). */
@@ -39,14 +40,14 @@ const ownStyle = (child: Child): ViewStyle =>
   typeof child.props.style === 'function' ? {} : (StyleSheet.flatten(child.props.style as StyleProp<ViewStyle>) ?? {});
 
 /**
- * The row's items, read without consuming anything: a Fragment is no box, so its
+ * The row's items, read without consuming anything: a Fragment, or a box that draws none and shuts nothing off, is no box, so its
  * children are items of the row. `null` where the children hold anything besides
  * elements, lists and plain values (an iterable that is not a list, a context, a
  * portal): reading one here could leave React nothing to draw, or throw.
  */
 function items(node: React.ReactNode): Child[] | null {
   if (node === null || node === undefined || ['boolean', 'string', 'number'].includes(typeof node)) return [];
-  if (React.isValidElement<ChildProps>(node)) return node.type === React.Fragment ? items(node.props.children) : [node];
+  if (React.isValidElement<ChildProps>(node)) return node.type === React.Fragment || opensInRow(node) ? items(node.props.children) : [node];
   if (!Array.isArray(node)) return null;
   const read = node.map(items);
   return read.every((list): list is Child[] => list !== null) ? read.flat() : null;
@@ -99,7 +100,7 @@ const keyed = (nodes: React.ReactNode[]): React.ReactNode => {
 function fill(node: React.ReactNode): React.ReactNode {
   if (Array.isArray(node)) return keyed(node.map(fill));
   if (!React.isValidElement<ChildProps>(node)) return node;
-  if (node.type === React.Fragment) return React.cloneElement(node, undefined, fill(node.props.children));
+  if (node.type === React.Fragment || opensInRow(node)) return React.cloneElement(node, undefined, fill(node.props.children));
   return fills(node) ? React.cloneElement(node, { style: [styles.filled, node.props.style] }) : node;
 }
 

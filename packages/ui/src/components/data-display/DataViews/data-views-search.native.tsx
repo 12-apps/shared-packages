@@ -114,7 +114,11 @@ export function InlineKeyword({
         onFocus={focus.onFocus}
         onBlur={focus.onBlur}
         // The text the field holds, not `draft`: see `useKeywordDraft`.
-        onSubmitEditing={(event) => commitNow(event.nativeEvent.text)}
+        onSubmitEditing={(event) => {
+          // It searches, and sends no form around it.
+          event.preventDefault();
+          commitNow(event.nativeEvent.text);
+        }}
         returnKeyType="search"
         autoCorrect={false}
         placeholder={copy.search.placeholder}

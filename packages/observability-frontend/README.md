@@ -35,7 +35,7 @@ Sentry project each app reports to, and how the upload token reaches
 |---|---|---|
 | `@12-apps/observability-frontend` | init, the pre-init buffer, context tags, `beforeSend`, `reportRouteCrash` / `reportWarning` / `reportError`; with a `react-native` condition whose build has the same names and reports to the reporter the host bound (see [Reporting from every device](#reporting-from-every-device)) | `@sentry/react` on the web; React alone on native |
 | `@12-apps/observability-frontend/report` | `reportError` alone, plus `bindErrorReporter` and the `ErrorReporter` / `ReportDetail` types, with a `react-native` condition: on the web it IS the root's `reportError` (the Sentry path); the native build calls the reporter the host bound and does nothing until one is bound (see [Reporting from every device](#reporting-from-every-device)) | nothing on native; the root entry on the web |
-| `@12-apps/observability-frontend/react` | `createRouteErrorBoundary`, `createObservabilityPage` | + React, `react-router-dom` |
+| `@12-apps/observability-frontend/react` | `createRouteErrorBoundary`, `createObservabilityPage`; with a `react-native` condition whose build has `createRouteErrorBoundary` alone (see [A route that crashes in an app](#a-route-that-crashes-in-an-app)) | + React, `react-router-dom`; React alone on native |
 | `@12-apps/observability-frontend/self-check` | the self-check page itself | + `@12-apps/ui` |
 | `@12-apps/observability-frontend/vite` | the two build plugins: source-map upload, and emitting the worker reporter | `@sentry/vite-plugin` (build only) |
 | `@12-apps/observability-frontend/service-worker` | the worker reporter, as a classic script | nothing — self-contained IIFE |
@@ -231,8 +231,8 @@ problem that did not throw, use `reportWarning`.
 
 ### Reporting from every device
 
-The root entry and `/report` both have a `react-native` build, and both report
-to the one reporter the host binds. A module that only reports a caught error
+The root entry, `/react` and `/report` each have a `react-native` build, and all
+three report to the one reporter the host binds. A module that only reports a caught error
 (a screen's data helper) imports the smaller one:
 
 ```ts
@@ -297,8 +297,27 @@ are replaced.
 Until a reporter is bound a report is **dropped**, as one made before
 `startObservability` is on the web; bind it before the first render. The context
 is kept either way. `startObservability` fetches nothing and installs no global
-handler there: the host's native SDK owns both. `/react` and `/self-check` stay
-web-only.
+handler there: the host's native SDK owns both. Only `/self-check` stays web-only.
+
+### A route that crashes in an app
+
+`createRouteErrorBoundary` comes from `/react` on every device, with the same
+config, props and fallback. It draws nothing itself, so write the fallback from
+pieces that draw on every device and one source serves both. Two things differ
+under the `react-native` condition:
+
+- **A crash goes to the reporter the host bound**, scrubbed, with the tag
+  `error.source: route-boundary` and the component stack. `onCrash` still wins
+  when the host names one.
+- **`reload` mounts the route again.** An app has no document to load again, so
+  the fallback's "try again" clears the crash and starts the route over from its
+  first state. On the web it reloads the page, as before.
+
+On every device, a reporter that throws does not take the screen down: the
+boundary prints that error to the console and keeps the fallback on screen.
+
+`createObservabilityPage` is not in the native build: its page proves the browser
+SDK is live in a deployed bundle, and an app has neither.
 
 ## The self-check page
 

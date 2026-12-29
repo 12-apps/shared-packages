@@ -24,12 +24,14 @@ const SCOPE = join(
   "node_modules",
 );
 
-/** The entries FUT-6996 promises a screen on every device may import, the app-shell (FUT-7154) and observability (FUT-7231) roots, and the store-chain port (FUT-8315). */
+/** The entries FUT-6996 promises a screen on every device may import, the app-shell (FUT-7154) and observability (FUT-7231) roots, the store-chain port (FUT-8315), and a route's error boundary and server list (FUT-7307). */
 const ENTRIES = [
   "@12-apps/app-shell",
   "@12-apps/app-shell/api",
+  "@12-apps/app-shell/react/server-data-views",
   "@12-apps/entitlements/react/plan-compare",
   "@12-apps/observability-frontend",
+  "@12-apps/observability-frontend/react",
   "@12-apps/observability-frontend/report",
   "@12-apps/rbac/react/labels",
   "@12-apps/rbac/react/store-chain",

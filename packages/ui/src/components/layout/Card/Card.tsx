@@ -114,6 +114,7 @@ type CardLook = Record<string, unknown>;
 interface CardAccentArgs extends CardAccentOptions {
   accent: CardAccent | undefined;
   surface: CardSurface | undefined;
+  overflow: CardProps['overflow'];
 }
 
 /** The look the accent (or a plain dashed border) writes over the variant's. */
@@ -130,7 +131,7 @@ function overLook(theme: Theme, look: CardLook, { accent, surface, side, dashed 
  */
 function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: CardProps['sx']): SxProps<Theme> {
   const over = overLook(theme, look, accentArgs);
-  const base = over ? { ...look, ...over } : look;
+  const base = { ...look, ...over, ...(accentArgs.overflow ? { overflow: accentArgs.overflow } : null) };
   if (sx === undefined || sx === null) return base as SxProps<Theme>;
   if (typeof sx === 'function') return [base, sx] as SxProps<Theme>;
   if (Array.isArray(sx)) return [base, ...sx] as SxProps<Theme>;
@@ -169,6 +170,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     accentSide,
     dashed,
     surface,
+    overflow,
     as,
     ...restProps
   } = resolveCardProps(rawProps);
@@ -200,7 +202,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           opacity: loading ? CARD_LOADING.opacity : 1,
           pointerEvents: loading ? 'none' : 'auto',
         },
-        theme, { accent, surface, side: accentSide, dashed }, sx,
+        theme, { accent, surface, side: accentSide, dashed, overflow }, sx,
       )}
       component={as}
       {...props}

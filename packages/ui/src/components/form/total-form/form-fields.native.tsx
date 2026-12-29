@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Keyboard, type View } from 'react-native';
 
 import { measurable } from '../../../platform/control-handle.native';
-import { useFormScope, type FormScope } from '../../../platform/form-scope.native';
+import { createSubmitters, useFormScope, type FormScope } from '../../../platform/form-scope.native';
 import { useRevealField } from '../../../platform/scroll-scope.native';
 import type { Focusable } from '../../utility/TopLayer/TopLayer.base';
 
@@ -89,7 +89,7 @@ export interface FormFields {
 export function createFormFields(submit: () => void): { fields: FormFields; scope: FormScope } {
   const refs = new Set<FieldRef>();
   const listeners = new Set<() => void>();
-  const submitters = new Set<{ off: boolean }>();
+  const { addSubmitter, enterSends } = createSubmitters();
   let last: FieldRef | null = null;
   let frame: number | null = null;
 
@@ -102,11 +102,6 @@ export function createFormFields(submit: () => void): { fields: FormFields; scop
   };
   const look = (): void => {
     frame ??= requestAnimationFrame(() => void findLast());
-  };
-
-  // As a browser does for Enter: a form with a submit button is sent only through one that is on.
-  const submitByKey = (): void => {
-    if (submitters.size === 0 || [...submitters].some(({ off }) => !off)) submit();
   };
 
   return {
@@ -126,7 +121,7 @@ export function createFormFields(submit: () => void): { fields: FormFields; scop
         if (at === -1) return;
         const next = placed[at + 1];
         if (next) goTo(next);
-        else submitByKey();
+        else if (enterSends()) submit();
       },
       goToFirst: async (wanted) => {
         const first = (await fieldsInOrder(refs)).find(({ field }) => wanted(field.name));
@@ -138,14 +133,7 @@ export function createFormFields(submit: () => void): { fields: FormFields; scop
         return () => void listeners.delete(listener);
       },
     },
-    scope: {
-      submit,
-      addSubmitter: (off) => {
-        const button = { off };
-        submitters.add(button);
-        return () => void submitters.delete(button);
-      },
-    },
+    scope: { submit: () => submit(), addSubmitter },
   };
 }
 
