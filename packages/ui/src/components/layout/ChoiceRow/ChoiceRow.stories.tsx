@@ -17,14 +17,15 @@ const meta: Meta<typeof ChoiceRow> = {
     docs: {
       description: {
         component:
-          'The options of one question. Two are equal columns when both fit the row on one line, otherwise both stack whole; three or more always stack. The row measures its own space, never the window.',
+          'The options of one question. Two are equal columns when both fit the row on one line, otherwise both stack whole; three or more stack, unless `oneLineWhenAllFit` puts them on one line while all of them fit. The row measures its own space, never the window.',
       },
     },
   },
   tags: ['autodocs', 'component:ChoiceRow'],
   argTypes: {
     label: { control: 'text', description: 'Names the group (the question) for assistive technology' },
-    maxWidth: { control: { type: 'number', min: 200, max: 1200, step: 20 }, description: 'Cap of a row of two, in px; one option stops at half of it' },
+    oneLineWhenAllFit: { control: 'boolean', description: 'Three or more share one line of equal columns while all of them fit, and all stack otherwise' },
+    maxWidth: { control: { type: 'number', min: 200, max: 1200, step: 20 }, description: 'Cap of a row of two, in px, or of a longer one under oneLineWhenAllFit; one option stops at half of it' },
     gap: { control: { type: 'number', min: 0, max: 4, step: 0.5 }, description: 'Between the options, in spacing units' },
   },
 };
@@ -68,6 +69,24 @@ export const OneTwoThree: Story = {
         <Button>Débito</Button>
         <Button>Pix</Button>
       </ChoiceRow>
+    </Box>
+  ),
+};
+
+/** `oneLineWhenAllFit`: three on one line where all fit, and the same three stacked in a pane where one does not. */
+export const OneLineWhenAllFit: Story = {
+  args: { label: 'Como pagar?', oneLineWhenAllFit: true },
+  render: (args) => (
+    <Box gap={3}>
+      {[480, 240].map((width) => (
+        <Box key={width} width={width} maxWidth="100%">
+          <ChoiceRow {...args}>
+            <Button>Crédito</Button>
+            <Button variant="outline">Débito</Button>
+            <Button variant="outline">Pix</Button>
+          </ChoiceRow>
+        </Box>
+      ))}
     </Box>
   ),
 };

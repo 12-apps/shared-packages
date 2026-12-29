@@ -143,3 +143,61 @@ export const LongerThanTheRow: Story = {
     await expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(rect('b').right);
   },
 };
+
+const FEW = ['Crédito', 'Débito', 'Pix'];
+
+const GROWTH = [
+  { width: 480, labels: FEW },
+  { width: 240, labels: FEW },
+  { width: 640, labels: [...FEW, 'Dinheiro'] },
+  { width: 480, labels: [...FEW, 'Dinheiro na entrega do pedido'] },
+];
+
+function Growing(): React.JSX.Element {
+  const [step, setStep] = React.useState(0);
+  const { width, labels } = GROWTH[step % GROWTH.length] ?? { width: 480, labels: FEW };
+  return (
+    <Box gap={2}>
+      <Button dataTestId="next" onClick={() => setStep((now) => now + 1)}>
+        Mudar
+      </Button>
+      <Box width={width}>
+        <ChoiceRow label="Como pagar?" dataTestId="row" oneLineWhenAllFit>
+          {labels.map((label, index) => (
+            <Button key={label} dataTestId={`option-${index}`}>
+              {label}
+            </Button>
+          ))}
+        </ChoiceRow>
+      </Box>
+    </Box>
+  );
+}
+
+/** How many of the row's options stand on its first line; any but one or all of them is the broken row. */
+const onTheFirstLine = (rect: Rect, count: number): number => {
+  const tops = Array.from({ length: count }, (_, index) => rect(`option-${index}`).top);
+  return tops.filter((top) => Math.abs(top - (tops[0] ?? 0)) < 1).length;
+};
+
+/** Three or four options: all on one line, equal, where all fit; one to a line, whole, where one does not. */
+export const OneLineWhenAllFit: Story = {
+  name: 'One Line When All Fit: All Or None',
+  render: () => <Growing />,
+  play: async ({ canvasElement }) => {
+    const rect = reader(canvasElement);
+    const next = async () => {
+      await userEvent.click(within(canvasElement).getByTestId('next'));
+    };
+    await waitFor(() => expect(onTheFirstLine(rect, 3)).toBe(3));
+    await expect(rect('option-2').width).toBeCloseTo(rect('option-0').width, 0);
+    await expect(rect('option-2').right).toBeCloseTo(rect('row').right, 0);
+    await next();
+    await waitFor(() => expect(onTheFirstLine(rect, 3)).toBe(1));
+    await expect(rect('option-2').width).toBeCloseTo(rect('row').width, 0);
+    await next();
+    await waitFor(() => expect(onTheFirstLine(rect, 4)).toBe(4));
+    await next();
+    await waitFor(() => expect(onTheFirstLine(rect, 4)).toBe(1));
+  },
+};

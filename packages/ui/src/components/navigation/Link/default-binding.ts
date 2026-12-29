@@ -15,8 +15,8 @@ type BindingHolder = { [DEFAULT_BINDING]?: NavigationBinding | null };
  * Installs the binding every hook here, and `Link`, falls back to when no
  * `NavigationProvider` is mounted, for an app's TEST SETUP: a component test
  * then renders with no wrapper. A mounted provider always wins over it. `null`
- * removes it, and a hook with no provider throws again. An app itself mounts
- * `NavigationProvider`.
+ * removes it, and with no provider a hook throws again and a web `Link` is a
+ * plain anchor. An app itself mounts `NavigationProvider`.
  *
  * Install or remove it between tests, never while a tree that reads it is
  * mounted: the swap would change which hooks run.

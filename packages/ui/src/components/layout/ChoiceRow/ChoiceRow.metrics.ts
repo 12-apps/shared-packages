@@ -5,19 +5,26 @@ export type ChoiceLayout = 'columns' | 'stacked' | null;
 export const CHOICE_ROW_GAP = 1;
 
 /**
- * How far over the row two options may be and still count as fitting: what two
+ * How far over the row the options may be and still count as fitting: what the
  * columns lose to the browser's own grain (1/64px each), so a row as wide as its
  * options is no misfit. Any more and a label that ends in an ellipsis is cut.
  */
 export const FIT_TOLERANCE_PX = 1 / 32;
 
-/** Whether two equal columns hold both options on one line: the widest one twice, and the gap, in `room`, all exact (the web's computed styles). */
-export const fitsSideBySide = (widest: number, gap: number, room: number): boolean =>
-  widest * 2 + gap <= room + FIT_TOLERANCE_PX;
+/** How many columns a row of `count` options has when they fit: one each, or 1, a row that only stacks. */
+export const choiceColumns = (count: number, oneLineWhenAllFit = false): number =>
+  count === 2 || (oneLineWhenAllFit && count > 2) ? count : 1;
 
-/** The cap of a row of `count` options: `maxWidth` for two, half of it for one, none from three up. */
-export function choiceRowMaxWidth(count: number, maxWidth: number | undefined): number | undefined {
-  if (maxWidth === undefined || count > 2) return undefined;
+/** What `columns` equal columns take when the widest option fills its own. */
+export const lineWidth = (widest: number, gap: number, columns: number): number => widest * columns + gap * (columns - 1);
+
+/** Whether equal columns hold every option on one line, in `room`, all exact (the web's computed styles). */
+export const fitsSideBySide = (widest: number, gap: number, room: number, columns = 2): boolean =>
+  lineWidth(widest, gap, columns) <= room + FIT_TOLERANCE_PX;
+
+/** The cap of a row of `count` options: `maxWidth` for one that can be a line, half of it for one option, none for one that only stacks. */
+export function choiceRowMaxWidth(count: number, maxWidth: number | undefined, columns = choiceColumns(count)): number | undefined {
+  if (maxWidth === undefined || (count > 2 && columns === 1)) return undefined;
   return count === 1 ? maxWidth / 2 : maxWidth;
 }
 

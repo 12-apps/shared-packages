@@ -75,6 +75,35 @@ describe('AppFrame (web)', () => {
     expect(screen.getByTestId('fixed')).toHaveStyle({ paddingTop: '16px', paddingLeft: '16px' });
   });
 
+  it('widens the end padding to the end room, per breakpoint, and leaves the start gutter alone', () => {
+    render(<AppFrame.Main endRoom="var(--app-edge-room, 0px)" dataTestId="room" />);
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((tag) => tag.textContent ?? '')
+      .join('\n')
+      .replace(/\s+/g, '');
+    expect(css).toMatch(/@media\(min-width:0px\)\{\.[\w-]+\{[^}]*padding-inline-end:max\(16px,var\(--app-edge-room,0px\)\);\}\}/);
+    expect(css).toMatch(/@media\(min-width:900px\)\{\.[\w-]+\{[^}]*padding-inline-end:max\(24px,var\(--app-edge-room,0px\)\);\}\}/);
+    render(<AppFrame.Main p={2} endRoom={40} dataTestId="px" />);
+    expect(screen.getByTestId('px')).toHaveStyle({ paddingLeft: '16px' });
+  });
+
+  it('publishes its end room on itself for the bands that bleed into the gutter, a number in rem', () => {
+    render(<AppFrame.Main p={2} endRoom={40} dataTestId="var" />);
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((tag) => tag.textContent ?? '')
+      .join('\n')
+      .replace(/\s+/g, '');
+    expect(css).toContain('--app-frame-end-room:2.5rem;');
+    expect(css).toContain('padding-inline-end:max(16px,2.5rem);');
+    expect(css).not.toContain('max(16px,40px)');
+  });
+
+  it('keeps the plain gutter on the end edge with no end room', () => {
+    render(<AppFrame.Main p={2} dataTestId="plain" />);
+    expect(getComputedStyle(screen.getByTestId('plain')).paddingInlineEnd).toBe('');
+    expect(screen.getByTestId('plain')).toHaveStyle({ paddingRight: '16px' });
+  });
+
   it('hands its ref the element, for a bar that must raise it', () => {
     const ref = React.createRef<HTMLElement>();
     render(<AppFrame.Main ref={ref} as="section" dataTestId="s" />);
