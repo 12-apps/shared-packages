@@ -7,6 +7,7 @@ import type { ScreenProps } from './Screen.types.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { hearsTaps, noteTap } from '../../../platform/scroll-since-tap.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -56,7 +57,12 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
   const contentStyle = [styles.content, nativeBoxLayout(resolveBoxLayout({ ...layout, direction: 'column' }, theme)), contentContainerStyle];
   return (
     <ScreenBoundary>
-      <View ref={ref} testID={testID} {...rest} style={[styles.fill, nativeBoxLayout(resolveBoxLayout({ bg }, theme)), style]}>
+      <View ref={ref} testID={testID} {...hearsTaps} {...rest}
+        onTouchStart={(event) => {
+          noteTap();
+          rest.onTouchStart?.(event);
+        }}
+        style={[styles.fill, nativeBoxLayout(resolveBoxLayout({ bg }, theme)), style]}>
         <SafeAreaView edges={safeAreaEdges} style={styles.fill}>
           <KeyboardAvoidingView style={styles.fill} enabled={keyboardAvoiding}
             behavior={keyboardBehavior(keyboardAvoiding)} keyboardVerticalOffset={keyboardVerticalOffset}>

@@ -8,6 +8,7 @@ import { useKeyboardOverlap } from './keyboard-overlap.native';
 import { OnPage } from './on-page.native';
 import { OverlayScope } from './overlay-scope.native';
 import { ReturnFocus } from './return-focus.native';
+import { hearsTaps } from './scroll-since-tap.native';
 import { PortalRoot, useModalPortals } from '../components/utility/Portal/PortalHost.native';
 
 /** The surface behind the paper: what it paints and the id it answers to. */
@@ -79,7 +80,7 @@ export function ModalLayer({
       <OverlayScope>
         <ShownLayerScope layer={shown.layer}>
           <PortalRoot store={portals.store} onFocus={claimFocus}>
-            <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
+            <View {...hearsTaps} testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
               {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
               <OnPage>{typeof children === 'function' ? children(keyboard.overlap) : children}</OnPage>
             </View>

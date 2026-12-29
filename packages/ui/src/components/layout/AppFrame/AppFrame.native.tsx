@@ -11,6 +11,7 @@ import type {
 } from './AppFrame.types.native';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { hearsTaps } from '../../../platform/scroll-since-tap.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -31,7 +32,7 @@ const styles = StyleSheet.create({
 function AppFrameRoot({ children, direction = 'column', ...ids }: AppFrameProps): React.JSX.Element {
   return (
     <FrameDirection.Provider value={direction}>
-      <View testID={resolveTestId(ids)} style={[styles.root, { flexDirection: direction }]}>
+      <View {...hearsTaps} testID={resolveTestId(ids)} style={[styles.root, { flexDirection: direction }]}>
         {children}
       </View>
     </FrameDirection.Provider>

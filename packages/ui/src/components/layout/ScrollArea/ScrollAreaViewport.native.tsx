@@ -17,6 +17,7 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { ScrollScope } from '../../../platform/scroll-scope.native';
 import { useFieldScroller } from '../../../platform/field-scroller.native';
+import { hearsTaps, noteDrag } from '../../../platform/scroll-since-tap.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -220,6 +221,8 @@ export function ScrollAreaViewport({
     <View style={{ flexGrow: 1, flexShrink: 1 }}>
       <ScrollView
         {...region}
+        {...hearsTaps}
+        onScrollBeginDrag={sideways ? undefined : noteDrag}
         ref={setNode}
         refreshControl={refreshControl}
         {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
