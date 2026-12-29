@@ -136,8 +136,13 @@ export const CHIP_DELETE_TARGET_PX = TAP_FLOOR_PX;
 export { TAP_FLOOR_PX as CHIP_TAP_FLOOR_PX } from '../../../platform/tap-reach';
 
 /**
- * The ring `:focus-visible` draws round the delete control, a tab stop of its own,
- * in design px: an ink outline `width` wide, `offset` off the glyph, inside a
- * page-surface halo reaching `halo` out, the Carousel's two-tone ring.
+ * The two-tone keyboard-focus ring, in design px: an ink (`text.primary`) outline
+ * `width` wide, `offset` off the box, inside a page-surface (`background.paper`)
+ * halo reaching `halo` out, the Carousel's ring. The ink sits on the halo, so it
+ * clears 3:1 on any ground, light or dark. A clickable chip draws it round its
+ * pill (FUT-9291), the delete control round its glyph (FUT-6468).
  */
-export const CHIP_DELETE_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
+export const CHIP_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
+
+/** The ring `:focus-visible` draws round the delete control, a tab stop of its own. */
+export const CHIP_DELETE_FOCUS_RING = CHIP_FOCUS_RING;

@@ -12,6 +12,7 @@ import {
   CHIP_DELETE_TARGET_PX,
   CHIP_TAP_FLOOR_PX,
   CHIP_DELETE_FOCUS_RING,
+  CHIP_FOCUS_RING,
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
@@ -180,6 +181,27 @@ const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
 });
 
 /**
+ * A clickable chip's keyboard focus: the two-tone ring ({@link CHIP_FOCUS_RING}),
+ * the ink outline on a page-surface halo, so it reads at 3:1 or more on any
+ * ground. MUI marks focus with a ground change alone, 1.3:1 to 1.4:1 against the
+ * resting chip (FUT-9291). An accented soft chip keeps its own ring in the ink,
+ * already held at 3:1 on the page (FUT-4461).
+ */
+const focusRingSx: SxProps<Theme> = {
+  '&.Mui-focusVisible': {
+    outlineStyle: 'solid',
+    outlineWidth: (theme: Theme) => rem(theme, CHIP_FOCUS_RING.width),
+    outlineColor: (theme: Theme) => theme.palette.text.primary,
+    outlineOffset: (theme: Theme) => rem(theme, CHIP_FOCUS_RING.offset),
+    boxShadow: (theme: Theme) => `0 0 0 ${rem(theme, CHIP_FOCUS_RING.halo)} ${theme.palette.background.paper}`,
+  },
+};
+
+/** Whether a chip draws {@link focusRingSx}: every clickable one but an accented soft chip. */
+const drawsFocusRing = (args: ChipStyleArgs): boolean =>
+  Boolean(args.clickable) && !(args.variant === 'soft' && paletteKey(args.color ?? 'primary') !== null);
+
+/**
  * An outlined chip's dashed border: the colour's `main` at full strength (MUI's
  * outline is `main` at 0.7, under 3:1 for most colours on a light page), a
  * `neutral` chip's `text.secondary`. The native chip paints the same.
@@ -221,7 +243,7 @@ const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['c
   };
 };
 
-/** What the props add over the chip's look, in order: the dashed border last, over an inline ring. */
+/** What the props add over the chip's look, in order: the dashed border over an inline ring, the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const color = args.color ?? 'primary';
   const extras: [unknown, () => unknown][] = [
@@ -230,6 +252,7 @@ const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
     [args.inline, () => inlineSx(args.variant, color)],
     [args.dashed && args.variant === 'outlined', () => dashedOutlineSx(color)],
+    [drawsFocusRing(args), () => focusRingSx],
   ];
   return extras.filter(([on]) => Boolean(on)).map(([, sx]) => sx()) as SxProps<Theme>[];
 };
