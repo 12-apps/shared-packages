@@ -92,6 +92,7 @@ describe('the layouts under a text scale', () => {
 
 describe.each([
   { frame: PHONE_FRAME, scale: 1, layout: 'table' },
+  { frame: PHONE_FRAME, scale: 1.1, layout: 'table' },
   { frame: PHONE_FRAME, scale: 2, layout: 'stacked' },
   { frame: WIDE_FRAME, scale: 2, layout: 'table' },
 ])('one plan in a $frame px frame, text at $scale times', ({ frame, scale, layout }) => {
@@ -123,5 +124,37 @@ describe.each([
       layout === 'stacked' ? 1 : 0,
     );
     expect(screen.getByText('Atendente de chat com IA')).toBeDefined();
+  });
+});
+
+describe('stacked rows wider than their frame', () => {
+  /** The width the element's line may take: the first cap on the way up. */
+  function capOf(element: HTMLElement): string | undefined {
+    for (let at: HTMLElement | null = element; at !== null; at = at.parentElement) {
+      const { maxWidth } = getComputedStyle(at);
+      if (maxWidth !== '' && maxWidth !== 'none') return maxWidth;
+    }
+    return undefined;
+  }
+
+  it('keeps the feature, the section and the legend in the part that shows', () => {
+    layOut(PHONE_FRAME, 2);
+    render(
+      <CompareMatrixView
+        tiers={[TIER]}
+        sections={buildMatrix([TIER]).flatMap((section) => [
+          section,
+          { ...section, title: 'Vendas', rows: [] },
+        ])}
+        copy={COPY}
+        badges={{ currentLabel: 'Seu plano', offeredKey: null, offeredLabel: null }}
+        width={PHONE_FRAME}
+      />,
+    );
+    expect(capOf(screen.getByTestId('plan-matrix-label'))).toBe(`${PHONE_FRAME}px`);
+    expect(capOf(screen.getByText('ATENDIMENTO'))).toBe(`${PHONE_FRAME}px`);
+    expect(capOf(screen.getByTestId('plan-matrix-current'))).toBe(`${PHONE_FRAME}px`);
+    // The marks keep the columns' own width, and scroll.
+    expect(capOf(screen.getByTestId('plan-matrix-tier-free'))).toBeUndefined();
   });
 });

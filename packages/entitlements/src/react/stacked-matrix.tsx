@@ -15,7 +15,7 @@
  * colour alone): a badge over a column a fifth of 260 px wide would have to
  * break "Recomendado" mid-word.
  */
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import { Box, type BoxProps } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -39,6 +39,15 @@ function shade(tier: ComparisonTier, badges: TierBadges): 'hover' | 'transparent
   return tier.current && badges.currentLabel !== null ? 'hover' : 'transparent';
 }
 
+/**
+ * A line of words no wider than the frame's visible part. Where many tiers make
+ * the rows wider than the frame, the words still wrap in view, before any
+ * scroll; a frame that holds its rows is that wide already.
+ */
+function InView({ width, children }: { width: number | null; children: ReactNode }): JSX.Element {
+  return <Box {...(width === null ? {} : { maxWidth: `px(${width})` })}>{children}</Box>;
+}
+
 /** One legend entry: the badge's word, then the tier's name. */
 function LegendItem({
   text,
@@ -52,7 +61,7 @@ function LegendItem({
   return (
     // One text, so a long name wraps inside the frame on a device too.
     <Box shrink={1} minWidth={0}>
-      <Text size="xs">
+      <Text size="xs" wrapAnywhere>
         <Text size="xs" weight="bold" dataTestId={testId}>
           {text}
         </Text>
@@ -132,19 +141,23 @@ function StackedRow({
   tiers,
   copy,
   badges,
+  visibleWidth,
 }: {
   row: MatrixRow;
   tiers: ComparisonTier[];
   copy: ComparisonTableCopy;
   badges: TierBadges;
+  visibleWidth: number | null;
 }): JSX.Element {
   return (
     <Box bordered="bottom" dataTestId="plan-matrix-row">
-      <Box px={1} pt={1} pb={0.5}>
-        <Text align="start" size="sm" dataTestId="plan-matrix-label">
-          {row.label}
-        </Text>
-      </Box>
+      <InView width={visibleWidth}>
+        <Box px={1} pt={1} pb={0.5}>
+          <Text align="start" size="sm" wrapAnywhere dataTestId="plan-matrix-label">
+            {row.label}
+          </Text>
+        </Box>
+      </InView>
       <Box columns={tierTracks(tiers.length)}>
         {tiers.map((tier) => (
           <Box key={tier.key} py={0.75} px={0.25} bg={shade(tier, badges)}>
@@ -165,26 +178,42 @@ export function StackedMatrix({
   copy,
   badges,
   sectionTitles,
+  visibleWidth,
 }: {
   tiers: ComparisonTier[];
   sections: MatrixSection[];
   copy: ComparisonTableCopy;
   badges: TierBadges;
   sectionTitles: boolean;
+  /** How much of the rows the frame shows at once, in px; null while unmeasured. */
+  visibleWidth: number | null;
 }): JSX.Element {
   return (
     <Box dataTestId="plan-compare-stacked">
-      <StackedLegend tiers={tiers} badges={badges} />
+      <InView width={visibleWidth}>
+        <StackedLegend tiers={tiers} badges={badges} />
+      </InView>
       <StackedHead tiers={tiers} badges={badges} />
       {sections.map((section) => (
         <Box key={section.title}>
           {sectionTitles ? (
-            <Box px={1} py={1} bg="hover">
-              <SectionTitle title={section.title} />
+            <Box bg="hover">
+              <InView width={visibleWidth}>
+                <Box px={1} py={1}>
+                  <SectionTitle title={section.title} />
+                </Box>
+              </InView>
             </Box>
           ) : null}
           {section.rows.map((row) => (
-            <StackedRow key={row.id} row={row} tiers={tiers} copy={copy} badges={badges} />
+            <StackedRow
+              key={row.id}
+              row={row}
+              tiers={tiers}
+              copy={copy}
+              badges={badges}
+              visibleWidth={visibleWidth}
+            />
           ))}
         </Box>
       ))}

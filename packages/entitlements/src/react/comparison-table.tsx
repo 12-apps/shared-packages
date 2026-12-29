@@ -66,13 +66,16 @@ export function ComparisonTable({
       {open && stacked ? (
         <Box mt={1} bg="paper" radius="lg">
           <StackedFrame label={copy.open}>
-            <StackedMatrix
-              tiers={tiers}
-              sections={sections}
-              copy={copy}
-              badges={NO_BADGES}
-              sectionTitles
-            />
+            {(visibleWidth) => (
+              <StackedMatrix
+                tiers={tiers}
+                sections={sections}
+                copy={copy}
+                badges={NO_BADGES}
+                sectionTitles
+                visibleWidth={visibleWidth}
+              />
+            )}
           </StackedFrame>
         </Box>
       ) : null}

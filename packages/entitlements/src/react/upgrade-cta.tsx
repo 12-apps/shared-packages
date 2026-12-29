@@ -59,7 +59,7 @@ export function UpgradeCta({
     // Never the raw plan key, not even here: while the commercial name is
     // still loading, `requestReceived` gets null and drops the clause.
     return (
-      <Alert severity="info" data-testid="upsell-request-sent">
+      <Alert variant="info" data-testid="upsell-request-sent">
         {copy.requestReceived({ planName })}
       </Alert>
     );
@@ -81,7 +81,7 @@ export function UpgradeCta({
   return (
     <Box gap={1}>
       {state.error === null ? null : (
-        <Alert severity="error" data-testid="upsell-request-error">
+        <Alert variant="danger" data-testid="upsell-request-error">
           {state.error.message}
         </Alert>
       )}

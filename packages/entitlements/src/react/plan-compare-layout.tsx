@@ -159,8 +159,15 @@ const ROUNDING_PX = 1;
  * The stacked rows' frame. Its content is as wide as the frame, or as its
  * longest tier names need: only then does it scroll sideways, as a named
  * region a keyboard reaches. A frame that holds everything is no tab stop.
+ * The rows are told the frame's width, to keep their lines of words in view.
  */
-export function StackedFrame({ label, children }: { label: string; children: ReactNode }): JSX.Element {
+export function StackedFrame({
+  label,
+  children,
+}: {
+  label: string;
+  children: (visibleWidth: number | null) => ReactNode;
+}): JSX.Element {
   const frame = useMeasure();
   const content = useMeasure();
   const frameWidth = knownWidth(frame.width);
@@ -169,7 +176,7 @@ export function StackedFrame({ label, children }: { label: string; children: Rea
     frameWidth !== null && contentWidth !== null && contentWidth > frameWidth + ROUNDING_PX;
   const rows = (
     <Box {...content.measureProps} minWidth="min-content">
-      {children}
+      {children(frameWidth)}
     </Box>
   );
   return (
@@ -212,13 +219,16 @@ export function CompareMatrixView({
       {ruler}
       {matrixLayoutFor(width, tiers.length, scale) === 'stacked' ? (
         <StackedFrame label={label}>
-          <StackedMatrix
-            tiers={tiers}
-            sections={sections}
-            copy={copy}
-            badges={badges}
-            sectionTitles={sectionTitles}
-          />
+          {(visibleWidth) => (
+            <StackedMatrix
+              tiers={tiers}
+              sections={sections}
+              copy={copy}
+              badges={badges}
+              sectionTitles={sectionTitles}
+              visibleWidth={visibleWidth}
+            />
+          )}
         </StackedFrame>
       ) : (
         <Box bordered radius="lg" overflow="hidden">

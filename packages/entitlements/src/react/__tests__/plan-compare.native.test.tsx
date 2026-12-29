@@ -122,6 +122,15 @@ describe('the open dialog on native', () => {
     ).toBe(COPY.planCompare.offeredBadge);
   });
 
+  it('says a refused request as an error, not as news', async () => {
+    mount(async (_url, init) =>
+      init?.method === 'POST' ? Response.json({}, { status: 500 }) : payload(tiersOf(3)),
+    );
+    fireEvent.click(await screen.findByTestId('upsell-cta'));
+    const said = await screen.findByTestId('upsell-request-error');
+    expect(said.getAttribute('aria-live')).toBe('assertive');
+  });
+
   it('asks for the offered plan once, and says it was received', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async (_url, init) =>
       init?.method === 'POST' ? Response.json({ data: {} }) : payload(tiersOf(3)),
