@@ -255,13 +255,13 @@ describe('Popover (native)', () => {
       expect(scrolls('spilling')).toBe(false);
     });
 
-    it('is lifted off the page at night', () => {
+    it('is the plain paper at night, the one the inks are tuned for (FUT-7379)', () => {
       render(
         <UiProvider theme={{ mode: 'dark' }}>
           <Popover open anchorEl={anchorAt(60, 200)}><Text>Conteúdo</Text></Popover>
         </UiProvider>,
       );
-      expect(getComputedStyle(paper()).backgroundColor).toBe('rgb(46, 46, 46)');
+      expect(getComputedStyle(paper()).backgroundColor).toBe('rgb(18, 18, 18)');
     });
   });
 

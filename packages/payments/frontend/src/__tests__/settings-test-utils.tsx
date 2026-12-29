@@ -31,3 +31,12 @@ export function render(
 }
 
 export * from '@testing-library/react';
+
+/** The value of the winning declaration of `property` for `node`, whether the browser knows it or not. */
+export const stated = (node: HTMLElement, property: string): string =>
+  [...document.styleSheets]
+    .flatMap((sheet) => [...sheet.cssRules])
+    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && !rule.selectorText.includes('::') && node.matches(rule.selectorText))
+    .map((rule) => rule.style.getPropertyValue(property) && `${rule.style.getPropertyValue(property)} ${rule.style.getPropertyPriority(property)}`)
+    .filter(Boolean)
+    .at(-1) ?? '';

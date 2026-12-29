@@ -43,6 +43,8 @@ export default defineConfig({
     'react/index.native': 'src/react/index.native.ts',
     'react/lazy-route': 'src/react/lazy-route.ts',
     'react/lazy-route.native': 'src/react/lazy-route.native.ts',
+    'react/server-data-views': 'src/react/server-data-views.ts',
+    'react/server-data-views.native': 'src/react/server-data-views.native.ts',
     'server/index': 'src/server/index.ts',
     'hono/index': 'src/hono/index.ts',
     'vite/index': 'src/vite/index.ts',

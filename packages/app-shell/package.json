@@ -45,6 +45,14 @@
       "types": "./dist/react/lazy-route.d.ts",
       "default": "./dist/react/lazy-route.js"
     },
+    "./react/server-data-views": {
+      "react-native": {
+        "types": "./dist/react/server-data-views.native.d.ts",
+        "default": "./dist/react/server-data-views.native.js"
+      },
+      "types": "./dist/react/server-data-views.d.ts",
+      "default": "./dist/react/server-data-views.js"
+    },
     "./vite": {
       "types": "./dist/vite/index.d.ts",
       "default": "./dist/vite/index.js"

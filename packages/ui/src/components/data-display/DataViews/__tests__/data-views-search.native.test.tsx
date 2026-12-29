@@ -9,6 +9,7 @@ import { createUiTheme } from "../../../../tokens/theme";
 import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
 import { resolveFieldEdge } from "../../../../tokens/field-edge.core";
 import { Box } from "../../../layout/Box/Box.native";
+import { BoxForm } from "../../../layout/BoxForm/BoxForm.native";
 import { drawnGround } from "../__stories__/drawn-ground";
 import { CollapsedSearch, DataViewsCopyProvider, InlineKeyword, SEARCH_DEBOUNCE_MS } from "../data-views-core.native";
 
@@ -70,6 +71,16 @@ describe("InlineKeyword (native)", () => {
     fireEvent.change(box, { target: { value: "joão" } });
     fireEvent.keyDown(box, { key: "Enter" });
     expect(onChange).toHaveBeenCalledWith("joão");
+  });
+
+  it("keeps its Enter from a form around, as on the web", () => {
+    const onChange = vi.fn();
+    const onSend = vi.fn();
+    render(withUi(<BoxForm onSend={onSend}><InlineKeyword value="" onChange={onChange} testId="busca" /></BoxForm>));
+    fireEvent.change(screen.getByTestId("busca"), { target: { value: "ana" } });
+    fireEvent.keyDown(screen.getByTestId("busca"), { key: "Enter" });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("ana");
+    expect(onSend).not.toHaveBeenCalled();
   });
 
   it("clears on Escape, and hands an empty box's Escape to the bar", () => {

@@ -21,7 +21,7 @@ import type { ReactNode } from 'react';
 import type { ConnectedOAuthAccount, PaymentEnvironment } from '@12-apps/payments-backend';
 
 import { useLiveSandboxCopy } from './LiveSandboxBand';
-import { BTN_PRIMARY_SX, BTN_SECONDARY_SX, LINKISH_SX, T } from './panel-tokens';
+import { BTN_PRIMARY_SX, BTN_SECONDARY_SX, DIALOG_ELEVATION, DRAWER_ELEVATION, LINKISH_SX, T, alertEdgeSx, raisedPaperSx } from './panel-tokens';
 import { rems, sxRem } from './rem';
 import { usePaymentsSettingsCopy } from './settings-copy-context';
 
@@ -157,6 +157,13 @@ export function ConnectSteps({ displayName }: { displayName: string }) {
 }
 
 /**
+ * What the removal dialog writes with. Its paper is the theme's, dark by night,
+ * so its ink is the theme's too: the panel's `T` inks are for its white cards
+ * (FUT-7379).
+ */
+const DIALOG_INK = 'text.primary';
+
+/**
  * Confirmation for Desconectar, which is destructive and irreversible from
  * here: it revokes the grant at the provider, so the store stops being able to
  * charge immediately and getting back requires the owner to authorize again on
@@ -194,7 +201,7 @@ export function DisconnectDialog(props: {
         {words.question}
       </DialogTitle>
       <DialogContent sx={{ pb: sxRem(4) }}>
-        <DialogContentText sx={{ fontSize: sxRem(13), color: T.ink2, lineHeight: 1.55 }}>
+        <DialogContentText sx={{ fontSize: sxRem(13), color: DIALOG_INK, lineHeight: 1.55 }}>
           {words.consequence}
         </DialogContentText>
         {/* The consequences, itemised. A single paragraph makes the reversible
@@ -215,7 +222,7 @@ export function DisconnectDialog(props: {
           ))}
         </Stack>
         {props.error ? (
-          <Alert severity="error" sx={{ mt: sxRem(14) }} data-testid="payments-disconnect-error">
+          <Alert severity="error" sx={[{ mt: sxRem(14) }, alertEdgeSx('error')]} data-testid="payments-disconnect-error">
             {props.error}
           </Alert>
         ) : null}
@@ -259,7 +266,7 @@ function RemovalFrame(props: { open: boolean; sheet: boolean; onClose?: () => vo
           role: 'dialog',
           'aria-modal': true,
           'aria-labelledby': REMOVAL_TITLE_ID,
-          sx: { borderRadius: (t) => rems(t, 18, 18, 0, 0), maxHeight: '90%' },
+          sx: [raisedPaperSx(DRAWER_ELEVATION), { borderRadius: (t) => rems(t, 18, 18, 0, 0), maxHeight: '90%' }],
         }}
       >
         {props.children}
@@ -267,7 +274,13 @@ function RemovalFrame(props: { open: boolean; sheet: boolean; onClose?: () => vo
     );
   }
   return (
-    <Dialog open={props.open} onClose={props.onClose} aria-labelledby={REMOVAL_TITLE_ID} data-testid="payments-disconnect-confirm">
+    <Dialog
+      open={props.open}
+      onClose={props.onClose}
+      PaperProps={{ sx: raisedPaperSx(DIALOG_ELEVATION) }}
+      aria-labelledby={REMOVAL_TITLE_ID}
+      data-testid="payments-disconnect-confirm"
+    >
       {props.children}
     </Dialog>
   );
@@ -309,7 +322,7 @@ function RemovalActions(props: {
       >
         {props.busy ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : props.confirm}
       </Button>
-      <Button fullWidth onClick={props.onCancel} disabled={props.busy} sx={LINKISH_SX}>
+      <Button fullWidth onClick={props.onCancel} disabled={props.busy} sx={{ ...LINKISH_SX, color: DIALOG_INK }}>
         {copy.cancel}
       </Button>
     </DialogActions>
@@ -343,10 +356,10 @@ function useDialogWords(displayName: string, toProduction: boolean, receiving: b
 function Consequence({ children, tone }: { children: ReactNode; tone?: 'bad' }) {
   return (
     <Stack component="li" direction="row" gap="9px">
-      <Box component="span" aria-hidden sx={{ fontWeight: 800, color: tone ? T.bad : T.ink4 }}>
+      <Box component="span" aria-hidden sx={{ fontWeight: 800, color: tone ? DIALOG_INK : 'text.secondary' }}>
         {tone ? '✕' : '·'}
       </Box>
-      <Typography sx={{ fontSize: '12.5px', color: T.ink2, lineHeight: 1.5 }}>{children}</Typography>
+      <Typography sx={{ fontSize: '12.5px', color: DIALOG_INK, lineHeight: 1.5 }}>{children}</Typography>
     </Stack>
   );
 }
