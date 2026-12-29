@@ -22,6 +22,8 @@ type Props = Record<string, unknown> & { children?: React.ReactNode };
 
 const TEXTS: readonly unknown[] = [RNText, Text, Heading, Paragraph];
 const BOXES: readonly unknown[] = [View, Box, Stack];
+/** Whether an element's type is one the reader looks into. */
+const isKnown = (type: unknown): boolean => TEXTS.includes(type) || BOXES.includes(type) || type === Icon;
 
 /** Whether a prop is a handler that may be how the element is pressed: any but the layout's. */
 const isHandler = ([key, value]: [string, unknown]): boolean =>
@@ -68,13 +70,12 @@ const labelled = (props: Props, inside: string): string => String(props['aria-la
 
 /** One element's words: its own label, else what it holds; null when they cannot be told, or it may hold a control. */
 const elementWords = ({ type, props }: React.ReactElement<Props>): string | null => {
-  const text = TEXTS.includes(type);
-  if (!text && !BOXES.includes(type) && type !== Icon) return null;
+  if (!isKnown(type)) return null;
   if (Object.entries(props).some(isHandler)) return null;
   if (isHidden(props)) return '';
   if (mayBeUndrawn(props) || Object.entries(props).some(saysMore)) return null;
   if (type === Icon) return String(props.label ?? '');
-  const inside = wordsIn(props.children, text);
+  const inside = wordsIn(props.children, TEXTS.includes(type));
   return inside === null ? null : labelled(props, inside);
 };
 
