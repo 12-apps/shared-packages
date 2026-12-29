@@ -531,7 +531,11 @@ export const CircularTrackAndRoundCap: Story = {
   ),
 };
 
-const PausableBar = ({ startsPaused = false, ...bar }: ProgressProps & { startsPaused?: boolean }) => {
+type PausableBarProps = Pick<ProgressProps, 'fillMs' | 'color' | 'size' | 'track'> & {
+  startsPaused?: boolean;
+};
+
+const PausableBar = ({ startsPaused = false, ...bar }: PausableBarProps) => {
   const [paused, setPaused] = useState(startsPaused);
   return (
     <Stack spacing={1}>
