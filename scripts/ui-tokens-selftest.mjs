@@ -9,15 +9,25 @@
 //
 // The fixtures are inline source handed to the gate's own `scanSource`, under
 // a pretend path inside `packages/ui/src/components`, so there is no fixture
-// directory for knip, ESLint or tsc to trip over and nothing is written.
+// directory for knip, ESLint or tsc to trip over. The colour rules' fixtures are
+// `lib/ui-tokens-selftest-colour.mjs`; the trees that must be on disk are
+// `lib/ui-tokens-selftest-tree.mjs`, written to a temporary folder and removed.
+import { existsSync, readFileSync } from "node:fs";
+
 import ts from "typescript";
 
+import { COLOUR_RULES } from "./lib/ui-tokens-colour-words.mjs";
+import { COLOUR_MESSAGES } from "./lib/ui-tokens-messages.mjs";
+import { SCANNER_FILES, scannerChanged } from "./lib/ui-tokens-scanner-changed.mjs";
+import { colourFailures } from "./lib/ui-tokens-selftest-colour.mjs";
+import { doorFailures, findingsOfNewTree, treeFailures } from "./lib/ui-tokens-selftest-tree.mjs";
 import {
   findingOf,
   parseFinding,
   RULES,
   scanSource,
   scopeFiles,
+  verdict,
 } from "./ui-tokens-gate.mjs";
 
 const AS = "packages/ui/src/components/form/Selftest/Selftest.tsx";
@@ -80,16 +90,15 @@ const VIOLATIONS = {
 
 /** The same jobs, done through the theme. Must produce NOTHING. */
 const CLEAN = `
-import { alpha } from '@mui/material/styles';
 import { rem, sxRem } from '../../../tokens/relative';
 const DEFAULT_PAGE_SIZE = 50;
 const VIRTUALIZATION_THRESHOLD = 100;
-const a = (theme) => ({ color: theme.palette.primary.contrastText, padding: rem(theme, 12) });
+const a = (theme) => ({ backgroundColor: theme.palette.primary.main, color: theme.palette.primary.contrastText, padding: rem(theme, 12) });
 const b = <Box sx={{ p: 2, gap: 1, mt: 0.5, borderRadius: 1, width: 1, height: 0.5, fontSize: sxRem(13) }} />;
-const c = (theme) => ({ border: '1px solid transparent', boxShadow: \`0 0 0 \${rem(theme, 1)} \${alpha(theme.palette.primary.main, 0.2)}\` });
+const c = (theme) => ({ border: '1px solid transparent', boxShadow: \`0 0 0 \${rem(theme, 1)} \${theme.palette.primary.outline}\` });
 const d = (theme) => ({ width: '100%', maxWidth: rem(theme, theme.breakpoints.values.sm), margin: '0 auto' });
 const e = <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" /></svg>;
-const f = { color: 'inherit', background: 'transparent', lineHeight: 1.5, zIndex: 10, opacity: 0.5 };
+const f = { color: 'inherit', background: 'transparent', lineHeight: 1.5, zIndex: 10 };
 const hair = (divider) => <Box sx={{ borderBottom: divider ? 1 : 0 }} />;
 const glow = { boxShadow: '0 0 0 0 rgba(var(--glow-color), 0.4)' };
 const g = { margin: 0, top: 0, flex: 1, borderWidth: 1, border: '1px solid transparent', outline: '1px dashed transparent' };
@@ -169,7 +178,7 @@ const cases = RULES.flatMap((rule) => (VIOLATIONS[rule] ?? []).map((src) => ({ r
 for (const { rule, src } of cases) {
   if (!rulesOf(AS, src).includes(rule)) failures.push(`${rule} did NOT fire on: ${src}`);
 }
-for (const rule of RULES.filter((r) => !(r in VIOLATIONS))) failures.push(`${rule} has no violating fixture`);
+for (const rule of RULES.filter((r) => !(r in VIOLATIONS) && !COLOUR_RULES.includes(r))) failures.push(`${rule} has no violating fixture`);
 
 const typed = typedFindings(TYPED, "/v/Sel.tsx");
 if (typed.filter((r) => r === "raw-number-length").length !== 11) {
@@ -189,7 +198,7 @@ if (cleanHits.length > 0) {
 
 const metricsRules = rulesOf(AS_METRICS, METRICS);
 if (!metricsRules.includes("raw-color")) failures.push("metrics: a colour in a *.metrics.ts file was not flagged");
-if (metricsRules.some((r) => r !== "raw-color")) failures.push(`metrics: lengths were flagged in a *.metrics.ts file (${metricsRules.join(", ")})`);
+if (metricsRules.some((r) => r !== "raw-color" && !COLOUR_RULES.includes(r))) failures.push(`metrics: lengths were flagged in a *.metrics.ts file (${metricsRules.join(", ")})`);
 
 // The scope is the part a moved folder would silently break.
 const scope = scopeFiles();
@@ -197,7 +206,82 @@ const mustScan = "packages/ui/src/components/form/Button/Button.styles.ts";
 if (!scope.includes(mustScan)) failures.push(`scope lost ${mustScan} — the gate is looking somewhere else`);
 if (scope.length < 200) failures.push(`scope holds only ${scope.length} files — expected the whole component tree`);
 for (const f of scope) {
-  if (/(\.stories\.|\.test\.|__tests__|\.native\.)/.test(f)) failures.push(`scope includes a non-shipped file: ${f}`);
+  if (/(\.test\.|__tests__|\/src\/tokens\/)/.test(f)) failures.push(`scope includes a file it must not read: ${f}`);
+}
+// Every renderer and package the colour rules cover, stories included.
+for (const part of [/\.native\.tsx$/, /\.stories\.tsx$/, /^packages\/app-shell\//, /^packages\/report-builder\//, /panel-tokens\.ts$/]) {
+  if (!scope.some((f) => part.test(f))) failures.push(`scope holds no file like ${part}`);
+}
+
+const tree = findingsOfNewTree();
+failures.push(...colourFailures(), ...treeFailures(tree), ...doorFailures());
+
+// ---- the ratchet: what the gate DECIDES from counts ---------------------------
+const RATCHET_KEY = "a/b.ts — role-ink";
+/** The failures for one bucket: the tree's count, the ledger's, main's. */
+function decide({ tree: now, listed, main, scannerMoved = false, kind = "grandfathered" }) {
+  const entries = (n) => (n === null ? [] : [[findingOf(RATCHET_KEY, n), { kind, why: "a reason long enough to count as a written argument" }]]);
+  return verdict({
+    counts: new Map(now === 0 ? [] : [[RATCHET_KEY, now]]), detail: new Map(), ledger: new Map(entries(listed)),
+    baseline: main === null ? { unreachable: true } : { counts: new Map([[RATCHET_KEY, main]]) }, scannerMoved,
+  }).failures.length;
+}
+const RATCHET = [
+  { what: "today's count passes", given: { tree: 2, listed: 2, main: 2 }, fails: 0 },
+  { what: "a gain fails", given: { tree: 3, listed: 2, main: 2 }, fails: 3 },
+  { what: "a gain written in the ledger still fails", given: { tree: 3, listed: 3, main: 2 }, fails: 1 },
+  { what: "a loss passes", given: { tree: 1, listed: 1, main: 2 }, fails: 0 },
+  { what: "the last loss passes", given: { tree: 0, listed: null, main: 2 }, fails: 0 },
+  { what: "a loss left listed fails as stale", given: { tree: 0, listed: 2, main: 2 }, fails: 1 },
+  { what: "a changed scanner may raise a count", given: { tree: 3, listed: 3, main: 2, scannerMoved: true }, fails: 0 },
+  { what: "an argued exemption is not held to main", given: { tree: 3, listed: 3, main: 2, kind: "exempt" }, fails: 0 },
+  { what: "an unreadable main fails", given: { tree: 2, listed: 2, main: null }, fails: 1 },
+];
+for (const { what, given, fails } of RATCHET) {
+  const got = decide(given);
+  if (got !== fails) failures.push(`ratchet: ${what}: expected ${fails} failure(s), got ${got}`);
+}
+
+// The door above opens for the MEASURE alone.
+const SCANNER = Object.fromEntries(SCANNER_FILES.map((path) => [path, "// why\nexport const A = 1;\n"]));
+const reader = (files) => (path) => files[path] ?? null;
+const [first] = SCANNER_FILES;
+const DOOR = [
+  { what: "the same scanner", here: SCANNER, opens: false },
+  { what: "a comment", here: { ...SCANNER, [first]: "// another reason\nexport const A = 1;\n" }, opens: false },
+  { what: "a changed rule", here: { ...SCANNER, [first]: "// why\nexport const A = 2;\n" }, opens: true },
+  { what: "a removed scanner file", here: { ...SCANNER, [first]: undefined }, opens: true },
+  { what: "a new scanner file", main: { ...SCANNER, [first]: undefined }, here: SCANNER, opens: true },
+  { what: "a main that cannot be read", main: {}, here: SCANNER, opens: false },
+];
+for (const { what, main = SCANNER, here, opens } of DOOR) {
+  if (scannerChanged(reader(main), reader(here)) !== opens) failures.push(`scannerChanged: ${what} should ${opens ? "" : "not "}let a count rise`);
+}
+for (const path of SCANNER_FILES) if (!existsSync(path)) failures.push(`SCANNER_FILES names a file that is not there: ${path}`);
+for (const name of ["messages", "data-grounds"]) {
+  if (SCANNER_FILES.includes(`scripts/lib/ui-tokens-${name}.mjs`)) failures.push(`ui-tokens-${name}.mjs is not the measure, and must not let a count rise`);
+}
+// What the measure imports is the measure, unless it is one of the two above.
+const NOT_MEASURE = /ui-tokens-data-grounds\.mjs$/;
+const importsOf = (path) => [...readFileSync(path, "utf8").matchAll(/from "\.\/(ui-tokens-[\w-]+\.mjs)"/g)].map(([, name]) => ({ path, name }));
+failures.push(...SCANNER_FILES.flatMap(importsOf).filter(({ name }) => !NOT_MEASURE.test(name) && !SCANNER_FILES.includes(`scripts/lib/${name}`))
+  .map(({ path, name }) => `${path} reads ${name}, which SCANNER_FILES does not name`));
+if (Object.keys(COLOUR_MESSAGES).join() !== COLOUR_RULES.join()) failures.push("a colour rule has no message, or a message no rule");
+
+// Every line of a refused bucket is printed, the last one included.
+const many = Array.from({ length: 9 }, (_, i) => `a/b.ts:${i + 1} line ${i + 1}`);
+const [refusal = ""] = verdict({
+  counts: new Map([[RATCHET_KEY, 9]]), detail: new Map([[RATCHET_KEY, many]]), ledger: new Map(), baseline: { counts: new Map([[RATCHET_KEY, 9]]) }, scannerMoved: false,
+}).failures;
+if (!many.every((line) => refusal.includes(line))) failures.push("a refusal hides some of its lines");
+
+// A new file, in no list anywhere: refused twice (unlisted, and above main's
+// zero), and told what to read instead.
+const fresh = verdict({ ...tree, ledger: new Map(), baseline: { counts: new Map() }, scannerMoved: false }).failures;
+for (const key of tree.counts.keys()) {
+  const mine = fresh.filter((f) => f.startsWith(key));
+  if (mine.length !== 2) failures.push(`a new file was not refused: ${key} (${mine.length} failure(s))`);
+  if (!mine.some((f) => f.includes(COLOUR_MESSAGES[key.split(" — ")[1]]))) failures.push(`${key}: the refusal does not say what to read instead`);
 }
 
 const round = parseFinding(findingOf("a/b.ts — raw-color", 3));
@@ -207,4 +291,4 @@ if (failures.length > 0) {
   console.error(`[ui-tokens selftest] ${failures.length} failure(s):\n  - ${failures.join("\n  - ")}`);
   process.exit(1);
 }
-console.log(`[ui-tokens selftest] ok — ${RULES.length} rules each fire on their fixtures, the clean file stays clean, ${scope.length} files in scope.`);
+console.log(`[ui-tokens selftest] ok — ${RULES.length} rules each fire on their fixtures, the clean files stay clean, a new file and a gain fail, a loss passes, ${scope.length} files in scope.`);

@@ -91,19 +91,13 @@ function partSx(theme: Theme, fit: boolean, part: SegmentPart, ground: string): 
 
 /** Disabled reads disabled (FUT-3830): the part rules outrank MUI's own `.Mui-disabled`; the chosen part keeps its place. */
 function disabledSx(theme: Theme, tone: ToggleGroupTone, line: string): Record<string, unknown> {
-  if (tone === 'field') {
-    const greyed = fieldDisabledOf(theme.palette);
-    return {
-      [`${PART}.Mui-disabled`]: { backgroundColor: greyed.ground, color: greyed.ink },
-      [`${PART}.Mui-selected.Mui-disabled`]: { backgroundColor: greyed.chosenGround, color: greyed.chosenInk },
-      // No brand seam beside a greyed chosen part.
-      [`${PART} + ${NEXT}.Mui-selected.Mui-disabled`]: { borderLeft: `${lineOf(line)} !important` },
-    };
-  }
-  const greyed = surfaceDisabledOf(theme.palette);
+  const field = tone === 'field';
+  const greyed = (field ? fieldDisabledOf : surfaceDisabledOf)(theme.palette);
   return {
     [`${PART}.Mui-disabled`]: { backgroundColor: greyed.ground, color: greyed.ink },
     [`${PART}.Mui-selected.Mui-disabled`]: { backgroundColor: greyed.chosenGround, color: greyed.chosenInk },
+    // No brand seam beside a greyed chosen part.
+    ...(field ? { [`${PART} + ${NEXT}.Mui-selected.Mui-disabled`]: { borderLeft: `${lineOf(line)} !important` } } : {}),
   };
 }
 

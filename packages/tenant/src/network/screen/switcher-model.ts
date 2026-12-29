@@ -3,7 +3,7 @@
  * the recent ones, the "few places" rule and when there is nothing to switch
  * between. It draws from the same tree the network screen builds.
  */
-import { walk, type TenantNetworkNode } from './model';
+import { unitsIn, walk, type TenantNetworkNode } from '../tree-model';
 
 /** A place the person reaches outside any network of theirs (the host knows them). */
 export interface TenantSwitcherPlace {
@@ -89,11 +89,6 @@ export function recentEntries(entries: readonly SwitcherEntry[], recent: readonl
     if (found.length === RECENT_MAX) break;
   }
   return found;
-}
-
-/** How many units the networks hold, in total. */
-function unitsIn(tree: readonly TenantNetworkNode[]): number {
-  return tree.reduce((sum, top) => sum + top.units, 0);
 }
 
 /** A network this small shows its tree open and no recent section (the search stays). */
