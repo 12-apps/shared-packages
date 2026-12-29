@@ -291,40 +291,70 @@ function Column({ testId, inLane, inSlot }: { testId: string; inLane?: React.Rea
   );
 }
 
+/** Every shape in a lane and in a slot of its own, and one card in each of the two. */
+const EVERY_SHAPE = (
+  <>
+    {Object.entries({ ...ALONE, ...PILES }).map(([shape, cards]) => (
+      <React.Fragment key={shape}>
+        <Column testId={`lane: ${shape}`} inLane={cards} />
+        <Column testId={`slot: ${shape}`} inSlot={cards} />
+      </React.Fragment>
+    ))}
+    <Column testId="both" inLane={CARD} inSlot={CARD} />
+  </>
+);
+
+/** The lane or the slot of a column, and what it holds. */
+function placeIn(canvasElement: HTMLElement, testId: string, part: 'lane' | 'slot'): Record<'column' | 'box' | 'child', DOMRect> {
+  const column = within(canvasElement.ownerDocument.body).getByTestId(testId);
+  const box = column.children[part === 'lane' ? 0 : 1]!;
+  return { column: column.getBoundingClientRect(), box: box.getBoundingClientRect(), child: box.firstElementChild!.getBoundingClientRect() };
+}
+
+/** Which edge of a card stays in a column too short for it. Measured, as browsers spell the computed keywords differently. */
+function edgeKept(canvasElement: HTMLElement, testId: string, part: 'lane' | 'slot'): string {
+  const { column, box, child } = placeIn(canvasElement, testId, part);
+  if (child.height <= column.height) return `none: ${child.height} fits in ${column.height}`;
+  if (Math.abs(child.top - box.top) < 1 && child.top > column.top - 1) return 'top';
+  return child.top < box.top && child.bottom < column.bottom + 1 ? 'bottom' : 'neither';
+}
+
 /** Which columns hold a card alone, whatever the host nests its cards in. Here, as jsdom reads no `:has()` of this depth. */
 export const OnlyACardAloneIsHeldByItsBottom: Story = {
   // The rule is the web column's own.
   tags: ['native-skip'],
   render: () => (
     <>
-      {Object.entries({ ...ALONE, ...PILES }).map(([shape, cards]) => (
-        <React.Fragment key={shape}>
-          <Column testId={`lane: ${shape}`} inLane={cards} />
-          <Column testId={`slot: ${shape}`} inSlot={cards} />
-        </React.Fragment>
-      ))}
-      <Column testId="both" inLane={CARD} inSlot={CARD} />
+      <style>{`body [data-ui-toast-column=""] { top: calc(100vh - 32px) }`}</style>
+      {EVERY_SHAPE}
     </>
   ),
   play: async ({ canvasElement }) => {
-    const page = within(canvasElement.ownerDocument.body);
-    const held = (testId: string): Record<string, string> => {
-      const [lane, slot] = [...page.getByTestId(testId).children].map((element) => getComputedStyle(element));
-      return { testId, lane: `${lane?.flexShrink} ${lane?.minHeight} ${lane?.justifyContent}`, slot: `${slot?.justifyContent}` };
-    };
-    const still = { lane: '0 auto normal', slot: 'normal' };
+    const keeps = (testId: string, part: 'lane' | 'slot', edge: string): Promise<void> =>
+      waitFor(() => expect({ testId, part, edge: edgeKept(canvasElement, testId, part) }).toEqual({ testId, part, edge }));
+    for (const [shapes, edge] of [[ALONE, 'bottom'], [PILES, 'top']] as const) {
+      for (const shape of Object.keys(shapes)) {
+        await keeps(`lane: ${shape}`, 'lane', edge);
+        await keeps(`slot: ${shape}`, 'slot', edge);
+      }
+    }
+    await keeps('both', 'lane', 'top');
+    await keeps('both', 'slot', 'top');
+  },
+};
+
+/** With room for it, a card alone in the slot stands at the slot's top, once it has come in. */
+export const ACardAloneThatFitsStandsAtTheTop: Story = {
+  // As above: the web column's own rule.
+  tags: ['native-skip'],
+  render: () => EVERY_SHAPE,
+  play: async ({ canvasElement }) => {
     for (const shape of Object.keys(ALONE)) {
-      await waitFor(() => expect(held(`lane: ${shape}`)).toEqual({ testId: `lane: ${shape}`, lane: '1 0px flex-end', slot: expect.any(String) }));
-      await waitFor(() => expect(held(`slot: ${shape}`)).toMatchObject({ slot: 'flex-end' }));
-      // At the top of the slot when it fits, once it has come in.
-      const slot = page.getByTestId(`slot: ${shape}`).children[1] as HTMLElement;
-      await waitFor(() => expect({ shape, top: slot.firstElementChild?.getBoundingClientRect().top }).toEqual({ shape, top: slot.getBoundingClientRect().top }));
+      await waitFor(() => {
+        const { box, child } = placeIn(canvasElement, `slot: ${shape}`, 'slot');
+        return expect({ shape, top: child.top, fits: child.height < box.height }).toEqual({ shape, top: box.top, fits: true });
+      });
     }
-    for (const shape of Object.keys(PILES)) {
-      await expect(held(`lane: ${shape}`)).toMatchObject({ testId: `lane: ${shape}`, lane: still.lane });
-      await expect(held(`slot: ${shape}`)).toMatchObject({ testId: `slot: ${shape}`, slot: still.slot });
-    }
-    await expect(held('both')).toEqual({ testId: 'both', ...still });
   },
 };
 
