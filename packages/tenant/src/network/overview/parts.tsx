@@ -16,7 +16,7 @@ import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 import { Fragment, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
 
-import { opensRow, type TenantNetworkNode } from '../screen/model';
+import { isContainer, opensRow, rowUnitCount, type TenantNetworkNode } from '../tree-model';
 import type { TenantOverviewCopy } from './copy';
 import {
   rowFigure,
@@ -118,7 +118,7 @@ export function OverviewFigures({ scope, figures, values }: FiguresProps): JSX.E
 /** A row's cell for one figure: a unit's own number, a group's sum; a unit with no number shows the host's word for it. */
 function cellText(node: TenantNetworkNode, values: TenantOverviewValues, figure: TenantOverviewFigure, none: string): string {
   const { total, units, given } = rowFigure(node, values, figure.key);
-  return node.place.kind === 'unit' && !given ? none : figure.format(total, units);
+  return !isContainer(node) && !given ? none : figure.format(total, units);
 }
 
 interface RowProps {
@@ -136,7 +136,8 @@ interface RowProps {
 
 function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omit<RowProps, 'depth' | 'columns' | 'values'>): JSX.Element {
   const { place } = node;
-  const unit = place.kind === 'unit';
+  const unit = !isContainer(node);
+  const count = rowUnitCount(node);
   const opens = opensRow(node);
   return (
     <Box direction="row" align="center" gap={1} grow={1} minWidth={0}>
@@ -170,9 +171,9 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
             {place.name}
           </Text>
         </RowButton>
-        {!unit && !compact ? (
+        {count !== undefined && !compact ? (
           <Text color="secondary" size="sm" dataTestId={`tenant-overview-count-${place.id}`}>
-            {copy.unitCount(node.units)}
+            {copy.unitCount(count)}
           </Text>
         ) : null}
       </Box>
@@ -239,7 +240,7 @@ export function OverviewTable(props: TableProps): JSX.Element {
   const hasGroups = props.rows.some(opensRow);
   const rows = (nodes: readonly TenantNetworkNode[], depth: number): JSX.Element[] =>
     nodes.flatMap((child) => {
-      const { id, kind } = child.place;
+      const { id } = child.place;
       const isOpen = opensRow(child) && open.has(id);
       return [
         <Row
@@ -253,7 +254,7 @@ export function OverviewTable(props: TableProps): JSX.Element {
           columns={columns}
           values={values}
           onToggle={() => onToggle(id)}
-          onOpen={() => (kind === 'unit' ? onOpenUnit(id) : onOpenPlace(id))}
+          onOpen={() => (isContainer(child) ? onOpenPlace(id) : onOpenUnit(id))}
         />,
         ...(isOpen ? rows(child.children, depth + 1) : []),
       ];
