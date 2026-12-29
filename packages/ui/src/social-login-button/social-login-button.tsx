@@ -13,7 +13,8 @@ import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
 import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US/social-login';
 import { BOUNDARY_MIN_CONTRAST, holdContrast } from '../components/form/Button/Button.hover';
 import { blend } from '../tokens/color';
-import { absoluteInk, uiInk, type UiInk } from '../tokens/ink';
+import { uiInk, type UiInk } from '../tokens/ui-ink';
+import { absoluteInk } from '../tokens/ink';
 import { rem, sxRem } from '../tokens/relative';
 import {
   SOCIAL_PROVIDER_LOOK,

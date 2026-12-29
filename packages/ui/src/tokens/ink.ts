@@ -2,19 +2,6 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import { alpha } from './color';
 import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY, type InkChoices } from './ink-over';
-import {
-  ATTENTION_INK,
-  CELEBRATION_GRADIENTS,
-  CODE_EDITOR_CHROME,
-  DATA_VIZ_NEON,
-  EFFECT_GLOW,
-  GLASS_SLATE,
-  HIGHLIGHT_MARK,
-  MAP_SURFACE,
-  PANEL_SHADOW_INK,
-  SOCIAL_BRAND,
-  TIMING_PHASES,
-} from './ink.core';
 import { neutralStep } from './neutral-tones';
 
 /**
@@ -29,7 +16,7 @@ import { neutralStep } from './neutral-tones';
  *   modal, a shadow's ink, a glass sheen, the ink on a photo;
  * - the NEUTRAL tones, over the grey ramp, named by what they do rather than by
  *   their step, so a host that re-greys the ramp re-greys every one;
- * - `uiInk(theme)`, the colours with no palette role at all (`./ink.core.ts`),
+ * - `uiInk(theme)`, the colours with no palette role at all (`./ui-ink.ts`),
  *   which a host can replace through `theme.uiInk`;
  * - `surfaces(theme)` and `softSignal(theme, signal)` (`./surfaces.ts`), the
  *   grounds a board and its cards sit on and a signal's soft background,
@@ -39,54 +26,6 @@ import { neutralStep } from './neutral-tones';
  * onto these changed nothing on screen. `scripts/ui-tokens-gate.mjs` refuses a
  * raw colour or a ramp step in a component from here on.
  */
-
-export interface UiInk {
-  dataVizNeon: { series: readonly string[]; ground: string; accent: string };
-  timingPhases: Record<keyof typeof TIMING_PHASES, string>;
-  mapSurface: Record<keyof typeof MAP_SURFACE, string>;
-  codeEditor: { light: Record<keyof typeof CODE_EDITOR_CHROME.light, string>; dark: Record<keyof typeof CODE_EDITOR_CHROME.dark, string> };
-  socialBrand: typeof SOCIAL_BRAND;
-  celebration: { mint: readonly [string, string]; violet: readonly [string, string] };
-  attention: { from: string; to: string; glow: string };
-  highlightMark: string;
-  glassSlate: string;
-  panelShadowInk: string;
-  effectGlow: { muiBlue: string; brandIndigo: string };
-}
-
-export const DEFAULT_UI_INK: UiInk = {
-  dataVizNeon: DATA_VIZ_NEON,
-  timingPhases: TIMING_PHASES,
-  mapSurface: MAP_SURFACE,
-  codeEditor: CODE_EDITOR_CHROME,
-  socialBrand: SOCIAL_BRAND,
-  celebration: CELEBRATION_GRADIENTS,
-  attention: ATTENTION_INK,
-  highlightMark: HIGHLIGHT_MARK,
-  glassSlate: GLASS_SLATE,
-  panelShadowInk: PANEL_SHADOW_INK,
-  effectGlow: EFFECT_GLOW,
-};
-
-declare module '@mui/material/styles' {
-  interface Theme {
-    /** Colours with no palette role, by name. See `@12-apps/ui/tokens`' `uiInk`. */
-    uiInk?: Partial<UiInk>;
-  }
-  interface ThemeOptions {
-    /**
-     * Replace any of the named colour sets `@12-apps/ui` draws with. Each set is
-     * replaced WHOLE (the merge is one level deep): to change `codeEditor.dark`,
-     * pass `codeEditor` with both `light` and `dark`.
-     */
-    uiInk?: Partial<UiInk>;
-  }
-}
-
-/** The named colour sets, with the host's `theme.uiInk` layered over the defaults. */
-export function uiInk(theme: Theme): UiInk {
-  return { ...DEFAULT_UI_INK, ...theme.uiInk };
-}
 
 /* ── Ink roles over the palette's two absolutes ───────────────────────────── */
 

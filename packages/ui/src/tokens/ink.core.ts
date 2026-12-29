@@ -6,7 +6,7 @@
  * neutral tone (`./ink.ts`). These do not: a chart's neon series, a map's
  * terrain, a code editor's syntax chrome, a vendor's brand. They were hex
  * literals inside components; they are NAMED sets here, which a host can
- * replace through `theme.uiInk` (`./ink.ts`), and each default is exactly the
+ * replace through `theme.uiInk` (`./ui-ink.ts`), and each default is exactly the
  * value the component drew before, so moving it here changed nothing on screen.
  *
  * This file imports nothing: `*.metrics.ts` tables, which the native renderer
@@ -152,21 +152,4 @@ export const ELEVATION_SHADOWS = {
   8: '0px 5px 5px -3px rgba(0,0,0,0.2),0px 8px 10px 1px rgba(0,0,0,0.14),0px 3px 14px 2px rgba(0,0,0,0.12)',
   12: '0px 7px 8px -4px rgba(0,0,0,0.2),0px 12px 17px 2px rgba(0,0,0,0.14),0px 5px 22px 4px rgba(0,0,0,0.12)',
   16: '0px 8px 10px -5px rgba(0,0,0,0.2),0px 16px 24px 2px rgba(0,0,0,0.14),0px 6px 30px 5px rgba(0,0,0,0.12)',
-} as const;
-
-/** The two absolutes, for a renderer with no palette to read them from. */
-export const ABSOLUTE_INK = { black: '#000', white: '#fff' } as const;
-
-/** The grey ramp's steps the neutral tones are drawn from (MUI's). */
-export const NEUTRAL_RAMP = {
-  50: '#fafafa',
-  100: '#f5f5f5',
-  200: '#eeeeee',
-  300: '#e0e0e0',
-  400: '#bdbdbd',
-  500: '#9e9e9e',
-  600: '#757575',
-  700: '#616161',
-  800: '#424242',
-  900: '#212121',
 } as const;

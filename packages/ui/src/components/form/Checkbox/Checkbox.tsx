@@ -21,7 +21,7 @@ import {
 } from './Checkbox.metrics';
 import type { CheckboxProps } from './Checkbox.types';
 import { splitTestId } from '../../../platform/test-id';
-import { uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import { wordHere } from '../../../tokens/words-on-fill';
 
