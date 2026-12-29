@@ -6,6 +6,9 @@ import {
   CONNECTOR_MARGIN,
   CONNECTOR_MIN,
   CONNECTOR_THICKNESS,
+  DENSE_CONNECTOR,
+  DENSE_FONT_SIZE,
+  DENSE_LINE_HEIGHT,
   labelGap,
   labelVariantFor,
   STEP_CONTENT_MAX_WIDTH,
@@ -44,15 +47,15 @@ export function circleStyle(theme: UiTheme, size: SizeValue, lit: boolean, disab
 }
 
 /** The line between two steps: primary once the step before it is done. */
-export function connectorStyle(theme: UiTheme, orientation: Orientation, done: boolean, size: SizeValue): ViewStyle {
+export function connectorStyle(theme: UiTheme, orientation: Orientation, done: boolean, size: SizeValue, dense = false): ViewStyle {
   const color = done ? theme.palette.primary.main : stepFills(theme).idle;
   return orientation === 'horizontal'
     ? {
         flex: 1,
         height: CONNECTOR_THICKNESS,
         marginTop: CIRCLE_SIZE[size] / 2 - CONNECTOR_THICKNESS / 2,
-        marginHorizontal: CONNECTOR_MARGIN,
-        minWidth: CONNECTOR_MIN,
+        marginHorizontal: dense ? DENSE_CONNECTOR : CONNECTOR_MARGIN,
+        minWidth: dense ? DENSE_CONNECTOR : CONNECTOR_MIN,
         backgroundColor: color,
       }
     : {
@@ -64,9 +67,15 @@ export function connectorStyle(theme: UiTheme, orientation: Orientation, done: b
       };
 }
 
-function labelStyle(theme: UiTheme, size: SizeValue, isActive: boolean): TextStyle {
+/** The type of the words in a step: the variant's, set smaller and tighter while `dense`. */
+function stepType(theme: UiTheme, variant: 'caption' | 'body2', dense: boolean): TextStyle {
+  const type = muiTypeStyle(theme, variant);
+  return dense ? { ...type, fontSize: DENSE_FONT_SIZE, lineHeight: DENSE_FONT_SIZE * DENSE_LINE_HEIGHT } : type;
+}
+
+function labelStyle(theme: UiTheme, size: SizeValue, isActive: boolean, dense: boolean): TextStyle {
   return {
-    ...muiTypeStyle(theme, labelVariantFor(size)),
+    ...stepType(theme, labelVariantFor(size), dense),
     fontWeight: isActive ? 'bold' : 'normal',
     color: isActive ? theme.palette.primary.main : theme.palette.text.primary,
     textAlign: 'center',
@@ -81,6 +90,7 @@ interface ItemProps {
   isLast: boolean;
   orientation: Orientation;
   size: SizeValue;
+  dense: boolean;
   clickable: boolean;
   onPress: () => void;
   connector: React.ReactNode;
@@ -95,7 +105,7 @@ function stepInk(theme: UiTheme, lit: boolean, disabled: boolean): string {
 }
 
 /** The step's own box and its circle-plus-label column, per orientation. */
-function itemLayout(horizontal: boolean, isLast: boolean, size: SizeValue): { item: ViewStyle; content: ViewStyle } {
+function itemLayout(horizontal: boolean, isLast: boolean, size: SizeValue, dense: boolean): { item: ViewStyle; content: ViewStyle } {
   if (!horizontal) {
     return {
       item: { flexDirection: 'column', alignItems: 'center', width: '100%' },
@@ -104,13 +114,13 @@ function itemLayout(horizontal: boolean, isLast: boolean, size: SizeValue): { it
   }
   return {
     item: { flexDirection: 'row', alignItems: 'flex-start', ...(isLast ? { flexShrink: 1 } : { flex: 1 }) },
-    content: { alignItems: 'center', minWidth: STEP_MIN_WIDTH[size], maxWidth: STEP_CONTENT_MAX_WIDTH, flexShrink: 1 },
+    content: { alignItems: 'center', minWidth: dense ? 0 : STEP_MIN_WIDTH[size], maxWidth: STEP_CONTENT_MAX_WIDTH, flexShrink: 1 },
   };
 }
 
-type CircleProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'isCompleted' | 'size' | 'clickable' | 'onPress' | 'labels'>;
+type CircleProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'isCompleted' | 'size' | 'dense' | 'clickable' | 'onPress' | 'labels'>;
 
-function StepCircle({ step, index, isActive, isCompleted, size, clickable, onPress, labels }: CircleProps): React.JSX.Element {
+function StepCircle({ step, index, isActive, isCompleted, size, dense, clickable, onPress, labels }: CircleProps): React.JSX.Element {
   const theme = useUiTheme();
   const lit = isActive || isCompleted;
   const disabled = Boolean(step.disabled);
@@ -131,20 +141,20 @@ function StepCircle({ step, index, isActive, isCompleted, size, clickable, onPre
       {isCompleted ? (
         <Icon name="CheckCircle" size={STEP_ICON_SIZE[size]} color={ink} testID="CheckCircleIcon" />
       ) : (
-        <RNText style={{ ...muiTypeStyle(theme, labelVariantFor(size)), fontWeight: 'bold', color: ink }}>{index + 1}</RNText>
+        <RNText style={{ ...stepType(theme, labelVariantFor(size), dense), fontWeight: 'bold', color: ink }}>{index + 1}</RNText>
       )}
     </Pressable>
   );
 }
 
-type LabelProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'size' | 'labels'> & { horizontal: boolean };
+type LabelProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'size' | 'dense' | 'labels'> & { horizontal: boolean };
 
-function StepLabel({ step, index, isActive, size, labels, horizontal }: LabelProps): React.JSX.Element {
+function StepLabel({ step, index, isActive, size, dense, labels, horizontal }: LabelProps): React.JSX.Element {
   const theme = useUiTheme();
-  const caption = { ...muiTypeStyle(theme, 'caption'), color: theme.palette.text.secondary };
+  const caption = { ...stepType(theme, 'caption', dense), color: theme.palette.text.secondary };
   return (
     <View testID={`stepper-step-label-${index}`} style={{ marginTop: horizontal ? labelGap(size) : 0, alignItems: 'center' }}>
-      <RNText style={labelStyle(theme, size, isActive)}>
+      <RNText style={labelStyle(theme, size, isActive, dense)}>
         {step.label}
         {step.optional ? <RNText style={caption}>{` (${labels.optional})`}</RNText> : null}
       </RNText>
@@ -156,7 +166,7 @@ function StepLabel({ step, index, isActive, size, labels, horizontal }: LabelPro
 function StepItem(props: ItemProps): React.JSX.Element {
   const { index, isLast, orientation, connector } = props;
   const horizontal = orientation === 'horizontal';
-  const layout = itemLayout(horizontal, isLast, props.size);
+  const layout = itemLayout(horizontal, isLast, props.size, props.dense);
   return (
     <View role="listitem" testID={`stepper-step-${index}`} style={layout.item}>
       <View testID={`stepper-step-content-${index}`} style={layout.content}>
@@ -178,6 +188,7 @@ export function Stepper({
   completed = new Set<string>(),
   orientation = 'horizontal',
   size = 'md',
+  dense = false,
   variant = 'linear',
   onStepChange,
   clickable,
@@ -203,7 +214,7 @@ export function Stepper({
           renderConnector && next ? (
             renderConnector(step, next, { completed: isCompleted, active: isActive })
           ) : (
-            <View testID={`stepper-connector-${index}`} style={connectorStyle(theme, orientation, isCompleted, size)} />
+            <View testID={`stepper-connector-${index}`} style={connectorStyle(theme, orientation, isCompleted, size, dense)} />
           );
         return (
           <StepItem
@@ -215,6 +226,7 @@ export function Stepper({
             isLast={index === steps.length - 1}
             orientation={orientation}
             size={size}
+            dense={dense}
             clickable={stepIsClickable(canClick, step.disabled, variant, isActive)}
             onPress={() => onStepChange?.(step.id)}
             connector={connector}

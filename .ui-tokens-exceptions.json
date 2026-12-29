@@ -380,6 +380,14 @@
   "packages/ui/src/components/data-display/StepCardList/StepCardList.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/StepCardList/StepCardList.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/StepCardList/StepCardList.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
+  "packages/ui/src/components/data-display/Stepper/Stepper.dense.ts — raw-font-size ×1": {
+    "kind": "exempt",
+    "why": "`dense` fits a card whose width does not follow the text size, so its 11px labels stay px: in rem they pushed the last step out of the card, measured at 320 wide with a root font of 20px (15 of its 57px cut) and 24px (the whole step), and at 390 wide with 32px (the whole step). The live card drew 11px fixed before it moved to this Stepper (FUT-7316)"
+  },
+  "packages/ui/src/components/data-display/Stepper/Stepper.dense.ts — raw-length ×3": {
+    "kind": "exempt",
+    "why": "the connector's two side margins and its shortest dash, 6px each, between those fixed 11px labels: in rem they grew with the root font and took their part of the same lost step, at 320 wide from a root font of 20px. The live card drew 6px fixed before it moved to this Stepper (FUT-7316)"
+  },
   "packages/ui/src/components/data-display/Stepper/Stepper.native.tsx — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Stepper/Stepper.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Stepper/Stepper.paint.ts — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
@@ -780,6 +788,7 @@
     "kind": "exempt",
     "why": "the box's live size is the dragged size in real pixels; its start and clamp come from remPx and the rest is pointer movement"
   },
+  "packages/ui/src/components/layout/RowButton/RowButton.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollArea.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollArea.stories.tsx — passed-colour ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollArea.styles.ts — colour-mix ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",

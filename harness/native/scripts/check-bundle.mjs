@@ -43,6 +43,8 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // What a sign-in that did not finish rejects with: the session was bundled (FUT-7308).
+  ['@12-apps/auth/react/session', 'The sign-in did not complete'],
   // One sentence of the English packs, and the key a parked order is kept under:
   // the two native-safe entries of payments-frontend were bundled (FUT-7155).
   ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
@@ -56,6 +58,8 @@ const MUST_CONTAIN = [
   // The column a toast stands in when no host is mounted. The host is one source
   // for both platforms, so the lines below say it drew the native pieces (FUT-7304).
   ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],
+  // The preferences screen, which the entry loads on demand (FUT-7316).
+  ['the preferences screen of @12-apps/notifications/react', 'notification-prefs-view'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],

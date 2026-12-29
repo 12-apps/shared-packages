@@ -12,10 +12,9 @@ import { useCallback, type JSX } from 'react';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Drawer, DrawerContent, DrawerHeader } from '@12-apps/ui/layout/Drawer';
-import { Box } from '@12-apps/ui/mui/Box';
-import { useMediaQuery } from '@12-apps/ui/mui/useMediaQuery';
-import { useTheme } from '@12-apps/ui/mui/styles';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
 
 import type { LiveActivity } from '../live';
 import type { NotificationMessages } from '../messages';
@@ -29,6 +28,9 @@ import type { LiveSeenStore } from './live-seen';
 import { LiveSection } from './live-section';
 import { NotificationRow } from './row';
 import type { NotificationActionsRenderer } from './row-actions';
+
+/** Under this window width the panel takes the whole of it. */
+const PHONE_BELOW = 600;
 
 interface PanelBodyProps {
   state: InboxState;
@@ -110,7 +112,7 @@ function PanelBody({
         />
       ))}
       {state.nextCursor ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5 }}>
+        <Box direction="row" justify="center" py={1.5}>
           <Button
             variant="outline"
             color="neutral"
@@ -199,7 +201,7 @@ function PanelInbox({
   return (
     <>
       {hasUnread ? (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', pb: 1 }}>
+        <Box direction="row" justify="end" pb={1}>
           <Button
             variant="ghost"
             color="primary"
@@ -242,12 +244,8 @@ export function NotificationsPanel({
   /** The host's controls on each row — see `./row-actions`. */
   renderActions?: NotificationActionsRenderer;
 }): JSX.Element {
-  // `useTheme` from @mui/material/styles falls back to the DEFAULT theme when
-  // no provider is mounted, where the callback form of `useMediaQuery` would
-  // hand the callback a null theme and throw. A published component must render
-  // in a host that has not wrapped it yet.
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  // 600 is the drawer's own line: narrower than that, the panel is the screen.
+  const isMobile = useCompact(PHONE_BELOW);
   const state = useInboxList(store, open);
 
   const { openNotification, openLive } = usePanelOpeners(store, onClose, onNavigate);

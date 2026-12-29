@@ -1,5 +1,6 @@
 import type { ComponentType, JSX, ReactNode } from "react";
 
+import type { AuthPagesCopy } from "./copy";
 import { AuthCard, AuthFooter, ProviderBlock, type AuthLink } from "./card";
 import { present, signupActions, TermsGateBlock } from "./signup-action-block";
 import type { EmailAuthScreens, SignupPhoneField } from "../screens";
@@ -32,6 +33,7 @@ import { RevealOnAppear } from "../screens/shared";
  */
 
 export type { AuthLink } from "./card";
+export type { AuthPagesCopy } from "./copy";
 export { TERMS_GATE_TEST_ID } from "./signup-action-block";
 
 /**
@@ -51,42 +53,6 @@ export interface AuthRoutes {
    * backoffice whose accounts are provisioned by an admin is exactly that case.
    */
   signup?: string;
-}
-
-/** The page-level words. The forms carry their own pack; this is the chrome. */
-export interface AuthPagesCopy {
-  login: {
-    title: string;
-    /** A line under the title. Optional: not every product wants one. */
-    subtitle?: string;
-    /**
-     * The word between the two ways in — "ou". It sits UNDER the providers and
-     * over the form, so it must read as a plain alternative rather than as an
-     * introduction to whatever follows it.
-     */
-    providerDivider: string;
-    /** "Don't have an account?" */
-    signupPrompt: string;
-    /** "Sign up" — the link text after the prompt. */
-    signupLink: string;
-  };
-  signup: {
-    title: string;
-    subtitle?: string;
-    providerDivider: string;
-    /**
-     * The link that brings the provider buttons back once an `emailFirst`
-     * sign-up has moved on to the rest of the form (FUT-3806): `show` while they
-     * are hidden, `hide` while they are shown. Optional so that a pack written
-     * before it still type-checks; an `emailFirst` page without it falls back to
-     * the Portuguese pack's words.
-     */
-    otherWays?: { show: string; hide: string };
-    /** "Already have an account?" */
-    loginPrompt: string;
-    /** "Sign in" */
-    loginLink: string;
-  };
 }
 
 export interface AuthPagesConfig {
