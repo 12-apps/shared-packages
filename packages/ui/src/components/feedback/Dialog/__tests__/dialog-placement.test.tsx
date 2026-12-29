@@ -53,6 +53,14 @@ const written = () => Array.from(document.querySelectorAll('style'), (tag) => ta
 const last = (css: string, property: string): string | undefined =>
   [...css.matchAll(new RegExp(`(?:^|[;{ ])${property}: ([^;]+);`, 'g'))].at(-1)?.[1];
 
+/** What a window this wide reads: the base rules, then each `@media` whose px bounds hold it. */
+function appliedAt(width: number): string {
+  const { base, media } = paperRules();
+  const bound = (query: string, side: 'min' | 'max') => new RegExp(`${side}-width: ?([\\d.]+)px`).exec(query)?.[1];
+  const holds = (query: string) => width >= Number(bound(query, 'min') ?? 0) && width <= Number(bound(query, 'max') ?? Infinity);
+  return base + Object.entries(media).filter(([query]) => holds(query)).map(([, css]) => css).join('');
+}
+
 describe('Dialog placement by width (web)', () => {
   it('is the screen below the offset under 390px, on the page ground', () => {
     draw(dialog({ placement: placeByWidth({ topOffset: 40 }) }));
@@ -155,6 +163,23 @@ describe('Dialog placement by width (web)', () => {
     draw(dialog({ placement: placeByWidth(), onClose, persistent: true }));
     fireEvent.keyDown(screen.getByTestId('d'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [389, 'calc(100dvh - 2.5rem)', '100vw', '0'],
+    [390, 'auto', '100vw', '16px 16px 0 0'],
+    [899, 'auto', '100vw', '16px 16px 0 0'],
+    [900, 'calc(100% - 2.5rem)', '26.25rem', '0'],
+  ])('at %ipx is %s tall', (width, height, wide, corners) => {
+    draw(dialog({ placement: placeByWidth({ topOffset: 40, endWidth: 420 }) }));
+    const css = appliedAt(width);
+    expect([last(css, 'height'), last(css, 'width'), last(css, 'border-radius')]).toEqual([height, wide, corners]);
+  });
+
+  it('takes any CSS length as the end width, and no offset as none', () => {
+    draw(dialog({ placement: placeByWidth({ endWidth: '40vw' }) }));
+    expect(last(appliedAt(900), 'width')).toBe('40vw');
+    expect(last(appliedAt(389), 'height')).toBe('calc(100dvh - 0px)');
   });
 
   it.each(['drawer', 'side-panel'] as const)('is ignored by %s, which places itself', (variant) => {

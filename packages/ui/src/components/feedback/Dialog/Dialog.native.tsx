@@ -119,7 +119,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   const lookAt = (overlap: number) => {
     const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - overlap);
     const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
-    return placed ? placed(theme, look, viewport) : look;
+    return placed ? placed(theme, look, { width: viewport.width, height: viewport.height, insets, safeBottom }) : look;
   };
   const look = lookAt(0);
   const hug = !hasOwnHeight([look.paper, style]);
