@@ -795,6 +795,45 @@ attentionView<SeatRequest>({
 - Optional `messages.pendingTitle` words the list's heading while it holds the
   head ("Waiting" rather than "Also waiting"); omitted, `othersTitle` is used.
 
+## On React Native
+
+`@12-apps/notifications/react` and `/manifest/web` declare a `react-native`
+condition: the bell, the panel, the live cards and the preferences screen are one
+source, drawn by the native pieces of `@12-apps/ui`. What a device host adds:
+
+```tsx
+export const notifications = createWebNotifications({
+  apiBase: 'https://api.example.com/account', // absolute: a device has no origin
+  transport,                                  // or its own, with the session it holds
+  messages,
+  webPush: { devicePermission },              // optional, below
+});
+
+<UiProvider>
+  <StorageProvider binding={storage}>
+    <PortalHost>{app}</PortalHost>
+  </StorageProvider>
+</UiProvider>
+```
+
+- `StorageProvider` (`@12-apps/ui/utility/Storage`) keeps which live activities
+  were seen. Without it they are remembered until the app closes.
+- `PortalHost` (`@12-apps/ui/utility/Portal`) is where the panel opens.
+- `webPush.devicePermission({ ask })` answers `granted`, `denied` or
+  `undetermined` for the device's own push. It is called with `ask: false` when
+  the preferences screen mounts, and must then only read; with `ask: true` when
+  the reader presses the button, and may then prompt. Register the push token
+  with your server yourself: this package sends to browsers only. Without the
+  function the card is not drawn.
+- The browser's push functions (`enableWebPush` and the three beside it) are not
+  exported there, and the client behind them is not bundled.
+- A device ties no description to a link, so the body of `renderCard` stays in
+  the screen reader's order there, after the card's link.
+- The 40 px floor of `renderActions` is a web rule: nothing on a device can
+  restyle your control, so give each its size (`tapSize` or `minTapHeight` on
+  ui's `Button`).
+- `@12-apps/notifications/attention/react` has no native build yet.
+
 ## What does NOT come with it
 
 - **The events.** Generators are host code (see rule 6).

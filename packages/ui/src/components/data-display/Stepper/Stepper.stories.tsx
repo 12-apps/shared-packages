@@ -388,6 +388,16 @@ export const AllVariants: Story = {
   ),
 };
 
+/** `dense`: four steps in a 280px card, 11px labels and no column floor; the same row without it is wider than the card. */
+export const Dense: Story = {
+  render: () => (
+    <Box sx={{ width: 280, border: '1px solid', borderColor: 'divider', p: 1 }}>
+      <Stepper size="xs" dense clickable={false} activeId="step3" completed={new Set(['step1', 'step2'])}
+        steps={['Ordered', 'Packing', 'On its way', 'Delivered'].map((label, index) => ({ id: `step${index + 1}`, label }))} />
+    </Box>
+  ),
+};
+
 export const AllSizes: Story = {
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, p: 2 }}>

@@ -6,6 +6,8 @@ import { Heading } from "@12-apps/ui/typography/Heading";
 import { Paragraph } from "@12-apps/ui/typography/Paragraph";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
 
+import type { CheckEmailCopy } from "./copy";
+
 /**
  * "Confira seu e-mail" — the panel shown after a link has been sent.
  *
@@ -30,20 +32,7 @@ import { Spacer } from "@12-apps/ui/layout/Spacer";
  * arrived" and "ah, I typed .con".
  */
 
-export interface CheckEmailCopy {
-  /** "Confira seu e-mail" */
-  title: string;
-  /** Takes the address: "Enviamos um link para {email}." */
-  description: (email: string) => string;
-  /** "Reenviar o link" */
-  resend: string;
-  /** "Usar outro e-mail" */
-  changeEmail: string;
-  /** Shown once a resend succeeds. */
-  resent: string;
-  /** While the resend is in flight. */
-  resending: string;
-}
+export type { CheckEmailCopy } from "./copy";
 
 export interface CheckEmailPanelProps {
   /** The address the link went to. Shown so a typo is discoverable. */
