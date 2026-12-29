@@ -53,7 +53,7 @@ describe('the ink of a Text, by what lies around it', () => {
   it('is another on a gradient Card, so the comparison above can tell', async () => {
     const page = createUiTheme();
     const run = cardRun(page);
-    const theme = wordsAsTyped(page, run.shows, run.ink);
+    const theme = wordsAsTyped(page, run.shows, { ink: run.ink });
     expect(inksOn(await textInk(true), theme)).not.toEqual(inksOn(await textInk(false), theme));
   });
 });

@@ -16,7 +16,7 @@ import {
   CARD_SECTION_BACKGROUND,
   neumorphicShadows,
 } from './Card.metrics';
-import { brandRun, type BrandRun } from '../../../tokens/brand-ramp';
+import { brandRun, type BrandRun } from '../../../tokens/brand-run';
 import { glassOf } from '../../../tokens/glass';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { roleBannerLine, roleHalo, roleMark } from '../../../tokens/role-paint';

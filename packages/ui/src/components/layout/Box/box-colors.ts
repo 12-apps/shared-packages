@@ -6,7 +6,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
+import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, type PaintedGrounds } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -58,20 +58,20 @@ const typedThemes = new WeakMap<object, Map<string, object>>();
  * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
  * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
  * `painted` is what the Box paints, step and all, and lets through what lies around where it is see-through: a word that
- * asks for the ink on a fill is calculated on it. A gradient Card names every colour it paints, and the `ink` its words
- * start from. It starts from the theme the Box RECEIVES, so what a host changed on a theme of its own in between (a
+ * asks for the ink on a fill is calculated on it. A gradient `card` names every colour it paints, the ink its words
+ * start from and how it draws a Button. It starts from the theme the Box RECEIVES, so what a host changed on a theme of its own in between (a
  * `contrast`) goes on inside.
  */
-export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string | readonly string[], ink?: string): T => {
+export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string | readonly string[], card?: Pick<PaintedGrounds, 'ink' | 'button'>): T => {
   const perFill = typedThemes.get(theme) ?? new Map<string, object>();
-  const key = JSON.stringify([painted, ink]);
+  const key = JSON.stringify([painted, card?.ink]);
   const known = perFill.get(key) as T | undefined;
   if (known) return known;
   const page = backOnPage(theme);
   const around = fillAround(theme) ?? plainSurfaces(page);
   const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted].flat(), around))];
   const as = typeof painted === 'string' ? numberOn(page.palette, painted) : fill && 'text';
-  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill, as, ...(ink !== undefined && { ink }) } });
+  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill, as, ...(card?.ink !== undefined && { ink: card.ink, button: card.button }) } });
   typedThemes.set(theme, perFill.set(key, typed));
   return typed;
 };
@@ -90,7 +90,7 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 const isFaded = ({ grayscale, inert, opacity = 1 }: Pick<BoxBaseProps, 'grayscale' | 'inert' | 'opacity'>): boolean => grayscale === 'faded' || Boolean(inert) || opacity < 1;
 
 /** `theme` under a wash: part of the fill where one lies around, a gradient Card's ink with it. */
-const washedTheme = <T extends InkTheme>(theme: T, painted?: string): T => (fillAround(theme) ? wordsAsTyped(theme, painted, theme.paintedOn?.ink) : theme);
+const washedTheme = <T extends InkTheme>(theme: T, painted?: string): T => (fillAround(theme) ? wordsAsTyped(theme, painted, theme.paintedOn) : theme);
 
 /**
  * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed

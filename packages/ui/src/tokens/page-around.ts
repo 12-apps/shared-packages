@@ -14,8 +14,15 @@ export const handedDown = <P extends object>(handed: P, page: object): P => {
   return handed;
 };
 
+/** Which `Button` is asking, for {@link PaintedGrounds.button}. */
+export interface ButtonLook {
+  variant: string | undefined;
+  /** The colour its line starts from. */
+  edge: string;
+}
+
 /** Grounds a surface painted, and the same ones as typed, one for one. */
-interface PaintedGrounds {
+export interface PaintedGrounds {
   grounds: readonly string[];
   typedOn: readonly string[];
   /** What the `Box` around painted, over what lies around it: only an ink named for a fill is calculated on it. */
@@ -24,6 +31,8 @@ interface PaintedGrounds {
   as?: 'brand' | 'text';
   /** The ink of a gradient Card, whose stops read under it: every colour named inside is held on {@link fill} then, not the plain words alone. */
   ink?: string;
+  /** How a gradient Card draws the web `Button` on it. The Card hands it down, so a page with no such Card loads none of it. */
+  button?: <T extends object>(theme: object, own: T, look: ButtonLook) => T;
 }
 
 export interface Surfaced {

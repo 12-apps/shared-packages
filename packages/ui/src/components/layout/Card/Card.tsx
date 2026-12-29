@@ -20,7 +20,9 @@ import {
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
 import { cardRun, cardStyles } from './Card.styles';
+import { buttonOnCard } from '../../form/Button/Button.card';
 import { useInside } from '../../../platform/on-page';
+import type { PaintedGrounds } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import { roleMark } from '../../../tokens/role-paint';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -183,7 +185,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
-  const { inside, ink, mark } = insideCard(theme, cardGround({ variant, accent, surface }, theme.palette.mode), cardRun);
+  const { inside, ink, mark } = insideCard(theme, cardGround({ variant, accent, surface }, theme.palette.mode), cardRun, buttonOnCard as PaintedGrounds['button']);
 
   return (
     <MuiCard

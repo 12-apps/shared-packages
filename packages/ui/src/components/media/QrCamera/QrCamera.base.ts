@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { CAMERA_CHROME } from '../../../tokens/ink.core';
+import { CAMERA_CHROME } from '../../../tokens/camera-chrome';
 
 /**
  * THE CONTRACT BOTH `QrCamera` RENDERERS HONOUR. No MUI, no DOM and no

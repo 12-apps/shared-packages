@@ -16,7 +16,7 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
-import { brandRun, type BrandRun } from '../../../tokens/brand-ramp';
+import { brandRun, type BrandRun } from '../../../tokens/brand-run';
 import { glassOf } from '../../../tokens/glass';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';

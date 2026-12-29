@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { insideCard } from '../../components/layout/Card/Card.helpers';
-import { brandRun, type BrandRun } from '../brand-ramp';
+import { brandRun, type BrandRun } from '../brand-run';
 import { controlHere } from '../control-here';
 import { paintedOver } from '../hold-contrast';
 import { createUiTheme, type UiTheme } from '../theme';

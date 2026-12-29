@@ -1,8 +1,8 @@
 import type { CardBaseProps } from './Card.base';
 import { CARD_GLASS, CARD_SECTION_BACKGROUND } from './Card.metrics';
-import type { BrandRun } from '../../../tokens/brand-ramp';
+import type { BrandRun } from '../../../tokens/brand-run';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { paintedBy, type PartPaint } from '../../../tokens/page-around';
+import { paintedBy, type PaintedGrounds, type PartPaint } from '../../../tokens/page-around';
 import { wordHere } from '../../../tokens/words-on-fill';
 import { wordsAsTyped } from '../Box/box-colors';
 
@@ -67,12 +67,12 @@ interface CardInside<T> {
 
 /**
  * A gradient says every colour it shows under its words and marks, so each is held on them (FUT-8193); any other card hands
- * on what `paintedBy` answers for its paper. `runOf` is asked for a gradient alone.
+ * on what `paintedBy` answers for its paper. `runOf` is asked for a gradient alone, and `button` is how the web draws one on it.
  */
-export const insideCard = <T extends InkTheme & { palette: { text: { primary: string; secondary: string } } }>(theme: T, paint: ReturnType<typeof cardGround>, runOf: (theme: T) => BrandRun): CardInside<T> => {
+export const insideCard = <T extends InkTheme & { palette: { text: { primary: string; secondary: string } } }>(theme: T, paint: ReturnType<typeof cardGround>, runOf: (theme: T) => BrandRun, button?: PaintedGrounds['button']): CardInside<T> => {
   if (paint.fill) {
     const { shows, ink } = runOf(theme);
-    return { inside: wordsAsTyped(theme, shows, ink), ink, mark: ink };
+    return { inside: wordsAsTyped(theme, shows, { ink, button }), ink, mark: ink };
   }
   const inside = paintedBy(theme, paint);
   return { inside, ink: inside === theme ? undefined : wordHere(inside, 'primary') };

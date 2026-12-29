@@ -115,6 +115,6 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     ...(theme.captionFade === undefined ? {} : { captionFade: theme.captionFade }),
     ...(theme.uiSurfaces ? { uiSurfaces: theme.uiSurfaces } : {}),
     // The colours of a gradient Card around, which a mark is held on.
-    ...(theme.paintedOn?.ink === undefined ? {} : { paintedOn: theme.paintedOn }),
+    ...(theme.paintedOn?.ink && { paintedOn: theme.paintedOn }),
   };
 }
