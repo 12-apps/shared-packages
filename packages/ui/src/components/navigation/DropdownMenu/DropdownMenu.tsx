@@ -83,6 +83,8 @@ const StyledMenu = styled(Menu, {
     ...PLAIN_PAPER,
     // The glass and the minimal menu have a border of their own.
     ...raisedEdge(theme, POPUP_ELEVATION, { drawn: customVariant !== 'glass' && customVariant !== 'minimal' }),
+  },
+  '& .MuiPaper-root': {
     minWidth: rem(theme, 180),
     borderRadius: theme.spacing(1),
 

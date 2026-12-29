@@ -199,6 +199,7 @@ const animationStyles = (
 
 const panelBaseStyles = (theme: Theme): CSSObject => ({
   ...PLAIN_PAPER,
+  outline: 0, // the panel takes the focus with no ring
   ...raisedEdge(theme, DIALOG_ELEVATION),
   margin: 0,
   position: 'fixed',

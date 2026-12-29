@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { over, paintedEdge, paintedGround, paintedImage, washedGround, winning } from './painted-ground';
 import { anchor, day, night, noop, open, openCombobox, openContext, options, plain, SURFACES, type Theme } from './raised-surfaces';
 import { CarouselSlide } from '../components/data-display/Carousel/Carousel.slide';
+import { focusDialogInPlace } from '../components/feedback/Dialog/Dialog.focus';
 import { Select } from '../components/form/Select';
 import { Card } from '../components/layout/Card';
 import { Dashboard } from '../components/layout/Dashboard';
@@ -21,9 +22,9 @@ import { Drawer } from '../components/layout/Drawer';
 import { ContextMenu } from '../components/navigation/ContextMenu';
 import { DropdownMenu } from '../components/navigation/DropdownMenu';
 import { createTheme } from '../mui/styles';
-import { getContrastRatio } from '../tokens/color';
-import { raisedEdge } from '../utils/raised-paper';
-import { overlayAlpha } from '../utils/raised-paper.core';
+import { decomposeColor, getContrastRatio } from '../tokens/color';
+import { DIALOG_ELEVATION, raisedEdge } from '../utils/raised-paper';
+import { overlayAlpha, raisedEdgeColor } from '../utils/raised-paper.core';
 
 afterEach(() => {
   cleanup();
@@ -57,6 +58,26 @@ describe.each([['plain', plain], ['night', night]] as const)('the edge of a rais
   it.each(EDGED.filter(([name]) => name !== 'Dialog fullscreen'))('%s stands out as well as it did washed', (name, element, act) => {
     const lost = losses(open(theme, element, act), theme);
     expect(name.includes('glass') ? lost.filter(({ name: behind }) => behind !== 'card') : lost).toEqual([]);
+  });
+});
+
+describe('the edge of a panel that holds the focus', () => {
+  const PANELS = EDGED.filter(([name]) => ['StackedModal', 'UsableModal'].includes(name));
+  const focused = (theme: Theme, element: ReactElement): HTMLElement => {
+    const paper = open(theme, element);
+    focusDialogInPlace(paper, { trapped: true, loading: true });
+    expect(document.activeElement).toBe(paper);
+    return paper;
+  };
+
+  it.each(PANELS)('%s: keeps its edge by night', (_name, element) => {
+    // The computed outline, which a ring taken off inline would win over.
+    const edge = decomposeColor(raisedEdgeColor(night.palette.background.paper, DIALOG_ELEVATION)).values.slice(0, 3);
+    expect(getComputedStyle(focused(night, element)).outline).toMatch(new RegExp(`1px solid .*${edge.join(', ?')}`));
+  });
+
+  it.each(PANELS)('%s: has no ring by day', (_name, element) => {
+    expect(getComputedStyle(focused(day, element)).outline).toMatch(/^(none|0px|0)/);
   });
 });
 
@@ -111,5 +132,12 @@ describe('a card inside a popup keeps the lift that separates it', () => {
     const card = open(night, element, act);
     expect(card.parentElement?.closest('.MuiPaper-root')).not.toBeNull();
     expect(paintedImage(card)).toContain('--Paper-overlay');
+  });
+
+  it.each<[string, string, ReactElement, (() => void)?]>([
+    ['DropdownMenu', '11.25rem', <DropdownMenu open anchorEl={anchor} items={held} onClose={noop} />],
+    ['ContextMenu', '10rem', <ContextMenu items={held}><i data-testid="open" /></ContextMenu>, openContext],
+  ])('%s: and the least width it has always had', (_name, least, element, act) => {
+    expect(getComputedStyle(open(day, element, act)).minWidth).toBe(least);
   });
 });

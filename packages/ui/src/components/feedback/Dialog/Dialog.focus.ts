@@ -150,8 +150,9 @@ export function focusDialogInPlace(node: HTMLElement, { trapped, loading }: Pane
 
   const target = loading ? dialog : focusFirstInPlace(dialog, trapped);
   if (!target) return;
-  // No ring around the whole panel, nor around the box that scrolls it.
-  target.style.outline = 'none';
+  // No ring around the box that scrolls the panel. The panel's own styles say
+  // it has none, and by night their outline is its edge, so it is left alone.
+  if (target !== dialog) target.style.outline = 'none';
   focusItself(target, { preventScroll: true });
 }
 

@@ -23,6 +23,8 @@ const StyledMenu = styled(Menu, {
     ...raisedEdge(theme, POPUP_ELEVATION, {
       ground: customVariant === 'dark' ? neutralTones(theme).inverseSurface : undefined,
     }),
+  },
+  '& .MuiPaper-root': {
     minWidth: rem(theme, 160),
     borderRadius: theme.spacing(1),
 
