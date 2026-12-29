@@ -16,7 +16,8 @@
  * The same error reported again is handed over as the same object, because a
  * reporter tells what it already sent by the mark it left on it.
  */
-import { scrub, scrubUrl } from "./scrub";
+import { scrub } from "./scrub";
+import { scrubUrl } from "./scrub-url.native";
 
 /** Stands in for what threw when it was read. */
 const UNREADABLE = "[unreadable]";

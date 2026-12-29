@@ -1,13 +1,28 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { scrubUrl } from "../scrub";
+import { scrubUrl as nativeScrubUrl } from "../scrub-url.native";
+import { scrubUrl as webScrubUrl } from "../scrub-url";
 import { reactNativeUrl } from "./react-native-url";
+
+/** The web's file asks the browser's `URL` (FUT-9371); the native one cuts the text itself (FUT-8887). */
+const BUILDS = [
+  ["web", webScrubUrl],
+  ["native", nativeScrubUrl],
+] as const;
+
+type Build = (typeof BUILDS)[number][0];
+
+/** One answer for both files, or one for each where the row says why. */
+type Expected = string | Readonly<Record<Build, string>>;
+
+const expectedOf = (expected: Expected, build: Build): string =>
+  typeof expected === "string" ? expected : expected[build];
 
 /**
  * One table, two runtimes (FUT-8887). `scrubUrl` runs in browsers and in React
  * Native apps, whose own `URL` class reads the origin and the path with a few
  * patterns: it left a query or a password in them.
  */
-const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected: string]> = [
+const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected: Expected]> = [
   ["no path, a query", "https://shop.example?token=fake", "https://shop.example/"],
   ["no path, a query with a slash", "https://shop.example?next=/a/b&token=fake", "https://shop.example/"],
   ["no path, a fragment", "https://shop.example#token=fake", "https://shop.example/"],
@@ -19,7 +34,8 @@ const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected
   ["credentials, two @ in the password", "https://ana:f@a@ke@shop.example/a", "https://shop.example/a"],
   ["credentials after backslashes", "\\\\ana:fake@shop.example/a", "/a"],
   ["credentials, a line break in the scheme", "ht\ntps://ana:fake@shop.example/a", "/a"],
-  ["credentials in file://", "file://ana:fake@shop.example/a", "/a"],
+  // The standard refuses a login in file://, and the web answers as the browser does; neither keeps it.
+  ["credentials in file://", "file://ana:fake@shop.example/a", { web: "[unparseable-url]", native: "/a" }],
   ["credentials written in percents", "https://ana%3Afake%40shop.example/a", "[unparseable-url]"],
   ["a query written in percents, no path", "https://shop.example%3Ftoken=fake", "[unparseable-url]"],
   ["credentials and a query", "https://ana:fake@shop.example/a?token=fake", "https://shop.example/a"],
@@ -67,7 +83,10 @@ const REFUSED_IN_HOST = [..."#%/:<>?@[\\]^|\u0000\t\n\u001f\u007f"].map(
   (character) => `https://ab${encodeURIComponent(character)}cd.example/a`,
 );
 
-/** Read as before FUT-9371, each class in its own way: React Native's maps nothing. */
+/**
+ * Read as before FUT-9371, each class in its own way: React Native's maps nothing.
+ * The `browser` column is Node's answer; Chromium differs on the two `<` rows and the two blanks.
+ */
 const READ_BY_EACH: ReadonlyArray<readonly [address: string, browser: string, native: string]> = [
   ["https://münchen.example/a?t=1", "https://xn--mnchen-3ya.example/a", "https://münchen.example/a"],
   ["https://ｅｘａｍｐｌｅ.com/a?t=1", "https://example.com/a", "https://ｅｘａｍｐｌｅ.com/a"],
@@ -84,9 +103,9 @@ const READ_BY_EACH: ReadonlyArray<readonly [address: string, browser: string, na
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("scrubUrl with the browser's URL", () => {
+describe.each(BUILDS)("the %s scrubUrl with the browser's URL", (build, scrubUrl) => {
   it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
-    expect(scrubUrl(address)).toBe(expected);
+    expect(scrubUrl(address)).toBe(expectedOf(expected, build));
   });
 
   it.each(REFUSED_IN_HOST)("%j is refused", (address) => {
@@ -98,11 +117,24 @@ describe("scrubUrl with the browser's URL", () => {
   });
 });
 
-describe("scrubUrl with a runtime that keeps a blank at the end of a host, as Chromium does", () => {
+/** The part of a stand-in both files read, from the host it gives and the address it was handed. */
+abstract class StandInUrl {
+  abstract readonly host: string;
+  readonly pathname: string;
+  constructor(address: string) {
+    this.pathname = `/${address.trim().split(/[?#]/, 1)[0]?.split("/").slice(3).join("/") ?? ""}`;
+  }
+  get origin(): string {
+    return `https://${this.host}`;
+  }
+}
+
+describe.each(BUILDS)("the %s scrubUrl with a runtime that keeps a blank at the end of a host, as Chromium does", (_build, scrubUrl) => {
   /** Node refuses a blank in a host, so this stands in for Chromium: it trims the address and encodes the rest. */
-  class BlankKeepingUrl {
+  class BlankKeepingUrl extends StandInUrl {
     readonly host: string;
     constructor(address: string) {
+      super(address);
       this.host = (address.trim().split("/")[2] ?? "").replaceAll(" ", "%20");
       if (this.host === "") throw new TypeError("Invalid URL");
     }
@@ -117,11 +149,12 @@ describe("scrubUrl with a runtime that keeps a blank at the end of a host, as Ch
   });
 });
 
-describe("scrubUrl with a runtime that decodes percents in an IPv6 address, as Chromium does", () => {
+describe.each(BUILDS)("the %s scrubUrl with a runtime that decodes percents in an IPv6 address, as Chromium does", (_build, scrubUrl) => {
   /** Node refuses those, so this stands in for Chromium. */
-  class Ipv6DecodingUrl {
+  class Ipv6DecodingUrl extends StandInUrl {
     readonly host: string;
     constructor(address: string) {
+      super(address);
       this.host = decodeURIComponent(address.split("/")[2] ?? "").replace("[0::", "[::");
     }
   }
@@ -132,7 +165,7 @@ describe("scrubUrl with a runtime that decodes percents in an IPv6 address, as C
   });
 });
 
-describe("scrubUrl with React Native's URL", () => {
+describe("the native scrubUrl with React Native's URL", () => {
   const NativeUrl = reactNativeUrl();
 
   it("is given the real class, which keeps the query in the origin", () => {
@@ -141,30 +174,30 @@ describe("scrubUrl with React Native's URL", () => {
 
   it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
     vi.stubGlobal("URL", NativeUrl);
-    expect(scrubUrl(address)).toBe(expected);
+    expect(nativeScrubUrl(address)).toBe(expectedOf(expected, "native"));
   });
 
   it.each(REFUSED_IN_HOST)("%j is refused", (address) => {
     vi.stubGlobal("URL", NativeUrl);
-    expect(scrubUrl(address)).toBe("[unparseable-url]");
+    expect(nativeScrubUrl(address)).toBe("[unparseable-url]");
   });
 
   it.each(READ_BY_EACH)("%j reads as before", (address, _browser, native) => {
     vi.stubGlobal("URL", NativeUrl);
-    expect(scrubUrl(address)).toBe(native);
+    expect(nativeScrubUrl(address)).toBe(native);
   });
 
   it("reads the longest host it accepts, and refuses a longer one", () => {
     vi.stubGlobal("URL", NativeUrl);
     const longest = "é".repeat(4_096);
-    expect(scrubUrl(`https://${longest}/a?token=fake`)).toBe(`https://${longest}/a`);
-    expect(scrubUrl(`https://${longest}é/a?token=fake`)).toBe("[unparseable-url]");
+    expect(nativeScrubUrl(`https://${longest}/a?token=fake`)).toBe(`https://${longest}/a`);
+    expect(nativeScrubUrl(`https://${longest}é/a?token=fake`)).toBe("[unparseable-url]");
   });
 
   it("refuses a very long host without normalizing it, whose time grows with the square of the length", () => {
     vi.stubGlobal("URL", NativeUrl);
     const normalize = vi.spyOn(String.prototype, "normalize");
-    const answer = scrubUrl(`https://a${"\u0301\u0323".repeat(50_000)}.example/a`);
+    const answer = nativeScrubUrl(`https://a${"\u0301\u0323".repeat(50_000)}.example/a`);
     const calls = normalize.mock.calls.length;
     normalize.mockRestore();
     expect({ answer, calls }).toEqual({ answer: "[unparseable-url]", calls: 0 });
@@ -174,7 +207,7 @@ describe("scrubUrl with React Native's URL", () => {
     "%j keeps nothing private, though the class cannot rewrite its host",
     (address) => {
       vi.stubGlobal("URL", NativeUrl);
-      expect(scrubUrl(address)).toMatch(/^https:\/\/(\[::1\]:3000|café\.example)\/a$/);
+      expect(nativeScrubUrl(address)).toMatch(/^https:\/\/(\[::1\]:3000|café\.example)\/a$/);
     },
   );
 });
