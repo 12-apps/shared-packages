@@ -141,7 +141,11 @@ describe("a pill that names its selection (native)", () => {
           label="Situação"
           options={options}
           selected={new Set(picked)}
-          onChange={vi.fn()}
+          onToggle={vi.fn()}
+          onClear={vi.fn()}
+          clearLabel="Limpar"
+          clearText="Limpar"
+          extraOptionsHeading="Outros"
           layout="pill"
           namesSelection
           data-testid="pill"
