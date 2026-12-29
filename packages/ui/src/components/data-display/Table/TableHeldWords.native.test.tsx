@@ -3,7 +3,7 @@
  * nothing out, so the style is read here; the words breaking in the cell are
  * measured by KeepTogether's `InAGridCell` and `InATableCell` stories.
  */
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Text as RNText } from 'react-native';
 import { describe, expect, it } from 'vitest';
@@ -37,8 +37,9 @@ const inGrid = (content: React.ReactNode): React.JSX.Element => (
 
 const draw = (element: React.JSX.Element) => render(<UiProvider>{element}</UiProvider>);
 /** Whether what `testID` names may be narrower than its longest run. */
-const isHeld = (testID: string): boolean => {
-  const { flexShrink, minWidth } = getComputedStyle(screen.getByTestId(testID));
+const isHeld = (testID: string): boolean => mayShrink(screen.getByTestId(testID));
+const mayShrink = (element: Element): boolean => {
+  const { flexShrink, minWidth } = getComputedStyle(element);
   return flexShrink === '1' && minWidth === '0px';
 };
 
@@ -76,5 +77,62 @@ describe.each([
       ),
     );
     expect([isHeld('own'), isHeld('box')]).toEqual([false, false]);
+  });
+});
+
+describe('words drawn in a slot that is not a cell', () => {
+  const slot = (
+    <>
+      <Text testID="words">{WORDS}</Text>
+      <Text>{WORDS}</Text>
+    </>
+  );
+  const columns = [{ key: 'name', label: 'Name', width: 120 }];
+  const table = (props: Partial<React.ComponentProps<typeof Table>>): React.JSX.Element => (
+    <Table columns={columns} data={[{ name: 'a' }]} emptyText="No names" {...props} />
+  );
+  const grid = (props: Partial<React.ComponentProps<typeof DataGrid>>): React.JSX.Element => (
+    <DataGrid rows={[]} columns={[{ id: 'name', header: 'Name', accessor: 'name' }]} emptyText="No names" copy={EN_US_DATA_GRID_COPY} {...props} />
+  );
+
+  // A slot is a column, some of a fixed height: a text that may shrink there loses lines, not width.
+  it.each([
+    ["a table's empty state", table({ data: [], emptyStateComponent: slot })],
+    ["a table's loading state", table({ loading: true, loadingComponent: slot })],
+    ["a table's own row", table({ renderRow: () => slot })],
+    ["a section's heading", table({ sections: [{ key: 'one', title: slot, data: [{ name: 'a' }] }] })],
+    ["a grid's empty state", grid({ emptyState: slot })],
+    ["a grid's error", grid({ error: slot })],
+    ["a comparison's cell, a column of its own", table({ columns: [{ key: 'name', label: 'Name', rowHeader: true, render: () => slot }] })],
+  ])('keep their height in %s', (_name, element) => {
+    draw(element);
+    expect(getComputedStyle(screen.getByTestId('words')).flexShrink).not.toBe('1');
+  });
+
+  it("keep their height in a grid row's detail", () => {
+    draw(grid({ rows: [{ id: 'a', name: 'a' }], expansion: { render: () => slot } }));
+    fireEvent.click(screen.getByTestId('datagrid-row-0-expand'));
+    expect(getComputedStyle(screen.getByTestId('words')).flexShrink).not.toBe('1');
+  });
+});
+
+describe.each([
+  ['Table', <Table key="t" columns={[{ key: 'name', label: 'Name', width: 120, header: held }]} data={[]} emptyText="No names" />],
+  [
+    'DataGrid',
+    <DataGrid
+      key="g"
+      rows={[{ id: 'a', name: 'a' }]}
+      columns={[{ id: 'name', header: 'Name', accessor: 'name', width: 120, headerCell: () => held }]}
+      emptyText="No names"
+      copy={EN_US_DATA_GRID_COPY}
+    />,
+  ],
+])('words in a native %s header', (_name, element) => {
+  // The Table draws a caller's header in a box of its own that may shrink: that box holds the words.
+  it('are held to it', () => {
+    draw(element);
+    const words = screen.getByTestId('words');
+    expect([words, words.parentElement as Element].filter(mayShrink)).toHaveLength(1);
   });
 });

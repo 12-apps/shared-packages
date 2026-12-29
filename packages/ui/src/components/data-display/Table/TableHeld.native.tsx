@@ -1,11 +1,17 @@
 /**
- * How a native Table's or DataGrid's cell holds what it shows to its column.
+ * What a caller draws in a native Table or DataGrid, and how a cell holds it to its column.
  */
 import * as React from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { View, type TextStyle, type ViewStyle } from 'react-native';
 
+import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { flatten } from '../../../platform/text-runs';
+import { muiTypeStyle } from '../../../tokens/mui-type';
+import type { UiTheme } from '../../../tokens/theme';
+import { Text } from '../../typography/Text/Text.native';
 
+import { TABLE_DENSITY_METRICS } from './Table.metrics';
+import type { TableDensity } from './Table.types.native';
 import { isTextElement } from './TableCellWords.native';
 
 const HELD: ViewStyle = { flexShrink: 1, minWidth: 0 };
@@ -22,7 +28,44 @@ export const Held: React.FC<{ children: React.ReactNode }> = ({ children }) => <
  * where words joined into one run (`KeepTogether`) would be cut. The text takes
  * the style itself, under the caller's own; anything else is left as given.
  */
-export const holdTexts = (content: React.ReactNode): React.ReactNode =>
+const holdTexts = (content: React.ReactNode): React.ReactNode =>
   flatten(content).map(child =>
     isTextElement(child) ? React.cloneElement(child, { style: [HELD, child.props.style] }) : child,
   );
+
+/** The style a caller's bare text takes in a cell or a custom row: the cell's own type at the table's density. */
+export const cellTextStyle = (theme: UiTheme, density: TableDensity): TextStyle => ({
+  ...muiTypeStyle(theme, 'body2', TABLE_DENSITY_METRICS[density].fontSize * theme.density.factor),
+  color: theme.palette.text.primary,
+});
+
+/**
+ * A caller's cell or row output, safe for a View: React Native throws on a bare string or
+ * number there, so text runs are wrapped in a Text and elements render as given.
+ */
+export const callerContent = (
+  content: React.ReactNode,
+  theme: UiTheme,
+  density: TableDensity,
+  lines?: number,
+  maxScale?: number,
+): React.ReactNode => {
+  if (content === null || content === undefined || typeof content === 'boolean') return null;
+  const text = plainText(content);
+  if (text !== null) {
+    return (
+      <Text size={TABLE_DENSITY_METRICS[density].fontSize} lines={lines} maxFontSizeMultiplier={maxScale}>
+        {text}
+      </Text>
+    );
+  }
+  // The text runs among a caller's elements take the same cap, so a fixed row's text never outgrows it (FUT-8673).
+  return renderTextChildren(content, cellTextStyle(theme, density), undefined, maxScale);
+};
+
+/**
+ * {@link callerContent} for a cell or a header, which lays what it holds in a row: its texts are held to it
+ * (see {@link holdTexts}). Never for a slot that is a column, where the hold would cut a text's height.
+ */
+export const callerCell: typeof callerContent = (content, ...drawn) =>
+  plainText(content) === null ? holdTexts(callerContent(content, ...drawn)) : callerContent(content, ...drawn);
