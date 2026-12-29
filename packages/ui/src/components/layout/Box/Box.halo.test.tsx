@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box';
 import { BOX_BASE_KEYS } from './Box.base';
 import { breathingHalo } from '../../../box-extras';
+import { rem } from '../../../tokens/relative';
 
 const theme = createTheme();
 const box = () => screen.getByTestId('box');
@@ -45,15 +46,15 @@ describe('Box (web): halo', () => {
     render(<Box halo={breathingHalo(color)} dataTestId="box" />);
     expect(moving()).toHaveLength(1);
     expect(moving()[0]).toMatch(/animation:[\w-]+ 1600ms ease-in-out infinite;/u);
-    expect(frames()).toContain(`0%,100%{box-shadow:0 0 0 2px ${alpha(ink, 0.15)};}`);
-    expect(frames()).toContain(`50%{box-shadow:0 0 0 5px ${alpha(ink, 0.45)};}`);
+    expect(frames()).toContain(`0%,100%{box-shadow:0 0 0 ${rem(theme, 2)} ${alpha(ink, 0.15)};}`);
+    expect(frames()).toContain(`50%{box-shadow:0 0 0 ${rem(theme, 5)} ${alpha(ink, 0.45)};}`);
   });
 
   it('stands still at 3px and 35% for a person who asked for less motion', () => {
     render(<Box halo={breathingHalo('danger')} dataTestId="box" />);
     expect(still()).toHaveLength(1);
     expect(still()[0]).toContain('animation:none;');
-    expect(still()[0]).toContain(`box-shadow:0 0 0 3px ${alpha(theme.palette.error.main, 0.35)};`);
+    expect(still()[0]).toContain(`box-shadow:0 0 0 ${rem(theme, 3)} ${alpha(theme.palette.error.main, 0.35)};`);
   });
 
   it('keeps the box\'s own shadow under every frame and under the still ring', () => {

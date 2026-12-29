@@ -16,8 +16,8 @@ export interface BoxHaloFrame {
  */
 export interface BoxHalo {
   readonly color: UiPaletteKey;
-  /** The web's drawing, over the box's own `shadow`. */
-  sx?: (theme: UiTheme, shadow: string | undefined) => Record<string, unknown>;
+  /** The web's drawing, over the box's own `shadow`; `rem` is the theme's type scale. */
+  sx?: (theme: UiTheme, rem: (px: number) => string, shadow: string | undefined) => Record<string, unknown>;
   /** The native drawing. */
   ring?: (frame: BoxHaloFrame) => React.JSX.Element;
 }

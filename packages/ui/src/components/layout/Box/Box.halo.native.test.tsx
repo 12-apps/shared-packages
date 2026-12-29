@@ -3,7 +3,7 @@
  * animations out when `NODE_ENV` is `test`, so this file runs them as a
  * development build does.
  */
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,12 +89,15 @@ describe('Box (native): halo', () => {
     expect(drawn()).toEqual({ spread: 3, opacity: 0.35 });
   });
 
-  it('starts outside the border, one width or one side, and rounds with the corner', async () => {
+  it('starts outside the border and rounds with the corner', async () => {
     reduceMotion(true);
-    const view = await show({ halo, bordered: true, borderWidth: 2, radius: 12 });
+    await show({ halo, bordered: true, borderWidth: 2, radius: 12 });
     expect([styleOf().top, styleOf().right, styleOf().bottom, styleOf().left]).toEqual(['-5px', '-5px', '-5px', '-5px']);
     expect(styleOf().borderTopLeftRadius).toBe('15px');
-    view.unmount();
+  });
+
+  it('starts outside a border on one side alone, and leaves a square corner square', async () => {
+    reduceMotion(true);
     await show({ halo, bordered: 'left', borderWidth: 4 });
     expect([styleOf().top, styleOf().right, styleOf().bottom, styleOf().left]).toEqual(['-3px', '-3px', '-3px', '-7px']);
     expect(px(styleOf().borderTopLeftRadius)).toBe(0);
@@ -106,9 +109,9 @@ describe('Box (native): halo', () => {
   });
 
   it('runs no animation while it stands still, nor after the box is gone', async () => {
-    const view = await show({ halo });
+    await show({ halo });
     expect(vi.getTimerCount()).toBeGreaterThan(0);
-    view.unmount();
+    cleanup();
     advance(100);
     expect(vi.getTimerCount()).toBe(0);
     reduceMotion(true);
@@ -124,7 +127,6 @@ describe('Box (native): halo', () => {
 
   it('is drawn instead of a doneRing on the same box', async () => {
     await show({ halo, doneRing: true });
-    expect(ring()).not.toBeNull();
-    expect(screen.queryByTestId('box-done-ring')).toBeNull();
+    expect(screen.getAllByTestId(/^box-(halo|done-ring)$/).map((drawnRing) => drawnRing.dataset.testid)).toEqual(['box-halo']);
   });
 });

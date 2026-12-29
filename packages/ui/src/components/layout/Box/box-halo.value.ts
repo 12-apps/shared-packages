@@ -13,11 +13,11 @@ import type { UiPaletteKey } from '../../../tokens/theme';
 export function breathingHalo(color: UiPaletteKey): BoxHalo {
   return {
     color,
-    sx: (theme, shadow) => {
+    sx: (theme, rem, shadow) => {
       const ink = theme.palette[color].main;
       const under = shadow === undefined ? '' : `, ${shadow}`;
       const drawn = ({ spread, alpha: strength }: { spread: number; alpha: number }) =>
-        `0 0 0 ${spread}px ${alpha(ink, strength)}${under}`;
+        `0 0 0 ${rem(spread)} ${alpha(ink, strength)}${under}`;
       const breath = keyframes`
         0%, 100% { box-shadow: ${drawn(BOX_HALO.rest)}; }
         50% { box-shadow: ${drawn(BOX_HALO.peak)}; }

@@ -138,8 +138,7 @@ const MOTION = '@media (prefers-reduced-motion: no-preference)';
  * it again each time the animation is written anew (`false` to `true`). The
  * animation holds `box-shadow`, so a box's own `shadow` is kept under each frame.
  */
-export function doneRingSx(doneRing: boolean | undefined, theme: Theme, shadow?: string): SxProps<Theme>[] {
-  if (!doneRing) return [];
+function doneRingSx(theme: Theme, shadow?: string): SxProps<Theme>[] {
   const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
   const ink = theme.palette.success.main;
   const under = shadow === undefined ? '' : `, ${shadow}`;
@@ -150,6 +149,13 @@ export function doneRingSx(doneRing: boolean | undefined, theme: Theme, shadow?:
     100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}${under}; }
   `;
   return [{ [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } }];
+}
+
+/** The ring around the box, over its own `shadow`: its `halo`, which draws itself, or its `doneRing`. */
+function ringSx({ halo, doneRing, shadow }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
+  const under = shadowCssOf(shadow, theme);
+  if (halo?.sx) return [halo.sx(uiTheme, (px) => rem(theme, px), under)];
+  return doneRing ? doneRingSx(theme, under) : [];
 }
 
 /** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
@@ -240,8 +246,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
-      ...doneRingSx(layout.doneRing && !layout.halo, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
-      layout.halo?.sx?.(theme, shadowCssOf(layout.shadow, muiTheme)),
+      ...ringSx(layout, muiTheme, theme),
       ...belowSx(layout.below, muiTheme, gapsOf),
       ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
