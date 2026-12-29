@@ -62,6 +62,9 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
   `[data-ui-toast-column=""]`, under a notice. A card alone that no longer fits
   below it keeps its buttons on the screen and stands over the notice by what is
   missing; in a pile the newest stays whole and the oldest leaves the screen.
+  Alone means that nothing else drawn stands beside it, however deep the host
+  nests its cards. A browser with no `:has()` (Chrome before 105, Safari before
+  15.4, Firefox before 121) holds the card by its top instead.
 - **Inside the card every unfilled button is written in the card's ink**, by the
   theme (`InverseTheme`), whatever its `color`.
 - **Reduced motion**: the card stands in place from its first frame.

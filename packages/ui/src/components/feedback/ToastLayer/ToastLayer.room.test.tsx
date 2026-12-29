@@ -3,7 +3,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastCard } from './ToastCard';
-import { ToastLane, ToastLayer, ToastSlot } from './ToastLayer';
+import { ToastLayer } from './ToastLayer';
 
 const noop = (): void => undefined;
 const card = (actions: string[], dismissible = true): React.JSX.Element => (
@@ -55,37 +55,6 @@ describe('the room of a sentence on a short screen', () => {
     render(<ToastLayer offset={64} testId="top">{null}</ToastLayer>);
     expect(rulesOf(screen.getByTestId('lane'))).toMatch(/--toast-offset:\s*64px/);
     expect(rulesOf(screen.getByTestId('top'))).not.toContain('--toast-offset');
-  });
-});
-
-// jsdom lays nothing out: `ALoneCardStaysOnTheScreenUnderANotice` measures it, this holds when each rule applies.
-describe('a card alone in a column its host lowered', () => {
-  const styleOf = (id: string): CSSStyleDeclaration => getComputedStyle(screen.getByTestId(id));
-  const column = (inLane: string[], inSlot: string[]): void => {
-    const cards = (ids: string[]) => ids.map((id) => <p key={id} data-testid={id} />);
-    render(<ToastLayer testId="column"><ToastLane>{cards(inLane)}</ToastLane><ToastSlot onReady={noop} testId="slot" /></ToastLayer>);
-    screen.getByTestId('slot').append(...inSlot.map((id) => Object.assign(document.createElement('p'), { id })));
-  };
-  const lane = (): string => {
-    const { flexShrink, minHeight, justifyContent } = getComputedStyle(screen.getByTestId('column').firstElementChild as HTMLElement);
-    return [flexShrink, minHeight, justifyContent].join(' ').trim();
-  };
-
-  it('keeps its bottom on the screen from the lane, only while it is alone', () => {
-    column(['a'], []);
-    expect(lane()).toBe('1 0 flex-end');
-  });
-
-  it.each([[['a', 'b'], []], [['a'], ['b']], [[], ['a', 'b']]])('leaves a pile of %j and %j as it is', (inLane, inSlot) => {
-    column(inLane, inSlot);
-    expect(lane()).toBe('0');
-    expect(styleOf('slot').justifyContent).toBe('');
-  });
-
-  it('keeps its bottom on the screen from the slot, at the top of it when it fits', () => {
-    column([], ['a']);
-    expect(styleOf('slot').justifyContent).toBe('flex-end');
-    expect(getComputedStyle(screen.getByTestId('slot').firstElementChild as HTMLElement).marginBottom).toBe('auto');
   });
 });
 

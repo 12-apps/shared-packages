@@ -110,9 +110,12 @@ export function ToastLayer({ edge = 'top', offset = 0, testId, children }: Toast
  * A host may lower the column (under a notice at the top), more than a card counts on. One card alone then keeps
  * its bottom, where its buttons are, on the screen, and stands over the notice by what is missing. In a pile the
  * newest stays whole instead. Two places, as a lone card is in the queue's lane or in the slot after it.
+ *
+ * Alone: outside a card, nothing drawn stands beside something drawn, however deep the host nests its cards.
  */
-const LONE_IN_LANE = '&:has(> :only-child):has(+ :empty)';
-const LONE_IN_SLOT = '[aria-live]:empty + &:has(> :only-child)';
+const ALONE = ':not(:has(:not(:empty, [data-ui-overlay] *) ~ :not(:empty)))';
+const LONE_IN_LANE = `&:has(+ :empty)${ALONE}`;
+const LONE_IN_SLOT = `[aria-live]:empty + &${ALONE}`;
 
 /**
  * The part of the top column that others draw into. It fills what the queue

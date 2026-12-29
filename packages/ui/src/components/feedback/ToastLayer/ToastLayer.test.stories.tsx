@@ -265,6 +265,132 @@ export const ALoneCardStaysOnTheScreenUnderANotice: Story = {
   },
 };
 
+const CARD = <ToastSurface>um <b>aviso</b> <i>longo</i></ToastSurface>;
+const ALONE: Record<string, React.ReactNode> = {
+  'one card': CARD,
+  'one card in several wrappers': <div><div>{CARD}</div></div>,
+  'one card beside an empty region': <div><p role="status" />{CARD}</div>,
+};
+const PILES: Record<string, React.ReactNode> = {
+  'cards side by side': <>{CARD}{CARD}</>,
+  'several cards in one child': <div>{CARD}{CARD}</div>,
+  'cards each in a wrapper, in one child': <div><div>{CARD}</div><div>{CARD}</div></div>,
+  'cards at two depths of one child': <div><div><div>{CARD}</div></div>{CARD}</div>,
+  "a host's own body, no card, in one child": <div><p>um</p><p>dois</p></div>,
+};
+
+/** A column with `inLane` in its lane and `inSlot` in its slot. */
+function Column({ testId, inLane, inSlot }: { testId: string; inLane?: React.ReactNode; inSlot?: React.ReactNode }): React.JSX.Element {
+  const [slot, setSlot] = React.useState<ToastSlotHandle | null>(null);
+  return (
+    <>
+      <ToastLayer testId={testId}><ToastLane>{inLane}</ToastLane><ToastSlot onReady={setSlot} /></ToastLayer>
+      {slot && <ToastSlotContent into={slot}>{inSlot}</ToastSlotContent>}
+    </>
+  );
+}
+
+/** Which columns hold a card alone, whatever the host nests its cards in. Here, as jsdom reads no `:has()` of this depth. */
+export const OnlyACardAloneIsHeldByItsBottom: Story = {
+  // The rule is the web column's own.
+  tags: ['native-skip'],
+  render: () => (
+    <>
+      {Object.entries({ ...ALONE, ...PILES }).map(([shape, cards]) => (
+        <React.Fragment key={shape}>
+          <Column testId={`lane: ${shape}`} inLane={cards} />
+          <Column testId={`slot: ${shape}`} inSlot={cards} />
+        </React.Fragment>
+      ))}
+      <Column testId="both" inLane={CARD} inSlot={CARD} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const held = (testId: string): Record<string, string> => {
+      const [lane, slot] = [...page.getByTestId(testId).children].map((element) => getComputedStyle(element));
+      return { testId, lane: `${lane?.flexShrink} ${lane?.minHeight} ${lane?.justifyContent}`, slot: `${slot?.justifyContent}` };
+    };
+    const still = { lane: '0 auto normal', slot: 'normal' };
+    for (const shape of Object.keys(ALONE)) {
+      await waitFor(() => expect(held(`lane: ${shape}`)).toEqual({ testId: `lane: ${shape}`, lane: '1 0px flex-end', slot: expect.any(String) }));
+      await waitFor(() => expect(held(`slot: ${shape}`)).toMatchObject({ slot: 'flex-end' }));
+      // At the top of the slot when it fits, once it has come in.
+      const slot = page.getByTestId(`slot: ${shape}`).children[1] as HTMLElement;
+      await waitFor(() => expect({ shape, top: slot.firstElementChild?.getBoundingClientRect().top }).toEqual({ shape, top: slot.getBoundingClientRect().top }));
+    }
+    for (const shape of Object.keys(PILES)) {
+      await expect(held(`lane: ${shape}`)).toMatchObject({ testId: `lane: ${shape}`, lane: still.lane });
+      await expect(held(`slot: ${shape}`)).toMatchObject({ testId: `slot: ${shape}`, slot: still.slot });
+    }
+    await expect(held('both')).toEqual({ testId: 'both', ...still });
+  },
+};
+
+const PILE = Array.from({ length: 10 }, (_, at) => `pile-${at}`);
+
+/** One child of the slot that holds a whole pile, newest first: how a host draws its own list. */
+function PileInOneChild({ wrapped }: { wrapped: boolean }): React.JSX.Element {
+  const [slot, setSlot] = React.useState<ToastSlotHandle | null>(null);
+  return (
+    <>
+      <ToastLayer>
+        <ToastLane />
+        <ToastSlot onReady={setSlot} testId="slot" />
+      </ToastLayer>
+      {slot && (
+        <ToastSlotContent into={slot}>
+          <Box direction="column" gap={0.5} shrink={0}>
+            {PILE.map((testId) => {
+              const card = <ToastCard key={testId} testId={testId} message="Este item acabou de esgotar." severity="error" actions={[]} dismissible dismissLabel="Fechar aviso" onAction={onAction} onClose={onClose} />;
+              return wrapped ? <Box key={testId}>{card}</Box> : card;
+            })}
+          </Box>
+        </ToastSlotContent>
+      )}
+    </>
+  );
+}
+
+/** Several cards in one child, taller than the screen: the newest stays at the top of the column, its close button in reach. */
+const pileInOneChild = (wrapped: boolean): Story => ({
+  // Only the web's text follows the page's text size, and only its column has the rule for a card alone.
+  tags: ['native-skip'],
+  parameters: { realWindow: { width: 320, height: 480 }, viewport: { options: { short: { name: 'Short', styles: { width: '320px', height: '480px' } } } } },
+  globals: { viewport: { value: 'short' } },
+  render: () => <PileInOneChild wrapped={wrapped} />,
+  play: async ({ canvasElement }) => {
+    const { body, documentElement: root } = canvasElement.ownerDocument;
+    const page = within(body);
+    const size = { width: 320, height: 480 };
+    const before = root.style.fontSize;
+    await expect({ width: window.innerWidth, height: window.innerHeight }).toEqual(size);
+    try {
+      for (const text of [100, 200]) {
+        await readAt(root, text);
+        const newest = await page.findByTestId('pile-0');
+        const at = (element: HTMLElement): number => Math.round(element.getBoundingClientRect().top);
+        await waitFor(() => expect(page.getByTestId('pile-9').getBoundingClientRect().bottom - at(newest)).toBeGreaterThan(size.height));
+        await waitFor(() => expect({ text, top: at(newest) }).toEqual({ text, top: at(page.getByTestId('slot')) }));
+        await waitFor(() => expect({ text, out: outOfReach(newest, size) }).toEqual({ text, out: [] }));
+      }
+    } finally {
+      root.style.fontSize = before;
+    }
+  },
+});
+
+export const SeveralCardsInOneChildKeepTheNewest: Story = {
+  ...pileInOneChild(false),
+  tags: ['native-skip'],
+};
+
+/** The same with each card in a wrapper of its own. */
+export const WrappedCardsInOneChildKeepTheNewest: Story = {
+  ...pileInOneChild(true),
+  tags: ['native-skip'],
+};
+
 /** Over the button's own colour: its edge is the card's ink, and so is the ring the keyboard's focus draws. */
 export const AButtonIsEdgedAndRingedInTheInk: Story = {
   // The web card's own rule: a native outline keeps its colour, held at 3:1 (`Button.label-ink.native.test.ts`).
