@@ -601,10 +601,10 @@ export const LabelPaddingAndPx: Story = {
 export const PaddingY: Story = {
   render: () => (
     <Box gap={1} align="start" width={180} maxWidth="100%" dataTestId="story-padding-y">
-      <Button variant="outline" size="sm" dataTestId="story-py-none">Enviar o documento assinado</Button>
-      <Button variant="outline" size="sm" paddingY="px(6)" dataTestId="story-py-px">Enviar o documento assinado</Button>
-      <Button variant="outline" size="sm" paddingY={6} dataTestId="story-py-design">Enviar o documento assinado</Button>
-      <Button variant="outline" size="sm" paddingY="px(6)" dataTestId="story-py-one-line">Enviar</Button>
+      <Button variant="outline" size="sm" wrapLabel dataTestId="story-py-none">Enviar o documento assinado</Button>
+      <Button variant="outline" size="sm" wrapLabel paddingY="px(6)" dataTestId="story-py-px">Enviar o documento assinado</Button>
+      <Button variant="outline" size="sm" wrapLabel paddingY={6} dataTestId="story-py-design">Enviar o documento assinado</Button>
+      <Button variant="outline" size="sm" wrapLabel paddingY="px(6)" dataTestId="story-py-one-line">Enviar</Button>
     </Box>
   ),
 };
