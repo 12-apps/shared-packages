@@ -1,7 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { ButtonBelow } from './Button.base';
-import { densePadding, takesDense } from './Button.styles';
+import { buttonRoom } from './Button.styles';
 import { ICON_SIZES } from '../../../icons/Icon.types';
 import { rem } from '../../../tokens/relative';
 import { belowQuery } from '../../layout/Box/box-query';
@@ -36,7 +36,7 @@ export const buttonBelow = (size: string, below: ButtonBelow | undefined, shape:
   return [
     (theme) => ({
       [belowQuery(theme, below)]: {
-        ...(dense && takesDense(shape) ? densePadding(theme, size) : {}),
+        ...buttonRoom(theme, size, shape, dense),
         ...(labelSize === undefined ? {} : { fontSize: rem(theme, textStepOf(labelSize).fontSize) }),
         ...(iconSize === undefined ? {} : { [SLOT_SVG]: { fontSize: rem(theme, ICON_SIZES[iconSize]) } }),
       },
