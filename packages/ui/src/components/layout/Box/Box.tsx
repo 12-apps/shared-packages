@@ -121,8 +121,10 @@ interface NoRoom {
  * follows starts where it does. Off, the margin is the box's own again.
  */
 function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['marginBottom'], theme: Theme): NoRoom | null {
-  if (position !== 'sticky' || typeof height !== 'number') return null;
-  const length = rem(theme, height);
+  if (position !== 'sticky') return null;
+  const px = parsePx(height);
+  if (px === null && typeof height !== 'number') return null;
+  const length = px === null ? rem(theme, Number(height)) : rawPx(px);
   const own = typeof marginBottom === 'number' ? rawPx(marginBottom) : (marginBottom ?? '0px');
   return { on: { marginBottom: `calc(-1 * ${length})` }, off: { marginBottom: own } };
 }

@@ -1,4 +1,4 @@
-import { memoryStorage, type UiStorage } from './Storage.base';
+import { guardStorage, memoryStorage, type FollowedStorage } from './Storage.base';
 import { StorageProvider as SharedProvider, useBoundStorage } from './storage-context';
 import { seenThrough } from '../../../platform/inline-level';
 
@@ -7,14 +7,15 @@ import { seenThrough } from '../../../platform/inline-level';
  * has no synchronous store of its own, so a value outlives a restart only when
  * the host binds one (`StorageProvider`), such as an MMKV instance.
  */
-const processStorage = memoryStorage();
+const kept = memoryStorage();
+const processStorage = guardStorage(() => kept);
 
 /**
  * The store a screen keeps small values in: the host's, when a
  * `StorageProvider` is mounted above, else one that lasts the process.
  * Synchronous, and it never throws.
  */
-export function useStorage(): UiStorage {
+export function useStorage(): FollowedStorage {
   return useBoundStorage(processStorage);
 }
 
@@ -22,4 +23,4 @@ export function useStorage(): UiStorage {
 export const StorageProvider = Object.assign(SharedProvider, { inlineLevel: seenThrough });
 
 export type { StorageProviderProps } from './storage-context';
-export type { UiStorage } from './Storage.base';
+export type { FollowedStorage, StorageListener, UiStorage } from './Storage.base';

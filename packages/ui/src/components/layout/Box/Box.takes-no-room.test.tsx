@@ -25,6 +25,7 @@ describe('Box takesNoRoom (web)', () => {
 
   it('pulls a sticky box up by its height, over mb', () => {
     expect(marginOf({ position: 'sticky', height: 57, takesNoRoom: true, mb: 2 })).toBe(`calc(-${theme.typography.pxToRem(57)})`);
+    expect(marginOf({ position: 'sticky', height: 'px(40)', takesNoRoom: true })).toBe('calc(-40px)');
   });
 
   it.each([

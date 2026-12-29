@@ -207,6 +207,16 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
   paddingX?: number | BoxPx;
 
   /**
+   * The padding above and below the label, in design px (`6`), or `'px(6)'`
+   * for exactly 6px at every density and type scale; the size's own is none.
+   * The size's height (or `minTapHeight`) stays the floor, so it shows once
+   * the label outgrows that floor: two lines, or text at 200%. It stands
+   * beside `paddingX` and `dense`, on an icon-only button too. Nothing on an
+   * `inline` button nor with `tapSize`.
+   */
+  paddingY?: number | BoxPx;
+
+  /**
    * A text action that sits inside a line of text ("Loja 123 · Copiar
    * endereço"): on the web it takes the sentence's own type (`font: inherit`),
    * no padding and no minimum width, on the text's baseline. On a phone or a
