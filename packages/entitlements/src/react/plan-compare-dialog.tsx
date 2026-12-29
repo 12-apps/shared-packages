@@ -72,6 +72,24 @@ export interface PlanCompareProps extends PlanCompareBaseRequest {
 type PlanCompareRead = Omit<PlanCompareProps, 'open' | 'onClose'>;
 
 /**
+ * The words over the tier columns, and the one tier marked as the offer. When
+ * every tier gets its own ask, no tier is THE recommendation: the actions name
+ * them all.
+ */
+function badgesFor(
+  config: ResolvedWebConfig,
+  offer: ReturnType<typeof compareOffer>,
+  asksEach: boolean,
+) {
+  const { currentBadge, offeredBadge } = config.copy.planCompare;
+  return {
+    currentLabel: currentBadge,
+    offeredKey: asksEach && config.plansPath !== null ? null : (offer.tier?.key ?? null),
+    offeredLabel: offeredBadge,
+  };
+}
+
+/**
  * The loaded body, as the dialog's two slots: the rows (or their empty
  * sentence) scroll in the content, and the footer, then the screen's footnote
  * (table, then action, then note, as the approved frame orders them), is
@@ -104,12 +122,7 @@ function PlanCompareBody({
   );
   const each = request.offer === 'each' ? compareOffers(selected, rowCount, sections) : null;
   const copy = config.copy;
-  // Under `each` no tier is THE recommendation: the actions below name them all.
-  const badges = {
-    currentLabel: copy.planCompare.currentBadge,
-    offeredKey: each !== null && config.plansPath !== null ? null : (offer.tier?.key ?? null),
-    offeredLabel: copy.planCompare.offeredBadge,
-  };
+  const badges = badgesFor(config, offer, each !== null);
   const footer = (
     <Box width="100%">
       <CompareFooter

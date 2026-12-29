@@ -407,6 +407,11 @@ host paints, which the button cannot read, so they keep MUI's `currentColor`
 ripple (a host-coloured pane is not read for any variant). The focus pulsate,
 where it is drawn, keeps `currentColor`, and opacity and timing are MUI's.
 
+MUI ties the ripple of the Space key to that pulsate, so pressing Space on a
+keyboard-focused button draws a ripple on `glass` alone. The other variants keep
+their ring while Space is held, and mouse and touch presses ripple on every
+variant.
+
 ## Rendering as something else
 
 `component` swaps the element the button renders as, and the button's props are
