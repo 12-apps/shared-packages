@@ -4,7 +4,7 @@ import { Keyboard, ScrollView, Text as RNText, TextInput, type EmitterSubscripti
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { alertDialogLook, layerStyle, liftStyle } from './AlertDialog.look.native';
+import { alertDialogLook, footColumnSides, footLayerStyle, footLiftStyle, footPaperStyle, layerStyle, liftStyle } from './AlertDialog.look.native';
 import { AlertDialog, type AlertDialogProps, type AlertDialogVariant } from './index.native';
 import { Button } from '../../form/Button/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -702,5 +702,55 @@ describe('AlertDialog (native) room', () => {
       await roomIs(110);
       expect(column.scrollTo.mock.calls).toEqual([[{ y: 68, animated: false }]]);
     });
+  });
+});
+
+describe('AlertDialog (native) at the foot', () => {
+  it('stands the layer on the window foot, keeping the room above', () => {
+    expect(footLayerStyle(LIGHT, { ...NO_INSETS, top: 59 })).toEqual({
+      flex: 1,
+      alignItems: 'stretch',
+      justifyContent: 'flex-end',
+      paddingTop: 67,
+    });
+  });
+
+  it('squares the bottom corners and keeps off the safe area below', () => {
+    expect(footPaperStyle(LIGHT, { ...NO_INSETS, bottom: 34 })).toEqual({
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
+      paddingBottom: 42,
+    });
+  });
+
+  it('centres the column at the measure, and clear of the safe area', () => {
+    expect(footColumnSides(NO_INSETS, 1280, 480)).toEqual({ paddingLeft: 400, paddingRight: 400 });
+    expect(footColumnSides(NO_INSETS, 390, 480)).toEqual({ paddingLeft: 0, paddingRight: 0 });
+    expect(footColumnSides({ ...NO_INSETS, left: 59 }, 1280)).toEqual({ paddingLeft: 59, paddingRight: 0 });
+  });
+
+  it('stands on the keyboard, and only while it is up', () => {
+    expect(footLiftStyle(LIGHT, NO_INSETS, 0)).toBeNull();
+    expect(footLiftStyle(LIGHT, { ...NO_INSETS, top: 59 }, 300)).toEqual({ paddingTop: 67, paddingBottom: 300 });
+  });
+
+  it('draws the paper across the foot when asked', () => {
+    render(<AlertDialog open title="Sair?" placement="foot" />);
+    const paper = screen.getByTestId('alert-dialog');
+    expect(getComputedStyle(paper).borderBottomLeftRadius).toBe('0px');
+    expect(getComputedStyle(paper).maxWidth).not.toBe('536px');
+  });
+
+  it('hands the window foot to the layer and the column sides to the scrolled content', () => {
+    render(
+      <SafeAreaInsetsContext.Provider value={{ ...NO_INSETS, left: 59 }}>
+        <AlertDialog open title="Sair?" placement="foot" />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const columns = vi.mocked(ScrollView).mock.calls.flatMap(([props]) => [props.contentContainerStyle].flat());
+    expect(columns).toContainEqual({ paddingLeft: 59, paddingRight: 0 });
+    let layer = screen.getByTestId('alert-dialog').parentElement;
+    while (layer && getComputedStyle(layer).justifyContent !== 'flex-end') layer = layer.parentElement;
+    expect(layer).not.toBeNull();
   });
 });
