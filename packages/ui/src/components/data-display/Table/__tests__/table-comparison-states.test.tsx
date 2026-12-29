@@ -44,8 +44,8 @@ const asColour = (value: string): string => {
 describe('Table header, on the web', () => {
   it.each([false, true, '', null])('draws the label for a header of %j, and names nothing twice', (header) => {
     draw({ columns: withColumn('small', { header }) });
-    const cell = screen.getAllByRole('columnheader')[1];
-    expect([cell?.textContent, cell?.getAttribute('aria-label')]).toEqual(['Small', null]);
+    const cell = screen.getByRole('columnheader', { name: 'Small' });
+    expect([cell.textContent, cell.getAttribute('aria-label')]).toEqual(['Small', null]);
   });
 
   it('draws a header of 0, named by the label', () => {

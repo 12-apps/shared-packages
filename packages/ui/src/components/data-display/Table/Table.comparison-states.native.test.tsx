@@ -187,16 +187,20 @@ describe('native Table cells that render their words, on a device', () => {
 });
 
 describe('native Table header', () => {
+  /** The header's words, and the name it is given. */
+  const smallHeader = () => {
+    const header = screen.getByTestId('table-header-small');
+    return [header.textContent, header.getAttribute('aria-label')];
+  };
+
   it.each([false, true, '', null])('draws the label for a header of %j, and names nothing twice', (header) => {
     draw({ columns: withColumn('small', { header }) });
-    const cell = screen.getByTestId('table-header-small');
-    expect([cell.textContent, cell.getAttribute('aria-label')]).toEqual(['Small', null]);
+    expect(smallHeader()).toEqual(['Small', null]);
   });
 
   it('draws a header of 0, named by the label', () => {
     draw({ columns: withColumn('small', { header: 0 }) });
-    const cell = screen.getByTestId('table-header-small');
-    expect([cell.textContent, cell.getAttribute('aria-label')]).toEqual(['0', 'Small']);
+    expect(smallHeader()).toEqual(['0', 'Small']);
   });
 
   it('holds a header of its own to its column, and leaves the others as they were', () => {
