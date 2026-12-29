@@ -12,7 +12,7 @@ import { inkOver } from '../../../tokens/ink-over';
 import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { heldOnFill } from '../../../tokens/words-on-fill';
+import { heldOnFill, inkHere } from '../../../tokens/words-on-fill';
 
 /**
  * THE INK A `Text` DRAWS, for both renderers.
@@ -203,5 +203,5 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
   const { ink: start, known, on = [] } = planOf(color, ink, source);
   if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });
-  return inkFor(themeOf(source), { ink: start, known, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
+  return inkHere(themeOf(source), { ink: start, known, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
 }
