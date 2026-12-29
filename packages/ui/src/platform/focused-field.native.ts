@@ -18,7 +18,7 @@ export interface FieldScroller {
   inside?: readonly FieldScroller[];
 }
 
-interface Span {
+export interface Span {
   top: number;
   height: number;
 }
@@ -82,7 +82,7 @@ export function noteField(scroller: FieldScroller, event: { nativeEvent: object;
 }
 
 /** A node that is gone, or not displayed, answers zeros: `measureInWindow` has no failure to report. */
-function measure(node: Field): Promise<Span> {
+export function measure(node: Field): Promise<Span> {
   return new Promise((resolve) => {
     node.measureInWindow((_x, top, _width, height) => resolve({ top, height }));
   });
@@ -95,17 +95,33 @@ function measure(node: Field): Promise<Span> {
  */
 export const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
-interface Scroller {
+export interface Scroller {
   node: ScrollerNode;
   content: Field;
 }
 
 /** The scrollers that are mounted, each with the view it moves. */
-const mounted = (nodes: readonly (ScrollerNode | null)[]): Scroller[] =>
+export const mounted = (nodes: readonly (ScrollerNode | null)[]): Scroller[] =>
   nodes.flatMap((node) => {
     const content = node?.getInnerViewRef();
     return node && content ? [{ node, content }] : [];
   });
+
+/**
+ * Sends a scroller `by` dp on from where it stands, no further than its content
+ * goes, and answers how far that is: 0 when it stays.
+ */
+export function scrollOn(node: ScrollerNode, { box, content }: { box: Span; content: Span }, by: number, animated: boolean): number {
+  const offset = box.top - content.top;
+  const furthest = Math.max(0, content.height - box.height);
+  const to = Math.min(furthest, Math.max(0, offset + by));
+  if (by === 0 || Math.abs(to - offset) < 1) return 0;
+  node.scrollTo({ y: to, animated });
+  return to - offset;
+}
+
+/** The top of a keyboard that is up. react-native-web's `Keyboard` has no `metrics`. */
+export const keyboardTopNow = (): number | undefined => (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY;
 
 interface Reveal {
   keyboardTop?: number | undefined;
@@ -136,12 +152,7 @@ async function moveInto(field: Field, scrollers: readonly Scroller[], { keyboard
   const at = fits || part.height === 0 ? whole : part;
   moves.forEach(({ node, box, content, room }) => {
     const wanted = revealBy(at, { top: box.top, height: room });
-    const offset = box.top - content.top;
-    const furthest = Math.max(0, content.height - box.height);
-    const to = Math.min(furthest, Math.max(0, offset + wanted));
-    if (wanted === 0 || Math.abs(to - offset) < 1) return;
-    node.scrollTo({ y: to, animated: false });
-    at.top -= to - offset;
+    at.top -= scrollOn(node, { box, content }, wanted, false);
   });
 }
 
@@ -175,6 +186,5 @@ export async function revealView(view: Field, scroller: FieldScroller): Promise<
  */
 export async function revealField(field: Field, nodes: readonly (ScrollerNode | null)[], control?: Field | null): Promise<void> {
   await nextFrame();
-  // react-native-web's `Keyboard` has no `metrics`.
-  await moveInto(field, mounted(nodes), { keyboardTop: (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY, control });
+  await moveInto(field, mounted(nodes), { keyboardTop: keyboardTopNow(), control });
 }
