@@ -146,23 +146,20 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
   inputProps,
   describedBy,
   rest,
-  tapSize,
   ...flags
 }) => {
   const props = rest as Record<string, unknown> & { disabled?: boolean };
   const theme = useTheme();
   const onInk = onTrackInk(theme, flags);
-  const TapArea = useTapArea(tapSize !== undefined);
+  const tapArea = useTapArea({ tapSize: flags.tapSize, inputId, inert: Boolean(flags.loading || props.disabled), dataTestId });
 
   return (
     <Box sx={{ position: 'relative', display: 'inline-flex' }}>
-      {TapArea && tapSize !== undefined ? (
-        <TapArea tapSize={tapSize} inputId={inputId} inert={Boolean(flags.loading || props.disabled)} dataTestId={dataTestId} />
-      ) : null}
+      {tapArea}
       <StyledSwitch
         ref={switchRef}
         {...flags}
-        tapSize={TapArea ? tapSize : undefined}
+        tapSize={tapArea ? flags.tapSize : undefined}
         checked={checked}
         onChange={onChange}
         disabled={Boolean(flags.loading) || props.disabled}

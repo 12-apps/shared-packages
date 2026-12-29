@@ -19,9 +19,12 @@ function arrive(area: TapArea): void {
 /** The server never draws the area, so hydration may not either, even when the file is already here. */
 const nothingYet = (): null => null;
 
-/** The touch area, asked for when a switch with `tapSize` mounts: most switches never set it. */
-export function useTapArea(wanted: boolean): TapArea | null {
+type TapAreaProps = Omit<React.ComponentProps<TapArea>, 'tapSize'> & { tapSize?: number };
+
+/** The drawn touch area, asked for when a switch with `tapSize` mounts: most switches never set it. */
+export function useTapArea({ tapSize, ...rest }: TapAreaProps): React.ReactElement | null {
   const area = React.useSyncExternalStore(onArrival, () => arrived, nothingYet);
+  const wanted = tapSize !== undefined;
   React.useEffect(() => {
     if (!wanted) return;
     import('./Switch.tap').then(
@@ -31,5 +34,5 @@ export function useTapArea(wanted: boolean): TapArea | null {
       },
     );
   }, [wanted]);
-  return wanted ? area : null;
+  return area && tapSize !== undefined ? React.createElement(area, { tapSize, ...rest }) : null;
 }
