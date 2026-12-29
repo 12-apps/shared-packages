@@ -36,5 +36,11 @@ export const resolveCardProps = <P extends CardBaseProps>(props: P): ResolvedCar
   ({ ...CARD_DEFAULTS, ...definedProps(props) }) as ResolvedCardProps<P>;
 
 /** Whether a card shows what lies under it, or its own gradient: no paper for the words in it to be back on. */
-export const isNoPaper = ({ variant, accent, surface }: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>): boolean =>
+const isNoPaper = ({ variant, accent, surface }: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>): boolean =>
   accent ? surface === 'transparent' : variant === 'glass' || variant === 'section' || variant === 'gradient';
+
+/** What the words of a card stand on, for `OnPage`: its paper, what lies around it, or a gradient it does not describe. */
+export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>): { off: boolean; fill: boolean } => ({
+  off: isNoPaper(card),
+  fill: card.variant === 'gradient' && !card.accent,
+});

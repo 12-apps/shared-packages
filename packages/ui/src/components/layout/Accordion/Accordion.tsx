@@ -6,6 +6,7 @@ import MuiAccordionSummary from '@mui/material/AccordionSummary/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
 
 import {
@@ -40,20 +41,22 @@ export const Accordion: React.FC<AccordionProps> = ({
   const theme = useTheme();
 
   return (
-    <MuiAccordion
-      disabled={disabled}
-      defaultExpanded={defaultExpanded}
-      expanded={expanded}
-      onChange={onChange}
-      data-testid={testId}
-      sx={{
-        ...accordionVariantStyles(theme, variant),
-        ...sx,
-      }}
-      {...props}
-    >
-      {children}
-    </MuiAccordion>
+    <OnPage off={variant === 'glass'}>
+      <MuiAccordion
+        disabled={disabled}
+        defaultExpanded={defaultExpanded}
+        expanded={expanded}
+        onChange={onChange}
+        data-testid={testId}
+        sx={{
+          ...accordionVariantStyles(theme, variant),
+          ...sx,
+        }}
+        {...props}
+      >
+        {children}
+      </MuiAccordion>
+    </OnPage>
   );
 };
 

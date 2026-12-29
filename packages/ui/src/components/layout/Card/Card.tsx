@@ -11,7 +11,7 @@ import React from 'react';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { isNoPaper, resolveCardProps } from './Card.helpers';
+import { cardGround, resolveCardProps } from './Card.helpers';
 import {
   CARD_CONTENT_PADDING_UNITS,
   CARD_HEADER_CHILDREN_PADDING_UNITS,
@@ -209,7 +209,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           <CircularProgress />
         </Box>
       )}
-      <OnPage off={isNoPaper({ variant, accent, surface })}>{children}</OnPage>
+      <OnPage {...cardGround({ variant, accent, surface })}>{children}</OnPage>
     </MuiCard>
   );
 };

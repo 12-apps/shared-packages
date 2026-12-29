@@ -8,7 +8,7 @@ import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core'
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
-import { backOnPage, fillAround } from '../../../tokens/page-around';
+import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -137,14 +137,16 @@ interface InkPlan {
 
 /**
  * A role's own ink (`contrastText`), or the product's other ink where the role's does not read there: on the fill the `Box`
- * around paints, or, with no fill around, on the page, as any other ink.
+ * around paints, or, with no fill around, on the page, as any other ink. On a fill no one describes it is not calculated:
+ * the ink on the role's `main`, or on its solid fill (`onSolid`).
  */
-function onFillPlan(role: InkRole, source: InkSource): InkPlan {
+function onFillPlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
   const { contrastText } = role;
   const theme = themeOf(source);
+  if (isOnOwnFill(theme)) return { ink: ink === 'onSolid' ? solidLook(role).ink : contrastText };
   const around = fillAround(theme);
   const on = around && [around];
-  const reads = (ink: string): boolean => inkFor(theme, { ink, on }) === ink;
+  const reads = (shade: string): boolean => inkFor(theme, { ink: shade, on }) === shade;
   if (reads(contrastText)) return { ink: contrastText, on };
   return { ink: around ? inkOver(around, contrastText) : solidLook(role).ink, on };
 }
@@ -160,7 +162,7 @@ function rolePlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
   switch (ink) {
     case 'onFill':
     case 'onSolid':
-      return onFillPlan(role, source);
+      return onFillPlan(role, ink, source);
     case 'onTint':
       return { ink: source.mode === 'dark' ? role.light : role.dark, on: [tintUnder(role.main, source)] };
     case 'light':

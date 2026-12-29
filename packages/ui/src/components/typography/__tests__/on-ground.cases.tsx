@@ -3,8 +3,10 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, type Renderer } from './family-ink.cases';
-import { holdContrast } from '../../form/Button/Button.hover';
-import { washGrounds } from '../Text/Text.ink';
+import { holdContrast, solidLook } from '../../form/Button/Button.hover';
+import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
+import { PT_BR_CAROUSEL_COPY, PT_BR_SETTING_CARD_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR';
+import { type InkRole, washGrounds } from '../Text/Text.ink';
 import { inkOn } from '../../../tokens/hold-contrast';
 import { quieter } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
@@ -25,9 +27,10 @@ const paintedUnder = (word: string): string => {
 };
 
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
-export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Renderer): void {
-  const { Text, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
-  const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
+export function onGroundCases({ parts, themed, Respread, fresh, overlays, here }: Renderer): void {
+  const { Text, Paragraph, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
+  const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
+  const FilterPanel = (TableFilter as unknown as { Panel: React.FC<Record<string, unknown>> }).Panel;
   const opened: [string, (words: React.ReactNode) => React.ReactElement][] = [
     ['Card', (words) => <Card>{words}</Card>],
     ['outlined Card', (words) => <Card variant="outlined">{words}</Card>],
@@ -47,6 +50,39 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
     ['UsableModal', (words) => <UsableModal open title="t" layout="sheet" closeLabel="c" backLabel="b" onClose={() => undefined}>{words}</UsableModal>],
     ['FixedLayer with a surface', (words) => <FixedLayer surface="raised">{words}</FixedLayer>],
     ['Tooltip of glass', (words) => <InteractiveTooltip clickable variant="glass" pinnedContent={words} hoverContent="h"><button type="button">press</button></InteractiveTooltip>],
+    ['Accordion', (words) => <Accordion defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
+    ['Panel', (words) => <Panel title="t">{words}</Panel>],
+    ['SettingCard', (words) => <SettingCard title="t" copy={PT_BR_SETTING_CARD_COPY} onSave={() => undefined} closedPreview={words}>{null}</SettingCard>],
+    ['Sidebar', (words) => <Sidebar variant="fixed">{words}</Sidebar>],
+    ['Alert', (words) => <Alert variant="info">{words}</Alert>],
+    ['StatCard', (words) => <StatCard label="l" value="1" icon={words} />],
+    ['AppHeader', (words) => <AppHeader position="static">{words}</AppHeader>],
+    ['TableFilter', (words) => <TableFilter open onOpenChange={() => undefined} copy={PT_BR_TABLE_FILTER_COPY}><FilterPanel ariaLabel="f">{words}</FilterPanel></TableFilter>],
+    ['DataGrid', (words) => <DataGrid rows={[{ id: 'a' }]} columns={[{ id: 'a', header: 'a', cell: () => words }]} emptyText="e" copy={EN_US_DATA_GRID_COPY} />],
+    ['Carousel of cards', (words) => <Carousel variant="cards" copy={PT_BR_CAROUSEL_COPY} items={[{ id: 'a', content: words }]} />],
+    ...here.papers,
+  ];
+  /** A part that paints a fill of its own and does not say which: what stands on it keeps the ink as typed. */
+  const ownFills: [string, (words: React.ReactNode) => React.ReactElement][] = [
+    ['solid Button', (words) => <Button variant="solid">{words}</Button>],
+    ['gradient Button', (words) => <Button variant="gradient">{words}</Button>],
+    ['chosen Toggle', (words) => <Toggle value="a" selected>{words}</Toggle>],
+    ['gradient Card', (words) => <Card variant="gradient">{words}</Card>],
+    ['gradient Alert', (words) => <Alert variant="gradient">{words}</Alert>],
+    ...here.fills,
+  ];
+  const noFills: [string, (words: React.ReactNode) => React.ReactElement][] = [
+    ['ghost Button', (words) => <Button variant="ghost">{words}</Button>],
+    ['Toggle not chosen', (words) => <Toggle value="a">{words}</Toggle>],
+    ['soft Toggle', (words) => <Toggle value="a" variant="soft" selected>{words}</Toggle>],
+    ['glass Card', (words) => <Card variant="glass">{words}</Card>],
+    ['section Card', (words) => <Card variant="section">{words}</Card>],
+    ['transparent Card with an accent', (words) => <Card accent="error" surface="transparent">{words}</Card>],
+    ['glass Accordion', (words) => <Accordion variant="glass" defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
+    ['glass Alert', (words) => <Alert variant="glass">{words}</Alert>],
+    ['glass Sidebar', (words) => <Sidebar variant="glass">{words}</Sidebar>],
+    ['minimal Table', (words) => <Table variant="minimal" data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />],
+    ['Carousel card over a photo', (words) => <Carousel variant="cards" copy={PT_BR_CAROUSEL_COPY} items={[{ id: 'a', image: 'a.png', content: words }]} />],
   ];
   const flat = (mode: Mode): string[] => [SCHEMES[mode].page, SCHEMES[mode].paper];
 
@@ -246,13 +282,28 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
       }
     });
 
-    it.each([{ variant: 'glass' }, { variant: 'section' }, { variant: 'gradient' }, { accent: 'error', surface: 'transparent' }])(
-      'reads the filled Box around still in a Card that paints no paper: %o',
-      (look) => {
-        const { wrap } = themed('light', {}, PALE);
-        const words = (at: string) => (['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>);
-        render(wrap(<Box bg="danger">{words('around')}<Card {...look}>{words('carded')}</Card></Box>));
-        for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} carded`), ink).toBe(inkOfText(`${ink} around`));
+    it.each(noFills)('reads the filled Box around still in a %s, which paints nothing opaque', (_name, draw) => {
+      const { wrap } = themed('light', {}, PALE);
+      const words = (at: string) => <>{(['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>)}</>;
+      render(wrap(<Box bg="danger">{words('around')}{draw(words('inside'))}</Box>));
+      for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} inside`), ink).toBe(inkOfText(`${ink} around`));
+    });
+
+    it.each(ownFills.flatMap(([name, draw]) => MODES.flatMap((mode) => (['page', 'fill'] as const).map((from) => [name, mode, from, draw] as const))))(
+      'keeps every ink as typed on the fill of a %s, %s, on the %s',
+      (_name, mode, from, draw) => {
+        const { theme, wrap } = themed(mode, { contrast: { text: 7 } }, mode === 'light' ? PALE : DARK);
+        const words = (at: string) => <>{ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink} ${at}`}</Text>))}<Paragraph color="secondary">{`second ${at}`}</Paragraph></>;
+        const drawn = <>{draw(<>{words('own')}<Box bg="paper">{words('paper')}</Box></>)}</>;
+        render(wrap(<>{words('outside')}{from === 'fill' ? <Box bg="inverse">{drawn}</Box> : drawn}</>));
+        for (const role of ROLES) {
+          const fills = theme.palette as unknown as Record<string, InkRole>;
+          const fill = fills[role] ?? (fills.error as InkRole);
+          expect(hexOf(inkOfText(`${role} onFill own`))).toBe(hexOf(fill.contrastText));
+          expect(hexOf(inkOfText(`${role} onSolid own`))).toBe(hexOf(solidLook(fill).ink));
+          for (const ink of NAMED) expect(inkOfText(`${role} ${ink} paper`)).toBe(inkOfText(`${role} ${ink} outside`));
+        }
+        expect(hexOf(inkOfText('second own'))).toBe(hexOf(theme.palette.secondary.main));
       },
     );
 

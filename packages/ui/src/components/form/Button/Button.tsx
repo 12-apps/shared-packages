@@ -3,13 +3,14 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { resolveButtonProps } from './Button.helpers';
+import { isOwnFill, resolveButtonProps } from './Button.helpers';
 import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonContent, LOADING_LABEL_STYLE } from './Button.content';
 import { buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
+import { OnPage } from '../../../platform/on-page';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
@@ -292,9 +293,11 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
         className={mergedClassName}
       >
-        <Content progress={progress} variant={variant} labelAlign={labelAlign} loading={loading} theme={theme} testId={testId}>
-          {children}
-        </Content>
+        <OnPage off fill={isOwnFill(variant)}>
+          <Content progress={progress} variant={variant} labelAlign={labelAlign} loading={loading} theme={theme} testId={testId}>
+            {children}
+          </Content>
+        </OnPage>
         {onGround?.notice}
       </StyledButton>
     );

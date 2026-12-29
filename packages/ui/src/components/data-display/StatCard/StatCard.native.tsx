@@ -12,6 +12,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Skeleton } from '../../layout/Skeleton/Skeleton.native';
+import { onPage } from '../../../platform/on-page.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The arrow each direction draws (decorative: the text carries the meaning). */
@@ -111,7 +112,7 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
     const labelId = React.useId();
     const testId = resolveTestId(testIdProps) || 'stat-card';
     const busy = loading || undefined;
-    return (
+    return onPage(
       <View
         role="group"
         aria-labelledby={labelId}
@@ -144,7 +145,7 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
             {hint}
           </Text>
         ) : null}
-      </View>
+      </View>,
     );
   },
 );

@@ -13,7 +13,7 @@ import {
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { isNoPaper, resolveCardProps } from './Card.helpers';
+import { cardGround, resolveCardProps } from './Card.helpers';
 import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
@@ -168,8 +168,7 @@ function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: Ca
 interface CardBodyProps {
   theme: UiTheme;
   look: CardLook;
-  /** What {@link isNoPaper} says: the words stay on what lies around the card. */
-  noPaper: boolean;
+  ground: ReturnType<typeof cardGround>;
   strip: ViewStyle | null;
   pulse: boolean;
   loading: boolean;
@@ -183,7 +182,7 @@ interface CardBodyProps {
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, noPaper, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, ground, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
     <CardInkContext.Provider value={look.ink}>
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
@@ -199,7 +198,7 @@ function CardBody({ theme, look, noPaper, strip, pulse, loading, idFor, children
         />
       ) : null}
       {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
-      <OnPage off={noPaper}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</OnPage>
+      <OnPage {...ground}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</OnPage>
     </CardInkContext.Provider>
   );
 }
@@ -241,7 +240,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} noPaper={isNoPaper(resolved)} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} ground={cardGround(resolved)} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

@@ -60,7 +60,9 @@ export interface Renderer {
   /** The ways a host puts a theme of its own in the place of the one around it. */
   fresh: Record<string, (theme: Built, children: React.ReactNode) => React.ReactElement>;
   /** What opens over the page from wherever it is written. */
-  overlays: Record<'Card' | 'Dialog' | 'AlertDialog' | 'StackedModal' | 'Drawer' | 'DropdownMenu' | 'ContextMenu' | 'Popover' | 'HoverCard' | 'Sheet' | 'Modal' | 'UsableModal' | 'Tooltip' | 'InteractiveTooltip' | 'FixedLayer' | 'ToastSurface', unknown>;
+  overlays: Record<'Card' | 'Dialog' | 'AlertDialog' | 'StackedModal' | 'Drawer' | 'DropdownMenu' | 'ContextMenu' | 'Popover' | 'HoverCard' | 'Sheet' | 'Modal' | 'UsableModal' | 'Tooltip' | 'InteractiveTooltip' | 'FixedLayer' | 'ToastSurface' | 'Accordion' | 'AccordionSummary' | 'AccordionDetails' | 'Panel' | 'SettingCard' | 'Sidebar' | 'Alert' | 'StatCard' | 'AppHeader' | 'TableFilter' | 'DataGrid' | 'Table' | 'Carousel' | 'Button' | 'Toggle', unknown>;
+  /** What this renderer alone paints: the page's paper, or a fill of its own that it does not describe. */
+  here: Record<'papers' | 'fills', [string, (words: React.ReactNode) => React.ReactElement][]>;
   /** A scope of the other scheme inside `mode`, carrying what the host stated for `mode`. */
   nested: (mode: Mode, stated: Stated, children: React.ReactNode) => React.ReactElement;
 }

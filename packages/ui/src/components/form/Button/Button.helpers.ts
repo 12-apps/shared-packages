@@ -39,3 +39,6 @@ const definedProps = <P extends ButtonBaseProps<unknown, unknown>>(props: P): Pa
 
 export const resolveButtonProps = <P extends ButtonBaseProps<unknown, unknown>>(props: P): ResolvedButtonProps<P> =>
   ({ ...BUTTON_DEFAULTS, ...definedProps(props) }) as ResolvedButtonProps<P>;
+
+/** Whether a variant paints a fill of its own, which no ink is calculated on. */
+export const isOwnFill = (variant: ButtonBaseProps['variant']): boolean => variant === 'solid' || variant === 'gradient';

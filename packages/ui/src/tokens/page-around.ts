@@ -80,6 +80,21 @@ export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surf
   return again;
 };
 
+const UNDESCRIBED: PaintedGrounds = { grounds: [], typedOn: [] };
+const ownFills = new WeakMap<object, object>();
+
+/** `theme` for what stands on a fill its part does not describe (a solid Button, a chosen Toggle): every word there is drawn as typed. */
+export const onOwnFill = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
+  const known = ownFills.get(theme) as T | undefined;
+  if (known) return known;
+  const own = { ...backOnPage(theme), paintedOn: UNDESCRIBED };
+  ownFills.set(theme, own);
+  return own;
+};
+
+/** Whether `theme` stands on a fill no one describes ({@link onOwnFill}): an ink named for a fill is not calculated there. */
+export const isOnOwnFill = (theme: Surfaced & SurfaceKeys): boolean => isAsTyped(theme) && !fillAround(theme);
+
 /**
  * A `theme` that takes the place of `outer` keeps the fill `outer` carries: the words under it still stand on that fill.
  * MUI's spread does this for a nested `ThemeProvider`; a provider that replaces the theme calls this.

@@ -9,20 +9,33 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { Alert } from '../../data-display/Alert/Alert.native';
 import { AlertDialog } from '../../data-display/AlertDialog/AlertDialog.native';
+import { Carousel } from '../../data-display/Carousel/Carousel.native';
+import { DataGrid } from '../../data-display/DataGrid/DataGrid.native';
 import { HoverCard } from '../../data-display/HoverCard/HoverCard.native';
 import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip.native';
 import { Popover } from '../../data-display/Popover/Popover.native';
 import { Sheet } from '../../data-display/Sheet/Sheet.native';
+import { StatCard } from '../../data-display/StatCard/StatCard.native';
+import { Table } from '../../data-display/Table/Table.native';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { Modal } from '../../feedback/Modal/Modal.native';
 import { StackedModal } from '../../feedback/StackedModal/StackedModal.native';
 import { ToastSurface } from '../../feedback/ToastLayer/ToastCard.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
+import { Button } from '../../form/Button/Button.native';
+import { Toggle } from '../../form/Toggle/Toggle.native';
+import { Accordion, AccordionDetails, AccordionSummary } from '../../layout/Accordion/Accordion.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
 import { Drawer } from '../../layout/Drawer/Drawer.native';
+import { Panel } from '../../layout/Panel/Panel.native';
+import { SettingCard } from '../../layout/SettingCard/SettingCard.native';
+import { Sidebar } from '../../layout/Sidebar/Sidebar.native';
+import { TableFilter } from '../../layout/TableFilter/TableFilter.native';
+import { AppHeader } from '../../navigation/AppHeader/AppHeader.native';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import { Link } from '../../navigation/Link/Link.native';
@@ -53,7 +66,8 @@ const renderer: Renderer = {
     UiProvider: (theme, children) => <UiProvider theme={theme as UiTheme}>{children}</UiProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as UiTheme}>{children}</ThemeScope>,
   },
-  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface },
+  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle },
+  here: { papers: [], fills: [['Box a host painted by style', (words) => <Box style={{ backgroundColor: '#123456' }}>{words}</Box>]] },
   nested: (mode, stated, children) => (
     <UiProvider theme={themeOf(mode, stated)}>
       <UiProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</UiProvider>

@@ -16,6 +16,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { OnPage } from '../../../platform/on-page.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -119,7 +120,9 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
       testID={resolveTestId(rest, 'sidebar')}
       style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), widthStyle, style]}
     >
-      <OverlayScope when={variant === 'floating'} inPage>{inText(children)}</OverlayScope>
+      <OverlayScope when={variant === 'floating'} inPage>
+        <OnPage off={variant === 'glass' || variant === 'collapsible'}>{inText(children)}</OnPage>
+      </OverlayScope>
     </Animated.View>
   );
 });

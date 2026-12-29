@@ -23,6 +23,7 @@ import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.n
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { onPage } from '../../../platform/on-page.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
@@ -121,7 +122,7 @@ const TableFilterPanel = ({
     extrapolate: 'clamp',
   });
 
-  return (
+  return onPage(
     <Animated.View
       ref={ref}
       onLayout={onLayout}
@@ -160,7 +161,7 @@ const TableFilterPanel = ({
           </FieldScrollView>
         </OverlayScope>
       </Animated.View>
-    </Animated.View>
+    </Animated.View>,
   );
 };
 TableFilterPanel.displayName = 'TableFilter.Panel';

@@ -6,6 +6,7 @@ import React from 'react';
 
 import type { CarouselItem, CarouselProps } from './Carousel.types';
 import { onMedia, shadowInk } from '../../../tokens/ink';
+import { OnPage } from '../../../platform/on-page';
 import { rems } from '../../../tokens/relative';
 
 export interface CarouselSlideProps {
@@ -121,7 +122,7 @@ export const CarouselSlide: React.FC<CarouselSlideProps> = ({
           transition: theme.transitions.create(['transform', 'box-shadow']),
         }}
       >
-        {content}
+        <OnPage off={Boolean(item.image)}>{content}</OnPage>
       </Paper>
     );
   }
