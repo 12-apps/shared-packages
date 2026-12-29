@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { SettingCardBaseProps } from './SettingCard.base';
 import { useSaveRunner } from './SettingCard.save';
@@ -46,10 +46,13 @@ export function useSettingCardState(props: SettingCardBaseProps) {
   }, [open, reset]);
 
   // The host says the refused value is gone (put back): the line describing
-  // that refusal goes with it. The mount runs it too, on a card that has no
-  // line yet, so only a change of the key ever drops one.
+  // that refusal goes with it. Only a change counts: never the mount, nor an
+  // <Activity> reveal, which re-runs the effect with the line still kept.
   const { saveErrorClearKey } = props;
+  const clearKey = useRef(saveErrorClearKey);
   useEffect(() => {
+    if (clearKey.current === saveErrorClearKey) return;
+    clearKey.current = saveErrorClearKey;
     dismissError();
   }, [saveErrorClearKey, dismissError]);
 

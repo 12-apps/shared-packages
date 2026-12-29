@@ -3,6 +3,7 @@
  * (FUT-2823).
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Activity } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EN_US_SETTING_CARD_COPY as COPY } from '../../../../en-US';
@@ -292,6 +293,24 @@ describe('SettingCard save', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed));
 
     rerender(card(7));
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+  });
+
+  it('keeps the line through an <Activity> hide and reveal with the same key: a re-run effect is not a change (FUT-9469 R1)', async () => {
+    const card = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <SettingCard title="Session timeout" copy={COPY} dataTestId="card" saveErrorClearKey={3} onSave={() => Promise.reject(new Error('x'))}>
+          <input data-testid="minutes" />
+        </SettingCard>
+      </Activity>
+    );
+    const { rerender } = render(card('visible'));
+    openCard();
+    fireEvent.click(screen.getByTestId('card-save'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed));
+
+    rerender(card('hidden'));
+    rerender(card('visible'));
     expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
   });
 
