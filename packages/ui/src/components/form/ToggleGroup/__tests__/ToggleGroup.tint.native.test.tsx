@@ -1,5 +1,5 @@
 /** The native `selection={tinted}`: the web's outlined options and washed choice. */
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -41,6 +41,19 @@ describe.each(['light', 'dark'] as const)('native ToggleGroup selection={tinted}
       expect([whiteSpace, textAlign, flexShrink, minWidth]).toEqual(['pre-wrap', 'center', '1', '0px']);
       expect(getComputedStyle(label(text).parentElement!).maxWidth).toBe('100%');
     }
+  });
+
+  it('gives a long word the side padding and the end line of an equal option, and keeps them in a row that hugs', () => {
+    const room = (fullWidth: boolean) => {
+      const { part, label } = draw(mode, { fullWidth, partPaddingX: 0.5 });
+      const content = getComputedStyle(label('Demorou').parentElement!);
+      const { paddingLeft, paddingRight } = getComputedStyle(screen.getByTestId('why-item-late'));
+      const held = [part('late').borderLeftWidth, paddingLeft, paddingRight, content.marginLeft, content.marginRight, content.gap, content.alignSelf, content.justifyContent, content.maxWidth];
+      cleanup();
+      return held;
+    };
+    expect(room(true)).toEqual(['1px', '0px', '0px', '0px', '-1px', '6px', 'stretch', 'center', '']);
+    expect(room(false)).toEqual(['1px', '4px', '4px', '0px', '0px', '8px', '', '', '100%']);
   });
 
   it('draws the chosen one in a tenth of the colour, the colour\'s line and a readable dark ink', () => {
