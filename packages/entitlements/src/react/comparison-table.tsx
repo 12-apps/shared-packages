@@ -17,7 +17,7 @@
 import { useState, type JSX } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 
 import type { ComparisonTier } from '../plan-wire';
 import { ComparisonMatrix } from './comparison-matrix';
@@ -38,21 +38,22 @@ export function ComparisonTable({
 
   return (
     <Box>
-      <Button
-        variant="text"
-        size="sm"
-        onClick={() => setOpen((was) => !was)}
-        aria-expanded={open}
-        data-testid="plan-compare-toggle"
-      >
-        {open ? copy.close : copy.open}
-      </Button>
+      {/* A row, so a device draws the button as wide as its words. */}
+      <Box direction="row">
+        <Button
+          variant="text"
+          size="sm"
+          onClick={() => setOpen((was) => !was)}
+          aria-expanded={open}
+          data-testid="plan-compare-toggle"
+        >
+          {open ? copy.close : copy.open}
+        </Button>
+      </Box>
       {/* Unmounted rather than hidden while closed: ~30 rows × 5 columns is
           real DOM, and nothing below depends on it existing. */}
       {open ? (
-        <Box
-          sx={{ mt: 1, overflowX: 'auto', border: 1, borderColor: 'divider', borderRadius: 2 }}
-        >
+        <Box mt={1} bg="paper" bordered radius="lg" overflow="hidden">
           <ComparisonMatrix
             tiers={tiers}
             sections={sections}

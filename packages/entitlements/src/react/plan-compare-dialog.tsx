@@ -20,7 +20,7 @@
  *
  * ## Fitting a phone
  *
- * Below the theme's `sm` breakpoint the CHROME is the library's inset bottom
+ * Below 600 px the CHROME is the library's inset bottom
  * sheet with dense padding. The matrix's layout is chosen separately, by the
  * width it measured (`plan-compare-layout.tsx`): a table where it fits,
  * stacked rows where it does not. The footer — the plan line and the ask —
@@ -32,9 +32,9 @@ import type { JSX } from 'react';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialog';
-import { Box } from '@12-apps/ui/mui/Box';
-import { useTheme } from '@12-apps/ui/mui/styles';
-import { useMediaQuery } from '@12-apps/ui/mui/useMediaQuery';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
+import { useMeasure } from '@12-apps/ui/layout/WidthQuery';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { ComparisonRowRequest, ComparisonTier } from '../plan-wire';
@@ -46,11 +46,11 @@ import {
   compareOffer,
   compareOffers,
   CompareMatrixView,
-  useMeasuredWidth,
+  knownWidth,
 } from './plan-compare-layout';
 import type { ResolvedWebConfig } from './web-config';
 
-// The request and its opener live in a module with no MUI, so the portable
+// The request and its opener live in a module that draws nothing, so the portable
 // `./react/plan-compare` entry can export them (FUT-6996); re-exported here so
 // `./react` keeps exporting the very same opener and type.
 import type { PlanCompareBaseRequest } from './plan-compare-request';
@@ -92,7 +92,7 @@ function PlanCompareBody({
   dense: boolean;
   onClose: () => void;
 }): JSX.Element {
-  const [measureRef, width] = useMeasuredWidth();
+  const { measureProps, width } = useMeasure();
   const { selected, sections } = matrixForRequest(tiers, request);
   const rowCount = sections.reduce((sum, section) => sum + section.rows.length, 0);
   const offer = compareOffer(
@@ -117,9 +117,9 @@ function PlanCompareBody({
           illustration={request.illustration}
           gap={dense ? 1 : 2}
         />
-        <Box ref={measureRef} data-testid="plan-compare">
+        <Box {...measureProps} dataTestId="plan-compare">
           {rowCount === 0 ? (
-            <Text as="div" color="secondary" data-testid="plan-compare-empty">
+            <Text align="start" color="secondary" dataTestId="plan-compare-empty">
               {copy.planCompare.empty}
             </Text>
           ) : (
@@ -128,13 +128,14 @@ function PlanCompareBody({
               sections={sections}
               copy={copy.comparisonTable}
               badges={badges}
-              width={width}
+              width={knownWidth(width)}
+              label={titleOf(request.title, copy.planCompare.title)}
             />
           )}
         </Box>
       </DialogContent>
       <DialogActions alignment="left">
-        <Box sx={{ width: '100%' }}>
+        <Box width="100%">
           <CompareFooter
             offer={offer}
             each={each}
@@ -213,6 +214,9 @@ function titleOf(requested: string | undefined, fallback: string): string {
   return requested !== undefined && requested.trim() !== '' ? requested : fallback;
 }
 
+/** Under this window width the dialog is a bottom sheet. */
+const PHONE_BELOW_PX = 600;
+
 /**
  * The dialog. Reads the plan payload only while open — the loader unmounts
  * with it, so every opening shows the current answer.
@@ -223,8 +227,7 @@ export function PlanCompareDialog({
   config,
   ...request
 }: PlanCompareProps & { config: ResolvedWebConfig }): JSX.Element | null {
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const phone = useCompact(PHONE_BELOW_PX);
   if (!open) return null;
   return (
     <Dialog

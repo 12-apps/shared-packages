@@ -5,8 +5,8 @@
  */
 import type { JSX } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Link } from '@12-apps/ui/navigation/Link';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { EachPlanActions } from './plan-compare-each';
@@ -14,7 +14,10 @@ import type { CompareOffer, CompareOffers } from './plan-compare-layout';
 import { PlanPitchLine, UpgradeCta } from './upgrade-cta';
 import type { ResolvedWebConfig } from './web-config';
 
-/** The all-plans link, with a 40 px hit area (a 16 px line of text is not a target). */
+/** A 16 px line of text is not a target. */
+const LINK_HIT_PX = 40;
+
+/** The all-plans link, on the host's router when the app binds one (`NavigationProvider`). */
 function AllPlansLink({
   config,
   onClose,
@@ -23,16 +26,20 @@ function AllPlansLink({
   onClose: () => void;
 }): JSX.Element | null {
   if (config.plansPath === null) return null;
-  const Link = config.LinkComponent;
   return (
     <Box
-      sx={{
-        '& a': { display: 'inline-flex', alignItems: 'center', minHeight: 40 },
-      }}
-      data-testid="plan-compare-all-plans-target"
+      direction="row"
+      align="center"
+      minHeight={LINK_HIT_PX}
+      dataTestId="plan-compare-all-plans-target"
     >
-      <Text as="span" size="sm">
-        <Link to={config.plansPath} onClick={onClose} data-testid="plan-compare-all-plans">
+      <Text size="sm">
+        <Link
+          to={config.plansPath}
+          onClick={onClose}
+          minTapHeight={LINK_HIT_PX}
+          data-testid="plan-compare-all-plans"
+        >
           {config.copy.upsell.allPlansLink}
         </Link>
       </Text>
@@ -56,16 +63,16 @@ function SingleAskFooter({
   const requiredPlan = offered?.key ?? null;
   const target = feature === undefined ? { requiredPlan } : { requiredPlan, feature };
   return (
-    <Stack spacing={1} sx={{ width: '100%' }} data-testid="plan-compare-footer">
+    <Box gap={1} width="100%" dataTestId="plan-compare-footer">
       {offer.covered ? (
-        <Text as="div" data-testid="plan-compare-already-included">
+        <Text align="start" dataTestId="plan-compare-already-included">
           {config.copy.planCompare.alreadyIncluded}
         </Text>
       ) : null}
       <PlanPitchLine planName={offered?.name ?? null} config={config} />
       <UpgradeCta target={target} planName={offered?.name ?? null} config={config} />
       <AllPlansLink config={config} onClose={onClose} />
-    </Stack>
+    </Box>
   );
 }
 

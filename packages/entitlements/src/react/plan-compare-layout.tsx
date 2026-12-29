@@ -18,9 +18,11 @@
  * the dialog actually has; anywhere narrower, every row stacks. The table's
  * frame still scrolls sideways as a safety net — nothing is ever clipped.
  */
-import { useLayoutEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import type { JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
+import { ScrollArea } from '@12-apps/ui/layout/ScrollArea';
+import { useMeasure } from '@12-apps/ui/layout/WidthQuery';
 
 import type { ComparisonLine, ComparisonTier } from '../plan-wire';
 import {
@@ -124,25 +126,44 @@ export function matrixLayoutFor(width: number | null, tierCount: number): Compar
   return width >= COMPACT_LABEL_MIN_PX + tierCount * COMPACT_TIER_MIN_PX + 2 ? 'table' : 'stacked';
 }
 
-/** The content width of an element, kept current; null until measured. */
-export function useMeasuredWidth(): [RefObject<HTMLDivElement | null>, number | null] {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return undefined;
-    const read = (): void => {
-      const measured = element.getBoundingClientRect().width;
-      // A zero width is "no layout engine" (a test DOM), not a real frame.
-      setWidth(measured > 0 ? measured : null);
-    };
-    read();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(read);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width];
+/** A zero width is "no layout engine" (a test DOM), not a real frame. */
+export function knownWidth(width: number | null): number | null {
+  return width !== null && width > 0 ? width : null;
+}
+
+/** Sub-pixel rounding between two measures of the same line is not a scroll. */
+const ROUNDING_PX = 1;
+
+/**
+ * The stacked rows' frame. Its content is as wide as the frame, or as its
+ * longest tier names need: only then does it scroll sideways, as a named
+ * region a keyboard reaches. A frame that holds everything is no tab stop.
+ */
+function StackedFrame({ label, children }: { label: string; children: ReactNode }): JSX.Element {
+  const frame = useMeasure();
+  const content = useMeasure();
+  const frameWidth = knownWidth(frame.width);
+  const contentWidth = knownWidth(content.width);
+  const scrolls =
+    frameWidth !== null && contentWidth !== null && contentWidth > frameWidth + ROUNDING_PX;
+  const rows = (
+    <Box {...content.measureProps} minWidth="min-content">
+      {children}
+    </Box>
+  );
+  return (
+    <Box bordered radius="lg" overflow="hidden">
+      <Box {...frame.measureProps}>
+        {scrolls ? (
+          <ScrollArea regionLabel={label} orientation="horizontal">
+            {rows}
+          </ScrollArea>
+        ) : (
+          rows
+        )}
+      </Box>
+    </Box>
+  );
 }
 
 /** The compared rows, laid out for the width the dialog has. */
@@ -152,19 +173,21 @@ export function CompareMatrixView({
   copy,
   badges,
   width,
+  label = copy.featureColumn,
 }: {
   tiers: ComparisonTier[];
   sections: MatrixSection[];
   copy: ComparisonTableCopy;
   badges: TierBadges;
   width: number | null;
+  /** What the frame is called where it scrolls sideways: the dialog's title. */
+  label?: string;
 }): JSX.Element {
   const sectionTitles = sections.length > 1;
   // Never clipped: whichever layout, a frame that cannot hold its content scrolls.
-  const frame = { border: 1, borderColor: 'divider', borderRadius: 2, overflowX: 'auto' };
   if (matrixLayoutFor(width, tiers.length) === 'stacked') {
     return (
-      <Box sx={frame}>
+      <StackedFrame label={label}>
         <StackedMatrix
           tiers={tiers}
           sections={sections}
@@ -172,11 +195,11 @@ export function CompareMatrixView({
           badges={badges}
           sectionTitles={sectionTitles}
         />
-      </Box>
+      </StackedFrame>
     );
   }
   return (
-    <Box sx={frame}>
+    <Box bordered radius="lg" overflow="hidden">
       <ComparisonMatrix
         tiers={tiers}
         sections={sections}

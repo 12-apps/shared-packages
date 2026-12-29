@@ -17,11 +17,11 @@
  */
 import type { JSX } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box, type BoxProps } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { ComparisonTier } from '../plan-wire';
-import { CellValue, type TierBadges } from './comparison-matrix';
+import { CellValue, CurrentTierLine, SectionTitle, type TierBadges } from './comparison-matrix';
 import type { MatrixRow, MatrixSection } from './comparison-rows';
 import type { ComparisonTableCopy } from './copy';
 
@@ -30,12 +30,13 @@ import type { ComparisonTableCopy } from './copy';
  * a tier name wraps between words and is never broken inside one. Five tiers
  * with real names fit 320 px this way; past that, the frame scrolls.
  */
-function gridSx(count: number): Record<string, unknown> {
-  return { display: 'grid', gridTemplateColumns: `repeat(${count}, minmax(min-content, 1fr))` };
+function tierTracks(count: number): NonNullable<BoxProps['columns']> {
+  return Array.from({ length: count }, () => ({ min: 'min-content', max: '1fr' }) as const);
 }
 
-function shade(tier: ComparisonTier, badges: TierBadges): string | undefined {
-  return tier.current && badges.currentLabel !== null ? 'action.hover' : undefined;
+/** The tenant's own tier is shaded where its badge is worded. */
+function shade(tier: ComparisonTier, badges: TierBadges): 'hover' | 'transparent' {
+  return tier.current && badges.currentLabel !== null ? 'hover' : 'transparent';
 }
 
 /** One legend entry: the badge's word, then the tier's name. */
@@ -50,13 +51,11 @@ function LegendItem({
 }): JSX.Element {
   return (
     // No gap: the colon follows the badge word directly ("Seu plano: Pro").
-    <Box sx={{ display: 'inline-flex', alignItems: 'baseline' }}>
-      <Text as="span" size="xs" weight="bold" data-testid={testId}>
+    <Box direction="row" align="baseline">
+      <Text size="xs" weight="bold" dataTestId={testId}>
         {text}
       </Text>
-      <Text as="span" size="xs">
-        {`: ${tier.name}`}
-      </Text>
+      <Text size="xs">{`: ${tier.name}`}</Text>
     </Box>
   );
 }
@@ -81,12 +80,12 @@ function StackedLegend({
   return (
     // One sentence, not two labels: two words spaced like headers read as the
     // columns below them, one off ("Seu plano Pro" over Gratuito, FUT-5062).
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5, px: 1, pt: 1, pb: 0.5 }}>
+    <Box direction="row" wrap columnGap={1} rowGap={0.5} px={1} pt={1} pb={0.5}>
       {items.map((item, index) => (
         // The dot travels with the entry it introduces, so a wrap never leaves it hanging.
-        <Box key={item.testId} sx={{ display: 'inline-flex', columnGap: 1, alignItems: 'baseline' }}>
+        <Box key={item.testId} direction="row" columnGap={1} align="baseline">
           {index > 0 ? (
-            <Text as="span" size="xs" aria-hidden="true">
+            <Text size="xs" aria-hidden>
               ·
             </Text>
           ) : null}
@@ -105,25 +104,21 @@ function StackedHead({
   badges: TierBadges;
 }): JSX.Element {
   return (
-    <Box sx={{ ...gridSx(tiers.length), borderBottom: '2px solid', borderColor: 'divider' }}>
+    <Box columns={tierTracks(tiers.length)} bordered="bottom" borderWidth={2}>
       {tiers.map((tier) => (
         <Box
           key={tier.key}
+          position="relative"
+          py={1}
+          px={0.25}
+          bg={shade(tier, badges)}
           data-current={tier.current ? 'true' : undefined}
-          data-testid={`plan-matrix-tier-${tier.key}`}
-          sx={{
-            py: 1,
-            px: 0.25,
-            textAlign: 'center',
-            bgcolor: shade(tier, badges),
-            borderBottom: '2px solid',
-            borderColor: tier.current ? 'primary.main' : 'transparent',
-            mb: '-2px',
-          }}
+          dataTestId={`plan-matrix-tier-${tier.key}`}
         >
-          <Text as="span" size="xs" weight="bold">
+          <Text align="center" size="xs" weight="bold">
             {tier.name}
           </Text>
+          {tier.current ? <CurrentTierLine /> : null}
         </Box>
       ))}
     </Box>
@@ -142,25 +137,17 @@ function StackedRow({
   badges: TierBadges;
 }): JSX.Element {
   return (
-    <Box data-testid="plan-matrix-row" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
-      <Box sx={{ px: 1, pt: 1, pb: 0.5 }}>
-        <Text as="div" size="sm" data-testid="plan-matrix-label">
+    <Box bordered="bottom" dataTestId="plan-matrix-row">
+      <Box px={1} pt={1} pb={0.5}>
+        <Text align="start" size="sm" dataTestId="plan-matrix-label">
           {row.label}
         </Text>
       </Box>
-      <Box sx={gridSx(tiers.length)}>
+      <Box columns={tierTracks(tiers.length)}>
         {tiers.map((tier) => (
-          <Box
-            key={tier.key}
-            sx={{
-              py: 0.75,
-              px: 0.25,
-              textAlign: 'center',
-                bgcolor: shade(tier, badges),
-            }}
-          >
+          <Box key={tier.key} py={0.75} px={0.25} bg={shade(tier, badges)}>
             <CellValue line={row.cells.get(tier.key)} copy={copy} size="xs" />
-            <Text as="div" size="xs" color="secondary">
+            <Text align="center" size="xs" color="secondary">
               {tier.name}
             </Text>
           </Box>
@@ -184,16 +171,14 @@ export function StackedMatrix({
   sectionTitles: boolean;
 }): JSX.Element {
   return (
-    <Box data-testid="plan-compare-stacked">
+    <Box dataTestId="plan-compare-stacked">
       <StackedLegend tiers={tiers} badges={badges} />
       <StackedHead tiers={tiers} badges={badges} />
       {sections.map((section) => (
         <Box key={section.title}>
           {sectionTitles ? (
-            <Box sx={{ px: 1, py: 1, bgcolor: 'action.hover' }}>
-              <Text as="div" size="xs" weight="bold" color="secondary">
-                {section.title.toUpperCase()}
-              </Text>
+            <Box px={1} py={1} bg="hover">
+              <SectionTitle title={section.title} />
             </Box>
           ) : null}
           {section.rows.map((row) => (

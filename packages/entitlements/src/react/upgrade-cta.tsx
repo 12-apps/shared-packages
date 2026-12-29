@@ -11,7 +11,7 @@ import { useState, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { createPlanApi } from './plan-api';
@@ -50,7 +50,7 @@ export function UpgradeCta({
   if (requiredPlan === null) return null;
   if (!config.canRequestPlanChange) {
     return (
-      <Text as="div" size="sm" color="secondary" data-testid="upsell-ask-admin">
+      <Text align="start" size="sm" color="secondary" dataTestId="upsell-ask-admin">
         {copy.askAdmin}
       </Text>
     );
@@ -79,7 +79,7 @@ export function UpgradeCta({
       );
   };
   return (
-    <Stack spacing={1}>
+    <Box gap={1}>
       {state.error === null ? null : (
         <Alert severity="error" data-testid="upsell-request-error">
           {state.error.message}
@@ -88,7 +88,7 @@ export function UpgradeCta({
       <Button size="sm" fullWidth disabled={state.pending} data-testid="upsell-cta" onClick={ask}>
         {copy.requestAction}
       </Button>
-    </Stack>
+    </Box>
   );
 }
 
@@ -109,9 +109,9 @@ export function PlanPitchLine({
   if (planName === null) return null;
   const { prefix, suffix } = config.copy.upsell.planPitch;
   return (
-    <Text as="div" data-testid="upsell-plan-name">
+    <Text align="start" dataTestId="upsell-plan-name">
       {prefix}
-      <strong>{planName}</strong>
+      <Text weight="bold">{planName}</Text>
       {suffix}
     </Text>
   );
