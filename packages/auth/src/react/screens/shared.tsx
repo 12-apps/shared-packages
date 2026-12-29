@@ -8,6 +8,7 @@ import { FixedLayer } from "@12-apps/ui/utility/FixedLayer";
 import { useScreens } from "./context";
 import { failureMessage, type EmailAuthScreenReason } from "./copy";
 import { canFloat, useRefusalFocus } from "./refusal-focus";
+import { OverPage, REFUSAL_ROOM } from "./refusal-place";
 import { useReveal } from "./reveal";
 
 /**
@@ -63,7 +64,11 @@ const REFUSAL_TOP = 9.5;
 
 /** What the layer holds, and the focus kept clear of it while it is up. */
 function KeptInSight({ onClose, children }: { onClose: () => void; children: ReactNode }): JSX.Element {
-  return <Box ref={useRefusalFocus(onClose)}>{children}</Box>;
+  return (
+    <Box ref={useRefusalFocus(onClose)} {...REFUSAL_ROOM}>
+      {children}
+    </Box>
+  );
 }
 
 /**
@@ -78,20 +83,22 @@ function KeptInSight({ onClose, children }: { onClose: () => void; children: Rea
  */
 function FloatingLayer({ children, onClose }: { children: ReactNode; onClose: () => void }): JSX.Element {
   return (
-    <FixedLayer
-      edge="top"
-      width="screen"
-      margin={2}
-      offset={REFUSAL_TOP}
-      offsetVar="--auth-refusal-top"
-      maxWidth="px(440)"
-      radius="px(12)"
-      surface="paper"
-      layer="snackbar"
-      dataTestId="auth-failure-layer"
-    >
-      <KeptInSight onClose={onClose}>{children}</KeptInSight>
-    </FixedLayer>
+    <OverPage>
+      <FixedLayer
+        edge="top"
+        width="screen"
+        margin={2}
+        offset={REFUSAL_TOP}
+        offsetVar="--auth-refusal-top"
+        maxWidth="px(440)"
+        radius="px(12)"
+        surface="paper"
+        layer="snackbar"
+        dataTestId="auth-failure-layer"
+      >
+        <KeptInSight onClose={onClose}>{children}</KeptInSight>
+      </FixedLayer>
+    </OverPage>
   );
 }
 

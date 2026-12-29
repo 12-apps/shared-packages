@@ -10,6 +10,19 @@ import { PT_BR } from "../pt-BR";
 
 const done = async () => ({ ok: true as const, data: null });
 
+/** A screen under the provider alone, for a test that renders it itself. */
+export function inScreens(
+  screen: ReactNode,
+  client: EmailAuth = createEmailAuth({ basePath: "https://api.example.com/api/auth/email" }),
+  signInWithPassword: () => Promise<PasswordSignInResult> = async () => ({ ok: true, url: "/" }),
+) {
+  return (
+    <ScreensProvider value={{ client, copy: PT_BR, useSession: () => ({ signInWithPassword }) }}>
+      {screen}
+    </ScreensProvider>
+  );
+}
+
 /** A screen under what `createEmailAuthScreens` gives it, with every request answered here. */
 export function onADevice(
   screen: ReactNode,
@@ -23,10 +36,6 @@ export function onADevice(
     resetPassword: vi.fn(done),
     ...client,
   };
-  render(
-    <ScreensProvider value={{ client: answers, copy: PT_BR, useSession: () => ({ signInWithPassword }) }}>
-      {screen}
-    </ScreensProvider>,
-  );
+  render(inScreens(screen, answers, signInWithPassword));
   return { client: answers, signInWithPassword };
 }
