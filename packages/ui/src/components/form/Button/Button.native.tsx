@@ -27,7 +27,7 @@ import {
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
+import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
@@ -66,7 +66,7 @@ const ABSOLUTES = { white: '#fff', black: '#000' };
 
 /** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
 const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
+  theme.palette.labelInk ?? holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
 function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
@@ -88,15 +88,15 @@ function solidPaint(palette: UiPaletteColor): Paint {
   };
 }
 
-/** A coloured outline: its colour for the border, its label held at AA, washed when pressed. */
+/** A coloured outline, its label held at AA, washed when pressed. Its edge is the colour itself, held at 3:1 where the surface has a `labelInk`. */
 function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
   const paper = theme.palette.background.paper;
+  // On a card with one ink (`labelInk`) the wash is of that ink, and no edge fades into it.
+  const [lit, floor] = theme.palette.labelInk === undefined ? [palette.main, BOUNDARY_MIN_CONTRAST] : [theme.palette.labelInk, EDGE_FLOOR];
+  const edge = theme.palette.labelInk === undefined ? palette.main : edgeOnSurfaces(palette.main, [paper], ABSOLUTES);
   return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
-    pressed: {
-      backgroundColor: wash,
-      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES),
-    },
+    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edge },
+    pressed: { backgroundColor: wash, borderColor: holdContrast(palette.dark, [paper, blend(paper, lit, BUTTON_WASH_ALPHA)], floor, ABSOLUTES) },
     label: { color: groundInk(palette, theme) },
   };
 }
@@ -126,7 +126,7 @@ export function paintFor(
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
-  const wash = alpha(palette.main, BUTTON_WASH_ALPHA);
+  const wash = alpha(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
       return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);

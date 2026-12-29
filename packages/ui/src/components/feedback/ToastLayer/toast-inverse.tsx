@@ -9,51 +9,37 @@
  * inverse ones, so a library `Text`, `Button` or `Icon` placed in a toast by a
  * host reads correctly without the host knowing it sits on black.
  */
-import { useMemo, type JSX, type ReactNode } from 'react';
+import { ThemeProvider, alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
+import * as React from 'react';
 
-import { ThemeProvider, alpha, useTheme, type Theme } from '@12-apps/ui/mui/styles';
-import { contrastText, neutralTones } from '@12-apps/ui/tokens';
+import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
+import { TOAST_SURFACE } from './ToastLayer.metrics';
+import { shadowInk } from '../../../tokens/ink';
+import { rem, rems } from '../../../tokens/relative';
 
-/** The card's ground and its ink, for the screen's mode. */
-export function inverseColors(theme: Theme): { ground: string; ink: string } {
-  const tones = neutralTones(theme);
-  const ground = theme.palette.mode === 'dark' ? tones.surface : tones.inverseSurface;
-  return { ground, ink: contrastText(ground) };
-}
+export { inverseColors };
 
 /** The outer theme with its palette turned over for the inverse ground. */
 export function inverseTheme(outer: Theme): Theme {
   const { ground, ink } = inverseColors(outer);
+  const inks = inverseInks(ink);
   return {
     ...outer,
     palette: {
       ...outer.palette,
-      mode: outer.palette.mode === 'dark' ? 'light' : 'dark',
-      text: {
-        ...outer.palette.text,
-        primary: ink,
-        secondary: alpha(ink, 0.72),
-        disabled: alpha(ink, 0.5),
-      },
+      mode: turnedMode(outer),
+      text: { ...outer.palette.text, ...inks.text },
       background: { ...outer.palette.background, default: ground, paper: ground },
-      divider: alpha(ink, 0.24),
-      action: {
-        ...outer.palette.action,
-        active: ink,
-        hover: alpha(ink, 0.08),
-        selected: alpha(ink, 0.16),
-        focus: alpha(ink, 0.24),
-        disabled: alpha(ink, 0.4),
-        disabledBackground: alpha(ink, 0.12),
-      },
+      divider: inks.divider,
+      action: { ...outer.palette.action, ...inks.action },
     },
   };
 }
 
 /** Everything inside reads the inverse palette. */
-export function InverseTheme({ children }: { children: ReactNode }): JSX.Element {
+export function InverseTheme({ children }: { children: React.ReactNode }): React.JSX.Element {
   const outer = useTheme();
-  const theme = useMemo(() => inverseTheme(outer), [outer]);
+  const theme = React.useMemo(() => inverseTheme(outer), [outer]);
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }
 
@@ -64,16 +50,20 @@ export function InverseTheme({ children }: { children: ReactNode }): JSX.Element
  */
 export function toastSurfaceSx(theme: Theme): Record<string, unknown> {
   const { ground, ink } = inverseColors(theme);
+  const { radius, shadow, focusRing } = TOAST_SURFACE;
   return {
     bgcolor: ground,
     color: ink,
-    borderRadius: '12px',
-    boxShadow: `0 10px 28px ${alpha(theme.palette.common.black, 0.28)}`,
+    borderRadius: rem(theme, radius),
+    boxShadow: `${rems(theme, 0, shadow.y, shadow.blur)} ${shadowInk(theme, shadow.alpha)}`,
     pointerEvents: 'auto',
     '& .MuiButton-root:not(.Mui-disabled)': { color: ink, borderColor: alpha(ink, 0.48) },
     '& .MuiButton-root.Mui-disabled': { color: alpha(ink, 0.4), borderColor: alpha(ink, 0.2) },
     // MUI's ripple alone is faint on near-black: a keyboard focus gets a ring
     // in the card's ink.
-    '& .Mui-focusVisible': { outline: `2px solid ${ink}`, outlineOffset: '2px' },
+    '& .Mui-focusVisible': {
+      outline: `${rem(theme, focusRing.width)} solid ${ink}`,
+      outlineOffset: rem(theme, focusRing.offset),
+    },
   };
 }

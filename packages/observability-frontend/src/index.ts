@@ -71,7 +71,8 @@ export {
   resetErrorClassifiersForTests,
   type ErrorClassifiers,
 } from "./noise";
-export { scrub, scrubUrl } from "./scrub";
+export { scrub } from "./scrub";
+export { scrubUrl } from "./scrub-url";
 export { setQuietWindowForTests } from "./quiet";
 export { setSpanTextScrubber, resetSpanTextScrubberForTests, type SpanTextScrubber } from "./span-rule";
 export { SOURCE_ROUTE_BOUNDARY, SOURCE_TAG } from "./noise";

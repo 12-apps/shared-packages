@@ -1,6 +1,6 @@
 import { alpha, decomposeColor } from '../../../tokens/color';
 import type { ButtonVariant, SoftGroundName } from './Button.base';
-import { BOUNDARY_MIN_CONTRAST, LABEL_MIN_CONTRAST, exactRatio, litOver, stepUntilHeld, type Absolutes } from './Button.hover';
+import { CONTRAST_MARGIN, EDGE_FLOOR, LABEL_MIN_CONTRAST, exactRatio, litOver, stepUntilHeld, type Absolutes } from './Button.hover';
 
 /**
  * A BUTTON ON A SOFT GROUND KEEPS ITS PAIRS AT AA (FUT-7256).
@@ -96,14 +96,8 @@ export function paintedRatio(color: string, ground: string, layers: readonly str
   return exactRatio(litOver(color, factor, surface), surface);
 }
 
-/**
- * How far over its WCAG floor a grounded pair is held. The browser composites
- * a wash in its own rounding, up to one step of a channel from the arithmetic
- * here, which moved a pair held at exactly 3:1 to 2.97 on screen.
- */
-const MARGIN = 0.08;
-const LABEL_FLOOR = LABEL_MIN_CONTRAST + MARGIN;
-const EDGE_FLOOR = BOUNDARY_MIN_CONTRAST + MARGIN;
+/** The label's floor, as {@link EDGE_FLOOR} is the edge's. */
+const LABEL_FLOOR = LABEL_MIN_CONTRAST + CONTRAST_MARGIN;
 
 /** The layers a button can have over its ground, bottom first. */
 type Layers = readonly string[];

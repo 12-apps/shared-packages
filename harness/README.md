@@ -26,7 +26,8 @@ node scripts/harness-install.mjs --only harness/native   # one of them
 
 `harness/native` installs `@12-apps/ui`, `@12-apps/card-terminal` for the charge
 screens of its `./react`, `@12-apps/notifications` for its mail preview page
-(`?view=email-previews`), plus the five packages whose portable
+(`?view=email-previews`) and its toast host (`?view=toast-host`), `@12-apps/pwa` for its pull and its
+invite, plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `entitlements/react/plan-compare`, the `observability-frontend` root, `observability-frontend/report`,
 `payments-frontend/hosted-return`, `payments-frontend/locales`,

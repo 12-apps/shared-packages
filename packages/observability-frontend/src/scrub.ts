@@ -16,14 +16,12 @@
  * payload is considered.
  *
  * So there are two passes here, not one: {@link scrub} for structured values,
- * and {@link scrubUrl} for the strings that arrive as breadcrumbs.
+ * and {@link scrubAddress} for the strings that arrive as breadcrumbs.
  *
  * Redaction is BY KEY at any depth rather than by matching value shapes. The
  * server's note applies unchanged and is the whole argument: a CPF is eleven
  * digits, and so are plenty of ids worth keeping.
  */
-import { bareAddress } from "./bare-address";
-
 /**
  * Field names never sent, whatever produced them.
  *
@@ -91,6 +89,12 @@ export function scrub(value: unknown, depth = 0, seen = new WeakSet<object>()): 
   return out;
 }
 
+/** The address inside `blob:https://…` or `view-source:blob:https://…`, which every reader calls the path. */
+const NESTED = /^(?:[a-z][a-z\d+.-]*:)*([a-z][a-z\d+.-]*:[\\/].*)/i;
+
+/** How a runtime takes an address apart. It throws on one it refuses. */
+type AddressReader = (address: string) => Pick<URL, "origin" | "pathname">;
+
 /**
  * Drop the query string, the fragment and the credentials from a URL, keeping
  * the path.
@@ -100,16 +104,22 @@ export function scrub(value: unknown, depth = 0, seen = new WeakSet<object>()): 
  * one-time code end up. Keeping the path and discarding the rest is the split
  * that preserves the signal and none of the exposure.
  *
- * Read by `./bare-address` and not by the runtime's `URL`: React Native's own
- * class leaves a query or a password in what it calls the origin and the path.
+ * The reader is handed in, because the runtimes do not read alike: `scrubUrl`
+ * is this with the browser's (`./scrub-url`) or React Native's
+ * (`./scrub-url.native`).
+ *
+ * An address nested in another scheme is read again by itself: its login is
+ * part of the outer one's path.
  *
  * Relative URLs and outright junk are handled by the `catch`: a breadcrumb is
  * never worth throwing over.
  */
-export function scrubUrl(url: string): string {
+export function scrubAddress(url: string, read: AddressReader): string {
   try {
-    const { origin, path } = bareAddress(url);
-    return url.startsWith("http") ? `${origin}${path}` : path;
+    const { origin, pathname } = read(url);
+    const nested = NESTED.exec(pathname)?.[1];
+    if (nested) return scrubAddress(nested, read);
+    return url.startsWith("http") ? `${origin}${pathname}` : pathname;
   } catch {
     return "[unparseable-url]";
   }

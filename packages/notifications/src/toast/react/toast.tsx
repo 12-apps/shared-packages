@@ -12,35 +12,28 @@
  * embedded board) keeps its toasts where the app would draw them.
  */
 import { useCallback, type JSX, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { ToastFrame, ToastLayer, ToastSlotContent } from '@12-apps/ui/feedback/ToastLayer';
 
 import type { ToastAction, ToastSeverity } from '../core';
 import { defaultToastDuration } from '../core';
 
 import { ToastCard } from './toast-card';
-import { useStaysAnnounced } from './stays-announced';
-import { TOAST_VIEWPORT_SX, inBody, useToastViewport } from './toast-host';
+import { useToastViewport } from './toast-host';
 import { useToastClock } from './use-toast-clock';
 
-/** Render `children` in the toast column: the host's slot, or a column of their own. */
+/**
+ * Render `children` in the toast column: the host's slot, or a column of their own.
+ *
+ * On a device the children read the contexts of the HOST, except the theme,
+ * which is the one where the portal is written: put a provider they need inside
+ * the portal. On the web they keep every context of where they are written.
+ */
 export function ToastPortal({ children }: { children: ReactNode }): JSX.Element | null {
   const viewport = useToastViewport();
-  const announced = useStaysAnnounced();
-  if (viewport !== null) {
-    // The host's slot mounts in the host's own commit; until then, nothing.
-    return viewport.slot === null ? null : createPortal(children, viewport.slot);
-  }
-  return (
-    <>
-      {inBody(
-        <Box ref={announced} data-testid="toast-viewport-standalone" data-ui-toast-column="" sx={TOAST_VIEWPORT_SX}>
-          {children}
-        </Box>,
-      )}
-    </>
-  );
+  if (viewport === null) return <ToastLayer testId="toast-viewport-standalone">{children}</ToastLayer>;
+  // The host's slot mounts in the host's own commit; until then, nothing.
+  return viewport.slot === null ? null : <ToastSlotContent into={viewport.slot}>{children}</ToastSlotContent>;
 }
 
 export interface ToastProps {
@@ -94,14 +87,11 @@ function OpenToast(props: Omit<ToastProps, 'open'>): JSX.Element {
   );
   return (
     <ToastPortal>
-      <Box
+      <ToastFrame
         role={interrupts ? 'alert' : 'status'}
-        aria-live={interrupts ? 'assertive' : 'polite'}
-        onMouseEnter={pause}
-        onMouseLeave={resume}
-        onFocus={pause}
-        onBlur={resume}
-        sx={{ flexShrink: 0 }}
+        live={interrupts ? 'assertive' : 'polite'}
+        onPause={pause}
+        onResume={resume}
       >
         <ToastCard
           message={message}
@@ -114,7 +104,7 @@ function OpenToast(props: Omit<ToastProps, 'open'>): JSX.Element {
           onAction={onAction}
           onClose={() => onClose('close')}
         />
-      </Box>
+      </ToastFrame>
     </ToastPortal>
   );
 }

@@ -1,13 +1,13 @@
 /**
  * The bare address of a URL: where it points, with no query, no fragment and no
- * credentials. The reading behind `scrubUrl` (`./scrub`).
+ * credentials. The reading behind React Native's `scrubUrl`
+ * (`./scrub-url.native`); the web's build asks the browser and never ships this.
  *
  * It does not ask the runtime's `URL` for the `origin` and the `pathname`
  * (FUT-8887). React Native's own class reads them with a few patterns: the
  * origin of `https://host?token=…` kept the query, and an address with a user
  * and password came back whole as the path. So the text is cut here, by the
- * browser's rules (the WHATWG URL standard), and every runtime gives the
- * browser's answer.
+ * browser's rules (the WHATWG URL standard).
  *
  * It throws on an address the browser refuses, as `new URL` does.
  */

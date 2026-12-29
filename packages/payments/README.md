@@ -144,7 +144,9 @@ Pass `pinActions` when the split sits in something that scrolls, such as a
 dialog on a phone: cancel and confirm stick to the foot of the scroller, on the
 theme's `background.paper`. In a split under 400px wide they stack full width
 with the confirm on top. The Tab order stays cancel, confirm, and a control
-reached by Tab scrolls clear of the pinned foot. It is off by default.
+reached by Tab scrolls clear of the pinned foot. It is off by default. On a dialog
+or sheet that keeps its dark lift, also pass `surface="raised"`; the default,
+`flat`, is for a page or a flat paper.
 
 The panel keeps what is picked and typed to itself. Pass `picks` and `onPicks`
 when the host needs it: to say which tender passed the bill, to put an amount

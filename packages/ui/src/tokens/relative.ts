@@ -1,4 +1,6 @@
-import type { Theme } from '@mui/material/styles/index.js';
+import type { SxProps, Theme } from '@mui/material/styles/index.js';
+
+import { densityFontSize } from './density.core';
 
 /**
  * THE ONE WAY A COMPONENT WRITES A SIZE (FUT-2585).
@@ -46,6 +48,15 @@ export function rem(theme: Theme, px: number): string {
  */
 export function sxRem(px: number): (theme: Theme) => string {
   return (theme) => rem(theme, px);
+}
+
+/**
+ * {@link rem} for a TOUCH TARGET: a compact density draws smaller, but a finger
+ * stays the size it is, so the length never goes under the `px` asked for. A
+ * roomier density still grows it, and so does the reader's own base font.
+ */
+export function tapRem(theme: Theme, px: number): string {
+  return rem(theme, px * Math.max(1, densityFontSize(1) / theme.typography.fontSize));
 }
 
 /** A length list (`'0 8px 32px'`-shaped) with every entry through {@link rem}. */
@@ -105,3 +116,22 @@ function rootFontPx(theme: Theme): number {
 export function remPx(theme: Theme, px: number): number {
   return Number.parseFloat(rem(theme, px)) * rootFontPx(theme);
 }
+
+/**
+ * Out of sight, still read aloud: the box a screen-reader-only text sits in.
+ * One shared copy, so a component that needs it does not reach into another
+ * component's private styles. Here rather than in a module of its own because a
+ * module this small, shared with a chunk that loads later, moves other small
+ * modules into a host's first load (FUT-7299).
+ */
+export const VISUALLY_HIDDEN_SX: SxProps<Theme> = {
+  position: 'absolute',
+  width: sxRem(1),
+  height: sxRem(1),
+  padding: 0,
+  margin: sxRem(-1),
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+};

@@ -52,6 +52,12 @@ export interface PullRefreshBaseProps {
   offsetTop?: number | string;
   /** Web only: how high the chip is drawn. Default `1250`, over a `Drawer` and under a `Dialog`. */
   zIndex?: number | string;
+  /**
+   * Web only: the gesture's code is loaded the first time it is enabled, and
+   * did not arrive. The children stay as they are, with no pull; it is tried
+   * again the next time the gesture is enabled or mounted.
+   */
+  onLoadError?: (error: unknown) => void;
   /** On the web's host element; on a device, which has none, on the live region. */
   dataTestId?: string;
   /** On the chip; on a device, on the platform's refresh control. */
