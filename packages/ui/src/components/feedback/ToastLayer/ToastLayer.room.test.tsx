@@ -76,7 +76,7 @@ describe('a card alone in a column its host lowered', () => {
     expect(lane()).toBe('1 0 flex-end');
   });
 
-  it.each([[['a', 'b'], []], [['a'], ['b']]])('leaves a pile of %j and %j as it is', (inLane, inSlot) => {
+  it.each([[['a', 'b'], []], [['a'], ['b']], [[], ['a', 'b']]])('leaves a pile of %j and %j as it is', (inLane, inSlot) => {
     column(inLane, inSlot);
     expect(lane()).toBe('0');
     expect(styleOf('slot').justifyContent).toBe('');
