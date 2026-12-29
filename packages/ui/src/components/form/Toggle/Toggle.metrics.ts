@@ -32,3 +32,6 @@ export const TOGGLE_SELECTED_SHADOW = { y: 2, blur: 8, alpha: 0.3 } as const;
 
 /** The least a finger is given, on both axes. */
 export const TOGGLE_TOUCH_PX = 44;
+
+/** Whether a chosen toggle paints a fill of its own (`soft` washes what lies around): the inks on it stay as typed. */
+export const isChosenFill = (selected: boolean | undefined, variant: string | undefined): boolean => Boolean(selected) && variant !== 'soft';
