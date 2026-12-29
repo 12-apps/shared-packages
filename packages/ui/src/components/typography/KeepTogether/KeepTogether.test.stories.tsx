@@ -3,6 +3,9 @@ import { Fragment, type JSX } from 'react';
 import { expect, within } from 'storybook/test';
 
 import { KeepTogether } from './index';
+import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
+import { DataGrid, type GridColumn } from '../../data-display/DataGrid';
+import { Table } from '../../data-display/Table';
 import { Box } from '../../layout/Box';
 import { Text } from '../Text';
 
@@ -107,21 +110,94 @@ export const WiderThanTheLine: Story = {
   },
 };
 
-/** Let go with `from` too: a word wider than the box breaks, in a container under that width. */
-export const LetGoUnderItsWidth: Story = {
+const LONG = 'Wolfeschlegelsteinhausenbergerdorffmontenegros';
+
+/** One long word in a 320 px container, under the width it is held from. */
+const underItsWidth = (held: boolean): JSX.Element => (
+  <Box container="page" width="px(320)" dataTestId="page">
+    <Text>
+      by{' '}
+      <KeepTogether from={800} container="page" held={held}>
+        {LONG}
+      </KeepTogether>
+    </Text>
+  </Box>
+);
+
+/** Under the width they are held from, let go or not, a word wider than the box breaks inside it. */
+export const BreaksUnderItsWidth: Story = {
   render: () => (
-    <Box container="page" width="px(320)" dataTestId="page">
-      <Text size="xl">
-        <KeepTogether from={800} container="page" held={false}>
-          {'Wolfeschlegelsteinhausenbergerdorffmontenegros'}
-        </KeepTogether>
-      </Text>
-    </Box>
+    <>
+      {underItsWidth(false)}
+      {underItsWidth(true)}
+    </>
   ),
   play: async ({ canvasElement }) => {
-    const box = within(canvasElement).getByTestId('page');
-    await expect(past(box)).toBeLessThanOrEqual(0);
+    const boxes = within(canvasElement).getAllByTestId('page');
+    const inside = async (): Promise<void> => {
+      for (const box of boxes) await expect(past(box)).toBeLessThanOrEqual(0);
+    };
+    await inside();
+    await atLargeType(inside);
   },
+};
+
+const IN_A_CELL = 'Albuquerque-Montenegro · RESPONSIBLE DRIVER';
+const NAMES = [
+  { id: 'a', name: LONG },
+  { id: 'b', name: IN_A_CELL },
+];
+
+/** One long word let go, and a few words held, each wider than its column. */
+const nameOf = (row: (typeof NAMES)[number]): JSX.Element => (
+  <Text>{row.id === 'a' ? <KeepTogether from={800} held={false}>{row.name}</KeepTogether> : <KeepTogether>{row.name}</KeepTogether>}</Text>
+);
+const NAME_COLUMN: GridColumn<(typeof NAMES)[number]> = {
+  id: 'name',
+  header: 'Name',
+  accessor: 'name',
+  width: 160,
+  cell: ({ row }) => nameOf(row),
+};
+
+/** At the root font given and at 32 px, both names are drawn whole in their cells: the column widens (web) or the words break (a device). */
+const staysInItsCell = async (canvasElement: HTMLElement): Promise<void> => {
+  await within(canvasElement).findByText('a');
+  const inside = async (): Promise<void> => {
+    for (const { name } of NAMES) {
+      const { element } = drawn(canvasElement, name);
+      await expect(past(element!.closest('td, [role="gridcell"], [role="cell"]')!)).toBeLessThanOrEqual(0);
+    }
+  };
+  await inside();
+  await atLargeType(inside);
+};
+
+/** Words wider than their column stay in a grid's cell, held or let go. */
+export const InAGridCell: Story = {
+  render: () => (
+    <Box width="px(320)">
+      <DataGrid rows={NAMES} columns={[NAME_COLUMN, { id: 'code', header: 'Code', accessor: 'id', width: 80 }]} emptyText="No names" copy={EN_US_DATA_GRID_COPY} />
+    </Box>
+  ),
+  play: ({ canvasElement }) => staysInItsCell(canvasElement),
+};
+
+/** Words wider than their column stay in a table's cell, held or let go. */
+export const InATableCell: Story = {
+  render: () => (
+    <Box width="px(320)">
+      <Table
+        columns={[
+          { key: 'name', label: 'Name', width: 160, render: (_value, row) => nameOf(row as (typeof NAMES)[number]) },
+          { key: 'id', label: 'Code', width: 80 },
+        ]}
+        data={NAMES}
+        emptyText="No names"
+      />
+    </Box>
+  ),
+  play: ({ canvasElement }) => staysInItsCell(canvasElement),
 };
 
 /** The line under or through a text goes on under or through its held words. */

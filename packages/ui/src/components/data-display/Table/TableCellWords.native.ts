@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Platform, StyleSheet, Text as RNText, View } from 'react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
 import { flatten, isText } from '../../../platform/text-runs';
@@ -91,8 +91,11 @@ const wordsIn = (children: React.ReactNode, inText: boolean): string | null => {
   return parts.map(part => part.trim()).filter(Boolean).join(' ');
 };
 
-const isTextNode = (node: React.ReactNode): boolean =>
-  isText(node) || (React.isValidElement(node) && TEXTS.includes(node.type));
+/** Whether a node is one of the library's texts, or React Native's own. */
+export const isTextElement = (node: React.ReactNode): node is React.ReactElement<{ style?: StyleProp<TextStyle> }> =>
+  React.isValidElement(node) && TEXTS.includes(node.type);
+
+const isTextNode = (node: React.ReactNode): boolean => isText(node) || isTextElement(node);
 
 /**
  * The text a drawn cell shows: `''` for an empty one, null when what it draws

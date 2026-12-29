@@ -29,6 +29,7 @@ import {
   textRoom,
 } from './TableCell.native';
 import { fixedAt, holdsFirst, type FixedColumn } from './TableFixed.native';
+import { Held, holdTexts } from './TableHeld.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
@@ -95,14 +96,6 @@ interface HeaderProps {
   fixed?: FixedColumn;
   testID: string;
 }
-
-/**
- * Content held to its column: a word wider than the column breaks inside it.
- * Drawn straight in the cell's row, react-native-web gives it its longest
- * word's width and the cell's clip cuts it.
- */
-const Held: React.FC<{ children: React.ReactNode }> = ({ children }) => <View style={HELD}>{children}</View>;
-const HELD: ViewStyle = { flexShrink: 1, minWidth: 0 };
 
 /** What a header cell shows: the column's `header`, its bare text drawn as a label, else the `label`. */
 const headerContent = (column: ColumnConfig, theme: UiTheme, density: TableDensity): React.ReactNode => {
@@ -265,7 +258,7 @@ export const callerContent = (
     );
   }
   // The text runs among a caller's elements take the same cap, so a fixed row's text never outgrows it (FUT-8673).
-  return renderTextChildren(content, cellTextStyle(theme, density), undefined, maxScale);
+  return holdTexts(renderTextChildren(content, cellTextStyle(theme, density), undefined, maxScale));
 };
 
 /** The room for text in a virtual row of `height` dp: inside the cell's padding and the row's bottom rule. */

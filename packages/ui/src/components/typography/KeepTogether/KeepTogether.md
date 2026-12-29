@@ -33,13 +33,16 @@ import { Text } from '@12-apps/ui/typography/Text';
 - **It has no look of its own.** The size, the colour and the weight are the
   text's round it, and so is the line under or through it.
 - **Words wider than the whole line wrap inside the piece.** They never run past
-  the edge, on a 320 px screen with a large root font either.
+  the edge, on a 320 px screen with a large root font either. On a device that
+  covers a `Text` drawn straight in a `Table` or `DataGrid` cell; one inside a
+  `Box` in the cell needs `minWidth={0}` and `shrink` on that `Box`.
 - **A box sized from its content is as wide as the held words**: a table's
   column, or a row's child with no `minWidth={0}`. Where that is too wide, give
   `from` a width they fit in, or measure and pass `held={false}`.
 - **Leave the spaces at its edges outside it**: `Ana <KeepTogether>…`. Inside, the
   web drops them.
-- **With `from` and no `Box container` round it, the words wrap** as any text.
+- **With `from` and no `Box container` round it, the words wrap** as any text. A word too long for
+  the line breaks inside it, under `from` too.
 - **For a whole text on one line**, use `Text`'s `noWrap`; to cut a long one with
   an ellipsis, `truncate`.
 

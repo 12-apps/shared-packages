@@ -18,9 +18,12 @@ const LET_GO = { overflowWrap: 'anywhere' } as const;
  */
 const HELD = { ...LET_GO, display: 'inline-block', width: 'max-content', maxWidth: '100%', textDecoration: 'inherit' } as const;
 
+/** Under `from` the words are text, which a long word still may not run past; no column is narrowed for it. */
+const NOT_YET = { overflowWrap: 'break-word' } as const;
+
 /** A few words held on one line inside a longer text. See KeepTogether.md. */
 export function KeepTogether({ children, from, container, held = true }: KeepTogetherProps): JSX.Element {
-  const heldFrom = (theme: Theme) => ({ [belowQuery(theme, { from, container })]: HELD });
+  const heldFrom = (theme: Theme) => ({ ...NOT_YET, [belowQuery(theme, { from, container })]: HELD });
   const heldLook = from === undefined ? HELD : heldFrom;
   return (
     <MuiBox component="span" sx={held ? heldLook : LET_GO}>

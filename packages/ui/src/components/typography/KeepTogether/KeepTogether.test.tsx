@@ -63,4 +63,11 @@ describe('KeepTogether (web)', () => {
     expect(getComputedStyle(piece).overflowWrap).toBe('anywhere');
     expect(queryOf('Souza')).toBe('');
   });
+
+  it('breaks a long word under the width it is held from, and widens no column for it', () => {
+    render(<KeepTogether from={800}>Montenegro</KeepTogether>);
+    // Not `anywhere`: that would let a table narrow the column to one letter.
+    expect(getComputedStyle(screen.getByText('Montenegro')).overflowWrap).toBe('break-word');
+    expect(queryOf('Montenegro')).toContain('overflow-wrap:anywhere');
+  });
 });
