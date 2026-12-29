@@ -51,10 +51,11 @@ export function tapFloors(theme: UiTheme, size: FieldSize, asked: number | BoxPx
   return floors;
 }
 
-/** What `shapeStyles` reads: `tapSize`, `paddingX` and `dense`, and the two states that switch them off. */
+/** What `shapeStyles` reads: `tapSize`, `paddingX`, `paddingY` and `dense`, and the two states that switch them off. */
 interface ButtonShape {
   tapSize?: number | BoxPx;
   paddingX?: number | BoxPx;
+  paddingY?: number | BoxPx;
   dense?: boolean;
   inline?: boolean;
   iconOnly: boolean;
@@ -67,14 +68,15 @@ interface ButtonShape {
  * its own is what keeps a `fullWidth` one from stretching in a column.
  * `paddingX`: that inline padding. `dense`: the size's one step down. None on
  * an `inline` button, `dense` not on an icon-only one; `tapSize` first, then
- * `paddingX`.
+ * `paddingX`. `paddingY`: that padding above and below, beside either of the two.
  */
-export function shapeStyles(size: SizeValue, { tapSize, paddingX, dense, inline, iconOnly }: ButtonShape): ViewStyle[] {
+export function shapeStyles(size: SizeValue, { tapSize, paddingX, paddingY, dense, inline, iconOnly }: ButtonShape): ViewStyle[] {
   if (inline) return [];
   if (tapSize !== undefined) {
     const side = pxAsDp(tapSize);
     return [{ width: side, height: side, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 }];
   }
-  if (paddingX !== undefined) return [{ paddingHorizontal: pxAsDp(paddingX) }];
-  return dense && !iconOnly ? [{ paddingHorizontal: BUTTON_DENSE_PADDING[size] }] : [];
+  const styles: ViewStyle[] = paddingY === undefined ? [] : [{ paddingVertical: pxAsDp(paddingY) }];
+  if (paddingX !== undefined) return [...styles, { paddingHorizontal: pxAsDp(paddingX) }];
+  return dense && !iconOnly ? [...styles, { paddingHorizontal: BUTTON_DENSE_PADDING[size] }] : styles;
 }

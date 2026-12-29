@@ -34,7 +34,7 @@ import {
   LANGUAGE_PADDING,
   type CodeStep,
 } from './Code.metrics';
-import { copyCode } from './Code.copy.native';
+import { copyText } from '../../utility/copyText/copyText.native';
 import type { CodeProps, CodeVariant } from './Code.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import Check from '../../../icons/glyphs/Check';
@@ -194,7 +194,7 @@ function CodeCopyButton({
 
   const handleCopy = async (): Promise<void> => {
     if (typeof source !== 'string') return;
-    if (!(await copyCode(source)) || !mounted.current) return;
+    if (!(await copyText(source)) || !mounted.current) return;
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), COPIED_FLASH_MS);

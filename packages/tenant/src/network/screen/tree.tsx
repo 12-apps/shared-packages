@@ -24,13 +24,18 @@ import {
   applyCreate,
   applyDelete,
   applyPatch,
-  buildTree,
-  findNode,
   networkOf,
   networksToCreateIn,
+} from './model';
+import {
+  buildTree,
+  findNode,
+  isContainer,
+  rowUnitCount,
+  unitsIn,
   walk,
   type TenantNetworkNode,
-} from './model';
+} from '../tree-model';
 import { EditUnitPanel } from './edit-unit-panel';
 import { NewUnitPanel } from './new-unit-panel';
 import { EditGroupPanel, EditNetworkPanel, NewGroupPanel } from './panels';
@@ -62,13 +67,14 @@ interface RowProps {
 
 function rowDetail(copy: TenantNetworkCopy, node: TenantNetworkNode): string {
   const { place } = node;
-  if (place.kind !== 'unit') return copy.unitCount(node.units);
+  const count = rowUnitCount(node);
+  if (count !== undefined) return copy.unitCount(count);
   return place.code ? `${place.address} · ${place.code}` : place.address;
 }
 
 function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): JSX.Element {
   const { place } = node;
-  const unit = place.kind === 'unit';
+  const unit = !isContainer(node);
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-network-row-${place.id}`}>
       <Box direction="row" align="center" gap={1} pl={depth * 3}>
@@ -244,7 +250,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
     deletedFrom.current = undefined;
   });
 
-  const units = tree.reduce((sum, top) => sum + top.units, 0);
+  const units = unitsIn(tree);
   const createIn = networksToCreateIn(tree);
 
   const finish = (result: TenantNetworkPanelResult): void => {

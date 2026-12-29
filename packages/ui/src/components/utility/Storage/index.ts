@@ -1,2 +1,2 @@
 export { StorageProvider, useStorage } from './Storage';
-export type { StorageProviderProps, UiStorage } from './Storage';
+export type { FollowedStorage, StorageListener, StorageProviderProps, UiStorage } from './Storage';

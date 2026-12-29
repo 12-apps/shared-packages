@@ -141,6 +141,34 @@ gesture's physical swipe distance) goes in `.ui-tokens-exceptions.json` as an
 `exempt` entry WITH a written argument; everything else in that ledger is debt
 that only shrinks.
 
+#### Colours — the theme calculates, a component reads
+
+The same check refuses a colour a component decides for itself, in web, native
+and story files. A refusal names its rule and the token to read.
+
+| rule | refused | read instead |
+|---|---|---|
+| `contrast-math` | a ratio, a luminance, a contrast floor | the solved token, or a floor in `theme.contrast` |
+| `contrast-call` | `inkFor`, `holdContrast`, `brandPaint`… on a ground the theme states | `palette.<role>.ink`, `mark`, `washInk` |
+| `colour-mix` | `alpha`, `darken`, `lighten`, `blend`, `color-mix()` | `wash`, `bannerWash`, `hover`, `scrim`, `shadow` |
+| `fixed-ink` | black, white or a literal as an ink | `text.*`, `<role>.ink` |
+| `role-ink` | a role's `main`, `dark` or `light` as an ink, status roles included; MUI's `<Typography color="primary">` | `<role>.ink` for words, `mark` for an icon |
+| `brand-ink-ground` | `contrastText` on anything but that role's solid fill | `washInk` on a wash, `ink` on the page |
+| `ground-not-token` | a background that is a literal, a mix or a gradient | `background.*`, `action.*`, `<role>.main`, `wash` |
+| `text-opacity` | `opacity` on words, except disabled | `text.secondary` |
+| `passed-colour` | a colour in `sx`, `className` or `style` given to a ui component, story `args` included | its `color` or `variant` prop |
+| `no-story` | an exported component that draws and has no story | a story that names it |
+
+When a state chooses both colours, write the same condition on both, or one
+style per state:
+
+```tsx
+{ bgcolor: on ? 'primary.main' : 'action.selected', color: on ? 'primary.contrastText' : 'text.secondary' }
+```
+
+A ground the theme cannot know (a photo, a colour that is data) may call
+`inkFor`, from the files listed in `scripts/lib/ui-tokens-data-grounds.mjs`.
+
 #### Surface and soft-signal roles (FUT-3098)
 
 Three colours the palette has no role for have one in `@12-apps/ui/tokens`.

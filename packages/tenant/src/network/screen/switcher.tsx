@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, t
 
 import type { TenantNetworkWebConfig } from '../react-config';
 import type { TenantNetworkCopy } from './copy';
-import { buildTree, type TenantNetworkNode } from './model';
+import { buildTree, type TenantNetworkNode } from '../tree-model';
 import { readNetworkTree } from './read';
 import type { TenantNetworkSwitcherCopy } from './switcher-copy';
 import { nothingToSwitch, switcherEntries, type SwitcherEntry, type TenantSwitcherPlace } from './switcher-model';

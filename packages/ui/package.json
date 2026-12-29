@@ -1448,6 +1448,14 @@
       "types": "./dist/types/components/utility/TopLayer/index.d.ts",
       "default": "./dist/utility/TopLayer.js"
     },
+    "./utility/copyText": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/copyText/index.native.d.ts",
+        "default": "./dist/native/utility/copyText.js"
+      },
+      "types": "./dist/types/components/utility/copyText/index.d.ts",
+      "default": "./dist/utility/copyText.js"
+    },
     "./utility/lazyComponent": {
       "react-native": {
         "types": "./dist/types-native/components/utility/lazyComponent/index.native.d.ts",

@@ -6,14 +6,14 @@ import TableCell from '@mui/material/TableCell/index.js';
 import TableHead from '@mui/material/TableHead/index.js';
 import TableRow from '@mui/material/TableRow/index.js';
 import TableSortLabel from '@mui/material/TableSortLabel/index.js';
-import { useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React, { useCallback } from 'react';
 
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
 import { rowReactKey } from '../../../utils/row-identity';
 
-import { bodyCellStyle, headerCellStyle, sectionCellStyle, sectionTitleStyle, spokenContent, VIRTUAL_ALIGN } from './TableCellLook';
+import { bodyCellProps, fixedMark, headerCellStyle, headerWidths, sectionCellStyle, sectionTitleStyle, spokenContent, VIRTUAL_ALIGN } from './TableCellLook';
 import { tableRowHeight } from './Table.helpers';
 import { drawnSections, nextSortDirection, ownHeader, selectAllState } from './Table.model';
 import { useTableRowRenderer } from './TableParts.hooks';
@@ -38,19 +38,16 @@ const ariaSortFor = (
   return direction === 'asc' ? 'ascending' : 'descending';
 };
 
-/** A column's `width`/`minWidth` as CSS: a number is design px, a string as given. */
-const columnLength = (theme: Theme, value: number | string | undefined): string | undefined =>
-  typeof value === 'number' ? rem(theme, value) : value;
-
 // One header cell. Sorting is offered when the table is sortable and the column
 // has not opted out; aria-sort mirrors the visible indicator.
 const HeaderCell: React.FC<{
   labels: TableLabels;
   column: ColumnConfig;
+  fixed: boolean;
   sortable?: boolean;
   sortConfig?: { key: string; direction: 'asc' | 'desc' };
   onSort: (columnKey: string) => void;
-}> = ({ column, sortable, sortConfig, onSort, labels }) => {
+}> = ({ column, fixed, sortable, sortConfig, onSort, labels }) => {
   const theme = useTheme();
   const canSort = Boolean(sortable) && column.sortable !== false;
   const isSorted = sortConfig?.key === column.key;
@@ -59,11 +56,11 @@ const HeaderCell: React.FC<{
 
   return (
     <TableCell
+      {...fixedMark(fixed)}
       align={column.align || 'left'}
       style={{
-        minWidth: columnLength(theme, column.minWidth),
-        width: columnLength(theme, column.width),
-        ...headerCellStyle(theme, column),
+        ...headerWidths(theme, column, fixed),
+        ...headerCellStyle(theme, column, fixed),
       }}
       aria-label={own === undefined ? undefined : column.label}
       aria-sort={ariaSortFor(canSort, isSorted, sortConfig?.direction)}
@@ -95,6 +92,7 @@ export const EnhancedTableHeader: React.FC<TableHeaderProps> = React.memo(({
   selectedRows = [],
   onSelectAll,
   labels: labelOverrides,
+  fixed = false,
   headRef }) => {
   const labels = resolveLabels(EN_US_UI_LABELS.table, labelOverrides);
   const handleSort = useCallback(
@@ -126,11 +124,12 @@ export const EnhancedTableHeader: React.FC<TableHeaderProps> = React.memo(({
             />
           </TableCell>
         )}
-        {columns.map((column) => (
+        {columns.map((column, at) => (
           <HeaderCell
             key={column.key}
             labels={labels}
             column={column}
+            fixed={fixed && at === 0}
             sortable={sortable}
             sortConfig={sortConfig}
             onSort={handleSort}
@@ -204,6 +203,8 @@ export const TableDataRow: React.FC<{
   rowKey: string | number;
   index: number;
   columns: ColumnConfig[];
+  /** Whether the first column stays while the others scroll sideways. */
+  fixed: boolean;
   selected: boolean;
   selectable?: boolean;
   /** Design px; 52 when unset (`tableRowHeight`). */
@@ -222,6 +223,7 @@ export const TableDataRow: React.FC<{
   rowKey,
   index,
   columns,
+  fixed,
   selected,
   selectable,
   rowHeight,
@@ -272,11 +274,11 @@ export const TableDataRow: React.FC<{
             )}
           </TableCell>
         )}
-        {columns.map((column) => (
+        {columns.map((column, at) => (
           <TableCell
             key={column.key}
             align={column.align || 'left'}
-            style={bodyCellStyle(theme, column)}
+            {...bodyCellProps(theme, column, fixed && at === 0)}
             {...(column.rowHeader ? ROW_HEADER : undefined)}
           >
             {fit(
@@ -341,9 +343,10 @@ const PlainBody: React.FC<{
  */
 const SectionedBody: React.FC<{
   sections: TableSection[];
+  density: TableBodyProps['density'];
   colSpan: number;
   renderTableRow: (rowData: Record<string, unknown>, index: number) => React.ReactNode;
-}> = ({ sections, colSpan, renderTableRow }) => {
+}> = ({ sections, density, colSpan, renderTableRow }) => {
   const theme = useTheme();
   return (
     <>
@@ -352,7 +355,7 @@ const SectionedBody: React.FC<{
           {section.headed && (
             <tr>
               <TableCell component="th" scope="colgroup" colSpan={colSpan} style={sectionCellStyle(theme)}>
-                <div style={sectionTitleStyle(theme)}>{section.title}</div>
+                <div style={sectionTitleStyle(theme, density)}>{section.title}</div>
               </TableCell>
             </tr>
           )}
@@ -385,7 +388,9 @@ export const EnhancedTableBody: React.FC<TableBodyProps> = React.memo((props) =>
     );
   }
 
-  if (sections) return <SectionedBody sections={sections} colSpan={colSpan} renderTableRow={renderTableRow} />;
+  if (sections) {
+    return <SectionedBody sections={sections} density={props.density} colSpan={colSpan} renderTableRow={renderTableRow} />;
+  }
 
   return (
     <PlainBody data={data} renderTableRow={renderTableRow} />
@@ -393,5 +398,3 @@ export const EnhancedTableBody: React.FC<TableBodyProps> = React.memo((props) =>
 });
 
 EnhancedTableBody.displayName = 'EnhancedTableBody';
-
-// Main Table Component
