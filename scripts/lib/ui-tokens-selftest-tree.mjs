@@ -83,24 +83,44 @@ const GATE = resolve("scripts/ui-tokens-gate.mjs");
 /** A hook that runs this test names ITS repository in the environment: the small one must not be read as that. */
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 
-/** A repository whose `origin/main` holds the scanner of today and a ledger with ONE finding, and whose tree holds two. */
-function repositoryWithAGain(root) {
+/** A repository whose `origin/main` holds the scanner of today and `files`. */
+function repositoryOf(root, files) {
   const git = (...args) => execFileSync("git", ["-c", "user.name=selftest", "-c", "user.email=selftest@localhost", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: root, env: cleanEnv(), stdio: "ignore" });
-  writeAll(root, { ...Object.fromEntries(SCANNER_FILES.map((path) => [path, readFileSync(path, "utf8")])), [ONE_FILE]: BAD, [LEDGER]: ledgerOf(1) });
+  writeAll(root, { ...Object.fromEntries(SCANNER_FILES.map((path) => [path, readFileSync(path, "utf8")])), ...files });
   git("init");
   git("add", ".");
   git("commit", "-m", "main");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
-  writeAll(root, { [ONE_FILE]: `${BAD}\n${BAD.replace("look", "other")}`, [LEDGER]: ledgerOf(2) });
 }
+
+const runGate = (root, ...args) => spawnSync(process.execPath, [GATE, ...args], { cwd: root, env: cleanEnv(), encoding: "utf8" });
+const expect = (what, result, status, words) => (result.status === status && `${result.stdout}${result.stderr}`.includes(words) ? []
+  : [`the gate, ${what}: expected exit ${status} and "${words}", got ${result.status}: ${result.stdout}${result.stderr}`]);
 
 /** The gate run in a small repository: a gain listed in the ledger passes only when the scanner moved, for the check and for `--update`. */
 export const doorFailures = () => inFolder((root) => {
-  repositoryWithAGain(root);
-  const run = (...args) => spawnSync(process.execPath, [GATE, ...args], { cwd: root, env: cleanEnv(), encoding: "utf8" });
-  const expect = (what, result, status, words) => (result.status === status && `${result.stdout}${result.stderr}`.includes(words) ? []
-    : [`the gate, ${what}: expected exit ${status} and "${words}", got ${result.status}: ${result.stdout}${result.stderr}`]);
+  repositoryOf(root, { [ONE_FILE]: BAD, [LEDGER]: ledgerOf(1) });
+  writeAll(root, { [ONE_FILE]: `${BAD}\n${BAD.replace("look", "other")}`, [LEDGER]: ledgerOf(2) });
+  const run = (...args) => runGate(root, ...args);
   const shut = [...expect("same scanner", run(), 1, "the ledger only shrinks"), ...expect("same scanner, --update", run("--update"), 1, "refuses to raise")];
   writeAll(root, { [SCANNER_FILES[0]]: "export const RULES = [];" });
   return [...shut, ...expect("changed scanner", run(), 0, "may rise"), ...expect("changed scanner, --update", run("--update"), 0, "wrote")];
 });
+
+const CLEAN = "export const nothing = 1;\n";
+const PART = ONE_FILE.replace("new.ts", "part.ts");
+const listed = (path, entry = "grandfathered: a colour the self-test puts there") => JSON.stringify({ [`${path} — role-ink ×1`]: entry });
+
+/** A finding moved from main's file into `PART`: `main` is what main holds besides, `entry` its ledger's word on the finding. */
+const moveInto = (main, entry) => inFolder((root) => {
+  repositoryOf(root, { [ONE_FILE]: BAD, [LEDGER]: listed(ONE_FILE, entry), ...main });
+  writeAll(root, { [ONE_FILE]: CLEAN, [PART]: BAD, [LEDGER]: listed(PART) });
+  return runGate(root);
+});
+
+/** What git and main's ledger say about a split: only a file main does not have may take a finding, and never an exempt one. */
+export const splitFailures = () => [
+  ...expect("a split into a new file", moveInto({}), 0, "clean"),
+  ...expect("a finding put in a file of main's", moveInto({ [PART]: CLEAN }), 1, "the ledger only shrinks"),
+  ...expect("a finding main exempts", moveInto({}, { kind: "exempt", why: "an argued raw value the self-test puts there" }), 1, "the ledger only shrinks"),
+];
