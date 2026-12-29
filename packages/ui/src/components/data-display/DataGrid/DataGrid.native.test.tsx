@@ -4,7 +4,7 @@
  * header and body cells aligned, and the virtual body past the threshold.
  * jsdom lays nothing out, so the grid's size is handed to its `onLayout`.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,8 @@ import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { lineOf } from '../../form/Form/Form.inline.native';
+import { NO_CONTAINER, withContainer } from '../../layout/Box/box-below';
+import { Box } from '../../layout/Box/Box.native';
 
 import { layoutGridColumns } from './DataGrid.layout';
 import {
@@ -51,6 +53,7 @@ afterEach(() => {
   recorded.onLayout = undefined;
   recorded.horizontal = undefined;
   recorded.rows = undefined;
+  vi.unstubAllGlobals();
 });
 
 const theme = createUiTheme();
@@ -268,5 +271,46 @@ describe('layoutGridColumns', () => {
     expect(laid.widths[2]).toBeCloseTo(90);
     expect(laid.total).toBeCloseTo(690);
     expect(laid.scrolls).toBe(false);
+  });
+});
+
+describe('widthFrom', () => {
+  const shared: GridColumn<Row> = { ...nameColumn, width: 200, widthFrom: { from: 'px(800)', container: 'page', size: '30%' } };
+
+  it('gives a column its other size from the container width it names', () => {
+    const at = (container: string, width: number): number | undefined =>
+      layoutGridColumns([shared, { ...qtyColumn, width: 100 }], 1000, 1, 0, [], withContainer(NO_CONTAINER, container, width)).widths[0];
+    expect([at('page', 799), at('page', 800), at('other', 900)]).toEqual([200, 300, 200]);
+    expect(layoutGridColumns([shared], 1000, 1, 0).widths[0]).toBe(200);
+  });
+
+  it('is drawn so, header and cell, as the measured container grows', async () => {
+    const layout: { notify?: ResizeObserverCallback } = {};
+    class LayoutObserver {
+      constructor(notify: ResizeObserverCallback) {
+        layout.notify = notify;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+    render(
+      <UiProvider theme={theme}>
+        <Box testID="page" container="page">
+          <DataGrid<Row> rows={rows} columns={[shared, qtyColumn]} emptyText="Nothing here" copy={EN_US_DATA_GRID_COPY} />
+        </Box>
+      </UiProvider>,
+    );
+    measure(1000);
+    const drawn = (): number[] => [screen.getAllByRole('columnheader')[0]!, screen.getAllByRole('gridcell')[0]!].map(widthOf);
+    expect(drawn()).toEqual([200 * factor, 200 * factor]);
+    const page = screen.getByTestId('page');
+    Object.defineProperty(page, 'offsetWidth', { configurable: true, value: 1000 });
+    Object.defineProperty(page, 'offsetHeight', { configurable: true, value: 400 });
+    act(() => {
+      layout.notify?.([{ target: page } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    });
+    await waitFor(() => expect(drawn()).toEqual([300, 300]));
   });
 });

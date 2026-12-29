@@ -90,6 +90,23 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
     expect(await page.getByTestId('text-break-after').textContent()).toBe('webhook.charge.refunded');
   });
 
+  test('KeepTogether wraps held words wider than the line, never past its edge', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openGallery(page);
+    const [past, lines] = await page.getByTestId('text-keep-together').evaluate((line: HTMLElement) => {
+      // The reader's largest type: react-native-web writes px, so the root font alone moves nothing.
+      line.style.fontSize = '32px';
+      line.style.lineHeight = '40px';
+      const words = document.createRange();
+      words.selectNodeContents(line);
+      const edge = line.getBoundingClientRect();
+      const right = Math.max(...Array.from(words.getClientRects(), (piece) => piece.right));
+      return [Math.floor(right - edge.right), edge.height / 40];
+    });
+    expect(past).toBeLessThanOrEqual(0);
+    expect(lines).toBeGreaterThan(3);
+  });
+
   test('Button stands, pads and types each size like the web', async ({ page }) => {
     await openGallery(page);
     for (const [size, metrics] of Object.entries(BUTTON_SIZES)) {

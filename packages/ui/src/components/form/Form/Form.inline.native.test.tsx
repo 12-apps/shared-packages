@@ -232,6 +232,7 @@ const WEB: Record<string, Row[]> = {
   InstallPrompt: line,
   InteractiveTooltip: line,
   InverseTheme: asItHolds,
+  KeepTogether: [[{ children: 'a b' }, 'shares']],
   Label: [
     [{ children: 'Mesa 4' }, 'shares'],
     [{ helperText: '' }, 'shares'],

@@ -20,6 +20,7 @@ import { useTheme, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem } from '../../../tokens/relative';
+import { belowQuery } from '../../layout/Box/box-query';
 
 import {
   PinnedRowLabel,
@@ -60,11 +61,13 @@ function columnLength(theme: Theme, value: number | string | undefined): string 
 function columnBox<T extends Record<string, unknown>>(
   theme: Theme,
   column: GridColumn<T>,
-): { minWidth?: string; maxWidth?: string; width?: string } {
+): Record<string, string | undefined | { width?: string }> {
+  const { widthFrom } = column;
   return {
     minWidth: columnLength(theme, column.minWidth),
     maxWidth: columnLength(theme, column.maxWidth),
     width: columnLength(theme, column.width),
+    ...(widthFrom && { [belowQuery(theme, { from: widthFrom.from, container: widthFrom.container })]: { width: columnLength(theme, widthFrom.size) } }),
   };
 }
 

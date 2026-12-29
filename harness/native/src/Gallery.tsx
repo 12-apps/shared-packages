@@ -3,6 +3,7 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { BreakAfter } from '@12-apps/ui/typography/BreakAfter';
+import { KeepTogether } from '@12-apps/ui/typography/KeepTogether';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -102,6 +103,9 @@ function TextSection(): React.JSX.Element {
       <Text testID="text-body">Corpo do texto, tamanho md.</Text>
       <Text testID="text-break-after">
         <BreakAfter text="webhook.charge.refunded" after="." />
+      </Text>
+      <Text testID="text-keep-together">
+        Entregue por Ana Beatriz de <KeepTogether>Albuquerque-Montenegro · ENTREGADORA RESPONSÁVEL</KeepTogether>
       </Text>
       {SIZES.map((size) => (
         <Text key={size} size={size} testID={`text-size-${size}`}>

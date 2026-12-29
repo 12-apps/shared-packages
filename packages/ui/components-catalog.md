@@ -1216,6 +1216,14 @@ Components for text formatting and display.
 **Location**: `src/components/typography/BreakAfter`
 **Docs**: `src/components/typography/BreakAfter/BreakAfter.md`
 
+### KeepTogether
+**Purpose**: A few words of a longer text held on one line (web AND React Native)
+**Use Cases**: A name and its role (`Souza · DRIVER`), a number and its unit, a short `field: value`, inside a `Text`
+**Features**: `from` and `container` hold only from a `Box container`'s width, in the words of `Box` `below`; `held={false}` lets go without unmounting, for a caller that measured no room. Words wider than the whole line wrap, never run past the edge. Native joins the words with no-break spaces
+**Native**: yes
+**Location**: `src/components/typography/KeepTogether`
+**Docs**: `src/components/typography/KeepTogether/KeepTogether.md`
+
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
