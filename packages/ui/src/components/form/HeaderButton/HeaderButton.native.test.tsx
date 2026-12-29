@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeaderButton, headerButtonInk } from './HeaderButton.native';
 import { HEADER_CONTROL } from './HeaderButton.metrics';
 import * as entry from './index.native';
-import { Button } from '../Button/Button.native';
+import { buttonPalette } from '../Button/Button.metrics';
+import { Button, paintFor } from '../Button/Button.native';
 import { Icon } from '../../../icons/Icon.native';
 import Add from '../../../icons/glyphs/Add';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -16,6 +17,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import type { ColorValue } from '../../../tokens/vocabulary';
 
 const theme = createUiTheme();
 const icon = <Text testID="glyph">g</Text>;
@@ -375,5 +377,14 @@ describe('HeaderButton (native): a word for a glyph', () => {
     const pale = createUiTheme({ palette: { primary: '#1c2b4a', danger: '#f0c987' } });
     const words = { primary: <UiText color="primary" ink="onFill" dataTestId="plus">+</UiText>, danger: <UiText color="danger" ink="onFill" dataTestId="plus">+</UiText> };
     for (const icon of Object.values(words)) expect(exactSeen(inkIn({ color: 'error', icon }, pale), pale.palette.danger.main)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(LOOKS.filter(([, variant]) => variant === 'contained'))('reads on the button at rest and pressed, in every role: %s %s %s', (mode, _, color) => {
+    const theme = createUiTheme({ mode });
+    const house = ({ error: 'danger', inherit: 'neutral' } as Partial<Record<string, ColorValue>>)[color] ?? (color as ColorValue);
+    for (const pressed of [false, true]) {
+      const { backgroundColor } = paintFor(theme, 'solid', house, buttonPalette(theme, house), pressed).container;
+      expect(exactSeen(inkIn({ color }, theme), String(backgroundColor)), String(pressed)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

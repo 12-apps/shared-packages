@@ -4,6 +4,7 @@ import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import type { ButtonProps } from '@mui/material/Button/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
+import * as React from 'react';
 
 import { sxRem } from '../../../tokens/relative';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
@@ -32,6 +33,25 @@ export interface HeaderButtonProps extends HeaderButtonBaseProps {
 }
 
 /**
+ * What MUI fills a contained button with, for a word its host puts in it (a glyph in `Text`): `main` at rest, `dark`
+ * under a pointer that hovers. No ink reads on both steps of every role, and a fill moved to keep the glyph's would
+ * take the label MUI writes under what it reads there, so the glyph's ink follows the fill.
+ */
+function useFill({ variant, color, disabled }: Required<Pick<HeaderButtonProps, 'variant' | 'color'>> & Pick<HeaderButtonProps, 'disabled'>) {
+  const { palette } = useTheme();
+  const [hovered, setHovered] = React.useState(false);
+  // A disabled button hears no pointer leave it.
+  if (hovered && disabled) setHovered(false);
+  const step = hovered ? 'dark' : 'main';
+  return {
+    fill: variant === 'contained' && color !== 'inherit' && !disabled ? palette[color][step] : undefined,
+    // MUI paints its hover where the device has one, and a tap leaves it on as the browser's own events do.
+    onMouseEnter: () => setHovered(window.matchMedia?.('(hover: hover)').matches ?? true),
+    onMouseLeave: () => setHovered(false),
+  };
+}
+
+/**
  * A page-header action that adapts to width: below `collapseBelow` it renders
  * ONLY its icon (compact, so several fit one line on phones); at/above it renders
  * the icon + text label. The accessible name is always `text`, so the icon-only
@@ -55,15 +75,14 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
-  const { palette } = useTheme();
-  // MUI fills a contained button, and a word its host puts in it (a glyph in `Text`) is calculated on that fill.
-  const fill = variant === 'contained' && color !== 'inherit' && !disabled ? palette[color].main : undefined;
+  const { fill, ...mouse } = useFill({ variant, color, disabled });
   return (
     <Button
       variant={variant}
       color={color}
       size="medium"
       onClick={onClick}
+      {...mouse}
       disabled={disabled}
       fullWidth={fullWidth}
       aria-label={typeof text === 'string' ? text : undefined}

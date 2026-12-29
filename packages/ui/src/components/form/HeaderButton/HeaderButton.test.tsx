@@ -7,7 +7,9 @@ import { HeaderButton } from './HeaderButton';
 import { HEADER_CONTROL, HEADER_CONTROL_XXS_MAX_WIDTH } from './HeaderButton.metrics';
 import { BUTTON_LINE_HEIGHT } from '../Button/Button.metrics';
 import { Text } from '../../typography/Text/Text';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
+import { createUiTheme } from '../../../tokens/theme';
 
 const icon = <span data-testid="glyph">g</span>;
 
@@ -81,6 +83,42 @@ describe('HeaderButton: a word for a glyph', () => {
     const pale = createTheme({ palette: { primary: theme.palette.primary, warning: { main: '#f0c987', contrastText: '#1a1a1a' } } });
     const words = { primary: <Text color="primary" ink="onFill" dataTestId="plus">+</Text>, warning: <Text color="warning" ink="onFill" dataTestId="plus">+</Text> };
     for (const icon of Object.values(words)) expect(exactSeen(inkIn({ color: 'warning', icon }, pale), pale.palette.warning.main)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  const ROLES = ['primary', 'secondary', 'success', 'error', 'warning', 'info'] as const;
+  describe.each(['light', 'dark'] as const)('hovered (%s)', (mode) => {
+    const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+    const glyph = (): string => getComputedStyle(screen.getByTestId('plus')).color;
+
+    it.each(ROLES)('reads on what MUI paints under a pointer, no lower than the typed ink, and at rest again after: %s', (color) => {
+      const { main, dark, contrastText } = page.palette[color];
+      render(<ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} color={color} /></ThemeProvider>);
+      const button = screen.getByRole('button');
+      const atRest = glyph();
+      expect(exactSeen(atRest, main)).toBeGreaterThanOrEqual(4.5);
+      fireEvent.mouseEnter(button);
+      expect(exactSeen(glyph(), dark)).toBeGreaterThanOrEqual(Math.max(4.5, exactSeen(contrastText, dark)));
+      fireEvent.mouseLeave(button);
+      expect(glyph()).toBe(atRest);
+    });
+  });
+
+  it('keeps the ink of the fill at rest where the device hovers nothing, and after it was disabled under the pointer', () => {
+    const page = createTheme(muiThemeOptionsFrom(createUiTheme()));
+    const at = (disabled = false) => <ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} disabled={disabled} /></ThemeProvider>;
+    const glyph = (): string => getComputedStyle(screen.getByTestId('plus')).color;
+    const { rerender } = render(at());
+    const atRest = glyph();
+    const media = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+    fireEvent.mouseEnter(screen.getByRole('button'));
+    expect([glyph(), media.mock.calls]).toEqual([atRest, expect.arrayContaining([['(hover: hover)']])]);
+    media.mockRestore();
+    fireEvent.mouseLeave(screen.getByRole('button'));
+    fireEvent.mouseEnter(screen.getByRole('button'));
+    expect(glyph()).not.toBe(atRest);
+    rerender(at(true));
+    rerender(at());
+    expect(glyph()).toBe(atRest);
   });
 
   it('reads on the button under a host theme with a palette of its own inside it', () => {
