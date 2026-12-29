@@ -159,6 +159,35 @@ export const CardOffTheEdge: Story = {
   ),
 };
 
+/** A notice under the page's header: `offset` stands it off the top, `maxWidth` centres it, and it is level with a toast. */
+export const NoticeUnderTheHeader: Story = {
+  args: { children: null },
+  render: () => (
+    <Box height={screenHeight()} width="100%" bg="default" gap={1}>
+      <Box height={64} bg="paper" bordered="bottom" p={2}>
+        <Text>Cabeçalho</Text>
+      </Box>
+      <FixedLayer
+        edge="top"
+        width="screen"
+        margin={2}
+        offset={9.5}
+        offsetVar="--story-notice-top"
+        maxWidth="px(440)"
+        radius="px(12)"
+        surface="paper"
+        layer="snackbar"
+        label="Aviso"
+        dataTestId="fixed-layer"
+      >
+        <Box p={2}>
+          <Text>Não foi possível entrar. Confira os dados.</Text>
+        </Box>
+      </FixedLayer>
+    </Box>
+  ),
+};
+
 /** In the app's shell: the layer stands ON the column's docked bottom bar, never over it. */
 export const OnTheAppBar: Story = {
   args: { children: null },

@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import type { SectionNavCopy } from '../../../copy';
 
 import type { SectionNavDestination } from './SectionNav.base';
-import { destinationState, quietNamer, shownCount } from './SectionNav.helpers';
+import { destinationState, isDimmed, quietNamer, shownCount } from './SectionNav.helpers';
 import { FOCUS_RING_WIDTH, LABEL_GAP_UNITS, SLOT_ICON_SIZE, SLOT_PILL, slotLabelWeight } from './SectionNav.metrics';
 import { CountedIcon, MAX_LABEL_SCALE, NavIcon, PRESSED_OPACITY, labelStyle, ringStyle } from './SectionNav.look.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { dimmedInk } from '../../../tokens/dimmed-ink';
 import type { UiTheme } from '../../../tokens/theme';
 
 interface SlotProps {
@@ -34,10 +35,15 @@ function slotName(destination: SectionNavDestination, copy: SectionNavCopy): str
     .join(', ');
 }
 
-/** The slot's two inks. The lit label is in the body ink, so its words keep their contrast. */
-function slotInks(theme: UiTheme, lit: boolean, notLive: boolean): { icon: string; label: string } {
+/**
+ * The slot's two inks. The lit label is in the body ink, so its words keep their
+ * contrast; a `dimmed` slot still answers a tap, so its ink is held at the
+ * theme's contrast on the bar's paper.
+ */
+function slotInks(theme: UiTheme, lit: boolean, notLive: boolean, dimmed: boolean): { icon: string; label: string } {
   const { primary, text } = theme.palette;
-  const resting = notLive ? text.disabled : text.secondary;
+  const off = dimmed ? dimmedInk(theme) : text.disabled;
+  const resting = notLive ? off : text.secondary;
   return { icon: lit && !notLive ? primary.main : resting, label: lit ? text.primary : resting };
 }
 
@@ -70,7 +76,7 @@ export function SectionNavSlot({ destination, copy, testId, compact }: SlotProps
   const { lit } = destinationState(destination);
   const press = slotPress(destination);
   const notLive = press['aria-disabled'];
-  const ink = slotInks(theme, lit, notLive);
+  const ink = slotInks(theme, lit, notLive, isDimmed(destination));
   return (
     <Pressable
       role="button"

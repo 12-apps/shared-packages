@@ -13,7 +13,10 @@
       "react-native": "./src/report.native.ts",
       "default": "./src/report.ts"
     },
-    "./react": "./src/react/index.ts",
+    "./react": {
+      "react-native": "./src/react/index.native.ts",
+      "default": "./src/react/index.ts"
+    },
     "./self-check": "./src/react/self-check.tsx",
     "./vite": {
       "types": "./dist/vite/index.d.ts",

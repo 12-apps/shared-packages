@@ -52,3 +52,6 @@ export function slotLabelWeight({ lit, notLive }: { lit: boolean; notLive: boole
   if (notLive) return LABEL_WEIGHT.notLive;
   return lit ? LABEL_WEIGHT.lit : LABEL_WEIGHT.live;
 }
+
+/** The widest a digit, or the plus, of a slot's count draws in the platform fonts, in design px: 12px, semibold, tracked. */
+export const BADGE_GLYPH_WIDTH = 8.2;
