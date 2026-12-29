@@ -156,7 +156,10 @@ on from there. A bar that starts paused is empty.
   end, and keeps the time that was left while it is paused.
 - Another `fillMs` keeps the bar where it is, and what is left fills at the new
   pace: a bar half way that goes from 3000 to 6000 takes 3000 ms more. A full bar
-  stays full, also after a while with a `value`. The bar never goes back.
+  stays full, also after a while with a `value`. The change never moves the bar back.
+- On the web, a bar hidden with `display: none` (or inside something that is)
+  starts from empty when it is shown again: the browser restarts its animation.
+  On native it goes on.
 - To start over, give the component a new `key`.
 - It takes the place of `value`, and `pulse` is ignored. The circular and
   segmented variants ignore `fillMs` and `paused`.
@@ -166,6 +169,7 @@ on from there. A bar that starts paused is empty.
 - It is hidden from assistive technology: say the wait in text beside it. To
   announce the bar itself, pass `aria-hidden={false}` and an `aria-label`.
 - Under `prefers-reduced-motion` it does not glide: it steps once a second.
+  The number of steps stays that of the first `fillMs`, also when `fillMs` changes.
 
 ## Props
 

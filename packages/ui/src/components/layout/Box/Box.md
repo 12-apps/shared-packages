@@ -58,7 +58,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows?, pr? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
+| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows?, pr?, minTapSize? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`columns` or `rows` makes a flex box a grid while the entry holds; `rows` is web only, as `rows` is), change its right padding (`pr`), or hold every button and link inside to a [touch floor](#a-touch-floor-under-controls-the-box-is-handed) (`minTapSize`, web only). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
 | `halo` | `breathingHalo(role)`, from `@12-apps/ui/box-extras` | a ring that stays for as long as the box has it: something on the box waits for a person. It breathes from 2px at 15% to 5px at 45% and back every 1.6 s in the palette role's `main`, outside the border, over the box's own `shadow`; it takes no room and leaves `outline`, the border and its colour alone, and is drawn instead of a `doneRing`. The px are design px, so the ring follows the density and the text size. For a person who asked for less motion it stands still at 3px and 35%. The value carries its own drawing, so an app that uses none ships none |
@@ -151,6 +151,20 @@ hides the box. A box with no such container around it is drawn.
 <Box below={{ container: 'sheet', width: 'px(360)', hidden: true }}><CloseButton /></Box>
 <Box below={{ container: 'sheet', width: 'px(360)', show: true }}><BackButton /></Box>
 ```
+
+## A touch floor under controls the box is handed
+
+`minTapSize` holds every button and link inside the box to at least that height
+and width while the entry holds, for a slot a host fills with its own controls.
+A number is design px and follows the text size, as `width` does; `'px(40)'` is
+40 px at every text size:
+
+```tsx
+<Box direction="row" gap={1} below={{ width: 'px(600)', minTapSize: 'px(40)' }}>{actions}</Box>
+```
+
+Web only. A device cannot restyle a child's control, so there each control brings
+its own size. For a `Button` you draw yourself, use its `minTapHeight` or `tapSize`.
 
 ## Under a bar that sticks
 

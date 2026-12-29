@@ -34,6 +34,15 @@ describe('useStorage().subscribe (native)', () => {
     expect(heard.mock.calls).toEqual([['manual']]);
   });
 
+  it('tells a listener that comes after one of another key', () => {
+    const bound = store(memoryStorage());
+    const heard = vi.fn();
+    bound.subscribe('other', vi.fn());
+    bound.subscribe('mode', heard);
+    bound.setItem('mode', 'manual');
+    expect(heard.mock.calls).toEqual([['manual']]);
+  });
+
   it('goes on past a listener that throws, and throws its error outside the write', () => {
     vi.useFakeTimers();
     try {

@@ -51,6 +51,22 @@ export const OneOfTwoTwins: Story = {
   ),
 };
 
+/** `minTapSize`: the same two controls, held to 40px while their slot is under 600px (web only). */
+export const TouchFloorOnHandedControls: Story = {
+  render: () => (
+    <Box gap={2}>
+      {([320, 640] as const).map((width) => (
+        <Box key={width} container="slot" width={width} bordered radius="md" p={1.5}>
+          <Box direction="row" align="center" gap={1} below={{ container: 'slot', width: 'px(600)', minTapSize: 'px(40)' }} dataTestId={`slot-${width}`}>
+            <Button size="xs" variant="outline">Aceitar</Button>
+            <Button size="xs" variant="ghost">Recusar</Button>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 /**
  * A second band that sticks right under the first (`top` as a CSS length), in a list whose buttons
  * keep clear of both when Tab, or Shift+Tab, brings one into view (`controlsScrollMargin`).

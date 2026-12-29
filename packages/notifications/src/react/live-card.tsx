@@ -23,104 +23,55 @@
  * are its siblings: valid markup, and a target that still covers everything a
  * reader would aim at.
  */
-import { useId, type JSX, type ReactNode } from 'react';
+import { isValidElement, useId, type JSX, type ReactNode } from 'react';
 
 import { Stepper } from '@12-apps/ui/data-display/Stepper';
-import { Box } from '@12-apps/ui/mui/Box';
-import { alpha, type Theme } from '@12-apps/ui/mui/styles';
+import { Box } from '@12-apps/ui/layout/Box';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Text } from '@12-apps/ui/typography/Text';
+import { VisuallyHidden } from '@12-apps/ui/utility/VisuallyHidden';
 
 import { liveActivityLane, type LiveActivity } from '../live';
 import type { NotificationMessages } from '../messages';
 
 import type { LiveActivitiesConfig, LiveActivityMessages } from './live-config';
+import { hasPage } from './page';
 import { relativeTime } from './relative-time';
 
-const cardSx = {
-  // `relative`, so the button below can stretch a hit area over the whole card
-  // — see `targetSx`.
+/** The card. `relative`, so the button's `cover` can stretch over the whole of it. */
+const CARD = {
   position: 'relative',
-  border: '1px solid',
-  borderColor: (t: Theme) => alpha(t.palette.primary.main, 0.35),
-  bgcolor: (t: Theme) => alpha(t.palette.primary.main, 0.06),
-  borderRadius: 1.5,
+  bordered: true,
+  borderColor: 'primary',
+  borderAlpha: 0.35,
+  tint: { color: 'primary', alpha: 0.06 },
+  radius: '1.5x',
   p: 1.25,
   mb: 1,
 } as const;
 
 /** The text block: the mark, the heading and the sentence under it. */
-const targetSx = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 1,
-  width: '100%',
-  textAlign: 'left',
-  font: 'inherit',
-  color: 'inherit',
-  border: 'none',
-  background: 'none',
-  p: 0,
-} as const;
+const TARGET = { direction: 'row', align: 'center', gap: 1, width: '100%' } as const;
 
 /**
- * The button, stretched over the WHOLE card.
+ * The button, stretched over the WHOLE card (`cover`).
  *
  * Taking the lane out of the link fixed the markup and left the card looking
  * like one target while only its top half was one — the lane is the most
  * visually distinctive part of it, and aiming at the obvious thing did nothing.
+ * The button stays a sibling of the lane in the tree, so nothing nests, and
+ * its hit area covers the card.
  *
- * A stretched pseudo-element is the remedy that keeps the structure: the
- * `<button>` stays a sibling of the lane in the tree, so nothing nests, and its
- * `::after` covers the card. All three declarations are load-bearing — a
- * pseudo-element with no `content` generates no box at all, and an absolutely
- * positioned box with auto offsets is 0×0.
+ * ## What actually lets a click on the LANE reach it on the web
  *
- * ## What actually lets a click on the LANE reach it
- *
- * Not paint order. `@12-apps/ui` gives each `StepItem` `position: relative`, and
- * this overlay is positioned too — so the two sit in the SAME painting layer
- * (positioned, `z-index: auto`), where tree order decides, and the lane comes
- * after the button. Every stop, and its label, therefore sits over this
- * overlay. `clickable={false}` does not save it either: the package puts
- * `pointer-events: none` on the step CIRCLE and not on the label beside it.
- *
- * It is `inert` on {@link ActivityLane} that does it: an inert subtree is
- * skipped by hit-testing, so a click on a stop falls through to the overlay
- * underneath. That makes the attribute load-bearing for the TARGET as well as
- * for the tab order it was added for — remove it and the lane silently swallows
- * clicks again, which is why the two are pinned by one test.
+ * Not paint order: each step is positioned and comes after the button, so it
+ * sits over the hit area. It is `inert` on {@link ActivityLane} that does it:
+ * an inert subtree is skipped by hit-testing, so a click on a stop falls
+ * through to the button. That makes the attribute load-bearing for the TARGET
+ * as well as for the tab order it was added for — remove it and the lane
+ * silently swallows clicks again, which is why the two are pinned by one test.
  */
-const stretchedSx = {
-  ...targetSx,
-  cursor: 'pointer',
-  '&::after': { content: '""', position: 'absolute', inset: 0 },
-} as const;
-
-/**
- * Make a four-stop lane fit the panel.
- *
- * The drawer is 400px on a desktop and the full viewport on a phone, so the
- * narrow case is ~320px of card minus its padding. `Stepper` renders its labels
- * at `body2` for every size but `sm` and reserves 24px of connector plus 8px of
- * margin on each side, which is more row than four short words have — measured
- * on a 320px viewport, the last stop hung off the edge and the DRAWER scrolled
- * sideways.
- *
- * Three overrides, each buying back a specific number of pixels: 11px labels, a
- * step column allowed to shrink below the package's 44px floor (so the row's
- * min-content width is the longest WORD rather than the longest phrase), and
- * thinner connectors. `overflow: hidden` is the backstop and not the mechanism
- * — a locale with longer words than any of this anticipates clips its own card
- * instead of making the panel scroll.
- */
-const laneSx = {
-  pt: 1.25,
-  px: 0.5,
-  overflow: 'hidden',
-  '& .MuiTypography-root': { fontSize: 11, lineHeight: 1.25 },
-  '& [data-testid^="stepper-step-content-"]': { minWidth: 0 },
-  '& [data-testid^="stepper-connector-"]': { minWidth: 6, mx: 0.75 },
-} as const;
+const LINK = { ...TARGET, plain: true, cover: true } as const;
 
 /**
  * The lane, or nothing.
@@ -130,7 +81,13 @@ const laneSx = {
  * an inbox would cost a keyboard user the list they opened the panel for —
  * that is what the pair was added for. `inert` then turns out to be what makes
  * the card's own hit area work as well, because an inert subtree is skipped by
- * hit-testing: see {@link stretchedSx}.
+ * hit-testing: see {@link LINK}.
+ *
+ * `dense` is what fits four short words in the panel's narrow case, about 320 px
+ * of card minus its padding; `overflow` is the backstop, not the mechanism — a
+ * locale with longer words clips its own card instead of making the panel
+ * scroll sideways. `opacity` keeps the lane at full ink: it is hidden from the
+ * tab order, not disabled.
  *
  * Nothing is lost by hiding it — the stop the subject is at is already the
  * card's heading, and the row of dots restates it visually.
@@ -139,13 +96,14 @@ function ActivityLane({ activity }: { activity: LiveActivity }): JSX.Element | n
   const lane = liveActivityLane(activity);
   if (lane === null) return null;
   return (
-    <Box sx={laneSx} aria-hidden inert>
+    <Box pt={1.25} px={0.5} overflow="hidden" aria-hidden inert opacity={1}>
       <Stepper
         steps={lane.steps.map((step) => ({ id: step.id, label: step.label }))}
         activeId={lane.activeStepId}
         completed={new Set(lane.completed)}
         orientation="horizontal"
         size="xs"
+        dense
         clickable={false}
         data-testid={`live-activity-steps-${activity.id}`}
       />
@@ -184,8 +142,11 @@ interface LiveActivityCardProps {
 function ActivityIcon({ icon }: { icon: ReactNode }): JSX.Element | null {
   if (icon === undefined || icon === null) return null;
   return (
-    <Box aria-hidden sx={{ display: 'flex', flex: '0 0 auto', color: 'primary.main' }}>
-      {icon}
+    <Box aria-hidden direction="row" shrink={0}>
+      {/* The ink is the text's; the drawing sits in a flex box of its own, so
+          no line of text around it adds to its height. A bare character (an
+          emoji) stays in the text, the only place a device draws one. */}
+      <Text color="primary">{isValidElement(icon) ? <Box direction="row">{icon}</Box> : icon}</Text>
     </Box>
   );
 }
@@ -207,7 +168,7 @@ function ActivityTarget({
           space between them — which is how the heading and the sentence under
           it ended up as one word in an earlier draft. `row.tsx` gets this right
           the same way. */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, minWidth: 0 }}>
+      <Box direction="column" gap={0.25} minWidth={0}>
         {/*
           The live region is THIS LINE and nothing else. The card also carries a
           relative timestamp that moves every minute for as long as the subject
@@ -219,14 +180,14 @@ function ActivityTarget({
           variant="body"
           size="sm"
           weight="semibold"
-          as="span"
+          wrapAnywhere
           aria-live="polite"
           data-testid={`live-activity-title-${activity.id}`}
         >
           {activity.title}
         </Text>
         {activity.body === null ? null : (
-          <Text id={bodyId} variant="caption" size="xs" color="secondary" as="span">
+          <Text id={bodyId} variant="caption" size="xs" color="secondary" wrapAnywhere>
             {activity.body}
           </Text>
         )}
@@ -235,21 +196,8 @@ function ActivityTarget({
   );
 }
 
-/**
- * Visually hidden, still in the accessibility tree — so a host-drawn card keeps
- * the announcement of its title moving without drawing the title twice.
- */
-const srOnlySx = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  p: 0,
-  m: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;
+/** How a page hides the host's body from every way in but the link's description. */
+const DESCRIPTION = { 'aria-hidden': true, inert: true, opacity: 1 } as const;
 
 /**
  * The SHELL around a host's own body (`LiveActivitiesConfig.renderCard`).
@@ -261,7 +209,9 @@ const srOnlySx = {
  *   followable. The host's node is its SIBLING, never its child — the same
  *   reason the lane is — and is `inert` (skipped by hit-testing, so a click on
  *   it reaches the overlay, and no tab stops) and `aria-hidden`; the button
- *   names it as its DESCRIPTION, so its text is still read with the link.
+ *   names it as its DESCRIPTION, so its text is still read with the link. A
+ *   device links no description: there the body stays in the reading order,
+ *   under a link that still takes every press.
  * - the one polite live region, on the title, as the default card has it. The
  *   host draws its own heading, so this one is visually hidden.
  */
@@ -279,30 +229,22 @@ function HostCardShell({
   const bodyId = useId();
   const followable = activity.link !== null && onOpen !== undefined;
   return (
-    <Box data-testid={`live-activity-${activity.id}`} sx={cardSx}>
-      <Box
-        component="span"
-        aria-live="polite"
-        data-testid={`live-activity-title-${activity.id}`}
-        sx={srOnlySx}
-      >
-        {activity.title}
+    <Box data-testid={`live-activity-${activity.id}`} {...CARD}>
+      <Box component="span" aria-live="polite">
+        <VisuallyHidden dataTestId={`live-activity-title-${activity.id}`}>{activity.title}</VisuallyHidden>
       </Box>
       {followable ? (
         <>
-          <Box
-            component="button"
-            type="button"
+          <RowButton
+            {...LINK}
             onClick={() => onOpen(activity)}
             aria-label={live.openActivity(activity.title)}
             aria-describedby={bodyId}
             data-testid={`live-activity-open-${activity.id}`}
-            sx={stretchedSx}
           />
           <Box
             id={bodyId}
-            aria-hidden
-            inert
+            {...(hasPage() ? DESCRIPTION : {})}
             data-testid={`live-activity-body-${activity.id}`}
           >
             {body}
@@ -360,11 +302,10 @@ function DefaultActivityCard({
     />
   );
   return (
-    <Box data-testid={`live-activity-${activity.id}`} sx={cardSx}>
+    <Box data-testid={`live-activity-${activity.id}`} {...CARD}>
       {followable ? (
-        <Box
-          component="button"
-          type="button"
+        <RowButton
+          {...LINK}
           onClick={() => onOpen(activity)}
           // `aria-label` REPLACES the contents, so the sentence under the
           // heading — the detail that makes the heading actionable — would be
@@ -372,15 +313,14 @@ function DefaultActivityCard({
           aria-label={live.openActivity(activity.title)}
           {...(activity.body === null ? {} : { 'aria-describedby': bodyId })}
           data-testid={`live-activity-open-${activity.id}`}
-          sx={stretchedSx}
         >
           {target}
-        </Box>
+        </RowButton>
       ) : (
-        <Box sx={targetSx}>{target}</Box>
+        <Box {...TARGET}>{target}</Box>
       )}
       <ActivityLane activity={activity} />
-      <Text variant="caption" size="xs" color="secondary" as="span" italic>
+      <Text variant="caption" size="xs" color="secondary" italic>
         {updated}
       </Text>
     </Box>
