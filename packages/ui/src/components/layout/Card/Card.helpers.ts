@@ -3,6 +3,7 @@ import { CARD_GLASS, CARD_SECTION_BACKGROUND } from './Card.metrics';
 import type { BrandRun } from '../../../tokens/brand-ramp';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { paintedBy, type PartPaint } from '../../../tokens/page-around';
+import { wordHere } from '../../../tokens/words-on-fill';
 import { wordsAsTyped } from '../Box/box-colors';
 
 type CardDefaultedKeys =
@@ -54,9 +55,25 @@ export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'sur
   fill: card.variant === 'gradient' && !card.accent,
 });
 
+/** What a card hands to what it holds, and what it writes with. */
+interface CardInside<T> {
+  /** The theme of its content. */
+  inside: T;
+  /** The ink of the words that name none, where the card paints its own ground: they read it from the theme around the card. */
+  ink?: string;
+  /** The ink of a gradient, which its own marks (the spinner) are drawn in. */
+  mark?: string;
+}
+
 /**
- * The theme of what a card holds. A gradient says every colour it shows under its words and marks, so each is held on them
- * (FUT-8193); any other card hands on what `paintedBy` answers for its paper. `run` is a gradient's alone.
+ * A gradient says every colour it shows under its words and marks, so each is held on them (FUT-8193); any other card hands
+ * on what `paintedBy` answers for its paper. `runOf` is asked for a gradient alone.
  */
-export const insideCard = <T extends InkTheme>(theme: T, paint: ReturnType<typeof cardGround>, run: BrandRun | undefined): T =>
-  run?.shows ? wordsAsTyped(theme, run.shows, run.ink) : paintedBy(theme, paint);
+export const insideCard = <T extends InkTheme & { palette: { text: { primary: string; secondary: string } } }>(theme: T, paint: ReturnType<typeof cardGround>, runOf: (theme: T) => BrandRun): CardInside<T> => {
+  if (paint.fill) {
+    const { shows, ink } = runOf(theme);
+    return { inside: wordsAsTyped(theme, shows, ink), ink, mark: ink };
+  }
+  const inside = paintedBy(theme, paint);
+  return { inside, ink: inside === theme ? undefined : wordHere(inside, 'primary') };
+};

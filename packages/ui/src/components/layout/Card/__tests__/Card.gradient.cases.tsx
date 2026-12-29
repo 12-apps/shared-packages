@@ -7,6 +7,7 @@ import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { alpha, blend, decomposeColor, isReadable } from '../../../../tokens/color';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 import { wordsIn } from '../../Box/__tests__/Box.fill-words.cases';
+import { ON_THE_CARD, UNTOLD, UNTOLD_OVERLAYS } from './Card.gradient.untold';
 
 type State = 'rest' | 'pressed';
 
@@ -19,12 +20,15 @@ export interface PaintedButton {
   wash?: string;
 }
 
-interface Renderer {
+export interface DrawnCard {
   name: 'web' | 'native';
   /** A `gradient` Card with the test id `gradient` around `children`. */
   boxed: (theme: UiTheme, children: React.ReactNode) => React.ReactElement;
   /** The stops the Card paints. */
   stopsOf: (card: HTMLElement, theme: UiTheme, state: State) => string[];
+}
+
+interface Renderer extends DrawnCard {
   /** Words the Card's own slots and every typography part write. */
   words: React.ReactNode;
   wordCount: number;
@@ -53,8 +57,11 @@ const wrongIn = (mode: 'light' | 'dark', text: number, faultsOf: (theme: UiTheme
     return found.map((fault) => `${brands?.join(' to ') ?? 'default'} · ${fault}`);
   });
 
+/** What a mark is asked for where words are asked for `text`. */
+const markOf = (text: number): number => (text === 7 ? 4.5 : 3);
+
 const themeOf = (mode: 'light' | 'dark', text: number, brands: (typeof BRANDS)[number]): UiTheme =>
-  createUiTheme({ mode, contrast: { text, brand: text, nonText: text === 7 ? 4.5 : 3 }, ...(brands && { palette: { primary: brands[0], secondary: brands[1] } }) });
+  createUiTheme({ mode, contrast: { text, brand: text, nonText: markOf(text) }, ...(brands && { palette: { primary: brands[0], secondary: brands[1] } }) });
 
 /** Every colour between the stops, in tenths. */
 const along = (stops: readonly string[]): string[] =>
@@ -76,8 +83,10 @@ const faults = (what: string, ink: string, grounds: readonly string[], asked: nu
   return read >= Math.min(asked, best) ? [] : [`${what}: ${ink} reads ${read.toFixed(2)} on ${grounds[0]}…, asked ${asked}`];
 };
 
+const drawIn = (boxed: DrawnCard['boxed']) => (theme: UiTheme, children: React.ReactNode): HTMLElement => render(boxed(theme, children)).getByTestId('gradient');
+
 export function gradientCardCases({ name, boxed, stopsOf, words, wordCount, icons, iconCount, buttons, buttonOf, papers }: Renderer): void {
-  const drawn = (theme: UiTheme, children: React.ReactNode): HTMLElement => render(boxed(theme, children)).getByTestId('gradient');
+  const drawn = drawIn(boxed);
 
   describe(`what stands on a gradient Card, ${name} (FUT-8193)`, () => {
     it.each(SETTINGS)('every word reads at the number the theme declares, at rest and pressed: %s, %s', (mode, text) => {
@@ -110,7 +119,7 @@ export function gradientCardCases({ name, boxed, stopsOf, words, wordCount, icon
         });
         const run = [...along(stopsOf(card, theme, 'rest')), ...along(stopsOf(card, theme, 'pressed'))];
         expect(inks).toHaveLength(iconCount);
-        return inks.flatMap((ink, i) => faults(`icon ${i}`, ink, run, theme.contrast.nonText));
+        return inks.flatMap((ink, i) => faults(`icon ${i}`, ink, run, markOf(text)));
       })).toEqual([]);
     });
 
@@ -123,7 +132,7 @@ export function gradientCardCases({ name, boxed, stopsOf, words, wordCount, icon
             BUTTON_COLORS.flatMap((color) => {
               const { ink, edge, wash } = buttonOf(card, `${variant}-${color}`, theme, state);
               const under = laidOn(run, wash);
-              return [...faults(`${state} ${variant} ${color}`, ink, under, text), ...(edge === undefined ? [] : faults(`${state} ${variant} ${color} line`, edge, under, theme.contrast.nonText))];
+              return [...faults(`${state} ${variant} ${color}`, ink, under, text), ...(edge === undefined ? [] : faults(`${state} ${variant} ${color} line`, edge, under, markOf(text)))];
             }),
           );
         });
@@ -143,8 +152,48 @@ export function gradientCardCases({ name, boxed, stopsOf, words, wordCount, icon
         expect(inside, `${mode}, ${primary}`).toEqual(inks(render(<div data-testid="page">{onPage(boxed, theme, papers[part])}</div>).getByTestId('page')));
       }
     });
+
   });
 }
+
+/** Parts nobody told about the Card. A file of their own: in jsdom each style already written slows the next draw. */
+export function untoldCases({ name, boxed, stopsOf }: DrawnCard): void {
+  const drawn = drawIn(boxed);
+
+  describe(`what nobody told about a gradient Card, ${name} (FUT-8193)`, () => {
+    it.each(Object.keys({ ...UNTOLD, ...UNTOLD_OVERLAYS }))('%s draws in the Card exactly what it draws on the page, and so does what it holds', (part) => {
+      for (const mode of ['dark', 'light'] as const) {
+        const theme = createUiTheme({ mode, palette: { primary: '#d8337b' } });
+        const element = UNTOLD[part] ?? UNTOLD_OVERLAYS[part];
+        const read = (tree: React.ReactElement): string[] => {
+          const { container, queryByTestId } = render(tree);
+          const beside = [...document.body.children].filter((child) => child !== container);
+          const over = beside.length > 0 ? beside : document.querySelectorAll('[role="tooltip"]');
+          const seen = markup(part in UNTOLD ? (queryByTestId('gradient') ?? container).children : over);
+          cleanup();
+          return seen;
+        };
+        const inside = read(boxed(theme, element));
+        expect(inside.length).toBeGreaterThan(0);
+        expect(inside, mode).toEqual(read(onPage(boxed, theme, element)));
+      }
+    });
+
+    it.each(Object.keys(ON_THE_CARD).flatMap((part) => ([['light', 4.5], ['dark', 7]] as const).map(([mode, text]) => [part, mode, text] as const)))('%s, which paints no ground, writes words that read on the Card: %s, %s', (part, mode, text) => {
+      expect(wrongIn(mode, text, (theme) => {
+        const card = drawn(theme, ON_THE_CARD[part]);
+        // React Native draws no words outside a Text, so there a raw string has no ink.
+        const all = wordsIn(card).filter(({ ink }) => name === 'web' || ink !== 'canvastext');
+        expect(all.length).toBeGreaterThan(0);
+        return all.flatMap((word) => faults(word.text, word.ink, along(stopsOf(card, theme, 'rest')), text));
+      }, BRANDS.slice(0, 3))).toEqual([]);
+    });
+  });
+}
+
+/** What a part draws, class names (each a digest of its style, hover and focus with it) and own styles included; ids are counted anew at each draw. */
+const markup = (parts: Iterable<Element>): string[] =>
+  [...parts].flatMap((part) => part.outerHTML.replace(/url\(#[^)]*\)/g, 'url()').replace(/ (id|for|name|aria-[a-z]+)="[^"]*"/g, '').replace(/></g, '>\n<').split('\n'));
 
 /** The same provider with no Card: the Card is the one child of the host's theme. */
 const onPage = (boxed: Renderer['boxed'], theme: UiTheme, part: React.ReactNode): React.ReactElement => {

@@ -172,8 +172,8 @@ interface CardBodyProps {
   look: CardLook;
   /** The theme of what the card holds. */
   inside: UiTheme;
-  /** The spinner's colour, over what the card paints. */
-  spinner: string;
+  /** The ink of a gradient, which the spinner is drawn in. */
+  mark?: string;
   strip: ViewStyle | null;
   pulse: boolean;
   loading: boolean;
@@ -187,7 +187,7 @@ interface CardBodyProps {
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, inside, spinner, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, inside, mark, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
     <CardInkContext.Provider value={look.ink}>
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
@@ -202,7 +202,7 @@ function CardBody({ theme, look, inside, spinner, strip, pulse, loading, idFor, 
           testID={idFor('pulse')}
         />
       ) : null}
-      {loading ? <Spinner color={spinner} testID={idFor('loading')} /> : null}
+      {loading ? <Spinner color={mark ?? theme.palette.primary.main} testID={idFor('loading')} /> : null}
       <UiThemeContext.Provider value={inside}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</UiThemeContext.Provider>
     </CardInkContext.Provider>
   );
@@ -212,11 +212,9 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const resolved = resolveCardProps(rawProps);
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
   const theme = useUiTheme();
-  const ground = cardGround(resolved, theme.mode);
-  const run = ground.fill ? cardRun(theme) : undefined;
-  const inside = insideCard(theme, ground, run);
+  const { inside, ink, mark } = insideCard(theme, cardGround(resolved, theme.mode), cardRun);
   // Words with no ink of their own take the card's: the page's on its paper.
-  const look = cardLook(run ? theme : inside, resolved, run?.ink ?? wordHere(inside, 'primary'));
+  const look = cardLook(mark ? theme : inside, resolved, ink ?? wordHere(theme, 'primary'));
 
   const testID = resolveTestId(others, 'card');
   const idFor = (suffix: string): string => childTestId(others, suffix, 'card');
@@ -249,7 +247,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} inside={inside} spinner={run?.ink ?? theme.palette.primary.main} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} inside={inside} mark={mark} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

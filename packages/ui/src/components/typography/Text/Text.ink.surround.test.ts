@@ -8,7 +8,7 @@ import { cardRun } from '../../layout/Card/Card.look.native';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
 
 const COLORS: readonly ColorValue[] = ['neutral', 'primary', 'secondary', 'danger', 'success', 'warning', 'info'];
-const INKS: readonly TextInk[] = ['main', 'light', 'dark', 'muted', 'onTint', 'inverse', 'onFill', 'onSolid', 'onPage', 'onWash'];
+const INKS: readonly TextInk[] = ['main', 'light', 'dark', 'onTint', 'inverse', 'inverseDefault', 'onFill', 'onSolid', 'onPage', 'onWash'];
 
 /** Every ink a `Text` can name, in every colour, as `Text.native.tsx` asks for it on `theme`. */
 const inksOn = (inkOf: (color: ColorValue, ink: TextInk, source: InkSource) => string, theme: UiTheme): string[] => {

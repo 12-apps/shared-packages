@@ -89,13 +89,16 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 /** Whether the Box is drawn see-through as a whole, its words with it. */
 const isFaded = ({ grayscale, inert, opacity = 1 }: Pick<BoxBaseProps, 'grayscale' | 'inert' | 'opacity'>): boolean => grayscale === 'faded' || Boolean(inert) || opacity < 1;
 
+/** `theme` under a wash: part of the fill where one lies around, a gradient Card's ink with it. */
+const washedTheme = <T extends InkTheme>(theme: T, painted?: string): T => (fillAround(theme) ? wordsAsTyped(theme, painted, theme.paintedOn?.ink) : theme);
+
 /**
  * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
  * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. A wash is the page's
  * where it lies on the page, and part of the fill where one lies around. `painted` is the colour the Box draws under them.
  */
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }: Pick<BoxBaseProps, 'bg' | 'tint' | 'grayscale' | 'inert' | 'opacity'>, painted?: string): T {
-  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return fillAround(theme) ? wordsAsTyped(theme, painted, theme.paintedOn?.ink) : theme;
+  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return washedTheme(theme, painted);
   if (bg === undefined || bg === 'transparent') return theme;
   // A fill drawn faded lets through what no one describes: its words keep the ink typed for it.
   if (leavesThePage(bg, theme)) return wordsAsTyped(theme, isFaded(look) ? undefined : painted);

@@ -38,16 +38,16 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { OnPage } from '../../../platform/on-page.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { onCard } from './Button.native.card';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
-import { controlHere } from '../../../tokens/control-here';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
-interface Paint {
+export interface Paint {
   container: ViewStyle;
   pressed: ViewStyle;
   label: TextStyle;
@@ -118,24 +118,6 @@ function neutralOutline(theme: UiTheme): Paint {
     },
     pressed: { backgroundColor: alpha(ink, BUTTON_WASH_ALPHA), borderColor: theme.palette.text.secondary },
     label: { color: ink },
-  };
-}
-
-/** A see-through variant on a `gradient` Card, as on the web: its label, its line and its washes, held on the Card. */
-function onCard(theme: UiTheme, own: Paint): Paint {
-  const { backgroundColor, borderColor } = own.container;
-  const held = controlHere(theme, {
-    ink: own.label.color as string,
-    edge: borderColor as string | undefined,
-    rest: backgroundColor === 'transparent' ? undefined : (backgroundColor as string),
-    lit: own.pressed.backgroundColor as string,
-  });
-  if (!held) return own;
-  const line = borderColor === undefined ? null : { borderColor: held.edge };
-  return {
-    container: { ...own.container, backgroundColor: held.rest, ...line },
-    pressed: { ...own.pressed, backgroundColor: held.lit, ...line },
-    label: { color: held.ink },
   };
 }
 

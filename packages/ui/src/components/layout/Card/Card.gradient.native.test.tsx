@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { Card, CardContent, CardHeader } from './Card';
 import { BUTTON_COLORS, gradientCardCases, SEE_THROUGH } from './__tests__/Card.gradient.cases';
+import { NATIVE_CARD } from './__tests__/Card.gradient.native-card';
 import { Icon } from '../../../icons/Icon';
 import { cardGround, insideCard } from './Card.helpers';
-import { cardLook, cardRun } from './Card.look.native';
+import { cardRun } from './Card.look.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { READS_FOR_SURE } from '../../../tokens/__tests__/any-seed';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -29,32 +30,23 @@ import { Box } from '../Box/Box';
 const ROLES = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'] as const;
 
 /** The theme inside the Card, as `Card.native.tsx` hands it down. */
-const insideOf = (theme: UiTheme): UiTheme => insideCard(theme, cardGround({ variant: 'gradient' }), cardRun(theme));
+const insideOf = (theme: UiTheme): UiTheme => insideCard(theme, cardGround({ variant: 'gradient' }), cardRun).inside;
 
 const colorOf = (color: unknown): string | undefined => (typeof color === 'string' && color !== 'transparent' ? color : undefined);
 
 gradientCardCases({
-  name: 'native',
-  boxed: (theme, children) => (
-    <UiThemeContext.Provider value={theme}>
-      <Card variant="gradient" interactive dataTestId="gradient">{children}</Card>
-    </UiThemeContext.Provider>
-  ),
-  stopsOf: (card, theme, state) => {
-    const look = cardLook(theme, { variant: 'gradient', interactive: true, glow: false, pulse: false, loading: false, borderRadius: 'md' });
-    return state === 'rest' ? [getComputedStyle(card).backgroundColor] : [look.pressed.backgroundColor as string];
-  },
+  ...NATIVE_CARD,
   words: (
     <>
       <CardHeader title="Title" subtitle="Subtitle" />
       <CardContent>Body</CardContent>
-      <Heading level={3}>Heading</Heading>
+      <Heading level="h3">Heading</Heading>
       <Paragraph>Paragraph</Paragraph>
       <NavigationProvider binding={HERE}><Link to="/a">Link</Link></NavigationProvider>
       <Text>Plain</Text>
       <Text color="secondary">Second</Text>
-      <Text variant="caption" ink="muted">Quiet</Text>
-      {ROLES.map((role) => <React.Fragment key={role}><Text color={role} ink="main">{role}</Text><Paragraph color={role}>{`p ${role}`}</Paragraph><Heading level={4} color={role}>{`h ${role}`}</Heading><Text color={role} ink="onFill">{`fill ${role}`}</Text><Text color={role} ink="onSolid">{`solid ${role}`}</Text></React.Fragment>)}
+      <Text variant="caption" ink="onTint">Quiet</Text>
+      {ROLES.map((role) => <React.Fragment key={role}><Text color={role} ink="main">{role}</Text><Paragraph color={role}>{`p ${role}`}</Paragraph><Heading level="h4" color={role}>{`h ${role}`}</Heading><Text color={role} ink="onFill">{`fill ${role}`}</Text><Text color={role} ink="onSolid">{`solid ${role}`}</Text></React.Fragment>)}
     </>
   ),
   wordCount: 44,

@@ -181,11 +181,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
-  const paint = cardGround({ variant, accent, surface }, theme.palette.mode);
-  const run = paint.fill ? cardRun(theme) : undefined;
-  const inside = insideCard(theme, paint, run);
-  // The ink of the words that name none, where the card paints its own ground: MUI reads it from the theme around the card.
-  const ink = run?.ink ?? (inside === theme ? undefined : wordHere(inside, 'primary'));
+  const { inside, ink, mark } = insideCard(theme, cardGround({ variant, accent, surface }, theme.palette.mode), cardRun);
 
   return (
     <MuiCard
@@ -215,7 +211,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
             zIndex: CARD_LOADING.spinnerZIndex,
           }}
         >
-          <CircularProgress color={run ? 'inherit' : 'primary'} />
+          <CircularProgress color={mark ? 'inherit' : 'primary'} />
         </Box>
       )}
       <ThemeContext.Provider value={useInside(inside, theme)}>{children}</ThemeContext.Provider>
