@@ -4,7 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { buttonPaper, resolveButtonProps } from './Button.helpers';
-import { pressRippleStyles } from './Button.ripple';
+import { pressRippleStyles, quietPressStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonContent, LOADING_LABEL_STYLE } from './Button.content';
@@ -47,6 +47,7 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
 }) => {
   const palette = getColorFromTheme(theme, color);
 
+  const look = buttonVariantStyles(theme, variant, palette, color);
   const own: CSSObject = {
     textTransform: 'none',
     fontWeight: 500,
@@ -58,7 +59,9 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
     // A pulse button keeps MUI's ripple layer (over the label), so it keeps MUI's ripple colour too.
     ...pressRippleStyles(theme, pulse ? undefined : variant, buttonInk(theme, variant, palette, color), palette.main),
     ...iconAlignmentStyles(theme),
-    ...buttonVariantStyles(theme, variant, palette, color),
+    ...look,
+    // A button held by its form keeps its own look, whatever is pressed.
+    ...(held ? {} : quietPressStyles(theme, variant, look)),
     ...buttonEmphasisStyles(theme, palette, glow, pulse, variant, color),
   };
   /** What is drawn over the variant's look, on a soft ground too. */

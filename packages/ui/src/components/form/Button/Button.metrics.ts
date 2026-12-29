@@ -83,6 +83,8 @@ export const BUTTON_LINE_HEIGHT = 1.75;
 
 /** The wash behind an outline, ghost or text button while it is hovered or pressed. */
 export const BUTTON_WASH_ALPHA = 0.1;
+/** The ring a held `outline`, `text`, `ghost` or `glass` button draws inside its edge, in its label's ink (FUT-8231). */
+export const PRESS_RING_WIDTH = 2;
 export const GLASS_BACKGROUND_ALPHA = 0.1;
 export const GLASS_BACKGROUND_ALPHA_PRESSED = 0.2;
 export const GLASS_BORDER_ALPHA = 0.2;
