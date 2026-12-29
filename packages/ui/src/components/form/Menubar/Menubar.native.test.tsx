@@ -13,6 +13,7 @@ import { UiProvider } from '../../../provider/index.native';
 import { alpha, getContrastRatio } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box/Box.native';
 
 const theme = createUiTheme();
 const { palette } = theme;
@@ -322,6 +323,20 @@ describe('Menubar (native), its paint', () => {
   it('is transparent when asked, in the ink of the page under it', () => {
     const { fill, ink } = paint({ color: 'primary', transparent: true });
     expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.text.primary)]);
+  });
+
+  it.each([
+    ['light', undefined],
+    ['dark', undefined],
+    ['light', '#1e293b'],
+    ['dark', '#d8337b'],
+  ] as const)('is transparent in the ink of the filled Box around it, in %s with %s', (mode, primary) => {
+    render(
+      <UiProvider theme={{ mode, palette: primary ? { primary } : {} }}>
+        <Box bg="primary" bgStep="solid" dataTestId="fill">{draw({ color: 'primary', transparent: true })}</Box>
+      </UiProvider>,
+    );
+    expect(getContrastRatio(inkOf('Help'), styleOf(screen.getByTestId('fill')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([

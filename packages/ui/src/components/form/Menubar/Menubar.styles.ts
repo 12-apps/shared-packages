@@ -1,6 +1,7 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { inkWithNoFill } from './Menubar.ink';
 import { MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types';
 import { brandRamp } from '../../../tokens/brand-ramp';
@@ -29,8 +30,8 @@ const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObjec
       ? { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary }
       : { backgroundColor: accentFor(theme, color).main, color: accentFor(theme, color).contrastText };
 
-  // With no fill of its own the bar stands on the page, so it writes in the page's ink.
-  return transparent ? { backgroundColor: 'transparent', color: theme.palette.text.primary } : surface;
+  if (!transparent) return surface;
+  return { backgroundColor: 'transparent', color: color === 'neutral' ? surface.color : inkWithNoFill(theme, surface.color) };
 };
 
 interface MenubarStyleFlags {
