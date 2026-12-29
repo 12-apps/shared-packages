@@ -55,39 +55,40 @@ export function movedColours(paletteA, paletteB, where) {
 const SECTIONS = [
   ["below-min", "FAIL · under the theme's number and lower than A", contrastText],
   ["lost-headroom", "FAIL · A held the theme's number and B reads lower", contrastText],
-  ["other", "To justify · painted another way, which contrast does not judge", paintedText],
+  ["fault", "FAIL · stopped or threw, which no reason covers", unreadText],
+  ["other", "To justify · painted another way, or a colour no reading covers", paintedText],
   ["unread", "To justify · not read", unreadText],
 ];
 
-/** The whole report. `failed` is the run's exit. */
+/** The list a finding goes to, and the text a reason is matched with where one can cover it. */
+function listOf(finding) {
+  if (finding.list === "contrast") return { name: finding.verdict };
+  if (finding.fault) return { name: "fault" };
+  if (finding.covered) return { name: "colour" };
+  return finding.list === "unread" ? { name: "unread", what: unreadText(finding) } : { name: "other", what: paintedText(finding) };
+}
+
+/** The whole report. `failed` is the run's exit; `moved` is null when no palette was read. */
 export function report({ findings, moved, known, count }) {
   const stated = statedReasons(known);
-  const lists = { "below-min": [], "lost-headroom": [], other: [], unread: [] };
-  const tally = { colour: 0, judged: 0, stated: 0 };
+  const lists = { "below-min": [], "lost-headroom": [], fault: [], other: [], unread: [] };
+  const passed = { ok: 0, colour: 0, stated: 0 };
   for (const finding of findings) {
-    if (finding.list === "contrast") {
-      tally.judged += 1;
-      lists[finding.verdict]?.push(finding);
-      continue;
-    }
-    if (finding.colourOnly) {
-      tally.colour += 1;
-      continue;
-    }
-    const list = finding.list === "unread" ? "unread" : "other";
-    const text = (list === "unread" ? unreadText : paintedText)(finding);
-    if (stated.reasonFor({ ...finding, what: text })) tally.stated += 1;
-    else lists[list].push(finding);
+    const { name, what } = listOf(finding);
+    if (what && stated.reasonFor({ ...finding, what })) passed.stated += 1;
+    else if (name in lists) lists[name].push(finding);
+    else passed[name] += 1;
   }
+  const judged = passed.ok + lists["below-min"].length + lists["lost-headroom"].length;
   const sections = SECTIONS.map(([name, title, textOf]) => [name, `${title}: ${lists[name].length}`, ...gather(lists[name], textOf)]);
   const failed = Object.values(lists).some((list) => list.length > 0);
   const lines = [
-    `Default colours that move: ${moved.length}`,
-    ...moved,
+    moved ? `Default colours that move: ${moved.length}` : "Default colours: not read",
+    ...(moved ?? []),
     ...sections.flatMap(([, title, ...rest]) => ["", title, ...rest]),
     "",
-    ...stated.unused().map((entry) => `known entry not met: ${JSON.stringify(entry)}`),
-    `Read ${count.stories} stories, ${count.scenes} scenes, ${count.painted} painted parts; ${count.pictured} scenes differ and were pictured; ${count.late} were the same once settled; ${tally.judged} contrasts judged; ${tally.colour} other colour changes; ${tally.stated} findings have a stated reason; ${count.sameControl} controls not clicked, each the twin of one that was.`,
+    ...stated.covered().map(({ entry, count: met }) => `${met ? `known entry, ${met} findings covered` : "known entry not met"}: ${JSON.stringify(entry)}`),
+    `Read ${count.stories} stories, ${count.scenes} scenes, ${count.painted} painted parts; ${count.pictured} scenes differ and were pictured; ${count.late} of them read alike; ${judged} contrasts judged; ${passed.colour} changes of colour covered by a reading; ${passed.stated} findings have a stated reason; ${count.sameControl} controls not clicked, each the twin of one clicked in its story.`,
     failed ? "FAIL" : "PASS",
   ];
   return { lines, failed, lists };

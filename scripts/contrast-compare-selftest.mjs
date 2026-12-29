@@ -11,20 +11,14 @@ import { deflateSync } from "node:zlib";
 
 import { decode, readItems } from "./lib/contrast-compare-pixels.mjs";
 import { flatPalette, movedColours, report } from "./lib/contrast-compare-report.mjs";
+import { BLACK, BOX, checks, GREY, inside, LETTER, picture, png, scene, WHITE } from "./contrast-compare-fixtures.mjs";
 import { literal, openTree, storyFiles } from "./lib/contrast-compare-trees.mjs";
-import { judge, minimumFor, onlyColour, paintedDifferences, ratio, statedReasons, verdict } from "./lib/contrast-compare-verdict.mjs";
+import { compareScene, hex as hexOf, judge, minimumFor, onlyColour, paintedDifferences, ratio, statedReasons, verdict } from "./lib/contrast-compare-verdict.mjs";
 
-const LABEL = "[contrast-compare selftest]";
-let failures = 0;
-function same(what, got, expected) {
-  const [one, other] = [JSON.stringify(got), JSON.stringify(expected)];
-  if (one === other) return;
-  failures += 1;
-  console.error(`${LABEL} FAIL: ${what}\n    got ${one}\n    expected ${other}`);
-}
+const { same, end } = checks("contrast-compare selftest");
+const HELD = { text: 4.5, large: 3, nonText: 3 };
 
 // ── What a contrast is worth ────────────────────────────────────────────────
-const [WHITE, BLACK, GREY] = [[255, 255, 255], [0, 0, 0], [118, 118, 118]];
 same("black on white reads 21", ratio(BLACK, WHITE).toFixed(2), "21.00");
 same("#767676 on white reads 4.54", ratio(GREY, WHITE).toFixed(2), "4.54");
 
@@ -36,14 +30,20 @@ same("B higher passes, even under the number", verdict(2, 3, 4.5), "ok");
 same("a step within the tolerance is the same reading", verdict(4.6, 4.585, 4.5), "ok");
 same("a step past the tolerance is not", verdict(4.6, 4.57, 4.5), "lost-headroom");
 
-same("text is held to 4.5", minimumFor({ kind: "text" }), 4.5);
-same("large text is held to 3", minimumFor({ kind: "text", large: true }), 3);
-same("a mark is held to 3", minimumFor({ kind: "edge" }), 3);
-same("a theme's own number wins", minimumFor({ kind: "text" }, { text: 7 }), 7);
+same("text is held to 4.5", minimumFor({ kind: "text" }, HELD), 4.5);
+same("large text is held to 3", minimumFor({ kind: "text", large: true }, HELD), 3);
+same("a mark is held to 3, and a word a pseudo-element draws to a word's number", [{ kind: "edge" }, { kind: "pseudo", word: true }].map((item) => minimumFor(item, HELD)), [3, 4.5]);
+same("a theme's own number wins", minimumFor({ kind: "text" }, { ...HELD, text: 7 }), 7);
+same("no step is small enough to cross the number", [verdict(4.51, 4.495, 4.5), verdict(4.5, 4.481, 4.5)], ["below-min", "below-min"]);
+same("a word made smaller is held to its own number", [verdict(3.5, 3.5, 4.5, 3), verdict(2.9, 2.9, 4.5, 3), verdict(5, 5, 4.5, 3)], ["below-min", "ok", "ok"]);
 
 // ── A colour, or another way of painting ────────────────────────────────────
 same("another fill is a colour", onlyColour("background", "rgb(1, 2, 3)", "rgb(4, 5, 6)"), true);
 same("another alpha of a fill is not", onlyColour("background", "rgba(1, 2, 3, 0.1)", "rgba(1, 2, 3, 0.2)"), false);
+const SLASHED = [["color(srgb 1 1 1 / 0.9)", "color(srgb 1 1 1 / 0.1)"], ["oklch(0.5 0.1 20 / 90%)", "oklch(0.5 0.1 20 / 0.1)"], ["oklab(0.5 0.1 0.1 / 0.9)", "oklab(0.5 0.1 0.1)"]];
+same("an alpha counts in every form a colour takes", SLASHED.map(([a, b]) => [onlyColour("background", a, b), onlyColour("background", a, a.replace(/0\.5|1 1/, "0 1"))]), Array(3).fill([false, true]));
+same("so does it inside a shadow", ["lab", "lch", "hwb"].map((form) => onlyColour("shadow", `${form}(1 2 3 / 0.9) 0px 1px`, `${form}(1 2 3 / 0.1) 0px 1px`) || !onlyColour("shadow", `${form}(1 2 3) 0px 1px`, `${form}(4 5 6) 0px 1px`)), [false, false, false]);
+same("90% and 0.9 are one alpha", onlyColour("background", "color(srgb 1 1 1 / 90%)", "color(srgb 0 1 1 / 0.9)"), true);
 same("opacity is not", onlyColour("opacity", "0.55", "0.75"), false);
 same("a gradient is not, even with other stops", onlyColour("gradient", "linear-gradient(rgb(1, 2, 3), rgb(4, 5, 6))", "linear-gradient(rgb(1, 2, 3), rgb(4, 5, 7))"), false);
 same("a shadow of another colour is a colour", onlyColour("shadow", "rgb(1, 2, 3) 0px 1px 2px", "rgb(9, 2, 3) 0px 1px 2px"), true);
@@ -59,45 +59,8 @@ same(
 );
 
 // ── Pictures ────────────────────────────────────────────────────────────────
-/** A picture painted by a function of the point. */
-function picture(width, height, paint) {
-  const data = Buffer.alloc(width * height * 3);
-  for (let at = 0; at < width * height; at += 1) data.set(paint(at % width, Math.floor(at / width)), at * 3);
-  return { width, height, size: 3, data };
-}
-
-function png({ width, height, data }) {
-  const chunk = (type, body) => {
-    const length = Buffer.alloc(4);
-    length.writeUInt32BE(body.length);
-    return Buffer.concat([length, Buffer.from(type), body, Buffer.alloc(4)]);
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(width, 0);
-  head.writeUInt32BE(height, 4);
-  head.set([8, 2], 8);
-  // Every row is written with the "up" filter: the difference from the row above.
-  const rows = Array.from({ length: height }, (_, y) => {
-    const line = Buffer.alloc(width * 3 + 1, 2);
-    for (let x = 0; x < width * 3; x += 1) line[x + 1] = data[y * width * 3 + x] - (y > 0 ? data[(y - 1) * width * 3 + x] : 0);
-    return line;
-  });
-  return Buffer.concat([Buffer.alloc(8), chunk("IHDR", head), chunk("IDAT", deflateSync(Buffer.concat(rows)))]);
-}
-
-const BOX = [10, 10, 20, 10];
-const inside = (x, y) => x >= 10 && x < 30 && y >= 10 && y < 20;
-const LETTER = (x, y) => inside(x, y) && x % 4 === 0;
 const drawn = picture(40, 30, (x, y) => [x * 3, y * 5, 7]);
 same("a picture is decoded to the pixels it was made of", decode(png(drawn)).data.equals(drawn.data), true);
-
-/** A word of one ink on a chip of one fill, on a white page. */
-function scene(ink, fill, more = {}) {
-  const bare = picture(40, 30, (x, y) => (inside(x, y) ? fill : WHITE));
-  const shots = { full: picture(40, 30, (x, y) => (LETTER(x, y) ? ink : inside(x, y) ? fill : WHITE)), noWords: bare, noIcons: bare };
-  const word = { at: "0", tag: "span", name: "New", kind: "text", rect: BOX, ink: [...ink, 1], opacity: 1, under: [0, 0, 0, 0], ...more };
-  return readItems([word, { at: "0", tag: "span", name: "New", kind: "mark", rect: BOX, sides: ["Top", "Bottom"] }], shots);
-}
 
 const [readable, chip] = scene(WHITE, [70, 70, 70]);
 same("a word is read on the fill it stands on, not on the page", [readable.ground, readable.ratio.toFixed(1)], ["#464646", "9.4"]);
@@ -108,37 +71,34 @@ const gone = readItems([{ at: "0", kind: "text", rect: BOX, ink: [0, 0, 0, 1], o
 same("a word no pixel shows is said to be unread", gone.problem, "no pixel shows it");
 
 // ── Two scenes judged ───────────────────────────────────────────────────────
-const verdicts = (a, b, declared) => judge(a, b, declared).judged.map((one) => [one.kind, one.verdict]);
+const verdicts = (a, b, declared = HELD) => judge(a, b, declared).judged.map((one) => [one.kind, one.verdict]);
 same("equal scenes give nothing to judge", verdicts(scene(WHITE, GREY), scene(WHITE, GREY)), []);
 same("a word that falls under the number is named", verdicts(scene(WHITE, GREY), scene(WHITE, [130, 130, 130]))[0], ["text", "below-min"]);
 same("a word that falls but holds is named", verdicts(scene(WHITE, [70, 70, 70]), scene(WHITE, GREY))[0], ["text", "lost-headroom"]);
-same("the declared number decides", verdicts(scene(WHITE, [70, 70, 70]), scene(WHITE, GREY), { text: 7 })[0], ["text", "below-min"]);
-same("a word only A has is one-sided", judge(scene(WHITE, GREY), scene(WHITE, GREY).slice(1)).oneSided.map(({ kind, side }) => [kind, side]), [["text", "A"]]);
-same("a word only one side could be read on is unread", judge(scene(WHITE, GREY), [{ ...scene(WHITE, GREY)[0], problem: "no pixel shows it" }]).unread.length, 1);
+same("the declared number decides", verdicts(scene(WHITE, [70, 70, 70]), scene(WHITE, GREY), { ...HELD, text: 7 })[0], ["text", "below-min"]);
+same("a word only A has is one-sided", judge(scene(WHITE, GREY), scene(WHITE, GREY).slice(1), HELD).oneSided.map(({ kind, side }) => [kind, side]), [["text", "A"]]);
+same("a word only one side could be read on is unread", judge(scene(WHITE, GREY), [{ ...scene(WHITE, GREY)[0], problem: "no pixel shows it" }], HELD).unread.map(({ why }) => why), ["A: read; B: no pixel shows it"]);
+same("and is given no contrast", verdicts(scene(WHITE, GREY).slice(0, 1), [{ ...scene(WHITE, GREY)[0], problem: "no pixel shows it", ratio: undefined }]), []);
 
 // ── The report ──────────────────────────────────────────────────────────────
 const place = { platform: "web", story: "components/form/Button/Button › Solid", state: "rest", theme: "light" };
 const count = { stories: 1, scenes: 1, painted: 1, pictured: 1, late: 0, sameControl: 0 };
-const contrast = (a, b) => ({ ...place, ...judge(scene(WHITE, a), scene(WHITE, b)).judged[0], list: "contrast" });
+const contrast = (a, b) => ({ ...place, ...judge(scene(WHITE, a), scene(WHITE, b), HELD).judged[0], list: "contrast" });
 const run = (findings, known = []) => report({ findings, moved: [], known, count });
-const opacity = { ...place, list: "painted", tag: "div", property: "opacity", a: "0.55", b: "0.75", colourOnly: false };
-const threw = { ...place, list: "unread", why: "threw on B: no" };
+const opacity = { ...place, list: "painted", tag: "div", property: "opacity", a: "0.55", b: "0.75", covered: false };
+const threw = { ...place, list: "unread", why: "threw on B: no", fault: true };
+const unseen = { ...place, list: "unread", why: "no pixel shows it" };
 same("nothing found passes", run([]).failed, false);
 same("a contrast that rose passes", run([contrast(GREY, [70, 70, 70])]).failed, false);
 same("a contrast that fell fails", run([contrast([70, 70, 70], GREY)]).failed, true);
 same("a contrast that fell under the number fails", run([contrast(GREY, [130, 130, 130])]).failed, true);
 same("another way of painting fails until its reason is stated", [run([opacity]).failed, run([opacity], [{ what: "*opacity*", reason: "a dimmed row reads" }]).failed], [true, false]);
-same("a story that threw fails until its reason is stated", [run([threw]).failed, run([threw], [{ story: "*Solid", reason: "needs a map" }]).failed], [true, false]);
+same("what was not read fails until its reason is stated", [run([unseen]).failed, run([unseen], [{ story: "*Solid", reason: "a map" }]).failed], [true, false]);
+same("no reason covers a throw or a crash", run([threw], [{ what: "*", reason: "no" }]).failed, true);
 same("a reason cannot excuse a contrast that fell", run([contrast([70, 70, 70], GREY)], [{ story: "*", reason: "no" }]).failed, true);
-same("a finding that is only a colour is counted, not listed", run([{ ...opacity, colourOnly: true }]).failed, false);
-same("a reason for another story excuses nothing", run([threw], [{ story: "*Ghost", reason: "no" }]).failed, true);
-let refused = false;
-try {
-  statedReasons([{ story: "*", reason: " " }]);
-} catch {
-  refused = true;
-}
-same("a stated finding needs a reason", refused, true);
+const met = run([{ ...opacity, covered: true }]);
+same("a colour a reading covers is counted, not listed", [met.failed, met.lines.at(-2).includes("1 changes of colour covered")], [false, true]);
+same("a reason for another story excuses nothing", run([unseen], [{ story: "*Ghost", reason: "no" }]).failed, true);
 
 const themeA = flatPalette({ background: { default: "#fff" }, primary: { main: "#6366f1", light: "rgb(130, 132, 243)" }, mode: "light" });
 const themeB = flatPalette({ background: { default: "#ffffff" }, primary: { main: "#5f61e7", light: "#8284f3", hover: "#4547a8" }, mode: "light" });
@@ -146,7 +106,6 @@ same("only a colour that moves is listed, however it is written", movedColours(t
 
 // ── Pictures, reading by reading ────────────────────────────────────────────
 const [DARK, PALE] = [[70, 70, 70], [150, 150, 150]];
-const HELD = { text: 4.5, large: 3, nonText: 3 };
 const words = ({ problem, ink, ground }) => problem ?? `${ink} on ${ground}`;
 const plainWord = { at: "0", tag: "span", name: "New", kind: "text", rect: BOX, ink: [...BLACK, 1], opacity: 1, under: [0, 0, 0, 0] };
 
@@ -182,6 +141,8 @@ const wordOn = (ground, ink, more = {}) => {
   return readItems([{ ...plainWord, ...more }], shots)[0];
 };
 same("a shade the eye cannot tell is no letter", words(wordOn(() => WHITE, () => [254, 254, 254])), "no pixel shows it");
+const less = [0, 1, 2].map((part) => WHITE.map((full, i) => (i === part ? 200 : full)));
+same("a letter that differs in one channel alone is one", less.map((ink) => words(wordOn(() => WHITE, () => ink))), Array(3).fill("#000000 on #ffffff"));
 same("a word half off the page is read on the half that shows", words(wordOn(() => WHITE, () => BLACK, { rect: [-10, 10, 30, 10] })), "#000000 on #ffffff");
 same("a thin ink lets its ground through", words(wordOn(() => WHITE, () => PALE, { ink: [...BLACK, 0.5] })), "#808080 on #ffffff");
 same("a group that does not fade adds nothing", words(wordOn(() => WHITE, () => PALE, { ink: [...BLACK, 0.5], under: [...BLACK, 1] })), "#808080 on #ffffff");
@@ -222,7 +183,38 @@ const bordered = { noIcons: picture(40, 30, (x, y) => (!inside(x, y) ? WHITE : x
 same("a fill is read inside its own border", words(only("mark", { sides: ["Top", "Bottom"] }, bordered)), "#767676 on #ffffff");
 const uneven = { noIcons: picture(40, 30, (x, y) => (!inside(x, y) ? WHITE : y === 10 ? BLACK : PALE)) };
 same("one strong side does not speak for a weak line", words(only("edge", { sides: ["Top", "Bottom", "Left"] }, uneven)), "#969696 on #ffffff");
-same("a reading keeps what the item is", [plainWord].map((item) => readItems([{ ...item, large: true, off: true }], { full: drawn, noWords: drawn })[0]).map(({ large, off, tag }) => [large, off, tag]), [[true, true, "span"]]);
+const { large, off, tag, part, word } = readItems([{ ...plainWord, large: true, off: true, part: "Top", word: true }], { full: drawn, noWords: drawn })[0];
+same("a reading keeps what the item is", { large, off, tag, part, word }, { large: true, off: true, tag: "span", part: "Top", word: true });
+
+const wide = [BLACK, WHITE].map((last) => picture(900, 12, (x, y) => (x >= 890 && y < 4 ? last : WHITE)));
+same("a box is read to its far end, however wide", words(readItems([{ ...plainWord, kind: "icon", rect: [0, 0, 900, 12] }], { noWords: wide[0], noIcons: wide[1] })[0]), "#000000 on #ffffff");
+const tall = [BLACK, WHITE].map((last) => picture(12, 900, (x, y) => (y >= 890 && x < 4 ? last : WHITE)));
+same("and however tall", words(readItems([{ ...plainWord, kind: "icon", rect: [0, 0, 12, 900] }], { noWords: tall[0], noIcons: tall[1] })[0]), "#000000 on #ffffff");
+// 60,000 pixels, the strong ones where a step of 1,000 never lands.
+const strong = [(x) => x % 100 >= 50 && x % 100 < 60, (_, y) => y >= 180];
+const crowd = strong.map((where) => [(x, y) => (where(x, y) ? BLACK : DARK), () => WHITE].map((paint) => picture(300, 200, paint)));
+same("of more pixels than are kept, every part of the box is still among them", crowd.map(([noWords, noIcons]) => words(readItems([{ ...plainWord, kind: "icon", rect: [0, 0, 300, 200] }], { noWords, noIcons })[0])), Array(2).fill("#000000 on #ffffff"));
+
+// ── A colour is judged only by its own reading ──────────────────────────────
+const paintRow = (property, value) => ({ at: "0", tag: "span", name: "New", paint: { [property]: value } });
+const readOf = (ink, more = {}) => ({ at: "0", tag: "span", name: "New", kind: "edge", part: "Top", covers: ["0|borderTop"], ink: hexOf(ink), ground: "#ffffff", ratio: ratio(ink, WHITE), ...more });
+const listed = (property, readA, readB) => compareScene({ rows: [paintRow(property, "rgb(0, 0, 0)")], read: readA }, { rows: [paintRow(property, "rgb(9, 9, 9)")], read: readB }, HELD).painted.map(({ covered }) => covered);
+const unreadable = { problem: "no pixel shows it" };
+same("a colour read on both sides is covered", listed("borderTop", [readOf(BLACK)], [readOf(BLACK)]), [true]);
+same("another side of the same box is not", listed("borderLeft", [readOf(BLACK)], [readOf(BLACK)]), [false]);
+same("nor what one side, or neither, could read", [[readOf(BLACK), readOf(BLACK, unreadable)], [readOf(BLACK, unreadable), readOf(BLACK)], [readOf(BLACK, unreadable), readOf(BLACK, unreadable)]].map(([a, b]) => listed("borderTop", [a], [b])), [[false], [false], [false]]);
+same("nor a change that is more than a colour, though its element is read", compareScene({ rows: [paintRow("background", "rgba(0, 0, 0, 0.9)")], read: [readOf(BLACK, { covers: ["0|background"] })] }, { rows: [paintRow("background", "rgba(0, 0, 0, 0.1)")], read: [readOf(BLACK, { covers: ["0|background"] })] }, HELD).painted[0].covered, false);
+same("nor what only one side has a reading of", [listed("borderTop", [readOf(BLACK)], []), listed("borderTop", [], [readOf(BLACK)])], [[false], [false]]);
+same("nor a paint two different readings speak for", listed("borderTop", [readOf(BLACK), readOf(BLACK, { part: "Left", covers: [] })], [readOf(BLACK, { covers: [] }), readOf(BLACK, { part: "Left" })]), [false]);
+same("each side of a box is judged alone", judge([readOf(BLACK), readOf(BLACK, { part: "Left" })], [readOf(BLACK), readOf([240, 240, 240], { part: "Left" })], HELD).judged.map(({ verdict: found }) => found), ["below-min"]);
+const both = (ink, moreA, moreB) => judge([readOf(ink, moreA)], [readOf(ink, moreB)], HELD).judged.map(({ minimum, verdict: found }) => [minimum, found]);
+const MID = [140, 140, 140];
+same("the same colours are judged again when the word shrinks, by each side's own number", [both(MID, { kind: "text", large: true }, { kind: "text", large: false }), both([200, 200, 200], { kind: "text", large: true }, { kind: "text", large: false }), both(MID, {}, {})], [[[4.5, "below-min"]], [], []]);
+same("an edge is held to an edge's number", judge([readOf(BLACK)], [readOf([240, 240, 240])], HELD).judged[0].minimum, 3);
+same("a contrast that only rose is told as judged, by its ink or its ground", [judge([readOf(GREY)], [readOf(BLACK)], HELD), judge([readOf(BLACK, { ground: "#eeeeee", ratio: 18 })], [readOf(BLACK)], HELD)].map(({ judged }) => judged.map(({ verdict: found }) => found)), [["ok"], ["ok"]]);
+same("a contrast is never rounded up to the number it misses", judge([readOf(BLACK)], [readOf([119, 119, 119])], HELD).judged[0].b.ratio, 4.47);
+const byStyle = readOf(BLACK, { reckoned: true });
+same("a word a picture shows on one side only is unread, one no picture shows is read by its styles on both", [judge([readOf(BLACK)], [byStyle], HELD).unread.map(({ why }) => why), judge([byStyle], [byStyle], HELD).unread.length], [["A: read; B: no pixel shows it"], 0]);
 
 // ── Pairs and reasons ───────────────────────────────────────────────────────
 same("a word B raises, or lowers from under the number, is no failure", [verdict(3, 3.5, 4.5), verdict(4.6, 4.59, 4.5)], ["ok", "ok"]);
@@ -232,19 +224,22 @@ same("an element only one side paints is a difference", [leftOut, added].map(([o
 same("a word only B has is one-sided too", judge([], scene(WHITE, GREY).slice(0, 1), HELD).oneSided.map(({ kind, side }) => [kind, side]), [["text", "B"]]);
 same("a contrast is said to two places", judge(scene(WHITE, DARK), scene(WHITE, GREY), HELD).judged[0].b, { ink: "#ffffff", ground: "#767676", ratio: 4.54 });
 const hidden = (ink) => wordOn(() => WHITE, () => WHITE, { ink });
-same("an unread word is the same on both sides only with the same ink", [[...BLACK, 1], [...GREY, 1]].map((ink) => judge([hidden([...BLACK, 1])], [hidden(ink)], HELD).unread.length), [0, 1]);
-const throws = (entries) => {
+same("a word unread on both sides is said to be, with the same ink or another", [[...BLACK, 1], [...GREY, 1]].map((ink) => judge([hidden([...BLACK, 1])], [hidden(ink)], HELD).unread.length), [1, 1]);
+const whyNot = (entries) => {
   try {
     statedReasons(entries);
-    return false;
-  } catch {
-    return true;
+    return "";
+  } catch (error) {
+    return error.message;
   }
 };
-same("a reason has to say what it is about", [throws([{ platform: "web", reason: "a photo" }]), throws([{ what: "*", reason: "a photo" }])], [true, false]);
+const throws = (entries) => whyNot(entries) !== "";
+same("a reason has to say what it is about", [throws([{ platform: "web", reason: "a photo" }]), throws([{ what: "*" }]), throws([{ what: "*", reason: " " }]), throws([{ what: "*", reason: "a photo" }])], [true, true, true, false]);
+same("a field that is not one is refused, never passed over", [{ stroy: "*Solid" }, { Story: "*Solid" }, { story: 7 }, { theme: "" }].map((more) => throws([{ what: "*", reason: "a photo", ...more }])), [true, true, true, true]);
+same("the entries are a list", whyNot({ what: "*", reason: "a photo" }), "the known entries are not a list");
 const stated = statedReasons([{ story: "*Solid", what: "*opacity*", reason: "one" }, { story: "a.b", reason: "two" }]);
 same("every field of an entry has to match, and a dot is a dot", [{ story: "x Solid", what: "ink" }, { story: "axb" }, { story: "x Solid", what: "an opacity" }].map(stated.reasonFor), [undefined, undefined, "one"]);
-same("an entry nothing met is told", stated.unused().map(({ reason }) => reason), ["two"]);
+same("each entry counts what it covered", stated.covered().map(({ entry, count: met }) => [entry.reason, met]), [["one", 1], ["two", 0]]);
 
 // ── What the report says ────────────────────────────────────────────────────
 const lineOf = (findings, part, known) => run(findings, known).lines.join("\n").split("\n").filter((line) => line.includes(part)).map((line) => line.trim());
@@ -252,9 +247,11 @@ const fell = contrast(DARK, GREY);
 const other = { ...opacity, story: "components/layout/Box/Box › Flat" };
 same("the same finding is told once, with its count and where", lineOf([fell, { ...fell, theme: "dark", state: "hover" }], "2x"), ["2x · rest, hover · light, dark · e.g. Button › Solid"]);
 same("the most frequent comes first, by its folder", lineOf([other, opacity, opacity], "<div>"), ["web form/Button: <div> opacity: 0.55 to 0.75", "web layout/Box: <div> opacity: 0.55 to 0.75"]);
+same("a known entry is told with how many it covered", lineOf([opacity, opacity], "known entry", [{ what: "*opacity*", reason: "dimmed" }]), ['known entry, 2 findings covered: {"what":"*opacity*","reason":"dimmed"}']);
+same("palettes nobody read are not told as none moved", report({ findings: [], moved: null, known: [], count }).lines[0], "Default colours: not read");
 same("a finding of no theme is of every theme", lineOf([{ ...threw, theme: undefined }], "1x"), ["1x · rest · every theme · e.g. Button › Solid"]);
 same("a disabled word is said to be", lineOf([{ ...fell, off: true }], "(disabled)").length, 1);
-same("the run counts what it judged, and names a known entry nothing met", [lineOf([fell], "1 contrasts judged").length, lineOf([], "known entry not met", [{ story: "*Ghost", reason: "gone" }])], [1, ['known entry not met: {"story":"*Ghost","reason":"gone"}']]);
+same("the run counts what it judged, and names a known entry nothing met", [lineOf([fell, contrast(GREY, DARK)], "2 contrasts judged").length, lineOf([], "known entry not met", [{ story: "*Ghost", reason: "gone" }])], [1, ['known entry not met: {"story":"*Ghost","reason":"gone"}']]);
 const palettes = [{ "primary.contrastText": "rgba(255, 255, 255, 0.5)" }, { "primary.contrastText": "#fff" }].map((text) => ({ "background.default": "#fff", "primary.main": "#000", ...text }));
 same("an ink of a role is read on that role's fill, its alpha counted", movedColours(...palettes, "dark"), ["  dark primary.contrastText: rgba(255, 255, 255, 0.5) to #fff, contrast 5.28 to 21.00"]);
 same("a name that is no colour is compared as it is written", movedColours({ mode: "light", "background.default": "#fff" }, { mode: "light", "background.default": "#fff" }, "light"), []);
@@ -279,5 +276,4 @@ const awkward = 'a"</script>\u2028\u2029\\b';
 same("a file's name goes into the bundle as a literal nothing in it can end", [literal(awkward), JSON.parse(literal(awkward)) === awkward], ['"a\\"\\u003c/script\\u003e\\u2028\\u2029\\\\b"', true]);
 rmSync(dir, { recursive: true });
 
-if (failures > 0) process.exit(1);
-console.log(`${LABEL} ok`);
+end();

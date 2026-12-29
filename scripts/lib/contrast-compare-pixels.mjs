@@ -49,18 +49,28 @@ function pixel({ width, height, size, data }, x, y) {
   return [data[at], data[at + 1], data[at + 2]];
 }
 
-/** Pixels of a box that one picture has and the other hides, as [shown, ground]. */
+/** Kept of the pixels found, evenly: a page-wide box can hold a million. */
+const KEPT = 50_000;
+
+/** How far one pixel of two pictures is from being the same. Reads the bytes in place: it runs for every pixel. */
+function apart(one, other, x, y) {
+  const [i, j] = [(y * one.width + x) * one.size, (y * other.width + x) * other.size];
+  return Math.abs(one.data[i] - other.data[j]) + Math.abs(one.data[i + 1] - other.data[j + 1]) + Math.abs(one.data[i + 2] - other.data[j + 2]);
+}
+
+/** Pixels of the whole box that one picture has and the other hides, as [shown, ground]. */
 function drawnPixels(shown, hidden, [x, y, width, height]) {
-  const out = [];
-  const columns = Math.min(Math.ceil(width), 600);
-  const count = columns * Math.min(Math.ceil(height), 400);
-  for (let at = 0; at < count; at += 1) {
-    const [px, py] = [x + (at % columns), y + Math.floor(at / columns)];
-    const [one, other] = [pixel(shown, px, py), pixel(hidden, px, py)];
-    if (!one || !other) continue;
-    if (Math.abs(one[0] - other[0]) + Math.abs(one[1] - other[1]) + Math.abs(one[2] - other[2]) > 5) out.push([one, other]);
+  const [left, top] = [Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y))];
+  const right = Math.min(Math.floor(x) + Math.ceil(width), shown.width, hidden.width);
+  const bottom = Math.min(Math.floor(y) + Math.ceil(height), shown.height, hidden.height);
+  const across = Math.max(0, right - left);
+  const found = [];
+  for (let i = 0; i < across * Math.max(0, bottom - top); i += 1) {
+    const at = [left + (i % across), top + Math.floor(i / across)];
+    if (apart(shown, hidden, ...at) > 5) found.push(at);
   }
-  return out;
+  const step = Math.ceil(found.length / KEPT);
+  return found.filter((_, i) => i % step === 0).map((at) => [shown, hidden].map((shot) => pixel(shot, ...at)));
 }
 
 const over = (top, alpha, ground) => ground.map((part, i) => alpha * top[i] + (1 - alpha) * part);
@@ -92,19 +102,19 @@ function readWord(item, shots) {
     return read[Math.floor(read.length * 0.05)];
   }
   // Clipped, scrolled away or the very colour of its ground.
-  if (item.reckoned) return reading(inkOn(item, item.reckoned), item.reckoned);
-  return { problem: "no pixel shows it", same: JSON.stringify([item.ink, item.opacity]) };
+  if (item.reckoned) return { ...reading(inkOn(item, item.reckoned), item.reckoned), reckoned: true };
+  return { problem: "no pixel shows it" };
 }
 
 function readDrawn(item, shown, hidden) {
   const pixels = drawnPixels(shown, hidden, item.rect);
-  return pixels.length >= 3 ? strongest(pixels) : { problem: "no pixel shows it", same: "" };
+  return pixels.length >= 3 ? strongest(pixels) : { problem: "no pixel shows it" };
 }
 
 function readShape(item, shots) {
   const [x, y, width, height] = item.rect;
   const ground = pixel(shots.noIcons, x + width / 2, y + height / 2);
-  if (!ground) return { problem: "outside the picture", same: JSON.stringify(item.ink) };
+  if (!ground) return { problem: "outside the picture" };
   return reading(over(item.ink, item.ink[3] * item.opacity, ground), ground);
 }
 
@@ -140,7 +150,7 @@ function readLine(item, shot) {
     })
     .filter(Boolean)
     .sort((a, b) => b.ratio - a.ratio);
-  return reads[Math.floor(reads.length / 2)] ?? { problem: "outside the picture", same: "" };
+  return reads[Math.floor(reads.length / 2)] ?? { problem: "outside the picture" };
 }
 
 const READERS = {
@@ -154,5 +164,6 @@ const READERS = {
 export const readItems = (items, shots) =>
   items.map((item) => {
     const read = READERS[item.kind]?.(item, shots) ?? readLine(item, shots.noIcons);
-    return { at: item.at, tag: item.tag, name: item.name, kind: item.kind, large: item.large, off: item.off, ...read };
+    const { at, tag, name, kind, part, covers, word, large, off } = item;
+    return { at, tag, name, kind, part, covers, word, large, off, ...read };
   });

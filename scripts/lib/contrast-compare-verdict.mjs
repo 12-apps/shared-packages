@@ -5,8 +5,6 @@
 /** Two readings this close are the same reading: a pixel rounds to 1/255. */
 const TOLERANCE = 0.02;
 
-const DEFAULT_MINIMUM = { text: 4.5, large: 3, nonText: 3 };
-
 const channel = (value) => {
   const part = value / 255;
   return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
@@ -27,31 +25,33 @@ export const hex = (colour) =>
     .join("")}`;
 
 /** The number an item has to hold in a theme. */
-export function minimumFor(item, declared = {}) {
-  const minimum = { ...DEFAULT_MINIMUM, ...declared };
-  if (item.kind !== "text") return minimum.nonText;
+export function minimumFor(item, minimum) {
+  if (item.kind !== "text" && !item.word) return minimum.nonText;
   return item.large ? minimum.large : minimum.text;
 }
 
 /**
- * B against A. `below-min`: it reads lower, and under the number.
- * `lost-headroom`: A held the number and B reads lower at all.
+ * B against A. `below-min`: it reads lower and under the number, or A held its
+ * number and B, by however little, does not hold its own (a word made smaller
+ * has a higher one). `lost-headroom`: A held the number and B reads lower at all.
  */
-export function verdict(a, b, minimum) {
+export function verdict(a, b, minimum, minimumOfA = minimum) {
+  if (a >= minimumOfA && b < minimum) return "below-min";
   if (b >= a - TOLERANCE) return "ok";
   return b < minimum ? "below-min" : "lost-headroom";
 }
 
-/** Properties a contrast reading covers. The rest is painted another way, not another colour. */
+/** Properties a contrast reading can cover. The rest is painted another way, not another colour. */
 const COLOURS = new Set(["ink", "background", "fill", "stroke", "borderTop", "borderRight", "borderBottom", "borderLeft", "outline"]);
 /** Values that carry colours inside a form: the form decides. */
 const FORMS = new Set(["shadow", "decoration", "textShadow", "stop"]);
 
-const COLOUR = /(?:rgba?|color|oklch|oklab|hsla?)\([^)]*\)/g;
+const COLOUR = /(?:rgba?|color|oklch|oklab|lch|lab|hwb|hsla?)\([^)]*\)/g;
 
+/** The alpha of a computed colour: after the slash, or the fourth part between commas. */
 const alphaOf = (colour) => {
-  const parts = colour.replace(/^[a-z]+\(|\)$/g, "").split(/[ ,/]+/).filter(Boolean);
-  return parts.length > 3 && /^rgba?\(/.test(colour) ? Number(parts[3]) : 1;
+  const alpha = /\/\s*([^\s)]+)\s*\)$/.exec(colour)?.[1] ?? /^[a-z]+\((?:[^,]+,){3}([^,)]+)\)$/.exec(colour)?.[1] ?? "1";
+  return alpha.endsWith("%") ? Number.parseFloat(alpha) / 100 : Number(alpha);
 };
 
 const shapeOf = (value) => value.replace(COLOUR, (colour) => `<${alphaOf(colour)}>`);
@@ -64,7 +64,7 @@ export function onlyColour(property, a, b) {
 }
 
 /** Pair two lists of elements: by their place in the tree, then by what they are and say. */
-function pair(listA, listB, keyOf) {
+export function pair(listA, listB, keyOf) {
   const place = (one) => `${one.at}|${keyOf(one)}`;
   const byPlace = new Map(listB.map((one) => [place(one), one]));
   const pairs = [];
@@ -97,52 +97,81 @@ export function paintedDifferences(rowsA, rowsB) {
       .map((name) => {
         const values = { a: a?.paint[name], b: b?.paint[name] };
         const { tag, name: words } = a ?? b;
-        return { tag, name: words, property: name, ...values, colourOnly: onlyColour(name, values.a, values.b) };
+        return { at: [a?.at, b?.at], tag, name: words, property: name, ...values, colourOnly: onlyColour(name, values.a, values.b) };
       });
   });
 }
 
-const sameReading = (a, b) => ["problem", "same", "ink", "ground"].every((part) => a[part] === b[part]);
+/** Both sides read, and in the same manner: from the pixels, or from the styles where no pixel shows a word. */
+const readAlike = (a, b) => !a.problem && !b.problem && Boolean(a.reckoned) === Boolean(b.reckoned);
+const saysOf = (item) => item.problem ?? (item.reckoned ? "no pixel shows it" : "read");
 
 /**
  * The readings of one scene on both sides: the contrast of each word, icon,
- * edge or mark whose colour or ground differs, and what only one side has.
+ * edge or mark whose colour or ground differs, what could not be read on both,
+ * and what only one side has. `covers` says whether one pair of readings speaks
+ * for a property of an element, on both sides.
  */
 export function judge(readA, readB, declared) {
-  const { pairs, onlyA, onlyB } = pair(readA, readB, (item) => `${item.kind}|${item.tag}|${item.name}`);
+  const { pairs, onlyA, onlyB } = pair(readA, readB, (item) => `${item.kind}|${item.part ?? ""}|${item.tag}|${item.name}`);
   const judged = [];
   const unread = [];
-  for (const [a, b] of pairs) {
-    if (sameReading(a, b)) continue;
-    if (a.problem || b.problem) {
-      unread.push({ kind: b.kind, name: b.name, tag: b.tag, why: `A: ${a.problem ?? "read"}; B: ${b.problem ?? "read"}` });
-      continue;
-    }
+  const covered = [new Map(), new Map()];
+  pairs.forEach((both, index) => {
+    const [a, b] = both;
+    if (readAlike(a, b)) both.forEach((item, i) => item.covers?.forEach((token) => covered[i].set(token, index)));
+    else unread.push({ kind: b.kind, name: b.name, tag: b.tag, why: `A: ${saysOf(a)}; B: ${saysOf(b)}` });
+    if (a.problem || b.problem) return;
     const minimum = minimumFor(b, declared);
-    judged.push({ kind: b.kind, tag: b.tag, name: b.name, off: b.off, a: side(a), b: side(b), minimum, verdict: verdict(a.ratio, b.ratio, minimum) });
-  }
-  return { judged, unread, oneSided: [...onlyA.map((item) => ({ ...item, side: "A" })), ...onlyB.map((item) => ({ ...item, side: "B" }))] };
+    const found = verdict(a.ratio, b.ratio, minimum, minimumFor(a, declared));
+    if (found === "ok" && a.ink === b.ink && a.ground === b.ground) return;
+    judged.push({ kind: b.kind, tag: b.tag, name: b.name, off: b.off, a: side(a), b: side(b), minimum, verdict: found });
+  });
+  const covers = (at, property) => {
+    const [a, b] = covered.map((side, i) => side.get(`${at[i]}|${property}`));
+    return a !== undefined && a === b;
+  };
+  return { judged, unread, oneSided: [...onlyA.map((item) => ({ ...item, side: "A" })), ...onlyB.map((item) => ({ ...item, side: "B" }))], covers };
 }
 
-const side = ({ ink, ground, ratio: reads }) => ({ ink, ground, ratio: Math.round(reads * 100) / 100 });
+/** One scene on both sides. A change of colour is `covered` only by a reading of that very paint on both. */
+export function compareScene(a, b, declared) {
+  const { covers, ...findings } = judge(a.read, b.read, declared);
+  const painted = paintedDifferences(a.rows, b.rows).map(({ at, colourOnly, ...one }) => ({ ...one, covered: colourOnly && covers(at, one.property) }));
+  return { ...findings, painted };
+}
+
+/** Rounded down, so that a contrast under the number is never shown as holding it. */
+const side = ({ ink, ground, ratio: reads }) => ({ ink, ground, ratio: Math.floor(reads * 100) / 100 });
 
 const glob = (pattern) => new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
 
 const FIELDS = ["platform", "story", "state", "theme", "what"];
 
-/** A reader of the stated list: gives the reason an entry states for a finding, or undefined. */
+/** The entry as it is used, or an error that says what is wrong with it. */
+function readyEntry(entry, index) {
+  const refuse = (why) => {
+    throw new Error(`known entry ${index + 1} ${why}`);
+  };
+  const strange = Object.keys(entry).find((field) => field !== "reason" && !FIELDS.includes(field));
+  if (strange) refuse(`has a field "${strange}"; the fields are ${FIELDS.join(", ")} and reason`);
+  const empty = Object.keys(entry).find((field) => typeof entry[field] !== "string" || !entry[field].trim());
+  if (empty) refuse(`has a "${empty}" that is no text`);
+  if (!entry.reason) refuse("states no reason");
+  if (!entry.story && !entry.what) refuse("names neither a story nor what it is about");
+  return { entry, tests: FIELDS.filter((field) => entry[field]).map((field) => [field, glob(entry[field])]), count: 0 };
+}
+
+/** A reader of the stated list: gives the reason an entry states for a finding, or undefined, and counts what each covered. */
 export function statedReasons(entries) {
-  const ready = entries.map((entry, index) => {
-    if (!entry.reason?.trim()) throw new Error(`known entry ${index + 1} states no reason`);
-    if (!entry.story && !entry.what) throw new Error(`known entry ${index + 1} names neither a story nor what it is about`);
-    return { entry, tests: FIELDS.filter((field) => entry[field]).map((field) => [field, glob(entry[field])]), used: false };
-  });
+  if (!Array.isArray(entries)) throw new Error("the known entries are not a list");
+  const ready = entries.map(readyEntry);
   return {
     reasonFor(finding) {
       const hit = ready.find(({ tests }) => tests.every(([field, test]) => test.test(finding[field] ?? "")));
-      if (hit) hit.used = true;
+      if (hit) hit.count += 1;
       return hit?.entry.reason;
     },
-    unused: () => ready.filter(({ used }) => !used).map(({ entry }) => entry),
+    covered: () => ready.map(({ entry, count }) => ({ entry, count })),
   };
 }

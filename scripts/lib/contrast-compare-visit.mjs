@@ -1,7 +1,7 @@
 // One story of `scripts/contrast-compare.mjs`, open on both sides at once: every
 // state, every theme, and the pictures of the scenes that are not the same.
 import { decode, readItems } from "./contrast-compare-pixels.mjs";
-import { judge, paintedDifferences } from "./contrast-compare-verdict.mjs";
+import { compareScene, pair } from "./contrast-compare-verdict.mjs";
 
 export const STATES = ["rest", "hover", "focus", "pressed", "click"];
 const FORCED = { hover: ["hover"], focus: ["focus", "focus-visible", "focus-within"], pressed: ["hover", "active"] };
@@ -70,8 +70,8 @@ async function readScene(side) {
 
 /** Visits one story on both sides and hands each finding to `sink`. */
 export class Visit {
-  constructor({ sides, themes, states, clicked, sink }) {
-    Object.assign(this, { sides, themes, states, clicked, sink });
+  constructor({ sides, themes, states, sink }) {
+    Object.assign(this, { sides, themes, states, sink });
   }
 
   both(run) {
@@ -86,7 +86,7 @@ export class Visit {
   sound(state, errors) {
     const [a, b] = errors.map((list) => list[0]);
     if (!a && !b) return true;
-    return this.unread(state, `threw on ${[a && "A", b && "B"].filter(Boolean).join(" and ")}: ${(b ?? a).split("\n")[0].slice(0, 200)}`);
+    return this.unread(state, `threw on ${[a && "A", b && "B"].filter(Boolean).join(" and ")}: ${(b ?? a).split("\n")[0].slice(0, 200)}`, { fault: true });
   }
 
   async mount(state) {
@@ -101,7 +101,7 @@ export class Visit {
     const differ = this.themes.filter((theme, i) => {
       const [a, b] = reads.map((side) => side[i]);
       if (!this.sound(state, [a.errors, b.errors])) return false;
-      if (a.painted === 0 || b.painted === 0) return this.unread(state, `painted nothing on ${a.painted === 0 ? "A" : "B"}`, { theme: theme.name });
+      if (a.painted === 0 || b.painted === 0) return this.unread(state, `painted nothing on ${[a.painted === 0 && "A", b.painted === 0 && "B"].filter(Boolean).join(" and ")}`, { theme: theme.name });
       this.sink.scene(state, a.painted);
       if (state === "rest") this.atRest.set(theme.name, a.hash + b.hash);
       else if (this.atRest.get(theme.name) === a.hash + b.hash) return false;
@@ -115,12 +115,11 @@ export class Visit {
     const [a, b] = await this.both(readScene);
     const minimum = await this.sides[1].call("minimum");
     const place = { ...this.scene, state, theme: theme.name };
-    const differences = paintedDifferences(a.rows, b.rows);
-    // Two paintings a moment ago, one now: a side was still on its way. Counted, so it is never in silence.
-    if (differences.length === 0) return void this.sink.late();
+    const { painted, judged, unread, oneSided } = compareScene(a, b, minimum);
     this.sink.pictured();
-    for (const one of differences) this.sink.painted({ ...place, ...one });
-    const { judged, unread, oneSided } = judge(a.read, b.read, minimum ?? { text: theme.text ?? 4.5 });
+    // A thing moved, or a side was still on its way when the scene was hashed. Counted, so it is never in silence.
+    if ([painted, judged, unread, oneSided].every((list) => list.length === 0)) return void this.sink.late();
+    for (const one of painted) this.sink.painted({ ...place, ...one });
     for (const one of judged) this.sink.contrast({ ...place, ...one });
     for (const { why, kind, name, tag } of unread) this.sink.unread({ ...place, why, what: `${kind} <${tag}> "${name}"` });
     for (const one of oneSided) this.oneSided(place, one);
@@ -129,7 +128,7 @@ export class Visit {
   oneSided(place, { kind, tag, name, side, ink, ground }) {
     const what = `${kind} <${tag}> "${name}"`;
     if (kind === "text" || kind === "icon") this.sink.unread({ ...place, why: `on ${side} only`, what });
-    else this.sink.painted({ ...place, tag, name, property: `${kind} on ${side} only`, [side.toLowerCase()]: `${ink} on ${ground}`, colourOnly: false });
+    else this.sink.painted({ ...place, tag, name, property: `${kind} on ${side} only`, [side.toLowerCase()]: ink ? `${ink} on ${ground}` : "unread", covered: false });
   }
 
   async forced(state) {
@@ -144,27 +143,50 @@ export class Visit {
     return true;
   }
 
+  /**
+   * Clicks each control both sides have, by its place or by its name. A twin,
+   * the same kind painted the same, is clicked once a story: in the next one
+   * the same button opens something else.
+   */
   async clicks() {
     if (!(await this.mount("click"))) return;
-    for (const control of await this.sides[0].call("controls")) {
-      if (this.clicked.has(control.like)) {
+    const { pairs, onlyA, onlyB } = pair(...(await this.both((side) => side.call("controls"))), ({ name }) => name);
+    for (const [list, side] of [[onlyA, "A"], [onlyB, "B"]]) {
+      list.forEach(({ name, at }) => this.unread(`click ${name || at}`, `the control is on ${side} only`));
+    }
+    const clicked = new Set();
+    for (const both of pairs) {
+      const like = both.map((control) => control.like).join(" and ");
+      if (clicked.has(like)) {
         this.sink.sameControl();
         continue;
       }
-      this.clicked.add(control.like);
-      const state = `click ${control.name || control.at}`;
-      if (!(await this.mount(state))) return;
-      const acted = await this.both((side) => side.call("act", "click", control.at));
-      if (!acted.every(({ done }) => done)) this.unread(state, "the control is on A only");
-      else if (this.sound(state, acted.map(({ errors }) => errors))) await this.themesOf(state);
+      clicked.add(like);
+      if (!(await this.click(both))) return;
     }
   }
 
+  async click(both) {
+    const state = `click ${both[0].name || both[0].at}`;
+    if (!(await this.mount(state))) return false;
+    const acted = await this.both((side, i) => side.call("act", "click", both[i].at));
+    const gone = ["A", "B"].filter((_, i) => !acted[i].done);
+    if (gone.length > 0) this.unread(state, `the control was gone on ${gone.join(" and ")}`);
+    else if (this.sound(state, acted.map(({ errors }) => errors))) await this.themesOf(state);
+    return true;
+  }
+
+  /** Says whether the story was read at rest, in one theme at least. */
   async run(file, name) {
     Object.assign(this, { file, name, scene: { scene: name } });
     this.atRest = new Map();
-    if (!(await this.mount("rest"))) return;
+    if (!(await this.mount("rest"))) return false;
     await this.themesOf("rest");
+    await this.otherStates();
+    return this.atRest.size > 0;
+  }
+
+  async otherStates() {
     for (const state of ["hover", "focus", "pressed"]) {
       if (this.states.includes(state) && !(await this.forced(state))) return;
     }

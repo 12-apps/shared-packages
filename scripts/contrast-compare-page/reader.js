@@ -1,6 +1,7 @@
 // What a mounted story paints: `digest` for every element, `items` for the
 // words, icons, edges and marks whose contrast the pictures are read for.
 import { rgba, seen } from "./colour.js";
+import { hash } from "./hash.js";
 
 const SKIP = "script,style,noscript,template,.MuiTouchRipple-root";
 const SHAPE = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"]);
@@ -41,7 +42,13 @@ const ownText = (el) => {
   return text.trim();
 };
 
-const fieldText = (el) => (FIELD.test(el.tagName) && !NO_WORDS.test(el.type) ? el.value || el.placeholder : "");
+/** A select shut to one line: the browser draws the chosen option's words, and its list only on the screen's top. */
+const shutSelect = (el) => el.localName === "select" && !el.multiple && el.size <= 1;
+
+const fieldText = (el) => {
+  if (shutSelect(el)) return el.selectedOptions[0]?.text ?? "";
+  return FIELD.test(el.tagName) && !NO_WORDS.test(el.type) ? el.value || el.placeholder : "";
+};
 
 function nameOf(el) {
   const text = ownText(el) || fieldText(el) || el.getAttribute("aria-label") || el.textContent.trim();
@@ -102,6 +109,7 @@ function paintOf(el, cs) {
   groupPaint(cs, out);
   if (el.namespaceURI.endsWith("svg")) {
     if (SHAPE.has(tag)) shapePaint(cs, out);
+    if (tag === "svg") boxPaint(cs, out);
     if (tag === "stop") out.stop = `${cs.stopColor} ${cs.stopOpacity}`;
     return out;
   }
@@ -131,19 +139,26 @@ const pseudosOf = (el) => {
   return FIELD.test(el.tagName) && !el.value && el.placeholder ? ["::placeholder"] : ["::before", "::after"];
 };
 
-/** Every element that is drawn, with the styles that draw it. */
-function* drawn(root = document.body) {
+/** Every element that is drawn, with the styles that draw it and how deep it is. */
+function* drawn(root = document.body, depth = 0) {
   for (const el of root.children) {
     if (el.matches(SKIP)) continue;
     const cs = getComputedStyle(el);
     if (cs.display === "none") continue;
-    yield { el, cs, visible: cs.visibility === "visible" };
-    if (cs.opacity !== "0") yield* drawn(el);
+    yield { el, cs, depth, visible: cs.visibility === "visible" };
+    if (cs.opacity !== "0" && !shutSelect(el)) yield* drawn(el, depth + 1);
   }
 }
 
+/** What the page itself is filled with, under every story. */
+function pagePaint() {
+  const out = {};
+  for (const el of [document.documentElement, document.body]) boxPaint(getComputedStyle(el), out);
+  return out;
+}
+
 export function rows() {
-  const out = [];
+  const out = [{ at: "page", tag: "page", name: "", paint: pagePaint() }];
   for (const { el, cs, visible } of drawn()) {
     if (!visible) continue;
     const add = (part, paint) => {
@@ -157,25 +172,44 @@ export function rows() {
   return out;
 }
 
-/** 53 bits of a string, enough to tell two paintings apart. */
-function hash(text) {
-  let a = 0xdeadbeef;
-  let b = 0x41c6ce57;
-  for (let i = 0; i < text.length; i += 1) {
-    const code = text.charCodeAt(i);
-    a = Math.imul(a ^ code, 2654435761);
-    b = Math.imul(b ^ code, 1597334677);
-  }
-  return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+const tenth = (rect) => [rect.left + window.scrollX, rect.top + window.scrollY, rect.width, rect.height].map((part) => Math.round(part * 10)).join();
+
+function wordsRect(el) {
+  const range = document.createRange();
+  const texts = [...el.childNodes].filter((node) => node.nodeType === 3 && node.nodeValue.trim());
+  range.setStartBefore(texts[0]);
+  range.setEndAfter(texts.at(-1));
+  return range.getBoundingClientRect();
 }
 
+/** Where a thing is drawn, how large its words are, and what decides whether it is over or under another. */
+function placeOf(el, cs, box) {
+  const words = ownText(el) && el.namespaceURI.endsWith("xhtml") ? tenth(wordsRect(el)) : "";
+  return [tenth(box), words, cs.fontSize, cs.fontWeight, cs.textAlign, cs.padding, cs.position, cs.zIndex, cs.overflow, cs.clipPath].join(";");
+}
+
+const pseudoPlace = (cs) => [cs.position, cs.inset, cs.width, cs.height, cs.transform, cs.zIndex, cs.fontSize, cs.fontWeight].join(";");
+
+const SHOWS = ["ink", "background", "gradient", "fill", "fillServer", "stroke", "shadow", "outline", ...SIDES.map((side) => `border${side}`)];
+const PICTURE = "img,canvas,video,iframe";
+
+/** Whether an element puts a word, an icon, a fill, an edge or a picture on the page; the frame round a story is not the story. */
+const shows = (el, cs, box, paints) =>
+  box.width * box.height > 1 && cs.opacity !== "0" && !el.hasAttribute("data-cc-frame") && (el.matches(PICTURE) || paints.some((paint) => paint && SHOWS.some((name) => name in paint)));
+
+/** What an element and its pseudo-elements paint, and where, as one text; and whether any of it shows. */
+function printOf({ el, cs, depth }) {
+  const box = el.getBoundingClientRect();
+  const pseudos = pseudosOf(el).map((which) => [pseudoPaint(el, which), which]);
+  const paints = [paintOf(el, cs), ...pseudos.map(([paint]) => paint)];
+  const places = pseudos.filter(([paint]) => paint).map(([, which]) => pseudoPlace(getComputedStyle(el, which)));
+  return { text: [depth, el.localName, placeOf(el, cs, box), ...places, JSON.stringify(paints)].join("|"), shows: shows(el, cs, box, paints) };
+}
+
+/** A scene in one word, equal on both sides only when the same things are painted the same way in the same places. `painted` counts what shows. */
 export function digest() {
-  const paints = [];
-  for (const { el, cs, visible } of drawn()) {
-    if (!visible) continue;
-    paints.push(el.localName, JSON.stringify(paintOf(el, cs)), ...pseudosOf(el).map((which) => JSON.stringify(pseudoPaint(el, which))));
-  }
-  return { hash: hash(paints.join("|")), painted: paints.length };
+  const prints = [...drawn()].filter(({ visible }) => visible).map(printOf);
+  return { hash: hash([JSON.stringify(pagePaint()), ...prints.map(({ text }) => text)].join("|")), painted: prints.filter((one) => one.shows).length };
 }
 
 /** How a control and what it holds is painted, words aside. */
@@ -229,22 +263,23 @@ function wordItem(el, rect, cs, extra) {
   return { kind: "text", large, rect: rectOf(rect), ink: rgba(cs.webkitTextFillColor || cs.color), ...group, measured: odd || covered(el, rect), reckoned: reckonedGround(el), ...extra };
 }
 
-function textItem(el, cs) {
-  const range = document.createRange();
-  const texts = [...el.childNodes].filter((node) => node.nodeType === 3 && node.nodeValue.trim());
-  range.setStartBefore(texts[0]);
-  range.setEndAfter(texts.at(-1));
-  return wordItem(el, range.getBoundingClientRect(), cs);
+/** What a word's reading speaks for: its ink, and a line through or under it of that same ink. */
+function wordCovers(el, part = "") {
+  const at = `${pathOf(el)}${part}`;
+  const cs = getComputedStyle(el, part || undefined);
+  return cs.textDecorationColor === (cs.webkitTextFillColor || cs.color) ? [`${at}|ink`, `${at}|decoration`] : [`${at}|ink`];
 }
 
+const textItem = (el, cs) => wordItem(el, wordsRect(el), cs, { covers: wordCovers(el) });
+
 function fieldItem(el) {
-  const empty = !el.value;
+  const empty = !shutSelect(el) && !el.value;
   const cs = getComputedStyle(el, empty ? "::placeholder" : undefined);
   const box = el.getBoundingClientRect();
   const own = getComputedStyle(el);
   const left = box.left + parseFloat(own.paddingLeft);
   const width = box.right - parseFloat(own.paddingRight) - left;
-  const item = wordItem(el, new DOMRect(left, box.top, Math.max(0, width), box.height), cs);
+  const item = wordItem(el, new DOMRect(left, box.top, Math.max(0, width), box.height), cs, { covers: wordCovers(el, empty ? "::placeholder" : "") });
   if (!empty) return item;
   const [r, g, b, a] = item.ink;
   return { ...item, ink: [r, g, b, a * Number(cs.opacity)] };
@@ -255,46 +290,65 @@ function shapeItem(shape) {
   const rect = shape.getBoundingClientRect();
   if (cs.visibility !== "visible" || cs.display === "none") return [];
   if (shape.localName === "text" || shape.localName === "tspan") {
-    return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null }) }] : [];
+    return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null, covers: [`${pathOf(shape)}|fill`] }) }] : [];
   }
-  const paint = seen(cs.fill) ? [cs.fill, cs.fillOpacity] : [cs.stroke, cs.strokeOpacity];
+  const [name, ...paint] = seen(cs.fill) ? ["fill", cs.fill, cs.fillOpacity] : ["stroke", cs.stroke, cs.strokeOpacity];
   if (!seen(paint[0])) return [];
   const [r, g, b, a] = rgba(paint[0]);
-  return [{ el: shape, kind: "shape", rect: rectOf(rect), ink: [r, g, b, a * Number(paint[1])], opacity: groupOf(shape).opacity }];
+  return [{ el: shape, kind: "shape", rect: rectOf(rect), ink: [r, g, b, a * Number(paint[1])], opacity: groupOf(shape).opacity, covers: [`${pathOf(shape)}|${name}`] }];
 }
+
+/**
+ * What one reading of a whole drawing speaks for: every paint of it when they
+ * are all one, and none when they are not, since the strongest hides the others.
+ */
+function ofOnePaint(parts) {
+  const paints = parts.flatMap(([at, paint]) => Object.entries(paint).filter(([name]) => !name.endsWith("Line")).map(([name, value]) => [`${at}|${name}`, value]));
+  return new Set(paints.map(([, value]) => value)).size === 1 ? paints.map(([token]) => token) : [];
+}
+
+const iconCovers = (svg) => ofOnePaint([...svg.querySelectorAll("*")].map((el) => [pathOf(el), paintOf(el, getComputedStyle(el))]));
 
 function svgItems(svg) {
   const box = svg.getBoundingClientRect();
-  if (box.width <= ICON && box.height <= ICON) return [{ el: svg, kind: "icon", rect: rectOf(box) }];
+  if (box.width <= ICON && box.height <= ICON) return [{ el: svg, kind: "icon", rect: rectOf(box), covers: iconCovers(svg) }];
   return [...svg.querySelectorAll([...SHAPE].join(","))].flatMap(shapeItem);
 }
 
-/** A hard ring drawn with a shadow: no blur, some spread. */
+/** A hard ring drawn with a shadow: no blur, some spread. `alone`: the shadow is nothing else. */
 function ringOf(shadow) {
   const plain = shadow.replace(/\([^)]*\)/g, (inside) => inside.replace(/,/g, ";"));
-  for (const one of plain.split(",")) {
+  const layers = plain.split(",");
+  for (const one of layers) {
     const [, , blur, spread] = [...one.matchAll(/(-?[\d.]+)px/g)].map((hit) => Number(hit[1]));
-    if (!one.includes("inset") && blur === 0 && spread > 0) return spread;
+    if (!one.includes("inset") && blur === 0 && spread > 0) return { spread, alone: layers.length === 1 };
   }
-  return 0;
+  return null;
 }
 
 const wholePage = (box) => box.width >= window.innerWidth - 2 && box.height >= window.innerHeight - 2;
 
-function boxItems(cs, box) {
+function boxItems(el, cs, box) {
   if (box.width < 3 || box.height < 1 || wholePage(box)) return [];
   const rect = rectOf(box);
-  const out = [];
-  const sides = SIDES.filter((side) => hasBorder(cs, side));
-  if (sides.length > 0) out.push({ kind: "edge", rect, sides, width: parseFloat(cs[`border${sides[0]}Width`]) });
+  const at = pathOf(el);
+  // Each side by itself: three sides that stay would hide the one that fades.
+  const out = SIDES.filter((side) => hasBorder(cs, side)).map((side) => ({
+    kind: "edge",
+    part: side,
+    rect,
+    sides: [side],
+    width: parseFloat(cs[`border${side}Width`]),
+    covers: [`${at}|border${side}`],
+  }));
   if (hasOutline(cs)) {
     const line = parseFloat(cs.outlineWidth);
-    out.push({ kind: "outline", rect, sides: SIDES, width: line, offset: parseFloat(cs.outlineOffset) + line });
+    out.push({ kind: "outline", rect, sides: SIDES, width: line, offset: parseFloat(cs.outlineOffset) + line, covers: [`${at}|outline`] });
   }
-  const ring = cs.boxShadow === "none" ? 0 : ringOf(cs.boxShadow);
-  if (ring > 0) out.push({ kind: "ring", rect, sides: SIDES, width: ring, offset: ring });
+  const ring = cs.boxShadow === "none" ? null : ringOf(cs.boxShadow);
+  if (ring) out.push({ kind: "ring", rect, sides: SIDES, width: ring.spread, offset: ring.spread, covers: ring.alone ? [`${at}|shadow`] : [] });
   const solid = cs.backgroundImage === "none" && rgba(cs.backgroundColor)[3] === 1;
-  if (solid) out.push({ kind: "mark", rect, sides: SIDES });
+  if (solid) out.push({ kind: "mark", rect, sides: SIDES, covers: [`${at}|background`] });
   return out;
 }
 
@@ -302,11 +356,13 @@ function itemsOf(el, cs) {
   if (el.localName === "svg") return svgItems(el);
   if (el.namespaceURI.endsWith("svg")) return [];
   const box = el.getBoundingClientRect();
-  const out = boxItems(cs, box).map((item) => ({ el, ...item }));
+  const out = boxItems(el, cs, box).map((item) => ({ el, ...item }));
   if (ownText(el)) out.push({ el, ...textItem(el, cs) });
   else if (fieldText(el)) out.push({ el, ...fieldItem(el) });
-  const pseudo = pseudosOf(el).filter((which) => which !== "::placeholder" && Object.keys(pseudoPaint(el, which) ?? {}).length > 0);
-  if (pseudo.length > 0) out.push({ el, kind: "pseudo", rect: rectOf(box) });
+  const pseudo = pseudosOf(el)
+    .map((which) => [`${pathOf(el)}${which}`, pseudoPaint(el, which) ?? {}])
+    .filter(([at, paint]) => !at.endsWith("::placeholder") && Object.keys(paint).length > 0);
+  if (pseudo.length > 0) out.push({ el, kind: "pseudo", word: pseudo.some(([, paint]) => "ink" in paint), rect: rectOf(box), covers: ofOnePaint(pseudo) });
   return out;
 }
 

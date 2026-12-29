@@ -40,7 +40,7 @@ function unpack(root, sha, dir) {
 const NATIVE_ONLY = /\.native\.stories\.tsx$/;
 
 /** Whether a story file is of `form/Button`, or of a part named so. */
-const inPart = (file, part) => `/${file}`.includes(`/${part}/`) || file.includes(`/${part}.`);
+const inPart = (file, part) => `/${file}`.includes(`/${part}/`) || `/${file}`.includes(`/${part}.`);
 
 /** The story files a platform's Storybook shows, as paths inside packages/ui/src. */
 export function storyFiles(tree, platform, only) {

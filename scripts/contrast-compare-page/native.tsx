@@ -24,7 +24,7 @@ export const Frame = ({ theme, children }) => (
       <UiProvider theme={theme}>
         <NavigationProvider binding={stillRouter}>
           <AddressServicesProvider services={mockAddressServices}>
-            <div style={{ background: theme.palette.background.default, minHeight: "100vh" }}>{children}</div>
+            <div data-cc-frame="" style={{ background: theme.palette.background.default, minHeight: "100vh" }}>{children}</div>
           </AddressServicesProvider>
         </NavigationProvider>
       </UiProvider>

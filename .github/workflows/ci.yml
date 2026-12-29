@@ -986,7 +986,7 @@ jobs:
           set -o pipefail
           pnpm quality:viewport-key 2>&1 | tee viewport-key.log
       # The rules of scripts/contrast-compare.mjs, with no browser and no ledger:
-      # under a second (FUT-8226).
+      # a few seconds (FUT-8226).
       - name: Contrast comparison selftest
         run: pnpm quality:contrast-compare
 

@@ -6,11 +6,13 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { composeStories } from "@storybook/react-vite";
 
+// The default numbers have one home, and it is this checkout's: a tree from before them has none.
+import { resolveContrast } from "../../packages/ui/src/tokens/contrast.core";
 import { createUiTheme } from "@tree/tokens/theme";
 import { digest, extent, hide, items, looks, prepare, rows } from "./reader.js";
 import { act, controls, mark } from "./states.js";
 
-const live = { root: null, host: null, Story: null, theme: null, errors: [] };
+const live = { root: null, host: null, Story: null, asked: null, theme: null, errors: [] };
 
 class Boundary extends React.Component {
   state = { failed: false };
@@ -90,7 +92,7 @@ export function boot(Frame, files) {
       live.errors = [];
       reseed();
       const Story = composeStories(await files[file]())[name];
-      Object.assign(live, { Story, theme: themeOf(theme), host: document.createElement("div") });
+      Object.assign(live, { Story, asked: theme, theme: themeOf(theme), host: document.createElement("div") });
       document.body.append(live.host);
       live.root = createRoot(live.host);
       try {
@@ -103,7 +105,7 @@ export function boot(Frame, files) {
       return live.errors.slice();
     },
     async theme(theme) {
-      live.theme = themeOf(theme);
+      Object.assign(live, { asked: theme, theme: themeOf(theme) });
       draw();
       await settle(400);
       return live.errors.slice();
@@ -117,8 +119,8 @@ export function boot(Frame, files) {
       return reads;
     },
     palette: (theme) => JSON.parse(JSON.stringify(themeOf(theme).palette)),
-    /** The numbers the theme declares, where the tree has them. */
-    minimum: () => live.theme.contrast ?? null,
+    /** The numbers the theme declares, or the defaults beside the text number asked for. */
+    minimum: () => resolveContrast(live.theme.contrast ?? { text: live.asked.text }),
     rows,
     items,
     extent,
