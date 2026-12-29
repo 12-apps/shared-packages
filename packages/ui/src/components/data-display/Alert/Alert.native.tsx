@@ -146,10 +146,25 @@ function IconSlot({ variant, icon, color, animate, testID }: IconSlotProps): Rea
   );
 }
 
-function CloseButton({ label, ink, onPress, testID }: { label: string | undefined; ink: string; onPress: () => void; testID: string }): React.JSX.Element {
+/** The room another density gives an alert's parts, over the `Alert`'s own. */
+export interface AlertRoom {
+  root: ViewStyle;
+  action: ViewStyle;
+  close: ViewStyle;
+}
+
+interface CloseButtonProps {
+  label: string | undefined;
+  ink: string;
+  room: ViewStyle | undefined;
+  onPress: () => void;
+  testID: string;
+}
+
+function CloseButton({ label, ink, room, onPress, testID }: CloseButtonProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <Pressable role="button" aria-label={label} testID={testID} onPress={onPress} style={({ pressed }) => closeButtonStyle(theme, pressed)}>
+    <Pressable role="button" aria-label={label} testID={testID} onPress={onPress} style={({ pressed }) => [closeButtonStyle(theme, pressed), room]}>
       <Icon name="Close" size={CLOSE_BUTTON.iconSize} color={ink} />
     </Pressable>
   );
@@ -198,7 +213,8 @@ function useDismiss(onClose: (() => void) | undefined): { open: boolean; gone: b
   return { open: !closing, gone, close, onCollapsed };
 }
 
-export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
+/** What an alert draws, for every density of it: `Alert` passes no `room`. */
+export function useAlertView(alertProps: AlertProps, ref: React.ForwardedRef<View>, room?: AlertRoom): React.JSX.Element | null {
   const {
     variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, animate,
     // `role`, `announce` and `aria-live` all leave here and are resolved
@@ -225,7 +241,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
           {...webAria({ 'aria-atomic': ariaAtomic })}
           tabIndex={0}
           testID={testId}
-          style={[look.root, fadeIn, style]}
+          style={[look.root, room?.root, fadeIn, style]}
           {...rest}
         >
           {pulse ? <Pulse color={look.palette.main} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
@@ -234,15 +250,17 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
             {children}
           </AlertContent>
           {closable ? (
-            <View style={actionSlotStyle(theme)}>
-              <CloseButton label={closeLabel} ink={look.ink} onPress={dismiss.close} testID={testIdFor(testId, 'close')} />
+            <View style={[actionSlotStyle(theme), room?.action]}>
+              <CloseButton label={closeLabel} ink={look.ink} room={room?.close} onPress={dismiss.close} testID={testIdFor(testId, 'close')} />
             </View>
           ) : null}
         </Animated.View>
       </OnPage>
     </Collapse>
   );
-});
+}
+
+export const Alert = React.forwardRef<View, AlertProps>((props, ref) => useAlertView(props, ref));
 
 Alert.displayName = 'Alert';
 (Alert as InlineLevel).inlineLevel = false;
