@@ -83,6 +83,11 @@ describe('Box below columns on a box that is no grid (web)', () => {
     expect(allCss()).toMatch(/@container box-fold \(width < 240px\)\{\.[\w-]+\{display:grid;[^}]*align-content:start;grid-template-columns:minmax\(0, 1fr\);\}\}/u);
   });
 
+  it('makes a flex column a grid for an entry with rows and no columns', () => {
+    render(<Box direction="column" below={{ container: 'rows', width: 'px(240)', rows: ['auto', 1] }} />);
+    expect(allCss()).toMatch(/@container box-rows \(width < 240px\)\{\.[\w-]+\{display:grid;[^}]*align-content:start;grid-template-rows:auto [^;}]+;\}\}/u);
+  });
+
   it('stays hidden where another entry hides it', () => {
     render(<Box direction="row" below={[{ container: 'gone', width: 'px(300)', hidden: true }, { container: 'gone', width: 'px(240)', columns: 1 }]} />);
     const css = allCss();

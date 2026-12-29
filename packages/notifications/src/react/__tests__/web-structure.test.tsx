@@ -34,6 +34,19 @@ const surface = (pages: Record<string, unknown> = PAGES, extra: Pick<Parameters<
 
 const wrapOf = (words: Element | null | undefined) => window.getComputedStyle(words as Element).getPropertyValue('overflow-wrap');
 
+const rowOf = (id: string) => ({ id, category: 'consultas', title: 'Consulta', body: '', link: null, data: {}, readAt: null, createdAt: '2026-08-13T09:00:00.000Z' });
+
+/** The container rules on the slot of the host's controls in row `id`, or on the `inner` elements in it. */
+const slotRules = async (id: string, inner: string): Promise<string> => {
+  const pages = { ...PAGES, '/api/account/notifications?limit=20': { items: [rowOf(id)], nextCursor: null } };
+  const { Panel } = surface(pages, { renderActions: () => <button type="button">Confirmar</button> });
+  render(<Panel open onClose={vi.fn()} />);
+  const slot = await screen.findByTestId(`notification-actions-${id}`);
+  const css = [...document.head.querySelectorAll('style')].flatMap((tag) => [tag.textContent ?? '', ...[...(tag.sheet?.cssRules ?? [])].map((rule) => rule.cssText)]).join('');
+  const target = (name: string): string => (inner === '' ? `.${name}` : `.${name} ${inner}`);
+  return css.split('@container').filter((rule) => [...slot.classList].some((name) => rule.includes(target(name)))).join('');
+};
+
 afterEach(cleanup);
 
 describe('what the web surface keeps for a page', () => {
@@ -88,14 +101,22 @@ describe('what the web surface keeps for a page', () => {
   });
 
   it('holds the controls a host puts on a row to the 40 px floor while their slot is 600 px or less', async () => {
-    const item = { id: 'n2', category: 'consultas', title: 'Consulta', body: '', link: null, data: {}, readAt: null, createdAt: '2026-08-13T09:00:00.000Z' };
-    const pages = { ...PAGES, '/api/account/notifications?limit=20': { items: [item], nextCursor: null } };
-    const { Panel } = surface(pages, { renderActions: () => <button type="button">Confirmar</button> });
+    const rules = await slotRules('n2', 'button');
+    expect(rules).toMatch(/\(width < 601px\)\s*\{[^{]*\{\s*min-height:\s*40px;\s*min-width:\s*40px;/u);
+  });
+
+  it('gives each control a host puts on a row a line of its own while their slot is under 240 px', async () => {
+    const rules = await slotRules('n3', '');
+    expect(rules).toMatch(/\(width < 15rem\)\s*\{[^{]*\{\s*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0(?:px)?, 1fr\);/u);
+  });
+
+  it('draws the dot of an unread row 8 px wide and high whatever the size of the text', async () => {
+    const { Panel } = surface({ ...PAGES, '/api/account/notifications?limit=20': { items: [rowOf('n4')], nextCursor: null } });
     render(<Panel open onClose={vi.fn()} />);
-    const slot = await screen.findByTestId('notification-actions-n2');
-    const css = [...document.head.querySelectorAll('style')].flatMap((tag) => [tag.textContent ?? '', ...[...(tag.sheet?.cssRules ?? [])].map((rule) => rule.cssText)]).join('');
-    const floors = css.split('@container').filter((rule) => [...slot.classList].some((name) => rule.includes(`.${name} button`)));
-    expect(floors.join('')).toMatch(/\(width < 601px\)\s*\{[^{]*\{\s*min-height:\s*40px;\s*min-width:\s*40px;/u);
+    const dot = (await screen.findByText('Consulta')).previousElementSibling as Element;
+    const { paddingTop, paddingRight, paddingBottom, paddingLeft } = window.getComputedStyle(dot);
+    expect([paddingTop, paddingRight, paddingBottom, paddingLeft]).toEqual(['4px', '4px', '4px', '4px']);
+    expect(dot.childNodes).toHaveLength(0);
   });
 
   it('gives a screen reader the preferences texts as paragraphs', async () => {
