@@ -9,6 +9,7 @@ import type {
   TableDensity,
   TableLabels,
   TableRowKeyExtractor,
+  TableSection,
 } from './Table.base';
 
 export type {
@@ -19,9 +20,11 @@ export type {
   TableDensity,
   TableLabels,
   TableRowKeyExtractor,
+  TableSection,
   TableSortDirection,
   TableStripeColor,
   TableVariant,
+  TableVerticalAlign,
 } from './Table.base';
 
 export interface VirtualScrollConfig {
@@ -171,6 +174,9 @@ export interface VirtualWindow {
 
 export interface TableBodyProps {
   data: Record<string, unknown>[];
+  /** The same rows in their groups, when the table has sections. */
+  sections?: TableSection[];
+  rowTestId?: TableBaseProps['rowTestId'];
   columns: ColumnConfig[];
   selectedRows?: (string | number)[];
   onRowClick?: (event: React.MouseEvent<globalThis.HTMLTableRowElement>, rowData: Record<string, unknown>) => void;

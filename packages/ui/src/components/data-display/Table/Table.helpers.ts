@@ -57,17 +57,18 @@ export const scrollerStyle = (theme: Theme, p: TableProps): React.CSSProperties 
  * With `stickyHeader`, the scroller takes over the rounded clip the `<table>`
  * gives up (`tableStyles`, FUT-2677) — the caller's container owns it on the
  * basic (children) path, and the loading/empty shells get it too, so their
- * corners do not change between states.
+ * corners do not change between states. `plain` has no radius to take over.
  */
 export const scrollerRadiusStyle = (
   theme: Theme,
   stickyHeader: boolean | undefined,
-): React.CSSProperties | undefined => (stickyHeader ? { borderRadius: theme.spacing(1) } : undefined);
+  variant?: string,
+): React.CSSProperties | undefined => (stickyHeader && variant !== 'plain' ? { borderRadius: theme.spacing(1) } : undefined);
 
 /** `scrollerStyle` and, with `stickyHeader`, the rounded clip it takes over. */
 export const containerStyle = (theme: Theme, p: TableProps): React.CSSProperties | undefined => {
   const scroller = scrollerStyle(theme, p);
-  const radius = scrollerRadiusStyle(theme, p.stickyHeader);
+  const radius = scrollerRadiusStyle(theme, p.stickyHeader, p.variant);
   return scroller || radius ? { ...scroller, ...radius } : undefined;
 };
 
@@ -157,6 +158,8 @@ const TABLE_OWN_KEYS: Record<TableOwnKey, true> = {
   onFilterChange: true,
   columns: true,
   data: true,
+  sections: true,
+  rowTestId: true,
   virtualScrolling: true,
   rowHeight: true,
   overscan: true,
