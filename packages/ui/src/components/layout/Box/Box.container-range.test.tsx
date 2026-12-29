@@ -77,6 +77,24 @@ describe('Box below, going up (web)', () => {
   });
 });
 
+describe('Box below columns on a box that is no grid (web)', () => {
+  it('makes a flex row a grid while the entry holds, so each child takes the whole row', () => {
+    render(<Box direction="row" wrap below={{ container: 'fold', width: 'px(240)', columns: 1 }} />);
+    expect(allCss()).toMatch(/@container box-fold \(width < 240px\)\{\.[\w-]+\{display:grid;[^}]*align-content:start;grid-template-columns:minmax\(0, 1fr\);\}\}/u);
+  });
+
+  it('stays hidden where another entry hides it', () => {
+    render(<Box direction="row" below={[{ container: 'gone', width: 'px(300)', hidden: true }, { container: 'gone', width: 'px(240)', columns: 1 }]} />);
+    const css = allCss();
+    expect(css.lastIndexOf('@container box-gone (width < 300px)')).toBeGreaterThan(css.lastIndexOf('@container box-gone (width < 240px)'));
+  });
+
+  it('writes no display on a box that is a grid already', () => {
+    render(<Box columns={2} below={{ container: 'grid', width: 'px(240)', columns: 1 }} />);
+    expect(allCss()).toMatch(/@container box-grid \(width < 240px\)\{\.[\w-]+\{grid-template-columns:minmax\(0, 1fr\);\}\}/u);
+  });
+});
+
 describe('Box below minTapSize (web)', () => {
   it('holds every button and link inside to the floor while the entry holds, in px whatever the text size', () => {
     render(<Box below={{ container: 'slot', width: 'px(600)', minTapSize: 40 }} />);

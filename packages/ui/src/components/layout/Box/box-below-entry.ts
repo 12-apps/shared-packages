@@ -10,7 +10,7 @@ export interface BoxBelowChanges {
   /** Take the box out of the layout: a sentence that leaves whole rather than as "Qu…". */
   hidden?: boolean;
   direction?: BoxDirection;
-  /** A grid's columns there (`1`: one column on a phone). */
+  /** A grid's columns there (`1`: one column on a phone). A box that is no grid is one while the entry holds. */
   columns?: BoxBaseProps['columns'];
   /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
   rows?: BoxBaseProps['rows'];
