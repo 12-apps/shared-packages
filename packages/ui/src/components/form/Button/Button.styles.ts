@@ -273,6 +273,8 @@ interface ButtonShape {
   labelSize?: TextSize;
   /** The `paddingX` prop. */
   sides?: number | BoxPx;
+  /** The `paddingY` prop. */
+  ends?: number | BoxPx;
   dense?: boolean;
   noWrap?: boolean;
   flex?: number;
@@ -292,34 +294,36 @@ const tapSquare = (theme: Theme, tapSize: number | BoxPx): CSSObject => {
 
 /** `dense`: the size's inline padding one step down; the height stays the size's. */
 export const densePx = (size: string): number => sizeOf(size).paddingHorizontal - DENSE_STEP;
-export const densePadding = (theme: Theme, size: string): CSSObject => {
-  const inline = rem(theme, densePx(size));
-  return { paddingLeft: inline, paddingRight: inline };
-};
 
-/** `dense` has no inline padding to step down on an `inline`, icon-only or `tapSize` button. */
-export const takesDense = ({ tapSize, inline, iconOnly }: ButtonShape): boolean => !inline && !iconOnly && tapSize === undefined;
-
-/** The box `tapSize`, `paddingX` or `dense` asks for, the first of them given; none on an `inline` button. */
-const shapeBox = (theme: Theme, size: string, shape: ButtonShape): CSSObject => {
-  if (shape.inline) return {};
-  if (shape.tapSize !== undefined) return tapSquare(theme, shape.tapSize);
-  if (shape.sides !== undefined) {
-    const inline = lengthCss(theme, shape.sides);
-    return { paddingLeft: inline, paddingRight: inline };
-  }
-  return shape.dense && takesDense(shape) ? densePadding(theme, size) : {};
+/**
+ * The padding `paddingX`, else `dense`, and `paddingY` ask for; `below`'s
+ * `dense` too. None on an `inline` or `tapSize` button, and an icon-only one
+ * has no inline padding to step down. A side left undefined writes nothing.
+ */
+export const buttonRoom = (
+  theme: Theme,
+  size: string,
+  { tapSize, inline, iconOnly }: Pick<ButtonShape, 'tapSize' | 'inline' | 'iconOnly'>,
+  dense?: boolean,
+  sides: number | BoxPx | undefined = dense && !iconOnly ? densePx(size) : undefined,
+  ends?: number | BoxPx,
+): CSSObject => {
+  if (inline || tapSize !== undefined) return {};
+  const css = (length: number | BoxPx | undefined) => (length === undefined ? length : lengthCss(theme, length));
+  const inlinePad = css(sides);
+  const blockPad = css(ends);
+  return { paddingLeft: inlinePad, paddingRight: inlinePad, paddingTop: blockPad, paddingBottom: blockPad };
 };
 
 /**
- * `tapSize`, `labelSize`, `paddingX`, `dense`, `noWrap` (FUT-9132) and `flex`, over the size's own styles and
+ * `tapSize`, `labelSize`, `paddingX`, `paddingY`, `dense`, `noWrap` (FUT-9132) and `flex`, over the size's own styles and
  * `buttonEmphasis`: the last entry of the button's `sx`, so each wins where it
  * says it does. With none of them it is empty, and the button is as before.
  */
 export const buttonShape =
   (size: string, shape: ButtonShape) =>
   (theme: Theme): CSSObject => ({
-    ...shapeBox(theme, size, shape),
+    ...(shape.tapSize === undefined || shape.inline ? buttonRoom(theme, size, shape, shape.dense, shape.sides, shape.ends) : tapSquare(theme, shape.tapSize)),
     ...(shape.labelSize === undefined || shape.inline ? {} : { fontSize: rem(theme, textStepOf(shape.labelSize).fontSize) }),
     flex: shape.flex,
     ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
