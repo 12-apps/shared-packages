@@ -13,7 +13,6 @@ import { RichTextEditorPrompt } from './RichTextEditorPrompt.native';
 import { RichTextEditorToolbar } from './RichTextEditorToolbar.native';
 import type { RichTextEditorLabels } from '../../../copy/labels';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { asPage } from '../../../platform/as-page.native';
 import type { Field } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useRevealField } from '../../../platform/scroll-scope.native';
@@ -110,7 +109,7 @@ function EditorPrompt({ actions, labels }: { actions: ToolbarActions; labels: Ri
  * (`RichTextEditor.bridge.native.ts`). The web view grows with its content, so
  * the screen's own scroller scrolls it, and keeps the caret in view.
  */
-export const RichTextEditor = asPage(function RichTextEditor(props: RichTextEditorProps): React.JSX.Element {
+export function RichTextEditor(props: RichTextEditorProps): React.JSX.Element {
   const theme = useUiTheme();
   const labels = resolveLabels(EN_US_UI_LABELS.richTextEditor, props.labels);
   const minHeightPx = props.height ?? RICH_TEXT_HEIGHT_PX;
@@ -182,7 +181,7 @@ export const RichTextEditor = asPage(function RichTextEditor(props: RichTextEdit
       <EditorPrompt actions={actions} labels={labels} />
     </View>
   );
-});
+}
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: 'transparent' },

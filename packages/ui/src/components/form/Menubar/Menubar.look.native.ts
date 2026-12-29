@@ -8,6 +8,7 @@ import { glassOf, inkOnGlass } from '../../../tokens/glass';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { halo } from '../../../tokens/shadow';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 import { fillUnderInk } from '../Button/Button.hover';
 
 type Color = NonNullable<MenubarProps['color']>;
@@ -63,7 +64,7 @@ function variantStyle(theme: UiTheme, props: MenubarProps): ViewStyle {
 function barInk(theme: UiTheme, { variant, color = 'neutral', transparent, glass }: MenubarProps): string {
   const { palette } = theme;
   if (variant === 'glass') return inkOnGlass(theme, palette.text.primary, barGlass(theme, glass), ABSOLUTE_INK);
-  if (color === 'neutral') return palette.text.primary;
+  if (color === 'neutral') return wordHere(theme, 'primary');
   const own = palette[color].contrastText;
   return transparent ? inkWithNoFill(theme, own, ABSOLUTE_INK) : own;
 }

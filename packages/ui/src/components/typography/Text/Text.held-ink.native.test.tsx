@@ -54,7 +54,7 @@ describe('Text (native): the held inks (FUT-9036)', () => {
   });
 
   // onWash (FUT-9056): a pressable row's label, read on every ground it is drawn on: the page, the paper and a
-  // popover's raised paper (lifted 11.8% toward white by night), each bare and under the hover, the selected and the
+  // host popover's raised paper (lifted 11.8% toward white by night), each bare and under the hover, the selected and the
   // pressed-button washes. The seeds by day and by night, a blue, and a yellow no fixed shade of itself holds.
   it.each([
     ['light', undefined],

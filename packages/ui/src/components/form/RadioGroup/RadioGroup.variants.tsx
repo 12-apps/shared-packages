@@ -10,6 +10,7 @@ import { styled } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { cardHue } from './RadioGroup.card-ground';
 import { hasLongLabel } from './RadioGroup.metrics';
 import {
   buttonRadioSx,
@@ -21,6 +22,7 @@ import {
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption, RadioGroupProps } from './RadioGroup.types';
 import { muiSize } from '../../../tokens/vocabulary';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 import { inkOf } from '../../typography/Text/Text.ink';
 import type { RadioProps } from '@mui/material/Radio/index.js';
 
@@ -45,7 +47,7 @@ const StyledSegmentContainer = styled(Box, {
 
 const StyledSegmentButton = styled(ButtonBase, {
   shouldForwardProp: (prop) =>
-    !['selected', 'customColor', 'customSize', 'animated'].includes(prop as string),
+    !['selected', 'customColor', 'customSize', 'animated', 'glass'].includes(prop as string),
 })<SurfaceFlags>(({ theme, ...flags }) => ({ ...segmentButtonSx(theme, flags) }));
 
 
@@ -142,7 +144,7 @@ export const DefaultRadios: React.FC<VariantProps> = ({
         value={option.value}
         disabled={option.disabled}
         // Stated, not inherited: on a filled Box the page's own ink would not read.
-        sx={{ color: 'text.primary' }}
+        sx={{ color: (theme) => wordHere(theme, 'primary') }}
         data-testid={testId(dataTestId, `option-${index}`)}
         control={
           <Radio
@@ -168,7 +170,7 @@ export const DefaultRadios: React.FC<VariantProps> = ({
             <Box>
               <Typography>{option.label}</Typography>
               {option.description && showDescriptions && (
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{ color: (theme) => wordHere(theme, 'secondary') }}>
                   {option.description}
                 </Typography>
               )}
@@ -213,12 +215,13 @@ const BODY_LOOK_SX = {
  * A description's ink. On the picked card's tint the muted ink falls under
  * 4.5:1 (4.28:1 measured, FUT-6802), so there it takes `Text`'s `onTint` step
  * of the muted ink (`Text.ink.ts`): still quieter than the label, and clear of
- * AA on the tint in both modes.
+ * AA on the tint in both modes. Inside a filled `Box` the tint lies on the
+ * fill, and that step is held on the two.
  */
 const descriptionInk = (picked: boolean) => (theme: Theme): string =>
   picked
-    ? inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, theme })
-    : theme.palette.text.secondary;
+    ? heldOnFill(theme, inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, theme }))
+    : wordHere(theme, 'secondary');
 
 /** The presentational radio mark of `indicator`: the card itself is the radio. */
 const CardIndicator: React.FC<{ checked: boolean; color: string }> = ({ checked, color }) => (
@@ -252,7 +255,7 @@ export const CardBody: React.FC<CardBodyProps> = ({
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: look.gap }}>
         {indicator && <CardIndicator checked={isSelected} color={color} />}
         {option.icon && (
-          <Box sx={{ mt: 0.5, color: isSelected ? `${color}.main` : 'text.secondary' }}>
+          <Box sx={{ mt: 0.5, color: isSelected ? cardHue(color) : 'text.secondary' }}>
             {option.icon}
           </Box>
         )}
@@ -261,7 +264,7 @@ export const CardBody: React.FC<CardBodyProps> = ({
             variant={look.label}
             fontWeight={600}
             // Compact: the tint and edge say chosen; the name stays ink.
-            color={isSelected && !compact ? `${color}.main` : 'text.primary'}
+            sx={{ color: isSelected && !compact ? cardHue(color) : (theme) => wordHere(theme, 'primary') }}
             data-testid={testId(dataTestId, `label-${index}`)}
           >
             {option.label}
@@ -319,6 +322,7 @@ export const SegmentRadios: React.FC<VariantProps> = ({
         selected={value === option.value}
         customColor={color}
         customSize={size}
+        glass={glass}
         animated
         disabled={option.disabled}
         data-testid={testId(dataTestId, `segment-${index}`)}

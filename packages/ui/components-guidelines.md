@@ -210,6 +210,13 @@ style per state:
 A ground the theme cannot know (a photo, a colour that is data) may call
 `inkFor`, from the files listed in `scripts/lib/ui-tokens-data-grounds.mjs`.
 
+Code with no theme and no framework (a server, a package's core) that has to
+measure a contrast imports the formula from `@12-apps/ui/tokens/color`
+(`getContrastRatio`, or `exactLuminance` and `ratioOf` for the unrounded ratio),
+and the ratio to hold from the same entry (`resolveContrast().text`).
+That entry imports nothing, on the web and on a device; never write the formula
+again (FUT-8227).
+
 #### Surface and soft-signal roles (FUT-3098)
 
 Three colours the palette has no role for have one in `@12-apps/ui/tokens`.

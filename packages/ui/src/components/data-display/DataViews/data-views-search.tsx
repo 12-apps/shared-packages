@@ -14,7 +14,6 @@ import type { Theme } from "@mui/material/styles/index.js";
 import { useRef, type KeyboardEvent, type RefObject } from "react";
 
 import { Box } from "../../../mui/Box";
-import { asPage } from '../../../platform/as-page';
 import { fieldRadiusPx } from "../../../tokens/field-radius";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { useKeywordDraft } from "./data-views-search-draft";
@@ -200,7 +199,7 @@ function ClearKeyword({
  * currently filtering the list, with nothing saying so, is how an operator ends
  * up staring at 3 rows of 214 and reading it as missing data.
  */
-export const CollapsedSearch = asPage(function CollapsedSearch({
+export function CollapsedSearch({
   active,
   onOpen,
   testId,
@@ -245,5 +244,5 @@ export const CollapsedSearch = asPage(function CollapsedSearch({
       )}
     </IconButton>
   );
-}, ({ active }) => ({ off: active }));
+}
 

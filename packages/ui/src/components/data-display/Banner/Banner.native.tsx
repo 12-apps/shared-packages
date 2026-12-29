@@ -27,7 +27,10 @@ import { webAria } from '../../../platform/aria';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, darken, lighten } from '../../../tokens/color';
+import { paneOf } from '../../../tokens/glass';
+import { fillAround } from '../../../tokens/page-around';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 import { Button } from '../../form/Button/Button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -75,11 +78,12 @@ function titleStyle(ink: string): TextStyle {
   };
 }
 
-function messageStyle(ink: string): TextStyle {
+function messageStyle(ink: string, onFill: boolean): TextStyle {
   return {
     fontSize: BANNER_MESSAGE.fontSize,
     lineHeight: BANNER_MESSAGE.fontSize * BANNER_MESSAGE.lineHeight,
-    opacity: BANNER_MESSAGE.opacity,
+    // No fade on a fill: the ink is held there at the number itself.
+    opacity: onFill ? 1 : BANNER_MESSAGE.opacity,
     color: ink,
   };
 }
@@ -109,6 +113,7 @@ type TextProps = Pick<BannerProps, 'title' | 'description' | 'children'> & { ink
 
 /** The sentence: the title, the description, and any child content. */
 function BannerText({ title, description, children, ink, testId }: TextProps): React.JSX.Element {
+  const message = messageStyle(ink, fillAround(useUiTheme()) !== undefined);
   return (
     <View style={styles.content}>
       {title ? (
@@ -117,11 +122,11 @@ function BannerText({ title, description, children, ink, testId }: TextProps): R
         </RNText>
       ) : null}
       {description ? (
-        <RNText testID={bannerTestId(testId, 'message')} style={messageStyle(ink)}>
+        <RNText testID={bannerTestId(testId, 'message')} style={message}>
           {description}
         </RNText>
       ) : null}
-      {renderTextChildren(children, messageStyle(ink))}
+      {renderTextChildren(children, message)}
     </View>
   );
 }
@@ -196,7 +201,7 @@ export function Banner({
   const stacked = width < BANNER_STACK_BELOW;
   const testId = resolveTestId(ids) ?? 'banner';
   const hue = bannerHue(theme, variant);
-  const ink = bannerInk(theme, hue.main);
+  const ink = heldOnFill(theme, bannerInk(theme, hue.main), paneOf(hue.main, BANNER_WASH_ALPHA));
   const { role, live } = bannerAnnouncement(variant);
   const dismiss = () => {
     setVisible(false);

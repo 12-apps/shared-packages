@@ -6,7 +6,6 @@ import { styled, useTheme, type Theme } from '@mui/material/styles/index.js';
 import type { editor } from 'monaco-editor';
 import type { FC} from 'react';
 import React, {  } from 'react';
-import { asPage } from '../../../platform/as-page';
 
 import { makeTestId, resolveCodeEditorProps } from './CodeEditor.helpers';
 import { useCodeEditor } from './CodeEditor.hooks';
@@ -14,10 +13,12 @@ import type { CodeEditorProps } from './CodeEditor.types';
 import { EditorToolbar } from './CodeEditorToolbar';
 
 import { frameStops, loadingInk, placeholderInk } from './CodeEditor.inks';
+import { onPage } from '../../../platform/on-page';
 import { uiInk } from '../../../tokens/ink';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem, remPx } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
 
 // Styled components
 const EditorContainer = styled(Paper)(({ theme }) => ({
@@ -42,7 +43,7 @@ const EditorWrapper = styled(Box, {
     right: 0,
     bottom: 0,
     zIndex: theme.zIndex.modal,
-    background: theme.palette.background.paper }) }));
+    ...ownPaper(theme) }) }));
 
 const PlaceholderOverlay = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'scheme' })<{ scheme: 'light' | 'dark' }>(({ theme, scheme }) => ({
@@ -111,7 +112,7 @@ const buildEditorOptions = ({
     fontFamily: 'Monaco, Menlo, "Ubuntu Mono", Consolas, source-code-pro, monospace',
     fontLigatures: true });
 
-export const CodeEditor = asPage(function CodeEditor(componentProps: CodeEditorProps) {
+export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
   const {
     language,
     height,
@@ -142,7 +143,7 @@ export const CodeEditor = asPage(function CodeEditor(componentProps: CodeEditorP
     lineNumbers,
     readOnly });
 
-  return (
+  return onPage(
     <EditorContainer elevation={2} data-testid={dataTestId || 'code-editor'}>
       {showToolbar && (
         <EditorToolbar
@@ -177,6 +178,6 @@ export const CodeEditor = asPage(function CodeEditor(componentProps: CodeEditorP
           loading={<EditorLoading label={copy.loading} />}
         />
       </EditorWrapper>
-    </EditorContainer>
+    </EditorContainer>,
   );
-});
+};

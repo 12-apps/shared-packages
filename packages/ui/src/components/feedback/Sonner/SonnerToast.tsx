@@ -212,4 +212,4 @@ export const SonnerToast = asPage(function SonnerToast({
       </Box>
     </Collapse>
   );
-}, ({ variant }) => ({ off: variant === 'glass' }));
+}, ({ variant }) => ({ veil: variant === 'glass' }));

@@ -6,6 +6,7 @@ import { alpha, darken, lighten } from '../../../tokens/color';
 import { inkFadedWith } from '../../../tokens/glass';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { inkOver, type UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Slider` PAINTS.
@@ -199,7 +200,7 @@ export function markLabelStyle(look: SliderLook, active: boolean): TextStyle {
   const { theme, flags, main, vertical } = look;
   const fontSize = labelScaleFor(flags.size).markFont;
   return {
-    color: active ? main : theme.palette.text.secondary,
+    color: active ? main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize,
     lineHeight: fontSize * 1.43,
@@ -328,7 +329,7 @@ const LABEL_SHRINKS_FIRST = 1_000_000;
 export function headerTextStyle(theme: UiTheme, part: 'label' | 'value', beside = false): TextStyle {
   const label = part === 'label';
   return {
-    color: label ? theme.palette.text.primary : theme.palette.text.secondary,
+    color: wordHere(theme, label ? 'primary' : 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: 14,
     lineHeight: 14 * 1.43,

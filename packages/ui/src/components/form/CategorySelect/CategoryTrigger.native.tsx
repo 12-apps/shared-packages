@@ -20,7 +20,6 @@ import { GlyphButton } from './GlyphButton.native';
 import type { CategorySelectCopy } from '../../../copy';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
-import { asPage } from '../../../platform/as-page.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -92,7 +91,7 @@ function triggerNaming(props: CategoryTriggerProps): object {
  * trigger keeps for it: a button inside a button is one stop to a screen
  * reader, which could then never clear.
  */
-export const CategoryTrigger = asPage(function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element {
+export function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element {
   const { placeholder, selectionLabel, count, open, disabled, fullWidth, size, onOpen, onClear, dataTestId, copy } = props;
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
@@ -143,4 +142,4 @@ export const CategoryTrigger = asPage(function CategoryTrigger(props: CategoryTr
       ) : null}
     </View>
   );
-}, ({ selectionLabel, count }) => ({ off: selectionLabel !== undefined || count > 0 }));
+}

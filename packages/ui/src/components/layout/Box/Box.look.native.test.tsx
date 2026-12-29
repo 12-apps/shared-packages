@@ -47,6 +47,10 @@ describe('Box (native): cursor, bgFade, grayscale', () => {
     expect(native({ cursor: 'default' })).toEqual({ cursor: 'auto' });
   });
 
+  it('writes no not-allowed either', () => {
+    expect(native({ cursor: 'not-allowed' })).toEqual({});
+  });
+
   it.each(['light', 'dark'] as const)('draws a fading ground solid in %s, as the same bg without it', (mode) => {
     const scheme = createUiTheme({ mode });
     render(

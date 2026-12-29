@@ -12,6 +12,8 @@ import { useTapArea } from './Switch.tap-load';
 import type { SwitchProps } from './Switch.types';
 import { sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
+import { helperInkSx } from '../../../tokens/helper-ink';
 
 const StyledSwitch = styled(MuiSwitch, {
   shouldForwardProp: (prop) =>
@@ -232,7 +234,7 @@ export const SwitchHelper: React.FC<{
     <FormHelperText
       id={id}
       error={error}
-      sx={{ mt: 1 }}
+      sx={[{ mt: 1 }, helperInkSx]}
       data-testid={dataTestId ? `${dataTestId}-helper` : 'switch-helper'}
     >
       {helperText}
@@ -276,8 +278,8 @@ const SwitchLabel: React.FC<{
       htmlFor={htmlFor}
       variant="body2"
       fontWeight={500}
-      color={error ? 'error.main' : 'text.primary'}
       sx={{
+        color: (theme) => (error ? theme.palette.error.main : wordHere(theme, 'primary')),
         display: 'flex',
         alignItems: 'center',
         // The floor applies to the row the label shares with the control. A
@@ -296,8 +298,7 @@ const SwitchLabel: React.FC<{
       <Typography
         id={descriptionId}
         variant="caption"
-        color={error ? 'error.main' : 'text.secondary'}
-        sx={{ display: 'block', mt: 0.5 }}
+        sx={{ color: (theme) => (error ? theme.palette.error.main : wordHere(theme, 'secondary')), display: 'block', mt: 0.5 }}
       >
         {description}
       </Typography>

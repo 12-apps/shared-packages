@@ -9,7 +9,6 @@ import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker
 import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsSectionChipsBaseProps } from './SettingsLayout.base';
 import { CHIP, CHIP_HEIGHT, CHIP_TONE, SCROLL_AIM_SLACK, STRIP, TOUCH_TARGET } from './SettingsLayout.metrics';
 import type { SettingsLayoutProps, SettingsNavItem } from './SettingsLayout.types';
-import { backOnPage } from '../../../tokens/page-around';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
@@ -160,12 +159,6 @@ function chipTone(theme: Theme, active: boolean, attention: boolean): Record<str
   return { bgcolor: 'transparent', border: `1px solid ${theme.palette.divider}` };
 }
 
-/** The word's ink. An attention chip is an opaque ground of its own, so its word is the page's inside a filled `Box` too. */
-function chipInk(theme: Theme, active: boolean, attention: boolean): string {
-  if (active) return theme.palette.mode === 'dark' ? 'primary.light' : 'primary.dark';
-  return attention ? backOnPage(theme).palette.text.secondary : 'text.secondary';
-}
-
 /** One chip: a link when the host gave it a target, else a button. */
 function SectionChip({
   item,
@@ -218,7 +211,7 @@ function SectionChip({
         whiteSpace: 'nowrap',
         // The open chip's ink is the primary's darker step in light mode and its lighter step at night: `primary.main`
         // on the chip's 12% wash measured 3.87:1 at 13px (FUT-6400), the same pairing the rail's active row fixed.
-        color: chipInk(theme, active, item.status === 'attention'),
+        color: active ? (theme.palette.mode === 'dark' ? 'primary.light' : 'primary.dark') : 'text.secondary',
         ...chipTone(theme, active, item.status === 'attention'),
         // Spans the chip's width only, so neighbours never overlap: the strip
         // is a row, and the extra reach is vertical.

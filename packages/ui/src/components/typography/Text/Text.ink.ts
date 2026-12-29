@@ -9,9 +9,10 @@ import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core'
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter, wordOf } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
-import { backOnPage, fillAround, isAsTyped, isOnOwnFill } from '../../../tokens/page-around';
+import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /**
  * THE INK A `Text` DRAWS, for both renderers.
@@ -51,12 +52,12 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * `onPage` is a role's `main` on the plain surfaces, by the name that says so.
  *
  * `onWash` is `onPage` solved on more grounds (FUT-9056): the raised paper a
- * popover draws (`background.paper` lifted by {@link POPOVER_DARK_LIFT} of
+ * host's own MUI popover may still draw (`background.paper` lifted by {@link POPOVER_DARK_LIFT} of
  * white by night), and the theme's hover and selected washes and a neutral
  * outline button's pressed wash, each flattened over every plain surface and
- * that raised paper. A checked chip in the "Mais"
- * panel sits on the selected wash over the raised paper, which by night is
- * rgb(79,79,79), not the paper's rgb(56,56,56) the wash makes alone.
+ * that raised paper. Our popovers draw the plain paper (FUT-7379), where the
+ * ink reads higher: a checked chip there sits on rgb(56,56,56) by night, and
+ * on rgb(79,79,79) over the raised one.
  *
  * This file imports no MUI and no react-native: each renderer hands it the
  * colours it reads, so the web and native cannot pick different inks.
@@ -94,19 +95,13 @@ export interface InkSource {
 
 const themeOf = ({ theme, page, paper }: InkSource): InkTheme => theme ?? { palette: { background: { default: page, paper } } };
 
-/** The body inks of the page: a filled `Box` hands its words others, and what is cut out of the page's ink or held on the page starts from these. */
-const pageText = (source: InkSource): InkSource['text'] => {
-  const theme = themeOf(source);
-  return isAsTyped(theme) ? ((backOnPage(theme).palette as { text?: InkSource['text'] }).text ?? source.text) : source.text;
-};
-
 /** `surfaces` and the raised paper, bare and under each wash a pressable row lays. */
 function washed(source: InkSource, plain: readonly string[]): string[] {
   const raised = source.mode === 'dark' ? laidOver(source.paper, WHITE, POPOVER_DARK_LIFT) : source.paper;
   const surfaces = [...new Set([...plain, raised])];
   const washes = surfaces.flatMap((ground) => [
     ...(source.washes ?? []).map((wash) => inkOn(wash, ground)),
-    laidOver(ground, pageText(source).primary, BUTTON_WASH_ALPHA),
+    laidOver(ground, source.text.primary, BUTTON_WASH_ALPHA),
   ]);
   return [...surfaces, ...washes];
 }
@@ -186,8 +181,10 @@ function rolePlan(role: InkRole, named: readonly [ColorValue, TextInk], source: 
 
 /** The body ink, or the muted one. */
 function neutralPlan(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
-  const text = ink === 'onPage' || ink === 'onWash' ? pageText(source) : source.text;
-  const own = color === 'secondary' ? text.secondary : text.primary;
+  const { text } = source;
+  const typed = color === 'secondary' ? text.secondary : text.primary;
+  // `onPage` and `onWash` are named for a paper opened from the fill, which reads the same theme.
+  const own = ink === 'onPage' || ink === 'onWash' ? typed : heldOnFill(themeOf(source), typed);
   if (ink !== 'onTint') return { ink: own };
   // The muted ink moves toward the body ink on a tint; the body ink moves nowhere.
   return { ink: color === 'secondary' ? mix(own, text.primary, QUIET_INK_SHARE) : own, on: [tintUnder(text.primary, source)] };
@@ -196,8 +193,8 @@ function neutralPlan(color: ColorValue, ink: TextInk, source: InkSource): InkPla
 function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   const { role } = source;
   // On an ink ground every colour reads as the surface it is cut from.
-  if (ink === 'inverse') return { ink: source.paper, on: [pageText(source).primary] };
-  if (ink === 'inverseDefault') return { ink: source.page, on: [pageText(source).primary] };
+  if (ink === 'inverse') return { ink: source.paper, on: [source.text.primary] };
+  if (ink === 'inverseDefault') return { ink: source.page, on: [source.text.primary] };
   if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, [color, ink], source);
   return neutralPlan(color, ink, source);
 }

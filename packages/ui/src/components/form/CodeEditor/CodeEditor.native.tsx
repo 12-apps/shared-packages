@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { View } from 'react-native';
-import { asPage } from '../../../platform/as-page.native';
 
 import { makeTestId, resolveEditorScheme } from './CodeEditor.base';
 import { heldChrome, placeholderInk } from './CodeEditor.inks';
@@ -11,6 +10,7 @@ import { EditorBody } from './CodeEditorBody.native';
 import { EditorToolbar } from './CodeEditorToolbar.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ModalLayer } from '../../../platform/modal-layer.native';
+import { onPage } from '../../../platform/on-page.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -105,7 +105,12 @@ function useFocusReturn(isFullscreen: boolean) {
  * Monaco is a DOM editor and has no native build; what it does that this does
  * not (highlighting, the minimap, formatting, Ctrl+S) is in NATIVE-NOTES.md.
  */
-export const CodeEditor = asPage(function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
+export function CodeEditor(props: CodeEditorProps): React.JSX.Element {
+  return onPage(<PageEditor {...props} />);
+}
+
+/** The editor in the page's inks: its frame is the page's paper, whatever fill lies around. */
+function PageEditor(rawProps: CodeEditorProps): React.JSX.Element {
   const props = withDefaults(rawProps, DEFAULTS) as ResolvedProps;
   const { copy, language, readOnly, showToolbar, placeholder } = props;
   const theme = useUiTheme();
@@ -172,6 +177,6 @@ export const CodeEditor = asPage(function CodeEditor(rawProps: CodeEditorProps):
       </FullscreenLayer>
     </View>
   );
-});
+}
 
 (CodeEditor as InlineLevel).inlineLevel = false;

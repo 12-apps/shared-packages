@@ -12,10 +12,12 @@ import type { ContextMenuItem,ContextMenuProps } from './ContextMenu.types';
 import { onPage } from '../../../platform/on-page';
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { popupPaper } from '../../../utils/raised-paper';
 
 const StyledMenu = styled(Menu, {
   shouldForwardProp: (prop) => prop !== 'customVariant' && prop !== 'size',
 })<{ customVariant?: string; size?: string }>(({ theme, customVariant, size }) => ({
+  ...popupPaper(theme, { ground: customVariant === 'dark' ? neutralTones(theme).inverseSurface : undefined }),
   '& .MuiPaper-root': {
     minWidth: rem(theme, 160),
     borderRadius: theme.spacing(1),

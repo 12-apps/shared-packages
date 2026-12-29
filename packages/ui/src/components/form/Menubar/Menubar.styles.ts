@@ -8,6 +8,7 @@ import { brandRamp } from '../../../tokens/brand-ramp';
 import { glassOf, inkOnGlass } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem } from '../../../tokens/scales';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 type Size = NonNullable<MenubarProps['size']>;
 type Variant = NonNullable<MenubarProps['variant']>;
@@ -29,7 +30,7 @@ const accentOf = (theme: Theme, color: Color) =>
 const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
   const surface =
     color === 'neutral'
-      ? { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary }
+      ? { backgroundColor: theme.palette.background.paper, color: wordHere(theme, 'primary') }
       : { backgroundColor: accentFor(theme, color).main, color: accentFor(theme, color).contrastText };
 
   if (!transparent) return surface;

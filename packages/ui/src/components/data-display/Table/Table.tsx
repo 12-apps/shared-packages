@@ -28,6 +28,7 @@ import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { StyledTable } from './TablePaper';
 import { rem } from '../../../tokens/relative';
 import { OnPage } from '../../../platform/on-page';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 // Virtual Scrolling Hook
 const TableShell: React.FC<{
@@ -130,7 +131,7 @@ const ColumnToggleMenu: React.FC<{
       <MoreVertIcon />
     </IconButton>
     <OnPage>
-      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+      <Menu sx={RAISED_POPUP} anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
         {columns.map((column, index) => (
           <MenuItem key={column.key}>
             <FormControlLabel

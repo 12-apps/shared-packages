@@ -3,16 +3,14 @@ import type { ViewStyle } from 'react-native';
 import type { PopoverPaperLength, PopoverPaperStyle, PopoverVariant } from './Popover.base';
 import {
   POPOVER_BORDER,
-  POPOVER_DARK_LIFT,
   POPOVER_EDGE_GAP,
   POPOVER_ELEVATION,
   POPOVER_MAX_WIDTH,
 } from './Popover.metrics';
 import type { BoxSize } from '../../../platform/anchor-placement';
 import { widthCap } from '../../../platform/width-cap';
-import { alpha, blend } from '../../../tokens/color';
+import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** The paper's ground, edge and shadow. The three named looks paint alike, as they do on the web. */
@@ -20,7 +18,7 @@ function surface(theme: UiTheme, variant: PopoverVariant): ViewStyle {
   if (variant === 'bare') return {};
   const { background, divider } = theme.palette;
   return {
-    backgroundColor: theme.mode === 'dark' ? blend(background.paper, WHITE, POPOVER_DARK_LIFT) : background.paper,
+    backgroundColor: background.paper,
     borderWidth: POPOVER_BORDER.width,
     borderColor: alpha(divider, POPOVER_BORDER.alpha),
     borderRadius: theme.radius.md,

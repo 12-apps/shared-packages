@@ -15,6 +15,7 @@ import type { DropdownMenuItem,DropdownMenuProps } from './DropdownMenu.types';
 import { onPage } from '../../../platform/on-page';
 import { modeInk, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { popupPaper } from '../../../utils/raised-paper';
 
 /**
  * A caller's `maxHeight`/`minWidth` for `sx`: a string as given, a number as
@@ -77,6 +78,8 @@ const glassMenuStyles = (theme: Theme): CSSObject => {
 const StyledMenu = styled(Menu, {
   shouldForwardProp: (prop) => prop !== 'customVariant' && prop !== 'size',
 })<{ customVariant?: string; size?: string }>(({ theme, customVariant, size }) => ({
+  // The glass and the minimal menu have a border of their own.
+  ...popupPaper(theme, { drawn: customVariant !== 'glass' && customVariant !== 'minimal' }),
   '& .MuiPaper-root': {
     minWidth: rem(theme, 180),
     borderRadius: theme.spacing(1),

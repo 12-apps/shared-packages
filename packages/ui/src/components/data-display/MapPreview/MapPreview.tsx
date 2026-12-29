@@ -2,8 +2,8 @@ import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import type { FC } from 'react';
 import React from 'react';
-import { asPage } from '../../../platform/as-page';
 
 import { glassStyles, resolveMapCopy, resolveMapPreviewProps } from './MapPreview.helpers';
 import { DEFAULT_MAP_HEIGHT, SHORT_MAP, TIGHT_MAP } from './MapPreview.metrics';
@@ -72,7 +72,7 @@ const cursorFor = (grabbing: boolean, interactive: boolean): string => {
   return interactive ? 'grab' : 'default';
 };
 
-export const MapPreview = asPage(function MapPreview(componentProps: MapPreviewProps) {
+export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
   const props = resolveMapPreviewProps(componentProps);
   const theme = useTheme();
   const { containerRef, view, controls, pointer, search, handleMapClick } = useMapPreview(props);
@@ -135,6 +135,6 @@ export const MapPreview = asPage(function MapPreview(componentProps: MapPreviewP
       </MapWrapper>
     </MapContainer>
   );
-});
+};
 
 export default MapPreview;

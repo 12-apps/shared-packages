@@ -9,6 +9,7 @@ import { rowWashes } from '../../../tokens/drawn-in';
 import { absoluteAway } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem } from '../../../tokens/scales';
+import { DIALOG_ELEVATION, PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 type CommandVariant = NonNullable<CommandProps['variant']>;
 type CommandColor = NonNullable<CommandProps['color']>;
@@ -101,6 +102,9 @@ export const commandPaperStyles = (
     pulse: boolean;
   },
 ): CSSObject => ({
+  ...PLAIN_PAPER,
+  // A gradient palette never had the wash.
+  ...(variant === 'gradient' ? {} : raisedEdge(theme, DIALOG_ELEVATION)),
   transition: theme.transitions.create(['all'], {
     duration: theme.transitions.duration.standard,
   }),
