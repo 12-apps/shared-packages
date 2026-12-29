@@ -313,6 +313,9 @@ under the `react-native` condition:
   the fallback's "try again" clears the crash and starts the route over from its
   first state. On the web it reloads the page, as before.
 
+On every device, a reporter that throws does not take the screen down: the
+boundary prints that error to the console and keeps the fallback on screen.
+
 `createObservabilityPage` is not in the native build: its page proves the browser
 SDK is live in a deployed bundle, and an app has neither.
 

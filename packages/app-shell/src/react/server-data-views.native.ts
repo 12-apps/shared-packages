@@ -1,6 +1,6 @@
 /**
- * `@12-apps/app-shell/react/server-data-views` on React Native (FUT-7307): the
- * web's names and rules, with the list's search kept in memory.
+ * `@12-apps/app-shell/react/server-data-views` on React Native: the web's names
+ * and rules, with the list's search kept in memory.
  *
  * An app has no address bar, so nothing holds a query string for the list. The
  * nearest {@link ListSearchProvider} does, as the same kind of string the web

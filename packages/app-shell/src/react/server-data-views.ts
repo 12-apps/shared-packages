@@ -18,10 +18,9 @@
  * ## One import for every device
  *
  * `@12-apps/app-shell/react/server-data-views` is the entry a list drawn on the
- * web and on React Native imports all of this from: the lists of
- * `@12-apps/rbac` (FUT-7306) and `@12-apps/discounts` (FUT-7310) do. Under
- * `react-native` it resolves `./server-data-views.native`, where the search is
- * kept in memory. {@link useListSearch} reads it back on both, and
+ * web and on React Native imports all of this from, so one source serves both.
+ * Under `react-native` it resolves `./server-data-views.native`, where the
+ * search is kept in memory. {@link useListSearch} reads it back on both, and
  * {@link ListSearchProvider} goes around the list on both.
  */
 import { useRef, type ReactNode } from 'react';
