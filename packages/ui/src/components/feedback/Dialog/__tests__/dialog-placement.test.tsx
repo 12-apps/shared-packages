@@ -45,7 +45,7 @@ const dialog = (props: Partial<Parameters<typeof Dialog>[0]> = {}) => (
   </Dialog>
 );
 
-const FOOT = '(min-width:390px) and (max-width:899.98px)';
+const FOOT = '(min-width:390px) and (max-width:899.95px)';
 
 const last = (css: string, property: string): string | undefined =>
   [...css.matchAll(new RegExp(`(?:^|[;{ ])${property}: ([^;]+);`, 'g'))].at(-1)?.[1];

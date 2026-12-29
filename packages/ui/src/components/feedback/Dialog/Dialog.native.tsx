@@ -103,9 +103,8 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // `side-panel` reads the window here, inside the package, as the web reads
   // its media query: the panel from 900px, the edge-to-edge sheet below it.
   const viewport = useWindowDimensions();
-  const { width } = viewport;
-  const shape = dialogShapeOf(variant, width >= DIALOG_SIDE_PANEL_FROM_PX);
-  const phone = width < DIALOG_PHONE_BELOW_PX;
+  const shape = dialogShapeOf(variant, viewport.width >= DIALOG_SIDE_PANEL_FROM_PX);
+  const phone = viewport.width < DIALOG_PHONE_BELOW_PX;
   // Null with no provider above, which is no inset.
   const insets = React.useContext(SafeAreaInsetsContext);
   const testID = resolveTestId(others, 'dialog');
@@ -116,7 +115,6 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   const dismiss = persistent ? undefined : onClose;
 
   const placed = shape === 'drawer' || shape === 'sheet' ? undefined : placement;
-
   // The keyboard's overlap already covers the home indicator: never both.
   const lookAt = (overlap: number) => {
     const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - overlap);

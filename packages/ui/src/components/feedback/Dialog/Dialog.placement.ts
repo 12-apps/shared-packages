@@ -21,13 +21,6 @@ export interface DialogPlacementOptions {
 export type DialogPlacement = (theme: Theme, look: Record<string, unknown>) => SxProps<Theme>;
 
 /**
- * Exclusive ranges: a key spelled like one of the theme's `up()` queries is moved
- * ahead of the others by MUI's `sx`, so the order of two minimums is not kept.
- */
-const AT_FOOT = `@media (min-width:${DIALOG_PLACEMENT.footFromPx}px) and (max-width:${DIALOG_PLACEMENT.endFromPx - 0.02}px)`;
-const AT_END = `@media (min-width:${DIALOG_PLACEMENT.endFromPx}px)`;
-
-/**
  * The screen under 390px; to 899px a sheet at the foot, 90% of the height at
  * most, with the dialog's `borderRadius` on its top corners; from 900px a
  * full-height panel on the end edge. The paper stands on the page's ground
@@ -39,6 +32,11 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPla
     const top = length(topOffset);
     const screen = `calc(100dvh - ${top})`;
     const column = `calc(100% - ${top})`;
+    // Exclusive ranges: a key spelled like one of the theme's `up()` queries is moved ahead of
+    // the others by MUI's `sx`, so the order of two minimums is not kept.
+    const { footFromPx, endFromPx } = DIALOG_PLACEMENT;
+    const atFoot = theme.breakpoints.between(footFromPx, endFromPx);
+    const atEnd = theme.breakpoints.up(endFromPx);
     return {
       ...look,
       backgroundColor: theme.palette.background.default,
@@ -53,12 +51,12 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPla
       borderRadius: 0,
       // A content or actions slot scrolls by itself; a body with neither still scrolls the paper.
       '&:has(> .MuiDialogContent-root, > .MuiDialogActions-root)': { overflow: 'hidden' },
-      [AT_FOOT]: {
+      [atFoot]: {
         height: 'auto',
         maxHeight: `min(${DIALOG_PLACEMENT.footMaxHeightPercent}dvh, ${screen})`,
         borderRadius: `${look.borderRadius} ${look.borderRadius} 0 0`,
       },
-      [AT_END]: {
+      [atEnd]: {
         width: length(endWidth),
         maxWidth: '100%',
         height: column,
