@@ -1,5 +1,5 @@
 /**
- * The route error boundary on React Native (FUT-7307): the web's own
+ * The route error boundary on React Native: the web's own
  * (`./error-boundary-core`), with the two differences an app has.
  *
  *  - A crash goes to the reporter the host bound with `bindErrorReporter`
