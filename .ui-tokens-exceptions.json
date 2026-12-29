@@ -143,6 +143,10 @@
     "kind": "exempt",
     "why": "left and width are the page column's content box, measured at runtime with getBoundingClientRect and getComputedStyle, written to a position: fixed layer so it lines up with the column; a runtime measurement, not a design size"
   },
+  "packages/ui/src/components/data-display/Table/Table.hooks.ts — raw-length ×1": {
+    "kind": "exempt",
+    "why": "the width a sectioned table's scroller shows, measured in screen px at runtime and published as a CSS variable its headings wrap in; not a design size, and through rem it would grow with the reader's text size past the scroller"
+  },
   "packages/ui/src/components/utility/FixedLayer/fixed-layer-room.ts — raw-length ×1": {
     "kind": "exempt",
     "why": "the room is the layer's measured height in screen px, published as a CSS variable the page pads its end with; a runtime measurement, not a design size"

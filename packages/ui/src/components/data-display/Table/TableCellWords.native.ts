@@ -52,13 +52,19 @@ const isHidden = (props: Props): boolean =>
     ? props.accessibilityElementsHidden === true
     : props.importantForAccessibility === 'no-hide-descendants');
 
-/** Whether the element may not be drawn at all: by its style, by its opacity, or by its container's width (`below`). */
+/** Whether a style, or a box's `opacity` prop, draws nothing. */
+const drawsNothing = (style: ViewStyle, opacity: unknown): boolean =>
+  style.display === 'none' || style.opacity === 0 || opacity === 0;
+
+/** Whether the element may not be drawn at all: by its look, or by its container's width (`below`). */
 const mayBeUndrawn = ({ style, opacity, below }: Props): boolean => {
-  const own = StyleSheet.flatten(style as StyleProp<ViewStyle>) ?? {};
   const entries = [below].flat() as (Record<string, unknown> | undefined)[];
-  return own.display === 'none' || own.opacity === 0 || opacity === 0
+  return drawsNothing(StyleSheet.flatten(style as StyleProp<ViewStyle>) ?? {}, opacity)
     || entries.some(entry => Boolean(entry?.hidden || entry?.show));
 };
+
+/** What an element says: its own label, else what it holds. */
+const labelled = (props: Props, inside: string): string => String(props['aria-label'] ?? props.accessibilityLabel ?? inside);
 
 /** One element's words: its own label, else what it holds; null when they cannot be told, or it may hold a control. */
 const elementWords = ({ type, props }: React.ReactElement<Props>): string | null => {
@@ -69,7 +75,7 @@ const elementWords = ({ type, props }: React.ReactElement<Props>): string | null
   if (mayBeUndrawn(props) || Object.entries(props).some(saysMore)) return null;
   if (type === Icon) return String(props.label ?? '');
   const inside = wordsIn(props.children, text);
-  return inside === null ? null : String(props['aria-label'] ?? props.accessibilityLabel ?? inside);
+  return inside === null ? null : labelled(props, inside);
 };
 
 /** The words of `children`: inside a text they run on as written; pieces side by side are told apart by a space. */
