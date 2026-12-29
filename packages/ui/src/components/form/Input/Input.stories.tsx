@@ -354,6 +354,8 @@ export const Submit: Story = {
 
 /** `name`: the key a web form sends the value under. */
 export const NamedInAForm: Story = {
+  // Reads the value from a DOM form by its key; React Native has no form to send a field in, and `Input.name.native.test.tsx` covers `name` there.
+  tags: ['native-skip'],
   render: function NamedInAFormStory(args) {
     const [sent, setSent] = useState('');
     return (
