@@ -7,11 +7,16 @@ import { RowButton } from './RowButton.native';
 describe('RowButton cover (native)', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('washes the card under a finger, but not with hover="ink"', () => {
+  it.each([
+    ['named by its label', 'Open parcel'],
+    ['named by its words', undefined],
+  ])('washes the card under a finger, but not with hover="ink": %s', (_, label) => {
     vi.useFakeTimers();
     const ground = (hover?: 'ink') => {
-      const { unmount } = render(<RowButton cover hover={hover} aria-label="Open parcel" onClick={() => {}} />);
-      const button = screen.getByRole('button', { name: 'Open parcel' });
+      const { unmount } = render(<RowButton cover hover={hover} aria-label={label} onClick={() => {}}>{label ? null : 'Open parcel'}</RowButton>);
+      const row = screen.getByRole('button', { name: 'Open parcel' });
+      // Named by its words, the finger lands on the hidden area laid over the row.
+      const button = label ? row : (row.nextElementSibling as HTMLElement);
       const before = getComputedStyle(button).backgroundColor;
       fireEvent.mouseDown(button, { button: 0, buttons: 1 });
       act(() => void vi.advanceTimersByTime(500));
