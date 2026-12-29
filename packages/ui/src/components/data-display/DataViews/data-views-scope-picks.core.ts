@@ -99,6 +99,23 @@ export function readScopes(scopes: ScopeConfig[], boundId: string | undefined, s
   return { state: withoutPill(state, boundId), part: { scopes: picks }, tab: litTab(scopes, picks), unknown };
 }
 
+/**
+ * What a state or a URL slice READS as, for comparing two of them: the picks,
+ * whichever key or unknown id stored them, and no key of the bound pill's own.
+ * A one-scope table stored `scope: "all"`, which a bound one never writes back,
+ * so comparing the stored ids calls the same view changed. Opted out, the slice
+ * itself.
+ */
+export function asRead<S extends Pick<DataViewState, "pills" | "scope" | "scopes">>(
+  scopes: ScopeConfig[],
+  boundId: string | undefined,
+  slice: S,
+): S {
+  if (boundId === undefined) return slice;
+  const { [boundId]: _bound, ...pills } = slice.pills ?? {};
+  return { ...slice, pills, scope: undefined, scopes: scopePicks(scopes, slice) };
+}
+
 /** `state` as the filter controls see it: the picks are the bound pill's selection. */
 function projectBoundPill(scopes: ScopeConfig[], boundId: string, state: DataViewState): DataViewState {
   return { ...state, pills: { ...state.pills, [boundId]: scopePicks(scopes, state) } };

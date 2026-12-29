@@ -26,7 +26,7 @@ import type { DataViewServer, DataViewState, DataViewSyncState } from "./data-vi
  */
 
 /** The URL-carried part of a grid state or query. */
-type UrlSlice = Pick<DataViewState, "search" | "pills" | "ranges" | "sortBy" | "scope" | "scopes">;
+export type UrlSlice = Pick<DataViewState, "search" | "pills" | "ranges" | "sortBy" | "scope" | "scopes">;
 
 /** Hosts drop unset bounds on the way through the URL, so the key drops them too. */
 function bounds(range: RangeValue): RangeValue | null {
@@ -68,7 +68,11 @@ const MAX_PENDING = 20;
  * flight. A match drops it and every older one, since the host has caught up to
  * at least that far; a miss is a navigation and clears the list.
  */
-export function useUrlEchoGuard(server: DataViewServer | undefined): {
+export function useUrlEchoGuard(
+  server: DataViewServer | undefined,
+  /** What a slice reads as on this table (`asRead`): a host may spell the same picks another way. */
+  read: (slice: UrlSlice) => UrlSlice = (slice) => slice,
+): {
   server: DataViewServer | undefined;
   consumeEcho: (slice: UrlSlice) => boolean;
 } {
@@ -76,12 +80,12 @@ export function useUrlEchoGuard(server: DataViewServer | undefined): {
   const recorded: DataViewServer | undefined = server && {
     ...server,
     onQueryChange: (query) => {
-      pending.current = [...pending.current, urlSliceKey(query)].slice(-MAX_PENDING);
+      pending.current = [...pending.current, urlSliceKey(read(query))].slice(-MAX_PENDING);
       server.onQueryChange(query);
     },
   };
   const consumeEcho = (slice: UrlSlice): boolean => {
-    const at = pending.current.lastIndexOf(urlSliceKey(slice));
+    const at = pending.current.lastIndexOf(urlSliceKey(read(slice)));
     pending.current = at === -1 ? [] : pending.current.slice(at + 1);
     return at !== -1;
   };

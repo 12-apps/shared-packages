@@ -263,6 +263,32 @@ describe("a pill bound to the scopes", () => {
     expect(pill()).toHaveTextContent("Situação: Aguardando pgto");
   });
 
+  // What a one-scope table stored: the first scope by id, or the pill's own key from before it was bound.
+  it.each([
+    ["the first scope's id", { scope: "all" }],
+    ["the bound pill's old key", { pills: { situacao: ["wait"] } }],
+  ])("a view holding %s reads saved again once the change is undone", async (_name, over) => {
+    const view: SavedViewSummary = {
+      id: "v",
+      name: "v",
+      description: null,
+      state: { ...stateOfUrl(""), scopes: undefined, ...over },
+      shared: false,
+      pinned: false,
+      isDefault: false,
+      isOwner: true,
+    };
+    render(<Host queries={[]} views={[view]} viewId="v" seeded={false} />);
+    fireEvent.click(screen.getByTestId("pedidos-display-trigger"));
+    const reset = (): HTMLElement => screen.getByTestId("pedidos-display-reset");
+    expect(reset()).toBeDisabled();
+    fireEvent.click(tab("wait"));
+    await waitFor(() => expect(reset()).toBeEnabled());
+    fireEvent.click(tab("all"));
+    await waitFor(() => expect(lit()).toEqual(["pedidos-scope-tab-all"]));
+    await waitFor(() => expect(reset()).toBeDisabled());
+  });
+
   it("refuses a bound pill whose options are not the scopes", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const short = { ...SITUACAO, options: SITUACAO.options.slice(1) };
