@@ -6,6 +6,8 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A slot acts through `onSelect` alone: `href` and `linkComponent` are accepted, so that one call serves both builds, and are not used. A slot with an `href` and no `onSelect` does nothing when pressed. Every slot is a button to a screen reader, never a link.
 - `sectionNavBarInset` returns a number of design px, where the web returns a CSS `calc()` string, and ignores its theme. The safe area in it is the one at launch unless `bottomInset` says otherwise: a host whose device turns, or whose window splits, passes the live one.
 - The raised icon never turns: only a menu has an open state.
+- `trackingName` is written as `data-track` under react-native-web alone. A device has no attribute to write.
+- A slot that `opens` something says whether that is open; a device has no word for what kind of thing it is, `dialog` or `menu`.
 - `compact` takes effect at once, without the web's fold, and a slot has no tooltip.
 - A slot's name is its label and then its counts ("Board, 3 pending, 12 queued"), where a browser reads the counts first. The badges carry no name of their own.
 - The bar sizes and inks the house `Icon` only; any other icon is drawn as the caller made it.

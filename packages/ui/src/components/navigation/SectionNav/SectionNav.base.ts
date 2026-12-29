@@ -3,6 +3,30 @@ import type { ReactNode } from 'react';
 /** A slot's badge: how many wait, or `'!'` for something that is not a count. */
 export type SectionNavBadge = number | '!';
 
+/** What an action slot opens, and whether it is open now. */
+export interface SectionNavPopup {
+  /** What the slot opens: a `dialog` (a panel, a sheet) or a `menu` of choices. */
+  popup: 'dialog' | 'menu';
+  /** Whether it is open now. The host opens and closes it. */
+  open: boolean;
+}
+
+/** How a control of the nav is told apart by who hears it and by who counts its taps. */
+export interface SectionNavNames {
+  /**
+   * What assistive tech reads, where the visible label is too short on its
+   * own. It is the control's WHOLE name: say in it any count the control draws,
+   * and keep the visible label's words in it, so that voice control finds it.
+   * Unset, the label (and its counts) name the control.
+   */
+  accessibleName?: string;
+  /**
+   * The control's name in the host's analytics, written on it as `data-track`.
+   * A device draws no attribute: there the host counts in `onSelect`.
+   */
+  trackingName?: string;
+}
+
 /**
  * One slot of the section — a bar slot on a phone, a row in the rail.
  *
@@ -12,7 +36,7 @@ export type SectionNavBadge = number | '!';
  * foot, and it is the same bar, so the two cannot be drawn two ways. Give a
  * slot one or the other.
  */
-export interface SectionNavDestination {
+export interface SectionNavDestination extends SectionNavNames {
   /** Stable key. Also the suffix of the slot's `data-testid`. */
   id: string;
   label: string;
@@ -74,6 +98,12 @@ export interface SectionNavDestination {
    * the nav never reads the URL.
    */
   active?: boolean;
+  /**
+   * For an action slot that opens something. The slot then reports
+   * `aria-haspopup` and `aria-expanded` IN PLACE of `aria-pressed`: it is not a
+   * toggle. `active` still lights it. Ignored on a link (`href`).
+   */
+  opens?: SectionNavPopup;
 }
 
 /**
@@ -135,8 +165,12 @@ export interface SectionNavGroup {
  * is listed under `title`, and `primary` is one button at the top that opens
  * its groups as an anchored menu named by `title` (FUT-3015).
  */
-export interface SectionNavMenu {
-  /** The trigger's accessible name, and the visible label of the "more" slot. */
+export interface SectionNavMenu extends SectionNavNames {
+  /**
+   * The trigger's accessible name, and the visible label of the "more" slot.
+   * `accessibleName` and `trackingName` are the trigger's too: the rail lists
+   * `more` with no trigger, and uses neither there.
+   */
   label: string;
   icon: ReactNode;
   /** The sheet's heading, and the rail section's. */
@@ -158,7 +192,7 @@ export interface SectionNavMenu {
  * tap. Its label is drawn under the button, because a bar of verbs names the
  * act it is for rather than leaving it to an icon.
  */
-export interface SectionNavAction {
+export interface SectionNavAction extends SectionNavNames {
   label: string;
   icon: ReactNode;
   onSelect: () => void;
@@ -173,6 +207,11 @@ export interface SectionNavAction {
   dimmed?: boolean;
   /** In flight: a spinner, `aria-busy`, `aria-disabled`; focusable, and a tap is ignored. */
   loading?: boolean;
+  /**
+   * What the act opens, when it opens something: the button reports
+   * `aria-haspopup` and `aria-expanded`. Its icon does not turn.
+   */
+  opens?: SectionNavPopup;
   /**
    * The control's own `data-testid`, in place of the one the nav derives. For
    * a host whose suites already drive an id of their own shape.

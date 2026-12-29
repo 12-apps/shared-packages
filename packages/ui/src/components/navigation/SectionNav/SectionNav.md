@@ -32,7 +32,7 @@ screen.
 - **label**: the navigation landmark's accessible name.
 - **destinations**: `SectionNavDestination[]`, each with `id`, `label`, `icon`,
   `href` OR `onSelect`, `badge?`, `quietBadge?`, `quietBadgeLabel?`, `active?`, `disabled?`, `dimmed?`,
-  `loading?` and `dataTestId?`.
+  `loading?`, `dataTestId?`, `accessibleName?`, `trackingName?` and `opens?`.
 - **primary**: a `SectionNavMenu` (`label`, `icon`, `title`, `groups`) or a
   `SectionNavAction` (`label`, `icon`, `onSelect`, `disabled?`, `dimmed?`, `loading?`). In
   the bar it is the raised button. A menu opens its sheet, and the button's name
@@ -108,6 +108,18 @@ looks one tap apart.
 - `active` on an action slot marks a TOGGLE that is on: it lights the slot and
   reports `aria-pressed="true"` (`false` when `active: false`). Only a link
   reports `aria-current="page"`; an action is not a page.
+- `opens: { popup: 'dialog' | 'menu', open }` marks a slot that opens something
+  the HOST draws. It reports `aria-haspopup` and `aria-expanded`, and never
+  `aria-pressed`: a trigger is not a toggle. `active` still lights it. The
+  action `primary` takes it too. A link ignores it.
+- `accessibleName`, on a destination, a `primary` or `more`, is the control's
+  WHOLE name for a screen reader, where the label is too short to say it. It
+  replaces the label and the counts, so put a count that matters in it, and
+  begin with the visible label, which is what a person who speaks to their
+  device says. The bar's menu button is still named `copy.close` while open.
+- `trackingName`, on the same ones, is written as `data-track` on the control,
+  for a host whose analytics read it. In the rail `more` has no control of its
+  own, so neither name is used there.
 - A menu entry, and a whole menu, can be `disabled` too. In the bar a disabled
   menu's trigger is inert and opens no sheet. In the rail a disabled `primary`
   is a disabled button, and a disabled `more`, listed rather than behind a

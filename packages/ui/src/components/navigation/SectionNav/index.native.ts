@@ -9,6 +9,8 @@ export type {
   SectionNavEntry,
   SectionNavGroup,
   SectionNavMenu,
+  SectionNavNames,
+  SectionNavPopup,
   SectionNavProps,
 } from './SectionNav.types.native';
 export type { SectionNavCopy } from '../../../copy';

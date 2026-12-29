@@ -12,6 +12,8 @@ export type {
   SectionNavEntry,
   SectionNavGroup,
   SectionNavMenu,
+  SectionNavNames,
+  SectionNavPopup,
 } from './SectionNav.base';
 
 /**

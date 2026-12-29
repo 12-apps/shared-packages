@@ -12,7 +12,7 @@ import { rem } from '../../../tokens/scales';
 import { onPage } from '../../../platform/on-page';
 
 import { quietNamer } from './SectionNav.helpers';
-import { CountedIcon } from './SectionNav.parts';
+import { CountedIcon, slotAttributes } from './SectionNav.parts';
 import type { SectionNavEntry, SectionNavMenu } from './SectionNav.types';
 
 /** One entry of the open menu: a link through the host's router, or an act. */
@@ -131,6 +131,7 @@ export function RailCreateMenu({
         variant="contained"
         fullWidth
         {...createButtonForm(menu, compact)}
+        {...slotAttributes({ accessibleName: menu.accessibleName, trackingName: menu.trackingName })}
         disabled={menu.disabled === true}
         aria-haspopup="menu"
         aria-expanded={open}

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import type { SectionNavCopy } from '../../../copy';
 
 import type { SectionNavDestination } from './SectionNav.base';
+import { slotOpens, slotTrack } from './SectionNav.says.native';
 import { destinationState, quietNamer, shownCount } from './SectionNav.helpers';
 import { FOCUS_RING_WIDTH, LABEL_GAP_UNITS, SLOT_ICON_SIZE, SLOT_PILL, slotLabelWeight } from './SectionNav.metrics';
 import { CountedIcon, MAX_LABEL_SCALE, NavIcon, PRESSED_OPACITY, labelStyle, ringStyle } from './SectionNav.look.native';
@@ -20,9 +21,10 @@ interface SlotProps {
   compact: boolean;
 }
 
-/** The slot's name: its label, then what its badges say. A device reads the slot as one control. */
+/** The slot's name: the host's own, or its label, then what its badges say. A device reads the slot as one control. */
 function slotName(destination: SectionNavDestination, copy: SectionNavCopy): string {
-  const { label, badge, quietBadge, quietBadgeLabel } = destination;
+  const { accessibleName, label, badge, quietBadge, quietBadgeLabel } = destination;
+  if (accessibleName !== undefined) return accessibleName;
   const count = shownCount(badge);
   const quiet = shownCount(quietBadge);
   return [
@@ -56,10 +58,11 @@ function slotPress({ disabled, loading, dimmed, onSelect }: SectionNavDestinatio
   };
 }
 
-/** What says the slot is on: the present place of a set of places, or a toggle. */
-function slotOn({ href, active }: SectionNavDestination) {
+/** What says the slot is on: the present place of a set of places, what it opened, or a toggle. */
+function slotOn({ href, active, opens }: SectionNavDestination) {
   const on = { accessibilityState: { selected: active === true } };
   if (href !== undefined) return { ...on, 'aria-current': active === true ? ('page' as const) : undefined };
+  if (opens) return slotOpens(opens);
   return active === undefined ? {} : { ...on, 'aria-pressed': active };
 }
 
@@ -78,7 +81,7 @@ export function SectionNavSlot({ destination, copy, testId, compact }: SlotProps
       {...slotOn(destination)}
       {...press}
       {...handlers}
-      {...webData(lit ? { lit: 'true' } : {})}
+      {...webData({ ...(lit ? { lit: 'true' } : {}), ...slotTrack(destination) })}
       testID={testId}
       style={({ pressed }) => [
         styles.slot,

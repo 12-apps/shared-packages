@@ -16,6 +16,7 @@ import {
   VISUALLY_HIDDEN,
   controlProps,
   destinationControl,
+  slotAttributes,
   focusRing,
 } from './SectionNav.parts';
 import { RailCreateMenu } from './SectionNav.railCreate';
@@ -267,14 +268,17 @@ function RailAction({
       copy={copy}
       testId={action.dataTestId ?? testId}
       loading={action.loading === true}
-      control={controlProps({
-        href: undefined,
-        linkComponent,
-        inert: action.disabled === true,
-        busy: action.loading === true,
-        dimmed: action.dimmed === true,
-        onClick: action.onSelect,
-      })}
+      control={{
+        ...controlProps({
+          href: undefined,
+          linkComponent,
+          inert: action.disabled === true,
+          busy: action.loading === true,
+          dimmed: action.dimmed === true,
+          onClick: action.onSelect,
+        }),
+        ...slotAttributes(action),
+      }}
     />
   );
 }

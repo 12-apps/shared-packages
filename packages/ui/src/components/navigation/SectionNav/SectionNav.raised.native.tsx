@@ -10,8 +10,10 @@ import {
   RAISED_SIDE_UNITS,
   sectionNavBarMetrics,
 } from './SectionNav.metrics';
+import { slotOpens, slotTrack } from './SectionNav.says.native';
 import { MAX_LABEL_SCALE, NavIcon, PRESSED_OPACITY, labelStyle, ringStyle } from './SectionNav.look.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { MUI_TYPE } from '../../../tokens/mui-type';
@@ -66,7 +68,9 @@ export function SectionNavRaised({ action, testId, compact }: RaisedProps): Reac
   return (
     <Pressable
       role="button"
-      aria-label={label}
+      aria-label={action.accessibleName ?? label}
+      {...(action.opens ? slotOpens(action.opens) : {})}
+      {...webData(slotTrack(action))}
       // `undefined`, not `false`: on a device a `disabled` that is set overrides `aria-disabled`.
       disabled={disabled || undefined}
       aria-disabled={notLive}

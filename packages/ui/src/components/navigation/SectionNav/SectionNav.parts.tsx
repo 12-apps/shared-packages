@@ -11,7 +11,7 @@ import { BADGE_FONT_WEIGHT, BADGE_SIZES } from '../../data-display/Badge/Badge.m
 
 import { shownCount } from './SectionNav.helpers';
 import { FOCUS_RING_WIDTH, MAX_BADGE_COUNT, QUIET_PILL } from './SectionNav.metrics';
-import type { SectionNavBadge, SectionNavDestination } from './SectionNav.types';
+import type { SectionNavBadge, SectionNavDestination, SectionNavNames, SectionNavPopup } from './SectionNav.types';
 
 /**
  * An icon with its count on the shoulder.
@@ -181,8 +181,24 @@ export function controlProps({
 }
 
 /**
+ * What a control says of itself beyond its label. Only what the host set is
+ * returned, so that it can be spread over a control without clearing anything.
+ */
+export function slotAttributes({
+  accessibleName,
+  trackingName,
+  opens,
+}: SectionNavNames & { opens?: SectionNavPopup }): Record<string, unknown> {
+  return {
+    ...(accessibleName === undefined ? {} : { 'aria-label': accessibleName }),
+    ...(trackingName === undefined ? {} : { 'data-track': trackingName }),
+    ...(opens ? { 'aria-haspopup': opens.popup, 'aria-expanded': opens.open } : {}),
+  };
+}
+
+/**
  * A destination's control: `controlProps` from its own state, plus
- * `aria-pressed` when it is an action slot that is a toggle. A link reports
+ * `aria-pressed` when it is an action slot that is a toggle, or what it opens. A link reports
  * where the viewer is through `aria-current` instead — the row draws that.
  */
 export function destinationControl(
@@ -190,6 +206,8 @@ export function destinationControl(
   linkComponent: ElementType | undefined,
   onClick: () => void,
 ): Record<string, unknown> {
+  const acts = destination.href === undefined;
+  const opens = acts ? destination.opens : undefined;
   return {
     ...controlProps({
       href: destination.href,
@@ -199,7 +217,8 @@ export function destinationControl(
       dimmed: destination.dimmed === true,
       onClick,
     }),
-    'aria-pressed': destination.href === undefined ? destination.active : undefined,
+    'aria-pressed': acts && !opens ? destination.active : undefined,
+    ...slotAttributes({ ...destination, opens }),
   };
 }
 

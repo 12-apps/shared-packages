@@ -18,6 +18,7 @@ import {
   destinationControl,
   focusRing,
   isNotLive,
+  slotAttributes,
 } from './SectionNav.parts';
 import { slotLabelSx } from './SectionNav.barLabel';
 import { LABEL_GAP_UNITS, NOT_LIVE_ICON_OPACITY, SLOT_ICON_SIZE, SLOT_PILL, sectionNavBarMetrics } from './SectionNav.metrics';
@@ -67,7 +68,7 @@ export function sectionNavSheetOffset(theme: Parameters<typeof rem>[0], raised: 
  * a link's claim only; an action slot that is ON says so with `aria-pressed`,
  * which arrives in `control`. `lit` is only how the slot looks, and goes out
  * while a sheet is open so the bar shows where the thumb is. Opening a sheet
- * is `aria-expanded`'s to say.
+ * is `aria-expanded`'s to say, and arrives in `control` too.
  *
  * A destination is a link or an action; the "more" slot is a button that
  * opens its sheet. Either way the whole slot is the target, so a thumb landing
@@ -86,7 +87,6 @@ function Slot({
   copy,
   testId,
   control,
-  expanded,
   loading = false,
   compact = false,
 }: {
@@ -100,7 +100,6 @@ function Slot({
   copy: SectionNavCopy;
   testId: string;
   control: Record<string, unknown>;
-  expanded?: boolean;
   loading?: boolean;
   /** Icon only: the label stays the slot's name, out of sight, and its tooltip. */
   compact?: boolean;
@@ -113,7 +112,6 @@ function Slot({
       {...control}
       title={compact ? label : undefined}
       aria-current={current ? 'page' : undefined}
-      aria-expanded={expanded}
       aria-busy={loading || undefined}
       data-lit={lit ? 'true' : undefined}
       data-testid={testId}
@@ -204,6 +202,9 @@ function PrimarySlot({
     return (
       <RaisedActionButton
         label={primary.label}
+        accessibleName={primary.accessibleName}
+        trackingName={primary.trackingName}
+        opens={primary.opens}
         icon={primary.icon}
         captioned
         compact={context.compact}
@@ -221,6 +222,8 @@ function PrimarySlot({
   return (
     <RaisedActionButton
       label={primary.label}
+      accessibleName={primary.accessibleName}
+      trackingName={primary.trackingName}
       icon={primary.icon}
       open={context.open === 'primary'}
       closeLabel={context.copy.close}
@@ -244,16 +247,19 @@ function MoreSlot({ more, context }: { more: SectionNavMenu; context: SlotContex
       quietLabel={quietNamer(context.copy, more.quietBadgeLabel)}
       current={false}
       lit={open === 'more' || (open === null && menuActive(more))}
-      expanded={open === 'more'}
       copy={context.copy}
       testId={more.dataTestId ?? `${context.dataTestId}-more`}
       compact={context.compact}
-      control={controlProps({
-        href: undefined,
-        linkComponent: context.linkComponent,
-        inert: more.disabled === true,
-        onClick: () => context.toggle('more'),
-      })}
+      control={{
+        ...controlProps({
+          href: undefined,
+          linkComponent: context.linkComponent,
+          inert: more.disabled === true,
+          onClick: () => context.toggle('more'),
+        }),
+        'aria-expanded': open === 'more',
+        ...slotAttributes({ accessibleName: more.accessibleName, trackingName: more.trackingName }),
+      }}
     />
   );
 }

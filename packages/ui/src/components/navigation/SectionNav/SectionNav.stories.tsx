@@ -113,6 +113,28 @@ export const ActionBarDimmedPrimary: Story = {
   ),
 };
 
+/**
+ * A slot that opens the host's own dialog: it says whether that is open in
+ * place of being pressed, and has a longer name than its label.
+ */
+export const ActionBarOpensDialog: Story = {
+  args: {
+    label: 'Settle the bill',
+    destinations: ACTIONS.map((action, index) =>
+      index === 0
+        ? { ...action, active: true, accessibleName: `${action.label}, opens the bill`, trackingName: 'bill', opens: { popup: 'dialog', open: true } }
+        : action,
+    ),
+    primary: PAY_ALL,
+    more: undefined,
+  },
+  render: (args) => (
+    <BarFrame width={360} height={320}>
+      <SectionNav {...args} />
+    </BarFrame>
+  ),
+};
+
 /** Slots that are live, `disabled`, `loading` and `dimmed`, with the raised action's own write in flight. */
 export const ActionBarStates: Story = {
   args: {

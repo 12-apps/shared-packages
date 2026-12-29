@@ -14,9 +14,10 @@ import {
   RAISED_SIDE_UNITS,
   sectionNavBarMetrics,
 } from './SectionNav.metrics';
-import { Box, CONTROL_RESET, NOT_LIVE, SlotIcon } from './SectionNav.parts';
+import type { SectionNavNames, SectionNavPopup } from './SectionNav.base';
+import { Box, CONTROL_RESET, NOT_LIVE, SlotIcon, slotAttributes } from './SectionNav.parts';
 
-export interface RaisedActionButtonProps {
+export interface RaisedActionButtonProps extends SectionNavNames {
   /**
    * The button's accessible name. Drawn under the button only when
    * `captioned`; the caption is hidden from assistive tech, so the name is
@@ -33,6 +34,12 @@ export interface RaisedActionButtonProps {
   open?: boolean;
   /** The name it takes while `open` — the same control closes what it opened. REQUIRED with `open`. */
   closeLabel?: string;
+  /**
+   * For a button that opens something of the host's: it reports `aria-haspopup`
+   * and `aria-expanded`, and neither its name nor its icon changes. Use `open`
+   * for a button that turns into the way to close what it opened.
+   */
+  opens?: SectionNavPopup;
   /**
    * Draw `label` under the button. A bar of VERBS names the act it is for; a
    * bar of places can leave its one action to the icon.
@@ -74,10 +81,13 @@ export interface RaisedActionButtonProps {
  */
 export function RaisedActionButton({
   label,
+  accessibleName,
+  trackingName,
   icon,
   onClick,
   open,
   closeLabel,
+  opens,
   captioned = false,
   compact = false,
   disabled = false,
@@ -103,8 +113,9 @@ export function RaisedActionButton({
         component="button"
         type="button"
         {...raisedState({ onClick, disabled, dimmed, loading })}
-        {...raisedNames({ label, closeLabel, expanded, compact })}
         aria-expanded={open}
+        {...slotAttributes({ trackingName, opens })}
+        {...raisedNames({ label, accessibleName, closeLabel, expanded, compact })}
         data-testid={dataTestId}
         sx={raisedSx(theme, expanded, compact, inert)}
       >
@@ -121,16 +132,18 @@ export function RaisedActionButton({
  */
 function raisedNames({
   label,
+  accessibleName = label,
   closeLabel,
   expanded,
   compact,
 }: {
   label: string;
+  accessibleName: string | undefined;
   closeLabel: string | undefined;
   expanded: boolean;
   compact: boolean;
 }): { 'aria-label': string; title: string | undefined } {
-  return { 'aria-label': expanded && closeLabel ? closeLabel : label, title: compact ? label : undefined };
+  return { 'aria-label': expanded && closeLabel ? closeLabel : accessibleName, title: compact ? label : undefined };
 }
 
 /**
