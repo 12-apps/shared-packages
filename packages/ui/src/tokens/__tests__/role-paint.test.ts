@@ -1,4 +1,5 @@
 /** `../role-paint` (FUT-8240), on the `UiTheme` both renderers read: a solved token is returned as it is, an unsolved role is painted as before. */
+import { getOverlayAlpha } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { solveBrandPalette } from '../brand-palette';
@@ -15,7 +16,9 @@ import {
   roleWash,
   roleWashWord,
   roleWord,
+  roleWordOver,
 } from '../role-paint';
+import { DIALOG_LIFT, dialogPaper } from '../dialog-paper';
 import { paintedOver } from '../hold-contrast';
 import { createUiTheme } from '../theme';
 
@@ -91,6 +94,30 @@ describe('what a role is painted as', () => {
         }
       }
     });
+  });
+
+  describe.each(CASES)('a word over a lifted paper: $primary, $mode, text at $text', ({ mode, text, primary }) => {
+    const solved = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) });
+    const unsolved = createUiTheme({ mode, contrast: { text }, palette: { primary } });
+
+    it('keeps an ink that reads there, and moves the others until they do', () => {
+      for (const theme of [solved, unsolved]) {
+        const ground = dialogPaper(theme);
+        for (const name of [...BRANDS, ...STATUSES]) {
+          const role = theme.palette[name];
+          const word = roleWordOver(theme, role, ground);
+          expect(getContrastRatio(word, ground)).toBeGreaterThanOrEqual(text);
+          if (getContrastRatio(roleWord(role), ground) >= text + 0.01) expect(word).toBe(roleWord(role));
+        }
+      }
+    });
+  });
+
+  it('lifts a dark dialog by what MUI lays over it, and a light one by nothing', () => {
+    expect(DIALOG_LIFT).toBe(Number(getOverlayAlpha(24)));
+    const { palette } = createUiTheme();
+    expect(dialogPaper({ palette, mode: 'light' })).toBe(palette.background.paper);
+    expect(dialogPaper({ palette: { mode: 'dark', background: { paper: 'var(--paper)' } } })).toBe('var(--paper)');
   });
 
   it('keeps the main of a role that states nothing else, and of one no ratio can be read from', () => {

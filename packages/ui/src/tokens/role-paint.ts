@@ -2,6 +2,7 @@ import type { UiSolvedColor } from './brand-palette.types';
 import { alpha, getContrastRatio, isReadable } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
+import { inkFor, type InkTheme } from './ink-for';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
 
 /**
@@ -35,6 +36,13 @@ export const roleSelectedWord = (role: PaintedRole): string => solvedOf(role)?.s
 
 /** The role as a word on its own tint ({@link roleWash}, {@link roleBannerWash}). */
 export const roleWashWord = (role: PaintedRole): string => solvedOf(role)?.washInk ?? roleWord(role);
+
+/**
+ * The role as a word on a `ground` that is neither the page nor the flat card, such as a dark dialog's lifted paper: only
+ * there, since the solved ink is held on those two already. It is that ink where it reads at the theme's number, else its
+ * nearest shade that does.
+ */
+export const roleWordOver = (theme: InkTheme, role: PaintedRole, ground: string): string => inkFor(theme, { ink: roleWord(role), on: [ground] });
 
 /** `painted` where it reads as a mark on this theme's page and card, else the role's `ink`. */
 const heldMark = (theme: GroundedTheme, role: PaintedRole, painted: string): string => {
