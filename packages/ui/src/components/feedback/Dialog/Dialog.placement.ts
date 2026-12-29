@@ -20,7 +20,12 @@ export interface DialogPlacementOptions {
 /** The value of `Dialog`'s `placement`: the paper's look, placed by the window's width. */
 export type DialogPlacement = (theme: Theme, look: Record<string, unknown>) => SxProps<Theme>;
 
-const atLeast = (px: number) => `@media (min-width:${px}px)`;
+/**
+ * Exclusive ranges: a key spelled like one of the theme's `up()` queries is moved
+ * ahead of the others by MUI's `sx`, so the order of two minimums is not kept.
+ */
+const AT_FOOT = `@media (min-width:${DIALOG_PLACEMENT.footFromPx}px) and (max-width:${DIALOG_PLACEMENT.endFromPx - 0.02}px)`;
+const AT_END = `@media (min-width:${DIALOG_PLACEMENT.endFromPx}px)`;
 
 /**
  * The screen under 390px; to 899px a sheet at the foot, 90% of the height at
@@ -48,17 +53,16 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPla
       borderRadius: 0,
       // A content or actions slot scrolls by itself; a body with neither still scrolls the paper.
       '&:has(> .MuiDialogContent-root, > .MuiDialogActions-root)': { overflow: 'hidden' },
-      [atLeast(DIALOG_PLACEMENT.footFromPx)]: {
+      [AT_FOOT]: {
         height: 'auto',
         maxHeight: `min(${DIALOG_PLACEMENT.footMaxHeightPercent}dvh, ${screen})`,
         borderRadius: `${look.borderRadius} ${look.borderRadius} 0 0`,
       },
-      [atLeast(DIALOG_PLACEMENT.endFromPx)]: {
+      [AT_END]: {
         width: length(endWidth),
         maxWidth: '100%',
         height: column,
         maxHeight: column,
-        borderRadius: 0,
         marginTop: top,
         marginInlineStart: 'auto',
         // A phone held sideways keeps the content clear of its sensor housing.

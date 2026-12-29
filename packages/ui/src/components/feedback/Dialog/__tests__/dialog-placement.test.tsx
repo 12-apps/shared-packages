@@ -45,6 +45,8 @@ const dialog = (props: Partial<Parameters<typeof Dialog>[0]> = {}) => (
   </Dialog>
 );
 
+const FOOT = '(min-width:390px) and (max-width:899.98px)';
+
 const last = (css: string, property: string): string | undefined =>
   [...css.matchAll(new RegExp(`(?:^|[;{ ])${property}: ([^;]+);`, 'g'))].at(-1)?.[1];
 
@@ -62,7 +64,7 @@ describe('Dialog placement by width (web)', () => {
 
   it('is a sheet of 90% at most from 390px, rounded at the top with the dialog radius', () => {
     draw(dialog({ placement: placeByWidth({ topOffset: 'var(--notice, 0px)' }), borderRadius: 'md' }));
-    const foot = paperRules().media['(min-width:390px)']!;
+    const foot = paperRules().media[FOOT]!;
     expect(last(foot, 'height')).toBe('auto');
     expect(foot).toContain('max-height: min(90dvh, calc(100dvh - var(--notice, 0px)))');
     expect(last(foot, 'border-radius')).toBe('8px 8px 0 0');
@@ -75,7 +77,10 @@ describe('Dialog placement by width (web)', () => {
     expect(last(end, 'height')).toBe('calc(100% - 2.5rem)');
     expect(last(end, 'margin-top')).toBe('2.5rem');
     expect(last(end, 'margin-inline-start')).toBe('auto');
-    expect(last(end, 'border-radius')).toBe('0');
+    // Square from the base rule: the sheet's corners are in a range that stops below 900px.
+    expect(last(end, 'border-radius')).toBeUndefined();
+    expect(paperRules().media[FOOT]).toContain('height: auto');
+    expect(paperRules().media['(min-width:390px)']).toBeUndefined();
   });
 
   it('is as wide as its content at the end when no width is given', () => {
@@ -92,7 +97,7 @@ describe('Dialog placement by width (web)', () => {
     draw(dialog());
     const { base, media } = paperRules();
     expect(last(base, 'width')).toBe('90vw');
-    expect(media['(min-width:390px)']).toBeUndefined();
+    expect(media[FOOT]).toBeUndefined();
     expect(media['(min-width:900px)']).toBeUndefined();
   });
 
