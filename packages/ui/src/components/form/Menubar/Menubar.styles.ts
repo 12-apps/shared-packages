@@ -46,11 +46,13 @@ interface MenubarStyleFlags {
   blur: boolean;
   transparent: boolean;
   elevation: number;
+  /** A vertical bar has no header: only its toolbar is painted. */
+  vertical?: boolean;
 }
 
 /**
- * How often the glass lies under the words. `Menubar` paints the bar's rule on the header and again on the toolbar
- * inside it, and the toolbar's blur draws the header's glass once more.
+ * How often the glass lies under the words of a horizontal bar: `Menubar` paints the bar's rule on the header and again
+ * on the toolbar inside it, and the toolbar's blur draws the header's glass once more.
  */
 const GLASS_LAYERS = 3;
 
@@ -60,10 +62,10 @@ const GLASS_LAYERS = 3;
  * backdropFilter, and a blurred gradient loses the gradient.
  */
 const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSObject> = {
-  glass: (theme, { glass }) => ({
+  glass: (theme, { glass, vertical }) => ({
     backgroundColor: glassOf(theme, glass),
     // The glass is the paper's whatever `color` says, and so is the ink on it.
-    color: inkOnGlass(theme, absoluteInk(theme), glass, GLASS_LAYERS),
+    color: inkOnGlass(theme, absoluteInk(theme), glass, vertical ? 1 : GLASS_LAYERS),
     backdropFilter: `blur(${rem(theme, 20)})`,
     borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
   }),

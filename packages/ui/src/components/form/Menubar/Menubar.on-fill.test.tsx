@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Menubar } from './Menubar';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import { getContrastRatio } from '../../../tokens/color';
+import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box';
 
@@ -32,5 +32,21 @@ describe('Menubar (web), with no fill of its own', () => {
     const { backgroundColor } = getComputedStyle(screen.getByTestId('fill'));
     for (const word of ['Its own brand', 'The other brand']) expect(getContrastRatio(inkOf(word), backgroundColor)).toBeGreaterThanOrEqual(4.5);
     expect(getContrastRatio(inkOf('On the page'), theme.palette.background.default)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('counts the glass it paints: once where it is vertical, and more where a header lies under the toolbar', () => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'dark' })));
+    render(
+      <ThemeProvider theme={theme}>
+        <Box bg="primary" bgStep="solid">
+          <Menubar variant="glass" glass orientation="vertical" logo="Vertical" items={[]} ariaLabel="Menu" />
+          <Menubar variant="glass" glass logo="Horizontal" items={[]} ariaLabel="Menu" />
+        </Box>
+      </ThemeProvider>,
+    );
+    const { paper } = theme.palette.background;
+    const ground = (times: number): string => blend(theme.palette.primary.main, paper, 1 - 0.9 ** times);
+    expect(getContrastRatio(inkOf('Vertical'), ground(1))).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(inkOf('Horizontal'), ground(3))).toBeGreaterThanOrEqual(4.5);
   });
 });
