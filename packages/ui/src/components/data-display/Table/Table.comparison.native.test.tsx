@@ -137,7 +137,8 @@ describe('native Table as a comparison', () => {
 
   it('a header of bare text is drawn as a label is', () => {
     draw({ columns: withColumn('large', { header: 'Largest' }) });
-    expect(screen.getByText('Largest').className).toBe(screen.getByText('Small').className);
+    expect(screen.getByText('Largest').style.fontWeight).toBe('500');
+    expect(screen.getByText('Largest').style.cssText).toBe(screen.getByText('Small').style.cssText);
   });
 
   it('header sits inside a sortable column\'s button, which keeps its name and sorts', () => {
