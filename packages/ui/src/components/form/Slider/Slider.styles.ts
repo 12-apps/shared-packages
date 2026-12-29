@@ -3,6 +3,8 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
+import { isBrand } from '../../../tokens/brand-fill';
+import { brandRamp } from '../../../tokens/brand-ramp';
 import { rem } from '../../../tokens/relative';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
@@ -11,7 +13,7 @@ interface ColorPalette {
   main: string;
   dark?: string;
   light?: string;
-  contrastText?: string;
+  contrastText: string;
 }
 
 /** `neutral` is not a MUI palette entry, so it is built from the grey ramp. */
@@ -189,7 +191,8 @@ const bubbleTransformFor = (gradient: boolean) => {
  * look is a plain rounded box and needs neither rotation.
  */
 const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
-  const { gradient, glass, customSize } = flags;
+  const { gradient, glass, customColor = 'primary', customSize } = flags;
+  const { light, main, contrastText } = brandRamp(theme, customColor, palette);
   const scale = labelScaleFor(customSize);
   const bubbleTransform = bubbleTransformFor(Boolean(gradient));
 
@@ -202,8 +205,10 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
     borderRadius: gradient ? rem(theme, 8) : '50% 50% 50% 0',
     backgroundColor: bubbleBackground(palette, Boolean(gradient), Boolean(glass)),
     background: gradient
-      ? `linear-gradient(135deg, ${palette.light}, ${palette.main})`
+      ? `linear-gradient(135deg, ${light}, ${main})`
       : 'unset',
+    // MUI's own white belongs to the signals; on a brand's run the ink is the brand's.
+    ...(gradient && isBrand(customColor) && { color: contrastText }),
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,

@@ -80,7 +80,7 @@ export { DEFAULT_SURFACES } from '../core/brand-palette';
  * their exact hex, and `declared` carries it to the parts that paint a brand as
  * typed and answer for the contrast with the ink on it: a filled button, a solid
  * box, a pill tab, an avatar. The correction is temporary: it goes when the last
- * component that writes a word in `main` reads the theme's `ink` (FUT-8028).
+ * component that writes a word in `main` reads the theme's `ink`.
  *
  * Only OVERRIDES are corrected. The platform's own tokens are design decisions
  * already made, and re-deriving them here would quietly restyle every screen from

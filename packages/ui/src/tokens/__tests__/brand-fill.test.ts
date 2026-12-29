@@ -63,12 +63,42 @@ describe('the ink on a brand (FUT-8028)', () => {
     expect(exactSeen('#ffffff', String(primary.hover))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('is calculated where the host states it as null, which is no ink', () => {
+    const seed = { main: '#d8337b', contrastText: null } as unknown as { main: string };
+    expect(createUiTheme({ palette: { primary: seed } }).palette.primary).toEqual(createUiTheme({ palette: { primary: { main: seed.main } } }).palette.primary);
+  });
+
+  it('is calculated for a seed read on its own ground too', () => {
+    const { main, contrastText, declared } = paletteRole({ main: '#e0457b', contrastText: null } as unknown as { main: string }, {}, '#ffffff', '#ffffff', 'host');
+    expect([main, contrastText, declared?.inkStated]).toEqual(['#e0457b', 'rgba(0, 0, 0, 0.87)', false]);
+  });
+
+  it('stays the one calculated where a host spreads the role and states null over it', () => {
+    const ui = createUiTheme({ palette: { primary: MID } });
+    const { primary } = ui.palette;
+    const nulled = { ...primary, contrastText: null } as unknown as typeof primary;
+    const page = ui.palette.background;
+    expect(brandPaint(ui, nulled)).toEqual(brandPaint(ui, primary));
+    expect(createUiTheme({ palette: { primary: nulled } }).palette.primary).toEqual(primary);
+    expect(paletteRole(nulled, {}, page.default, page.paper, 'host')).toMatchObject({ contrastText: primary.contrastText, declared: { inkStated: false } });
+  });
+
   it('is kept too for a word named for the solid fill, on a Box drawn faded', () => {
     const theme = createUiTheme({ palette: { primary: { main: MID, contrastText: '#ffffff' } } });
     const { mode, palette } = theme;
     const faded = contentTheme(theme, { bg: 'primary', opacity: 0.5 }, MID);
     const source = { mode, text: palette.text, paper: '#ffffff', page: '#ffffff', role: palette.primary, theme: faded };
     expect(inkOf('primary', 'onSolid', source)).toBe('#ffffff');
+  });
+
+  it('names the solid fill it stands on, held as text: the exact brand, or a signal whose fill moves under its ink', () => {
+    const theme = createUiTheme({ palette: { primary: '#d8337b', warning: '#d8337b' }, contrast: { brand: 3 } });
+    const { mode, palette } = theme;
+    const inkOn = (color: 'primary' | 'warning', ink: 'onFill' | 'onSolid') =>
+      inkOf(color, ink, { mode, text: palette.text, paper: '#ffffff', page: '#ffffff', role: palette[color], theme: contentTheme(theme, { bg: color, opacity: 0.5 }, '#d8337b') });
+    expect(inkOn('primary', 'onSolid')).toBe('#000');
+    expect(inkOn('primary', 'onFill')).toBe('#fff');
+    expect(inkOn('warning', 'onSolid')).toBe('#fff');
   });
 
   it('is kept on a bare MUI theme where it is not the one MUI derives', () => {

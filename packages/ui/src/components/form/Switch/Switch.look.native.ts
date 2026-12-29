@@ -139,9 +139,11 @@ export function trackStyle(
  * answers white and this answered dark ink, because `main` and `dark` were in
  * the list and only `light` is on screen.
  *
- * So the gradient case is ONE fill, which is the one it paints.
+ * So the gradient case is ONE fill, which is the one it paints. `glass` paints no brand at all, only a
+ * wash of the paper, so what is written on it is in the ink of the page.
  */
-export function checkedInk(paint: SwitchPaint, palette: SwitchPalette): string {
+export function checkedInk(theme: UiTheme, paint: SwitchPaint, palette: SwitchPalette): string {
+  if (paint.glass) return theme.palette.text.primary;
   const fills = [paint.gradient ? palette.light || palette.main : palette.main];
 
   return inkOver(fills, palette.contrastText || NEUTRAL_CONTRAST);
@@ -169,7 +171,7 @@ function thumbFill(
   theme: UiTheme,
 ): string {
   if (state.disabled) return theme.palette.grey[DISABLED.thumbGrey] ?? RESTING_THUMB;
-  return state.checked ? checkedInk(paint, palette) : RESTING_THUMB;
+  return state.checked ? checkedInk(theme, paint, palette) : RESTING_THUMB;
 }
 
 /**

@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types';
+import { brandRamp } from '../../../tokens/brand-ramp';
 import { accentFor, rem } from '../../../tokens/scales';
 
 type Size = NonNullable<MenubarProps['size']>;
@@ -28,7 +29,8 @@ const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObjec
       ? { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary }
       : { backgroundColor: accentFor(theme, color).main, color: accentFor(theme, color).contrastText };
 
-  return transparent ? { ...surface, backgroundColor: 'transparent' } : surface;
+  // With no fill of its own the bar stands on the page, so it writes in the page's ink.
+  return transparent ? { backgroundColor: 'transparent', color: theme.palette.text.primary } : surface;
 };
 
 interface MenubarStyleFlags {
@@ -52,13 +54,16 @@ interface MenubarStyleFlags {
 const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSObject> = {
   glass: (theme, { glass }) => ({
     backgroundColor: alpha(theme.palette.background.paper, glass ? 0.1 : 0.8),
+    // The glass is the paper's whatever `color` says, and so is the ink on it.
+    color: theme.palette.text.primary,
     backdropFilter: `blur(${rem(theme, 20)})`,
     borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
   }),
 
   gradient: (theme, { color, gradient }) => {
     // `neutral` borrows primary for the gradient, as this branch always did.
-    const accent = accentFor(theme, color === 'neutral' ? 'primary' : color);
+    const role = color === 'neutral' ? 'primary' : color;
+    const accent = brandRamp(theme, role, accentFor(theme, role));
     return {
       background: gradient
         ? `linear-gradient(135deg, ${accent.light}, ${accent.hover ?? accent.dark})`

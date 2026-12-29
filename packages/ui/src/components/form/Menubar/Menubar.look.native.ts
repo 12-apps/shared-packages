@@ -57,6 +57,10 @@ function variantStyle(theme: UiTheme, props: MenubarProps): ViewStyle {
   }
 }
 
+/** The ink on the bar. A brand's is for the brand's fill: on the glass (the paper's) or on no fill the bar writes in the page's. */
+const barInk = (palette: UiTheme['palette'], color: NonNullable<MenubarProps['color']>, onPage: boolean): string =>
+  color === 'neutral' || onPage ? palette.text.primary : palette[color].contrastText;
+
 export function barLook(theme: UiTheme, props: MenubarProps): BarLook {
   const { palette } = theme;
   const { variant, color = 'neutral', glow = false, gradient = false, transparent = false } = props;
@@ -73,7 +77,7 @@ export function barLook(theme: UiTheme, props: MenubarProps): BarLook {
       ...glowing,
       ...variantStyle(theme, props),
     },
-    ink: color === 'neutral' ? palette.text.primary : palette[color].contrastText,
+    ink: barInk(palette, color, transparent || variant === 'glass'),
   };
 }
 

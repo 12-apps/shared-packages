@@ -18,6 +18,7 @@ import {
   type PaginationItemSize,
   type SelectedLift,
 } from './Pagination.metrics';
+import { brandPaint } from '../../../tokens/brand-fill';
 import { rem, rems } from '../../../tokens/relative';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
@@ -43,11 +44,11 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         transform: `translateY(${rem(theme, -1)})`,
         boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(theme.palette.primary.main, 0.15)}` },
       '&.Mui-selected': {
-        backgroundColor: theme.palette.primary.main,
-        color: theme.palette.primary.contrastText,
+        backgroundColor: brandPaint(theme, theme.palette.primary).fill,
+        color: brandPaint(theme, theme.palette.primary).ink,
         boxShadow: selectedShadow(theme, SELECTED_LIFT.default),
         '&:hover': {
-          backgroundColor: theme.palette.primary.hover ?? theme.palette.primary.dark,
+          backgroundColor: brandPaint(theme, theme.palette.primary).hover,
           transform: `translateY(${rem(theme, -2)})` } } }),
   rounded: (theme, customSize) => ({
       borderRadius: '50%',
@@ -58,12 +59,12 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         transform: 'scale(1.1)',
         boxShadow: `0 ${rems(theme, 4, 16)} ${alpha(theme.palette.primary.main, 0.2)}` },
       '&.Mui-selected': {
-        backgroundColor: theme.palette.primary.main,
-        color: theme.palette.primary.contrastText,
+        backgroundColor: brandPaint(theme, theme.palette.primary).fill,
+        color: brandPaint(theme, theme.palette.primary).ink,
         transform: `scale(${SELECTED_LIFT.rounded.scale})`,
         boxShadow: selectedShadow(theme, SELECTED_LIFT.rounded),
         '&:hover': {
-          backgroundColor: theme.palette.primary.hover ?? theme.palette.primary.dark,
+          backgroundColor: brandPaint(theme, theme.palette.primary).hover,
           transform: 'scale(1.15)' } } }),
   dots: (theme, customSize) => ({
       borderRadius: '50%',
@@ -79,7 +80,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         backgroundColor: theme.palette.primary.main,
         transform: `scale(${DOT_SELECTED_SCALE})`,
         '&:hover': {
-          backgroundColor: theme.palette.primary.hover ?? theme.palette.primary.dark,
+          backgroundColor: brandPaint(theme, theme.palette.primary).hover,
           transform: 'scale(1.4)' } },
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),

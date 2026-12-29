@@ -73,7 +73,8 @@ const LINE_CHECK: IconGlyph = { name: 'LineCheck', paths: ['M5 12l5 5 9-10'], st
 | `inline` | `boolean` | for a glyph of its own `size` inside a sentence: it sits under the line by 0.15 of the size of the text around it, as the letters do, whatever its own size. `size="text"` needs no `inline`. On a device, only inside a ui `Text`. Default `false` |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
 | `ink` | `main` `onWash` | `main` (the default) draws a house colour's `main`. `onWash` holds that `main` at 3:1, the non-text floor (WCAG 1.4.11), on the page, the paper and a popover's raised paper, bare and under the hover, selected and pressed washes, through `Text ink="onWash"`'s solver: the glyph of a checked chip or a pressed row. `neutral`, `inherit` and a CSS colour are drawn as they are. The same fill on both renderers |
-| `label` | `string` | the accessible name; omit for a decorative glyph, which is then `aria-hidden` on both sides |
+| `label` | `string` | the accessible name, written as `aria-label` on both sides; omit for a decorative glyph, which is then `aria-hidden` on both sides |
+| `hoverTitle` | `boolean` | whether the web glyph also carries `label` as an SVG `<title>`, which a browser shows as a tooltip while the mouse rests on it. `false` for a glyph whose words are already beside it, or under a `Tooltip`; the name stays. Either way a screen reader gets the label once, as the name. A device draws none either way. Default `true` |
 | `testID` / `dataTestId` | `string` | defaults to `icon-<name>`, the glyph's own name when it is imported |
 
 A device has no inherited font size to read, so `size="text"` follows the nearest

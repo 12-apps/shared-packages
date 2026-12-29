@@ -41,11 +41,12 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * `onFill` is the role's `contrastText`: text on a `Box` filled with the
  * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
  * dark where `inverse` would draw it near-white (FUT-7441). `onSolid` is the
- * same ink on what `Box`'s `bgStep="solid"` paints, a fill stepped to hold it
- * (FUT-9036). Inside a filled `Box` both are calculated on the fill it really
- * paints, whichever of the two is named. Where `contrastText` does not read
- * there, the other of the product's two inks takes its place. With no filled
- * `Box` around, both are calculated on the page like any other ink.
+ * ink on what `Box`'s `bgStep="solid"` paints: a brand's colour as typed, or a
+ * signal's stepped to hold that same ink (FUT-9036). Inside a filled `Box`
+ * both are calculated on the fill it really paints, whichever of the two is
+ * named. Where `contrastText` does not read there, the other of the product's
+ * two inks takes its place. With no filled `Box` around, both are calculated on
+ * the page like any other ink.
  *
  * `onPage` is a role's `main` on the plain surfaces, by the name that says so.
  *

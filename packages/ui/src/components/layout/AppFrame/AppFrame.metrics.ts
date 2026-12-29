@@ -37,3 +37,21 @@ export const APP_FRAME_XXS = {
 /** The layer the bottom bar stands on, over the page's own stacked content (a sticky footer is 1). */
 export const APP_FRAME_BAR_LAYER = 2;
 
+
+/**
+ * The custom property `AppFrame.Main` sets on itself from `endRoom`: the room
+ * its end edge keeps clear. A page part that bleeds into the gutter reads it
+ * (`appFrameEndBleed`), so it ends where the room starts, never under it.
+ */
+export const APP_FRAME_END_ROOM_VAR = '--app-frame-end-room';
+
+/**
+ * The end-side bleed of a band that cancels `gutter` (a CSS length), cut short
+ * by Main's end room: `mr` pulls the band out by the gutter beyond the room,
+ * and `pr` puts that much back, so its content stays on the page's edge. With
+ * no room it is the plain gutter, as before.
+ */
+export function appFrameEndBleed(gutter: string): { mr: string; pr: string } {
+  const beyond = `max(0px, ${gutter} - var(${APP_FRAME_END_ROOM_VAR}, 0px))`;
+  return { mr: `calc(-1 * ${beyond})`, pr: beyond };
+}

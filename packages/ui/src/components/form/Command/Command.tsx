@@ -15,14 +15,14 @@ import ListItemIcon from '@mui/material/ListItemIcon/index.js';
 import ListItemText from '@mui/material/ListItemText/index.js';
 import TextField from '@mui/material/TextField/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
-import React, { useMemo } from 'react';
+import { useTheme, type Theme } from '@mui/material/styles/index.js';
+import React, { useContext, useMemo } from 'react';
 
 import { useCommandPalette } from './Command.hooks';
 import { COMMAND_MAX_HEIGHT } from './Command.metrics';
-import { CommandEmpty, CommandLoading } from './Command.parts';
+import { CommandEmpty, CommandInkContext, CommandLoading } from './Command.parts';
 import { groupItems, resolveCommandProps } from './Command.state';
-import { commandPaperStyles, commandSizeStyles } from './Command.styles';
+import { commandHairline, commandInk, commandPaperStyles, commandRowWash, commandSizeStyles } from './Command.styles';
 import type {
   CommandGroupProps,
   CommandInputProps,
@@ -52,60 +52,63 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
   const { open, onOpenChange, variant, dataTestId } = props;
   const theme = useTheme();
   const testId = makeTestId(dataTestId);
+  const ink = commandInk(theme, props.variant, props.color);
 
   const { internalValue, filteredItems, highlightedId, handleValueChange, handleSelect, handleKeyDown } =
     useCommandPalette(props);
 
   return onPage(
-    <Dialog
-      open={open}
-      onClose={() => onOpenChange?.(false)}
-      maxWidth={false}
-      PaperProps={{
-        sx: {
-          ...commandPaperStyles(theme, props),
-          ...commandSizeStyles(theme, props.size),
-          overflow: 'hidden',
-          ...props.style,
-        },
-        className: props.className,
-        'data-testid': dataTestId,
-      }}
-      TransitionComponent={variant === 'glass' ? Fade : Grow}
-      onClick={props.onClick}
-    >
-      <Box sx={{ p: 0 }}>
-        <CommandInput
-          placeholder={props.placeholder}
-          value={internalValue}
-          onChange={handleValueChange}
-          onFocus={props.onFocus}
-          onBlur={props.onBlur}
-          disabled={props.disabled}
-          autoFocus={props.autoFocus}
-          onKeyDown={handleKeyDown}
-          dataTestId={testId('input')}
-        />
-
-        <Divider />
-
-        <DialogContent sx={{ p: 0, maxHeight: (t: Theme) => contentMaxHeight(t, props.maxHeight), overflow: 'auto' }}>
-          <CommandBody
-            loading={props.loading}
-            items={filteredItems}
+    <CommandInkContext.Provider value={ink}>
+      <Dialog
+        open={open}
+        onClose={() => onOpenChange?.(false)}
+        maxWidth={false}
+        PaperProps={{
+          sx: {
+            ...commandPaperStyles(theme, props),
+            ...commandSizeStyles(theme, props.size),
+            overflow: 'hidden',
+            ...props.style,
+          },
+          className: props.className,
+          'data-testid': dataTestId,
+        }}
+        TransitionComponent={variant === 'glass' ? Fade : Grow}
+        onClick={props.onClick}
+      >
+        <Box sx={{ p: 0 }}>
+          <CommandInput
+            placeholder={props.placeholder}
             value={internalValue}
-            emptyMessage={props.emptyMessage}
-            onSelect={handleSelect}
-            selectedId={highlightedId}
-            showCategories={props.showCategories}
-            showShortcuts={props.showShortcuts}
-            showDescriptions={props.showDescriptions}
-            testId={testId}
+            onChange={handleValueChange}
+            onFocus={props.onFocus}
+            onBlur={props.onBlur}
+            disabled={props.disabled}
+            autoFocus={props.autoFocus}
+            onKeyDown={handleKeyDown}
+            dataTestId={testId('input')}
           />
-          {props.children}
-        </DialogContent>
-      </Box>
-    </Dialog>,
+
+          <Divider sx={ink ? { borderColor: commandHairline(ink) } : undefined} />
+
+          <DialogContent sx={{ p: 0, maxHeight: (t: Theme) => contentMaxHeight(t, props.maxHeight), overflow: 'auto' }}>
+            <CommandBody
+              loading={props.loading}
+              items={filteredItems}
+              value={internalValue}
+              emptyMessage={props.emptyMessage}
+              onSelect={handleSelect}
+              selectedId={highlightedId}
+              showCategories={props.showCategories}
+              showShortcuts={props.showShortcuts}
+              showDescriptions={props.showDescriptions}
+              testId={testId}
+            />
+            {props.children}
+          </DialogContent>
+        </Box>
+      </Dialog>
+    </CommandInkContext.Provider>,
   );
 };
 
@@ -143,7 +146,9 @@ export const CommandInput: React.FC<CommandInputProps> = ({
   className,
   style,
   dataTestId,
-}) => (
+}) => {
+  const ink = useContext(CommandInkContext);
+  return (
     <TextField
       fullWidth
       value={value}
@@ -163,6 +168,10 @@ export const CommandInput: React.FC<CommandInputProps> = ({
         p: 2,
         '& .MuiInput-underline:before': { border: 'none' },
         '& .MuiInput-underline:after': { border: 'none' },
+        ...(ink && {
+          '& .MuiInputBase-root, & .MuiInputAdornment-root, & .MuiIconButton-root': { color: ink },
+          '& .MuiInputBase-input::placeholder': { color: ink, opacity: 1 },
+        }),
         ...style,
       }}
       InputProps={{
@@ -181,6 +190,7 @@ export const CommandInput: React.FC<CommandInputProps> = ({
       }}
     />
   );
+};
 
 export const CommandList: React.FC<CommandListProps> = ({
   items = [],
@@ -228,6 +238,7 @@ export const CommandGroup: React.FC<CommandGroupProps> = ({
   style,
   dataTestId,
 }) => {
+  const ink = useContext(CommandInkContext);
   const groupTestId = dataTestId || (heading ? `command-group-${heading}` : undefined);
 
   return (
@@ -239,7 +250,7 @@ export const CommandGroup: React.FC<CommandGroupProps> = ({
             px: 2,
             py: 1,
             display: 'block',
-            color: 'text.secondary',
+            color: ink ?? 'text.secondary',
             fontWeight: 600,
             textTransform: 'uppercase',
           }}
@@ -277,6 +288,7 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
   dataTestId,
 }) => {
   const theme = useTheme();
+  const ink = useContext(CommandInkContext);
 
   return (
     <ListItemButton
@@ -288,20 +300,12 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
       sx={{
         py: 1.5,
         px: 2,
-        '&:hover': {
-          backgroundColor: alpha(theme.palette.primary.main, 0.08),
-        },
-        '&.Mui-selected': {
-          backgroundColor: alpha(theme.palette.primary.main, 0.12),
-          '&:hover': {
-            backgroundColor: alpha(theme.palette.primary.main, 0.16),
-          },
-        },
+        ...commandRowWash(theme, ink),
         ...style,
       }}
     >
       {icon && (
-        <ListItemIcon sx={{ minWidth: sxRem(40) }}>
+        <ListItemIcon sx={{ minWidth: sxRem(40), ...(ink && { color: ink }) }}>
           {icon}
         </ListItemIcon>
       )}
@@ -315,6 +319,7 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
         }}
         secondaryTypographyProps={{
           fontSize: rem(theme, 12),
+          ...(ink && { color: ink }),
         }}
       />
 
@@ -327,6 +332,7 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
             height: sxRem(20),
             fontSize: rem(theme, 11.2),
             ml: 1,
+            ...(ink && { color: ink, borderColor: commandHairline(ink) }),
           }}
         />
       )}

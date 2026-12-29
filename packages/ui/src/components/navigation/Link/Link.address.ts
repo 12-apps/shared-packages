@@ -1,5 +1,5 @@
 import { isOpenable } from './Link.safe';
-import { useHref } from './navigation-context';
+import { useHrefOf, useLinkBinding } from './navigation-context';
 
 export interface LinkAddress {
   /** Nothing moves: the link is disabled, or `isOpenable` refuses its `to`. */
@@ -8,13 +8,20 @@ export interface LinkAddress {
   readonly href: string | undefined;
 }
 
+interface LinkAim {
+  external: boolean;
+  disabled: boolean;
+  /** `false`: with no provider above, a path is its own `href` instead of an error. */
+  needsRouter?: boolean;
+}
+
 /**
  * Where a link points, shared by both renderers. Only an in-app path is the
  * router's to resolve; `useHref` still runs on every render, as a hook must.
  */
-export function useLinkAddress(to: string, { external, disabled }: { external: boolean; disabled: boolean }): LinkAddress {
+export function useLinkAddress(to: string, { external, disabled, needsRouter = true }: LinkAim): LinkAddress {
   const openable = isOpenable(to, { external });
-  const bound = useHref(openable && !external ? to : '/');
+  const bound = useHrefOf(useLinkBinding('useHref', needsRouter), openable && !external ? to : '/');
   const inert = disabled || !openable;
   return { inert, href: inert ? undefined : external ? to : bound };
 }

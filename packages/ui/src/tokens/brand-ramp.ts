@@ -1,0 +1,30 @@
+import { brandPaint, type FillRole, type FillTheme, isBrand } from './brand-fill';
+import { isReadable } from './color';
+import { resolveContrast } from './contrast.core';
+import { absoluteOver, type Absolutes, paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
+import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
+
+/** `ink` where it reads at the theme's number on every one of `grounds`, what a label really stands on, else the absolute that reads better there. */
+export const inkHeldOn = (theme: Pick<FillTheme, 'contrast'>, ink: string, grounds: readonly string[], absolutes: Absolutes): string => {
+  const { brand } = resolveContrast(theme.contrast);
+  return worstRatio(ink, grounds, brand) >= brand ? ink : absoluteOver(grounds, absolutes);
+};
+
+/**
+ * A brand's role for a surface that runs between its shades (FUT-8028): the solid's own fill, ink
+ * and hover, and a `light` that ink reads on. The brand's ink is chosen for its `main` alone, so a
+ * gradient that starts at `light` has to move that stop, never the ink or the `main`. A signal, and
+ * a `light` with no ratio to read (`var(--x)`), come back as they are.
+ */
+export const brandRamp = <T extends FillRole>(theme: FillTheme, color: string, role: T): T => {
+  if (!isBrand(color)) return role;
+  const { fill, ink, hover } = brandPaint(theme, role);
+  const solid = { ...role, main: fill, contrastText: ink, hover };
+  const { light } = role;
+  if (light === undefined || !isReadable(light) || !isReadable(fill)) return solid;
+  const over = [theme.palette.background.default, theme.palette.background.paper].filter(isReadable);
+  const reads = (stop: string): number => worstRatio(ink, paintedOver([stop], over), 1);
+  // A stated ink may miss the number on its own colour: the stop then reads as well as that colour does.
+  const min = Math.min(resolveContrast(theme.contrast).brand, reads(fill));
+  return { ...solid, light: stepUntilHeld(light, reads, min, { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY }) };
+};

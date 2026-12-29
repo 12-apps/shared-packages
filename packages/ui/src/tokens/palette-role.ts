@@ -2,7 +2,7 @@ import { brandRole } from './brand-role';
 import { calculatedRole } from './calculated-role';
 import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
-import { type DeclaredRole, declaredPair, hoverOf, statesInk, tintStep } from './declared-role';
+import { type DeclaredRole, declaredPair, hoverOf, inkOfSeed, statesInk, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkFor, plainSurfaces } from './ink-for';
@@ -329,8 +329,10 @@ function seeThroughInk(painted: readonly string[], incumbent: string, min: numbe
 export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | undefined, page: string, paper: string, typedBy: 'host' | 'package'): UiPaletteColor {
   const resolved = resolveContrast(contrast);
   const { declared: before, ...own } = augmentColor(seed, resolved);
-  const inkStated = before ? statesInk({ ...own, declared: before }) : typedBy === 'host' && typeof seed !== 'string' && seed.contrastText !== undefined;
-  const typed = { ...own, declared: { ...(before ?? declaredPair(own)), inkStated } };
+  const ink = typeof seed === 'string' ? undefined : seed.contrastText;
+  const contrastText = inkOfSeed(ink, before, own.contrastText);
+  const inkStated = before ? statesInk({ contrastText, declared: before }) : typedBy === 'host' && ink != null;
+  const typed = { ...own, contrastText, declared: { ...(before ?? declaredPair(own)), inkStated } };
   if (isExact(typed)) return brandRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
   const declared = declaredPair(typed);
   const held = solidRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
