@@ -103,7 +103,7 @@ type VariantStyles = CSSObject & { fontSize?: string };
 const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
   color: getColorFromTheme(theme, a),
   ...whiteSpaceOf(a),
-  ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
+  ...(a.wrapAnywhere ? { overflowWrap: a.wrapAnywhere === 'break-word' ? 'break-word' : 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.textStep),
   lineHeight: a.lineHeight ?? stepFor(a.textStep)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],

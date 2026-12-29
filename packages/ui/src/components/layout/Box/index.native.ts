@@ -13,6 +13,7 @@ export type {
   BoxTransformOrigin,
   BoxBorderSide,
   BoxBaseProps,
+  BoxBasis,
   BoxDimension,
   BoxSize,
   BoxMinWidth,

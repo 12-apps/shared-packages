@@ -169,6 +169,33 @@ export const MinContentFloor: Story = {
   ),
 };
 
+const NAMES = ['Suco de laranja com gengibre', 'Bolo de chocolate extraordinariamente recheado', 'Supercalifragilisticoexpialidosamente'];
+
+/**
+ * `basis="min-content"` with `wrapAnywhere="break-word"`: the name folds beside
+ * its amount, the amount goes below only when the longest word does not fit
+ * beside it, and a word is cut only when it is wider than the whole line. On
+ * native the name starts at 0, so the amount stays beside it.
+ */
+export const NameBesideAmount: Story = {
+  render: () => (
+    <Stack gap={2}>
+      {[160, 232, 358].map((width) => (
+        <Box key={width} width={width} maxWidth="100%" p={1} gap={1} bordered dataTestId={`sheet-${width}`}>
+          {NAMES.map((name) => (
+            <Box key={name} direction="row" wrap columnGap={1}>
+              <Box grow={1} shrink={1} basis="min-content" minWidth={0} dataTestId="name">
+                <Text wrapAnywhere="break-word">{name}</Text>
+              </Box>
+              <Box ml="auto" dataTestId="amount"><Text noWrap weight="semibold">R$ 128,90</Text></Box>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Stack>
+  ),
+};
+
 /** A bounded box that scrolls only because its content overflows it. */
 export const Scroll: Story = {
   render: () => (

@@ -162,8 +162,16 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    */
   grow?: number;
   shrink?: number;
-  /** px, a percentage, or `auto` (the box's own size). */
-  basis?: BoxDimension;
+  /**
+   * px, a percentage, `auto` (the box's own size) or `min-content`: the box
+   * starts at its longest word and then grows. In a row that wraps, a name
+   * with `basis="min-content"`, `grow={1}`, `shrink={1}` and `minWidth={0}`
+   * folds its words beside a value, and the value goes below only when that
+   * longest word no longer fits beside it. `min-content` is web only: Yoga has
+   * no such basis, so native starts the box at 0, where it gives way beside
+   * its sibling (`auto` would send the sibling below any name of several words).
+   */
+  basis?: BoxDimension | 'min-content';
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
   minHeight?: BoxSize;
   /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content, `min-content` stops it at its longest word (web only: `BoxMinWidth`). */

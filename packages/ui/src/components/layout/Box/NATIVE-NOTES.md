@@ -36,3 +36,4 @@
 - `shadow` is React Native's `boxShadow`, in the tokens' black; the web reads the host theme's `common.black`.
 - `bgFade` is not drawn: React Native has no gradient without a native module. The ground is solid from edge to edge, so words over it keep the contrast of the plain `bg`.
 - `transition` is accepted and animates nothing: a change of colour, padding or grey is drawn at once, the end state the web also draws for a person who asked for less motion. No style is written for it.
+- `basis="min-content"` starts the box at `0`: Yoga has no content-sized basis. In a row that wraps, the box beside it therefore stays on the line and a word that does not fit is broken, where the web sends that box below. `auto` would send it below any name of several words.

@@ -31,7 +31,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
-| `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
+| `basis` | `number` `'auto'` `'50%'` `'min-content'` | `flexBasis`, in px like `width`; `'min-content'` starts the box at its longest word, so in a row that wraps the box beside it goes below only when that word does not fit (see below; web only: Yoga has no such basis, so native starts at `0`) |
 | `minHeight` | `number` `'auto'` `'50%'` `'px(56.5)'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
 | `minWidth` | `number` `'auto'` `'50%'` `'px(56.5)'` `'min-content'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content; `'min-content'` stops a wrapping label at its longest word, so it wraps between words and never inside one (web only: Yoga has no content-sized floor, so native draws the box as with no `minWidth`) |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
@@ -199,6 +199,26 @@ Inside `AppFrame.Main`, `endRoom` does this for the whole page. Native has no
 custom property: an expression draws nothing there and the side keeps what is
 under it (the box's own `pr`, `px` or `p`); spacing units in an entry are drawn.
 `RowButton`, `TargetCard` and `Screen` take spacing units only.
+
+## A name beside its value
+
+A long name and an amount on one line: the words fold beside the amount, the
+amount goes below only when the longest word no longer fits beside it, and a
+word is cut only when it is wider than the whole line.
+
+```tsx
+<Box direction="row" wrap columnGap={1}>
+  <Box grow={1} shrink={1} basis="min-content" minWidth={0}>
+    <Text wrapAnywhere="break-word">{name}</Text>
+  </Box>
+  <Box ml="auto"><Text noWrap>{amount}</Text></Box>
+</Box>
+```
+
+Both halves are needed. `wrapAnywhere` alone (`overflow-wrap: anywhere`) takes
+the longest word out of the min-content width, so the box starts at one letter
+and the amount never goes below. On native the box starts at `0`, so the amount
+stays beside the name and a word that does not fit is broken.
 
 ## A scroller that keeps its end in view
 
