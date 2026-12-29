@@ -140,15 +140,23 @@ describe('on React Native', () => {
     expect(shown()).toBe('view=cards&q=ana (page 1)');
   });
 
-  it("does not change the search a setter's function was handed until it returns it", () => {
+  it("hands a setter's function a copy of the search as it is now, never the one on screen", () => {
     const list = makeList(native);
-    mount(list);
+    const { rerender } = mount(list);
     list.set(new URLSearchParams('page=2'));
+    const handed: string[] = [];
     list.set((current) => {
+      handed.push(current.toString());
       current.set('page', '9');
-      return new URLSearchParams('page=4');
+      return new URLSearchParams('page=2');
     });
-    expect(shown()).toBe('page=4 (page 4)');
+    rerender(
+      <native.ListSearchProvider>
+        <list.List />
+      </native.ListSearchProvider>,
+    );
+    expect(handed).toEqual(['page=2']);
+    expect(shown()).toBe('page=2 (page 2)');
   });
 
   it('never touches the address, which an app does not have', () => {
