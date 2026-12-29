@@ -1,5 +1,5 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -141,6 +141,73 @@ describe('Progress whose fillMs changes (web)', () => {
     run.currentTime = null;
     view.rerender(inTheme(<Progress fillMs={2000} />));
     expect(run.currentTime).toBe(1000);
+  });
+
+  describe('and that was hidden (display: none)', () => {
+    /** Under `display: none` a bar has no animation; shown, it has a new one, and says so. */
+    const hides = (): { show: (currentTime: number) => { currentTime: number | null }; hide: () => void } => {
+      const drawn: { currentTime: number | null }[] = [];
+      Object.defineProperty(HTMLElement.prototype, 'getAnimations', { configurable: true, value: () => [...drawn] });
+      return {
+        show: (currentTime) => {
+          const run = { currentTime };
+          drawn.push(run);
+          fireEvent.animationStart(bars()[0] as HTMLElement);
+          return run;
+        },
+        hide: () => drawn.splice(0).forEach((run) => Object.assign(run, { currentTime: null })),
+      };
+    };
+
+    it('keeps the place of a bar with no animation at mount', () => {
+      const { show } = hides();
+      const view = render(inTheme(<Progress fillMs={4000} />));
+      const run = show(2000);
+      view.rerender(inTheme(<Progress fillMs={8000} />));
+      expect(run.currentTime).toBe(4000);
+    });
+
+    it('keeps the place of a bar whose animation was replaced', () => {
+      const { show, hide } = hides();
+      const view = render(inTheme(<Progress fillMs={4000} />));
+      show(1000);
+      hide();
+      const run = show(2000);
+      view.rerender(inTheme(<Progress fillMs={8000} />));
+      expect(run.currentTime).toBe(4000);
+    });
+
+    it('keeps it after a while with a value too', () => {
+      const { show, hide } = hides();
+      const view = render(inTheme(<Progress fillMs={4000} />));
+      show(1000);
+      hide();
+      show(2000);
+      // The class that ran the animation is gone by the time the effect ends.
+      Object.defineProperty(HTMLElement.prototype, 'getAnimations', { configurable: true, value: () => [] });
+      view.rerender(inTheme(<Progress value={30} />));
+      const again = runs();
+      view.rerender(inTheme(<Progress fillMs={8000} />));
+      expect(again.currentTime).toBe(4000);
+    });
+
+    it('stops listening once the bar has a value', () => {
+      const view = render(inTheme(<Progress fillMs={4000} />));
+      const ends = vi.spyOn(track(), 'removeEventListener');
+      view.rerender(inTheme(<Progress value={30} />));
+      expect(ends).toHaveBeenCalledWith('animationstart', expect.any(Function));
+    });
+
+    it('takes a change of fillMs while it is hidden', () => {
+      const { show, hide } = hides();
+      const view = render(inTheme(<Progress fillMs={4000} />));
+      show(1000);
+      hide();
+      view.rerender(inTheme(<Progress fillMs={8000} />));
+      const run = show(2000);
+      view.rerender(inTheme(<Progress fillMs={4000} />));
+      expect(run.currentTime).toBe(1000);
+    });
   });
 
   it('counts a bar with no time to fill as full', () => {

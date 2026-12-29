@@ -103,8 +103,9 @@ export interface ProgressBaseProps {
    * place of `value`, and `pulse` is ignored. The bar only DRAWS the time: the
    * caller's own timer does what happens at the end. Another `fillMs` keeps the
    * bar where it is and fills the rest at the new pace: from half way, 6000
-   * leaves 3000 to go. A full bar stays full, and it never goes back; to start
-   * over, give the component a new `key`. It is hidden from assistive technology, so say the
+   * leaves 3000 to go. A full bar stays full, and the change never moves it back;
+   * to start over, give the component a new `key`. On the web, a bar hidden with
+   * `display: none` starts from empty when it is shown again. It is hidden from assistive technology, so say the
    * wait in text beside it. Someone who asked for less motion sees it step once
    * a second (of its first `fillMs`) instead of gliding. Ignored by the circular and segmented variants.
    */
