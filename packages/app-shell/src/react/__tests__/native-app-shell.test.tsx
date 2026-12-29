@@ -165,6 +165,10 @@ describe('createNativeAppShell · the addresses', () => {
     ['another scheme', 'javascript:alert(1)'],
     ['a scheme with no host', 'https://'],
     ['a space', 'https://clube.example/a b'],
+    ['a host that ends in a space', 'http://!!!! '],
+    ['a path where the host goes', 'https:///x'],
+    ['a query where the host goes', 'https://?x'],
+    ['a fragment where the host goes', 'https://#x'],
   ];
 
   it.each(REFUSED)('refuses an `apiBase` that is %s', (_name, value) => {
@@ -192,6 +196,13 @@ describe('createNativeAppShell · the addresses', () => {
       new RegExp(`\`${key}\` must be an absolute`),
     );
   });
+
+  it.each(['http://a', 'http://a/', 'http://a?b#c', 'HTTPS://a:8443//b?c=/d', 'http://!!!!'])(
+    'takes %s as it is',
+    (apiBase) => {
+      expect(createNativeAppShell(config({ apiBase })).api.base).toBe(apiBase);
+    },
+  );
 
   it('says what it got, and asks for no document of an app with no terms flow', () => {
     expect(() => createNativeAppShell(config({ apiBase: '/api' }))).toThrow(/Got "\/api"/);

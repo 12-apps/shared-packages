@@ -1,5 +1,9 @@
-/** `http` or `https`, two slashes and a host. No `URL`: React Native's own is partial. */
-const ABSOLUTE_ADDRESS = /^https?:\/\/[^\s/?#]+[^\s]*$/i;
+/**
+ * `http` or `https`, two slashes and the first character of a host, then no space.
+ * One character is enough: a repeated host class would overlap the rest and make a
+ * long refused value slow. No `URL`: React Native's own is partial.
+ */
+const ABSOLUTE_ADDRESS = /^https?:\/\/[^\s/?#]\S*$/i;
 
 /**
  * `value`, or an error naming the `key` that holds it, when it is not an
