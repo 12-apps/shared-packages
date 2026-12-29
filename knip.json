@@ -94,6 +94,7 @@
         "src/hono/index.ts",
         "src/notifications/index.ts",
         "src/react/index.ts",
+        "src/react/session.ts",
         "src/react/screens/index.tsx",
         "src/react/settings/index.tsx",
         "src/email-credentials/index.ts",
@@ -107,7 +108,9 @@
         "src/e2e/steps/**/*.ts"
       ],
       "ignoreDependencies": [
-        "playwright-bdd"
+        "playwright-bdd",
+        "// Reached only through resolve.alias in vitest.native.config.ts.",
+        "react-native-web"
       ]
     },
     "packages/card-terminal": {

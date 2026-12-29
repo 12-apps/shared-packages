@@ -9,6 +9,7 @@ import * as React from 'react';
 import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { AlertDialogSection } from './AlertDialogSection';
 import { AppHeaderSection } from './AppHeaderSection';
+import { AuthSessionSection } from './AuthSessionSection';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
@@ -283,6 +284,7 @@ export function Gallery(): React.JSX.Element {
       <ListPaneSection />
       <SettingsSection />
       <PortableEntriesSection />
+      <AuthSessionSection />
       <CardTerminalSection />
       <TenderSplitSection />
       <RecordSections />
