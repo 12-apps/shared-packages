@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, StyleSheet, Text as RNText, useWindowDimensions, View, type BlurEvent, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, useWindowDimensions, View, type BlurEvent, type TextStyle, type ViewStyle } from 'react-native';
 
 import {
   ALERT_DIALOG_CLOSE,
@@ -169,11 +169,17 @@ function Pulse({ radius, testID }: { radius: number; testID: string }): React.JS
   );
 }
 
-function CornerClose({ onPress, label, color, testID }: React.ComponentProps<typeof CloseButton>): React.JSX.Element {
+function CornerClose({
+  onPress,
+  label,
+  color,
+  testID,
+  stand,
+}: React.ComponentProps<typeof CloseButton> & { stand: ViewStyle | null }): React.JSX.Element {
   const theme = useUiTheme();
   const inset = theme.spacing(ALERT_DIALOG_CLOSE.insetUnits);
   return (
-    <View style={[styles.close, { top: inset, right: inset }]}>
+    <View style={[styles.close, { top: inset, right: inset }, stand]}>
       <CloseButton onPress={onPress} label={label} color={color} testID={testID} />
     </View>
   );
@@ -269,7 +275,7 @@ export function AlertDialog({
           contentPadding={contentPadding(theme, title, showCloseButton)} sides={stand.sides}
           close={
             showCloseButton ? (
-              <CornerClose onPress={leave} label={closeLabel} color={look.close} testID={`${testID}-close-button`} />
+              <CornerClose stand={stand.close} onPress={leave} label={closeLabel} color={look.close} testID={`${testID}-close-button`} />
             ) : null
           }
           header={title ? <TitleRow {...row} withClose={showCloseButton} nativeID={ids.title} /> : null}

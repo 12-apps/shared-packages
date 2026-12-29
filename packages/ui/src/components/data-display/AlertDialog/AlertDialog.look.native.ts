@@ -2,6 +2,7 @@ import type { ViewStyle } from 'react-native';
 
 import type { AlertDialogBaseProps, AlertDialogVariant } from './AlertDialog.base';
 import {
+  ALERT_DIALOG_CLOSE,
   ALERT_DIALOG_FOOT,
   ALERT_DIALOG_GLOW,
   ALERT_DIALOG_MARGIN,
@@ -59,7 +60,8 @@ export function footPaperStyle(theme: UiTheme, insets: Edges): ViewStyle {
 
 /**
  * The column's sides in a paper at the foot: no wider than the measure, and
- * clear of the safe area. On the column, so the X stays in the paper's corner.
+ * clear of the safe area. On the column, so the measure leaves the X in the
+ * paper's corner; the X takes the side inset of its own.
  */
 export function footColumnSides(insets: Edges, windowWidth: number, contentMaxWidth?: number): ViewStyle {
   const beyond = contentMaxWidth === undefined ? 0 : Math.max(0, (windowWidth - contentMaxWidth) / 2);
@@ -156,13 +158,14 @@ export function placementLook(
   insets: Edges,
   windowWidth: number,
   { placement, contentMaxWidth }: Pick<AlertDialogBaseProps, 'placement' | 'contentMaxWidth'>,
-): { layer: ViewStyle; lift: (overlap: number) => ViewStyle | null; paper: ViewStyle; sides: ViewStyle | null } {
+): { layer: ViewStyle; lift: (overlap: number) => ViewStyle | null; paper: ViewStyle; sides: ViewStyle | null; close: ViewStyle | null } {
   if (placement !== 'foot') {
     return {
       layer: layerStyle(theme, insets),
       lift: (overlap) => liftStyle(theme, insets, overlap),
       paper: { maxWidth: paperMaxWidth(theme, insets, windowWidth) },
       sides: null,
+      close: null,
     };
   }
   return {
@@ -170,5 +173,7 @@ export function placementLook(
     lift: (overlap) => footLiftStyle(theme, insets, overlap),
     paper: footPaperStyle(theme, insets),
     sides: footColumnSides(insets, windowWidth, contentMaxWidth),
+    // The paper reaches the window's side, so the X clears the safe area itself.
+    close: { right: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits) + insets.right },
   };
 }

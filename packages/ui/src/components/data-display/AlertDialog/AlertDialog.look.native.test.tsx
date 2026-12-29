@@ -44,6 +44,16 @@ const heading = (): HTMLElement => screen.getByRole('heading', { name: TITLE });
 const inked = (root: HTMLElement): string | null | undefined => root.querySelector('svg')?.getAttribute('fill');
 const slotOf = (button: 'cancel' | 'confirm'): HTMLElement => part(`${button}-button`).parentElement as HTMLElement;
 
+const lay = async (node: Element, height: number): Promise<void> => {
+  Object.defineProperty(node, 'offsetHeight', { configurable: true, value: height });
+  (node as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 320, height);
+  await act(async () => {
+    (node as Element & { __reactLayoutHandler: (event: unknown) => void }).__reactLayoutHandler({
+      nativeEvent: { layout: { y: 0, height } },
+    });
+  });
+};
+
 /** react-native-web takes the window from here, and jsdom leaves it at 0. */
 function setWindowWidth(width: number): void {
   Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
@@ -401,15 +411,6 @@ describe('AlertDialog (native) room', () => {
   beforeEach(() => scrollView().mockClear());
 
   /** react-native-web keeps a view's `onLayout` on its node. */
-  const lay = async (node: Element, height: number): Promise<void> => {
-    Object.defineProperty(node, 'offsetHeight', { configurable: true, value: height });
-    (node as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 320, height);
-    await act(async () => {
-      (node as Element & { __reactLayoutHandler: (event: unknown) => void }).__reactLayoutHandler({
-        nativeEvent: { layout: { y: 0, height } },
-      });
-    });
-  };
 
   it('keeps the margin of the web, or the safe area where that is wider', () => {
     render(
@@ -749,8 +750,39 @@ describe('AlertDialog (native) at the foot', () => {
     );
     const columns = vi.mocked(ScrollView).mock.calls.flatMap(([props]) => [props.contentContainerStyle].flat());
     expect(columns).toContainEqual({ paddingLeft: 59, paddingRight: 0 });
-    let layer = screen.getByTestId('alert-dialog').parentElement;
-    while (layer && getComputedStyle(layer).justifyContent !== 'flex-end') layer = layer.parentElement;
-    expect(layer).not.toBeNull();
+    const around = (node: HTMLElement | null): HTMLElement[] => (node ? [node, ...around(node.parentElement)] : []);
+    expect(around(paper().parentElement).map((node) => getComputedStyle(node).justifyContent)).toContain('flex-end');
+  });
+
+  it('keeps the scrolled content to the measure it is given', () => {
+    vi.mocked(ScrollView).mockClear();
+    ask({ placement: 'foot', contentMaxWidth: 480 });
+    const columns = vi.mocked(ScrollView).mock.calls.flatMap(([props]) => [props.contentContainerStyle].flat());
+    expect(columns).toContainEqual({ paddingLeft: 400, paddingRight: 400 });
+  });
+
+  it('stands the rendered paper on the keyboard', async () => {
+    const listeners = new Map<string, (event: KeyboardEvent) => void>();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, listener);
+      return { remove: () => listeners.delete(name) } as unknown as EmitterSubscription;
+    });
+    ask({ placement: 'foot' });
+    await lay(layer(), 640);
+    const endCoordinates = { screenX: 0, screenY: 340, width: 320, height: 300 };
+    act(() => listeners.get('keyboardDidShow')?.({ endCoordinates } as KeyboardEvent));
+    await waitFor(() => expect(layer()).toHaveStyle({ paddingBottom: '300px', paddingTop: '8px' }));
+  });
+
+  it.each([
+    ['foot', '67px'],
+    ['center', '8px'],
+  ] as const)('keeps the X of a %s paper %s from its right side, with side insets', (placement, right) => {
+    render(
+      <SafeAreaInsetsContext.Provider value={{ ...NO_INSETS, left: 59, right: 59 }}>
+        <AlertDialog open title={TITLE} placement={placement} />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    expect(part('close-button').parentElement).toHaveStyle({ right });
   });
 });

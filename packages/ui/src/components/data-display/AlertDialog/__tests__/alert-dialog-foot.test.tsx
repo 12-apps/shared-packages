@@ -77,6 +77,7 @@ describe("AlertDialog at the foot", () => {
     render(ask({ placement: "foot", contentMaxWidth: 480 }));
     const style = [...document.querySelectorAll("style")].map((tag) => tag.textContent).join("");
     expect(style).toMatch(/padding-left:\s*max\(0px, \(100% - 30rem\) \/ 2\)/);
+    expect(style).toMatch(/padding-right:\s*max\(0px, \(100% - 30rem\) \/ 2\)/);
   });
 
   it("keeps its own style props off the DOM", () => {
