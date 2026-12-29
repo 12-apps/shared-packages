@@ -50,7 +50,7 @@ const INVERSE_OPAQUE_STRENGTH = 0.9;
 /** `always-light` is `white` by its role, for a screen that may not name a colour. */
 const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
 
-const typedThemes = new WeakMap<object, Map<string | undefined, object>>();
+const typedThemes = new WeakMap<object, Map<string, object>>();
 
 /**
  * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): an ink
@@ -58,18 +58,21 @@ const typedThemes = new WeakMap<object, Map<string | undefined, object>>();
  * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
  * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
  * `painted` is what the Box paints, step and all, and lets through what lies around where it is see-through: a word that
- * asks for the ink on a fill is calculated on it. It starts from the theme the Box RECEIVES, so what a host changed on a
- * theme of its own in between (a `contrast`) goes on inside.
+ * asks for the ink on a fill is calculated on it. A gradient Card names every colour it paints, and the `ink` its words
+ * start from. It starts from the theme the Box RECEIVES, so what a host changed on a theme of its own in between (a
+ * `contrast`) goes on inside.
  */
-export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T => {
-  const perFill = typedThemes.get(theme) ?? new Map<string | undefined, object>();
-  const known = perFill.get(painted) as T | undefined;
+export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string | readonly string[], ink?: string): T => {
+  const perFill = typedThemes.get(theme) ?? new Map<string, object>();
+  const key = JSON.stringify([painted, ink]);
+  const known = perFill.get(key) as T | undefined;
   if (known) return known;
   const page = backOnPage(theme);
   const around = fillAround(theme) ?? plainSurfaces(page);
-  const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted], around))];
-  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill, as: painted === undefined ? undefined : numberOn(page.palette, painted) } });
-  typedThemes.set(theme, perFill.set(painted, typed));
+  const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted].flat(), around))];
+  const as = typeof painted === 'string' ? numberOn(page.palette, painted) : fill && 'text';
+  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill, as, ...(ink !== undefined && { ink }) } });
+  typedThemes.set(theme, perFill.set(key, typed));
   return typed;
 };
 
@@ -92,7 +95,7 @@ const isFaded = ({ grayscale, inert, opacity = 1 }: Pick<BoxBaseProps, 'grayscal
  * where it lies on the page, and part of the fill where one lies around. `painted` is the colour the Box draws under them.
  */
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }: Pick<BoxBaseProps, 'bg' | 'tint' | 'grayscale' | 'inert' | 'opacity'>, painted?: string): T {
-  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return fillAround(theme) ? wordsAsTyped(theme, painted) : theme;
+  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return fillAround(theme) ? wordsAsTyped(theme, painted, theme.paintedOn?.ink) : theme;
   if (bg === undefined || bg === 'transparent') return theme;
   // A fill drawn faded lets through what no one describes: its words keep the ink typed for it.
   if (leavesThePage(bg, theme)) return wordsAsTyped(theme, isFaded(look) ? undefined : painted);

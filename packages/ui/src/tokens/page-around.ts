@@ -22,6 +22,8 @@ interface PaintedGrounds {
   fill?: readonly string[];
   /** The number a plain word on {@link fill} is held at: a brand's own, or a text's. */
   as?: 'brand' | 'text';
+  /** The ink of a gradient Card, whose stops read under it: every colour named inside is held on {@link fill} then, not the plain words alone. */
+  ink?: string;
 }
 
 export interface Surfaced {
