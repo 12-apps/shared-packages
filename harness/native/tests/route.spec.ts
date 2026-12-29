@@ -41,7 +41,7 @@ for (const width of [320, 390] as const) {
       const collapsed = page.getByTestId('comandas-search-all-collapsed');
       if (await collapsed.isVisible()) await collapsed.click();
       await page.getByTestId('comandas-search-all').fill('Comanda 4');
-      await expect(search).toHaveText('situacao=fechada&q=Comanda+4');
+      await expect(search).toHaveText('q=Comanda+4&situacao=fechada');
       await expect(table.getByText('Comanda 40', { exact: true })).toBeVisible();
       await expect(table.getByText('Comanda 1', { exact: true })).toHaveCount(0);
       await table.scrollIntoViewIfNeeded();
