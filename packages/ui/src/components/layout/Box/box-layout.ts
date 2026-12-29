@@ -322,13 +322,14 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
  * The resolved layout as native draws it. `gridArea` names a CSS grid cell,
  * which Yoga has none of; React Native has one `overflow`, so clipping either
  * axis clips both; its pointer has no `default`, which is its `auto`. It has no
- * `sticky`: such a box is drawn in place, so its offsets must not shift it.
+ * `sticky`: such a box is drawn in place, so its offsets must not shift it, and
+ * CSS gives a `static` one none.
  * Yoga sizes no floor from content: a `min-content` floor is not drawn.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
   const native = writePx(rest, (px) => px) as NativeBoxLayout;
-  if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
+  if (position === 'sticky' || position === 'static') OFFSETS.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';

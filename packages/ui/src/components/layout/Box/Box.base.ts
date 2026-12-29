@@ -59,7 +59,7 @@ export type BoxDimension = number | 'auto' | `${number}%`;
 export type BoxSize = BoxDimension | BoxPx;
 /** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
 export type BoxOffset = number | `${number}%` | BoxPx;
-export type BoxPosition = 'relative' | 'absolute' | 'sticky';
+export type BoxPosition = 'relative' | 'absolute' | 'sticky' | 'static';
 /** The viewport's height less this many px (never below 0), following a rotation or a resize. */
 export interface BoxViewportHeight {
   viewportMinus: number;
@@ -308,6 +308,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * `sticky` keeps the box in view at its offset while its parent scrolls past
    * (web); native has none, so the box is drawn in place and its offsets are
    * ignored.
+   * `static` is a box in its own place, for one that is `sticky` only at times.
    */
   position?: BoxPosition;
   /** The four offsets at once; a side set on its own wins over it. */
