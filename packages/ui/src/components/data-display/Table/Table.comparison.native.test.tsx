@@ -60,6 +60,8 @@ const withColumn = (key: string, more: Partial<ColumnConfig>): ColumnConfig[] =>
 
 const cellsOf = (row: string): HTMLElement[] => Array.from(screen.getByTestId(row).children) as HTMLElement[];
 const namesOf = (row: string) => cellsOf(row).map(cell => cell.getAttribute('aria-label'));
+/** The test ids matching `pattern`, in the order drawn. */
+const idsOf = (pattern: RegExp) => screen.getAllByTestId(pattern).map(element => element.getAttribute('data-testid'));
 const styleOf = (element: Element | undefined) => window.getComputedStyle(element as Element);
 
 const asColour = (value: string): string => {
@@ -176,7 +178,7 @@ describe('native Table as a comparison', () => {
     draw({ rowTestId: (row, index) => (index === 1 ? undefined : `part-${String(row.id)}`) });
     expect(screen.getByTestId('part-a').textContent).toContain('Drawer');
     expect(screen.getByTestId('table-row-1').textContent).toContain('Shelf');
-    expect(screen.queryByTestId('table-row-0')).toBeNull();
+    expect(idsOf(/^(table-row-\d+|part-\w)$/)).toEqual(['part-a', 'table-row-1', 'part-c']);
   });
 
   it('plain draws a 2px rule under a header with no fill', () => {
@@ -215,8 +217,7 @@ describe('native Table sections', () => {
 
   it('draws nothing for a section with no rows, and no heading for one with no title', () => {
     draw({ data: undefined, sections: SECTIONS });
-    expect(screen.queryByTestId('table-section-none')).toBeNull();
-    expect(screen.queryByTestId('table-section-outside')).toBeNull();
+    expect(idsOf(/^table-(section-\w+|row-\d+)$/)).toEqual(['table-section-inside', 'table-row-0', 'table-row-1', 'table-row-2']);
   });
 
   it('starts the stripe again in each section, its heading counted', () => {
@@ -227,7 +228,7 @@ describe('native Table sections', () => {
   it('wins over data, and selects every section\'s rows at once', () => {
     const onSelectionChange = vi.fn();
     draw({ data: [{ id: 'z', part: 'Elsewhere' }], sections: SECTIONS, selectable: true, onSelectionChange });
-    expect(screen.queryByText('Elsewhere')).toBeNull();
+    expect(screen.getAllByTestId(/^table-row-\d+$/).map(row => row.textContent)).toEqual(ROWS.map(row => expect.stringContaining(row.part)));
     fireEvent.click(screen.getByRole('checkbox', { name: 'select all' }));
     expect(onSelectionChange).toHaveBeenCalledWith(['a', 'b', 'c']);
   });

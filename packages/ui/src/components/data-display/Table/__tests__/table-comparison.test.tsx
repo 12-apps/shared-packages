@@ -41,6 +41,10 @@ const rowOf = (text: string): HTMLElement => {
   return row;
 };
 
+/** The text of each body row, in order. */
+const bodyRows = (): string[] =>
+  screen.getAllByRole('rowgroup').slice(1).flatMap((group) => within(group).getAllByRole('row').map((line) => line.textContent ?? ''));
+
 const HOVER = theme.palette.action.hover.replace(/\s/g, '');
 const groundOf = (cell: Element): string => (cell as HTMLElement).style.backgroundColor.replace(/\s/g, '');
 
@@ -129,7 +133,7 @@ describe('Table as a comparison, on the web', () => {
   });
 
   it('rowTestId names each row, and a row it returns nothing for has none', () => {
-    const { container } = draw({ rowTestId: (row, index) => (index === 1 ? undefined : `part-${String(row.id)}-${index}`) });
+    const { container } = draw({ rowTestId: ({ id }, index) => (index === 1 ? undefined : `part-${String(id)}-${index}`) });
     const ids = Array.from(container.querySelectorAll('tbody tr'), (row) => row.getAttribute('data-testid'));
     expect(ids).toEqual(['part-a-0', null, 'part-c-2']);
   });
@@ -171,8 +175,7 @@ describe('Table sections, on the web', () => {
 
   it('draws nothing for a section with no rows, and no heading for one with no title', () => {
     const { container } = draw({ data: undefined, sections: SECTIONS });
-    expect(screen.queryByText('Nothing here')).toBeNull();
-    expect(container.querySelectorAll('th[scope="colgroup"]')).toHaveLength(1);
+    expect(Array.from(container.querySelectorAll('th[scope="colgroup"]'), (cell) => cell.textContent)).toEqual(['Inside']);
     expect(screen.getByText('Door')).toBeTruthy();
   });
 
@@ -185,15 +188,14 @@ describe('Table sections, on the web', () => {
   it('wins over data, and selects every section\'s rows at once', () => {
     const onSelectionChange = vi.fn();
     draw({ data: [{ id: 'z', part: 'Elsewhere' }], sections: SECTIONS, selectable: true, onSelectionChange });
-    expect(screen.queryByText('Elsewhere')).toBeNull();
+    expect(bodyRows()).toEqual(['Inside', 'Drawer12', 'Shelf34', 'Door56']);
     fireEvent.click(screen.getByRole('checkbox', { name: 'select all' }));
     expect(onSelectionChange).toHaveBeenCalledWith(['a', 'b', 'c']);
   });
 
   it('is empty when no section has a row', () => {
     draw({ data: undefined, sections: [{ key: 'none', title: 'Nothing here', data: [] }] });
-    expect(screen.getByText('No parts')).toBeTruthy();
-    expect(screen.queryByText('Nothing here')).toBeNull();
+    expect(bodyRows()).toEqual(['No parts']);
   });
 
   it('draws every row under virtualScrolling', () => {
