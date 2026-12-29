@@ -98,7 +98,9 @@ describe('the push step in a browser', () => {
     expect(await screen.findByText(CLINIC_MESSAGES.devicePushOn)).toBeDefined();
     cleanup();
     mountPage(false);
-    expect(await screen.findByText(CLINIC_MESSAGES.devicePushIdle)).toBeDefined();
+    // The words are the same before the server answers: only its answer enables the button.
+    await waitFor(() => expect((screen.getByTestId('web-push-enable') as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByText(CLINIC_MESSAGES.devicePushIdle)).toBeDefined();
   });
 
   it('offers the step, and says it failed, where the browser has no push', async () => {
