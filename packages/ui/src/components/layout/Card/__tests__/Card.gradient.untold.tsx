@@ -8,7 +8,9 @@ import { ThemeScope } from '../../../../provider/ThemeScope';
 import { Alert } from '../../../data-display/Alert/Alert';
 import { AlertDialog } from '../../../data-display/AlertDialog/AlertDialog';
 import { Carousel } from '../../../data-display/Carousel/Carousel';
+import { Chart } from '../../../data-display/Chart/Chart';
 import { Chip } from '../../../data-display/Chip/Chip';
+import { BaseListCard } from '../../../data-display/DataViews/base-list-card';
 import { ScheduleGrid } from '../../../data-display/ScheduleGrid/ScheduleGrid';
 import { firstDays, LIVE_WEEK } from '../../../data-display/ScheduleGrid/__tests__/gone.fixture';
 import { StatCard } from '../../../data-display/StatCard/StatCard';
@@ -37,6 +39,7 @@ const nothing = (): void => undefined;
 /** What the Card's own inks would turn, were they to reach it. */
 const HELD = <><Button variant="outline" color="neutral">End</Button><Button variant="outline" color="info">Info</Button><Icon name="ArrowBack" color="primary" /></>;
 const ENTRIES = [{ id: 'a', title: 'Opened', timestamp: '10:00', icon: HELD }, { id: 'b', title: 'Closed', timestamp: '11:00' }];
+const MONTHS = [{ name: 'Jan', sold: 1 }, { name: 'Feb', sold: 2 }];
 const BARS = ['default', 'glass', 'gradient', 'elevated', 'minimal', 'bordered'] as const;
 
 /** Parts with a ground of their own, never told about the Card, and what they hold. */
@@ -45,6 +48,9 @@ export const UNTOLD: Readonly<Record<string, React.ReactElement>> = {
   'filled Menubar': <Menubar ariaLabel="Bar" color="primary" items={MENU} endContent={HELD} />,
   Carousel: <Carousel variant="cards" copy={EN_US_CAROUSEL_COPY} items={[{ id: 'a', content: HELD }, { id: 'b', content: 'Two' }]} />,
   ScheduleGrid: <ScheduleGrid {...LIVE_WEEK} {...firstDays(3)} />,
+  'glass BaseListCard': <BaseListCard variant="glass" title="Name" meta="Beside it" value="10" leading={HELD} />,
+  Chart: <Chart title="Sold" subtitle="By month" animate={false} data={MONTHS} series={[{ dataKey: 'sold', name: 'Sold' }]} />,
+  'loading Chart': <Chart loading data={MONTHS} />,
   Timeline: <Timeline items={ENTRIES} animated={false} />,
   'rich Textarea': <Textarea variant="rich" richEditorCopy={EN_US_RICH_EDITOR_TOOLBAR_COPY} value="Typed" onChange={nothing} />,
   Blockquote: <Blockquote variant="bordered">Quoted</Blockquote>,
