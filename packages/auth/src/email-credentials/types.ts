@@ -1,4 +1,4 @@
-import type { PasswordPolicy } from "../password";
+import type { PasswordPolicy } from "../password-policy";
 
 /**
  * The vocabulary of the e-mail + password flow: the ports a host plugs in, and

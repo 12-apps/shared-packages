@@ -16,11 +16,12 @@ interface TablePaint {
   stripeColor?: TableStripeColor;
   virtualised?: boolean;
   sectioned?: boolean;
+  fixed?: boolean;
 }
 
 const PaintedTable = styled(MuiTable, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'glow', 'pulse', 'hoverable', 'density', 'stickyHeader', 'stripeColor', 'virtualised', 'sectioned'].includes(prop as string) })<TablePaint>(({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor = 'neutral', virtualised, sectioned }) => {
+    !['customVariant', 'glow', 'pulse', 'hoverable', 'density', 'stickyHeader', 'stripeColor', 'virtualised', 'sectioned', 'fixed'].includes(prop as string) })<TablePaint>(({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor = 'neutral', virtualised, sectioned, fixed }) => {
   return tableStyles({
     theme,
     customVariant,
@@ -31,7 +32,8 @@ const PaintedTable = styled(MuiTable, {
     stickyHeader,
     stripeColor,
     virtualised,
-    sectioned });
+    sectioned,
+    fixed });
 });
 
 /** The table as its variant paints it: `default` and `striped` paint the page's paper, and the others let what lies around through. */

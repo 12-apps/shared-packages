@@ -27,5 +27,8 @@ import type { InboxNotification } from '../wire';
  * where children no longer fit side by side each child takes the whole row
  * (a CONTAINER query on the row, never the viewport). Return the controls as
  * direct children of a fragment, or as an array, to get that layout.
+ *
+ * The slot never restyles a control, so give each one a touch target of 40 px
+ * or more yourself (`Button`'s `tapSize` or `minTapHeight`).
  */
 export type NotificationActionsRenderer = (notification: InboxNotification) => ReactNode;

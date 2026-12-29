@@ -27,6 +27,8 @@
  * things happening at once. A subject that finishes and later comes back is
  * news again, which is correct — it is a different occurrence.
  */
+import type { UiStorage } from '@12-apps/ui/utility/Storage';
+
 import type { LiveActivity } from '../live';
 
 const STORAGE_KEY = '12a.notifications.live-seen';
@@ -44,17 +46,16 @@ function instant(iso: string | undefined): number | null {
 }
 
 /**
- * Read/write through `try`, every time.
+ * What the store holds, or nothing.
  *
- * `localStorage` is not merely absent in SSR and in a worker — the ACCESSOR
- * itself throws in a browser set to block site data. A notification bell that
- * cannot render because storage is blocked is a worse failure than one that
- * forgets what was seen, and forgetting degrades in the safe direction: towards
- * saying something is happening.
+ * `useStorage`'s store never throws: one that is absent or refuses (a server
+ * render, a browser set to block site data) reads as empty, and forgetting
+ * degrades in the safe direction: towards saying something is happening. The
+ * `try` is for the VALUE, which anybody can have written.
  */
-function readStored(): SeenMap {
+function readStored(storage: UiStorage): SeenMap {
   try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+    const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return EMPTY;
@@ -70,32 +71,38 @@ function readStored(): SeenMap {
   }
 }
 
-function writeStored(value: SeenMap): void {
-  try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(value));
-  } catch {
-    // Blocked or full. The badge stays new a while longer; nothing else breaks.
-  }
-}
-
 export interface LiveSeenStore {
-  /** What has been shown, keyed by subject id. */
-  read: () => SeenMap;
+  /** What has been shown, keyed by subject id, as `storage` keeps it. */
+  read: (storage: UiStorage) => SeenMap;
   /** Record that exactly these are on screen now, forgetting subjects that are not. */
-  mark: (activities: readonly LiveActivity[]) => void;
+  mark: (activities: readonly LiveActivity[], storage: UiStorage) => void;
   subscribe: (listener: () => void) => () => void;
 }
 
+/**
+ * The storage is an ARGUMENT, not taken at creation: a host binds its own
+ * through `StorageProvider`, which only a component under it can read, and the
+ * factory builds this before any component exists.
+ */
 export function createLiveSeenStore(): LiveSeenStore {
   // Mirrored in memory as well as in storage: `useSyncExternalStore` compares
   // snapshots by IDENTITY and calls `read` on every render, so parsing storage
   // there would hand it a fresh object each time and re-render for ever.
-  let current = readStored();
+  const mirrors = new WeakMap<UiStorage, SeenMap>();
   const listeners = new Set<() => void>();
 
+  const read = (storage: UiStorage): SeenMap => {
+    const mirrored = mirrors.get(storage);
+    if (mirrored) return mirrored;
+    const stored = readStored(storage);
+    mirrors.set(storage, stored);
+    return stored;
+  };
+
   return {
-    read: () => current,
-    mark: (activities) => {
+    read,
+    mark: (activities, storage) => {
+      const current = read(storage);
       const next: Record<string, string> = {};
       for (const activity of activities) next[activity.id] = activity.updatedAt;
       // Identity is the snapshot, so an unchanged map must not become a new
@@ -105,8 +112,8 @@ export function createLiveSeenStore(): LiveSeenStore {
         ids.length === Object.keys(current).length &&
         ids.every((id) => current[id] === next[id]);
       if (same) return;
-      current = next;
-      writeStored(next);
+      mirrors.set(storage, next);
+      storage.setItem(STORAGE_KEY, JSON.stringify(next));
       for (const listener of listeners) listener();
     },
     subscribe: (listener) => {

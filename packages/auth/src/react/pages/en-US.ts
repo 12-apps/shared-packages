@@ -1,5 +1,4 @@
-import type { AuthPagesCopy } from "./index";
-import type { AuthErrorCopy } from "./errors";
+import type { AuthErrorCopy, AuthPagesCopy } from "./copy";
 
 /**
  * US English page chrome.

@@ -9,10 +9,10 @@
  * while a live pedido sat in the panel it opens, because `useUnreadCount`
  * counts inbox rows and knows nothing about what is happening right now.
  */
-import type { JSX } from 'react';
+import type { ComponentType, JSX } from 'react';
 
 import { Badge } from '@12-apps/ui/data-display/Badge';
-import { Box } from '@12-apps/ui/mui/Box';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
 
 import type { NotificationMessages } from '../messages';
 
@@ -23,25 +23,8 @@ import type { LiveActivitiesConfig } from './live-config';
 import type { LiveSeenStore } from './live-seen';
 import type { InboxStore } from './inbox-state';
 
-const triggerSx = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  p: 0.5,
-  border: 'none',
-  background: 'none',
-  cursor: 'pointer',
-  color: 'text.primary',
-  lineHeight: 0,
-  '& *': { cursor: 'pointer' },
-  '&:hover': { color: 'primary.main' },
-  '&:focus-visible': {
-    outline: '2px solid',
-    outlineColor: 'primary.main',
-    outlineOffset: '2px',
-    borderRadius: '50%',
-  },
-} as const;
+/** The keyboard ring round the bell. */
+const FOCUS_RING = { width: 2, color: 'primary', offset: 2 } as const;
 
 export interface BellButtonProps {
   onClick: () => void;
@@ -76,9 +59,17 @@ function BellTrigger({
   messages: NotificationMessages;
 }): JSX.Element {
   return (
-    <Box
-      component="button"
-      type="button"
+    <RowButton
+      plain
+      inline
+      hover="ink"
+      width="auto"
+      direction="row"
+      align="center"
+      justify="center"
+      p={0.5}
+      radius="full"
+      focusRing={FOCUS_RING}
       onClick={onClick}
       // `openBellWithUnread` rather than a new message, and not for want of
       // precision: `NotificationMessages` is REQUIRED of every host, so adding
@@ -86,7 +77,6 @@ function BellTrigger({
       // The sentence a host wrote for "you have N" is the sentence this wants.
       aria-label={count > 0 ? messages.openBellWithUnread(count) : messages.openBell}
       data-testid="notifications-bell"
-      sx={triggerSx}
     >
       <Badge
         content={count > 0 ? count : undefined}
@@ -101,11 +91,11 @@ function BellTrigger({
       >
         <BellIcon size={28} />
       </Badge>
-    </Box>
+    </RowButton>
   );
 }
 
-export function BellButton({
+function BellButton({
   onClick,
   enabled = true,
   store,
@@ -139,7 +129,7 @@ export function BellButton({
  * same hook a host with its own trigger chrome reaches through the factory's
  * `useBellBadge`, so the two bells can never disagree about the count.
  */
-export function LiveBellButton({
+function LiveBellButton({
   onClick,
   enabled = true,
   store,
@@ -162,4 +152,24 @@ export function LiveBellButton({
     ...(useSignal ? { useSignal } : {}),
   });
   return <BellTrigger onClick={onClick} {...badge} messages={messages} />;
+}
+
+/** What a bell is bound to: the stores it reads and the host's realtime wiring. */
+export interface BellBinding {
+  store: InboxStore;
+  messages: NotificationMessages;
+  signal: { subscribe?: NotificationsSubscribe; useSignal?: NotificationsSignalHook };
+  seen: LiveSeenStore;
+  live: LiveActivitiesConfig | undefined;
+}
+
+/**
+ * The bell of one factory call. Chosen ONCE, because `useActivities` is a hook
+ * and the choice must not be made per render: a bell that read an optional
+ * config inside itself would be calling a hook conditionally.
+ */
+export function bindBell({ store, messages, signal, seen, live }: BellBinding): ComponentType<BellButtonProps> {
+  return live
+    ? (props) => <LiveBellButton {...props} store={store} messages={messages} live={live} seen={seen} {...signal} />
+    : (props) => <BellButton {...props} store={store} messages={messages} {...signal} />;
 }
