@@ -48,7 +48,7 @@ export const UNTOLD: Readonly<Record<string, React.ReactElement>> = {
   'filled Menubar': <Menubar ariaLabel="Bar" color="primary" items={MENU} endContent={HELD} />,
   Carousel: <Carousel variant="cards" copy={EN_US_CAROUSEL_COPY} items={[{ id: 'a', content: HELD }, { id: 'b', content: 'Two' }]} />,
   ScheduleGrid: <ScheduleGrid {...LIVE_WEEK} {...firstDays(3)} />,
-  'glass BaseListCard': <BaseListCard variant="glass" title="Name" meta="Beside it" value="10" leading={HELD} />,
+  'glass BaseListCard': <BaseListCard variant="glass" title="Name" meta={[{ label: 'Beside it', value: '3' }]} value="10" leading={HELD} />,
   Chart: <Chart title="Sold" subtitle="By month" animate={false} data={MONTHS} series={[{ dataKey: 'sold', name: 'Sold' }]} />,
   'loading Chart': <Chart loading data={MONTHS} />,
   Timeline: <Timeline items={ENTRIES} animated={false} />,

@@ -30,7 +30,7 @@ import { Box } from '../Box/Box';
 const ROLES = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'] as const;
 
 /** The theme inside the Card, as `Card.native.tsx` hands it down. */
-const insideOf = (theme: UiTheme): UiTheme => insideCard(theme, cardGround({ variant: 'gradient' }), cardRun).inside;
+const insideOf = (theme: UiTheme): UiTheme => insideCard(theme, cardGround({ variant: 'gradient' }, theme.mode), cardRun).inside;
 
 const colorOf = (color: unknown): string | undefined => (typeof color === 'string' && color !== 'transparent' ? color : undefined);
 

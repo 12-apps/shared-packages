@@ -29,6 +29,7 @@ import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 // The shared stories import all five names from `./Card`, which resolves here
 // under Metro and in the native Storybook; the slots live in their own file to
