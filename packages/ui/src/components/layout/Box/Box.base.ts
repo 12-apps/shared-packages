@@ -305,6 +305,14 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * there: on any other box, and on native, an expression writes nothing.
    */
   top?: BoxOffset | BoxLengthExpression;
+  /**
+   * A `sticky` box that takes no room in the flow: what follows starts where
+   * the box does and scrolls under it, so a bar that comes and goes moves
+   * nothing. It is pulled up by its own `height`, a number or `px(N)`, which it
+   * needs; it wins over `mb`. Web only: native draws a sticky box in place, and
+   * there it keeps its room (see NATIVE-NOTES). A `below` entry takes it too.
+   */
+  takesNoRoom?: boolean;
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
@@ -363,7 +371,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

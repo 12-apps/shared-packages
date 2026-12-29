@@ -70,6 +70,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
 | `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
+| `takesNoRoom` | `boolean` | a `sticky` box that takes [no room in the flow](#a-pinned-box-that-takes-no-room), pulled up by its own `height`; a `below` entry takes it too. Native: nothing |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset`. On a `sticky` box `top` also takes a [CSS expression](#under-a-bar-that-sticks) |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
@@ -184,6 +185,30 @@ links, fields and tab stops inside, never of the box: the browser scrolls the
 focused control into view, not its row. When one such box is inside another,
 the rule written to the page later wins, not the nearer box: set it on one of
 them. Native draws nothing for either.
+
+## A pinned box that takes no room
+
+A bar that comes into view over the content, without moving what is under it,
+is a sticky box with `takesNoRoom`. It needs a `height` (a number or `px(N)`),
+which is what it is pulled up by; `mb` yields to it. A `below` entry can turn
+it on or off per container width:
+
+```tsx
+<Box
+  position="sticky"
+  top={0}
+  zIndex={3}
+  height={57}
+  bg="default"
+  bordered="bottom"
+  below={{ from: 360, takesNoRoom: true, hidden: !shown }}
+>
+  …the bar
+</Box>
+```
+
+Under 360 the bar is in the flow and takes its own row; from 360 it lies over
+the content while `shown`. Web only.
 
 ## A scroller that keeps its end in view
 

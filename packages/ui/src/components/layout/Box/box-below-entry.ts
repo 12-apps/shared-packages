@@ -14,6 +14,8 @@ export interface BoxBelowChanges {
   columns?: BoxBaseProps['columns'];
   /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
   rows?: BoxBaseProps['rows'];
+  /** A `sticky` box takes no room in the flow there (or takes it back): the box's own `takesNoRoom`. Web only. */
+  takesNoRoom?: boolean;
   /**
    * The least height and width of every button and link inside the box
    * there: a touch floor under controls the box is handed and does not draw.

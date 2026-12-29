@@ -603,6 +603,22 @@ export const RemPadding: Story = {
   ),
 };
 
+/** `takesNoRoom`: a sticky bar that lies over the content, which starts where the bar does and scrolls under it. */
+export const PinnedTakesNoRoom: Story = {
+  render: () => (
+    <Box scroll height={180} width={320} bordered dataTestId="pinned-scroller">
+      <Box position="sticky" top={0} zIndex={1} height={44} takesNoRoom justify="center" px={1.5} bg="paper" bordered="bottom" dataTestId="pinned-bar">
+        <Text weight="bold">Sobre o conteúdo</Text>
+      </Box>
+      {Array.from({ length: 8 }, (_, index) => (
+        <Box key={index} p={1.5} bg={index % 2 === 0 ? 'hover' : 'selected'}>
+          <Text>{`Linha ${index + 1}`}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 function KeptEndLog() {
   const [lines, setLines] = React.useState(8);
   return (

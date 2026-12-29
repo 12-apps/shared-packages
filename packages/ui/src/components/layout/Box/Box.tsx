@@ -110,8 +110,27 @@ function tapFloorSx(size: BoxBelow['minTapSize'], theme: Theme): Record<string, 
   return { '& button, & a, & [role="button"]': { minHeight: least, minWidth: least } };
 }
 
+/** What `takesNoRoom` writes where it holds and where it is off, or `null` for a box it cannot pull up. */
+interface NoRoom {
+  on: Record<string, string>;
+  off: Record<string, string>;
+}
+
+/**
+ * `takesNoRoom`: a `sticky` box's margin below is less its own height, so what
+ * follows starts where it does. Off, the margin is the box's own again.
+ */
+function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['marginBottom'], theme: Theme): NoRoom | null {
+  if (position !== 'sticky') return null;
+  const px = parsePx(height);
+  if (px === null && typeof height !== 'number') return null;
+  const length = px === null ? rem(theme, Number(height)) : rawPx(px);
+  const own = typeof marginBottom === 'number' ? rawPx(marginBottom) : (marginBottom ?? '0px');
+  return { on: { marginBottom: `calc(-1 * ${length})` }, off: { marginBottom: own } };
+}
+
 /** What one `below` entry writes, as CSS. */
-function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid: boolean): Record<string, string | Record<string, string>> {
+function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid: boolean, noRoom: NoRoom | null): Record<string, string | Record<string, string>> {
   const props = belowOverrides(entry);
   return {
     ...(!isGrid && gridsBox(entry) ? { display: 'grid', alignContent: 'start' } : {}),
@@ -120,6 +139,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid
     ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
+    ...(entry.takesNoRoom === undefined ? {} : noRoom?.[entry.takesNoRoom ? 'on' : 'off']),
     ...tapFloorSx(entry.minTapSize, theme),
   };
 }
@@ -129,13 +149,13 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
-function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, isGrid: boolean): SxProps<Theme>[] {
+function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, isGrid: boolean, noRoom: NoRoom | null): SxProps<Theme>[] {
   const entries = belowList(below);
   const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(theme) : belowQuery(theme, entry));
   // A later entry that makes the box a grid never brings back one that is hidden there.
   const hides = !isGrid && entries.some(gridsBox) ? entries.filter((entry) => entry.hidden) : [];
   return [
-    ...entries.map((entry) => ({ [queryOf(entry)]: belowDeclarations(entry, theme, gapsOf, isGrid) })),
+    ...entries.map((entry) => ({ [queryOf(entry)]: belowDeclarations(entry, theme, gapsOf, isGrid, noRoom) })),
     ...hides.map((entry) => ({ [queryOf(entry)]: { display: 'none' } })),
   ];
 }
@@ -262,6 +282,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const inside = useInside(styledFill(props.style) ? onOwnFill(muiTheme) : contentTheme(muiTheme, layout, boxLayout.backgroundColor), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
+    const noRoom = noRoomOf(layout, boxLayout.marginBottom, muiTheme);
     const merged: SxProps<Theme> = [
       resolved,
       ...cornerSx(layout.radius, muiTheme),
@@ -277,7 +298,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
-      ...belowSx(layout.below, muiTheme, gapsOf, resolveBoxGrid(layout) !== null),
+      ...(layout.takesNoRoom && noRoom !== null ? [noRoom.on] : []),
+      ...belowSx(layout.below, muiTheme, gapsOf, resolveBoxGrid(layout) !== null, noRoom),
       ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
