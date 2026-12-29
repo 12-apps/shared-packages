@@ -64,7 +64,7 @@ export const options = [
   { value: 'a', label: 'Alpha' },
   { value: 'b', label: 'Beta' },
 ];
-export const items = [
+const items = [
   { id: 'a', label: 'Alpha' },
   { id: 'b', label: 'Beta' },
 ];
