@@ -59,10 +59,11 @@ allowlist no permission id can express).
 ## The screen, on the web and on React Native
 
 `./react` is one page for both platforms, with the same states, actions, copy
-and test ids. It draws only with `@12-apps/ui`, so **a host
-that imports `./react` must install `@12-apps/ui`**, web and native alike. The
-peer is marked optional because `.` and `./server` never import it. What a host
-should know:
+and test ids. It draws only with `@12-apps/ui`, so **a host that imports
+`./react` or `./manifest/web` must install `@12-apps/ui` 6.241.0 or later**, web
+and native alike; `./manifest/web` imports the same page. The peer is marked
+optional because `.`, `./server`, `./manifest` and `./manifest/server` never
+import it. What a host should know:
 
 - On the web the page reads the host's theme; on React Native, mount it under the
   kit's `UiProvider`.
