@@ -33,20 +33,20 @@ function fallback({ error, reload, reset }: native.RouteCrashFallbackProps): JSX
 /** A route that crashes on demand, and counts what it did since it was mounted. */
 function makeRoute(): { Route: () => JSX.Element; mounts: ReturnType<typeof vi.fn>; repair: () => void } {
   const mounts = vi.fn();
-  let broken = true;
+  const route = { broken: true };
   function Route(): JSX.Element {
     const [taps, setTaps] = useState(0);
     useEffect(() => {
       mounts();
     }, []);
-    if (broken && taps === 2) throw new Error("render failed");
+    if (route.broken && taps === 2) throw new Error("render failed");
     return (
       <button type="button" onClick={() => setTaps(taps + 1)}>
         {`taps ${String(taps)}`}
       </button>
     );
   }
-  return { Route, mounts, repair: () => (broken = false) };
+  return { Route, mounts, repair: () => (route.broken = false) };
 }
 
 function crash(): void {
@@ -131,7 +131,7 @@ describe("a route that crashes in an app", () => {
 
     repair();
     fireEvent.click(screen.getByText("reload"));
-    expect(screen.queryByTestId("crash")).toBeNull();
+    expect(screen.queryAllByTestId("crash")).toHaveLength(0);
     expect(screen.getByText("taps 0")).toBeDefined();
     expect(mounts).toHaveBeenCalledTimes(2);
   });

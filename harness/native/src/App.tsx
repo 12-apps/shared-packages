@@ -16,6 +16,7 @@ import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { NotificationsSection } from './NotificationsSection';
+import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
@@ -39,6 +40,7 @@ const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
   'email-previews': () => <EmailPreviewsSection />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  route: () => <RouteSections />,
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
@@ -81,6 +83,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=route` is a route that crashes and a list with no address bar
+ * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=choice-edge` is the ChoiceRow pairs that `choice-row.spec.ts` resizes
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=email-previews` renders the mail preview page of

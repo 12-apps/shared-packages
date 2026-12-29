@@ -32,12 +32,11 @@ interface ListProbe {
 
 /** A list as a screen writes one, on whichever build it is handed, with its two ways to write. */
 function makeList(build: typeof web | typeof native, name = 'search'): ListProbe {
-  let server: DataViewServer | undefined;
-  let setSearch: native.SetListSearch | undefined;
+  const drawn: { server?: DataViewServer; setSearch?: native.SetListSearch } = {};
   function List(): JSX.Element {
     const [params, setParams] = build.useListSearch();
-    setSearch = setParams;
-    server = build.useServerDataViews({
+    drawn.setSearch = setParams;
+    drawn.server = build.useServerDataViews({
       totalCount: 30,
       page: Number(params.get('page') ?? '1'),
       pageSize: 20,
@@ -47,12 +46,12 @@ function makeList(build: typeof web | typeof native, name = 'search'): ListProbe
         page: value.page > 1 ? String(value.page) : undefined,
       }),
     });
-    return <p data-testid={name}>{`${params.toString()} (page ${String(server.page)})`}</p>;
+    return <p data-testid={name}>{`${params.toString()} (page ${String(drawn.server.page)})`}</p>;
   }
   return {
     List,
-    emit: (value) => act(() => server?.onQueryChange(value)),
-    set: (next, options) => act(() => setSearch?.(next, options)),
+    emit: (value) => act(() => drawn.server?.onQueryChange(value)),
+    set: (next, options) => act(() => drawn.setSearch?.(next, options)),
   };
 }
 
