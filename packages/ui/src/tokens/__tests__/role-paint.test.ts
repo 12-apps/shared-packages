@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { solveBrandPalette } from '../brand-palette';
-import { alpha, getContrastRatio } from '../color';
+import { alpha, blend, getContrastRatio } from '../color';
+import { resolveContrast } from '../contrast.core';
 import {
   roleBannerLine,
   roleBannerWash,
@@ -91,6 +92,26 @@ describe('what a role is painted as', () => {
         }
       }
     });
+  });
+
+  it.each(CASES)('takes the solved ground, and else what the caller painted there: $primary, $mode, text at $text', ({ mode, text, primary }) => {
+    const contrast = { text };
+    const solved = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast }) });
+    const unsolved = createUiTheme({ mode, contrast, palette: { primary } });
+    const { nonText } = resolveContrast(solved.contrast);
+    for (const name of STATUSES) {
+      const role = solved.palette[name];
+      const disc = roleBannerWash(role, 1, role.light);
+      expect(disc).toBe(role.ground);
+      expect(roleBannerWash(unsolved.palette[name], 1, unsolved.palette[name].light)).toBe(unsolved.palette[name].light);
+      // A glyph and its disc, whole and faded together over the page and the card, as `ErrorState` draws them.
+      for (const under of [solved.palette.background.default, solved.palette.background.paper]) {
+        for (const share of [1, 0.9]) {
+          const [glyph, ground] = [roleMark(solved, role), disc].map((color) => blend(under, color, share)) as [string, string];
+          expect(getContrastRatio(glyph, ground)).toBeGreaterThanOrEqual(nonText);
+        }
+      }
+    }
   });
 
   it('keeps the main of a role that states nothing else, and of one no ratio can be read from', () => {

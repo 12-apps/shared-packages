@@ -62,10 +62,10 @@ export const roleWash = (role: PaintedRole, strength: number): string => {
   return solved?.wash ?? solved?.ground ?? alpha(role.main, strength);
 };
 
-/** The same tint over the card. */
-export const roleBannerWash = (role: PaintedRole, strength: number): string => {
+/** The same tint over the card. `unsolved` is what a theme that solved none paints there, where that is not the faint tint. */
+export const roleBannerWash = (role: PaintedRole, strength: number, unsolved = alpha(role.main, strength)): string => {
   const solved = solvedOf(role);
-  return solved?.bannerWash ?? solved?.ground ?? alpha(role.main, strength);
+  return solved?.bannerWash ?? solved?.ground ?? unsolved;
 };
 
 /** The decorative line round a tint over the card. */
