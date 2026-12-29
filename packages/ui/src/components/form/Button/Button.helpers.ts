@@ -1,4 +1,5 @@
 import type { ButtonBaseProps } from './Button.base';
+import type { PartPaint } from '../../../tokens/page-around';
 
 type ButtonDefaultedKeys =
   | 'variant'
@@ -39,3 +40,13 @@ const definedProps = <P extends ButtonBaseProps<unknown, unknown>>(props: P): Pa
 
 export const resolveButtonProps = <P extends ButtonBaseProps<unknown, unknown>>(props: P): ResolvedButtonProps<P> =>
   ({ ...BUTTON_DEFAULTS, ...definedProps(props) }) as ResolvedButtonProps<P>;
+
+/**
+ * What a button paints under its words, as `OnPage` takes it. A solid variant paints a fill it does not describe, and so do
+ * the held look and the progress track (`over`) on any variant. Where the disabled look takes the place of that (`greyed`),
+ * and on every other variant, it is a grey or a wash over what lies around, one that moves with the pointer and the focus.
+ */
+export const buttonPaper = (variant: ButtonBaseProps['variant'], greyed: boolean, over: boolean): PartPaint => ({
+  veil: true,
+  fill: over || (!greyed && (variant === 'solid' || variant === 'gradient')),
+});

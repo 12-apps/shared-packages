@@ -30,6 +30,10 @@ import LockOpenIcon from '@mui/icons-material/LockOpenOutlined';      // <LockOp
 import LockOpenIcon from '@12-apps/ui/icons/glyphs/LockOpenOutlined'; // <Icon glyph={LockOpenIcon} />
 ```
 
+A package or a page that draws only its own glyphs imports `GlyphIcon` from
+`@12-apps/ui/icons/GlyphIcon`: `Icon` with `glyph` alone, without the table of
+built-in names in the web bundle. On a device it is `Icon` itself.
+
 There is no barrel of glyphs on purpose: on native it would load all of them.
 
 The web `Icon` is MUI's `SvgIcon` drawing a path; the native `Icon` is
@@ -66,6 +70,7 @@ const LINE_CHECK: IconGlyph = { name: 'LineCheck', paths: ['M5 12l5 5 9-10'], st
 | `glyph` | `IconGlyph` | the default export of `@12-apps/ui/icons/glyphs/<Name>` |
 | `strokeWidth` | `number` | only with a line `glyph` (below): its stroke, in units of the 24 box; omit for the glyph's own |
 | `size` | `xs` `sm` `md` `lg` `xl`, a px number, `px(N)`, or `text` | 16, 20, 24 (MUI's default), 32, 40; steps and numbers grow with the reader's text size on the web, `size="px(20)"` stays 20 px (a glyph in a ring of a fixed size) and is 20 dp on a device; `text` is a glyph inside a sentence: 1.1 times the size of the text around it, sitting on its line; on a device, only inside a ui `Text` (below) |
+| `inline` | `boolean` | for a glyph of its own `size` inside a sentence: it sits under the line by 0.15 of the size of the text around it, as the letters do, whatever its own size. `size="text"` needs no `inline`. On a device, only inside a ui `Text`. Default `false` |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
 | `ink` | `main` `onWash` | `main` (the default) draws a house colour's `main`. `onWash` holds that `main` at 3:1, the non-text floor (WCAG 1.4.11), on the page, the paper and a popover's raised paper, bare and under the hover, selected and pressed washes, through `Text ink="onWash"`'s solver: the glyph of a checked chip or a pressed row. `neutral`, `inherit` and a CSS colour are drawn as they are. The same fill on both renderers |
 | `label` | `string` | the accessible name; omit for a decorative glyph, which is then `aria-hidden` on both sides |

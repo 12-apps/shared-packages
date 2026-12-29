@@ -66,8 +66,8 @@ function resolveLocal(from: string, specifier: string): string {
   return file;
 }
 
-/** Every external package the boot entries reach statically, with the path to it. */
-function bootExternals(): Map<string, string> {
+/** Every file and external package the boot entries reach statically, each package with the path to it. */
+function bootGraph(): { externals: Map<string, string>; files: Set<string> } {
   const externals = new Map<string, string>();
   const seen = new Set<string>();
   const queue = BOOT_ENTRIES.map((entry) => ({ file: entry, trail: entry }));
@@ -84,12 +84,12 @@ function bootExternals(): Map<string, string> {
       queue.push({ file, trail: `${next.trail} -> ${file}` });
     }
   }
-  return externals;
+  return { externals, files: seen };
 }
 
 describe("the boot graph", () => {
   it("reaches no Sentry package through a static import", () => {
-    const sentry = [...bootExternals()]
+    const sentry = [...bootGraph().externals]
       .filter((external) => external[0].startsWith("@sentry/"))
       .map((external) => external[1]);
     expect(sentry).toEqual([]);
@@ -98,8 +98,15 @@ describe("the boot graph", () => {
   it("is actually walked: it reaches the boundary and React", () => {
     // Guards the walker itself. A parser that found nothing would pass the
     // case above on any tree.
-    const externals = bootExternals();
+    const { externals } = bootGraph();
     expect(externals.has("react")).toBe(true);
     expect(externals.get("react-router-dom")).toContain("react/route.tsx");
+  });
+
+  it("reads addresses with the browser's URL: React Native's reading is not in the entry chunk", () => {
+    const { files } = bootGraph();
+    expect(files).toContain("scrub-url.ts");
+    expect(files).not.toContain("bare-address.ts");
+    expect(files).not.toContain("scrub-url.native.ts");
   });
 });

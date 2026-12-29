@@ -1,4 +1,4 @@
-import type { BoxPosition } from '../Box/Box.base';
+import type { BoxOffset, BoxPosition } from '../Box/Box.base';
 import type { BoxShadow } from '../Box/box-look';
 import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
@@ -13,7 +13,7 @@ import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
  * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's;
  * a soft ground, the `on-sunken` edge, `bgFade` and `transition` are a `Box`'s.
  */
-type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
+type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position' | 'controlsScrollMargin'>;
 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */
@@ -27,6 +27,8 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
   'aria-label'?: string;
   disabled?: boolean;
   position?: Exclude<BoxPosition, 'sticky'>;
+  /** `Box`'s, without the CSS expression: only a sticky box reads one. */
+  top?: BoxOffset;
   /** `Box`'s shadow under the row: a card that is one button. */
   shadow?: BoxShadow;
   /**
@@ -46,7 +48,9 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    * `radio`: the row is one choice of a group where one is chosen, and says
    * which with `checked`. Put the rows in a group that has the `radiogroup`
    * role and a name. Every row is its own tab stop, and the press is what
-   * chooses it. Unset, the row is a button.
+   * chooses it: the arrow keys do not move between the rows, and a group that
+   * is one tab stop with a roving focus is the caller's to build. Unset, the
+   * row is a button.
    */
   role?: 'radio';
   /**

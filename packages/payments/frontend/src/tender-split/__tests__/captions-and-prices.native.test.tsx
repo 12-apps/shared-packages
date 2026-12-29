@@ -1,3 +1,4 @@
+import { Text } from '@12-apps/ui/typography/Text';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -22,10 +23,21 @@ const pick = (tender: Tender, typed?: string): void => {
   if (typed !== undefined) fireEvent.change(at(`picked-${tender}-amount`), { target: { value: typed } });
 };
 
-/** The texts of the panel drawn under full ink, their own opacity or a parent's; a disabled control is not held to it. */
-const faded = (container: HTMLElement): string[] =>
+/** The quieter ink a caption fades to in each colour the panel writes in, as `Text` draws it. */
+const quietInks = (): string[] => {
+  const { container, unmount } = render(
+    <>{(['neutral', 'secondary', 'success', 'danger'] as const).map((color) => <Text key={color} variant="caption" color={color}>{color}</Text>)}</>,
+  );
+  const inks = [...container.children].map((element) => (element as HTMLElement).style.color);
+  unmount();
+  expect(new Set(inks).size).toBe(4);
+  return inks;
+};
+
+/** The texts of the panel drawn under full ink: a caption's quieter ink, or an opacity, their own or a parent's; a disabled control is not held to it. */
+const faded = (container: HTMLElement, quiet = quietInks()): string[] =>
   [...container.querySelectorAll<HTMLElement>('*')]
-    .filter((element) => Number(getComputedStyle(element).opacity || '1') < 1)
+    .filter((element) => quiet.includes(element.style.color) || Number(getComputedStyle(element).opacity || '1') < 1)
     .filter((element) => (element.textContent ?? '') !== '' && element.closest('[aria-disabled="true"]') === null)
     .map((element) => element.textContent ?? '');
 
@@ -40,7 +52,7 @@ describe('the small text on native', () => {
     ['change to give', [CASH, CREDIT], [['CASH', '500']], 'Troco'],
   ];
 
-  // A caption fades to 0.8 unless told not to, under 4.5:1 on this panel.
+  // A caption takes a quieter ink unless told not to; a sum of money here is read at a glance.
   it.each(STATES)('is drawn at full ink: %s', (_state, tenders, picks, said) => {
     const { container } = mount(tenders);
     picks.forEach(([tender, typed]) => pick(tender, typed));

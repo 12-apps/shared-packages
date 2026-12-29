@@ -19,7 +19,7 @@
  * the hook before any integration that makes a span: nothing here is on the
  * critical path, and no span leaves before the hook is in place.
  */
-import { scrubUrl } from "./scrub";
+import { scrubUrl } from "./scrub-url";
 import { spanTextRule } from "./span-rule";
 
 /** Attributes that carry the page's NAME. */

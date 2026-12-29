@@ -38,6 +38,7 @@ export function TenderSplit<T extends string>({
   onConfirm,
   onCancel,
   pinActions = false,
+  surface = 'flat',
   picks,
   onPicks,
   beforeActions,
@@ -91,6 +92,7 @@ export function TenderSplit<T extends string>({
         pinned={pinActions}
         foot={foot}
         room={room}
+        surface={surface}
         focusConfirm={focusConfirm}
         onConfirmFocused={onConfirmFocused}
         testId={dataTestId}
@@ -150,15 +152,28 @@ const PINNED_FOOT_SX = {
   container: 'tender-actions / inline-size',
 } as const;
 
+/** A raised Paper's dark lift: an image over its colour, unset off a Paper. */
+const RAISED_FOOT_SX = { backgroundImage: 'var(--Paper-overlay, none)' } as const;
+
 /**
  * The foot also covers the scroller's bottom padding under it, where a cut
  * strip of the content would show. The cover is a part of the foot, so it takes
  * the tap too: a shadow would hide a card and still let a tap reach it. Out of
  * the flow, it changes neither the foot's height nor what there is to scroll.
  */
-const pinnedFootSx = ({ cover }: PinnedFootRoom) => ({
+const pinnedFootSx = ({ cover }: PinnedFootRoom, raised: boolean) => ({
   ...PINNED_FOOT_SX,
-  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${cover}px`, bgcolor: 'inherit' },
+  ...(raised ? RAISED_FOOT_SX : {}),
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    height: `${cover}px`,
+    bgcolor: 'inherit',
+    ...(raised ? { backgroundImage: 'inherit' } : {}),
+  },
 });
 
 /**
@@ -192,6 +207,7 @@ function Actions({
   pinned,
   foot,
   room,
+  surface,
   focusConfirm,
   onConfirmFocused,
   testId,
@@ -203,6 +219,7 @@ function Actions({
   pinned: boolean;
   foot: RefObject<HTMLDivElement | null>;
   room: PinnedFootRoom;
+  surface: NonNullable<TenderSplitProps<string>['surface']>;
   /** The confirm takes the focus now, when it can be pressed. */
   focusConfirm: boolean;
   onConfirmFocused: () => void;
@@ -251,7 +268,7 @@ function Actions({
     </Box>
   );
   return pinned ? (
-    <Box ref={foot} sx={pinnedFootSx(room)}>
+    <Box ref={foot} sx={pinnedFootSx(room, surface === 'raised')}>
       {row}
     </Box>
   ) : (

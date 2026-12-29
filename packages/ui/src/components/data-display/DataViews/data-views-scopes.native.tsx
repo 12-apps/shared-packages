@@ -19,7 +19,7 @@ import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 
 import { useDataViewsCopy } from './data-views-copy-context';
-import { tabLabel, type ScopeConfig } from './data-views-scopes.core';
+import { activeTabIndex, tabLabel, type ScopeConfig } from './data-views-scopes.core';
 
 export {
   assertNoScopePillOverlap,
@@ -32,8 +32,8 @@ export {
 /** Props of {@link DataViewsScopeTabs}: the web's. */
 export interface DataViewsScopeTabsProps {
   scopes: ScopeConfig[];
-  /** The RESOLVED active scope id (see `resolveScope`). */
-  value: string | undefined;
+  /** The RESOLVED active scope id (see `resolveScope`); `null` lights no tab. */
+  value: string | null | undefined;
   onChange: (id: string) => void;
   /** Server-supplied per-scope totals. Absent: the tabs draw no numbers. */
   counts?: Record<string, number>;
@@ -92,7 +92,7 @@ export function nearestScrollOffset(tab: TabBox, offset: number, viewport: numbe
  * chosen tab is out of view, to its nearest edge, so a deep link to a late
  * scope lands visible and a tap on a visible tab moves nothing.
  */
-function useActiveInView(value: string | undefined): {
+function useActiveInView(value: string | null | undefined): {
   stripRef: React.RefObject<ScrollView | null>;
   place: (id: string) => (event: LayoutChangeEvent) => void;
   measureStrip: (event: LayoutChangeEvent) => void;
@@ -102,8 +102,8 @@ function useActiveInView(value: string | undefined): {
   const places = React.useRef(new Map<string, TabBox>());
   const viewport = React.useRef(0);
   const offset = React.useRef(0);
-  const reveal = React.useCallback((id: string | undefined) => {
-    const tab = id === undefined ? undefined : places.current.get(id);
+  const reveal = React.useCallback((id: string | null | undefined) => {
+    const tab = id === undefined || id === null ? undefined : places.current.get(id);
     if (tab === undefined || viewport.current === 0) return;
     const x = nearestScrollOffset(tab, offset.current, viewport.current);
     if (x === undefined) return;
@@ -142,10 +142,7 @@ export function DataViewsScopeTabs({
   const theme = useUiTheme();
   const { stripRef, place, measureStrip, trackOffset } = useActiveInView(value);
   if (scopes.length === 0) return null;
-  const activeIndex = Math.max(
-    0,
-    scopes.findIndex((scope) => scope.id === value),
-  );
+  const activeIndex = activeTabIndex(scopes, value);
   return (
     <Box bordered="bottom" borderColor="divider">
       <ScrollView

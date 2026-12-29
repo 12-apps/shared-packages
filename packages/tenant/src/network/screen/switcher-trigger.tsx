@@ -2,9 +2,13 @@
  * The switcher's trigger: the current place's name and a chevron, its name
  * cut with an ellipsis past a width so a long name never pushes the bar's
  * other controls; on a phone, the place's icon and the chevron only. Either
- * way the whole name is its accessible name and its tooltip. A host may draw
- * a suffix after the name that stays whole while only the name is cut, and
- * name the place for its tooltip and accessible name apart from what it shows.
+ * way the whole name is its accessible name and its tooltip. A `named` trigger
+ * on a phone is the name as a line of its own, under the host's brand
+ * (FUT-3819): bare text, with no box, inline padding or glyph, the name a
+ * caption, so the whole name shows where the bar has room for it (FUT-9279).
+ * A host may draw a suffix after the name that stays whole while only the
+ * name is cut, on a 320 px phone too (the owner, 2026-12-29), and name the
+ * place for its tooltip and accessible name apart from what it shows.
  * Its height and its glyphs follow one size, the header bar's control size from
  * `@12-apps/ui` unless the host passes its own (FUT-8746).
  */
@@ -66,10 +70,19 @@ interface SwitcherTriggerProps {
   readonly onToggle: () => void;
 }
 
-/** The name, cut with an ellipsis; with a suffix, the suffix after it stays whole. */
-function TriggerName({ name, nameSuffix }: { readonly name: string; readonly nameSuffix: string | undefined }): JSX.Element {
+/** The name, cut with an ellipsis; a suffix after it stays whole. `line`: the name a caption, as a line of its own. */
+function TriggerName({
+  name,
+  nameSuffix,
+  line,
+}: {
+  readonly name: string;
+  readonly nameSuffix: string | undefined;
+  readonly line: boolean;
+}): JSX.Element {
+  const variant = line ? 'caption' : undefined;
   const text = (
-    <Text truncate dataTestId="switcher-trigger-name">
+    <Text truncate variant={variant} dataTestId="switcher-trigger-name">
       {name}
     </Text>
   );
@@ -78,7 +91,7 @@ function TriggerName({ name, nameSuffix }: { readonly name: string; readonly nam
     <Box direction="row" align="center" minWidth={0}>
       {text}
       <Box shrink={0}>
-        <Text noWrap dataTestId="switcher-trigger-suffix">
+        <Text noWrap variant={variant} dataTestId="switcher-trigger-suffix">
           {keptSpaces(nameSuffix)}
         </Text>
       </Box>
@@ -122,17 +135,21 @@ export function SwitcherTrigger({
   const phone = useCompact(PHONE_PX);
   const rung = useRung(size);
   const iconOnly = shape === 'icon' || (shape === 'auto' && phone);
+  // A named trigger on a phone sits under the brand: the name has the line's room, not a box's.
+  const line = shape === 'named' && phone;
   // Held here so it closes as the switcher opens: the hover or focus that opened it would leave it over the panel.
   const [hint, setHint] = useState(false);
   return (
     <Tooltip title={tooltip} open={hint && !open} onOpen={() => setHint(true)} onClose={() => setHint(false)}>
       <Button
         ref={anchor}
-        variant="ghost"
+        // A line under the brand is bare text, as the brand above it; a box elsewhere.
+        variant={line ? 'text' : 'ghost'}
         color="neutral"
         icon={<Icon name="KeyboardArrowDown" size={rung.glyph} dataTestId="switcher-trigger-chevron" />}
         iconPosition="right"
         minTapHeight={rung.size}
+        {...(line ? { paddingX: 0 } : {})}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -146,8 +163,10 @@ export function SwitcherTrigger({
           <PlaceMark icon={icon} iconGlyph={iconGlyph} fallback={DEFAULT_ICON} glyph={rung.glyph} dataTestId="switcher-trigger-mark" />
         ) : (
           <Box direction="row" align="center" gap={0.75} maxWidth={NAME_MAX_WIDTH} minWidth={0}>
-            <PlaceMark icon={icon} iconGlyph={iconGlyph} fallback={undefined} glyph={rung.glyph} dataTestId="switcher-trigger-glyph" />
-            <TriggerName name={name} nameSuffix={nameSuffix} />
+            {line ? null : (
+              <PlaceMark icon={icon} iconGlyph={iconGlyph} fallback={undefined} glyph={rung.glyph} dataTestId="switcher-trigger-glyph" />
+            )}
+            <TriggerName name={name} nameSuffix={nameSuffix} line={line} />
           </Box>
         )}
       </Button>

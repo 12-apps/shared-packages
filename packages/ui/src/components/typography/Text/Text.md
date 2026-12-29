@@ -82,7 +82,12 @@ is drawn as the theme states it; any other takes the nearest shade that does:
 
 - `main` holds on the page, the paper, and the raised and sunken surfaces the
   theme states (`uiSurfaces`). A theme that states none is held on the first two.
-- `onTint`, `onFill`, `onSolid` and `onWash` hold on the ground each one names.
+- `onTint` and `onWash` hold on the grounds each one names.
+- `onFill` and `onSolid` hold on the fill the `Box` around paints (its `bg`, or a
+  role's step in the web's `sx`), a see-through one laid over the page. With no
+  fill around they hold on the page, as any other ink.
+- `onPage` and `onWash` keep to the page inside a filled `Box` too: a paper
+  of your own opened from it reads the same theme and stands on the page.
 - A `caption` is drawn quieter, as far as that number allows. `fade={false}`
   keeps the full ink.
 

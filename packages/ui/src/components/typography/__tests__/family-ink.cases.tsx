@@ -55,6 +55,18 @@ export type Part = (props: Record<string, unknown>) => React.ReactNode;
 export interface Renderer {
   parts: Record<'Text' | 'Paragraph' | 'Heading' | 'Link' | 'Code' | 'Blockquote' | 'Box', unknown>;
   themed: (mode: Mode, stated: Stated, brand?: Brand) => { theme: Built; wrap: (children: React.ReactNode) => React.ReactElement };
+  /** A theme a host spreads over the one it receives, whatever that is, with `change` laid over it. */
+  Respread: (props: { change: object; children: React.ReactNode }) => React.JSX.Element;
+  /** The ways a host puts a theme of its own in the place of the one around it. */
+  fresh: Record<string, (theme: Built, children: React.ReactNode) => React.ReactElement>;
+  /** What opens over the page from wherever it is written. */
+  overlays: Record<'Card' | 'Dialog' | 'AlertDialog' | 'StackedModal' | 'Drawer' | 'DropdownMenu' | 'ContextMenu' | 'Popover' | 'HoverCard' | 'Sheet' | 'Modal' | 'UsableModal' | 'Tooltip' | 'InteractiveTooltip' | 'FixedLayer' | 'ToastSurface' | 'Accordion' | 'AccordionSummary' | 'AccordionDetails' | 'Panel' | 'SettingCard' | 'Sidebar' | 'Alert' | 'StatCard' | 'AppHeader' | 'TableFilter' | 'DataGrid' | 'Table' | 'Carousel' | 'Button' | 'Toggle' | 'HeaderButton', unknown>;
+  /** What this renderer alone paints as the page's paper. */
+  papers: [string, (words: React.ReactNode) => React.ReactElement][];
+  /** What this renderer alone lays over what lies around, and does not describe. */
+  veils: [string, (words: React.ReactNode) => React.ReactElement][];
+  /** What this renderer alone fills with something it does not describe. */
+  fills: [string, (words: React.ReactNode) => React.ReactElement][];
   /** A scope of the other scheme inside `mode`, carrying what the host stated for `mode`. */
   nested: (mode: Mode, stated: Stated, children: React.ReactNode) => React.ReactElement;
 }

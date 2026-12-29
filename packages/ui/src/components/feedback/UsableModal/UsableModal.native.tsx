@@ -3,6 +3,7 @@ import { Modal, View, useWindowDimensions } from 'react-native';
 
 import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { OnPage } from '../../../platform/on-page.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { PaperHugsContext } from '../../../platform/paper-hug.native';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -127,7 +128,7 @@ export function UsableModal({ layout = 'auto', ...props }: UsableModalProps): Re
   const { width } = useWindowDimensions();
   const surface = useOpenedSurface(props.open, surfaceFor(layout, width < STACKED_MODAL_PHONE_BELOW_PX));
   if (surface === null) return null;
-  return surface === 'sheet' ? <UsableModalSheet {...props} /> : <UsableModalStacked {...props} />;
+  return <OnPage>{surface === 'sheet' ? <UsableModalSheet {...props} /> : <UsableModalStacked {...props} />}</OnPage>;
 }
 
 (UsableModal as InlineLevel).inlineLevel = true;

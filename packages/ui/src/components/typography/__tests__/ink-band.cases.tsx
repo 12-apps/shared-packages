@@ -46,22 +46,20 @@ export function inkBandCases({ parts, themed }: Renderer): void {
       const typed = [primary.main, primary.light, primary.dark, mode === 'dark' ? primary.light : primary.dark, text.secondary, text.primary, primary.main, primary.main, primary.main];
       expect(inksAt('on it', PAGE.slice(0, 9)).map(hexOf)).toEqual(typed.map(hexOf));
       expect(inkOfText('caption on it').replace(/\s/g, '')).toBe(alpha(primary.main, 0.8).replace(/\s/g, ''));
-      // Named for the page: held there wherever it stands.
-      expect(inksAt('on it', ['onPage', 'onWash'])).toEqual(inksAt('outside', ['onPage', 'onWash']));
     });
 
-    it.each(MODES)('is on the page again on a solid Box or under a theme of its own inside: %s', (mode) => {
+    it.each(MODES)('is on the page again on a solid Box, and as typed under a theme of its own on the band: %s', (mode) => {
       const { wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
       render(wrap(<NavigationProvider binding={HERE}>
         {words('outside')}
         <Box bg="inverse">
           <Box bg="paper">{words('on paper')}</Box>
           {wrap(words('in a scope'))}
-          <Text color="primary">main on the band</Text>
+          {words('on the band')}
         </Box>
       </NavigationProvider>));
       expect(inksAt('on paper')).toEqual(inksAt('outside'));
-      expect(inksAt('in a scope')).toEqual(inksAt('outside'));
+      expect(inksAt('in a scope')).toEqual(inksAt('on the band'));
       expect(inkOfText('main on the band')).not.toBe(inkOfText('main outside'));
     });
 

@@ -7,6 +7,10 @@ import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
+import { parsePx, type BoxPx } from '../../layout/Box/box-px';
+import { lengthCss } from '../../layout/Box/box-px-css';
+import type { TextSize } from '../../typography/Text/Text.base';
+import { textStepOf } from '../../typography/Text/Text.metrics';
 import { glowBrightness } from './Button.hover';
 import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
@@ -233,18 +237,19 @@ export const buttonUnderlineStyles: CSSObject = {
 /** `labelAlign="start"`: the icon and the label from the start of the button, every line of the label too. */
 export const buttonLabelStartStyles: CSSObject = { justifyContent: 'flex-start', textAlign: 'start' };
 
-/**
- * `weight` and `minTapHeight` over the size's own styles: the theme's bold for
- * the label, and a height floor that is the larger of the size's field height
- * and the floor asked for (CSS `max()`), so it never lowers a taller size.
- */
+/** A `px(N)` height stands in place of the size's own; a design one is a floor under it (CSS `max()`), so it never lowers a taller size. */
+const tapHeight = (theme: Theme, size: string, minTapHeight: number | BoxPx, iconOnly: boolean): CSSObject => {
+  const asked = lengthCss(theme, minTapHeight);
+  if (parsePx(minTapHeight) === null) return { minHeight: `max(${fieldHeight(theme, asFieldSize(size))}, ${asked})` };
+  return { minHeight: asked, ...(iconOnly ? { minWidth: asked } : {}) };
+};
+
+/** `weight` and `minTapHeight` over the size's own styles: the theme's bold for the label, and the height asked for. */
 export const buttonEmphasis =
-  (size: string, weight: 'medium' | 'bold' | undefined, minTapHeight: number | undefined) =>
+  (size: string, weight: 'medium' | 'bold' | undefined, minTapHeight: number | BoxPx | undefined, iconOnly = false) =>
   (theme: Theme): CSSObject => ({
     ...(weight === 'bold' ? { fontWeight: theme.typography.fontWeightBold } : {}),
-    ...(minTapHeight === undefined
-      ? {}
-      : { minHeight: `max(${fieldHeight(theme, asFieldSize(size))}, ${rem(theme, minTapHeight)})` }),
+    ...(minTapHeight === undefined ? {} : tapHeight(theme, size, minTapHeight, iconOnly)),
   });
 
 /**
@@ -263,9 +268,12 @@ export const buttonInline = (theme: Theme): CSSObject => ({
   [phoneOrTouchQuery(theme)]: { display: 'flex', width: 'fit-content', minHeight: rem(theme, INLINE_TAP_HEIGHT) },
 });
 
-/** What `buttonShape` reads: the three shape props, and the two states that switch them off. */
+/** What `buttonShape` reads: the shape props, and the two states that switch them off. */
 interface ButtonShape {
-  tapSize?: number;
+  tapSize?: number | BoxPx;
+  labelSize?: TextSize;
+  /** The `paddingX` prop. */
+  sides?: number | BoxPx;
   dense?: boolean;
   noWrap?: boolean;
   flex?: number;
@@ -274,12 +282,12 @@ interface ButtonShape {
 }
 
 /**
- * `tapSize`: a square of that many design px, in place of the size's padding,
+ * `tapSize`: a square of that many design px (or `px(N)`), in place of the size's padding,
  * minimum width and height floor. The `minHeight` is what lets it win over
  * `minTapHeight` and the size's field height, the `width` over `fullWidth`.
  */
-const tapSquare = (theme: Theme, tapSize: number): CSSObject => {
-  const side = rem(theme, tapSize);
+const tapSquare = (theme: Theme, tapSize: number | BoxPx): CSSObject => {
+  const side = lengthCss(theme, tapSize);
   return { width: side, height: side, minWidth: 0, minHeight: 0, padding: 0 };
 };
 
@@ -293,14 +301,19 @@ export const densePadding = (theme: Theme, size: string): CSSObject => {
 /** `dense` has no inline padding to step down on an `inline`, icon-only or `tapSize` button. */
 export const takesDense = ({ tapSize, inline, iconOnly }: ButtonShape): boolean => !inline && !iconOnly && tapSize === undefined;
 
-/** The box `tapSize` or `dense` asks for; none on an `inline` button, and `tapSize` first. */
+/** The box `tapSize`, `paddingX` or `dense` asks for, the first of them given; none on an `inline` button. */
 const shapeBox = (theme: Theme, size: string, shape: ButtonShape): CSSObject => {
-  if (shape.dense && takesDense(shape)) return densePadding(theme, size);
-  return shape.inline || shape.tapSize === undefined ? {} : tapSquare(theme, shape.tapSize);
+  if (shape.inline) return {};
+  if (shape.tapSize !== undefined) return tapSquare(theme, shape.tapSize);
+  if (shape.sides !== undefined) {
+    const inline = lengthCss(theme, shape.sides);
+    return { paddingLeft: inline, paddingRight: inline };
+  }
+  return shape.dense && takesDense(shape) ? densePadding(theme, size) : {};
 };
 
 /**
- * `tapSize`, `dense`, `noWrap` (FUT-9132) and `flex`, over the size's own styles and
+ * `tapSize`, `labelSize`, `paddingX`, `dense`, `noWrap` (FUT-9132) and `flex`, over the size's own styles and
  * `buttonEmphasis`: the last entry of the button's `sx`, so each wins where it
  * says it does. With none of them it is empty, and the button is as before.
  */
@@ -308,6 +321,7 @@ export const buttonShape =
   (size: string, shape: ButtonShape) =>
   (theme: Theme): CSSObject => ({
     ...shapeBox(theme, size, shape),
+    ...(shape.labelSize === undefined || shape.inline ? {} : { fontSize: rem(theme, textStepOf(shape.labelSize).fontSize) }),
     flex: shape.flex,
     ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
   });

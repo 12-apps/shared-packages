@@ -16,19 +16,27 @@ import type { BadgePalette, BadgeSizeStyles } from './Badge.styles';
 import { absoluteInk, onMedia, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
+/** The chip's box, the same in every variant with text. */
+const pill = (theme: Theme, sizeStyles: BadgeSizeStyles): CSSObject => ({
+  minWidth: sizeStyles.minWidth,
+  height: sizeStyles.height,
+  fontSize: rem(theme, sizeStyles.step.fontSize),
+  padding: sizeStyles.padding,
+  borderRadius: sizeStyles.pillRadius,
+});
+
+/** The ink on a chip filled with its own colour. */
+const inkOnMain = (theme: Theme, colorPalette: BadgePalette): string =>
+  colorPalette.contrastText || theme.palette.getContrastText?.(colorPalette.main) || absoluteInk(theme).white;
+
 const BADGE_VARIANTS: Record<
   string,
   (theme: Theme, colorPalette: BadgePalette, sizeStyles: BadgeSizeStyles) => CSSObject
 > = {
   default: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: colorPalette.main,
-        color:
-          colorPalette.contrastText || theme.palette.getContrastText?.(colorPalette.main) || absoluteInk(theme).white,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius }),
+        color: inkOnMain(theme, colorPalette),
+        ...pill(theme, sizeStyles) }),
   dot: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: colorPalette.main,
         width: sizeStyles.dotSize,
@@ -38,76 +46,44 @@ const BADGE_VARIANTS: Record<
         padding: 0 }),
   count: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: colorPalette.main,
-        color:
-          colorPalette.contrastText || theme.palette.getContrastText?.(colorPalette.main) || absoluteInk(theme).white,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
+        color: inkOnMain(theme, colorPalette),
+        ...pill(theme, sizeStyles),
         borderRadius: '50%' }),
   gradient: (theme, colorPalette, sizeStyles) => ({
         background: `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`,
         color: onMedia(theme),
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius }),
+        ...pill(theme, sizeStyles) }),
   glass: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: alpha(colorPalette.main, GLASS_BACKGROUND_ALPHA),
         backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
         WebkitBackdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
         border: `1px solid ${alpha(colorPalette.main, GLASS_BORDER_ALPHA)}`,
         color: colorPalette.main,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius,
+        ...pill(theme, sizeStyles),
         boxShadow: `inset 0 ${rems(theme, 1, 1)} ${sheen(theme, GLASS_INSET_HIGHLIGHT_ALPHA)}` }),
   outline: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: 'transparent',
         border: `${rem(theme, OUTLINE_BORDER_WIDTH)} solid ${colorPalette.main}`,
         color: colorPalette.main,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius }),
+        ...pill(theme, sizeStyles) }),
   secondary: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: alpha(colorPalette.main, SECONDARY_BACKGROUND_ALPHA),
         color: colorPalette.main,
         border: `1px solid ${alpha(colorPalette.main, SECONDARY_BORDER_ALPHA)}`,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius }),
+        ...pill(theme, sizeStyles) }),
   destructive: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: theme.palette.error.main,
         color: theme.palette.error.contrastText,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius,
+        ...pill(theme, sizeStyles),
         fontWeight: BADGE_DESTRUCTIVE_FONT_WEIGHT }),
   success: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: theme.palette.success.main,
         color: theme.palette.success.contrastText,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius }),
+        ...pill(theme, sizeStyles) }),
   warning: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: theme.palette.warning.main,
         color: theme.palette.warning.contrastText,
-        minWidth: sizeStyles.minWidth,
-        height: sizeStyles.height,
-        fontSize: rem(theme, sizeStyles.step.fontSize),
-        padding: sizeStyles.padding,
-        borderRadius: sizeStyles.pillRadius }) };
+        ...pill(theme, sizeStyles) }) };
 
 export const badgeVariantStyles = (
   theme: Theme,

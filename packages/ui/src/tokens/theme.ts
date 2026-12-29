@@ -24,7 +24,6 @@ import { inkFor } from './ink-for';
 import type { HeadingLevel } from './heading-scale';
 import { HEADING_STEPS } from './heading-steps';
 import { FONT_WEIGHTS, TYPE_SIZES, type UiFontWeight, type UiHeadingStep, type UiTypeStep } from './type-tables';
-
 import type { SizeValue } from './vocabulary';
 
 // Re-exported so a caller of `@12-apps/ui/tokens` (or `./theme` directly) gets
@@ -90,6 +89,8 @@ export interface UiPalette {
   neutral: UiPaletteColor;
   text: { primary: string; secondary: string; disabled: string };
   background: { default: string; paper: string };
+  /** The one ink of every unfilled button's label on a turned-over surface (`InverseTheme` sets it); unset, its colour's own. */
+  labelInk?: string;
   divider: string;
   action: {
     active: string;

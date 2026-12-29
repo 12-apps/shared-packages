@@ -491,7 +491,7 @@ four looks.
 | `options.actions` | buttons (`{ label, onClick, disabled?, keepOpen? }`); a tap runs it and the toast leaves unless `keepOpen` |
 | `options.duration` | ms, or `null` to stay until closed. Defaults: 5s, 8s for `error`, `null` for `loading` |
 | `options.placement` | `'top'` (default) or `'bottom'`. A `'bottom'` toast is drawn in a second lane docked above the screen's bottom bar, next to the tap that raised it; it keeps its own clock, announcement and replace-by-id. Raised again by id with another placement, it moves lanes. Every other toast stays in the top column |
-| `ToastHost` (`@12-apps/notifications/toast/react`) | mount ONCE at the root with `dismissLabel` and `moreLabel(n)` — the only words it says. Draws the newest `max` (3) toasts; the rest wait with their clocks stopped. `max` and the "+N" line count each lane on its own. `bottomOffset` (any CSS length, default `0px`) is the height of the host's bottom bar: the bottom lane sits that far plus 12px above the bottom safe area. Pass a variable the bar publishes (`var(--bottom-bar-height, 0px)`) and the lane follows the bar as it grows or shrinks |
+| `ToastHost` (`@12-apps/notifications/toast/react`) | mount ONCE at the root with `dismissLabel` and `moreLabel(n)` — the only words it says. Draws the newest `max` (3) toasts; the rest wait with their clocks stopped. `max` and the "+N" line count each lane on its own. `bottomOffset` (a number of px, or a CSS length, not a percentage; default `0`) is the height of the host's bottom bar: the bottom lane sits that far plus 12px above the bottom safe area. Pass a variable the bar publishes (`var(--bottom-bar-height, 0px)`) and the lane follows the bar as it grows or shrinks |
 | `<Toast open …>` | the packaged card for a toast whose state the HOST owns (an undo that greys out while its write is in flight) — live props, same column |
 | `<ToastPortal>` + `<ToastSurface>` | a body of the host's own (its own buttons, a scroller) in the same column and the same frame. The subtree reads the inverse palette (`InverseTheme`), so library components inside it need no overrides |
 
@@ -506,6 +506,33 @@ column with `""`, the bottom lane with `"bottom"`, on an element that draws no
 box (`display: contents`), so a host's column rule can neither move nor shrink
 it. A host that moves the top column (below a notice, into a corner) scopes its
 rule to it: `[data-ui-toast-column=""]`, never the bare attribute.
+
+`ToastSurface` takes no styles. `alignSelf` (`start`, `center`, `end`,
+`stretch`, `baseline`, as on ui's `Box`) says where it stands across the column;
+unset, it fills it. A `Box` inside gives the body its paddings.
+
+Update this package and `@12-apps/ui` together: this one's range (`^`) lets a newer
+ui in, and an older release of this package may import a name that ui no longer has.
+
+`ToastHostProps['bottomOffset']` is `string | number`: a host that hands it on
+types its own prop the same.
+
+A card taller than the room under a lowered top column keeps its bottom, so its
+buttons, on the screen while it stands alone; with more than one card the newest
+keeps its top.
+
+The entry has a native build (`react-native` condition): the same queue, host,
+`<Toast>` and `<ToastPortal>` on a device. What differs there:
+
+- `bottomOffset` is a number of dp.
+- `<ToastPortal>` content reads the contexts of the host, except the theme,
+  which is the one where the portal is written: put a provider it needs inside
+  the portal.
+- Mount `ToastHost` inside the app's `UiProvider`, and `PortalHost`
+  (`@12-apps/ui/utility/Portal`) around the app so the toasts stand over the
+  sheets it draws. A React Native `Modal` is a window above both.
+- It needs what `@12-apps/ui` needs on a device, `react-native`,
+  `react-native-svg` and `react-native-safe-area-context`.
 
 A `<ToastPortal>` with no `ToastHost` above it stands in a column of its own in
 the same place, so a screen mounted alone (a test, a story) keeps its toasts

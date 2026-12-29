@@ -2,6 +2,7 @@
 
 import { type Dispatch, type SetStateAction, useState } from "react";
 
+import { mergeState } from "./data-views-scope-picks.core";
 import { type DataViewState, type DataViewStatePatch } from "./data-views-types";
 
 /**
@@ -14,6 +15,11 @@ import { type DataViewState, type DataViewStatePatch } from "./data-views-types"
 function nextVisibleColumns(current: string[], id: string, visible: boolean): string[] {
   const without = current.filter((colId) => colId !== id);
   return visible ? [...without, id] : without;
+}
+
+/** A patch merged over the state, the updater form reading the latest one. */
+function applyPatch(prev: DataViewState, next: DataViewStatePatch): DataViewState {
+  return mergeState(prev, typeof next === "function" ? next(prev) : next);
 }
 
 /**
@@ -29,13 +35,16 @@ function nextVisibleColumns(current: string[], id: string, visible: boolean): st
  * of the pieces below it, and every piece that can be named on its own leaves
  * it reading as what it assembles rather than as how each part works.
  */
-export function useStateWriters(setState: Dispatch<SetStateAction<DataViewState>>): {
+export function useStateWriters(
+  setState: Dispatch<SetStateAction<DataViewState>>,
+  /** How a patch lands; a table with a pill bound to its scopes hands in its own. */
+  apply: (prev: DataViewState, next: DataViewStatePatch) => DataViewState = applyPatch,
+): {
   patch: (next: DataViewStatePatch) => void;
   toggleColumn: (id: string, visible: boolean) => void;
 } {
   return {
-    patch: (next) =>
-      setState((prev) => ({ ...prev, ...(typeof next === "function" ? next(prev) : next) })),
+    patch: (next) => setState((prev) => apply(prev, next)),
     toggleColumn: (id, visible) =>
       setState((prev) => ({
         ...prev,

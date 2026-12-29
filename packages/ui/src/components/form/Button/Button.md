@@ -69,11 +69,13 @@ import { Button } from '@procurement/ui';
 | `keepFocus`  | `boolean`                                                                     | `false`     | A press leaves the keyboard focus where it was (web: the `mousedown` default is cancelled). The click still fires; Tab and Enter still reach the button. Does nothing on React Native. See [Keeping the focus where it is](#keeping-the-focus-where-it-is) |
 | `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
-| `minTapHeight` | `number`                                                                    | -           | A floor under the height in design px (`40` keeps a 40px touch target under a compact density). The web writes `max(<size's height>, <px through the type scale>)`, native `Math.max`, so it never lowers a taller size |
+| `minTapHeight` | `number \| px(N)`                                                           | -           | A floor under the height in design px (`40` keeps a 40px touch target under a compact density). The web writes `max(<size's height>, <px through the type scale>)`, native `Math.max`, so it never lowers a taller size. `'px(40)'` is exactly 40px in the place of the size's height, and the least width of an icon-only button. See [A label size, a side padding and an exact px](#a-label-size-a-side-padding-and-an-exact-px) |
 | `inline`     | `boolean`                                                                     | `false`     | A text action inside a sentence: the sentence's type (`font: inherit`) on its baseline, no padding, no minimum width. Under `md` or on a coarse pointer it takes its own 40px line, as wide as its label; native always does. See [Inline action](#inline-action) |
 | `labelAlign` | `'start' \| 'center'`                                                       | `'center'`  | Where the icon and the label sit in a button wider than they are. See [Label at the start](#label-at-the-start) |
 | `wrapLabel` | `boolean` | `false` | A label that does not fit breaks onto more lines inside the button. The web label already wraps; on native it is otherwise one line with an ellipsis. Needs a capped width (`fullWidth`, a `maxWidth`, a parent's width) |
-| `tapSize` | `number` | - | The button as a square of that many design px (`44`), with no padding and no minimum width, its label or icon centred: a stepper's "+", an icon whose square is not the size's own. Wins over `minTapHeight`, `fullWidth` and `dense`; ignored on an `inline` button. Web: through the type scale; native: the number. See [Square, dense and one-line](#square-dense-and-one-line) |
+| `tapSize` | `number \| px(N)` | - | The button as a square of that many design px (`44`; `'px(44)'` is exactly 44px at any text size and density), with no padding and no minimum width, its label or icon centred: a stepper's "+", an icon whose square is not the size's own. Wins over `minTapHeight`, `fullWidth` and `dense`; ignored on an `inline` button. Web: through the type scale; native: the number. See [Square, dense and one-line](#square-dense-and-one-line) |
+| `labelSize` | a `Text` size | the size's own | The label's size (`13` design px, `'sm'`), with the button's line height; the box and the icon stay the size's. Under `below`'s width its `labelSize` wins. Nothing on an `inline` button. Both renderers |
+| `paddingX` | `number \| px(N)` | the size's own | The inline padding on both sides, in design px (`8`, through the type scale) or exactly (`'px(8)'`). Wins over `dense`; `tapSize` wins over it; `below.dense` wins under its width. Nothing on an `inline` button. Both renderers |
 | `dense` | `boolean` | `false` | The size's inline padding one step down: 4 / 8 / 12 / 16 / 20px for `xs` to `xl` (`sm` draws 8 where it draws 12). Height, type and minimum width stay the size's. Nothing on an icon-only or `inline` button, nor with `tapSize`. Both renderers |
 | `below` | `{ width, container?, dense?, iconSize?, labelSize? }` | - | What the button changes while a container is narrower than `width` design px (strictly): `dense`, the icon slot's `iconSize` (`'xs'` is 16px) and the label's `labelSize` (a `Text` size, `12`). `container` names a `Box container`; unset asks the nearest one. No container: no change. See [Below a container width](#below-a-container-width). |
 | `noWrap` | `boolean \| oneLine` | `false` | The label stays on one line (web: `white-space: nowrap`). With the value `oneLine` of `@12-apps/ui/button-extras`, a label in a button too narrow for it first uses the side padding, then ends in an ellipsis; the icon and the spinner keep their size. Only a label that is all text. Native: nothing to add, a label is already so there. Wins over `wrapLabel` on both renderers |
@@ -284,6 +286,27 @@ import { oneLine } from '@12-apps/ui/button-extras';
   the padding; `noWrap` there only wins over `wrapLabel`.
 
 Stories: `Form/Button` › "Shape".
+
+## A label size, a side padding and an exact px
+
+`labelSize` and `paddingX` size a label and its sides without `sx`, and
+`minTapHeight`, `tapSize` and `paddingX` take `Box`'s `'px(N)'`:
+
+```tsx
+<Button variant="text" size="sm" labelSize={13} paddingX="px(8)" minTapHeight="px(40)">Remover</Button>
+<Button variant="text" size="sm" tapSize="px(40)" aria-label="Mais ações">⋮</Button>
+```
+
+- **A plain number** is a design length: the web writes it through the type
+  scale, so it follows the density and the reader's text size.
+- **`'px(N)'`** is that very number: neither density nor text size moves it.
+  As a `minTapHeight` it REPLACES the size's height as the floor, so
+  `'px(40)'` under a comfortable `md` (44px) is 40px. It is still a floor: a
+  label taller than it grows the button. As a `tapSize` it is the whole square,
+  and a label larger than it overflows.
+- `labelSize` takes no `px(N)`: a label always follows the reader's text size.
+
+Stories: `Form/Button` › "LabelPaddingAndPx".
 
 ## Below a container width
 

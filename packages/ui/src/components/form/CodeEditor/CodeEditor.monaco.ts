@@ -2,7 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { loader, type Monaco } from '@monaco-editor/react';
 import type { editor, Environment } from 'monaco-editor';
 
-import { heldChrome, syntaxInks } from './CodeEditor.inks';
+import { bracketInks, heldChrome, monacoWordInks, syntaxInks } from './CodeEditor.inks';
 import { rgbaValues } from '../../../tokens/hold-contrast';
 import { uiInk, type UiInk } from '../../../tokens/ink';
 
@@ -49,6 +49,8 @@ const chromeColors = (chrome: EditorChrome) => ({
   'editor.foreground': hexOf(chrome.foreground),
   'editor.lineHighlightBackground': chrome.lineHighlight,
   'editorLineNumber.foreground': hexOf(chrome.lineNumber),
+  // The number of an empty last line, which Monaco otherwise draws at 40% of the line number's.
+  'editorLineNumber.dimmedForeground': hexOf(chrome.lineNumber),
   'editorIndentGuide.background': chrome.gutterBorder,
   'editor.selectionBackground': chrome.selection,
 });
@@ -63,18 +65,26 @@ const hexOf = (color: string): string => {
 const customTheme = (theme: Theme, scheme: 'light' | 'dark') => {
   const chrome = heldChrome(theme, uiInk(theme).codeEditor[scheme]);
   const syntax = syntaxInks(theme, scheme, chrome);
-  const rule = (token: keyof typeof syntax) => ({ token, foreground: hexOf(syntax[token]).slice(1) });
+  const words = { ...syntax, ...monacoWordInks(theme, scheme, chrome) };
   return {
     base: scheme === 'dark' ? ('vs-dark' as const) : ('vs' as const),
     inherit: true,
-    rules: [{ ...rule('comment'), fontStyle: 'italic' }, rule('keyword'), rule('string'), rule('number')],
-    colors: chromeColors(chrome),
+    rules: Object.entries(words).map(([token, ink]) => ({
+      token,
+      foreground: hexOf(ink).slice(1),
+      ...(token === 'comment' && { fontStyle: 'italic' }),
+    })),
+    colors: {
+      ...chromeColors(chrome),
+      ...Object.fromEntries(Object.entries(bracketInks(theme, scheme, chrome)).map(([name, ink]) => [`editorBracketHighlight.${name}`, hexOf(ink)])),
+    },
   };
 };
 
 // Main component
 const AUTO_FORMAT_DELAY_MS = 100;
 
+/** Runs before Monaco draws its first editor: a theme it does not know yet is drawn as its plain white `vs`. */
 export const registerEditorThemes = (monaco: Monaco, theme: Theme) => {
   monaco.editor.defineTheme('custom-light', customTheme(theme, 'light'));
   monaco.editor.defineTheme('custom-dark', customTheme(theme, 'dark'));

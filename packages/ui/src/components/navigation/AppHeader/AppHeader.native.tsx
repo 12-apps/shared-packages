@@ -8,6 +8,7 @@ import type { AppHeaderProps } from './AppHeader.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
+import { onPage } from '../../../platform/on-page.native';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useBreakpointUp } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -172,7 +173,7 @@ export function AppHeader({
         ]}
       >
         {/* Over the page rather than in its scroller: a pull that starts here refreshes nothing. */}
-        <OverlayScope when={fixed} inPage>{row}</OverlayScope>
+        <OverlayScope when={fixed} inPage>{onPage(row)}</OverlayScope>
       </View>
       {needsSpacer ? <View aria-hidden testID={`${dataTestId}-spacer`} style={{ height }} /> : null}
     </>

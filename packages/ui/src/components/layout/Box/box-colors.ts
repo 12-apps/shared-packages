@@ -3,9 +3,10 @@ import { alpha, blend } from '../../../tokens/color';
 import { isBrand } from '../../../tokens/brand-fill';
 import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { absoluteOver } from '../../../tokens/hold-contrast';
+import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
+import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { handedDown, isAsTyped, pageAround, type Surfaced } from '../../../tokens/page-around';
+import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -48,43 +49,53 @@ const INVERSE_OPAQUE_STRENGTH = 0.9;
 /** `always-light` is `white` by its role, for a screen that may not name a colour. */
 const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
 
-const typedThemes = new WeakMap<object, object>();
+const typedThemes = new WeakMap<object, Map<string | undefined, object>>();
 
 /**
  * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): an ink
  * moved to read on the page can move the wrong way there, so a word or an icon keeps the one the theme typed.
  * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
  * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
+ * `painted` is what the Box paints, step and all, and lets through what lies around where it is see-through: a word that
+ * asks for the ink on a fill is calculated on it. It starts from the theme the Box RECEIVES, so what a host changed on a
+ * theme of its own in between (a `contrast`) goes on inside.
  */
-export const wordsAsTyped = <T extends Surfaced & { pageTheme?: Surfaced }>(theme: T): T => {
-  const page = (pageAround(theme) ?? theme) as T;
-  const known = typedThemes.get(page) as T | undefined;
+export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T => {
+  const perFill = typedThemes.get(theme) ?? new Map<string | undefined, object>();
+  const known = perFill.get(painted) as T | undefined;
   if (known) return known;
-  const typed = { ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [] } };
-  typedThemes.set(page, typed);
+  const page = backOnPage(theme);
+  const around = fillAround(theme) ?? plainSurfaces(page);
+  const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted], around))];
+  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill } });
+  typedThemes.set(theme, perFill.set(painted, typed));
   return typed;
 };
 
-type Handing = Surfaced & { pageTheme?: Surfaced } & { palette: { background: { paper: string } } };
-
-/** Grounds that let what lies around show through: they put nothing of their own behind a word. */
-const SEE_THROUGH: readonly string[] = ['transparent', 'selected', 'hover'];
+/** Grounds that let what lies around show through: the theme's washes, as a `tint` is one of any colour. */
+const WASHES: readonly string[] = ['selected', 'hover'];
 
 /**
  * Whether an opaque `bg` is no page: the body ink (dark by day, light by night), a role's fill, and the white of a
  * QR code's tile by night. The surfaces and the soft grounds are the page's own paper.
  */
-const leavesThePage = (bg: string, { palette }: Handing): boolean =>
+const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
   !isPaperGround(bg) && (!isWhite(bg) || absoluteOver([palette.background.paper], ABSOLUTE_INK) === ABSOLUTE_INK.white);
+
+/** Whether the Box is drawn see-through as a whole, its words with it. */
+const isFaded = ({ grayscale, inert, opacity = 1 }: Pick<BoxBaseProps, 'grayscale' | 'inert' | 'opacity'>): boolean => grayscale === 'faded' || Boolean(inert) || opacity < 1;
 
 /**
  * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
- * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page.
+ * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. A wash is the page's
+ * where it lies on the page, and part of the fill where one lies around. `painted` is the colour the Box draws under them.
  */
-export function contentTheme<T extends Handing>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): T {
-  if (bg === undefined || tint !== undefined || SEE_THROUGH.includes(bg)) return theme;
-  if (leavesThePage(bg, theme)) return wordsAsTyped(theme);
-  return isAsTyped(theme) ? (pageAround(theme) as T) : theme;
+export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }: Pick<BoxBaseProps, 'bg' | 'tint' | 'grayscale' | 'inert' | 'opacity'>, painted?: string): T {
+  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return fillAround(theme) ? wordsAsTyped(theme, painted) : theme;
+  if (bg === undefined || bg === 'transparent') return theme;
+  // A fill drawn faded lets through what no one describes: its words keep the ink typed for it.
+  if (leavesThePage(bg, theme)) return wordsAsTyped(theme, isFaded(look) ? undefined : painted);
+  return isAsTyped(theme) ? backOnPage(theme) : theme;
 }
 
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DescriptionItem } from './DescriptionItem.native';
 import { textOutsideText } from '../../../test-utils/bare-text';
+import { createUiTheme } from '../../../tokens/theme';
 
 describe('DescriptionItem (native)', () => {
   it('stacks an uppercase label over a semibold value, under the web test ids', () => {
@@ -14,8 +15,8 @@ describe('DescriptionItem (native)', () => {
     // The inline style, not `toHaveStyle`: jsdom resolves text styles to react-native-web's own reset.
     const label = screen.getByTestId('description-item-label').style;
     expect([label.textTransform, label.marginBottom, label.fontSize]).toEqual(['uppercase', '4px', '12px']);
-    // Unfaded: a caption's own 0.8 leaves this 12px text at 3.71:1 on white.
-    expect(label.opacity).toBe('1');
+    // Unfaded: the theme's muted ink itself, not the quieter one a caption fades to, and no opacity over it.
+    expect([label.color, label.opacity]).toEqual([createUiTheme().palette.text.secondary, '']);
     const value = screen.getByText('Maria').style;
     expect([value.fontSize, value.fontWeight, value.lineHeight]).toEqual(['14px', '600', '24px']);
   });

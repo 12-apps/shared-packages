@@ -171,6 +171,7 @@ export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
           onChange={(newValue) => onChange?.(newValue || '')}
           theme={editor.editorTheme}
           options={editorOptions}
+          beforeMount={editor.handleEditorWillMount}
           onMount={editor.handleEditorDidMount}
           loading={<EditorLoading label={copy.loading} />}
         />

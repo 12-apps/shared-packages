@@ -167,59 +167,23 @@ const glowPulseStyles = (
   return styles;
 };
 
-interface StyledAvatarProps {
-  customVariant?: string;
-  customSize?: AvatarSize;
-  customColor?: string;
-  glow?: boolean;
-  pulse?: boolean;
-  bordered?: boolean;
-  isLoading?: boolean;
-  hasError?: boolean;
-  interactive?: boolean;
-}
-
-const STYLED_AVATAR_PROPS = [
-  'customVariant',
-  'customSize',
-  'customColor',
-  'glow',
-  'pulse',
-  'bordered',
-  'isLoading',
-  'hasError',
-  'interactive',
-];
-
-const StyledAvatar = styled(MuiAvatar, {
-  shouldForwardProp: (prop) => !STYLED_AVATAR_PROPS.includes(prop as string),
-})<StyledAvatarProps>(
-  ({
-    theme,
-    customVariant,
-    customSize = 'md',
-    customColor = 'primary',
-    glow,
-    pulse,
-    bordered,
-    isLoading,
-    hasError,
-    interactive,
-  }) => {
-    const palette = getColorFromTheme(theme, customColor);
+// The view's own props, in one prop: one name to keep off the element.
+const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: AvatarViewProps }>(
+  ({ theme, look: { variant, size, color, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
+    const palette = getColorFromTheme(theme, color);
     return {
-      ...boxStyles(theme, customSize),
-      fontSize: rem(theme, glyphPx(customSize)),
+      ...boxStyles(theme, size),
+      fontSize: rem(theme, glyphPx(size)),
       transition: `all ${AVATAR_TRANSITION_MS / 1000}s ${AVATAR_TRANSITION_EASING}`,
       position: 'relative',
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
-      cursor: interactive ? 'pointer' : 'default',
-      backgroundColor: hasError ? errorPaint(theme).fill : palette.main,
-      color: hasError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
-      ...interactiveStyles(theme, interactive, palette.main),
-      ...loadingStyles(isLoading, palette.main),
-      ...variantRadius(customVariant, theme),
+      cursor: clickable ? 'pointer' : 'default',
+      backgroundColor: imageError ? errorPaint(theme).fill : palette.main,
+      color: imageError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
+      ...interactiveStyles(theme, clickable, palette.main),
+      ...loadingStyles(showSpinner, palette.main),
+      ...variantRadius(variant, theme),
       ...borderedStyles(bordered, theme),
       ...glowPulseStyles(theme, glow, pulse, palette.main),
       '&:focus-visible': {
@@ -322,15 +286,7 @@ function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
         <StyledAvatar
           ref={props.forwardedRef}
           className={props.className}
-          customVariant={props.variant}
-          customSize={props.size}
-          customColor={props.color}
-          glow={props.glow}
-          pulse={props.pulse}
-          bordered={props.bordered}
-          isLoading={showSpinner}
-          hasError={props.imageError}
-          interactive={clickable}
+          look={props}
           src={props.imgSrc}
           alt={props.alt}
           onClick={props.onClick}

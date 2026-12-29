@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Text, textStyle } from './Text.native';
+import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -210,8 +211,8 @@ describe('Text (native): the ink on a role\'s fill (FUT-7441)', () => {
 
   it('draws the role\'s contrastText in both modes where it reads, else the other ink', () => {
     for (const mode of [createUiTheme(), createUiTheme({ mode: 'dark' })]) {
-      expectOnFill(textStyle(mode, base({ color: 'primary', ink: 'onFill' })).color, mode.palette.primary);
-      expectOnFill(textStyle(mode, base({ color: 'warning', ink: 'onFill' })).color, mode.palette.warning);
+      expectOnFill(textStyle(wordsAsTyped(mode, mode.palette.primary.main), base({ color: 'primary', ink: 'onFill' })).color, mode.palette.primary);
+      expectOnFill(textStyle(wordsAsTyped(mode, mode.palette.warning.main), base({ color: 'warning', ink: 'onFill' })).color, mode.palette.warning);
       expect(textStyle(mode, base({ color: 'neutral', ink: 'onFill' })).color).toBe(mode.palette.text.primary);
     }
   });

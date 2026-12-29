@@ -663,6 +663,10 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     testIds: ["story-panel", "story-question", "tender-split-cancel", "tender-split-confirm"],
     text: ["Falta R$ 444,40", "Gaveta 3", "Escolha a forma"],
   },
+  "TenderSplit/PinnedOnDarkDialogSurface": {
+    testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Escolha a forma"],
+  },
   // FUT-7247: the host's question drawn by the panel, the cards' heading at
   // the host's width, and a tender picked as the panel opens.
   "TenderSplit/QuestionBeforeActions": {

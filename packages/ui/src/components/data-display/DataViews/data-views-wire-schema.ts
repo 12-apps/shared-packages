@@ -40,5 +40,6 @@ export const dataViewStateWireSchema = z.strictObject({
   visibleColumns: z.array(z.string()),
   order: z.array(z.string()).optional(),
   scope: z.string().optional(),
+  scopes: z.array(z.string()).optional(),
   layout: layoutSchema.optional(),
 }) satisfies z.ZodType<DataViewStateWire>;

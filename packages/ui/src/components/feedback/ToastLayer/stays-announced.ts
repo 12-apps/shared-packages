@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import * as React from 'react';
 
 /**
  * Keep the toast column announceable while a sheet is open.
@@ -11,8 +11,8 @@ import { useCallback, useEffect, useState } from 'react';
  * the mark is taken back off whenever it lands.
  */
 export function useStaysAnnounced(): (node: HTMLElement | null) => void {
-  const [node, setNode] = useState<HTMLElement | null>(null);
-  useEffect(() => {
+  const [node, setNode] = React.useState<HTMLElement | null>(null);
+  React.useEffect(() => {
     if (node === null || typeof MutationObserver === 'undefined') return undefined;
     const unhide = (): void => {
       if (node.getAttribute('aria-hidden') === 'true') node.removeAttribute('aria-hidden');
@@ -22,5 +22,5 @@ export function useStaysAnnounced(): (node: HTMLElement | null) => void {
     watch.observe(node, { attributes: true, attributeFilter: ['aria-hidden'] });
     return () => watch.disconnect();
   }, [node]);
-  return useCallback((next: HTMLElement | null) => setNode(next), []);
+  return React.useCallback((next: HTMLElement | null) => setNode(next), []);
 }

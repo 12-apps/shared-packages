@@ -1,5 +1,6 @@
-import type { BoxBaseProps, BoxColumns, BoxTrack, BoxTrackSize } from './Box.base';
+import type { BoxBaseProps } from './Box.base';
 import { isBoxGrid } from './box-layout';
+import type { BoxColumns, BoxFillColumns, BoxTrack, BoxTrackSize } from './box-track';
 import { columnCells, type ColumnCell } from '../Columns/Columns.metrics';
 
 /**
@@ -12,7 +13,7 @@ import { columnCells, type ColumnCell } from '../Columns/Columns.metrics';
  * dp on native, like every other Box length.
  */
 export interface BoxGrid {
-  columns: readonly BoxTrack[];
+  columns: readonly BoxTrack[] | BoxFillColumns;
   rows?: readonly BoxTrack[];
   autoRows?: BoxTrack;
 }
@@ -20,18 +21,24 @@ export interface BoxGrid {
 /** An equal column that never widens for long content: CSS's `minmax(0, 1fr)`. */
 const EQUAL_COLUMN: BoxTrack = { min: 0, max: '1fr' };
 
+/** A count of columns: whole, and one at least. */
+const wholeCount = (count: number): number => (Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 1);
+
+/** `columns` as many as fit, rather than a count or a list. */
+const isFill = (columns: BoxColumns): columns is BoxFillColumns => typeof columns === 'object' && 'min' in columns;
+
 /** `2` is two equal columns; a list is the columns as given. A count under one is one column. */
-export function columnTracks(columns: BoxColumns): readonly BoxTrack[] {
+export function columnTracks(columns: Exclude<BoxColumns, BoxFillColumns>): readonly BoxTrack[] {
   if (typeof columns !== 'number') return columns.length === 0 ? [EQUAL_COLUMN] : columns;
-  const count = Number.isFinite(columns) ? Math.max(1, Math.floor(columns)) : 1;
-  return Array.from({ length: count }, () => EQUAL_COLUMN);
+  return Array.from({ length: wholeCount(columns) }, () => EQUAL_COLUMN);
 }
 
 /** The grid a box's props ask for, or `null` for a box that is not a grid. */
 export function resolveBoxGrid(props: Pick<BoxBaseProps, 'columns' | 'rows' | 'autoRows'>): BoxGrid | null {
   if (!isBoxGrid(props)) return null;
+  const columns = props.columns ?? 1;
   return {
-    columns: columnTracks(props.columns ?? 1),
+    columns: isFill(columns) ? columns : columnTracks(columns),
     ...(props.rows === undefined ? {} : { rows: props.rows }),
     ...(props.autoRows === undefined ? {} : { autoRows: props.autoRows }),
   };
@@ -39,6 +46,8 @@ export function resolveBoxGrid(props: Pick<BoxBaseProps, 'columns' | 'rows' | 'a
 
 /** A design px length, as the renderer writes it (`rem` on the web). */
 export type LengthOf = (px: number) => string;
+/** So many of a box's own column gaps, side by side, as CSS. */
+export type GapsOf = (count: number) => string;
 
 const sizeCss = (size: BoxTrackSize, lengthOf: LengthOf): string => (typeof size === 'number' ? lengthOf(size) : size);
 
@@ -53,6 +62,25 @@ export function trackCss(track: BoxTrack, lengthOf: LengthOf): string {
 /** A track list in CSS, space-separated. */
 export const tracksCss = (tracks: readonly BoxTrack[], lengthOf: LengthOf): string =>
   tracks.map((track) => trackCss(track, lengthOf)).join(' ');
+
+/**
+ * A grid's columns in CSS. As many as fit is `auto-fill` over `min`, held to
+ * the width `atLeast` columns leave each other in the box less the gaps
+ * between them (`gapsOf`, that many gaps as CSS), so that many always fit.
+ */
+export function columnsCss(columns: BoxColumns, lengthOf: LengthOf, gapsOf: GapsOf): string {
+  if (!isFill(columns)) return tracksCss(columnTracks(columns), lengthOf);
+  const { min, atLeast = 1 } = columns;
+  const count = wholeCount(atLeast);
+  const widest = count === 1 ? '100%' : `calc((100% - ${gapsOf(count - 1)}) / ${count})`;
+  return `repeat(auto-fill, minmax(min(${widest}, ${typeof min === 'number' ? lengthOf(min) : min}), 1fr))`;
+}
+
+/** How many columns `auto-fill` draws on native: what fits the measured width with its gaps, `atLeast` at least. `emPx` is the text an `em` reads. */
+export function fillCount({ min, atLeast = 1 }: BoxFillColumns, width: number, columnGap: number, emPx: number): number {
+  const column = typeof min === 'number' ? min : Number.parseFloat(min) * emPx;
+  return Math.max(wholeCount(atLeast), wholeCount((width + columnGap) / (Math.max(1, column) + columnGap)));
+}
 
 /** The share of the row a column takes on native: its `fr` (its range's `fr` maximum), else an equal share. */
 export function trackShare(track: BoxTrack): number {
@@ -78,10 +106,11 @@ export type BoxGridCell = ColumnCell & { flexShrink: 0; minWidth: 0; minHeight?:
  * grow, never px from the measure). `null` before the first measure: the
  * cells then stack, as a narrow `Columns` does.
  */
-export function nativeGridCells(grid: BoxGrid, width: number | null, columnGap: number): BoxGridCell[] | null {
+export function nativeGridCells({ columns, ...grid }: BoxGrid, width: number | null, columnGap: number, emPx = 16): BoxGridCell[] | null {
   if (width === null) return null;
+  const shares = isFill(columns) ? Array.from({ length: fillCount(columns, width, columnGap, emPx) }, () => 1) : columns.map(trackShare);
   const floor = trackFloor(grid.autoRows);
-  return columnCells(width, grid.columns.map(trackShare), columnGap).map((cell) => ({
+  return columnCells(width, shares, columnGap).map((cell) => ({
     ...cell,
     flexShrink: 0,
     minWidth: 0,

@@ -7,7 +7,8 @@
 import type * as SentryApi from "@sentry/react";
 
 import { shouldReport, SOURCE_TAG } from "./noise";
-import { scrub, scrubUrl } from "./scrub";
+import { scrub } from "./scrub";
+import { scrubUrl } from "./scrub-url";
 
 /** Best-effort text for the noise filter to match against. */
 function describe(event: SentryApi.ErrorEvent, error: unknown): string {

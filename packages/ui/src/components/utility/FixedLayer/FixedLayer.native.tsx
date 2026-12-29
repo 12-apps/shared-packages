@@ -2,6 +2,7 @@ import * as React from 'react';
 import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
+import { OnPage } from '../../../platform/on-page.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -16,21 +17,44 @@ export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 /** The native `FixedLayer`: the shared contract, nothing more. */
 export type FixedLayerProps = FixedLayerBaseProps;
 
-/** At `edge`, padded by its inset (and the side insets for `screen`); 0 with no provider. */
-function placementStyle(edge: FixedLayerEdge, width: FixedLayerWidth, insets: EdgeInsets, zIndex: number): ViewStyle {
+/**
+ * At `edge`, padded by its inset (and the side insets for `screen`); 0 with no provider.
+ * With a `margin` the insets are outside the box with it.
+ */
+function placementStyle(edge: FixedLayerEdge, width: FixedLayerWidth, insets: EdgeInsets, margin: number): ViewStyle {
+  const left = width === 'screen' ? insets.left : 0;
+  const right = width === 'screen' ? insets.right : 0;
+  const held = margin + insets[edge];
+  if (!margin) {
+    return { [edge]: 0, [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: held, paddingLeft: left, paddingRight: right };
+  }
   return {
     [edge]: 0,
-    zIndex,
-    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: insets[edge],
-    ...(width === 'screen' ? { paddingLeft: insets.left, paddingRight: insets.right } : null),
+    [edge === 'bottom' ? 'marginBottom' : 'marginTop']: held,
+    marginLeft: margin + left,
+    marginRight: margin + right,
   };
 }
 
-/** `onLayout` reporting each new height once, and 0 on unmount when one was reported. */
-function useHeightReport(onHeightChange: ((height: number) => void) | undefined): (event: LayoutChangeEvent) => void {
+/**
+ * Reports what the layer covers from its edge, its height and the room `outside` its box there: once per change, from
+ * `onLayout` or a new `outside`, and 0 on unmount when one was reported.
+ */
+function useHeightReport(
+  onHeightChange: ((height: number) => void) | undefined,
+  outside: number,
+): (event: LayoutChangeEvent) => void {
   const report = React.useRef(onHeightChange);
   report.current = onHeightChange;
   const last = React.useRef<number | null>(null);
+  const box = React.useRef<number | null>(null);
+
+  const tell = React.useCallback(() => {
+    if (box.current === null || box.current + outside === last.current) return;
+    last.current = box.current + outside;
+    report.current?.(last.current);
+  }, [outside]);
+  React.useEffect(tell, [tell]);
 
   React.useEffect(
     () => () => {
@@ -40,11 +64,9 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
   );
 
   return React.useCallback((event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout;
-    if (height === last.current) return;
-    last.current = height;
-    report.current?.(height);
-  }, []);
+    box.current = event.nativeEvent.layout.height;
+    tell();
+  }, [tell]);
 }
 
 /**
@@ -55,7 +77,8 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
  * (from `onLayout`) for the scroller to pad its end with. The edge's safe-area
  * inset pads it inside its `surface` (the colour `Box`'s `bg` paints), so the
  * strip is painted; with no `SafeAreaProvider` above, the inset is 0. Write it
- * outside any `SafeAreaView`, or the inset is padded twice.
+ * outside any `SafeAreaView`, or the inset is padded twice. With a `margin` the
+ * inset is outside the box with it, and the content behind takes the touches there.
  *
  * There is no page column on a device: `column` and `screen` both span the
  * root view; `screen` also pads the side insets (a landscape notch). `disablePortal`
@@ -68,14 +91,16 @@ export function FixedLayer({
   onHeightChange,
   label,
   surface,
+  margin: units = 0,
   layer = 'appBar',
   disablePortal,
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
   const insets = useOptionalSafeAreaInsets();
-  const onLayout = useHeightReport(onHeightChange);
-  const placement = placementStyle(edge, width, insets, theme.zIndex[layer]);
+  const margin = theme.spacing(units);
+  const onLayout = useHeightReport(onHeightChange, margin ? margin + insets[edge] : 0);
+  const placement = { zIndex: theme.zIndex[layer], ...placementStyle(edge, width, insets, margin) };
   const background = surface ? { backgroundColor: resolveBoxLayout({ bg: surface }, theme).backgroundColor } : null;
 
   return (
@@ -86,7 +111,9 @@ export function FixedLayer({
       onLayout={onLayout}
       style={[styles.layer, placement, background]}
     >
-      <OverlayScope inPage={disablePortal}>{children}</OverlayScope>
+      <OnPage veil={!surface}>
+        <OverlayScope inPage={disablePortal}>{children}</OverlayScope>
+      </OnPage>
     </View>
   );
 }

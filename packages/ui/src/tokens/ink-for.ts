@@ -56,6 +56,9 @@ const QUIET_SHARE = 0.8;
 /** Rounded UP to a hundredth, the finest alpha a renderer keeps: cut down to one, the word would read lower than asked. */
 const quietShare = (share: number): number => Math.ceil(Number((share * QUIET_SHARE * 100).toFixed(4))) / 100;
 
+/** `ink` at the share a quiet word keeps. */
+export const quieter = (ink: string): string => alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1));
+
 const reported = new Set<string>();
 
 /** Says once, in development, that no ratio can be read from `color`. */
@@ -120,7 +123,7 @@ const answers = rememberFor<string>(500);
 const onOwnPage = (theme: InkTheme): boolean => !(theme.heldOn ?? theme.grounds ?? wordGrounds(theme));
 
 const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known }: InkRequest, plain: boolean): string => {
-  const start = quiet ? alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1)) : ink;
+  const start = quiet ? quieter(ink) : ink;
   const grounds = groundsUnder(theme, on);
   const min = resolveContrast(theme.contrast)[as];
   const reads = (shade?: string): boolean => shade !== undefined && worstRatio(shade, grounds, min) >= min;

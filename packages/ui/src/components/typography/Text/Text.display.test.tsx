@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Text } from './Text';
 import { inkOf } from './Text.ink';
 import { TEXT_NUMERIC_LINE_HEIGHT, textStepOf } from './Text.metrics';
+import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { expectHeldFrom } from '../../../tokens/__tests__/held-from';
@@ -155,8 +156,9 @@ describe('Text (web): the ink on a role\'s fill (FUT-7441)', () => {
         page: theme.palette.background.default,
         role: theme.palette.primary,
       };
-      expectOnFill(inkOf('primary', 'onFill', source), theme.palette.primary);
-      expectOnFill(inkOf('danger', 'onFill', { ...source, role: theme.palette.danger }), theme.palette.danger);
+      const on = (fill: string) => ({ ...source, theme: wordsAsTyped(theme, fill) });
+      expectOnFill(inkOf('primary', 'onFill', on(theme.palette.primary.main)), theme.palette.primary);
+      expectOnFill(inkOf('danger', 'onFill', { ...on(theme.palette.danger.main), role: theme.palette.danger }), theme.palette.danger);
       expect(inkOf('neutral', 'onFill', source)).toBe(theme.palette.text.primary);
       expect(inkOf('secondary', 'onFill', source)).toBe(theme.palette.text.secondary);
     }
