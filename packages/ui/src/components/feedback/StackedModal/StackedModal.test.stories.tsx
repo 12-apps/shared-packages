@@ -1396,7 +1396,7 @@ export const BoxesAroundTheDialogAreNotRead: Story = {
 const holdsTheFocus = async (dialog: HTMLElement, name: string) => {
   await waitFor(() => expect(dialog).toHaveFocus(), { timeout: 3000 });
   await expect(dialog).toHaveAccessibleName(name);
-  await expect(dialog.style.outlineStyle).toBe('none');
+  await expect(getComputedStyle(dialog).outlineStyle).toBe('none');
   await userEvent.keyboard('[Space]');
   await userEvent.keyboard('{Enter}');
   await afterTheSlide();
