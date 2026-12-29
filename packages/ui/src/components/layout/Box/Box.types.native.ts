@@ -23,6 +23,7 @@ export type {
   BoxBaseProps,
   BoxDimension,
   BoxDirection,
+  BoxFlow,
   BoxJustify,
   BoxLayer,
   BoxMargin,

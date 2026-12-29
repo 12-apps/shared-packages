@@ -10,6 +10,7 @@ import { QueryProbe } from './box-query-probe.native';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
+import { flowSelf, opensInGrid, Unboxed } from './box-flow.native';
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useColumnEm } from './box-column-em.native';
@@ -189,7 +190,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
   let column = 0;
-  return flatChildren(children).map(({ key, child }) => {
+  return flatChildren(children, '', opensInGrid).map(({ key, child }) => {
     const hidden = hiddenItem(child, widths);
     const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % cells.length];
     if (!hidden) column += 1;
@@ -326,7 +327,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight) };
+  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);
@@ -365,6 +366,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
       </UiThemeContext.Provider>
     </ContainerScope>
   );
+  if (layout.flow === 'none') return <Unboxed below={layout.below} hidden={hidden}>{children}</Unboxed>;
   const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
 
   if (!layout.scroll) {

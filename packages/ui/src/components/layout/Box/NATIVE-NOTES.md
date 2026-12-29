@@ -35,3 +35,6 @@
 - `shadow` is React Native's `boxShadow`, in the tokens' black; the web reads the host theme's `common.black`.
 - `bgFade` is not drawn: React Native has no gradient without a native module. The ground is solid from edge to edge, so words over it keep the contrast of the plain `bg`.
 - `transition` is accepted and animates nothing: a change of colour, padding or grey is drawn at once, the end state the web also draws for a person who asked for less motion. No style is written for it.
+- `flow="inline"` is `alignSelf: 'flex-start'` (the box's own `alignSelf` wins): React Native has no line of text to put a box in. The web stretches an inline box that is an item of a flex or grid parent, as CSS makes a block of it; native keeps it at its content's width there. `alignSelf="start"` gives both the same. `flow="block"` writes nothing: a `View` already takes its own line.
+- `flow="none"` draws the children and no `View`, so there is no `ref`, no `testID` and no `onLayout`. With a `below` it keeps a `View` at `display: 'contents'`, so crossing the width never remounts the children; a grid parent then gives all of them one cell, where the web gives each its own.
+- `plain` has no effect: no element of React Native has a look of its own to remove. A `ul` is announced as no list there, with or without it.

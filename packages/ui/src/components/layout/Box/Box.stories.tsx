@@ -822,3 +822,54 @@ function TransitionDemo() {
  * padding; none for a person who asked for less motion, and native draws the end state at once (FUT-9157).
  */
 export const Transition: Story = { render: () => <TransitionDemo /> };
+
+/** `flow`: in the line of text, on a line of its own, and no box at all. */
+export const Flow: Story = {
+  render: () => (
+    <Box gap={2} width={320}>
+      <Box dataTestId="sentence">
+        <Text component="span">The total is </Text>
+        <Box component="span" flow="inline" direction="row" gap={0.5} align="center" px={1} bg="paper" bordered radius="sm" dataTestId="flow-inline">
+          <Text component="span" weight="bold">42</Text>
+          <Text component="span">items</Text>
+        </Box>
+        <Text component="span"> today.</Text>
+        <Box component="span" flow="block" pt={1} dataTestId="flow-block">
+          <Text component="span">A span on a line of its own.</Text>
+        </Box>
+      </Box>
+      <Box direction="row" gap={1} dataTestId="flow-parent">
+        <Box bg="primary" radius="sm" width={40} height={40} />
+        <Box flow="none">
+          <Box bg="secondary" radius="sm" width={40} height={40} />
+          <Box bg="info" radius="sm" width={40} height={40} />
+        </Box>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `plain`: a list with the browser's look, and the same one without it. */
+export const PlainLists: Story = {
+  render: () => (
+    <Box direction="row" gap={4} align="start" wrap>
+      {[false, true].map((plain) => (
+        <Box key={String(plain)} width={200} dataTestId={plain ? 'lists-plain' : 'lists-default'}>
+          {(['ul', 'ol'] as const).map((list) => (
+            <Box key={list} component={list} plain={plain}>
+              <Box component="li"><Text>First</Text></Box>
+              <Box component="li"><Text>Second</Text></Box>
+            </Box>
+          ))}
+          <Box component="dl" plain={plain}>
+            <Box component="dt"><Text weight="bold">Term</Text></Box>
+            <Box component="dd" m={0}><Text>Meaning</Text></Box>
+          </Box>
+          <Box component="fieldset" plain={plain} minWidth={0}>
+            <Text>Fields</Text>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};

@@ -20,6 +20,8 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
  * Spacing props are in SPACING UNITS, exactly as MUI's own `Box` reads them.
  */
 export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
+/** How a box sits among what is around it: in the line of text, on a line of its own, or with no box drawn. */
+export type BoxFlow = 'inline' | 'block' | 'none';
 export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
 /**
@@ -141,6 +143,22 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   align?: BoxAlign;
   justify?: BoxJustify;
   wrap?: boolean;
+  /**
+   * How the box sits among what is around it. `inline`: in the line of text
+   * (with a flex prop, an inline flex box; native puts it at the start of its
+   * line). `block`: on a line of its own, for a `component` that is inline by
+   * nature. `none`: no box is drawn and the children belong to the parent, so
+   * the box's own ground, padding, gap and border draw nothing. Never `none` on
+   * an element with a role, a name or the focus: a browser may drop them.
+   */
+  flow?: BoxFlow;
+  /**
+   * On `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets,
+   * margin, padding and border the browser gives it. A list is still announced
+   * as one, and the box's own `m`, `p` and `bordered` still draw. No effect on
+   * native, where no element has a look of its own.
+   */
+  plain?: boolean;
   /** Where this box sits across its flex parent, overriding the parent's `align` for it alone. */
   alignSelf?: BoxAlign;
   flex?: number;
@@ -352,7 +370,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

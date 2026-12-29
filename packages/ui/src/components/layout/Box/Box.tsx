@@ -9,6 +9,8 @@ import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
+import { flowDisplay, PLAIN, plainRole } from './box-flow';
+import { warnOfFlow } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { parsePx } from './box-px';
@@ -256,10 +258,14 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const inside = useInside(styledFill(props.style) ? onOwnFill(muiTheme) : contentTheme(muiTheme, layout, boxLayout.backgroundColor), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
+    // Written out so that a bundler drops it whole from a production build.
+    if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') warnOfFlow({ ...layout, ...rest });
     const merged: SxProps<Theme> = [
+      layout.plain ? PLAIN : false,
       resolved,
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme, gapsOf),
+      layout.flow ? { display: flowDisplay(layout) } : false,
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
       ...roleSx(layout, muiTheme),
@@ -277,7 +283,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} role={plainRole(layout.plain, props.component)} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
         {inTheme(inside, children)}
       </MuiBox>
     );
