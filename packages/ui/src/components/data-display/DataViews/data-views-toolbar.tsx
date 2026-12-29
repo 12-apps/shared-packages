@@ -18,7 +18,7 @@ import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state";
 import { sxRem } from "../../../tokens/relative";
 import { STICKY_BAR_ATTR } from "./data-views-sticky-head";
-import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
+import { TOOLBAR_BAND_INSET, bandEndBleed } from "./data-views-toolbar-band";
 
 export interface GridToolbarProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
@@ -157,15 +157,16 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
     <Box
       ref={props.barRef}
       {...(props.sticky ? { [STICKY_BAR_ATTR]: "" } : {})}
-      sx={{
+      sx={(theme) => ({
         ...(props.sticky && { position: "sticky", top: 0, zIndex: 3, bgcolor: "background.default" }),
         borderTop: 1,
         borderBottom: 1,
         borderColor: "divider",
         py: 1.25,
-        mx: { xs: -TOOLBAR_BAND_INSET.compact, md: -TOOLBAR_BAND_INSET.wide },
-        px: { xs: TOOLBAR_BAND_INSET.compact, md: TOOLBAR_BAND_INSET.wide },
-      }}
+        ml: { xs: -TOOLBAR_BAND_INSET.compact, md: -TOOLBAR_BAND_INSET.wide },
+        pl: { xs: TOOLBAR_BAND_INSET.compact, md: TOOLBAR_BAND_INSET.wide },
+        ...bandEndBleed(theme),
+      })}
     >
       <ContentToolbar
         selectAllLabel={copy.selection.selectAll}

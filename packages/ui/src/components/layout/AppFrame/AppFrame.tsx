@@ -3,9 +3,10 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import type { AppFrameBarSlot, AppFrameBottomBar, AppFrameBreakpoint, AppFrameSpacing } from './AppFrame.base';
-import { APP_FRAME_BAR_LAYER, APP_FRAME_GUTTER, APP_FRAME_XXS } from './AppFrame.metrics';
+import { APP_FRAME_BAR_LAYER, APP_FRAME_END_ROOM_VAR, APP_FRAME_GUTTER, APP_FRAME_XXS } from './AppFrame.metrics';
 import type { AppFrameColumnProps, AppFrameMainProps, AppFrameProps, AppFrameRowProps } from './AppFrame.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { rem } from '../../../tokens/relative';
 
 /** The narrowest phones, as the host theme writes a media query: `{ [appFrameXxsQuery(theme)]: … }`. */
 export const appFrameXxsQuery = (theme: Theme): string => theme.breakpoints.down(APP_FRAME_XXS.maxWidth + 1);
@@ -142,13 +143,17 @@ function AppFrameColumn({
   );
 }
 
-/** The end padding, the larger of the gutter and `endRoom`, per breakpoint the gutter sets; none unset. */
+/**
+ * The end padding, the larger of the gutter and `endRoom`, per breakpoint the
+ * gutter sets; none unset. The room is also published on Main as
+ * `APP_FRAME_END_ROOM_VAR`, for the bands that bleed into the gutter.
+ */
 function endPadding(p: AppFrameSpacing, endRoom: number | string | undefined): (theme: Theme) => CSSObject {
   return (theme) => {
     if (endRoom === undefined) return {};
-    const room = typeof endRoom === 'number' ? `${String(endRoom)}px` : endRoom;
+    const room = typeof endRoom === 'number' ? rem(theme, endRoom) : endRoom;
     const gutters: Partial<Record<AppFrameBreakpoint, number>> = typeof p === 'number' ? { xs: p } : p;
-    const rules: CSSObject = {};
+    const rules: CSSObject = { [APP_FRAME_END_ROOM_VAR]: room };
     for (const [key, units] of Object.entries(gutters) as [AppFrameBreakpoint, number | undefined][]) {
       if (units !== undefined) rules[theme.breakpoints.up(key)] = { paddingInlineEnd: `max(${theme.spacing(units)}, ${room})` };
     }
