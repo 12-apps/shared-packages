@@ -9,15 +9,16 @@
  * inverse ones, so a library `Text`, `Button` or `Icon` placed in a toast by a
  * host reads correctly without the host knowing it sits on black.
  */
-import { ThemeProvider, alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
+import { ThemeProvider, keyframes, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
 import { TOAST_SURFACE } from './ToastLayer.metrics';
+import { onPage } from '../../../platform/on-page';
+import { alpha } from '../../../tokens/color';
 import { shadowInk } from '../../../tokens/ink';
+import { backOnPage } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
-
-export { inverseColors };
 
 /** The outer theme with its palette turned over for the inverse ground. */
 export function inverseTheme(outer: Theme): Theme {
@@ -39,9 +40,22 @@ export function inverseTheme(outer: Theme): Theme {
 /** Everything inside reads the inverse palette. */
 export function InverseTheme({ children }: { children: React.ReactNode }): React.JSX.Element {
   const outer = useTheme();
-  const theme = React.useMemo(() => inverseTheme(outer), [outer]);
-  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
+  const theme = React.useMemo(() => inverseTheme(backOnPage(outer)), [outer]);
+  // MUI lays a nested theme over the one around it, so the fill of a filled `Box` leaves that one too.
+  return onPage(<ThemeProvider theme={theme}>{children}</ThemeProvider>);
 }
+
+/** An animation that a reader who asks for less motion never sees. */
+export const moving = (animation: string) => ({
+  animation,
+  '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+});
+
+const enter = (theme: Theme) =>
+  keyframes({
+    from: { opacity: 0, transform: `translateY(${rem(theme, TOAST_SURFACE.enterFromY)})` },
+    to: { opacity: 1, transform: 'none' },
+  });
 
 /**
  * The card's frame, shared by the packaged toast and a host's own body
@@ -50,7 +64,7 @@ export function InverseTheme({ children }: { children: React.ReactNode }): React
  */
 export function toastSurfaceSx(theme: Theme): Record<string, unknown> {
   const { ground, ink } = inverseColors(theme);
-  const { radius, shadow, focusRing } = TOAST_SURFACE;
+  const { radius, shadow, focusRing, enterMs } = TOAST_SURFACE;
   return {
     bgcolor: ground,
     color: ink,
@@ -65,5 +79,6 @@ export function toastSurfaceSx(theme: Theme): Record<string, unknown> {
       outline: `${rem(theme, focusRing.width)} solid ${ink}`,
       outlineOffset: rem(theme, focusRing.offset),
     },
+    ...moving(`${enter(theme)} ${enterMs}ms ease-out`),
   };
 }

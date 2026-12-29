@@ -3,13 +3,14 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { resolveButtonProps } from './Button.helpers';
+import { buttonPaper, resolveButtonProps } from './Button.helpers';
 import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonContent, LOADING_LABEL_STYLE } from './Button.content';
-import { buttonProgressStyles, useButtonPress } from './Button.progress';
+import { buttonProgressStyles, useButtonPress, type ButtonPressState } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
+import { OnPage } from '../../../platform/on-page';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
@@ -78,6 +79,10 @@ const muiVariantFor = (variant?: string): 'outlined' | 'text' | 'contained' => {
   if (variant === 'outline') return 'outlined';
   return variant === 'text' ? 'text' : 'contained';
 };
+
+/** What the words stand on: the grey of a disabled or loading button lies under a gradient, which stays painted. */
+const paperOf = ({ variant, progress }: Pick<ButtonProps, 'variant' | 'progress'>, { disabled, busy, held }: ButtonPressState): ReturnType<typeof buttonPaper> =>
+  buttonPaper(variant, disabled || busy, held || Boolean(progress) || variant === 'gradient');
 
 type MuiButtonColor = 'inherit' | 'primary' | 'secondary' | 'success' | 'warning' | 'info' | 'error';
 
@@ -171,14 +176,16 @@ function iconSlot({
   loading,
   theme,
   testId,
+  paper,
 }: Pick<ButtonProps, 'icon' | 'progress' | 'loading'> & {
+  paper: ReturnType<typeof buttonPaper>;
   theme: Theme;
   testId: (suffix: string) => string | undefined;
 }): React.ReactElement | undefined {
   if (!icon || progress) return undefined;
   return (
     <span data-testid={testId('icon')} style={iconSlotStyle(theme, loading)}>
-      {icon}
+      <OnPage {...paper}>{icon}</OnPage>
     </span>
   );
 }
@@ -256,7 +263,8 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const { Content, styles: labelStyles } = noWrap instanceof Object ? noWrap : PLAIN_LABEL;
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
-    const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
+    const paper = paperOf({ variant, progress }, press);
+    const iconWithTestId = iconSlot({ paper, icon, progress, loading, theme, testId });
 
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
@@ -292,9 +300,11 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
         className={mergedClassName}
       >
-        <Content progress={progress} variant={variant} labelAlign={labelAlign} loading={loading} theme={theme} testId={testId}>
-          {children}
-        </Content>
+        <OnPage {...paper}>
+          <Content progress={progress} variant={variant} labelAlign={labelAlign} loading={loading} theme={theme} testId={testId}>
+            {children}
+          </Content>
+        </OnPage>
         {onGround?.notice}
       </StyledButton>
     );

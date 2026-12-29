@@ -1,3 +1,4 @@
+import { ThemeContext } from '@emotion/react';
 import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
 import { alpha, keyframes, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
@@ -8,6 +9,7 @@ import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
+import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
@@ -16,10 +18,12 @@ import type { BoxBaseProps } from './Box.base';
 import type { BoxBelow } from './box-below-entry';
 import { BOX_DONE_RING } from './Box.metrics';
 import type { BoxComponent, BoxProps } from './Box.types';
+import { useInside } from '../../../platform/on-page';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
+import { onOwnFill } from '../../../tokens/page-around';
 import { surfaces } from '../../../tokens/surfaces';
 
 /**
@@ -212,6 +216,12 @@ function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
   return minus === undefined ? (value as MuiBoxProps['maxHeight']) : `calc(100dvh - ${minus}px)`;
 }
 
+/** A ground the caller's own `style` paints: `Box` does not know what it is. */
+const styledFill = (style: React.CSSProperties | undefined): boolean => ![undefined, 'transparent'].includes(style?.backgroundColor);
+
+/** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
+const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
@@ -224,6 +234,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const boxLayout = resolveBoxLayout(layout, theme);
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
+    // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
+    const inside = useInside(styledFill(props.style) ? onOwnFill(muiTheme) : contentTheme(muiTheme, layout, boxLayout.backgroundColor), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
@@ -248,7 +260,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
     return (
       <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
-        {children}
+        {inTheme(inside, children)}
       </MuiBox>
     );
   },

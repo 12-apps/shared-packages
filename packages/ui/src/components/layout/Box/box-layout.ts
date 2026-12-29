@@ -1,6 +1,5 @@
 import {
   BOX_BASE_KEYS,
-  type BoxAlign,
   type BoxBaseProps,
   type BoxBorderSide,
   type BoxBorderStyle,
@@ -11,6 +10,7 @@ import {
   type BoxRing,
   type BoxTransformOrigin,
 } from './Box.base';
+import { flexAlign } from './box-align';
 import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
@@ -106,14 +106,6 @@ export interface BoxLayout {
   gridArea?: string;
 }
 
-const ALIGN: Record<BoxAlign, NonNullable<BoxLayout['alignItems']>> = {
-  start: 'flex-start',
-  center: 'center',
-  end: 'flex-end',
-  stretch: 'stretch',
-  baseline: 'baseline',
-};
-
 const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   start: 'flex-start',
   center: 'center',
@@ -187,7 +179,7 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     layout.flexDirection = props.direction ?? 'column';
   }
   Object.assign(layout, gapLayout(props, theme));
-  if (props.align !== undefined) layout.alignItems = ALIGN[props.align];
+  if (props.align !== undefined) layout.alignItems = flexAlign(props.align);
   if (props.justify !== undefined) layout.justifyContent = JUSTIFY[props.justify];
   if (props.wrap) layout.flexWrap = 'wrap';
   return layout;
@@ -200,7 +192,7 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
  * `flex` as a `0` basis even under an explicit `flexBasis: 'auto'`.
  */
 function flexItemLayout(props: BoxBaseProps): BoxLayout {
-  const self: BoxLayout = props.alignSelf === undefined ? {} : { alignSelf: ALIGN[props.alignSelf] };
+  const self: BoxLayout = props.alignSelf === undefined ? {} : { alignSelf: flexAlign(props.alignSelf) };
   if (props.grow === undefined && props.shrink === undefined && props.basis === undefined) {
     return props.flex === undefined ? self : { ...self, flex: props.flex };
   }

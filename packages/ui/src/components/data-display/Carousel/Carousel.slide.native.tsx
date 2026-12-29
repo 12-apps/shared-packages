@@ -5,6 +5,7 @@ import type { CarouselBaseProps, CarouselItem } from './Carousel.base';
 import { PHOTO_SCRIM } from './Carousel.paint.native';
 import { enteringStyle, useSlideTurn, type TrackSize } from './Carousel.transition.native';
 import { webAria } from '../../../platform/aria';
+import { OnPage } from '../../../platform/on-page.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -128,7 +129,9 @@ function CarouselSlide({ item, index, variant, clickable, onSelect }: CarouselSl
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <SlideCaption {...item} />
+      <OnPage off={card === undefined} fill={Boolean(item.image)}>
+        <SlideCaption {...item} />
+      </OnPage>
     </>
   );
 

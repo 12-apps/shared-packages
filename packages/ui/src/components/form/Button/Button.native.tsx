@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import type { FillsRow } from '../../layout/Box/row-fill.native';
-import { resolveButtonProps } from './Button.helpers';
+import { buttonPaper, resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
   BUTTON_LINE_HEIGHT,
@@ -20,8 +20,6 @@ import {
   GLASS_BACKGROUND_ALPHA,
   GLASS_BACKGROUND_ALPHA_PRESSED,
   GLASS_BORDER_ALPHA,
-  GLOW_INNER_ALPHA,
-  GLOW_RADIUS,
   buttonPalette,
   gradientStops,
   quietInk,
@@ -31,12 +29,13 @@ import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdCo
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
-import { Pulse } from './Button.native.pulse';
+import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { OnPage } from '../../../platform/on-page.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
@@ -174,22 +173,11 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
   };
 }
 
-function glowStyle(palette: UiPaletteColor): ViewStyle {
-  return Platform.select<ViewStyle>({
-    android: { elevation: 8 },
-    default: {
-      shadowColor: palette.main,
-      shadowOpacity: GLOW_INNER_ALPHA,
-      shadowRadius: GLOW_RADIUS,
-      shadowOffset: { width: 0, height: 0 },
-    },
-  });
-}
-
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
 
 interface ButtonLook {
   inactive: boolean;
+  paper: ReturnType<typeof buttonPaper>;
   palette: UiPaletteColor;
   radius: number;
   label: TextStyle;
@@ -284,6 +272,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
 
   return {
     inactive,
+    paper: buttonPaper(variant, greyed, waiting !== null),
     palette,
     radius,
     label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),
@@ -369,7 +358,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {...waits.over}
     >
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
-      {content}
+      <OnPage {...look.paper}>{content}</OnPage>
       {look.notice}
       {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
     </OptionPressable>

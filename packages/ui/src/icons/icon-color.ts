@@ -1,5 +1,4 @@
 import type { IconInk } from './Icon.types';
-import { BOUNDARY_MIN_CONTRAST } from '../components/form/Button/Button.hover';
 import { holdOnWash } from '../components/typography/Text/Text.ink';
 import { COLOR_VALUES, type ColorValue } from '../tokens/vocabulary';
 import type { UiTheme } from '../tokens/theme';
@@ -8,15 +7,15 @@ const isColorValue = (color: string): color is ColorValue =>
   (COLOR_VALUES as readonly string[]).includes(color);
 
 /**
- * A role's `main` held at the 3:1 non-text floor on every ground a pressable
+ * A role's `main` held at the theme's `nonText` contrast on every ground a pressable
  * row lays, through `Text ink="onWash"`'s own solver and grounds.
  */
 const washFill = (theme: UiTheme, main: string): string => {
   const { mode, text, background, action } = theme.palette;
   return holdOnWash(
     main,
-    { mode, text, paper: background.paper, page: background.default, washes: [action.hover, action.selected] },
-    BOUNDARY_MIN_CONTRAST,
+    { mode, text, paper: background.paper, page: background.default, washes: [action.hover, action.selected], theme },
+    'nonText',
   );
 };
 

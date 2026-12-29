@@ -507,9 +507,13 @@ box (`display: contents`), so a host's column rule can neither move nor shrink
 it. A host that moves the top column (below a notice, into a corner) scopes its
 rule to it: `[data-ui-toast-column=""]`, never the bare attribute.
 
-`TOAST_VIEWPORT_SX` is an `sx` object: its `top`, `bottom`, `left` and `right`
-are functions of the theme, so the gap follows the density. Spread it in an
-`sx`; a host that needs one length calls it (`TOAST_VIEWPORT_SX.top(theme)`).
+`ToastSurface` takes no styles. `alignSelf` (`start`, `center`, `end`,
+`stretch`, `baseline`, as on ui's `Box`) says where it stands across the column;
+unset, it fills it. A `Box` inside gives the body its paddings.
+
+Update this package and `@12-apps/ui` together: this one's range (`^`) lets a newer
+ui in, and an older release of this package may import a name that ui no longer has.
+
 `ToastHostProps['bottomOffset']` is `string | number`: a host that hands it on
 types its own prop the same.
 
@@ -520,9 +524,7 @@ keeps its top.
 The entry has a native build (`react-native` condition): the same queue, host,
 `<Toast>` and `<ToastPortal>` on a device. What differs there:
 
-- `bottomOffset` is a number of dp, and `ToastSurface` takes no `sx`.
-- `TOAST_VIEWPORT_SX`, `toastSurfaceSx`, `inverseTheme` and `inverseColors` are
-  web only.
+- `bottomOffset` is a number of dp.
 - `<ToastPortal>` content reads the contexts of the host, except the theme,
   which is the one where the portal is written: put a provider it needs inside
   the portal.

@@ -4,6 +4,7 @@ import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { backOnPage } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** The outer theme with its palette turned over for the inverse ground, as the web's. */
@@ -20,7 +21,7 @@ export function inverseUiTheme(outer: UiTheme): UiTheme {
 /** Everything inside reads the inverse palette. */
 export function InverseTheme({ children }: { children: React.ReactNode }): React.JSX.Element {
   const outer = useUiTheme();
-  const theme = React.useMemo(() => inverseUiTheme(outer), [outer]);
+  const theme = React.useMemo(() => inverseUiTheme(backOnPage(outer)), [outer]);
   return <UiThemeContext.Provider value={theme}>{children}</UiThemeContext.Provider>;
 }
 

@@ -6,6 +6,7 @@ import React from 'react';
 
 import type { CarouselItem, CarouselProps } from './Carousel.types';
 import { onMedia, shadowInk } from '../../../tokens/ink';
+import { OnPage } from '../../../platform/on-page';
 import { rems } from '../../../tokens/relative';
 
 export interface CarouselSlideProps {
@@ -98,12 +99,14 @@ export const CarouselSlide: React.FC<CarouselSlideProps> = ({
         />
       )}
 
-      <SlideCaption
-        title={item.title}
-        description={item.description}
-        content={item.content}
-        image={item.image}
-      />
+      <OnPage off={variant !== 'cards'} fill={Boolean(item.image)}>
+        <SlideCaption
+          title={item.title}
+          description={item.description}
+          content={item.content}
+          image={item.image}
+        />
+      </OnPage>
     </Box>
   );
 

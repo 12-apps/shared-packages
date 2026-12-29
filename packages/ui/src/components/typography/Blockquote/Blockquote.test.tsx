@@ -4,6 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Blockquote } from './Blockquote';
+import { expectQuieter } from '../../../tokens/__tests__/held-from';
 
 /**
  * The web `Blockquote` takes the shared contract's `testID` and `dataTestId`
@@ -29,17 +30,19 @@ describe('Blockquote (web) test id spellings', () => {
 
 /**
  * Round 1 measured the source line at 3.77:1 in light mode: 12px at 0.7 inside
- * a citation at 0.8. The 0.8 now fades the author only, and the source is the
+ * a citation at 0.8. The author alone is quieter now, in its ink, and the source is the
  * theme's `text.secondary` with no opacity, as on the native `Blockquote`.
  */
 describe('Blockquote (web) citation inks', () => {
-  it('fades only the author, and inks the source in the secondary text', () => {
+  it('draws the author quieter, and inks the source in the secondary text', () => {
     render(
       <Blockquote author="Ada" source="Notes">
         Quote
       </Blockquote>,
     );
-    expect(screen.getByText('— Ada')).toHaveStyle({ opacity: '0.8' });
+    const author = getComputedStyle(screen.getByText('— Ada'));
+    expect(author.opacity).toBe('');
+    expectQuieter(author.color, 'rgba(0, 0, 0, 0.87)', '#fff');
     const source = screen.getByText('Notes');
     expect(source).toHaveStyle({ color: createTheme().palette.text.secondary });
     expect(source).not.toHaveStyle({ opacity: '0.7' });

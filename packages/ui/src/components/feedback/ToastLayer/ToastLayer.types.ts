@@ -35,6 +35,4 @@ export interface ToastSlotContentProps {
   children: React.ReactNode;
 }
 
-export interface ToastSurfaceProps extends ToastSurfaceBaseProps {
-  sx?: Record<string, unknown>;
-}
+export type ToastSurfaceProps = ToastSurfaceBaseProps;

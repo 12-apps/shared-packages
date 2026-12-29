@@ -26,6 +26,12 @@ describe('Given a long body, the toolbar', () => {
     expect(Number(getComputedStyle(view.getByTestId('editor-toolbar')).zIndex)).toBeLessThan(10);
   });
 
+  it('takes its parent\'s width, since its own content gives it none', () => {
+    const shell = getComputedStyle(render(<RichTextEditor value="" />).getByTestId('rich-text-editor'));
+
+    expect(shell).toMatchObject({ containerType: 'inline-size', width: '100%', boxSizing: 'border-box' });
+  });
+
   it('holds the counter, so the counter stays reachable with it', () => {
     const view = render(<RichTextEditor value="<p>x</p>" maxLength={4000} />);
 

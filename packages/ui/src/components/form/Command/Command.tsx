@@ -31,6 +31,7 @@ import type {
   CommandProps,
 } from './Command.types';
 import { rem, sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 
 export { CommandEmpty, CommandLoading, CommandSeparator } from './Command.parts';
 
@@ -55,7 +56,7 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
   const { internalValue, filteredItems, highlightedId, handleValueChange, handleSelect, handleKeyDown } =
     useCommandPalette(props);
 
-  return (
+  return onPage(
     <Dialog
       open={open}
       onClose={() => onOpenChange?.(false)}
@@ -104,7 +105,7 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
           {props.children}
         </DialogContent>
       </Box>
-    </Dialog>
+    </Dialog>,
   );
 };
 

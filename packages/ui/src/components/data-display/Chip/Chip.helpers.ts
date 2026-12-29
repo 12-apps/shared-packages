@@ -21,6 +21,10 @@ export const isClickable = (
   selectable?: boolean,
 ): boolean => !disabled && (Boolean(onClick) || Boolean(selectable));
 
+/** Whether MUI makes the chip's root a tab stop for removal: deletable, with an `onDelete`. */
+export const deletesFromRoot = (deletable?: boolean, onDelete?: unknown): boolean =>
+  Boolean(deletable) && Boolean(onDelete);
+
 /** What a key press on a chip means, if anything. */
 export type ChipKeyAction = 'delete' | 'activate' | null;
 

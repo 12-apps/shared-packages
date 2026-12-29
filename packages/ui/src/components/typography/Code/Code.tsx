@@ -8,14 +8,12 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import React, { useState } from 'react';
 
+import { blockGround, chipGround, chipHoverGround, codeInk, copyIconInk, gutterInk, highlightStops, inlineGround, languageInk } from './Code.inks';
 import {
   BLOCK_BORDER_ALPHA,
-  BLOCK_GROUND_ALPHA,
   BLOCK_SIZES,
   CHIP_BLUR,
   CHIP_BORDER_ALPHA,
-  CHIP_HOVER_PAPER_ALPHA_DARK,
-  CHIP_PAPER_ALPHA_DARK,
   CODE_LINE_HEIGHT,
   COPIED_FLASH_MS,
   COPY_BUTTON_SIZE,
@@ -25,21 +23,17 @@ import {
   GUTTER_MIN_WIDTH_EM,
   HIGHLIGHT_BORDER_ALPHA,
   HIGHLIGHT_RULE_WIDTH,
-  HIGHLIGHT_WASH_ALPHA,
   INLINE_BORDER_ALPHA,
   INLINE_SIZES,
-  INLINE_WASH_ALPHA,
   LANGUAGE_CLEARANCE,
   LANGUAGE_FONT_SIZE,
   LANGUAGE_FONT_WEIGHT,
-  LANGUAGE_INK_ALPHA,
   LANGUAGE_PADDING,
   type CodeSize,
   type CodeStep,
 } from './Code.metrics';
 import type { CodeProps } from './Code.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { modeInk, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { WEB_MONOSPACE_FONT_FAMILY } from '../../../tokens/theme';
 
@@ -103,20 +97,16 @@ const StyledCodeContainer = styled(Box, {
     inline: {
       ...baseStyles,
       display: 'inline',
-      backgroundColor: alpha(theme.palette.primary.main, INLINE_WASH_ALPHA),
-      color: theme.palette.mode === 'dark' ? theme.palette.primary.main : theme.palette.primary.dark,
+      backgroundColor: inlineGround(theme),
+      color: codeInk(theme, 'inline'),
       border: `1px solid ${alpha(theme.palette.primary.main, INLINE_BORDER_ALPHA)}`,
       ...sizeMap[customSize as keyof typeof sizeMap],
     },
     block: {
       ...baseStyles,
       display: 'block',
-      backgroundColor:
-        theme.palette.mode === 'dark'
-          ? alpha(neutralTones(theme).inverseSurface, BLOCK_GROUND_ALPHA)
-          : alpha(neutralTones(theme).surface, BLOCK_GROUND_ALPHA),
-      color:
-        theme.palette.mode === 'dark' ? modeInk(theme) : theme.palette.text.primary,
+      backgroundColor: blockGround(theme),
+      color: codeInk(theme, 'block'),
       border: `1px solid ${alpha(theme.palette.divider, BLOCK_BORDER_ALPHA)}`,
       overflow: 'auto',
       whiteSpace: 'pre' as const,
@@ -126,8 +116,8 @@ const StyledCodeContainer = styled(Box, {
     highlight: {
       ...baseStyles,
       display: 'block',
-      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, HIGHLIGHT_WASH_ALPHA)} 0%, ${alpha(theme.palette.secondary.main, HIGHLIGHT_WASH_ALPHA)} 100%)`,
-      color: theme.palette.text.primary,
+      background: `linear-gradient(135deg, ${highlightStops(theme)[0]} 0%, ${highlightStops(theme)[1]} 100%)`,
+      color: codeInk(theme, 'highlight'),
       border: `1px solid ${alpha(theme.palette.primary.main, HIGHLIGHT_BORDER_ALPHA)}`,
       borderLeft: `${rem(theme, HIGHLIGHT_RULE_WIDTH)} solid ${theme.palette.primary.main}`,
       overflow: 'auto',
@@ -155,24 +145,26 @@ const StyledCode = styled('code')({
   color: 'inherit',
 });
 
-const CopyButton = styled(IconButton)(({ theme }) => ({
+/** The block a part sits on: its ink is calculated on what that block paints. */
+interface OnBlock {
+  customVariant: string;
+}
+
+const onBlock = { shouldForwardProp: (prop: PropertyKey) => prop !== 'customVariant' && prop !== 'copied' };
+
+const CopyButton = styled(IconButton, onBlock)<OnBlock & { copied: boolean }>(({ theme, customVariant, copied }) => ({
+  color: copyIconInk(theme, customVariant, copied),
   position: 'absolute',
   top: theme.spacing(1),
   right: theme.spacing(1),
   width: rem(theme, COPY_BUTTON_SIZE),
   height: rem(theme, COPY_BUTTON_SIZE),
-  backgroundColor:
-    theme.palette.mode === 'dark'
-      ? alpha(theme.palette.background.paper, CHIP_PAPER_ALPHA_DARK)
-      : theme.palette.background.paper,
+  backgroundColor: chipGround(theme),
   backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CHIP_BLUR)})` : 'none',
   border: `1px solid ${alpha(theme.palette.divider, CHIP_BORDER_ALPHA)}`,
   boxShadow: theme.palette.mode === 'light' ? theme.shadows[1] : 'none',
   '&:hover': {
-    backgroundColor:
-      theme.palette.mode === 'dark'
-        ? alpha(theme.palette.background.paper, CHIP_HOVER_PAPER_ALPHA_DARK)
-        : neutralTones(theme).surface,
+    backgroundColor: chipHoverGround(theme),
     transform: 'scale(1.05)',
   },
   '& .MuiSvgIcon-root': {
@@ -180,17 +172,14 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
   },
 }));
 
-const LanguageLabel = styled(Box)(({ theme }) => ({
+const LanguageLabel = styled(Box, onBlock)<OnBlock>(({ theme, customVariant }) => ({
   position: 'absolute',
   top: theme.spacing(1),
   left: theme.spacing(2),
   fontSize: rem(theme, LANGUAGE_FONT_SIZE),
   fontWeight: LANGUAGE_FONT_WEIGHT,
-  color: alpha(theme.palette.text.primary, LANGUAGE_INK_ALPHA),
-  backgroundColor:
-    theme.palette.mode === 'dark'
-      ? alpha(theme.palette.background.paper, CHIP_PAPER_ALPHA_DARK)
-      : theme.palette.background.paper,
+  color: languageInk(theme, customVariant),
+  backgroundColor: chipGround(theme),
   padding: rems(theme, ...LANGUAGE_PADDING),
   borderRadius: theme.shape.borderRadius / 2,
   backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CHIP_BLUR)})` : 'none',
@@ -199,11 +188,11 @@ const LanguageLabel = styled(Box)(({ theme }) => ({
 }));
 
 // The line number beside each line: three digits wide at least, one em from the
-// code, in `text.secondary` (an opacity on the code's ink fell under 4.5:1).
-const GutterNumber = styled('span')(({ theme }) => ({
+// code, in the muted ink held on the block.
+const GutterNumber = styled('span', onBlock)<OnBlock>(({ theme, customVariant }) => ({
   display: 'inline-block',
   minWidth: `${GUTTER_MIN_WIDTH_EM}em`,
-  color: theme.palette.text.secondary,
+  color: gutterInk(theme, customVariant),
   userSelect: 'none',
   marginRight: `${GUTTER_GAP_EM}em`,
   textAlign: 'right',
@@ -212,13 +201,13 @@ const GutterNumber = styled('span')(({ theme }) => ({
 // Renders each source line beside a gutter number. Keys combine the line number
 // with a slice of the content and its length, so editing one line in place does
 // not reshuffle the keys of the lines around it.
-const renderNumberedLines = (source: string) =>
+const renderNumberedLines = (source: string, variant: string) =>
   source.split('\n').map((line, index) => {
     const stableKey = `line-${index + 1}-${line.slice(0, 10).replace(/\s+/g, '')}-${line.length}`;
 
     return (
       <div key={stableKey} style={{ display: 'flex' }}>
-        <GutterNumber>{index + 1}</GutterNumber>
+        <GutterNumber customVariant={variant}>{index + 1}</GutterNumber>
         <span>{line}</span>
       </div>
     );
@@ -242,7 +231,8 @@ const resolveCodeFlags = (
 // means the copied/not-copied branches do not count against the main render, and
 // the flash re-renders only the button. Non-string children are still a no-op on
 // click, exactly as before.
-const CodeCopyButton: React.FC<{ source: React.ReactNode; copyLabel: string; copiedLabel: string }> = ({
+const CodeCopyButton: React.FC<{ variant: string; source: React.ReactNode; copyLabel: string; copiedLabel: string }> = ({
+  variant,
   source,
   copyLabel,
   copiedLabel,
@@ -262,7 +252,7 @@ const CodeCopyButton: React.FC<{ source: React.ReactNode; copyLabel: string; cop
 
   return (
     <Tooltip title={copied ? copiedLabel : copyLabel}>
-      <CopyButton onClick={handleCopy} size="small" color={copied ? 'success' : 'default'}>
+      <CopyButton onClick={handleCopy} size="small" customVariant={variant} copied={copied}>
         {copied ? <Check /> : <ContentCopy />}
       </CopyButton>
     </Tooltip>
@@ -296,8 +286,8 @@ export const Code = React.forwardRef<HTMLElement, CodeProps>(
         return children;
       }
 
-      return renderNumberedLines(children);
-    }, [children, lineNumbers, isBlock]);
+      return renderNumberedLines(children, variant);
+    }, [children, lineNumbers, isBlock, variant]);
 
     return (
       <StyledCodeContainer
@@ -310,11 +300,11 @@ export const Code = React.forwardRef<HTMLElement, CodeProps>(
         labelled={showLanguage}
         {...props}
       >
-        {showLanguage && <LanguageLabel>{language}</LanguageLabel>}
+        {showLanguage && <LanguageLabel customVariant={variant}>{language}</LanguageLabel>}
 
         <StyledCode>{processedChildren}</StyledCode>
 
-        {showCopy && <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} />}
+        {showCopy && <CodeCopyButton variant={variant} source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} />}
       </StyledCodeContainer>
     );
   },
