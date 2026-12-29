@@ -83,6 +83,37 @@ describe('Progress that fills by itself (native)', () => {
     expect(width()).toBe(100);
   });
 
+  it('keeps the place when fillMs changes, and fills what is left at the new pace', () => {
+    const view = render(<Progress fillMs={3000} />);
+    after(1500);
+    view.rerender(<Progress fillMs={6000} />);
+    expect(width()).toBeCloseTo(50, 0);
+    after(1500);
+    expect(width()).toBeCloseTo(75, 0);
+    view.rerender(<Progress fillMs={2000} />);
+    expect(width()).toBeCloseTo(75, 0);
+    after(500);
+    expect(width()).toBe(100);
+  });
+
+  it('stays full once full, also after a while with a value', () => {
+    const view = render(<Progress fillMs={3000} />);
+    after(3000);
+    view.rerender(<Progress value={30} />);
+    expect(width()).toBe(30);
+    view.rerender(<Progress fillMs={5000} />);
+    expect(width()).toBe(100);
+  });
+
+  it('never steps back when fillMs changes for someone who asked for less motion', () => {
+    vi.mocked(useReducedMotion).mockReturnValue(true);
+    const view = render(<Progress fillMs={6000} />);
+    after(3300);
+    expect(width()).toBe(50);
+    view.rerender(<Progress fillMs={3000} />);
+    expect(width()).toBe(50);
+  });
+
   it('is empty when it starts paused', () => {
     render(<Progress fillMs={3000} paused />);
     after(4000);

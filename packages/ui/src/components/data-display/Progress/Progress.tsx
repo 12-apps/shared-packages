@@ -27,6 +27,7 @@ import type {
   ProgressSize,
   ProgressVariant,
 } from './Progress.types';
+import { useFillPlace } from './use-fill-place';
 import { rem, rems } from '../../../tokens/relative';
 
 const StyledLinearProgress = styled(LinearProgress, {
@@ -40,8 +41,10 @@ const StyledLinearProgress = styled(LinearProgress, {
       'fillMs',
       'paused',
       'track',
+      'steps',
     ].includes(prop as string),
 })<TimedFill & {
+  steps?: number;
   customVariant?: ProgressVariant;
   customSize?: ProgressSize;
   customColor?: string;
@@ -295,29 +298,35 @@ const LinearView = React.forwardRef<HTMLDivElement, ViewProps & TimedFill & { va
   (
     { size, color, glow, pulse, showLabel, displayValue, displayLabel, value, dataTestId, variant, fillMs, paused, track, ...props },
     ref,
-  ) => (
-    <Box ref={ref} sx={{ width: '100%' }} data-testid={dataTestId}>
-      <StyledLinearProgress
-        variant={value !== undefined || fillMs !== undefined ? 'determinate' : 'indeterminate'}
-        value={displayValue}
-        customVariant={variant}
-        customSize={size}
-        customColor={color}
-        glow={glow}
-        pulse={pulse}
-        data-testid={`${dataTestId}-linear`}
-        fillMs={fillMs}
-        paused={paused}
-        track={track}
-        // The bar draws the time and reports no value.
-        {...(fillMs !== undefined && { 'aria-hidden': true, 'aria-valuenow': undefined })}
-        {...props}
-      />
-      {showLabel && (
-        <ProgressLabel size={size} label={displayLabel} testId={`${dataTestId}-label`} />
-      )}
-    </Box>
-  ),
+  ) => {
+    const timed = useFillPlace(fillMs);
+
+    return (
+      <Box ref={ref} sx={{ width: '100%' }} data-testid={dataTestId}>
+        <StyledLinearProgress
+          ref={timed.ref}
+          steps={timed.steps}
+          variant={value !== undefined || fillMs !== undefined ? 'determinate' : 'indeterminate'}
+          value={displayValue}
+          customVariant={variant}
+          customSize={size}
+          customColor={color}
+          glow={glow}
+          pulse={pulse}
+          data-testid={`${dataTestId}-linear`}
+          fillMs={fillMs}
+          paused={paused}
+          track={track}
+          // The bar draws the time and reports no value.
+          {...(fillMs !== undefined && { 'aria-hidden': true, 'aria-valuenow': undefined })}
+          {...props}
+        />
+        {showLabel && (
+          <ProgressLabel size={size} label={displayLabel} testId={`${dataTestId}-label`} />
+        )}
+      </Box>
+    );
+  },
 );
 
 LinearView.displayName = 'ProgressLinearView';

@@ -2,7 +2,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { keyframes } from '@mui/material/styles/index.js';
 
 import { getColorFromTheme } from './Progress.styles';
-import { timedFillSteps, timedTrack, type TimedFill } from './Progress.timed';
+import { timedTrack, type TimedFill } from './Progress.timed';
 
 const fill = keyframes`
   from { transform: scaleX(0); }
@@ -12,7 +12,7 @@ const fill = keyframes`
 /** The track and the bar of a linear progress that fills by itself over `fillMs`. */
 export const timedFillStyles = (
   theme: Theme,
-  { fillMs, paused, track }: TimedFill,
+  { fillMs, paused, track, steps }: TimedFill & { steps?: number },
 ): CSSObject => {
   if (fillMs === undefined) return {};
   const name = timedTrack(track);
@@ -31,7 +31,7 @@ export const timedFillStyles = (
         background: theme.palette.text.secondary,
       }),
       '@media (prefers-reduced-motion: reduce)': {
-        animationTimingFunction: `steps(${timedFillSteps(fillMs)})`,
+        animationTimingFunction: `steps(${steps})`,
       },
     },
   };

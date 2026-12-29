@@ -101,10 +101,12 @@ export interface ProgressBaseProps {
    * The linear bar fills by itself, from empty to full, at an even pace over
    * this many milliseconds: the time left before something happens. It takes the
    * place of `value`, and `pulse` is ignored. The bar only DRAWS the time: the
-   * caller's own timer does what happens at the end. To start over, give the
-   * component a new `key`. It is hidden from assistive technology, so say the
+   * caller's own timer does what happens at the end. Another `fillMs` keeps the
+   * bar where it is and fills the rest at the new pace: from half way, 6000
+   * leaves 3000 to go. A full bar stays full, and it never goes back; to start
+   * over, give the component a new `key`. It is hidden from assistive technology, so say the
    * wait in text beside it. Someone who asked for less motion sees it step once
-   * a second instead of gliding. Ignored by the circular and segmented variants.
+   * a second (of its first `fillMs`) instead of gliding. Ignored by the circular and segmented variants.
    */
   fillMs?: number;
 
