@@ -22,7 +22,7 @@ export const gridColumnPx = (value: number | string | undefined): number | undef
 };
 
 /** The `width` a column has now: its `widthFrom` size where that line is met, its own `width` below it. */
-const widthNow = <T>({ width, widthFrom }: GridColumn<T>, containers: ContainerWidths): GridColumn<T>['width'] =>
+export const widthNow = <T>({ width, widthFrom }: GridColumn<T>, containers: ContainerWidths): GridColumn<T>['width'] =>
   widthFrom && belowApplies({ from: widthFrom.from, container: widthFrom.container }, containers) ? widthFrom.size : width;
 
 /**

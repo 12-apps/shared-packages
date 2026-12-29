@@ -34,6 +34,13 @@ const NO_BREAK_SPACE = '\u00A0';
 /** Zero width: no line may end where it stands. */
 const WORD_JOINER = '\u2060';
 
-/** `text` with no place left to end a line: its spaces, and after its hyphens. */
+/**
+ * The marks a line may end beside, even with a no-break space there: hyphens,
+ * dashes, the slash, the question mark, the bar and the ellipsis. Some let it
+ * end before them and some after, so each is joined on both sides.
+ */
+const BREAKING_MARK = /[-?|/\u2010\u2012-\u2014\u2026]/g;
+
+/** `text` with no place left to end a line at its spaces and its marks. */
 export const joined = (text: string): string =>
-  text.replace(/\s/g, NO_BREAK_SPACE).replace(/-(?=[^\u00A0-])/g, `-${WORD_JOINER}`);
+  text.replace(/\s/g, NO_BREAK_SPACE).replace(BREAKING_MARK, `${WORD_JOINER}$&${WORD_JOINER}`);

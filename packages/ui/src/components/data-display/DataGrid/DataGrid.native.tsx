@@ -156,8 +156,8 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
   const cap = state.virtualized ? gridScaleCap(theme, type, state.designRowHeight * theme.density.factor) : undefined;
   // Each amount column at least as wide as its widest amount, at the scale it is drawn at (FUT-8673).
   const fitted = useMemo(
-    () => fitGridColumns(state.visibleColumns, state.processedRows, type, fontScale, cap),
-    [state.visibleColumns, state.processedRows, type, fontScale, cap],
+    () => fitGridColumns(state.visibleColumns, state.processedRows, type, fontScale, cap, containers),
+    [state.visibleColumns, state.processedRows, type, fontScale, cap, containers],
   );
   const testID = props.testID ?? props['data-testid'] ?? 'datagrid';
   const ariaLabel = props.ariaLabel ?? props.copy.gridLabel;

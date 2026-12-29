@@ -31,7 +31,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 | `held` | `boolean` | default `true`; `false` lets the words go without unmounting them: they wrap beside the text before them, inside a word where they must |
 
 - **It has no look of its own.** The size, the colour and the weight are the
-  text's round it.
+  text's round it, and so is the line under or through it.
 - **Words wider than the whole line wrap inside the piece.** They never run past
   the edge, on a 320 px screen with a large root font either.
 - **A box sized from its content is as wide as the held words**: a table's
@@ -47,8 +47,8 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 On the web the text is not changed. On native the words are the same and in the
 same order, but while they are held a space is a no-break space (U+00A0) and a
-hyphen inside a word is followed by a word joiner (U+2060), which has no width
-and no sound. So a copied piece looks the same, and an exact search for it in
+mark a line may end at (a hyphen, a dash, `/`, `?`, `|`, `…`) has a word joiner (U+2060) on each side, which has no
+width and no sound. So a copied piece looks the same, and an exact search for it in
 another app may miss it; a value made to be copied (a key, a code) should not be
 held.
 

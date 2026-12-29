@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { JSX } from 'react';
+import { Fragment, type JSX } from 'react';
 import { expect, within } from 'storybook/test';
 
 import { KeepTogether } from './index';
@@ -25,13 +25,31 @@ const page = (children: string, held = true, width = 320): JSX.Element => (
   </Box>
 );
 
-const lines = (element: HTMLElement): number =>
-  Math.round(element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight));
+/**
+ * Where `words` are drawn in `box`: the element that holds them, and one
+ * rectangle for each of their lines. The web draws a held piece in an element
+ * of its own; a device draws its characters in the `Text` round it, with
+ * no-break spaces and word joiners among them, so the words are looked for and
+ * not an element.
+ */
+const drawn = (box: Element, words: string): { element: Element | null; lines: DOMRect[] } => {
+  const plain = (text: string): string => text.replaceAll('\u00A0', ' ').replaceAll('\u2060', '').trim();
+  const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    if (plain(node.textContent ?? '') !== words) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const tops = new Map(Array.from(range.getClientRects(), (line) => [Math.round(line.top), line]));
+    return { element: node.parentElement, lines: [...tops.values()] };
+  }
+  throw new Error(`"${words}" is not drawn`);
+};
 
-/** How far the words of `element` reach past the right edge of `box`, in px; 0 or less, they are all in it. */
-const past = (element: Element, box: Element): number => {
+/** How far the words of `box` reach past its right edge, in px; 0 or less, they are all in it. */
+const past = (box: Element): number => {
   const words = document.createRange();
-  words.selectNodeContents(element);
+  words.selectNodeContents(box);
   const right = Math.max(...Array.from(words.getClientRects(), (line) => line.right));
   return Math.floor(right - box.getBoundingClientRect().right);
 };
@@ -48,13 +66,32 @@ const atLargeType = async (check: () => Promise<void>): Promise<void> => {
   }
 };
 
-/** Words that do not fit beside the text before them go down whole. */
+const PIECES = ['Souza · DRIVER', 'Souza - DRIVER', 'Souza -- DRIVER', 'Souza – DRIVER', 'A123–4567 km/h'];
+
+/** Words that do not fit beside the text before them go down whole, a hyphen or a dash among them too. */
 export const GoesDownWhole: Story = {
-  render: () => page('Souza · DRIVER', true, 260),
+  render: () => (
+    <>
+      {PIECES.map((words) => (
+        <Fragment key={words}>{page(words, true, 260)}</Fragment>
+      ))}
+    </>
+  ),
   play: async ({ canvasElement }) => {
-    const piece = within(canvasElement).getByText('Souza · DRIVER');
-    await expect(lines(piece)).toBe(1);
-    await expect(piece.getBoundingClientRect().left).toBe(canvasElement.querySelector('[data-testid="page"]')!.getBoundingClientRect().left);
+    const boxes = within(canvasElement).getAllByTestId('page');
+    for (const [at, words] of PIECES.entries()) {
+      const { lines } = drawn(boxes[at]!, words);
+      await expect(lines).toHaveLength(1);
+      await expect(Math.round(lines[0]!.left)).toBe(Math.round(boxes[at]!.getBoundingClientRect().left));
+    }
+  },
+};
+
+/** Let go, they are text as any other: they start beside the text before them and wrap at their spaces. */
+export const LetGoWraps: Story = {
+  render: () => page('Souza · DRIVER', false, 260),
+  play: async ({ canvasElement }) => {
+    await expect(drawn(canvasElement, 'Souza · DRIVER').lines).toHaveLength(2);
   },
 };
 
@@ -63,11 +100,48 @@ export const WiderThanTheLine: Story = {
   render: () => page('Albuquerque-Montenegro-da-Silveira · RESPONSIBLE DRIVER'),
   play: async ({ canvasElement }) => {
     const box = within(canvasElement).getByTestId('page');
-    const piece = within(canvasElement).getByText(/^Albuquerque/);
     await atLargeType(async () => {
-      await expect(past(box, box)).toBeLessThanOrEqual(0);
-      await expect(lines(piece)).toBeGreaterThan(1);
+      await expect(past(box)).toBeLessThanOrEqual(0);
+      await expect(drawn(box, 'Albuquerque-Montenegro-da-Silveira · RESPONSIBLE DRIVER').lines.length).toBeGreaterThan(1);
     });
+  },
+};
+
+/** Let go with `from` too: a word wider than the box breaks, in a container under that width. */
+export const LetGoUnderItsWidth: Story = {
+  render: () => (
+    <Box container="page" width="px(320)" dataTestId="page">
+      <Text size="xl">
+        <KeepTogether from={800} container="page" held={false}>
+          {'Wolfeschlegelsteinhausenbergerdorffmontenegros'}
+        </KeepTogether>
+      </Text>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = within(canvasElement).getByTestId('page');
+    await expect(past(box)).toBeLessThanOrEqual(0);
+  },
+};
+
+/** The line under or through a text goes on under or through its held words. */
+export const KeepsTheLineOfItsText: Story = {
+  render: () => (
+    <>
+      <Text underline>
+        by Ana <KeepTogether>Souza · UNDER</KeepTogether>
+      </Text>
+      <Text strikethrough>
+        by Ana <KeepTogether>Souza · THROUGH</KeepTogether>
+      </Text>
+      <Text>
+        by Ana <KeepTogether>Souza · PLAIN</KeepTogether>
+      </Text>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const line = (text: string): string => getComputedStyle(drawn(canvasElement, text).element!).textDecorationLine;
+    await expect(['Souza · UNDER', 'Souza · THROUGH', 'Souza · PLAIN'].map(line)).toEqual(['underline', 'line-through', 'none']);
   },
 };
 
@@ -90,8 +164,13 @@ const column = (held: boolean, id: string): JSX.Element => (
   </Box>
 );
 
-/** Held, the words widen a table's column; let go, they do not, and the piece inside stays whole. */
+/**
+ * Held, the words widen a table's column; let go, they do not, and the piece
+ * inside stays whole. Web only: a device has no table that sizes a column from
+ * its words (the native `Table` gives each column its width).
+ */
 export const LetGoInATable: Story = {
+  tags: ['native-skip'],
   render: () => (
     <>
       {column(true, 'held')}
@@ -100,8 +179,8 @@ export const LetGoInATable: Story = {
   ),
   play: async ({ canvasElement }) => {
     const [held, letGo] = ['held', 'let-go'].map((id) => within(canvasElement).getByTestId(id));
-    await expect(past(held!, held!)).toBeGreaterThan(0);
-    await expect(past(letGo!, letGo!)).toBeLessThanOrEqual(0);
-    await expect(lines(within(letGo!).getByText('da · DRIVER'))).toBe(1);
+    await expect(past(held!)).toBeGreaterThan(0);
+    await expect(past(letGo!)).toBeLessThanOrEqual(0);
+    await expect(drawn(letGo!, 'da · DRIVER').lines).toHaveLength(1);
   },
 };

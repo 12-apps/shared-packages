@@ -13,15 +13,17 @@ const LET_GO = { overflowWrap: 'anywhere' } as const;
  * One box in the line, so it goes down whole where it does not fit beside what
  * is before it, and its full width counts where a box is sized from its
  * content, as a table's column is. `maxWidth` lets it wrap inside only when it
- * is wider than the whole line, where `nowrap` would run past the edge.
+ * is wider than the whole line, where `nowrap` would run past the edge. The
+ * line under or through a text stops at such a box, so the box takes it again.
  */
-const HELD = { ...LET_GO, display: 'inline-block', width: 'max-content', maxWidth: '100%' } as const;
+const HELD = { ...LET_GO, display: 'inline-block', width: 'max-content', maxWidth: '100%', textDecoration: 'inherit' } as const;
 
 /** A few words held on one line inside a longer text. See KeepTogether.md. */
 export function KeepTogether({ children, from, container, held = true }: KeepTogetherProps): JSX.Element {
-  const look = held ? HELD : LET_GO;
+  const heldFrom = (theme: Theme) => ({ [belowQuery(theme, { from, container })]: HELD });
+  const heldLook = from === undefined ? HELD : heldFrom;
   return (
-    <MuiBox component="span" sx={from === undefined ? look : (theme: Theme) => ({ [belowQuery(theme, { from, container })]: look })}>
+    <MuiBox component="span" sx={held ? heldLook : LET_GO}>
       {children}
     </MuiBox>
   );

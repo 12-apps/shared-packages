@@ -52,4 +52,15 @@ describe('KeepTogether (web)', () => {
     expect(display).not.toBe('inline-block');
     expect(width).not.toBe('max-content');
   });
+
+  it('lets go at every width, `from` or not, so a long word breaks in a narrow container', () => {
+    render(
+      <KeepTogether from={800} held={false}>
+        Souza
+      </KeepTogether>,
+    );
+    const piece = screen.getByText('Souza');
+    expect(getComputedStyle(piece).overflowWrap).toBe('anywhere');
+    expect(queryOf('Souza')).toBe('');
+  });
 });

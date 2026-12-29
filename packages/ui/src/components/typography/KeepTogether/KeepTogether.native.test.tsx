@@ -39,11 +39,40 @@ describe('KeepTogether (native)', () => {
         by Ana <KeepTogether>Souza - DRIVER, req-1</KeepTogether>
       </Text>,
     );
-    expect(words()).toBe('by Ana Souza\u00A0-\u00A0DRIVER,\u00A0req-\u20601');
+    expect(words()).toBe('by Ana Souza\u00A0\u2060-\u2060\u00A0DRIVER,\u00A0req\u2060-\u20601');
+  });
+
+  // Where a browser ends a line in each, measured: after a hyphen a no-break space follows too, before a dash or an ellipsis. A slash ends one by the Unicode rules, not in that browser.
+  it.each([
+    ['a hyphen between spaces', 'Souza - DRIVER', 'Souza\u00A0\u2060-\u2060\u00A0DRIVER'],
+    ['two hyphens', 'a -- b', 'a\u00A0\u2060-\u2060\u2060-\u2060\u00A0b'],
+    ['an en dash', '2026–2027', '2026\u2060–\u20602027'],
+    ['an em dash', 'Ana—Lima', 'Ana\u2060—\u2060Lima'],
+    ['an ellipsis', 'Ana…Lima', 'Ana\u2060…\u2060Lima'],
+    ['a question mark', 'why?how', 'why\u2060?\u2060how'],
+    ['a bar', 'Ana | Lima', 'Ana\u00A0\u2060|\u2060\u00A0Lima'],
+    ['a slash', 'km/h', 'km\u2060/\u2060h'],
+  ])('leaves no line to end at %s', (_mark, text, drawn) => {
+    render(
+      <Text testID="line">
+        <KeepTogether>{text}</KeepTogether>
+      </Text>,
+    );
+    expect(words()).toBe(drawn);
+  });
+
+  it('leaves no line to end where one child ends in a hyphen and the next goes on', () => {
+    const role = 'DRIVER';
+    render(
+      <Text testID="line">
+        <KeepTogether>Souza-{role}</KeepTogether>
+      </Text>,
+    );
+    expect(words()).toBe('Souza\u2060-\u2060DRIVER');
   });
 
   it('is the same words as the web, but for the space and the mark with no width', () => {
-    const text = 'Ana Souza-Lima · DRIVER, req-1 -- 2026-12-12';
+    const text = 'Ana Souza-Lima · DRIVER, req-1 -- 2026–2027 km/h';
     render(
       <Text testID="line">
         <KeepTogether>{text}</KeepTogether>
