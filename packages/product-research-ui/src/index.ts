@@ -63,4 +63,4 @@ export type {
   ResearchRunWireEvent,
   UseResearchRunChannel,
 } from './run-channel';
-export { decodeResearchRunWireEvent, RESEARCH_RUN_REALTIME_DOMAIN } from '@12-apps/product-research';
+export { decodeResearchRunWireEvent, RESEARCH_RUN_REALTIME_DOMAIN } from '@12-apps/product-research/run-wire';

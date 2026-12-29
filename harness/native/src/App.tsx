@@ -17,6 +17,7 @@ import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { IntegrationLogView } from './IntegrationLogView';
 import { NotificationsSection } from './NotificationsSection';
+import { ProductResearchView } from './ProductResearchView';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ToastHostSection } from './ToastHostSection';
@@ -30,7 +31,7 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications', 'product-research']);
 
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
@@ -40,6 +41,7 @@ const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
   'integration-log': () => <IntegrationLogView />,
+  'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
   route: () => <RouteSections />,
@@ -91,6 +93,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
+ * `?view=product-research` renders the research screens of
+ * `@12-apps/product-research-ui`, `&read=fails` a research that cannot be read.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`

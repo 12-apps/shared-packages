@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState, type JSX } from 'react';
 
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 
 import type { ResearchApiClient } from './client';
 import { ResearchHistoryList } from './history-list';
@@ -62,7 +62,7 @@ export function ResearchHomeScreen({
   }, [load]);
 
   return (
-    <Stack spacing={4} data-testid="research-home">
+    <Stack gap={4} dataTestId="research-home">
       <ResearchForm
         client={client}
         onStarted={onOpenRequest}

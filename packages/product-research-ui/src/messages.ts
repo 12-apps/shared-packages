@@ -30,6 +30,12 @@ export interface ResearchMessages {
    * the error banner when the phase is `error` with nothing to show.
    */
   runLoadFailed: string;
+  /**
+   * The button that reads a research again after it failed to load. With it the
+   * banner holds that button; without it a click anywhere on the banner reads
+   * again, which only a browser can offer. A React Native host must give it.
+   */
+  runRetry?: string;
 
   statusTitle: string;
   statusQuerying: string;

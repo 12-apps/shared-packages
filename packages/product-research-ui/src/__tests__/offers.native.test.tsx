@@ -1,0 +1,61 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Linking } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { BestOfferCard } from '../best-offer-card';
+import { CaveatChip } from '../caveat-chip';
+import { OffersTable } from '../offers-table';
+import { PT_BR_RESEARCH_MESSAGES } from '../pt-BR';
+import { offer } from './fake-client';
+import { NativeScreen } from './native-screen';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const URL_OF_STORE = 'https://store.example/coca';
+
+/** The offers through the native renderer: a store opens outside the app, a caveat opens on a tap. */
+describe('the native offers', () => {
+  it("opens the best offer's store in the phone's browser", () => {
+    const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    render(
+      <NativeScreen>
+        <BestOfferCard offer={offer()} quantity={12} messages={PT_BR_RESEARCH_MESSAGES} />
+      </NativeScreen>,
+    );
+    expect(screen.getByTestId('best-offer-total').textContent).toContain('R$ 85,80');
+    fireEvent.click(screen.getByTestId('best-offer-open'));
+    expect(open.mock.calls.map(([url]) => url)).toEqual([URL_OF_STORE]);
+  });
+
+  it("opens a listed offer's store from its row", () => {
+    const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    render(
+      <NativeScreen>
+        <OffersTable offers={[offer()]} messages={PT_BR_RESEARCH_MESSAGES} />
+      </NativeScreen>,
+    );
+    fireEvent.click(screen.getByTestId('offer-link-offer-1'));
+    expect(open.mock.calls.map(([url]) => url)).toEqual([URL_OF_STORE]);
+  });
+
+  it('says there is nothing to list', () => {
+    render(<OffersTable offers={[]} messages={PT_BR_RESEARCH_MESSAGES} />);
+    expect(screen.getByTestId('offers-empty').textContent).toContain(PT_BR_RESEARCH_MESSAGES.offersEmptyTitle);
+  });
+
+  it('shows the caveat of a chip on a tap, with one stop for it', () => {
+    render(
+      <NativeScreen>
+        <CaveatChip label="outra região" hint="A loja não entrega neste CEP" dataTestId="caveat" />
+      </NativeScreen>,
+    );
+    const chip = screen.getByTestId('caveat');
+    expect(chip.matches('[tabindex]')).toBe(false);
+    expect(screen.queryAllByRole('tooltip', { hidden: true })).toHaveLength(0);
+    fireEvent.click(chip);
+    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('A loja não entrega neste CEP');
+  });
+});

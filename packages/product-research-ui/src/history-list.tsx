@@ -15,12 +15,15 @@
 import type { JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
+import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
 import { Button } from '@12-apps/ui/form/Button';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { formatStamp } from './format';
 import { resolveMessages, type ResearchMessages } from './messages';
+import { drawnAs, OFF_HINT_OPEN } from './platform';
 import { isResearchRepeatable } from './repeat-guard';
 import type { ResearchRequestView } from './types';
 
@@ -70,16 +73,18 @@ function HistoryRow({
   // `repeat-guard.ts`. The chip keeps telling the server's story either way.
   const repeatable = isResearchRepeatable(request);
   return (
-    <Stack
+    <Box
       direction="row"
-      spacing={1.5}
-      sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-      data-testid={`research-history-${request.id}`}
+      rowGap={0}
+      columnGap={1.5}
+      align="center"
+      wrap
+      dataTestId={`research-history-${request.id}`}
     >
-      <Text variant="body" as="span">
+      <Text variant="body" {...drawnAs('span')}>
         {request.term}
       </Text>
-      <Text variant="caption" as="span" color="secondary">
+      <Text variant="caption" {...drawnAs('span')} color="secondary">
         {t.historyQuantity(request.quantity)} · {formatStamp(request.createdAt)}
       </Text>
       {statusChip(request, t)}
@@ -92,18 +97,19 @@ function HistoryRow({
         {t.historyOpen}
       </Button>
       {onRepeat && (
-        <Button
-          variant="text"
-          size="sm"
-          disabled={!repeatable}
-          title={repeatable ? undefined : t.historyRepeatRunningHint}
-          onClick={() => onRepeat(request)}
-          dataTestId={`research-history-repeat-${request.id}`}
-        >
-          {t.historyRepeat}
-        </Button>
+        <Tooltip title={repeatable ? '' : t.historyRepeatRunningHint} describeChild open={OFF_HINT_OPEN}>
+          <Button
+            variant="text"
+            size="sm"
+            disabled={!repeatable}
+            onClick={() => onRepeat(request)}
+            dataTestId={`research-history-repeat-${request.id}`}
+          >
+            {t.historyRepeat}
+          </Button>
+        </Tooltip>
       )}
-    </Stack>
+    </Box>
   );
 }
 
@@ -117,9 +123,9 @@ export function ResearchHistoryList({
   const t = resolveMessages(messages);
 
   return (
-    <Stack spacing={1} data-testid="research-history">
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Text variant="heading" as="h3" size="sm">
+    <Stack gap={1} dataTestId="research-history">
+      <Stack direction="row" gap={1} align="center" wrap>
+        <Text variant="heading" {...drawnAs('h3')} size="sm">
           {t.historyTitle}
         </Text>
         {onViewAll && (
@@ -134,7 +140,7 @@ export function ResearchHistoryList({
         )}
       </Stack>
       {requests.length === 0 && (
-        <Text variant="body" as="p" color="secondary" data-testid="research-history-empty">
+        <Text variant="body" {...drawnAs('p')} color="secondary" dataTestId="research-history-empty">
           {t.historyEmpty}
         </Text>
       )}
