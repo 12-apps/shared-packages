@@ -242,6 +242,25 @@ for (const { what, given, fails } of RATCHET) {
   if (got !== fails) failures.push(`ratchet: ${what}: expected ${fails} failure(s), got ${got}`);
 }
 
+// Splitting a file moves its findings; it adds none.
+const splitCase = (now, main) => verdict({
+  counts: new Map(Object.entries(now)), detail: new Map(), scannerMoved: false, baseline: { counts: new Map(Object.entries(main)) },
+  ledger: new Map(Object.entries(now).map(([k, n]) => [findingOf(k, n), { kind: "grandfathered", why: "a reason long enough" }])),
+}).failures.length;
+const [OLD, SPLIT] = ["a/b.ts — role-ink", "a/b.part.ts — role-ink"];
+const SPLITS = [
+  { what: "a split file keeps its folder's findings", now: { [OLD]: 1, [SPLIT]: 2 }, main: { [OLD]: 3 }, fails: 0 },
+  { what: "a split that adds one fails", now: { [OLD]: 2, [SPLIT]: 2 }, main: { [OLD]: 3 }, fails: 1 },
+  { what: "another rule's loss pays for nothing", now: { [SPLIT]: 1 }, main: { "a/b.ts — colour-mix": 1 }, fails: 1 },
+  { what: "another folder's loss pays for nothing", now: { "c/b.ts — role-ink": 1 }, main: { [OLD]: 1 }, fails: 1 },
+  { what: "a file main names does not gain what its folder lost", now: { [OLD]: 1, [SPLIT]: 2 }, main: { [OLD]: 2, [SPLIT]: 1 }, fails: 1 },
+  { what: "a file main names by another rule does not gain either", now: { [SPLIT]: 1 }, main: { [OLD]: 1, "a/b.part.ts — colour-mix": 1 }, fails: 1 },
+];
+for (const { what, now, main, fails } of SPLITS) {
+  const got = splitCase(now, main);
+  if (got !== fails) failures.push(`ratchet: ${what}: expected ${fails} failure(s), got ${got}`);
+}
+
 // The door above opens for the MEASURE alone.
 const SCANNER = Object.fromEntries(SCANNER_FILES.map((path) => [path, "// why\nexport const A = 1;\n"]));
 const reader = (files) => (path) => files[path] ?? null;

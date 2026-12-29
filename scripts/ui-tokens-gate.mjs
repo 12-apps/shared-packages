@@ -123,7 +123,9 @@
 // through `scripts/lib/exception-ledger.mjs`. The scope is whole folders, so a
 // new file is read, and held to zero, with nobody listing it. An unlisted finding fails, a
 // stale entry fails, and every count is held against the ledger on
-// `origin/main`: a file may lose findings, never gain them. Two deliberate
+// `origin/main`: a file may lose findings, never gain them. Splitting a file is
+// not a gain: a file main's ledger does not name may hold what its own folder
+// lost, rule by rule, and never one more. Two deliberate
 // ways through: an `exempt` entry (an argued, permanent raw value — the whole
 // `file — rule` bucket) is not held to main's count, and a PR that changes the
 // SCANNER may raise counts, since what moved is the measure, not the code
@@ -135,6 +137,7 @@
 // `--update` rewrites the ledger from the tree, keeping each entry's reason.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { checkLedger, readLedger, summarize } from "./lib/exception-ledger.mjs";
@@ -190,9 +193,27 @@ function exemptKeys(ledger) {
   return new Set([...ledger].filter(([, e]) => e.kind === "exempt").map(([f]) => parseFinding(f)?.key));
 }
 
+const fileOf = (key) => key.slice(0, key.lastIndexOf(" — "));
+/** One rule inside one folder: what a file split moves findings within. */
+const folderRule = (key) => `${dirname(fileOf(key))} — ${ruleOf(key)}`;
+
+function sumByFolder(counts, exempt) {
+  const sums = new Map();
+  for (const [key, n] of counts) if (!exempt.has(key)) sums.set(folderRule(key), (sums.get(folderRule(key)) ?? 0) + n);
+  return sums;
+}
+
+/** Whether a finding only moved: main's ledger does not name the file, and the folder holds no more of the rule than on main. */
+function movedOnly(counts, base, exempt) {
+  const known = new Set([...base.keys()].map(fileOf));
+  const [now, before] = [sumByFolder(counts, exempt), sumByFolder(base, exempt)];
+  return (key) => !known.has(fileOf(key)) && now.get(folderRule(key)) <= (before.get(folderRule(key)) ?? 0);
+}
+
 function growthFailures(counts, base, exempt) {
+  const moved = movedOnly(counts, base, exempt);
   return [...counts]
-    .filter(([key, n]) => !exempt.has(key) && n > (base.get(key) ?? 0))
+    .filter(([key, n]) => !exempt.has(key) && n > (base.get(key) ?? 0) && !moved(key))
     .map(([key, n]) => `${key}: ${n} findings, origin/main allows ${base.get(key) ?? 0} — the ledger only shrinks`);
 }
 
