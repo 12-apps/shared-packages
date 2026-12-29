@@ -1,16 +1,17 @@
 import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box.base';
 import { alpha, blend } from '../../../tokens/color';
-import { type FillRole, isBrand } from '../../../tokens/brand-fill';
+import { isBrand } from '../../../tokens/brand-fill';
 import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
-import { inkFor, type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
+import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { wordsOnFill } from '../../../tokens/words-on-fill';
 
 /**
  * EVERY COLOUR A BOX DRAWS, resolved once for both renderers: `box-layout.ts`
@@ -49,31 +50,12 @@ const INVERSE_OPAQUE_STRENGTH = 0.9;
 /** `always-light` is `white` by its role, for a screen that may not name a colour. */
 const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
 
-const BRAND_ROLES = ['primary', 'secondary'] as const;
-
-type BrandRoles = Partial<Record<(typeof BRAND_ROLES)[number], FillRole>>;
-
-/** Whether `painted` is a brand's own colour: the label on it is held at the theme's number for a brand. */
-const isBrandFill = (palette: object, painted: string | undefined): boolean =>
-  BRAND_ROLES.some((role) => {
-    const brand = (palette as BrandRoles)[role];
-    return brand !== undefined && [brand.main, typedMain(brand)].includes(painted ?? '');
-  });
-
-/** `palette` for the words on `fill`: an ink the theme typed is kept where it reads there, else it is the nearest one that does. */
-function wordsOn<P extends InkTheme['palette']>(palette: P, contrast: InkTheme['contrast'], fill: readonly string[], as: 'brand' | 'text'): P {
-  const { text } = palette as P & { text?: { primary: string; secondary: string } };
-  if (!text) return palette;
-  const onFill: InkTheme = { palette, contrast, heldOn: fill };
-  return { ...palette, text: { ...text, primary: inkFor(onFill, { ink: text.primary, as }), secondary: inkFor(onFill, { ink: text.secondary, as }) } };
-}
-
 const typedThemes = new WeakMap<object, Map<string | undefined, object>>();
 
 /**
  * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): a word or an
  * icon keeps the ink the theme typed where that reads on the fill at the number the theme declares, and is handed the
- * nearest one that does where it does not ({@link wordsOn}). A role's colour stays as typed.
+ * nearest one that does where it does not ({@link wordsOnFill}). A role's colour stays as typed.
  * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
  * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
  * `painted` is what the Box paints, step and all, and lets through what lies around where it is see-through: a word that
@@ -87,7 +69,7 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
   const page = backOnPage(theme);
   const around = fillAround(theme) ?? plainSurfaces(page);
   const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted], around))];
-  const palette = fill ? wordsOn(page.palette, page.contrast, fill, isBrandFill(page.palette, painted) ? 'brand' : 'text') : { ...page.palette };
+  const palette = painted !== undefined && fill ? wordsOnFill(page, fill, painted) : { ...page.palette };
   const typed = handedTheme({ ...page, palette: handedDown(palette, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill } });
   typedThemes.set(theme, perFill.set(painted, typed));
   return typed;

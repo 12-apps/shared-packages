@@ -192,7 +192,7 @@ const bubbleTransformFor = (gradient: boolean) => {
  */
 const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
   const { gradient, glass, customColor = 'primary', customSize } = flags;
-  const { light, main, contrastText } = brandRamp(theme, customColor, palette);
+  const { light, main, runInk } = brandRamp(theme, customColor, palette);
   const scale = labelScaleFor(customSize);
   const bubbleTransform = bubbleTransformFor(Boolean(gradient));
 
@@ -208,7 +208,7 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
       ? `linear-gradient(135deg, ${light}, ${main})`
       : 'unset',
     // MUI's own white belongs to the signals; on a brand's run the ink is the brand's.
-    ...(gradient && isBrand(customColor) && { color: contrastText }),
+    ...(gradient && isBrand(customColor) && { color: runInk }),
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,

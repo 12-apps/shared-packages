@@ -2,10 +2,10 @@ import { cleanup, render } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { FEW_SEEDS, READS_FOR_SURE } from '../../../tokens/__tests__/any-seed';
-import { exactSeen } from '../../../tokens/__tests__/measure';
-import { alpha, blend, decomposeColor } from '../../../tokens/color';
-import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { FEW_SEEDS, READS_FOR_SURE } from '../../../../tokens/__tests__/any-seed';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { alpha, blend, decomposeColor } from '../../../../tokens/color';
+import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 
 /** One word on the screen: its ink, and the colour under it. */
 interface Word {

@@ -12,7 +12,7 @@ import {
   solidAtRest,
   stopsUnderInk,
 } from './Button.hover';
-import { brandPaint, type FillRole, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
+import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { pageGrounds } from '../../../tokens/page-grounds';
@@ -112,12 +112,12 @@ const quiet = (theme: Theme, palette: ColorPalette): CSSObject => ({
   '&:hover': { backgroundColor: alpha(palette.main, WASH), color: quietWashInk(theme, palette) },
 });
 
-/** A brand's solid is its colour as typed ({@link brandPaint}); a signal's fill moves until its label reads. */
-const solidPaint = (theme: Theme, palette: ColorPalette, color: string): SolidPaint => {
-  if (isBrand(color)) return brandPaint(theme, palette);
-  const { ink, fill } = solidAtRest(palette.main, palette.contrastText, absoluteInk(theme), inkPair(theme));
-  return { ink, fill, hover: fillUnderInk(palette.dark, ink, absoluteInk(theme)) };
-};
+/** A brand's solid is its colour as typed ({@link controlPaint}); a signal's fill moves until its label reads. */
+const solidPaint = (theme: Theme, palette: ColorPalette, color: string): SolidPaint =>
+  controlPaint(theme, color, palette, () => {
+    const { ink, fill } = solidAtRest(palette.main, palette.contrastText, absoluteInk(theme), inkPair(theme));
+    return { ink, fill, hover: fillUnderInk(palette.dark, ink, absoluteInk(theme)) };
+  });
 
 const VARIANT_STYLES: Record<
   string,

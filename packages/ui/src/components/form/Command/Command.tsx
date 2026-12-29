@@ -22,7 +22,7 @@ import { useCommandPalette } from './Command.hooks';
 import { COMMAND_MAX_HEIGHT } from './Command.metrics';
 import { CommandEmpty, CommandInkContext, CommandLoading } from './Command.parts';
 import { groupItems, resolveCommandProps } from './Command.state';
-import { commandHairline, commandInk, commandPaperStyles, commandRowWash, commandSizeStyles } from './Command.styles';
+import { commandInk, commandPaperStyles, commandRowWash, commandSizeStyles } from './Command.styles';
 import type {
   CommandGroupProps,
   CommandInputProps,
@@ -30,6 +30,7 @@ import type {
   CommandListProps,
   CommandProps,
 } from './Command.types';
+import { hairlineIn } from '../../../tokens/drawn-in';
 import { rem, sxRem } from '../../../tokens/relative';
 import { onPage } from '../../../platform/on-page';
 
@@ -89,7 +90,7 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
             dataTestId={testId('input')}
           />
 
-          <Divider sx={ink ? { borderColor: commandHairline(ink) } : undefined} />
+          <Divider sx={ink ? { borderColor: hairlineIn(ink) } : undefined} />
 
           <DialogContent sx={{ p: 0, maxHeight: (t: Theme) => contentMaxHeight(t, props.maxHeight), overflow: 'auto' }}>
             <CommandBody
@@ -332,7 +333,7 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
             height: sxRem(20),
             fontSize: rem(theme, 11.2),
             ml: 1,
-            ...(ink && { color: ink, borderColor: commandHairline(ink) }),
+            ...(ink && { color: ink, borderColor: hairlineIn(ink) }),
           }}
         />
       )}

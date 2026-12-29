@@ -1,7 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
-import { brandPaint } from '../../../tokens/brand-fill';
+import { controlPaint } from '../../../tokens/brand-fill';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -28,7 +28,7 @@ const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
 
 /** The selected pill: the brand as typed, and its hover under the same ink. */
 const selectedPill = (theme: Theme): CSSObject => {
-  const { fill, ink, hover } = brandPaint(theme, theme.palette.primary);
+  const { fill, ink, hover } = controlPaint(theme, 'primary', theme.palette.primary);
   return {
     backgroundColor: fill,
     color: ink,

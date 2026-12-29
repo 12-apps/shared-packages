@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { fillWordsCases } from './Box.fill-words.cases';
+import { fillWordsCases } from './__tests__/Box.fill-words.cases';
 import { Box } from './Box';
 import { ThemeProvider, createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';

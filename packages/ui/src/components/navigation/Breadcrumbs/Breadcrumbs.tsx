@@ -58,7 +58,8 @@ const getSeparator = (separatorType: string) => {
   return <AnimatedSeparator>{separatorContent}</AnimatedSeparator>;
 };
 
-const Trail = React.forwardRef<HTMLElement, BreadcrumbsProps>(
+/** The `glass` and `elevated` bars paint a ground of their own, near opaque, under the crumbs. */
+export const Breadcrumbs = asPage(React.forwardRef<HTMLElement, BreadcrumbsProps>(
   (componentProps, ref) => {
     const {
       variant,
@@ -129,9 +130,6 @@ const Trail = React.forwardRef<HTMLElement, BreadcrumbsProps>(
       </StyledBreadcrumbs>
     );
   },
-);
+), ({ variant }) => ({ off: variant !== 'glass' && variant !== 'elevated' }));
 
-Trail.displayName = 'Breadcrumbs';
-
-/** The `glass` and `elevated` bars paint a ground of their own, near opaque, under the crumbs. */
-export const Breadcrumbs = asPage(Trail, ({ variant }) => ({ off: variant !== 'glass' && variant !== 'elevated' }));
+Breadcrumbs.displayName = 'Breadcrumbs';

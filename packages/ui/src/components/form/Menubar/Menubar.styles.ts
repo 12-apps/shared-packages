@@ -1,10 +1,11 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { glassOf, inkOnGlass, inkWithNoFill } from './Menubar.ink';
+import { barGlass, inkWithNoFill } from './Menubar.ink';
 import { MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types';
 import { brandRamp } from '../../../tokens/brand-ramp';
+import { glassOf, inkOnGlass } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem } from '../../../tokens/scales';
 
@@ -63,9 +64,9 @@ const GLASS_LAYERS = 3;
  */
 const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSObject> = {
   glass: (theme, { glass, vertical }) => ({
-    backgroundColor: glassOf(theme, glass),
+    backgroundColor: glassOf(barGlass(theme, glass)),
     // The glass is the paper's whatever `color` says, and so is the ink on it.
-    color: inkOnGlass(theme, absoluteInk(theme), glass, vertical ? 1 : GLASS_LAYERS),
+    color: inkOnGlass(theme, theme.palette.text.primary, { ...barGlass(theme, glass), layers: vertical ? 1 : GLASS_LAYERS }, absoluteInk(theme)),
     backdropFilter: `blur(${rem(theme, 20)})`,
     borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
   }),
@@ -78,7 +79,7 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
       background: gradient
         ? `linear-gradient(135deg, ${accent.light}, ${accent.hover ?? accent.dark})`
         : accent.main,
-      color: accent.contrastText,
+      color: accent.runInk,
     };
   },
 

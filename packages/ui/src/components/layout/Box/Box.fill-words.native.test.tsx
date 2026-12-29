@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { fillWordsCases } from './Box.fill-words.cases';
+import { fillWordsCases } from './__tests__/Box.fill-words.cases';
 import { Box } from './Box.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { EN_US_MAP_PREVIEW_COPY } from '../../../en-US.data-display';

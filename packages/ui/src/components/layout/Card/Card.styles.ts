@@ -16,8 +16,8 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
+import { inkAcross } from '../../../tokens/brand-ramp';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
-import { inkOver } from '../../../tokens/ink-over';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';
 
@@ -141,7 +141,7 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   gradient: (theme, lifted) => ({
     surface: {
       background: cardGradient(theme, false),
-      color: gradientInk(theme),
+      color: inkAcross(theme.palette.primary, theme.palette.secondary),
       boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha)}`,
     },
     hover: { background: cardGradient(theme, lifted) },
@@ -165,14 +165,8 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   }),
 };
 
-/** The brand's ink where it also reads on the second stop: each brand colour has an ink of its own, and the card writes in one (FUT-8028). */
-const gradientInk = ({ palette: { primary, secondary } }: Theme): string =>
-  primary.declared?.exact && !primary.declared.inkStated
-    ? inkOver([primary.main, secondary.main], primary.contrastText)
-    : primary.contrastText;
-
 const cardGradient = (theme: Theme, lifted: boolean): string => {
-  const ink = gradientInk(theme);
+  const ink = inkAcross(theme.palette.primary, theme.palette.secondary);
   // A stop's hover was chosen under its own ink: under the other stop's it stays at rest.
   const stopOf = ({ main, dark, hover = dark, contrastText, declared }: PaletteColor): string =>
     !lifted || (declared?.exact && contrastText !== ink) ? main : hover;
@@ -193,13 +187,16 @@ interface CardStyleArgs {
   glow: boolean;
   pulse: boolean;
   borderRadius: BorderRadius;
+  /** The ink of its words, under the variant's own. */
+  ink?: string;
 }
 
 export const cardStyles = (
   theme: Theme,
-  { variant, interactive, glow, pulse, borderRadius }: CardStyleArgs,
+  { variant, interactive, glow, pulse, borderRadius, ink }: CardStyleArgs,
 ): CSSObject => {
   const base: CSSObject = {
+    ...(ink && { color: ink }),
     borderRadius: borderRadiusFor(theme, borderRadius),
     transition: theme.transitions.create(
       ['box-shadow', 'transform', 'border-color', 'background-color'],

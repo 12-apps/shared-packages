@@ -137,6 +137,12 @@ function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: Ca
   return { ...base, ...(sx as CardLook) } as SxProps<Theme>;
 }
 
+/** The ink of the words that name none, where the card paints its own ground: MUI reads it from the theme around the card. */
+function ownInk(theme: Theme, paint: ReturnType<typeof cardGround>): string | undefined {
+  const inside = paintedBy(theme, paint);
+  return inside === theme ? undefined : inside.palette.text.primary;
+}
+
 export const Card: React.FC<CardProps> = (rawProps) => {
   const {
     children,
@@ -179,7 +185,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // half-rendered card cannot be clicked through.
   const idle = !loading;
   const paint = cardGround({ variant, accent, surface });
-  const inside = paintedBy(theme, paint);
+  const ink = ownInk(theme, paint);
 
   return (
     <MuiCard
@@ -189,9 +195,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       onBlur={idle ? onBlur : undefined}
       sx={cardSx(
         {
-          // Words with no ink of their own take the card's, which MUI reads from the theme around it.
-          ...(inside !== theme && { color: inside.palette.text.primary }),
-          ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius }),
+          ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius, ink }),
           position: 'relative',
           opacity: loading ? CARD_LOADING.opacity : 1,
           pointerEvents: loading ? 'none' : 'auto',

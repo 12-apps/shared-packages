@@ -36,7 +36,7 @@ brandFillCases('web, after the provider round trip', (ui) => {
   const solid = background(back, 'primary', 'solid');
   const button = buttonVariantStyles(theme, 'solid', getColorFromTheme(theme, 'primary'), 'primary') as Rule;
   const pill = ruleAt(tabsRootStyles({ theme, customVariant: 'pills' } as Parameters<typeof tabsRootStyles>[0]), '&.Mui-selected');
-  const avatar = brandAccent(theme, secondary);
+  const avatar = brandAccent(theme, 'secondary', secondary);
   return [
     { what: 'mui', fill: primary.main, ink: primary.contrastText, hover: primary.hover, as: 'brand' },
     { what: 'back', fill: back.palette.secondary.main, ink: back.palette.secondary.contrastText, hover: back.palette.secondary.hover, as: 'brand' },

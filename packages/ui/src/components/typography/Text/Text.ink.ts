@@ -3,7 +3,7 @@ import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { solidLook } from '../../form/Button/Button.hover';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 import { WHITE } from '../../../tokens/absolutes';
-import { brandPaint, type FillRole, isBrand } from '../../../tokens/brand-fill';
+import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import { isReadable, mix } from '../../../tokens/color';
 import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
@@ -153,7 +153,7 @@ function onFillPlan(role: InkRole, [color, ink]: readonly [ColorValue, TextInk],
   const { contrastText } = role;
   const theme = themeOf(source);
   // The brand's own fill never moves, so its ink is the brand's answer; a signal's fill moves under its ink.
-  if (isOnOwnFill(theme)) return { ink: ink === 'onSolid' ? (isBrand(color) ? brandPaint(theme, role, 'text') : solidLook(role)).ink : contrastText };
+  if (isOnOwnFill(theme)) return { ink: ink === 'onSolid' ? controlPaint(theme, color, role, () => solidLook(role), 'text').ink : contrastText };
   const around = fillAround(theme);
   const on = around && [around];
   const reads = (shade: string): boolean => inkFor(theme, { ink: shade, on }) === shade;
@@ -184,17 +184,22 @@ function rolePlan(role: InkRole, named: readonly [ColorValue, TextInk], source: 
   }
 }
 
-function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
-  const { role } = source;
+/** The body ink, or the muted one. */
+function neutralPlan(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   const text = ink === 'onPage' || ink === 'onWash' ? pageText(source) : source.text;
-  // On an ink ground every colour reads as the surface it is cut from.
-  if (ink === 'inverse') return { ink: source.paper, on: [pageText(source).primary] };
-  if (ink === 'inverseDefault') return { ink: source.page, on: [pageText(source).primary] };
-  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, [color, ink], source);
   const own = color === 'secondary' ? text.secondary : text.primary;
   if (ink !== 'onTint') return { ink: own };
   // The muted ink moves toward the body ink on a tint; the body ink moves nowhere.
   return { ink: color === 'secondary' ? mix(own, text.primary, QUIET_INK_SHARE) : own, on: [tintUnder(text.primary, source)] };
+}
+
+function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
+  const { role } = source;
+  // On an ink ground every colour reads as the surface it is cut from.
+  if (ink === 'inverse') return { ink: source.paper, on: [pageText(source).primary] };
+  if (ink === 'inverseDefault') return { ink: source.page, on: [pageText(source).primary] };
+  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, [color, ink], source);
+  return neutralPlan(color, ink, source);
 }
 
 /** The ink for `color` at the step `ink` names, held at the theme's contrast. */
