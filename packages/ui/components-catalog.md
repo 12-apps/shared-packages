@@ -697,7 +697,7 @@ Components for user input and form interactions.
 ### Switch
 **Purpose**: Toggle switch for boolean values
 **Use Cases**: Settings, feature toggles, on/off states
-**Features**: Labels, disabled state, controlled/uncontrolled
+**Features**: Labels, disabled state, controlled/uncontrolled; `tapSize` (the press area at least that many px each way, e.g. 44 for a switch alone in a list row; the drawing and the row stay as they are; web and native)
 **Location**: `src/components/form/Switch`
 **Docs**: `src/components/form/Switch/Switch.md`
 
@@ -1232,7 +1232,7 @@ General-purpose utility components.
 ### Icon
 **Purpose**: One glyph on both renderers (web AND React Native)
 **Use Cases**: Any glyph a ported component or a cross-platform screen draws
-**Features**: `name` from `src/icons/glyphs.json` (84 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name, except `ForkKnife`, which is MUI's `Restaurant` (328 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; `strokeWidth` for a line glyph (one whose own data has a width: the host's drawing, stroked and unfilled; a filled glyph ignores it); path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
+**Features**: `name` from `src/icons/glyphs.json` (84 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name, except `ForkKnife`, which is MUI's `Restaurant` (328 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, or `size="text"` for a glyph inside a sentence (it follows the text around it), `inline` for a sized glyph that sits on the line of a sentence, `color` from the palette, `label` for accessibility; `strokeWidth` for a line glyph (one whose own data has a width: the host's drawing, stroked and unfilled; a filled glyph ignores it); path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
 **Location**: `src/icons` (import path `@12-apps/ui/icons`; one glyph: `@12-apps/ui/icons/glyphs/<Name>`)
 **Docs**: `src/icons/Icon.md`
 **Glyphs for devices**: `TvOutlined`, `ScaleOutlined`, `PrintOutlined`, `CreditScoreOutlined`, `LocalAtmOutlined`, `DeliveryDiningOutlined`, `LocalDiningOutlined`, `LockOutlined`
@@ -1325,7 +1325,7 @@ General-purpose utility components.
 ### FixedLayer
 **Purpose**: A layer held to an edge of the screen (bottom, or top) while the page scrolls under it, above the content and under every Dialog and toast, taking no room (web AND React Native)
 **Use Cases**: A floating undo receipt or action bar, a notice held to the top, instead of `position: fixed` with a hand-picked z-index plus a spacer
-**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `layer` (`appBar`; `modal`: level with a Dialog), `disablePortal` (web: drawn in place), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
+**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `layer` (`appBar`; `modal`: level with a Dialog), `disablePortal` (web: drawn in place), `margin` (a card off the edge: room outside its box at the held edge and both sides, where the page takes the taps), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
 **Native**: yes
 **Location**: `src/components/utility/FixedLayer`
 **Docs**: `src/components/utility/FixedLayer/FixedLayer.md`

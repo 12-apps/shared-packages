@@ -211,6 +211,7 @@ const WEB: Record<string, Row[]> = {
   FormHoldProvider: asItHolds,
   FormLabel: line,
   FormMessage: line,
+  GlyphIcon: shares,
   GoogleIcon: shares,
   HeaderActions: shares,
   HeaderButton: shares,

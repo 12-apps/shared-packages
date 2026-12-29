@@ -29,7 +29,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>((props, ref) =>
   const {
     variant, color, size, label, description, glow, glass, gradient, labelPosition,
     onIcon, offIcon, onText, offText, error, helperText, trackWidth, trackHeight,
-    checked, onChange, animated, loading, ripple, pulse,
+    checked, onChange, animated, loading, ripple, pulse, tapSize,
     id, inputProps,
     ...others
   } = withDefaults(props, DEFAULTS) as ResolvedProps;
@@ -63,6 +63,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>((props, ref) =>
       loading={loading}
       ripple={ripple}
       pulse={pulse}
+      tapSize={tapSize}
       checked={checked}
       onChange={onChange}
       onIcon={onIcon}

@@ -67,6 +67,8 @@ const MUST_CONTAIN = [
   ['the charge screens of @12-apps/card-terminal/react', 'terminal-wait'],
   // A container name only the panel's native build carries (FUT-7240).
   ['the native tender split of @12-apps/payments-frontend/tender-split', 'tender-actions'],
+  // What the pull says of itself on a device with nothing to run (FUT-7299).
+  ['the pull of @12-apps/pwa/react/pull-to-refresh', 'pwa: pull-to-refresh not mounted'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],
@@ -83,6 +85,12 @@ const MUST_NOT_CONTAIN = [
   // observability-frontend loads it with a dynamic import, which Metro bundles
   // too, so the name shows up if Metro ever falls back to that root (FUT-7231).
   ['the web observability-frontend root (@sentry/react)', 'sentry.javascript'],
+  // The drawn pieces of `@12-apps/pwa` have one source and import the services
+  // by their plain name, so only the platform extension picks the device's. Each
+  // name is an API the web service calls, and shows up if Metro picks that one.
+  ['the web install prompt of @12-apps/pwa', 'beforeinstallprompt'],
+  ['the web reload of @12-apps/pwa', 'getRegistration'],
+  ['the web pull gesture of @12-apps/pwa', 'scrollingElement'],
 ];
 
 let failed = false;

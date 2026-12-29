@@ -113,6 +113,12 @@ for (const native of [false, true]) {
   const brought = carried(builtFile('icons', native));
   if (brought.length > 0) failures.push(`Icon (${native ? 'native' : 'web'}) reaches ${brought.length} glyph module(s): ${brought.slice(0, 5).join(', ')}`);
 }
+// `GlyphIcon` is for a host that draws only its own glyphs: on the web it must
+// not bring the table `Icon` looks a name up in. (A device's is `Icon` itself.)
+const TABLE = 'src/icons/paths.generated.ts';
+const bringsTable = (subpath) => [...reached(builtFile(subpath, false))].some((path) => readFileSync(path, 'utf8').includes(TABLE));
+if (!bringsTable('icons')) failures.push(`the table of names was not found in the build: no file is stamped ${TABLE}`);
+if (bringsTable('icons/GlyphIcon')) failures.push('GlyphIcon (web) brings the table of names');
 
 if (failures.length > 0) {
   console.error(`ui icons: ${failures.join('\nui icons: ')}`);

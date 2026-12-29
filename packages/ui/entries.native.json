@@ -97,6 +97,7 @@
   "form/UploadButton": "src/components/form/UploadButton/index.native.ts",
   "form/total-form": "src/components/form/total-form/index.native.ts",
   "icons": "src/icons/index.native.ts",
+  "icons/GlyphIcon": "src/icons/GlyphIcon.native.ts",
   "layout/Accordion": "src/components/layout/Accordion/index.native.ts",
   "layout/AppFrame": "src/components/layout/AppFrame/index.native.ts",
   "layout/Box": "src/components/layout/Box/index.native.ts",

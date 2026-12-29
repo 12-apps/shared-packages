@@ -127,6 +127,19 @@ export const InASentence: Story = {
   ),
 };
 
+/** `inline`: a glyph of a set size inside a sentence sits on the line as a `text` one does, whatever the size. */
+export const SizedInASentence: Story = {
+  render: () => (
+    <Box gap={2} bg="default">
+      {SIZE_VALUES.map((size) => (
+        <Text key={size} as="p" size="md">
+          Toque em <Icon name="Home" size={size} inline color="inherit" /> para voltar ao início.
+        </Text>
+      ))}
+    </Box>
+  ),
+};
+
 export const Colors: Story = {
   render: () => (
     <Box direction="row" gap={2}>
