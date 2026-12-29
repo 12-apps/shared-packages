@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PullRefresh, PullRefreshIndicator, type PullRefreshProps } from './index';
 import { LABELS, pullTracker, THRESHOLD } from './PullRefresh.fixtures';
@@ -34,6 +34,14 @@ const lift = (): boolean => fireEvent.touchEnd(list(), at());
 
 const PULLED = 30;
 const ARMED = THRESHOLD + 5;
+
+// The gesture loads once and stays: from here on every mount has it at once.
+// How it arrives is `PullRefresh.load.test.tsx`.
+beforeAll(async () => {
+  const { unmount } = render(<PullRefresh {...props()} />);
+  await screen.findByTestId('chip');
+  unmount();
+});
 
 describe('PullRefresh', () => {
   const mount = (given = props()) => {
