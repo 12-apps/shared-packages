@@ -51,7 +51,7 @@ export const flat = (value: object, path = ''): [path: string, value: unknown][]
 /** `palette` in eight digits (FNV-1a over its tokens in the order of their paths): what only this package states is left out. */
 export const digestOf = (palette: Partial<BrandPalette>): string => {
   const { contrast: _contrast, uiPalette: _uiPalette, belowDeclared: _belowDeclared, ...tokens } = palette;
-  const lines = flat(tokens).filter(([path]) => !path.endsWith('.outline')).map(([path, value]) => `${path}=${String(value)}`).sort();
+  const lines = flat(tokens).filter(([name]) => !name.endsWith('.outline')).map(([name, value]) => `${name}=${String(value)}`).sort();
   const hash = [...lines.join('\n')].reduce((state, letter) => Math.imul(state ^ letter.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5);
   return hash.toString(16).padStart(8, '0');
 };

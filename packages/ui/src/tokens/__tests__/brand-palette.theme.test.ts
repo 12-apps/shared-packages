@@ -40,6 +40,12 @@ describe('a theme of a solved palette (FUT-9367)', () => {
     expect({ count: faults.length, first: faults.slice(0, 3) }).toEqual({ count: 0, first: [] });
   }, 60_000);
 
+  it('gives no outline to a brand no solver stated one for, on any ground', () => {
+    const { palette, contrast } = createUiTheme({ mode: 'light', palette: { primary }, contrast: { brand: 3 } });
+    expect(palette.primary.declared?.exact).toBe(true);
+    expect(solidRole({ palette, contrast, heldOn: [primary] }, palette.primary)).not.toHaveProperty('outline');
+  });
+
   it.each(MODES)('carries every colour of the palette to native and, there and back, to the web in %s mode', (mode) => {
     for (const [one, other] of PAIRS.slice(0, 20)) {
       const brandPalette = solveBrandPalette({ primary: one, secondary: other, mode });
