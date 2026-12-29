@@ -42,9 +42,7 @@ function ratio(ground: string, ink: string, k = 1): number {
 
 /**
  * The pairs `Box.md` names for text on a soft ground (FUT-9157), in the lib's
- * default theme. `soft-warning` takes `neutral` alone: its `onTint` ink is
- * 3.47:1 by day, which the last case pins so the doc and the story change the
- * day the theme's inks do.
+ * default theme: `neutral` and the signal's own `onTint` ink on each of them.
  */
 describe.each(['light', 'dark'] as const)('Box soft grounds: contrast of the named inks (%s)', (mode) => {
   const theme = createUiTheme({ mode });
@@ -54,7 +52,7 @@ describe.each(['light', 'dark'] as const)('Box soft grounds: contrast of the nam
     expect(ratio(ground(signal), inkIn(theme, 'neutral', 'main'))).toBeGreaterThanOrEqual(MIN);
   });
 
-  it.each(['success', 'danger', 'info'] as const)('%s onTint holds 4.5:1 on its soft ground', (signal) => {
+  it.each(SIGNALS)('%s onTint holds 4.5:1 on its soft ground', (signal) => {
     expect(ratio(ground(signal), inkIn(theme, signal, 'onTint'))).toBeGreaterThanOrEqual(MIN);
   });
 
@@ -65,9 +63,4 @@ describe.each(['light', 'dark'] as const)('Box soft grounds: contrast of the nam
     expect(ratio(ground('success'), inkIn(theme, 'success', 'onTint'), k)).toBeGreaterThanOrEqual(MIN);
     expect(ratio(ground('success'), inkIn(theme, 'neutral', 'main'), k)).toBeGreaterThanOrEqual(MIN);
   });
-});
-
-it('warning onTint is under 4.5:1 on soft-warning by day, which is why Box.md names neutral alone there', () => {
-  const theme = createUiTheme({ mode: 'light' });
-  expect(ratio(background(theme, 'soft-warning'), inkIn(theme, 'warning', 'onTint'))).toBeLessThan(MIN);
 });

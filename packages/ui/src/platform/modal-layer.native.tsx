@@ -5,6 +5,7 @@ import { Backdrop } from './backdrop.native';
 import { ShownLayerScope, useModalShownLayer } from './focus-on-show.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
+import { OnPage } from './on-page.native';
 import { OverlayScope } from './overlay-scope.native';
 import { ReturnFocus } from './return-focus.native';
 import { PortalRoot, useModalPortals } from '../components/utility/Portal/PortalHost.native';
@@ -80,7 +81,7 @@ export function ModalLayer({
           <PortalRoot store={portals.store} onFocus={claimFocus}>
             <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
               {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
-              {typeof children === 'function' ? children(keyboard.overlap) : children}
+              <OnPage>{typeof children === 'function' ? children(keyboard.overlap) : children}</OnPage>
             </View>
           </PortalRoot>
         </ShownLayerScope>

@@ -40,12 +40,16 @@ export interface TextBelow {
 }
 
 /**
- * Which step of `color` the text draws (see `Text.ink.ts`):
+ * Which step of `color` the text draws (see `Text.ink.ts`). Every step is held
+ * at the contrast the theme declares (`theme.contrast.text`, 4.5 when it states
+ * none) on the grounds named here: a colour that reads there is drawn as the
+ * theme states it, any other takes the nearest shade that does.
  *
- * - `main`: the colour itself.
+ * - `main`: the colour itself, on the page, the paper, and the raised and
+ *   sunken surfaces the theme states.
  * - `onTint`: the step that reads on a `Box` tinted with that colour (a role's
  *   dark step by day and light step by night; the muted ink raised toward the
- *   body ink).
+ *   body ink), at any wash up to 18%.
  * - `light` / `dark`: that step of a role in BOTH modes (`warning.dark` by day
  *   and by night), as `Box`'s `borderStep` draws a border; the text inks
  *   (`neutral`, `secondary`) have no steps and draw as `main`.
@@ -56,19 +60,20 @@ export interface TextBelow {
  * - `onFill`: the role's `contrastText`, for text on a `Box` filled with that
  *   colour (`bg="primary"`): the ink the theme solves to read on the role's
  *   `main` whatever the brand colour (dark on a yellow, white on a navy). The
- *   text inks (`neutral`, `secondary`) have no fill and draw as `main`.
- * - `onPage`: the role's `main` held at 4.5:1 on the page's two grounds
- *   (`background.default` and `background.paper`), stepped toward the body
- *   ink only when it falls short (an indigo at 4.47:1 on white): an active
- *   label or a link in a brand colour that must read as text.
+ *   text inks (`neutral`, `secondary`) have no fill and draw as `main`. With no
+ *   filled `Box` around, it is calculated on the page, as any other ink.
+ * - `onPage`: the role's `main` on the page and the surfaces, by the name that
+ *   says so: an active label or a link in a brand colour that must read as text.
+ *   It keeps to the page inside a filled `Box` too, whose dialogs stand on it.
  * - `onWash`: `onPage` that also holds on the surfaces a pressable row is
  *   drawn on: the raised paper of a popover or panel, and the theme's hover
  *   and selected washes and a neutral button's pressed wash laid over each
  *   ground. Use it for a brand label on a row that is selected or pressed (a
  *   checked chip, a pressed action).
  * - `onSolid`: the ink on a `Box` with `bgStep="solid"`, the pair a native
- *   solid `Button` draws at rest, which holds 4.5:1 where `onFill` on the
- *   role's own `main` may not.
+ *   solid `Button` draws at rest: a fill stepped to hold the role's own ink,
+ *   where `onFill` on `main` may have to draw the other one. Inside a filled
+ *   `Box` both read the fill it paints, so naming the other one still holds.
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
@@ -121,9 +126,10 @@ export interface TextBaseProps {
   underline?: boolean;
   strikethrough?: boolean;
   /**
-   * Whether a `caption` fades its ink (opacity 0.8, the default). `false`
-   * keeps the caption's size, line height and tracking at its colour's full
-   * ink: a secondary caption faded falls under AA on a card (FUT-6688).
+   * Whether a `caption` draws its ink quieter (the default): the ink itself,
+   * never the element's opacity, and only as far as the theme's contrast
+   * allows. `false` keeps the caption's size, line height and tracking at its
+   * colour's full ink (FUT-6688, FUT-7650).
    * Other variants never fade.
    */
   fade?: boolean;

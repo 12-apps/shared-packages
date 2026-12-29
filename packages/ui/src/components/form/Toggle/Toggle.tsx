@@ -11,6 +11,7 @@ import {
 } from './Toggle.styles';
 import type { ToggleProps } from './Toggle.types';
 
+import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
 
 const StyledToggle = styled(ToggleButton, {
@@ -77,15 +78,18 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
         data-testid={testIds.container}
         {...props}
       >
-        {icon && (
-          <span
-            style={{ marginRight: children ? rem(theme, TOGGLE_ICON_GAP_PX) : '0' }}
-            data-testid={testIds.icon}
-          >
-            {icon}
-          </span>
-        )}
-        {children}
+        {/* A chosen one paints a fill, and `soft` a wash that a pointer moves past what an ink at rest can hold. */}
+        <OnPage veil fill={Boolean(props.selected)}>
+          {icon && (
+            <span
+              style={{ marginRight: children ? rem(theme, TOGGLE_ICON_GAP_PX) : '0' }}
+              data-testid={testIds.icon}
+            >
+              {icon}
+            </span>
+          )}
+          {children}
+        </OnPage>
       </StyledToggle>
     );
   },

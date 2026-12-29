@@ -10,6 +10,7 @@ import { ModalPanelContents } from './StackedModal.parts';
 import type { PanelStyleProps } from './StackedModal.styles';
 import { dialogRootStyles, STYLE_ONLY_PROPS } from './StackedModal.styles';
 import type { StackedModalProps } from './StackedModal.types';
+import { onPage } from '../../../platform/on-page';
 
 const StyledDialog = styled(Dialog, {
   shouldForwardProp: (prop) => !STYLE_ONLY_PROPS.includes(prop as string),
@@ -58,7 +59,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
   );
   const { titleId, descId } = modalAriaIds(modalId, ariaLabelledBy, ariaDescribedBy);
 
-  return (
+  return onPage(
     <StyledDialog
       ref={dialogRef}
       open={Boolean(open)}
@@ -106,7 +107,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
         rtl={rtl}
         dataTestId={dataTestId}
       />
-    </StyledDialog>
+    </StyledDialog>,
   );
 };
 

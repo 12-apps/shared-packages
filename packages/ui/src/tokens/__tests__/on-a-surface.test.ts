@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { decomposeColor } from '../color';
 import { inkOn, keptOn, losesOn, softOnGrounds, washAway } from '../hold-contrast';
 import { handedDown, pageAround, surfaceAround, wordGrounds } from '../page-around';
-import { discOnFill, inkOnFill, markInk, onGrounds, paletteRole, roleAsText, roleInk, solidGround, solidOnFill, solidRole, stepAsText, stopsOf, wordInk } from '../palette-role';
+import { augmentColor, discOnFill, inkOnFill, markInk, onGrounds, paletteRole, roleAsText, roleInk, solidGround, solidOnFill, solidRole, stepAsText, stopsOf, wordInk } from '../palette-role';
 import { heldTheme } from './held-theme';
 import { exactSeen } from './measure';
 
@@ -80,6 +80,14 @@ describe('an ink handed to a surface', () => {
     const faded = { ...theme, palette: handedDown({ ...theme.palette, common: { white: '#cccccc', black: '#444444' } }, palette) };
     expect(exactSeen('#ffffff', '#7a7a7a')).toBeLessThan(NUMBERS.text);
     expect(inkOnFill(faded, '#ffffff')).toBe('#ffffff');
+  });
+
+  it('a role as text is drawn as the surface hands it', () => {
+    expect(roleAsText(inside('#112233'), augmentColor('#334455'))).toBe('#334455');
+  });
+
+  it.each(['rgb(255 255 255)', 'rgba(300, 0, 0, .5)'])('%s, which no ratio is read from, stays as typed', (ink) => {
+    expect(inkOn(ink, '#112233')).toBe(ink);
   });
 
   it('is held on the paper of a part that is back on the page', () => {
@@ -214,7 +222,7 @@ describe('the stops of a gradient that moved', () => {
 });
 
 describe('a role as text', () => {
-  it('is as typed on the page where its fill did not move', () => {
+  it('is as typed on the page where it reads there', () => {
     const { success } = palette;
     expect(success.declared?.main).toBe(success.main);
     expect(roleAsText(page, success)).toBe(success.main);
@@ -235,11 +243,11 @@ describe('a role as text', () => {
     expect(roleInk(lime, primary)).toBe(primary.main);
   });
 
-  it('whose fill did not move is as typed on the page, though it stands there without reading', () => {
+  it('whose fill did not move is held all the same where it stands on the page without reading', () => {
     const role = paletteRole({ main: '#0E9F6E', contrastText: '#000' }, NUMBERS, '#fff', '#fff', 'host');
     expect(role.main).toBe('#0E9F6E');
     expect(exactSeen(role.main, '#fff')).toBeLessThan(NUMBERS.text);
-    expect(roleAsText(page, role)).toBe('#0E9F6E');
+    expect(exactSeen(roleAsText(page, role), '#fff')).toBeGreaterThanOrEqual(NUMBERS.text);
   });
 
   it('is drawn on a painted surface as that one handed it down', () => {

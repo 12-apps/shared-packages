@@ -24,8 +24,39 @@ const TEXT_SIZES = { xs: 12, sm: 14, md: 16, lg: 18, xl: 20 } as const;
 
 const PRIMARY = 'rgb(99, 102, 241)';
 
+/** What a theme that declares no contrast holds a text at (`DEFAULT_CONTRAST` in the ui package's `tokens/contrast.core.ts`). */
+const TEXT_CONTRAST = 4.5;
+
 const px = async (locator: Locator, property: string): Promise<number> =>
   Number.parseFloat(await locator.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property));
+
+/** The WCAG ratio of a text's ink on the ground really drawn under it, every opacity around it counted. */
+const paintedRatio = (locator: Locator): Promise<number> =>
+  locator.evaluate((el) => {
+    const parse = (value: string): number[] => (value.match(/[\d.]+/g) ?? []).map(Number);
+    const over = ([r = 0, g = 0, b = 0, a = 1]: number[], under: number[], share = 1): number[] =>
+      [r, g, b].map((part, i) => part * a * share + (under[i] ?? 255) * (1 - a * share));
+    const light = (rgb: number[]): number => {
+      const [r = 0, g = 0, b = 0] = rgb.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const around: CSSStyleDeclaration[] = [];
+    for (let at: Element | null = el; at; at = at.parentElement) around.unshift(getComputedStyle(at));
+    const ground = around.reduce((under, style) => over(parse(style.backgroundColor), under), [255, 255, 255]);
+    const ink = over(parse(getComputedStyle(el).color), ground, around.reduce((share, style) => share * Number(style.opacity), 1));
+    const [low = 0, high = 0] = [light(ink), light(ground)].sort((a, b) => a - b);
+    return (high + 0.05) / (low + 0.05);
+  });
+
+/** The hue of a text's ink, 0 to 360: darkening a role's colour to read keeps it, and the body ink (black, translucent) has none. */
+const inkHue = (locator: Locator): Promise<number> =>
+  locator.evaluate((el) => {
+    const [r = 0, g = 0, b = 0] = (getComputedStyle(el).color.match(/[\d.]+/g) ?? []).map(Number);
+    return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * (180 / Math.PI) + 360) % 360;
+  });
+
+/** The hue of the stock `info`, rgb(2, 136, 209). */
+const INFO_HUE = 200;
 
 async function openGallery(page: Page): Promise<void> {
   await page.goto('/');
@@ -163,8 +194,14 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
     expect(await px(page.getByTestId('paragraph-default'), 'font-size')).toBe(16);
     expect(await px(page.getByTestId('paragraph-lead'), 'font-size')).toBe(18);
     expect(await px(page.getByTestId('paragraph-small'), 'font-size')).toBe(14);
-    await expect(page.getByTestId('paragraph-muted')).toHaveCSS('color', 'rgba(0, 0, 0, 0.6)');
-    await expect(page.getByTestId('paragraph-color-info')).toHaveCSS('color', 'rgb(2, 136, 209)');
+    // The muted one is quieter than the muted ink itself, and still reads at the contrast the default theme declares.
+    const muted = await paintedRatio(page.getByTestId('paragraph-muted'));
+    expect(muted).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    expect(muted).toBeLessThan(await paintedRatio(page.getByTestId('text-color-secondary')));
+    // The stock info reads under that on this page, so the paragraph draws the nearest shade that reads, still info's blue.
+    const info = page.getByTestId('paragraph-color-info');
+    expect(await paintedRatio(info)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    expect(Math.abs((await inkHue(info)) - INFO_HUE)).toBeLessThan(5);
   });
 
   test('Spacer reserves the spacing scale between marks', async ({ page }) => {

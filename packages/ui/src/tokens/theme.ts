@@ -17,10 +17,10 @@ import {
   type ResolvedDensity,
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
+import type { StatedContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
-
 import type { SizeValue } from './vocabulary';
 
 // Re-exported so a caller of `@12-apps/ui/tokens` (or `./theme` directly) gets
@@ -121,7 +121,7 @@ export interface UiTypography {
   heading: Record<HeadingLevel, UiHeadingStep>;
 }
 
-export interface UiTheme {
+export interface UiTheme extends StatedContrast {
   mode: UiThemeMode;
   palette: UiPalette;
   /** MUI's `theme.spacing(n)`: `n` units of {@link UiTheme.spacingUnit}, in px. */

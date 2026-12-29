@@ -2,7 +2,8 @@ import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { EditorLanguage } from './CodeEditor.base';
-import { actionInk, badgeStyle, badgeTextStyle, captionStyle, toolbarStyle } from './CodeEditor.look.native';
+import { actionInk, badgeInk } from './CodeEditor.inks';
+import { badgeStyle, badgeTextStyle, captionStyle, toolbarStyle } from './CodeEditor.look.native';
 import { CODE_EDITOR_BADGE } from './CodeEditor.metrics';
 import type { CodeEditorCopy } from '../../../copy/form';
 import { Icon } from '../../../icons/Icon.native';
@@ -60,7 +61,7 @@ function EditorBadges({ copy, language, readOnly, testId }: Pick<EditorToolbarPr
   return (
     <View testID={testId('badges')} style={[styles.side, styles.giveWay, { gap: theme.spacing(2) }]}>
       <View testID={testId('language-badge')} style={[badgeStyle(theme), styles.giveWay]}>
-        <Icon glyph={Code} size={CODE_EDITOR_BADGE.glyph} color={theme.palette.primary.main} />
+        <Icon glyph={Code} size={CODE_EDITOR_BADGE.glyph} color={badgeInk(theme)} />
         <Text numberOfLines={1} style={[badgeTextStyle(theme), styles.giveWay]}>
           {language}
         </Text>

@@ -8,6 +8,7 @@ import {
   stepOf,
 } from './Heading.metrics';
 import { neutralTones } from '../../../tokens/ink';
+import { inkFor } from '../../../tokens/ink-for';
 import { headingMetrics } from '../../../tokens/typography';
 import type { ColorValue } from '../../../tokens/scales';
 import type { HeadingAlign } from './Heading.base';
@@ -20,7 +21,7 @@ import type { HeadingAlign } from './Heading.base';
 // tightened the same way and this one was missed.
 const getColorFromTheme = (theme: Theme, color: ColorValue): string => {
   if (color === 'neutral') {
-    return theme.palette.text.primary;
+    return inkFor(theme, { ink: theme.palette.text.primary });
   }
 
   const colorMap: Record<Exclude<ColorValue, 'neutral'>, string> = {
@@ -32,7 +33,7 @@ const getColorFromTheme = (theme: Theme, color: ColorValue): string => {
     danger: theme.palette.error.main,
   };
 
-  return colorMap[color];
+  return inkFor(theme, { ink: colorMap[color] });
 };
 
 /** The two-stop gradient each colour paints its glyphs with. */
@@ -61,7 +62,8 @@ const GRADIENT_STOPS: Record<ColorValue, (theme: Theme) => [string, string]> = {
 };
 
 const gradientFor = (theme: Theme, color: ColorValue) => {
-  const [from, to] = GRADIENT_STOPS[color](theme);
+  // Each stop is held as a flat heading in it would be: the glyphs are painted with every colour between.
+  const [from, to] = GRADIENT_STOPS[color](theme).map((stop) => inkFor(theme, { ink: stop })) as [string, string];
   return headingGradient(from, to);
 };
 

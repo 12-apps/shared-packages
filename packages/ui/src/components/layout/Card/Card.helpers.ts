@@ -34,3 +34,13 @@ const definedProps = <P extends CardBaseProps>(props: P): Partial<P> =>
 
 export const resolveCardProps = <P extends CardBaseProps>(props: P): ResolvedCardProps<P> =>
   ({ ...CARD_DEFAULTS, ...definedProps(props) }) as ResolvedCardProps<P>;
+
+/** Whether a card shows what lies under it, or its own gradient: no paper for the words in it to be back on. */
+const isNoPaper = ({ variant, accent, surface }: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>): boolean =>
+  accent ? surface === 'transparent' : variant === 'glass' || variant === 'section' || variant === 'gradient';
+
+/** What a card paints under its words, for `OnPage`: its paper, a see-through one, or a gradient it does not describe. */
+export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>): { veil: boolean; fill: boolean } => ({
+  veil: isNoPaper(card),
+  fill: card.variant === 'gradient' && !card.accent,
+});

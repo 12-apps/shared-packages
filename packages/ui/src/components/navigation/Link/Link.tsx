@@ -1,5 +1,5 @@
 import MuiLink from '@mui/material/Link/index.js';
-import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { useTheme, type CSSObject, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { useLinkAddress } from './Link.address';
@@ -8,6 +8,7 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { useExternalOpener, useNavigate } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
+import { inkFor } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -126,6 +127,7 @@ export function Link({
   const { inert, href: target } = useLinkAddress(to, { external, disabled });
   const testId = resolveTestId(ids, LINK_TEST_ID);
   const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
+  const theme = useTheme();
   const newTab = external ? EXTERNAL_ANCHOR : {};
 
   if (appearance === 'button') {
@@ -138,7 +140,7 @@ export function Link({
       href={target}
       {...newTab}
       underline="hover"
-      color={disabled ? 'text.disabled' : 'primary'}
+      color={disabled ? 'text.disabled' : inkFor(theme, { ink: theme.palette.primary.main })}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       onClick={handleClick}

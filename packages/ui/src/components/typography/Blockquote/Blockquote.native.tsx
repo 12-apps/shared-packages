@@ -2,10 +2,10 @@ import * as React from 'react';
 import { StyleSheet, Text as RNText, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { quoteGround, quoteInks } from './Blockquote.inks';
 import {
   AUTHOR_FONT_SIZE,
   AUTHOR_FONT_WEIGHT,
-  AUTHOR_OPACITY,
   BLOCKQUOTE_FONT_SIZE,
   BLOCKQUOTE_LINE_HEIGHT,
   BLOCKQUOTE_MARGIN_Y_EM,
@@ -13,15 +13,11 @@ import {
   BORDERED_BORDER_WIDTH,
   BORDERED_RING_OUTSET,
   BORDERED_RING_WIDTH,
-  BORDERED_WASH_ALPHA,
   CARD_RADIUS_MULTIPLE,
   CITATION_BORDER_ALPHA,
-  CITATION_CANVAS_ALPHA_LIGHT,
   CITATION_ELEVATION_DARK,
   CITATION_LINE_HEIGHT,
-  CITATION_PAPER_ALPHA_DARK,
   DEFAULT_RULE_WIDTH,
-  DEFAULT_WASH_ALPHA,
   QUOTE_MARK_OPACITY,
   QUOTE_MARK_SIZE,
   SOURCE_FONT_SIZE,
@@ -36,7 +32,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { neutralStep, neutralTones } from '../../../tokens/neutral-tones';
+import { neutralStep } from '../../../tokens/neutral-tones';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -59,7 +55,7 @@ export function blockquoteHue(theme: UiTheme, color: ColorValue): BlockquoteHue 
  */
 export function blockquoteStyle(theme: UiTheme, variant: BlockquoteVariant, color: ColorValue): ViewStyle {
   const hue = blockquoteHue(theme, color);
-  const common: ViewStyle = { position: 'relative', marginVertical: BLOCKQUOTE_FONT_SIZE * BLOCKQUOTE_MARGIN_Y_EM };
+  const common: ViewStyle = { position: 'relative', marginVertical: BLOCKQUOTE_FONT_SIZE * BLOCKQUOTE_MARGIN_Y_EM, backgroundColor: quoteGround(theme, variant, hue.main) };
 
   if (variant === 'bordered') {
     return {
@@ -68,7 +64,6 @@ export function blockquoteStyle(theme: UiTheme, variant: BlockquoteVariant, colo
       borderWidth: BORDERED_BORDER_WIDTH,
       borderColor: alpha(hue.main, BORDERED_BORDER_ALPHA),
       borderRadius: theme.radius.md * CARD_RADIUS_MULTIPLE,
-      backgroundColor: alpha(hue.main, BORDERED_WASH_ALPHA),
     };
   }
 
@@ -78,9 +73,6 @@ export function blockquoteStyle(theme: UiTheme, variant: BlockquoteVariant, colo
       ...common,
       paddingVertical: theme.spacing(2),
       paddingHorizontal: theme.spacing(3),
-      backgroundColor: dark
-        ? alpha(theme.palette.background.paper, CITATION_PAPER_ALPHA_DARK)
-        : alpha(neutralTones(theme).canvas, CITATION_CANVAS_ALPHA_LIGHT),
       borderWidth: 1,
       borderColor: alpha(theme.palette.divider, CITATION_BORDER_ALPHA),
       borderRadius: theme.radius.md * CARD_RADIUS_MULTIPLE,
@@ -94,19 +86,18 @@ export function blockquoteStyle(theme: UiTheme, variant: BlockquoteVariant, colo
     paddingHorizontal: theme.spacing(3),
     borderLeftWidth: DEFAULT_RULE_WIDTH,
     borderLeftColor: hue.main,
-    backgroundColor: alpha(hue.main, DEFAULT_WASH_ALPHA),
     borderRadius: theme.radius.md,
   };
 }
 
 /** The quote's own type: the body face, larger, looser and italic; `citation` centres it. */
-export function blockquoteTextStyle(theme: UiTheme, variant: BlockquoteVariant): TextStyle {
+export function blockquoteTextStyle(theme: UiTheme, variant: BlockquoteVariant, color: ColorValue = 'neutral'): TextStyle {
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize: BLOCKQUOTE_FONT_SIZE,
     lineHeight: BLOCKQUOTE_FONT_SIZE * BLOCKQUOTE_LINE_HEIGHT,
     fontStyle: 'italic',
-    color: theme.palette.text.primary,
+    color: quoteInks(theme, variant, blockquoteHue(theme, color).main).text,
     textAlign: variant === 'citation' ? 'center' : undefined,
   };
 }
@@ -158,14 +149,15 @@ export const Blockquote = React.forwardRef<View, BlockquoteProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const box = React.useMemo(() => blockquoteStyle(theme, variant, color), [theme, variant, color]);
-    const text = React.useMemo(() => blockquoteTextStyle(theme, variant), [theme, variant]);
+    const text = React.useMemo(() => blockquoteTextStyle(theme, variant, color), [theme, variant, color]);
     const hue = blockquoteHue(theme, color);
     // `''` is no author: the web's `author &&` draws nothing for it, and a bare
     // string outside a `Text` would throw here.
     const hasAuthor = Boolean(author);
     const hasSource = Boolean(source);
     const showIcon = variant === 'bordered' || variant === 'citation';
-    const citationInk: TextStyle = { fontFamily: theme.typography.fontFamily, color: theme.palette.text.primary };
+    const inks = quoteInks(theme, variant, hue.main);
+    const face: TextStyle = { fontFamily: theme.typography.fontFamily };
 
     return (
       <View ref={ref} {...webRole('blockquote')} testID={resolveTestId(others)} style={[box, style]} {...rest}>
@@ -186,12 +178,12 @@ export const Blockquote = React.forwardRef<View, BlockquoteProps>(
         {hasAuthor || hasSource ? (
           <View style={{ marginTop: theme.spacing(2) }}>
             {hasAuthor ? (
-              <RNText style={[citationInk, styles.author, { marginBottom: theme.spacing(0.5) }]}>
+              <RNText style={[face, styles.author, { color: inks.author, marginBottom: theme.spacing(0.5) }]}>
                 — {author}
               </RNText>
             ) : null}
             {hasSource ? (
-              <RNText style={[citationInk, styles.source, { color: theme.palette.text.secondary }]}>{source}</RNText>
+              <RNText style={[face, styles.source, { color: inks.source }]}>{source}</RNText>
             ) : null}
           </View>
         ) : null}
@@ -214,7 +206,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '180deg' }],
   },
   author: {
-    opacity: AUTHOR_OPACITY,
     fontSize: AUTHOR_FONT_SIZE,
     lineHeight: AUTHOR_FONT_SIZE * CITATION_LINE_HEIGHT,
     fontWeight: String(AUTHOR_FONT_WEIGHT) as TextStyle['fontWeight'],

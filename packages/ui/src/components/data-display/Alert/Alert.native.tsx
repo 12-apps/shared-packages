@@ -30,6 +30,7 @@ import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPage } from '../../../platform/on-page.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -216,27 +217,29 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   if (dismiss.gone) return null;
   return (
     <Collapse open={dismiss.open} onCollapsed={dismiss.onCollapsed}>
-      <Animated.View
-        ref={ref}
-        role={announcement.role as Role}
-        aria-live={announcement['aria-live']}
-        {...webAria({ 'aria-atomic': ariaAtomic })}
-        tabIndex={0}
-        testID={testId}
-        style={[look.root, fadeIn, style]}
-        {...rest}
-      >
-        {pulse ? <Pulse color={look.palette.main} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
-        {showIcon ? <IconSlot variant={variant} icon={icon} color={look.iconColor} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
-        <AlertContent title={title} description={description} ink={look.ink} testId={testId}>
-          {children}
-        </AlertContent>
-        {closable ? (
-          <View style={actionSlotStyle(theme)}>
-            <CloseButton label={closeLabel} ink={look.ink} onPress={dismiss.close} testID={testIdFor(testId, 'close')} />
-          </View>
-        ) : null}
-      </Animated.View>
+      <OnPage veil={variant === 'glass'} fill={variant === 'gradient'}>
+        <Animated.View
+          ref={ref}
+          role={announcement.role as Role}
+          aria-live={announcement['aria-live']}
+          {...webAria({ 'aria-atomic': ariaAtomic })}
+          tabIndex={0}
+          testID={testId}
+          style={[look.root, fadeIn, style]}
+          {...rest}
+        >
+          {pulse ? <Pulse color={look.palette.main} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
+          {showIcon ? <IconSlot variant={variant} icon={icon} color={look.iconColor} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
+          <AlertContent title={title} description={description} ink={look.ink} testId={testId}>
+            {children}
+          </AlertContent>
+          {closable ? (
+            <View style={actionSlotStyle(theme)}>
+              <CloseButton label={closeLabel} ink={look.ink} onPress={dismiss.close} testID={testIdFor(testId, 'close')} />
+            </View>
+          ) : null}
+        </Animated.View>
+      </OnPage>
     </Collapse>
   );
 });

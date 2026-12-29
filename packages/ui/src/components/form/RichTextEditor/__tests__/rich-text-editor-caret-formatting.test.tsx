@@ -277,6 +277,7 @@ describe('Given the placeholder character, the length limit', () => {
     keystroke(editor, 'abc');
 
     expect(screen.getByTestId('editor-counter').textContent).toBe('3/3');
+    expect(getComputedStyle(screen.getByTestId('editor-counter')).color).toBe('rgb(211, 47, 47)');
     expect(onChange).toHaveBeenLastCalledWith('<strong>abc</strong>');
   });
 });

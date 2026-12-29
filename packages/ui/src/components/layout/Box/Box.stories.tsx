@@ -748,7 +748,7 @@ const SOFT_GROUNDS = [
 /**
  * `bg="soft-<signal>"`: the host's soft ground for a signal (`softSignal`, the paper blended 8%
  * toward the signal unless the host states one) (FUT-9157). Text on it is `Text color="<signal>"
- * ink="onTint"` or `color="neutral"`; on `soft-warning`, `neutral` alone.
+ * ink="onTint"` or `color="neutral"`.
  *
  * Measured in the default theme, light / dark (4.5:1 is the floor for text):
  * - neutral: success 14.80 / 16.67, warning 14.80 / 16.41, danger 14.50 / 17.50, info 14.83 / 16.67

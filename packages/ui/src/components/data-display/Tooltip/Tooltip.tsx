@@ -1,10 +1,11 @@
 import MuiTooltip from "@mui/material/Tooltip/index.js";
-import { alpha, keyframes } from "@mui/material/styles/index.js";
+import { alpha, keyframes, useTheme } from "@mui/material/styles/index.js";
 import type { CSSObject, Theme } from "@mui/material/styles/index.js";
 import React from "react";
 
 import { TOOLTIP_MAX_WIDTH, TOOLTIP_WEIGHT, tooltipSize } from "./Tooltip.metrics";
 import type { TooltipProps } from "./Tooltip.types";
+import { bubbleWords } from "./bubble-words";
 import { holdContrast, LABEL_MIN_CONTRAST } from "../../form/Button/Button.hover";
 import { absoluteInk, neutralTones } from "../../../tokens/ink";
 import { rem, rems, sxRem } from "../../../tokens/relative";
@@ -148,10 +149,12 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       maxWidth,
       dataTestId,
       children,
+      title,
       ...props
     },
     ref,
   ) => {
+    const theme = useTheme();
     const childWithTestId = dataTestId
       ? React.cloneElement(
           children as React.ReactElement<{ "data-testid"?: string }>,
@@ -164,6 +167,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     return (
       <MuiTooltip
         ref={ref}
+        title={bubbleWords(title, arrowColor(theme, variant), variant)}
         enterDelay={0}
         leaveDelay={0}
         disableHoverListener={false}

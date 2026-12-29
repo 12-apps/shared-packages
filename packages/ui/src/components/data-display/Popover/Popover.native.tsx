@@ -8,6 +8,7 @@ import type { PopoverProps } from './Popover.types.native';
 import { Backdrop, KEEPS_ITS_CLICK } from '../../../platform/backdrop.native';
 import { isInView, partInView } from '../../../platform/box-in-view.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPage } from '../../../platform/on-page.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -42,7 +43,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
   const { variant = 'default', maxWidth, paperStyle = {}, paperRef, nonModal = false } = props;
   const theme = useUiTheme();
   const window = useWindowDimensions();
-  const content = renderTextChildren(props.children, { color: theme.palette.text.primary });
+  const content = <OnPage>{renderTextChildren(props.children, { color: theme.palette.text.primary })}</OnPage>;
   return (
     <View
       ref={paperRef}
