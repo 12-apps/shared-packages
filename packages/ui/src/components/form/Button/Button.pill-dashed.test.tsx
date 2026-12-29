@@ -1,0 +1,51 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
+import { render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it } from 'vitest';
+
+import { Button } from './Button';
+import type { ButtonProps } from './Button.types';
+
+/** `shape="pill"` and `borderStyle`, over the variant's own corner and line (FUT-9455). */
+describe('Button pill and dashed (web)', () => {
+  const theme = createTheme();
+  const edgeOf = (props: ButtonProps): [string, string, string] => {
+    const { unmount } = render(
+      <ThemeProvider theme={theme}>
+        <Button variant="outline" dataTestId="edge" {...props}>Another</Button>
+      </ThemeProvider>,
+    );
+    const { borderStyle, borderRadius, border } = getComputedStyle(screen.getByTestId('edge'));
+    unmount();
+    return [borderStyle, borderRadius, border];
+  };
+
+  it('draws the theme’s field corner and no dashed line when neither is asked', () => {
+    const [style, radius] = edgeOf({});
+    expect(radius).not.toBe('999px');
+    expect(style).not.toBe('dashed');
+  });
+
+  it.each([
+    ['at rest', {}],
+    ['disabled', { disabled: true }],
+    ['loading', { loading: true }],
+    ['in progress', { progress: { fraction: 0.5, label: 'Sending' } }],
+    ['on glass', { variant: 'glass' }],
+  ] as const)('keeps the ends round and the line dashed %s', (_name, props) => {
+    expect(edgeOf({ ...props, shape: 'pill', borderStyle: 'dashed' })).toEqual(['dashed', '999px', expect.anything()]);
+  });
+
+  it('restates the line for hover and the disabled look', () => {
+    render(<Button variant="outline" borderStyle="dashed">Another</Button>);
+    const css = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('').replace(/\s/gu, '');
+    expect(css).toMatch(/:hover,\.[\w-]+\.Mui-disabled\{border-style:dashed;\}/u);
+  });
+
+  it('keeps both props off the element', () => {
+    render(<Button shape="pill" borderStyle="dashed" dataTestId="edge">Another</Button>);
+    const names = screen.getByTestId('edge').getAttributeNames().map((name) => name.toLowerCase());
+    expect(names).not.toContain('shape');
+    expect(names).not.toContain('borderstyle');
+  });
+});
