@@ -89,6 +89,9 @@ export function scrub(value: unknown, depth = 0, seen = new WeakSet<object>()): 
   return out;
 }
 
+/** The address inside `blob:https://…` or `view-source:blob:https://…`, which every reader calls the path. */
+const NESTED = /^(?:[a-z][a-z\d+.-]*:)*([a-z][a-z\d+.-]*:[\\/].*)/i;
+
 /** How a runtime takes an address apart. It throws on one it refuses. */
 export type AddressReader = (address: string) => Pick<URL, "origin" | "pathname">;
 
@@ -105,12 +108,17 @@ export type AddressReader = (address: string) => Pick<URL, "origin" | "pathname"
  * is this with the browser's (`./scrub-url`) or React Native's
  * (`./scrub-url.native`).
  *
+ * An address nested in another scheme is read again by itself: its login is
+ * part of the outer one's path.
+ *
  * Relative URLs and outright junk are handled by the `catch`: a breadcrumb is
  * never worth throwing over.
  */
 export function scrubAddress(url: string, read: AddressReader): string {
   try {
     const { origin, pathname } = read(url);
+    const nested = NESTED.exec(pathname)?.[1];
+    if (nested) return scrubAddress(nested, read);
     return url.startsWith("http") ? `${origin}${pathname}` : pathname;
   } catch {
     return "[unparseable-url]";

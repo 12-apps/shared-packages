@@ -78,6 +78,26 @@ const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected
   ["marks a host may hold", 'https://a"b`c{d}e.example/a?token=fake', 'https://a"b`c{d}e.example/a'],
 ];
 
+/** An address inside another scheme is a path to every reader, and it kept its login. */
+const NESTED: typeof ADDRESSES = [
+  ["credentials in blob:", "blob:https://ana:fake@shop.example/a", "https://shop.example/a"],
+  ["credentials in view-source:", "view-source:https://ana:fake@shop.example/a", "https://shop.example/a"],
+  // Chromium reads this one by itself and answers "/": the same privacy, with less of the path.
+  ["credentials in filesystem:", "filesystem:https://ana:fake@shop.example/a", "https://shop.example/a"],
+  ["credentials, an @ in the password", "blob:https://ana:fa@ke@shop.example/a", "https://shop.example/a"],
+  ["credentials, a scheme in capitals", "BLOB:HTTPS://ana:fake@shop.example/a", "/a"],
+  ["credentials after one slash", "blob:https:/ana:fake@shop.example/a", "https://shop.example/a"],
+  ["credentials after a line break", "blob:ht\ntps://ana:fake@shop.example/a", "https://shop.example/a"],
+  ["credentials and a query", "blob:https://ana:fake@shop.example/a?token=fake", "https://shop.example/a"],
+  ["credentials and a fragment", "blob:https://ana:fake@shop.example/a#token=fake", "https://shop.example/a"],
+  ["credentials, nested twice", "view-source:blob:https://ana:fake@shop.example/a", "https://shop.example/a"],
+  ["credentials in another scheme's address", "view-source:app://ana:fake@shop.example/a", "/a"],
+  ["an inner address that is refused", "blob:https://ana:fake@shop.example:fake/a", "[unparseable-url]"],
+  ["no credentials", "blob:https://shop.example/0f8e-1c", "https://shop.example/0f8e-1c"],
+  ["no address inside", "blob:null/0f8e-1c", "null/0f8e-1c"],
+  ["an @ in what is not an address", "mailto:ana@shop.example?subject=fake", "ana@shop.example"],
+];
+
 /** What the standard and Chromium both refuse in a host (FUT-9371), written in percents. */
 const REFUSED_IN_HOST = [..."#%/:<>?@[\\]^|\u0000\t\n\u001f\u007f"].map(
   (character) => `https://ab${encodeURIComponent(character)}cd.example/a`,
@@ -105,6 +125,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe.each(BUILDS)("the %s scrubUrl with the browser's URL", (build, scrubUrl) => {
   it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
+    expect(scrubUrl(address)).toBe(expectedOf(expected, build));
+  });
+
+  it.each(NESTED)("nested, %s: %j", (_what, address, expected) => {
     expect(scrubUrl(address)).toBe(expectedOf(expected, build));
   });
 
@@ -173,6 +197,11 @@ describe("the native scrubUrl with React Native's URL", () => {
   });
 
   it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
+    vi.stubGlobal("URL", NativeUrl);
+    expect(nativeScrubUrl(address)).toBe(expectedOf(expected, "native"));
+  });
+
+  it.each(NESTED)("nested, %s: %j", (_what, address, expected) => {
     vi.stubGlobal("URL", NativeUrl);
     expect(nativeScrubUrl(address)).toBe(expectedOf(expected, "native"));
   });
