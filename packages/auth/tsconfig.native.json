@@ -4,7 +4,6 @@
     "moduleResolution": "bundler",
     "customConditions": ["react-native"]
   },
-  // Not `src/index.ts`: its locales take the copy types of the web pages, which are not native yet.
-  "include": ["src/device-detection.ts", "src/react/session.ts", "src/**/*.native.test.tsx"],
+  "include": ["src/index.ts", "src/react/session.ts", "src/**/*.native.test.tsx"],
   "exclude": ["node_modules", "dist"]
 }
