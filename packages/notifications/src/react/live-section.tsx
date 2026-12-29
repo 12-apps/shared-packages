@@ -26,8 +26,9 @@
  */
 import { useEffect, useId, useState, type JSX, type ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
+import { useStorage } from '@12-apps/ui/utility/Storage';
 
 import type { LiveActivity } from '../live';
 import type { NotificationMessages } from '../messages';
@@ -140,14 +141,16 @@ export function LiveSection({
   // regions resolve their label to whichever came first.
   const headingId = useId();
 
+  const storage = useStorage();
+
   const liveCount = activities.length;
 
   // Only while somebody is looking. The panel keeps this mounted through the
   // closing transition, and marking there would swallow an update that arrived
   // in the frames after the reader turned away.
   useEffect(() => {
-    if (active && liveCount > 0) seen?.mark(activities);
-  }, [active, liveCount, activities, seen]);
+    if (active && liveCount > 0) seen?.mark(activities, storage);
+  }, [active, liveCount, activities, seen, storage]);
 
   return (
     <>
@@ -157,7 +160,7 @@ export function LiveSection({
       component="section"
       aria-labelledby={headingId}
       data-testid="live-activities"
-      sx={{ pb: 1.5 }}
+      pb={1.5}
     >
       {/*
         A SPAN, not a heading. `aria-labelledby` names the region perfectly well
@@ -172,11 +175,10 @@ export function LiveSection({
         size="xs"
         color="secondary"
         weight="semibold"
-        as="span"
       >
         {config.messages.sectionTitle}
       </Text>
-      <Box sx={{ pt: 0.75 }}>
+      <Box pt={0.75}>
         {activities.map((activity) => (
           <LiveActivityCard
             key={activity.id}

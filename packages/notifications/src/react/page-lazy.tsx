@@ -31,7 +31,7 @@ import type { NotificationMessages } from '../messages';
 
 import type { NotificationsApiClient } from './api';
 import type { PreferencesScreenProps } from './preferences-screen';
-import type { WebPushSetupConfig } from './web-push-setup';
+import type { BrowserPush, WebPushSetupConfig } from './web-push-setup';
 
 /** What the factory binds into the screen, and the host never passes. */
 interface PreferencesPageParts {
@@ -50,12 +50,20 @@ interface PreferencesPageParts {
  * around the route is already on screen, and a second spinner inside it would
  * be one more thing appearing and disappearing during a navigation the host is
  * already indicating.
+ *
+ * `loadBrowserPush` brings the browser's push client along with the screen; a
+ * factory with no browser under it passes `null`.
  */
 export function lazyPreferencesPage(
-  parts: PreferencesPageParts,
+  { api, messages, webPush }: PreferencesPageParts,
+  loadBrowserPush: (() => Promise<BrowserPush>) | null,
 ): ComponentType<PreferencesScreenProps> {
   const Bound = lazy(async () => {
-    const { PreferencesScreen } = await import('./preferences-screen');
+    const [{ PreferencesScreen }, browserPush] = await Promise.all([
+      import('./preferences-screen'),
+      loadBrowserPush?.() ?? null,
+    ]);
+    const parts = { api, messages, webPush, browserPush };
     return {
       default: (props: PreferencesScreenProps): JSX.Element => (
         <PreferencesScreen {...props} {...parts} />
