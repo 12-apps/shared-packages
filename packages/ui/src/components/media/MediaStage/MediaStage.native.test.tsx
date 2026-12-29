@@ -1,0 +1,246 @@
+import { act, render, screen } from '@testing-library/react';
+import { AppState } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { MediaStage, StageEmbed, StageImage, StageVideo } from './index.native';
+
+/**
+ * THE NATIVE STAGE, with `react-native-webview` replaced by a real page: jsdom
+ * runs the HTML the component wrote, scripts go in and words come out, so the
+ * page's own code is under test with the app's.
+ */
+interface ViewProps {
+  source: { html: string; baseUrl?: string };
+  mediaPlaybackRequiresUserAction?: boolean;
+  onMessage: (event: { nativeEvent: { data: string } }) => void;
+  onError: () => void;
+  onShouldStartLoadWithRequest: (request: { url: string; isTopFrame: boolean }) => boolean;
+}
+type Page = Window & typeof globalThis & Record<string, unknown>;
+
+const device = vi.hoisted(() => ({ view: null as unknown, run: null as ((script: string) => void) | null, scripts: [] as string[] }));
+const view = (): ViewProps => device.view as ViewProps;
+
+vi.mock('react-native-webview', async () => {
+  const react = await import('react');
+  return {
+    WebView: react.forwardRef((props: ViewProps, ref) => {
+      react.useImperativeHandle(ref, () => ({
+        injectJavaScript: (script: string) => {
+          device.scripts.push(script);
+          device.run?.(script);
+        },
+      }));
+      device.view = props;
+      return react.createElement('div', { 'data-testid': 'web-view' });
+    }),
+  };
+});
+
+/** The one part of jsdom used here; the package ships no types of its own. */
+interface PageOpener {
+  JSDOM: new (html: string, options: { url?: string; runScripts: 'dangerously'; beforeParse: (page: Page) => void }) => { window: Page };
+}
+const { JSDOM } = await vi.importActual<PageOpener>('jsdom');
+
+/** Opens the page the web view was given, both ways of its bridge joined to the app. */
+function openPage(prepare: (page: Page) => void = () => undefined): Page {
+  const { window } = new JSDOM(view().source.html, {
+    ...(view().source.baseUrl === undefined ? undefined : { url: view().source.baseUrl }),
+    runScripts: 'dangerously',
+    beforeParse: (page) => {
+      Object.assign(page, { ReactNativeWebView: { postMessage: (data: string) => act(() => view().onMessage({ nativeEvent: { data } })) } });
+      prepare(page);
+    },
+  });
+  device.run = (script) => void window.eval(script);
+  return window;
+}
+
+/** Moves the fake clock, and lets React and the promises it woke settle. */
+async function pass(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  Object.assign(device, { view: null, run: null, scripts: [] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('StageImage on a device', () => {
+  it('is announced under its words and hidden from a reader without them', () => {
+    render(
+      <MediaStage>
+        <StageImage src="https://a.test/a.png" fit="contain" alt="Two burgers" />
+        <StageImage src="https://a.test/a.png" fit="contain" treatment="backdrop" alt="ignored" dataTestId="ground" />
+      </MediaStage>,
+    );
+    expect(screen.getByTestId('stage-image')).toHaveAttribute('aria-label', 'Two burgers');
+    expect(screen.getByTestId('ground')).not.toHaveAttribute('aria-label');
+  });
+
+  it('is a stall after its time, once, and an empty source fails at once', async () => {
+    const onFail = vi.fn();
+    render(<StageImage src="https://a.test/slow.png" fit="contain" stallSeconds={3} onFail={onFail} />);
+    await pass(10_000);
+    expect(onFail.mock.calls).toEqual([['stall']]);
+    const empty = vi.fn();
+    render(<StageImage src="" fit="contain" onFail={empty} />);
+    expect(empty.mock.calls).toEqual([['error']]);
+  });
+
+  it('counts nothing while the app is in the background', async () => {
+    const listening = vi.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: () => undefined } as ReturnType<typeof AppState.addEventListener>);
+    const state = vi.spyOn(AppState, 'currentState', 'get').mockReturnValue('background');
+    const onFail = vi.fn();
+    render(<StageImage src="https://a.test/slow.png" fit="contain" stallSeconds={3} onFail={onFail} />);
+    await pass(10_000);
+    expect(onFail).not.toHaveBeenCalled();
+    state.mockReturnValue('active');
+    for (const [, listener] of listening.mock.calls) listener('active');
+    await pass(3000);
+    expect(onFail.mock.calls).toEqual([['stall']]);
+  });
+});
+
+/** jsdom plays nothing: the page's element gets its verbs, and a playhead a test moves. */
+function openVideo(play: () => Promise<void> = () => Promise.resolve()) {
+  const verbs = { play: vi.fn(play), pause: vi.fn(), load: vi.fn() };
+  const opened = openPage((window) => void Object.assign(window.HTMLMediaElement.prototype, verbs));
+  const element = opened.document.querySelector('video')!;
+  // jsdom has no `error` on the element; an engine's is null until the source itself fails.
+  Object.defineProperty(element, 'error', { value: null, configurable: true });
+  const move = (seconds: number): void => {
+    Object.defineProperty(element, 'currentTime', { value: seconds, configurable: true });
+    element.dispatchEvent(new opened.Event('timeupdate'));
+  };
+  return { page: opened, video: element, verbs, move };
+}
+
+describe('StageVideo on a device', () => {
+  it('plays the source muted and looping with no press, and shows the look it was given', () => {
+    const { rerender } = render(<StageVideo src="https://a.test/a.mp4?x=1&y=</script>" fit="cover" poster="https://a.test/p.png" stallSeconds={5} />);
+    expect(view().mediaPlaybackRequiresUserAction).toBe(false);
+    const { video, verbs } = openVideo();
+    expect([video.muted, video.loop, video.getAttribute('src'), video.getAttribute('poster'), video.style.objectFit]).toEqual([
+      true,
+      true,
+      'https://a.test/a.mp4?x=1&y=</script>',
+      'https://a.test/p.png',
+      'cover',
+    ]);
+    rerender(<StageVideo src="https://a.test/a.mp4?x=1&y=</script>" fit="contain" stallSeconds={5} />);
+    expect([video.style.objectFit, video.hasAttribute('poster')]).toEqual(['contain', false]);
+    expect(verbs.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a moving playhead as progress, then a still one as a stall that releases the video', async () => {
+    const onFail = vi.fn();
+    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
+    const { video, move } = openVideo();
+    for (const second of [1, 2, 3]) {
+      await pass(4000);
+      move(second);
+    }
+    expect(onFail).not.toHaveBeenCalled();
+    await pass(4000);
+    move(3);
+    await pass(1000);
+    expect(onFail.mock.calls).toEqual([['stall']]);
+    expect(video.hasAttribute('src')).toBe(false);
+  });
+
+  it('names a refused start, and is silent about a failed poster', async () => {
+    const onFail = vi.fn();
+    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
+    const { page, video } = openVideo(() => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })));
+    video.dispatchEvent(new page.Event('error'));
+    expect(onFail).not.toHaveBeenCalled();
+    await pass(0);
+    expect(onFail.mock.calls).toEqual([['play-rejected']]);
+  });
+
+  it('goes nowhere else, and is an error when its page does not open', () => {
+    const onFail = vi.fn();
+    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
+    expect(view().onShouldStartLoadWithRequest({ url: 'about:blank', isTopFrame: true })).toBe(true);
+    expect(view().onShouldStartLoadWithRequest({ url: 'https://evil.test/', isTopFrame: true })).toBe(false);
+    act(() => view().onError());
+    expect(onFail.mock.calls).toEqual([['error']]);
+  });
+});
+
+/** The API's player inside the page, driven by hand. */
+function openPlayer() {
+  const state = { time: 0, state: -1, calls: [] as string[] };
+  const setup: { videoId?: string; events?: Record<string, (event: unknown) => void> } = {};
+  const verb = (name: string) => (): void => void state.calls.push(name);
+  const face = {
+    getCurrentTime: () => state.time,
+    getDuration: () => 60,
+    getPlayerState: () => state.state,
+    ...Object.fromEntries(['mute', 'playVideo', 'unloadModule', 'destroy', 'seekTo'].map((name) => [name, verb(name)])),
+  };
+  const opened = openPage((window) => {
+    function Player(_id: string, given: typeof setup): typeof face {
+      Object.assign(setup, given);
+      return face;
+    }
+    Object.assign(window, { YT: { Player } });
+  });
+  (opened.onYouTubeIframeAPIReady as () => void)();
+  const emit = (name: string, data = 0): void => setup.events?.[name]?.({ target: face, data });
+  return { player: state, setup, emit, page: opened };
+}
+
+describe('StageEmbed on a device', () => {
+  it('builds the player on the privacy origin, mutes and starts it, and shows it once its picture is clean', async () => {
+    const onShown = vi.fn();
+    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onShown={onShown} />);
+    expect(view().source.baseUrl).toBe('https://www.youtube-nocookie.com');
+    const { player, setup, emit, page } = openPlayer();
+    await pass(0);
+    expect(setup.videoId).toBe('dQw4w9WgXcQ');
+    emit('onReady');
+    expect(player.calls).toEqual(expect.arrayContaining(['mute', 'playVideo', 'unloadModule']));
+    player.state = 1;
+    emit('onStateChange', 1);
+    expect(onShown).not.toHaveBeenCalled();
+    await pass(4600);
+    expect(onShown.mock.calls).toEqual([[true]]);
+    page.close();
+  });
+
+  it('gives the player its own reason, and destroys it', async () => {
+    const onFail = vi.fn();
+    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onFail={onFail} />);
+    const { player, emit, page } = openPlayer();
+    await pass(0);
+    emit('onError', 150);
+    expect(onFail.mock.calls).toEqual([['embed-blocked']]);
+    expect(player.calls).toContain('destroy');
+    expect(screen.queryAllByTestId('web-view')).toHaveLength(0);
+    page.close();
+  });
+
+  it('is offline when the page does not open or never answers, and never loads an invalid id', async () => {
+    const lost = vi.fn();
+    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onFail={lost} />);
+    await act(async () => view().onError());
+    expect(lost.mock.calls).toEqual([['offline']]);
+    const silent = vi.fn();
+    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={9} onFail={silent} />);
+    await pass(9000);
+    expect(silent.mock.calls).toEqual([['offline']]);
+    const invalid = vi.fn();
+    render(<StageEmbed provider="youtube" videoId="live_stream" fit="contain" stallSeconds={9} onFail={invalid} />);
+    expect(invalid.mock.calls).toEqual([['invalid']]);
+    expect(screen.queryAllByTestId('web-view')).toHaveLength(0);
+  });
+});
