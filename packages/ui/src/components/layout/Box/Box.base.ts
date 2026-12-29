@@ -149,13 +149,14 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * line). `block`: on a line of its own, for a `component` that is inline by
    * nature. `none`: no box is drawn and the children belong to the parent, so
    * the box's own ground, padding, gap and border draw nothing. Never `none` on
-   * an element with a role, a name or the focus: a browser may drop them.
+   * an element with a role, a name or the focus: a browser or a phone may drop
+   * them. `inert` still shuts off all the box holds.
    */
   flow?: BoxFlow;
   /**
    * On `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets,
    * margin, padding and border the browser gives it. A list is still announced
-   * as one, and the box's own `m`, `p` and `bordered` still draw. No effect on
+   * as one, and any margin, padding or border the box names still draws. No effect on
    * native, where no element has a look of its own.
    */
   plain?: boolean;

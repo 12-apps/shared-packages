@@ -340,12 +340,17 @@ takes no `width` or `height`, as any inline element.
 box with a flex prop or a grid already has one.
 
 `flow="none"` draws no box: the children belong to the parent, as if they were
-written there. The box's own ground, padding, gap, border and size draw nothing.
-Never on an element with a role, a name or the focus: a browser may drop them.
-Development says so in the console.
+written there. The box's own ground, padding, gap, border and size draw nothing,
+and so its `bg` never changes the colour of the words inside.
+What the box does besides look, it still does: `inert` shuts off all it holds,
+and a press or a focus inside reaches its handlers.
+Never on an element with a role, a name or the focus: a browser may drop them,
+and a phone does. Development says so in the console, on the web and on native.
 
-`below`'s `hidden` and `show` win over `flow`, and so do its `columns` and `rows`,
-which make the box a grid there.
+`below`'s `hidden` and `show` win over `flow`. Its `columns` and `rows` make the
+box a grid there (an inline one with `flow="inline"`), except with
+`flow="none"`: no box is drawn at any width, so there is no grid either. Nor is it
+a `container`: a `below` inside measures the one around it.
 
 ## A list without its look
 
@@ -356,7 +361,7 @@ which make the box a grid there.
 ```
 
 `plain` removes the bullets, margin, padding and border a browser gives a `ul`,
-`ol`, `dl` or `fieldset`. The box's own `m`, `p` and `bordered` still draw. A
+`ol`, `dl` or `fieldset`. Any margin, padding or border the box names still draws. A
 `ul` or an `ol` carries `role="list"`, because Safari stops announcing a list
 that has no bullets; a `role` you name wins.
 

@@ -15,10 +15,18 @@ function flowDisplay(props: BoxBaseProps): string {
 /** What `flow` writes: the `display` alone, and nothing for a box that names none. */
 export const flowSx = (props: BoxBaseProps): false | { display: string } => (props.flow ? { display: flowDisplay(props) } : false);
 
-const PLAIN = { listStyle: 'none', margin: 0, padding: 0, border: 0 } as const;
+/** The `display` a `below` entry with `columns` or `rows` gives the box: none where it is a grid already, or is not drawn at all. */
+export const gridBelow = (props: BoxBaseProps): string | null =>
+  isBoxGrid(props) || props.flow === 'none' ? null : props.flow === 'inline' ? 'inline-grid' : 'grid';
 
-/** `plain`: a list or a fieldset without the look the browser gives it. The box's own margin, padding and border are written after it. */
-export const plainSx = (plain: boolean | undefined): false | typeof PLAIN => (plain ? PLAIN : false);
+const RESET = { margin: 0, padding: 0, border: 0 } as const;
+
+/**
+ * `plain`: a list or a fieldset without the look the browser gives it. Passed
+ * as MUI's own props ahead of the caller's, so any margin, padding or border
+ * the caller writes, short name or long, is written after it.
+ */
+export const plainReset = (plain: boolean | undefined): false | undefined | typeof RESET => plain && RESET;
 
 /** Safari stops announcing a list drawn with no bullets, so a plain one says that it is a list. */
 export const plainRole = (plain: boolean | undefined, component: unknown): 'list' | undefined =>

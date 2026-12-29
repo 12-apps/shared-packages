@@ -32,6 +32,14 @@ describe('Box (web): plain', () => {
     expect([style.borderTopWidth, style.borderTopStyle, style.display]).toEqual(['1px', 'solid', 'flex']);
   });
 
+  it('keeps a margin, a padding and a border written by their long names', () => {
+    render(<Box component="ul" plain marginTop={2} paddingLeft={3} borderTop={1} dataTestId="box" />);
+    const style = styleOf();
+    expect([style.marginTop, style.marginBottom]).toEqual(['16px', '0px']);
+    expect([style.paddingLeft, style.paddingRight]).toEqual(['24px', '0px']);
+    expect([style.borderTopWidth, style.borderBottomWidth]).toEqual(['1px', '0px']);
+  });
+
   it.each(['ul', 'ol'] as const)('says that a plain %s is a list', (component) => {
     render(<Box component={component} plain dataTestId="box"><Box component="li">One</Box></Box>);
     expect(screen.getByTestId('box').getAttribute('role')).toBe('list');

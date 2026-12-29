@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box';
 import { BOX_BASE_KEYS, type BoxBaseProps } from './Box.base';
 import { flowSx } from './box-flow';
+import { Text } from '../../typography/Text/Text';
 import { Stack } from '../Stack/Stack';
 
 /** `flow`, web half: the box in the line, on its own line, or not drawn. The native half is `Box.flow.native.test.tsx`. */
@@ -14,8 +15,8 @@ const display = (): string => getComputedStyle(screen.getByTestId('box')).displa
 /** Every CSS rule emotion wrote: jsdom computes no container query, so a rule is read as written. */
 const allCss = (): string => Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
 /** The rules of the box's own class, in the order written. */
-const ownCss = (): string => {
-  const name = [...screen.getByTestId('box').classList].at(-1) ?? '';
+const ownCss = (id = 'box'): string => {
+  const name = [...screen.getByTestId(id).classList].at(-1) ?? '';
   const css = allCss();
   return css.slice(css.indexOf(`.${name}{`));
 };
@@ -70,6 +71,44 @@ describe('Box (web): flow', () => {
     expect(css).toMatch(/@container[^{]*\{[^}]*display:none/u);
     expect(css.indexOf('display:contents')).toBeGreaterThan(-1);
     expect(css.indexOf('display:contents')).toBeLessThan(css.indexOf('display:none'));
+  });
+
+  it.each([
+    ['inline', 'inline-grid'],
+    ['block', 'grid'],
+    [undefined, 'grid'],
+  ] as const)('%s with columns in `below` alone is there the grid its own columns make', (flow, grid) => {
+    render(<Box flow={flow} below={{ width: 600, columns: 2 }} dataTestId="box" />);
+    expect(ownCss()).toMatch(new RegExp(`@container[^{]*\\{[^}]*display:${grid};`, 'u'));
+  });
+
+  it('none is no container either, so a `below` inside measures the one around', () => {
+    render(<Box flow="none" container="pane" dataTestId="box" />);
+    expect(ownCss().split('}')[0]).toMatch(/^[^}]*display:contents;?$/u);
+    render(<Box flow="block" container="pane" dataTestId="block" />);
+    expect(ownCss('block').split('}')[0]).toContain('container-type:inline-size');
+  });
+
+  it('none is no grid in `below` either', () => {
+    render(<Box flow="none" below={{ width: 600, columns: 2 }} dataTestId="box" />);
+    expect(ownCss()).toMatch(/@container[^{]*\{[^}]*grid-template-columns/u);
+    expect(ownCss()).not.toMatch(/@container[^{]*\{[^}]*display/u);
+  });
+
+  it.each([
+    ['bg', { bg: 'inverse' as const }],
+    ['a style', { style: { backgroundColor: 'black' } }],
+  ])('none paints no ground, so its %s leaves the words the ink of the ground around', (_name, ground) => {
+    render(
+      <>
+        <Text color="warning" dataTestId="bare">Late</Text>
+        <Box flow="none" {...ground}><Text color="warning" dataTestId="unboxed">Late</Text></Box>
+        <Box bg="inverse"><Text color="warning" dataTestId="filled">Late</Text></Box>
+      </>,
+    );
+    const ink = (id: string): string => getComputedStyle(screen.getByTestId(id)).color;
+    expect(ink('unboxed')).toBe(ink('bare'));
+    expect(ink('filled')).not.toBe(ink('bare'));
   });
 
   it('writes nothing for a box without it', () => {
