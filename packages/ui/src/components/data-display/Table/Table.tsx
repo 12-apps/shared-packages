@@ -26,6 +26,7 @@ import { bodyCellStyle } from './TableCellLook';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { StyledTable } from './TablePaper';
 import { rem } from '../../../tokens/relative';
+import { OnPage } from '../../../platform/on-page';
 
 // Virtual Scrolling Hook
 const TableShell: React.FC<{
@@ -117,28 +118,30 @@ const ColumnToggleMenu: React.FC<{
     <IconButton onClick={(event) => setAnchor(event.currentTarget)} size="small">
       <MoreVertIcon />
     </IconButton>
-    <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-      {columns.map((column, index) => (
-        <MenuItem key={column.key}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={!hiddenColumns.includes(index)}
-                onChange={(event) =>
-                  setHiddenColumns(
-                    event.target.checked
-                      ? hiddenColumns.filter((i: number) => i !== index)
-                      : [...hiddenColumns, index],
-                  )
-                }
-                size="small"
-              />
-            }
-            label={column.label}
-          />
-        </MenuItem>
-      ))}
-    </Menu>
+    <OnPage>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        {columns.map((column, index) => (
+          <MenuItem key={column.key}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={!hiddenColumns.includes(index)}
+                  onChange={(event) =>
+                    setHiddenColumns(
+                      event.target.checked
+                        ? hiddenColumns.filter((i: number) => i !== index)
+                        : [...hiddenColumns, index],
+                    )
+                  }
+                  size="small"
+                />
+              }
+              label={column.label}
+            />
+          </MenuItem>
+        ))}
+      </Menu>
+    </OnPage>
   </Box>
 );
 

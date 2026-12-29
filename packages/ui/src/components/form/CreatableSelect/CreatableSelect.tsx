@@ -18,6 +18,7 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldControlStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
+import { PagePaper } from '../../../platform/page-paper';
 
 /** Internal option shape: a real option, or the synthetic "create new" row. */
 interface InternalOption extends CreatableSelectOption {
@@ -225,6 +226,7 @@ export function CreatableSelect({
         // which would otherwise cover the options. The height is the token's
         // now — this component used to be the only place the rule was written
         // down, which is how `CategorySelect` came to be missing it (12-57).
+        PaperComponent={PagePaper}
         slotProps={{ popper: { sx: { zIndex: stackedOverlayZIndex } } }}
         getOptionLabel={(option) => (typeof option === 'string' ? option : option.label)}
         isOptionEqualToValue={(option, current) => option.value === current.value}

@@ -20,6 +20,7 @@ import {
 } from './Card.metrics';
 import { cardStyles } from './Card.styles';
 import { OnPage } from '../../../platform/on-page';
+import { paintedBy } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -177,6 +178,8 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
+  const paint = cardGround({ variant, accent, surface });
+  const inside = paintedBy(theme, paint);
 
   return (
     <MuiCard
@@ -186,6 +189,8 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       onBlur={idle ? onBlur : undefined}
       sx={cardSx(
         {
+          // Words with no ink of their own take the card's, which MUI reads from the theme around it.
+          ...(inside !== theme && { color: inside.palette.text.primary }),
           ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius }),
           position: 'relative',
           opacity: loading ? CARD_LOADING.opacity : 1,
@@ -209,7 +214,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           <CircularProgress />
         </Box>
       )}
-      <OnPage {...cardGround({ variant, accent, surface })}>{children}</OnPage>
+      <OnPage {...paint}>{children}</OnPage>
     </MuiCard>
   );
 };

@@ -1,4 +1,5 @@
 import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
+import { backOnPage } from '../../../tokens/page-around';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
@@ -85,12 +86,14 @@ export interface BlockTonePaint {
  */
 function inkOnFill(theme: RendererTheme, fill: string, incumbent: string, grounds: ScheduleToneGrounds): string {
   const { black, white } = grounds.absolutes();
-  return readableInk(fill, [incumbent, theme.palette.text.primary, black, white]);
+  return readableInk(fill, [incumbent, backOnPage(theme).palette.text.primary, black, white]);
 }
 
 /** The fill, ink and border of `tone`; `dashedPlan` is the ruler's escala block. */
 export function blockTonePaint(theme: RendererTheme, tone: ScheduleBlockTone, grounds: ScheduleToneGrounds, dashedPlan = false): BlockTonePaint {
   const { warning, success, text, action } = theme.palette;
+  // A block, or the label on a dashed one, is its own opaque ground: inside a filled Box its words stay the page's.
+  const ink = backOnPage(theme).palette.text.primary;
   switch (tone) {
     case 'late':
       return { background: warning.main, ink: inkOnFill(theme, warning.main, warning.contrastText, grounds), border: warning.main, dashed: false };
@@ -98,12 +101,12 @@ export function blockTonePaint(theme: RendererTheme, tone: ScheduleBlockTone, gr
     case 'uncovered':
       return { background: 'transparent', ink: signalInk(theme, 'warning', cellGround(theme)), border: warning.main, dashed: true };
     case 'onduty':
-      return { background: grounds.onduty(), ink: text.primary, border: success.main, dashed: false };
+      return { background: grounds.onduty(), ink, border: success.main, dashed: false };
     case 'plan':
     default:
       return dashedPlan
-        ? { background: action.hover, ink: text.primary, border: text.secondary, dashed: true }
-        : { background: grounds.raised(), ink: text.primary, border: grounds.raisedEdge(), dashed: false };
+        ? { background: action.hover, ink, border: text.secondary, dashed: true }
+        : { background: grounds.raised(), ink, border: grounds.raisedEdge(), dashed: false };
   }
 }
 

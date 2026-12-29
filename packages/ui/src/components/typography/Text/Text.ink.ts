@@ -9,7 +9,7 @@ import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core'
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter, wordOf } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
-import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
+import { backOnPage, fillAround, isAsTyped, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -94,13 +94,19 @@ export interface InkSource {
 
 const themeOf = ({ theme, page, paper }: InkSource): InkTheme => theme ?? { palette: { background: { default: page, paper } } };
 
+/** The body inks of the page: a filled `Box` hands its words others, and what is cut out of the page's ink or held on the page starts from these. */
+const pageText = (source: InkSource): InkSource['text'] => {
+  const theme = themeOf(source);
+  return isAsTyped(theme) ? ((backOnPage(theme).palette as { text?: InkSource['text'] }).text ?? source.text) : source.text;
+};
+
 /** `surfaces` and the raised paper, bare and under each wash a pressable row lays. */
 function washed(source: InkSource, plain: readonly string[]): string[] {
   const raised = source.mode === 'dark' ? laidOver(source.paper, WHITE, POPOVER_DARK_LIFT) : source.paper;
   const surfaces = [...new Set([...plain, raised])];
   const washes = surfaces.flatMap((ground) => [
     ...(source.washes ?? []).map((wash) => inkOn(wash, ground)),
-    laidOver(ground, source.text.primary, BUTTON_WASH_ALPHA),
+    laidOver(ground, pageText(source).primary, BUTTON_WASH_ALPHA),
   ]);
   return [...surfaces, ...washes];
 }
@@ -179,10 +185,11 @@ function rolePlan(role: InkRole, named: readonly [ColorValue, TextInk], source: 
 }
 
 function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
-  const { text, role } = source;
+  const { role } = source;
+  const text = ink === 'onPage' || ink === 'onWash' ? pageText(source) : source.text;
   // On an ink ground every colour reads as the surface it is cut from.
-  if (ink === 'inverse') return { ink: source.paper, on: [text.primary] };
-  if (ink === 'inverseDefault') return { ink: source.page, on: [text.primary] };
+  if (ink === 'inverse') return { ink: source.paper, on: [pageText(source).primary] };
+  if (ink === 'inverseDefault') return { ink: source.page, on: [pageText(source).primary] };
   if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, [color, ink], source);
   const own = color === 'secondary' ? text.secondary : text.primary;
   if (ink !== 'onTint') return { ink: own };

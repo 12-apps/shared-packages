@@ -1,4 +1,5 @@
 import type { ChartProps, ChartSeries } from './Chart.types';
+import type { PartPaint } from '../../../tokens/page-around';
 
 /**
  * THE CHART'S NUMBERS, IN DESIGN PX, for both renderers: the web draws them
@@ -151,3 +152,8 @@ export const TOOLTIP = {
   dotRadius: 4,
   lineDotRadius: 8,
 } as const;
+
+/** What the chart paints under its words where that is no paper: a see-through look leaves them on what lies around. */
+export const chartPaint = ({ variant, glass, gradient }: Pick<ChartProps, 'variant' | 'glass' | 'gradient'>): PartPaint => ({
+  off: variant === 'minimal' || Boolean(variant === 'glass' && glass) || Boolean(variant === 'gradient' && gradient),
+});

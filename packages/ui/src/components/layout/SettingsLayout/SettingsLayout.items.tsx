@@ -246,6 +246,7 @@ export function SettingsRailGroup({
     <Box data-testid={`${testIdPrefix}-group-${group.id}`} sx={{ mb: GROUP.marginBottom }}>
       <Typography
         variant="caption"
+        data-rail-heading=""
         sx={{
           display: 'block',
           px: GROUP.paddingX,

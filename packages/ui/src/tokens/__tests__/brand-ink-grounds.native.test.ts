@@ -57,7 +57,8 @@ brandInkGroundCases(
   (page, fill) => [fill ? wordsAsTyped(page, fill) : page].flatMap((theme) => [
     ...menubar(theme),
     ...BRANDS.flatMap((color) => [
-      ...command(theme, color),
+      // A Command is a dialog: it stands over the page, never on the Box it is opened from.
+      ...(fill ? [] : command(theme, color)),
       ...FLAGS.flatMap((glass) => FLAGS.map((gradient) => slider(theme, color, gradient, glass))),
       ...[{}, { glass: true }, { gradient: true }].map((paint) => {
         const palette = switchPalette(theme, color);

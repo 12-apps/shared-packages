@@ -8,6 +8,7 @@ import { makeTestId, resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
 import { barStyle, listStyle, type CrumbLook } from './Breadcrumbs.look.native';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA, separatorGap } from './Breadcrumbs.metrics';
 import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types.native';
+import { asPage } from '../../../platform/as-page.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize, type IconName } from '../../../icons/Icon.types';
@@ -58,7 +59,7 @@ function Separator({ look: { theme, size }, type, color, custom }: SeparatorProp
  * web. A crumb with an `href` moves through the host's `NavigationProvider`,
  * as `Link` does; one with only an `onClick` needs no provider.
  */
-export const Breadcrumbs = React.forwardRef<View, BreadcrumbsProps>(function Breadcrumbs(props, ref) {
+const Trail = React.forwardRef<View, BreadcrumbsProps>(function Breadcrumbs(props, ref) {
   const {
     variant,
     separatorType,
@@ -116,5 +117,8 @@ export const Breadcrumbs = React.forwardRef<View, BreadcrumbsProps>(function Bre
   );
 });
 
-Breadcrumbs.displayName = 'Breadcrumbs';
-(Breadcrumbs as InlineLevel).inlineLevel = false;
+Trail.displayName = 'Breadcrumbs';
+(Trail as InlineLevel).inlineLevel = false;
+
+/** The bar of `glass` and `elevated` is the page's paper; the others stand on what lies around. */
+export const Breadcrumbs = asPage(Trail, ({ variant }) => ({ off: variant !== 'glass' && variant !== 'elevated' }));

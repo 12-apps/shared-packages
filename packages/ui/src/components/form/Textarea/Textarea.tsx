@@ -31,6 +31,7 @@ const TextareaRichEditor = lazy(async () => ({
   default: (await import('./TextareaRichEditor')).TextareaRichEditor }));
 import type { TextareaProps } from './Textarea.types';
 
+import { OnPage } from '../../../platform/on-page';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
@@ -303,6 +304,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
 
   return (
     <TextareaShell testId={testId} label={label} glassLabel={glassLabel} error={error} helperText={helperText}>
+      <OnPage off={glass}>
       <Box sx={{ position: 'relative' }}>
         {hasIcon && <TextareaIcon icon={icon} iconPosition={iconPosition} />}
 
@@ -322,6 +324,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
           {...props}
         />
       </Box>
+      </OnPage>
     </TextareaShell>
   );
 };

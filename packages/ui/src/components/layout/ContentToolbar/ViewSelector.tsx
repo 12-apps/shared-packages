@@ -22,6 +22,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
+import { OnPage } from '../../../platform/on-page';
 
 interface ViewOption {
   value: ViewMode;
@@ -84,36 +85,38 @@ export function ViewSelector({
         <ActiveIcon sx={{ fontSize: sxRem(16) }} />
         <ChevronDownIcon sx={{ fontSize: sxRem(14) }} />
       </Button>
-      <Menu
-        anchorEl={anchorEl}
-        open={open}
-        onClose={() => setAnchorEl(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { minWidth: sxRem(180) } } }}
-      >
-        {options.map((option) => {
-          const OptionIcon = option.icon;
-          const selected = viewMode === option.value;
-          return (
-            <MenuItem
-              key={option.value}
-              data-testid={`view-mode-${option.value}`}
-              onClick={() => {
-                onViewModeChange(option.value);
-                setAnchorEl(null);
-              }}
-              sx={{ gap: 1.5 }}
-            >
-              <ListItemText>{option.label}</ListItemText>
-              <OptionIcon sx={{ fontSize: sxRem(16), color: 'text.secondary' }} />
-              <ListItemIcon sx={{ minWidth: 'auto !important' }}>
-                <CheckIcon sx={{ fontSize: sxRem(16), color: selected ? 'text.primary' : 'transparent' }} />
-              </ListItemIcon>
-            </MenuItem>
-          );
-        })}
-      </Menu>
+      <OnPage>
+        <Menu
+          anchorEl={anchorEl}
+          open={open}
+          onClose={() => setAnchorEl(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          slotProps={{ paper: { sx: { minWidth: sxRem(180) } } }}
+        >
+          {options.map((option) => {
+            const OptionIcon = option.icon;
+            const selected = viewMode === option.value;
+            return (
+              <MenuItem
+                key={option.value}
+                data-testid={`view-mode-${option.value}`}
+                onClick={() => {
+                  onViewModeChange(option.value);
+                  setAnchorEl(null);
+                }}
+                sx={{ gap: 1.5 }}
+              >
+                <ListItemText>{option.label}</ListItemText>
+                <OptionIcon sx={{ fontSize: sxRem(16), color: 'text.secondary' }} />
+                <ListItemIcon sx={{ minWidth: 'auto !important' }}>
+                  <CheckIcon sx={{ fontSize: sxRem(16), color: selected ? 'text.primary' : 'transparent' }} />
+                </ListItemIcon>
+              </MenuItem>
+            );
+          })}
+        </Menu>
+      </OnPage>
     </Box>
   );
 }

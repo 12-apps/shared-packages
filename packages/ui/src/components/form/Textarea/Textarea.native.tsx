@@ -27,6 +27,7 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { backOnPage } from '../../../tokens/page-around';
 import { withDefaults } from '../../../utils/withDefaults';
 
 const DEFAULTS: Required<
@@ -76,6 +77,8 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
   } = withDefaults(rawProps, DEFAULTS) as TextareaProps & typeof DEFAULTS;
 
   const theme = useUiTheme();
+  // The box is the page's paper; the label and the helper stand on what lies around it.
+  const page = backOnPage(theme);
   const { fontScale } = useWindowDimensions();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   // An empty label draws nothing, so it is no name of its own either.
@@ -98,8 +101,8 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
         testID={testId}
         multiline
         scrollEnabled={atCap}
-        style={[boxStyle(theme, color, size, state), heights]}
-        placeholderTextColor={fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY)}
+        style={[boxStyle(page, color, size, state), heights]}
+        placeholderTextColor={fadedInk(page.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY)}
         editable={!disabled && !readOnly}
         aria-label={name}
         accessibilityHint={hint}

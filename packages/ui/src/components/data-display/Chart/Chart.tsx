@@ -4,8 +4,9 @@ import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
+import { asPage } from '../../../platform/as-page';
 
-import { plotHeightPx } from './Chart.metrics';
+import { chartPaint, plotHeightPx } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
 import { ChartContainer } from './ChartComposables';
 import { getSizeStyles, getVariantStyles } from './chart-internals';
@@ -65,7 +66,7 @@ function ChartHeader({ title, subtitle, neon, dataTestId }: HeaderProps): React.
   );
 }
 
-export const Chart: React.FC<ChartProps> = (props) => {
+export const Chart = asPage(function Chart(props: ChartProps) {
   const theme = useTheme();
   const sizeStyles = getSizeStyles(theme, props.size, props.height);
   const styles = variantSx(theme, props);
@@ -106,4 +107,4 @@ export const Chart: React.FC<ChartProps> = (props) => {
       </ChartContainer>
     </Paper>
   );
-};
+}, chartPaint);

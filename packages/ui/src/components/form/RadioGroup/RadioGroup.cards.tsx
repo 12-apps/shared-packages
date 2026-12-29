@@ -3,6 +3,7 @@ import Card from '@mui/material/Card/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import React, { useRef } from 'react';
 
+import { OnPage } from '../../../platform/on-page';
 import { isCompactCard, radioCardSx } from './RadioGroup.styles';
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption } from './RadioGroup.types';
@@ -90,8 +91,9 @@ export const CardRadios: React.FC<VariantProps> = ({
       {options.map((option, index) => {
         const isSelected = value === option.value;
         return (
+          // An unchosen card paints the paper; the chosen one a tint, and glass lets what lies around through.
+          <OnPage key={option.value} off={isSelected || (glass && !compact)}>
           <StyledRadioCard
-            key={option.value}
             role="radio"
             aria-checked={isSelected}
             aria-disabled={option.disabled || undefined}
@@ -119,6 +121,7 @@ export const CardRadios: React.FC<VariantProps> = ({
               compact={compact}
             />
           </StyledRadioCard>
+          </OnPage>
         );
       })}
     </Box>

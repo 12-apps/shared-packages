@@ -236,7 +236,10 @@ ink="onTint"`.
 ## Words on a fill
 
 State the fill with `bg`, never through `sx`, and name the ink with the fill's
-colour: `onFill` is then calculated on what the `Box` painted.
+colour: `onFill` is then calculated on what the `Box` painted. The plain inks (a
+label, a `Text` with no `color` or `secondary`) need no name: the `Box` hands
+them down as the theme typed them where they read on the fill at the declared
+contrast, and as the nearest ink that does where they do not.
 
 ```tsx
 <Box bg="primary" p={2}>
@@ -246,7 +249,9 @@ colour: `onFill` is then calculated on what the `Box` painted.
 
 A host theme inside the `Box` keeps that fill. A `bg="paper"`, a `Card` that
 paints a paper, or anything opened over the page from it (a dialog, a menu, a
-popover) is on the page again.
+popover) is on the page again. A paper the host paints itself (a `sx`, a raw
+`Paper`) is not: it still reads the inks of the fill, so use a `Card` or a `Box`
+with `bg="paper"` for it.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.
 

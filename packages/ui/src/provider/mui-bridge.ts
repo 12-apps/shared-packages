@@ -96,6 +96,7 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
     ),
     spacing: ui.spacingUnit,
     ...(ui.contrast ? { contrast: ui.contrast } : {}),
+    ...(ui.captionFade === undefined ? {} : { captionFade: ui.captionFade }),
     ...(ui.uiSurfaces ? { uiSurfaces: ui.uiSurfaces } : {}),
     density: ui.density,
     typography: {

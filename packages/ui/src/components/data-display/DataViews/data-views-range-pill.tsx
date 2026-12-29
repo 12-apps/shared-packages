@@ -20,6 +20,7 @@ import Typography from '@mui/material/Typography/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import { useTheme, type Theme } from '@mui/material/styles/index.js';
 import React, { useContext } from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { TableFilter } from '../../layout/TableFilter';
@@ -40,6 +41,7 @@ import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { rem, remPx, sxRem } from '../../../tokens/relative';
+import { OnPage } from '../../../platform/on-page';
 
 // Re-exported: the pair moved to its own file, and its importers keep their path.
 export { RangeBounds };
@@ -85,7 +87,7 @@ function ClearAffordance({
 }
 
 /** The pill button: its label carries the applied window, and its tone the state. */
-function RangeTrigger<T extends Record<string, unknown>>({
+const RangeTrigger = asPage(function RangeTrigger<T extends Record<string, unknown>>({
   field,
   value,
   onChange,
@@ -150,7 +152,7 @@ function RangeTrigger<T extends Record<string, unknown>>({
       </Box>
     </Button>
   );
-}
+}, ({ value }) => ({ off: isRangeSet(value) }));
 
 /**
  * How many months the pill's calendar shows: two from the theme's `md` up,
@@ -220,26 +222,28 @@ export function RangePill<T extends Record<string, unknown>>({
         open={Boolean(still.anchor)}
         testId={testId}
       />
-      <Popover
-        {...still.popoverProps}
-        onClose={() => {
-          still.close();
-          onOpenChange?.(false);
-        }}
-        // Below `sm` a day popover keeps 8px from the screen's edges instead of 16.
-        marginThreshold={field.kind === 'day' && phone ? remPx(theme, 8) : undefined}
-        slotProps={{ paper: { ref: still.paperRef, sx: [{ p: 2, mt: 0.5 }, field.kind === 'day' && DAY_PAPER_SX] } }}
-      >
-        <RangeBounds
-          field={field}
-          value={value}
-          onChange={onChange}
-          testId={testId}
-          calendarMonths={calendarMonths}
-          summaryOnHint
-        />
-        <RangeSummary field={field} value={value} onClear={() => onChange({})} testId={testId} />
-      </Popover>
+      <OnPage>
+        <Popover
+          {...still.popoverProps}
+          onClose={() => {
+            still.close();
+            onOpenChange?.(false);
+          }}
+          // Below `sm` a day popover keeps 8px from the screen's edges instead of 16.
+          marginThreshold={field.kind === 'day' && phone ? remPx(theme, 8) : undefined}
+          slotProps={{ paper: { ref: still.paperRef, sx: [{ p: 2, mt: 0.5 }, field.kind === 'day' && DAY_PAPER_SX] } }}
+        >
+          <RangeBounds
+            field={field}
+            value={value}
+            onChange={onChange}
+            testId={testId}
+            calendarMonths={calendarMonths}
+            summaryOnHint
+          />
+          <RangeSummary field={field} value={value} onClear={() => onChange({})} testId={testId} />
+        </Popover>
+      </OnPage>
     </>
   );
 }

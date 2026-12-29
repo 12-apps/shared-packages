@@ -2,6 +2,7 @@ import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { alpha, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { rem, remPx } from '../../../tokens/relative';
 
@@ -39,7 +40,7 @@ export interface RegionMapDrawingProps {
  * The base areas are a memoised layer: a toggle changes `excluded`, not the
  * geometry, so only the hatch, highlight and label layers re-render.
  */
-export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Element {
+export const RegionMapDrawing = asPage(function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Element {
   const { model, overlay, showCenter, moving, highlightedIds, maxHeight, label, tappable, testId, theme } = props;
   const hatchId = `${React.useId().replace(/:/g, '')}-hatch`;
   const { view, drawn } = model;
@@ -111,7 +112,7 @@ export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Elemen
       <PinOverlay model={model} moving={moving} svgRef={svgRef} testId={testId} theme={theme} />
     </Box>
   );
-}
+});
 
 /** The highlighted areas, drawn over everything but the centre. */
 function Highlights({

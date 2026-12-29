@@ -121,6 +121,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     },
     breakpoints: { ...theme.breakpoints.values },
     ...(theme.contrast ? { contrast: theme.contrast } : {}),
+    ...(theme.captionFade === undefined ? {} : { captionFade: theme.captionFade }),
     ...(theme.uiSurfaces ? { uiSurfaces: theme.uiSurfaces } : {}),
   };
 }

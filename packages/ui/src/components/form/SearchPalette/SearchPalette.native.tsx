@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { View } from 'react-native';
+import { asPage } from '../../../platform/as-page.native';
 
 import { cardStyle } from './SearchPalette.look.native';
 import { FilterChips, PaletteBody, PaletteInput } from './SearchPalette.parts.native';
@@ -22,7 +23,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
  * react-native-web: a device reports neither key to a text input, an attached
  * keyboard's included.
  */
-export function SearchPalette<T>(props: SearchPaletteProps<T>): React.JSX.Element {
+export const SearchPalette = asPage(function SearchPalette<T>(props: SearchPaletteProps<T>): React.JSX.Element {
   const theme = useUiTheme();
   const state = usePaletteState(props);
   return (
@@ -32,10 +33,9 @@ export function SearchPalette<T>(props: SearchPaletteProps<T>): React.JSX.Elemen
       <PaletteBody props={props} state={state} />
     </View>
   );
-}
+});
 
 (SearchPalette as KeepsTouch).keepsItsTouch = true;
-SearchPalette.displayName = 'SearchPalette';
 (SearchPalette as InlineLevel).inlineLevel = false;
 
 export default SearchPalette;

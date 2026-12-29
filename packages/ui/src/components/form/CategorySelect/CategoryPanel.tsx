@@ -2,6 +2,7 @@
 
 import type { CategorySelectCopy } from "../../../copy";
 import Box from '@mui/material/Box/index.js';
+import { asPage } from '../../../platform/as-page';
 
 import { removeChip } from './category-tree';
 import { CategoryMultiFoot, CategorySingleFoot } from './CategoryPanelFoot';
@@ -38,7 +39,7 @@ export interface CategoryPanelProps {
 }
 
 /** Search + pinned selection + tree + footer, in the panel's own chrome. */
-export function CategoryPanel({
+export const CategoryPanel = asPage(function CategoryPanel({
   state,
   chips,
   rowIds,
@@ -116,7 +117,7 @@ export function CategoryPanel({
       />
     </Box>
   );
-}
+});
 
 /** The selected-category chips, wired to remove from the draft. */
 function PinnedTray({

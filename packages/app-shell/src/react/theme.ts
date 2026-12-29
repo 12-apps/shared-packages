@@ -8,7 +8,6 @@ import {
   resolveContrast,
   resolveDensityFactor,
   type DensityLevel,
-  type UiContrastOptions,
 } from '@12-apps/ui/tokens';
 
 import { brandHex, DEFAULT_SURFACES as CORE_SURFACES, readableInk, separateFromBrand } from '../core/brand-palette';
@@ -280,8 +279,11 @@ function isDevelopment(): boolean {
   }
 }
 
-/** The contrast the host states, for every `@12-apps/ui` component under this theme to read. */
-const statedContrast = ({ contrast }: AppThemeOptions): { contrast?: UiContrastOptions } => (contrast ? { contrast } : {});
+/** What the host states for every `@12-apps/ui` component under this theme to read: the contrast, and whether a caption fades. */
+const statedReading = ({ contrast, captionFade }: AppThemeOptions): Pick<AppThemeOptions, 'contrast' | 'captionFade'> => ({
+  ...(contrast ? { contrast } : {}),
+  ...(captionFade === undefined ? {} : { captionFade }),
+});
 
 let warnedMissingDensityTheme = false;
 
@@ -343,7 +345,7 @@ function densityAppTheme(
 
   const theme = createTheme({
     palette: themePalette(mode, options),
-    ...statedContrast(options),
+    ...statedReading(options),
     fieldRadius,
     ...densityOptions,
     fieldHeight: height,
@@ -386,7 +388,7 @@ export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptio
   const { fieldHeight = DEFAULT_FIELD_HEIGHT } = options;
   return createTheme({
     palette: themePalette(mode, options),
-    ...statedContrast(options),
+    ...statedReading(options),
     fieldRadius,
     fieldHeight,
     // The field corner and height first, the host's own overrides over them.

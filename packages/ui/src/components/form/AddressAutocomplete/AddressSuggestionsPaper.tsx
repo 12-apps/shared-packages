@@ -2,8 +2,8 @@ import type { PaperProps } from '@mui/material/Paper/index.js';
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
-import type { FC } from 'react';
 import React, { Children } from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { rem } from '../../../tokens/relative';
 
@@ -18,11 +18,11 @@ export interface AddressSuggestionsPaperProps extends PaperProps {
 }
 
 // The dropdown surface, frosted to match the glass field.
-export const AddressSuggestionsPaper: FC<AddressSuggestionsPaperProps> = ({
+export const AddressSuggestionsPaper = asPage(function AddressSuggestionsPaper({
   emptyText,
   children,
   ...props
-}) => {
+}: AddressSuggestionsPaperProps) {
   const theme = useTheme();
   const empty = Children.toArray(children).length === 0;
 
@@ -53,4 +53,4 @@ export const AddressSuggestionsPaper: FC<AddressSuggestionsPaperProps> = ({
       )}
     </Paper>
   );
-};
+});

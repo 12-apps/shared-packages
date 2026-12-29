@@ -3,6 +3,7 @@
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import Box from '@mui/material/Box/index.js';
 import React from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { SECTION_HEADER } from './SettingsLayout.metrics';
 import { displayAcrossRail, TOUCH_TARGET } from './SettingsLayout.styles';
@@ -85,7 +86,7 @@ function HeaderText({
  * keeps the accessible name — the visible text is the section, not the verb, so
  * a screen reader still hears "Voltar" rather than being handed an icon.
  */
-export function SettingsSectionHeader({
+export const SettingsSectionHeader = asPage(function SettingsSectionHeader({
   href,
   backLabel,
   title,
@@ -161,4 +162,4 @@ export function SettingsSectionHeader({
       <HeaderText title={title} description={description} />
     </Box>
   );
-}
+});

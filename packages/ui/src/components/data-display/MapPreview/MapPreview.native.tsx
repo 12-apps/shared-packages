@@ -23,6 +23,7 @@ import { useMapPreview } from './useMapPreview.native';
 import type { MapPreviewCopy } from '../../../copy/data-display';
 import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
+import { asPage } from '../../../platform/as-page.native';
 import { focusOn } from '../../../platform/focus.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
@@ -245,7 +246,7 @@ function MapWindow({ open, onClose, onDismiss, ...body }: MapWindowProps): React
  * The native map preview: the web's stand-in map, drawn with views and
  * react-native-svg. One finger drags the marker, two pan the ground.
  */
-export function MapPreview({ style, ...given }: MapPreviewProps): React.JSX.Element {
+export const MapPreview = asPage(function MapPreview({ style, ...given }: MapPreviewProps): React.JSX.Element {
   const settings = resolveMapPreviewProps(given);
   const copy = resolveMapCopy(settings.copy);
   const reduced = useReducedMotion();
@@ -271,7 +272,7 @@ export function MapPreview({ style, ...given }: MapPreviewProps): React.JSX.Elem
       <MapWindow {...shared} open={open} fullscreenRef={closer} onClose={close} onDismiss={giveBack} />
     </>
   );
-}
+});
 
 /** A browser scrolls the page under a finger unless told not to; a device asks the gesture instead. */
 const KEEPS_TOUCH = Platform.OS === 'web' ? ({ touchAction: 'none' } as ViewProps['style']) : null;

@@ -538,4 +538,11 @@ describe('createAppTheme with a stated contrast (FUT-8028)', () => {
   it('adds nothing to the theme when the host states none', () => {
     expect(createAppTheme('light')).not.toHaveProperty('contrast');
   });
+
+  it("carries the host's word on the caption's fade, with a density and with none, and nothing unasked", () => {
+    const captionFade = false;
+    expect(createAppTheme('light', { captionFade })).toHaveProperty('captionFade', false);
+    expect(createAppTheme('light', { captionFade, density: 'compact', densityTheme: densityThemeOptions })).toHaveProperty('captionFade', false);
+    expect(createAppTheme('light')).not.toHaveProperty('captionFade');
+  });
 });

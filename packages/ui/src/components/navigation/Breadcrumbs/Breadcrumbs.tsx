@@ -11,6 +11,7 @@ import {
   breadcrumbsBarStyles,
   sizeIconMap } from './Breadcrumbs.styles';
 import { BreadcrumbEntry } from './BreadcrumbEntry';
+import { asPage } from '../../../platform/as-page';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { collapseItems } from './Breadcrumbs.collapse';
 import { resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
@@ -57,7 +58,7 @@ const getSeparator = (separatorType: string) => {
   return <AnimatedSeparator>{separatorContent}</AnimatedSeparator>;
 };
 
-export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
+const Trail = React.forwardRef<HTMLElement, BreadcrumbsProps>(
   (componentProps, ref) => {
     const {
       variant,
@@ -130,4 +131,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
   },
 );
 
-Breadcrumbs.displayName = 'Breadcrumbs';
+Trail.displayName = 'Breadcrumbs';
+
+/** The `glass` and `elevated` bars paint a ground of their own, near opaque, under the crumbs. */
+export const Breadcrumbs = asPage(Trail, ({ variant }) => ({ off: variant !== 'glass' && variant !== 'elevated' }));

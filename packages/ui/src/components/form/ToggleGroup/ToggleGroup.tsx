@@ -11,6 +11,7 @@ import { useKeepFocus } from './ToggleGroup.keep-focus';
 import { groupedSizing, SIZE_MAP, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
+import { asPage } from '../../../platform/as-page';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { controlNeutral } from '../../../tokens/ink';
@@ -155,7 +156,7 @@ function framedSetup(theme: Theme, size: string, sizing: GroupedSizing, glass: b
   return { framed, sidePadding, glassy: glass && !framed };
 }
 
-export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
+const Group = forwardRef<HTMLDivElement, ToggleGroupProps>(
   (
     {
       variant = 'single',
@@ -229,4 +230,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
   },
 );
 
-ToggleGroup.displayName = 'ToggleGroup';
+Group.displayName = 'ToggleGroup';
+
+/** Every look but `grouped` paints a paper of its own under its parts. */
+export const ToggleGroup = asPage(Group, ({ look = 'grouped' }) => ({ off: look === 'grouped' }));

@@ -1,0 +1,59 @@
+import * as React from 'react';
+
+import { fillWordsCases } from './Box.fill-words.cases';
+import { Box } from './Box';
+import { ThemeProvider, createTheme } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { EN_US_MAP_PREVIEW_COPY } from '../../../en-US.data-display';
+import { PT_BR_PASSWORD_STRENGTH_COPY } from '../../../pt-BR.form';
+import { Alert } from '../../data-display/Alert/Alert';
+import { MapPreview } from '../../data-display/MapPreview/MapPreview';
+import { Timeline } from '../../data-display/Timeline/Timeline';
+import { Calendar } from '../../form/Calendar/Calendar';
+import { Checkbox } from '../../form/Checkbox/Checkbox';
+import { Label } from '../../form/Label/Label';
+import { PasswordStrength } from '../../form/PasswordStrength/PasswordStrength';
+import { RadioGroup } from '../../form/RadioGroup/RadioGroup';
+import { Slider } from '../../form/Slider/Slider';
+import { Switch } from '../../form/Switch/Switch';
+import { Textarea } from '../../form/Textarea/Textarea';
+import { ToggleGroup } from '../../form/ToggleGroup/ToggleGroup';
+import { Blockquote } from '../../typography/Blockquote/Blockquote';
+import { Code } from '../../typography/Code/Code';
+import { Text } from '../../typography/Text/Text';
+import { Card } from '../Card/Card';
+
+const OPTIONS = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }];
+
+fillWordsCases({
+  name: 'web',
+  boxed: (theme, children, bg) => (
+    <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+      <Box bg={bg} dataTestId="box">{children}</Box>
+    </ThemeProvider>
+  ),
+  labels: (
+    <>
+      <Switch label="Switch" />
+      <Slider label="Slider" value={40} showValue />
+      <RadioGroup aria-label="Radio" value="a" options={OPTIONS} />
+      <Checkbox label="Checkbox" />
+      <Label>Label</Label>
+      <Text>Text</Text>
+      <Text color="secondary">Quieter</Text>
+    </>
+  ),
+  words: 9,
+  papers: {
+    'Alert, glass,': <Alert variant="glass" title="Note" description="Seen through" animate={false} />,
+    Blockquote: <Blockquote variant="citation"><Text>Quoted</Text></Blockquote>,
+    Calendar: <Calendar ariaLabel="Dates" />,
+    Card: <Card><Text color="secondary">Inside</Text></Card>,
+    Code: <Code variant="block">const a = 1;</Code>,
+    MapPreview: <MapPreview copy={EN_US_MAP_PREVIEW_COPY} center={{ lat: 10, lng: 20 }} animated={false} />,
+    PasswordStrength: <PasswordStrength copy={PT_BR_PASSWORD_STRENGTH_COPY} value="abc" showRequirements showSuggestions />,
+    Textarea: <Textarea value="Typed" onChange={() => undefined} />,
+    Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'By phone', timestamp: '10:00' }]} />,
+    ToggleGroup: <ToggleGroup look="framed" options={OPTIONS} value="a" />,
+  },
+});
