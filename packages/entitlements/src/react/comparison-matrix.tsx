@@ -55,7 +55,11 @@ interface MatrixStyle {
   headPx: number;
   labelMinWidth: number;
   tierMinWidth: number;
-  heldLabel: boolean;
+  /**
+   * Whether the `Table` holds the floors itself. Its floors grow with the
+   * text, which a table that scrolls has room for and a dialog's does not.
+   */
+  scrolls: boolean;
   detailSize: 'xs' | 'sm';
 }
 
@@ -66,12 +70,12 @@ export const COMPACT_TIER_MIN_PX = 88;
 const STYLES: Record<MatrixDensity, MatrixStyle> = {
   // Held so the row label survives the horizontal scroll a five-column
   // table needs on anything narrower than a laptop.
-  full: { headPx: 1.5, labelMinWidth: 220, tierMinWidth: 110, heldLabel: true, detailSize: 'sm' },
+  full: { headPx: 1.5, labelMinWidth: 220, tierMinWidth: 110, scrolls: true, detailSize: 'sm' },
   compact: {
     headPx: 1,
     labelMinWidth: COMPACT_LABEL_MIN_PX,
     tierMinWidth: COMPACT_TIER_MIN_PX,
-    heldLabel: false,
+    scrolls: false,
     detailSize: 'xs',
   },
 };
@@ -141,6 +145,10 @@ export function CurrentTierLine(): JSX.Element {
 /** The compact `Table`'s own cell padding, which the head covers so its line spans the column. */
 const CELL_PX = 1.5;
 const CELL_PY = 0.75;
+const SPACING_PX = 8;
+
+/** The floor a dialog's column hands the `Table`: none, since its header box holds it in px. */
+const NO_FLOOR = 1;
 
 /** What a row's content is at least, so a one-line row is 41 px tall and not the `Table`'s 36. */
 const ROW_MIN_HEIGHT = 28;
@@ -159,6 +167,7 @@ function TierHead({
       position="relative"
       mx={-CELL_PX}
       px={style.headPx}
+      minWidth={`px(${style.tierMinWidth})`}
       gap={0.25}
       pt={0.5}
       mb={-CELL_PY}
@@ -205,7 +214,7 @@ function tierColumn(
     headerVerticalAlign: 'bottom',
     verticalAlign: 'middle',
     align: 'center',
-    minWidth: style.tierMinWidth,
+    minWidth: style.scrolls ? style.tierMinWidth : NO_FLOOR,
     shaded: tier.current && badges.currentLabel !== null,
     render: (line) => (
       <CellValue
@@ -218,12 +227,20 @@ function tierColumn(
 }
 
 function labelColumn(style: MatrixStyle, copy: ComparisonTableCopy): ColumnConfig {
+  // The label sits as far in as a tier's name does.
+  const inset = style.headPx - CELL_PX;
   return {
     key: 'feature',
     label: copy.featureColumn,
     rowHeader: true,
     header: (
-      <Box pb={0.25}>
+      <Box
+        mx={inset}
+        pb={0.25}
+        {...(style.scrolls
+          ? {}
+          : { minWidth: `px(${style.labelMinWidth - 2 * style.headPx * SPACING_PX})` })}
+      >
         <Text align="start" size="xs" weight="bold" color="secondary">
           {copy.featureColumn}
         </Text>
@@ -231,11 +248,12 @@ function labelColumn(style: MatrixStyle, copy: ComparisonTableCopy): ColumnConfi
     ),
     headerVerticalAlign: 'bottom',
     verticalAlign: 'middle',
-    minWidth: style.labelMinWidth,
-    // One long word breaks rather than widen the label column.
+    minWidth: style.scrolls ? style.labelMinWidth : NO_FLOOR,
+    // In a dialog one long word breaks rather than widen the label column; a
+    // table that scrolls keeps its words whole.
     render: (label) => (
-      <Box minHeight={ROW_MIN_HEIGHT} justify="center">
-        <Text align="start" size="sm" wrapAnywhere>
+      <Box mx={inset} minHeight={ROW_MIN_HEIGHT} justify="center">
+        <Text align="start" size="sm" wrapAnywhere={!style.scrolls}>
           {String(label)}
         </Text>
       </Box>
@@ -291,7 +309,7 @@ export function ComparisonMatrix({
         data: section.rows.map(rowData),
       }))}
       rowTestId={() => 'plan-matrix-row'}
-      {...(style.heldLabel ? { fixedColumns: { left: 1 } } : {})}
+      {...(style.scrolls ? { fixedColumns: { left: 1 } } : {})}
       {...(dataTestId === undefined ? {} : { 'data-testid': dataTestId })}
     />
   );

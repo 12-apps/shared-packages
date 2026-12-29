@@ -50,12 +50,14 @@ function LegendItem({
   testId: string;
 }): JSX.Element {
   return (
-    // No gap: the colon follows the badge word directly ("Seu plano: Pro").
-    <Box direction="row" align="baseline">
-      <Text size="xs" weight="bold" dataTestId={testId}>
-        {text}
+    // One text, so a long name wraps inside the frame on a device too.
+    <Box shrink={1} minWidth={0}>
+      <Text size="xs">
+        <Text size="xs" weight="bold" dataTestId={testId}>
+          {text}
+        </Text>
+        {`: ${tier.name}`}
       </Text>
-      <Text size="xs">{`: ${tier.name}`}</Text>
     </Box>
   );
 }
@@ -83,7 +85,7 @@ function StackedLegend({
     <Box direction="row" wrap columnGap={1} rowGap={0.5} px={1} pt={1} pb={0.5}>
       {items.map((item, index) => (
         // The dot travels with the entry it introduces, so a wrap never leaves it hanging.
-        <Box key={item.testId} direction="row" columnGap={1} align="baseline">
+        <Box key={item.testId} direction="row" columnGap={1} align="baseline" shrink={1} minWidth={0}>
           {index > 0 ? (
             <Text size="xs" aria-hidden>
               ·
