@@ -57,6 +57,15 @@ export const T = {
 export const DIALOG_ELEVATION = 24;
 export const DRAWER_ELEVATION = 16;
 
+/** The hairline of a raised paper. None on a paper that cannot be measured (a CSS variable). */
+const edgeSx = (paper: string, elevation: number): { outline?: string } => {
+  try {
+    return { outline: `1px solid ${lighten(paper, Number(getOverlayAlpha(elevation)))}` };
+  } catch {
+    return {};
+  }
+};
+
 /**
  * A dialog's or a drawer's own paper by night: the theme's, without the white
  * wash MUI lays over a raised one, and a hairline in the colour the washed
@@ -69,9 +78,7 @@ export const raisedPaperSx =
   (elevation: number) =>
   ({ palette }: Theme) => ({
     '--Paper-overlay': 'none !important',
-    ...(palette.mode === 'dark' && {
-      outline: `1px solid ${lighten(palette.background.paper, Number(getOverlayAlpha(elevation)))}`,
-    }),
+    ...(palette.mode === 'dark' && edgeSx(palette.background.paper, elevation)),
   });
 
 /**

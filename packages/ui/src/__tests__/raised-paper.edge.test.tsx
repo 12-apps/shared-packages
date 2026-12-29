@@ -7,15 +7,16 @@
  * did washed. A contrast test of the words alone cannot see it.
  */
 import getOverlayAlpha from '@mui/material/styles/getOverlayAlpha.js';
-import { cleanup } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { over, paintedEdge, paintedGround, paintedImage, washedGround } from './painted-ground';
+import { over, paintedEdge, paintedGround, paintedImage, washedGround, winning } from './painted-ground';
 import { anchor, day, night, noop, open, openCombobox, openContext, options, plain, SURFACES, type Theme } from './raised-surfaces';
 import { CarouselSlide } from '../components/data-display/Carousel/Carousel.slide';
 import { Select } from '../components/form/Select';
 import { Card } from '../components/layout/Card';
+import { Dashboard } from '../components/layout/Dashboard';
 import { Drawer } from '../components/layout/Drawer';
 import { ContextMenu } from '../components/navigation/ContextMenu';
 import { DropdownMenu } from '../components/navigation/DropdownMenu';
@@ -61,7 +62,7 @@ describe.each([['plain', plain], ['night', night]] as const)('the edge of a rais
 
 describe('the edge is for the night alone', () => {
   it.each(EDGED)('%s: by day there is no outline', (_name, element, act) => {
-    expect(getComputedStyle(open(day, element, act)).outline).not.toMatch(/#|rgb/);
+    expect(winning(open(day, element, act), ['outline'])).not.toMatch(/#|rgb/);
   });
 
   it.each([1, 8, 16, 24] as const)('reads MUI own overlay at elevation %i', (elevation) => {
@@ -70,7 +71,11 @@ describe('the edge is for the night alone', () => {
 
   it('a persistent drawer is docked by a border of its own, and has no outline', () => {
     const element = <Drawer open variant="left" persistent onClose={noop}>x</Drawer>;
-    expect(getComputedStyle(open(night, element)).outline).not.toMatch(/#|rgb/);
+    expect(winning(open(night, element), ['outline'])).not.toMatch(/#|rgb/);
+  });
+
+  it.each(EDGED.filter(([name]) => ['Autocomplete', 'Carousel slide'].includes(name)))('%s: draws it inside, where a parent would clip it', (_name, element, act) => {
+    expect(winning(open(night, element, act), ['outline-offset'])).toMatch(/^-1/);
   });
 
   it('gives a paper that is a CSS variable no edge, and does not throw', () => {
@@ -95,11 +100,12 @@ describe('an image somebody gave the paper is still drawn', () => {
   );
 });
 
-describe('a card inside a menu keeps the lift that separates it', () => {
+describe('a card inside a popup keeps the lift that separates it', () => {
   const held = [{ id: 'a', label: (<Card>x</Card>) as unknown as string }];
   it.each<[string, ReactElement, (() => void)?]>([
     ['DropdownMenu', <DropdownMenu open anchorEl={anchor} items={held} onClose={noop} />],
     ['ContextMenu', <ContextMenu items={held}><i data-testid="open" /></ContextMenu>, openContext],
+    ['a popup of MUI own', <Dashboard testIdPrefix="d"><Dashboard.Info title="T" ariaLabel="Info"><Card>x</Card></Dashboard.Info></Dashboard>, () => void fireEvent.click(screen.getByRole('button', { name: 'Info' }))],
   ])('%s', (_name, element, act) => {
     // The last paper is the card, inside the menu's own.
     const card = open(night, element, act);

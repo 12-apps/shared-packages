@@ -4,7 +4,7 @@ import { Text as RNText } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { alertLook, descriptionStyle, messageTextStyle, titleStyle } from './Alert.look.native';
-import { alertPalette, glassSurface, gradientSurface, semanticSurface } from './Alert.metrics';
+import { alertPalette, glassSurface, gradientSurface, semanticEdgeAlpha, semanticSurface } from './Alert.metrics';
 import { Alert } from './Alert.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, darken, getContrastRatio, lighten } from '../../../tokens/color';
@@ -83,17 +83,25 @@ describe('Alert (native)', () => {
     expect(screen.getByTestId('s-title').style.color).toBe(surface.color);
   });
 
-  it.each(['info', 'success', 'warning', 'danger'] as const)('%s keeps, by night, the edge it had on a washed dialog (FUT-7379)', (hue) => {
-    const dark = createUiTheme({ mode: 'dark' });
-    const { main } = dark.palette[hue];
-    const { paper } = dark.palette.background;
-    const fill = darken(main, 0.8);
-    const edgeOn = (strength: number, ground: string): number => getContrastRatio(blend(fill, main, strength), ground);
-    const { borderColor = '' } = semanticSurface(dark, dark.palette[hue]);
-    const strength = Number(/([\d.]+)\)$/.exec(borderColor)?.[1]);
-    expect(borderColor).toBe(alpha(main, strength));
-    expect(edgeOn(strength, paper)).toBeGreaterThanOrEqual(edgeOn(0.35, raisedEdgeColor(paper, 24)) - 0.01);
+  it('keeps the usual hairline on a paper that is a CSS variable, and does not throw', () => {
+    expect(semanticEdgeAlpha('#f44336', darken('#f44336', 0.8), 'var(--paper)')).toBe(0.35);
   });
+
+  // The library's own dark paper, and a host's lighter one, where the usual hairline is too weak.
+  it.each(['#121212', '#283127'].flatMap((paper) => (['info', 'success', 'warning', 'danger'] as const).map((hue) => [hue, paper] as const)))(
+    '%s on the night paper %s keeps the box it had on a washed dialog (FUT-7379)',
+    (hue, paper) => {
+      const dark = createUiTheme({ mode: 'dark', palette: { background: { default: '#121212', paper } } });
+      const { main } = dark.palette[hue];
+      const fill = darken(main, 0.8);
+      const boxOn = (strength: number, ground: string): number =>
+        Math.max(getContrastRatio(fill, ground), getContrastRatio(blend(fill, main, strength), ground));
+      const { borderColor = '' } = semanticSurface(dark, dark.palette[hue]);
+      const strength = Number(/([\d.]+)\)$/.exec(borderColor)?.[1]);
+      expect(borderColor).toBe(alpha(main, strength));
+      expect(boxOn(strength, paper)).toBeGreaterThanOrEqual(boxOn(0.35, raisedEdgeColor(paper, 24)) - 0.01);
+    },
+  );
 
   it('lets color override the variant palette, neutral coming from the greys', () => {
     expect(look({ color: 'primary' }).palette.main).toBe(theme.palette.primary.main);

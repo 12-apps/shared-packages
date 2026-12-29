@@ -8,6 +8,7 @@ import { cleanup, render, screen, stated } from './settings-test-utils';
 
 import { ConfirmCredentialSave } from '../components/ConfirmCredentialSave';
 import { DisconnectDialog } from '../components/ConnectionCard';
+import { raisedPaperSx } from '../components/panel-tokens';
 import { ConfirmDialog } from '../components/platform/HomologacaoProductionEvidenceCard';
 
 afterEach(() => {
@@ -104,6 +105,12 @@ describe('a payments dialog paints the plain paper, with an edge by night (FUT-7
   it.each(PAPERS)('%s: no edge by day', (_name, element, _elevation, phone) => {
     onPhone(phone);
     expect(getComputedStyle(show('light', element)).outline).not.toContain('solid');
+  });
+
+  it('opens on a paper that is a CSS variable, with no edge', () => {
+    const { palette } = THEMES.dark;
+    const styles = raisedPaperSx(24)({ ...THEMES.dark, palette: { ...palette, background: { ...palette.background, paper: 'var(--paper)' } } });
+    expect(styles).toEqual({ '--Paper-overlay': 'none !important' });
   });
 });
 

@@ -58,7 +58,7 @@ function muiNames(source: string): Map<string, string> {
 function tally(source: string, styles = ''): { opened: number; plain: number } {
   const names = muiNames(source);
   const code = (source + styles).replace(IMPORT, '').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
-  const opens = (name: string): number => count(code, new RegExp(`(?:<|styled\\()${name}(?=[\\s,>)])`, 'g'));
+  const opens = (name: string): number => count(code, new RegExp(`(?:<|styled\\()${name}(?=[\\s,<>)])`, 'g'));
   const overlays = OVERLAYS.flatMap((name) => names.get(name) ?? []).reduce((sum, name) => sum + opens(name), 0);
   const paper = names.get('Paper');
   // A paper on the page at MUI's own elevation 1 keeps the lift that parts it; one in a `Popper` floats.
@@ -84,6 +84,7 @@ it.each([
   ['a paper in a popper', `import Paper from '@mui/material/Paper/index.js';\nimport Popper from '@mui/material/Popper/index.js';\n<Popper><Paper>x</Paper></Popper>`, true],
   ['a raised paper', `import { Paper } from '@mui/material';\n<Paper sx={{}} elevation={8}>x</Paper>`, true],
   ['an autocomplete', `import Autocomplete from '@mui/material/Autocomplete/index.js';\n<Autocomplete options={[]} />`, true],
+  ['a generic autocomplete', `import Autocomplete from '@mui/material/Autocomplete/index.js';\n<Autocomplete<Option, false> options={[]} />`, true],
   ['a comment', `import Menu from '@mui/material/Menu/index.js';\n// RAISED_POPUP\n<Menu open />`, true],
   ['each menu reset', `import Menu from '@mui/material/Menu/index.js';\n<Menu sx={RAISED_POPUP} /><Menu sx={RAISED_POPUP} />`, false],
   ['a card on the page', `import { Paper } from '@mui/material';\n<Paper elevation={1}>x</Paper>`, false],
