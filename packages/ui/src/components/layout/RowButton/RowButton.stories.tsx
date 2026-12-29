@@ -108,10 +108,10 @@ export const CurrentRow: Story = { render: () => <CurrentRowDemo /> };
 function RadioRowsDemo() {
   const [chosen, setChosen] = React.useState('Medium');
   return (
-    <Box role="radiogroup" aria-label="Size" width={280} gap={1}>
+    <Box role="radiogroup" aria-label="Size" width={280} gap={1.5}>
       {['Small', 'Medium', 'Large'].map((name) => (
         <RowButton key={name} role="radio" checked={chosen === name} onClick={() => setChosen(name)} plain bg="paper" bordered radius={14} p={2}
-          outline={chosen === name ? { width: 2 } : undefined} focusRing={{ width: 3 }} dataTestId={`size-${name}`}>
+          outline={chosen === name ? { width: 2 } : undefined} focusRing={{ width: 3, offset: 4 }} dataTestId={`size-${name}`}>
           <Text weight={chosen === name ? 'bold' : 'normal'}>{name}</Text>
         </RowButton>
       ))}
