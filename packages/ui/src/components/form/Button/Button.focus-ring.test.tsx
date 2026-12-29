@@ -107,9 +107,9 @@ describe('the focus pulsate (FUT-6374)', () => {
 
   // The ring is their cue; the pulsate only washed the ground toward the label.
   it.each(['outline', 'text', 'ghost'] as const)('a keyboard-focused %s button rings and does not', async (variant) => {
-    const button = await focusVisibly(variant);
-    expect(emittedCss(button)).toMatch(RING);
-    await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
+    const focused = await focusVisibly(variant);
+    expect(emittedCss(focused)).toMatch(RING);
+    await waitFor(() => expect(focused.querySelector(PULSATE)).toBeNull());
   });
 
   it('a keyboard-focused solid button does not', async () => {
