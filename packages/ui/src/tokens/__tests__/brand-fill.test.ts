@@ -63,6 +63,11 @@ describe('the ink on a brand (FUT-8028)', () => {
     expect(exactSeen('#ffffff', String(primary.hover))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('is calculated where the host states it as null, which is no ink', () => {
+    const seed = { main: '#d8337b', contrastText: null } as unknown as { main: string };
+    expect(createUiTheme({ palette: { primary: seed } }).palette.primary).toEqual(createUiTheme({ palette: { primary: { main: seed.main } } }).palette.primary);
+  });
+
   it('is kept too for a word named for the solid fill, on a Box drawn faded', () => {
     const theme = createUiTheme({ palette: { primary: { main: MID, contrastText: '#ffffff' } } });
     const { mode, palette } = theme;

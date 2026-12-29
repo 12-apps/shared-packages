@@ -299,7 +299,7 @@ const brandOf = (theme: Parameters<typeof brandRole>[0], seed: UiPaletteSeed): U
   return brandRole(theme, {
     ...role,
     ...(hover ? { hover } : {}),
-    declared: declared ?? { main: role.main, contrastText: role.contrastText, inkStated: ink !== undefined },
+    declared: declared ?? { main: role.main, contrastText: role.contrastText, inkStated: ink != null },
   });
 };
 
