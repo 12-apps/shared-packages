@@ -134,7 +134,7 @@ describe('Table as a comparison, on the web', () => {
 
   it('rowTestId names each row, and a row it returns nothing for has none', () => {
     const { container } = draw({ rowTestId: ({ id }, index) => (index === 1 ? undefined : `part-${String(id)}-${index}`) });
-    const ids = Array.from(container.querySelectorAll('tbody tr'), (row) => row.getAttribute('data-testid'));
+    const ids = Array.from(container.querySelectorAll('tbody tr'), (line) => line.getAttribute('data-testid'));
     expect(ids).toEqual(['part-a-0', null, 'part-c-2']);
   });
 
@@ -181,7 +181,7 @@ describe('Table sections, on the web', () => {
 
   it('counts a row\'s index across the sections', () => {
     const { container } = draw({ data: undefined, sections: SECTIONS, rowTestId: (_row, index) => `row-${index}` });
-    const ids = Array.from(container.querySelectorAll('tr[data-testid]'), (row) => row.getAttribute('data-testid'));
+    const ids = Array.from(container.querySelectorAll('tr[data-testid]'), (line) => line.getAttribute('data-testid'));
     expect(ids).toEqual(['row-0', 'row-1', 'row-2']);
   });
 

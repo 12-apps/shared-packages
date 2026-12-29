@@ -228,7 +228,7 @@ describe('native Table sections', () => {
   it('wins over data, and selects every section\'s rows at once', () => {
     const onSelectionChange = vi.fn();
     draw({ data: [{ id: 'z', part: 'Elsewhere' }], sections: SECTIONS, selectable: true, onSelectionChange });
-    expect(screen.getAllByTestId(/^table-row-\d+$/).map(row => row.textContent)).toEqual(ROWS.map(row => expect.stringContaining(row.part)));
+    expect(screen.getAllByTestId(/^table-row-\d+$/).map(row => row.textContent)).toEqual(['Drawer12', 'Shelf3', 'Door56']);
     fireEvent.click(screen.getByRole('checkbox', { name: 'select all' }));
     expect(onSelectionChange).toHaveBeenCalledWith(['a', 'b', 'c']);
   });
