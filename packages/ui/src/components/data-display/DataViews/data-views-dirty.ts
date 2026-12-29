@@ -1,3 +1,4 @@
+import { scopeSliceKey } from "./data-views-scopes.core";
 import type { DataViewState, RangeValue } from "./data-views-types";
 
 /**
@@ -56,7 +57,7 @@ export function viewStateKey(state: DataViewState): string {
     sortBy: state.sortBy ?? [],
     visibleColumns: [...(state.visibleColumns ?? [])].sort(),
     order: state.order ?? null,
-    scope: state.scope ?? null,
+    scope: scopeSliceKey(state),
     layout: state.layout ?? null,
   });
 }

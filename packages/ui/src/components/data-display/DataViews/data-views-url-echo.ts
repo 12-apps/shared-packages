@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { RangeValue } from "./data-views-range-types";
+import { scopeSliceKey } from "./data-views-scopes.core";
 import type { DataViewServer, DataViewState, DataViewSyncState } from "./data-views-types";
 
 /**
@@ -25,7 +26,7 @@ import type { DataViewServer, DataViewState, DataViewSyncState } from "./data-vi
  */
 
 /** The URL-carried part of a grid state or query. */
-type UrlSlice = Pick<DataViewState, "search" | "pills" | "ranges" | "sortBy" | "scope">;
+export type UrlSlice = Pick<DataViewState, "search" | "pills" | "ranges" | "sortBy" | "scope" | "scopes">;
 
 /** Hosts drop unset bounds on the way through the URL, so the key drops them too. */
 function bounds(range: RangeValue): RangeValue | null {
@@ -53,7 +54,7 @@ export function urlSliceKey(slice: UrlSlice): string {
     pills,
     ranges,
     sort: slice.sortBy ?? [],
-    scope: slice.scope ?? null,
+    scope: scopeSliceKey(slice),
   });
 }
 
@@ -67,7 +68,11 @@ const MAX_PENDING = 20;
  * flight. A match drops it and every older one, since the host has caught up to
  * at least that far; a miss is a navigation and clears the list.
  */
-export function useUrlEchoGuard(server: DataViewServer | undefined): {
+export function useUrlEchoGuard(
+  server: DataViewServer | undefined,
+  /** What a slice reads as on this table (`asRead`): a host may spell the same picks another way. */
+  read: (slice: UrlSlice) => UrlSlice = (slice) => slice,
+): {
   server: DataViewServer | undefined;
   consumeEcho: (slice: UrlSlice) => boolean;
 } {
@@ -75,12 +80,12 @@ export function useUrlEchoGuard(server: DataViewServer | undefined): {
   const recorded: DataViewServer | undefined = server && {
     ...server,
     onQueryChange: (query) => {
-      pending.current = [...pending.current, urlSliceKey(query)].slice(-MAX_PENDING);
+      pending.current = [...pending.current, urlSliceKey(read(query))].slice(-MAX_PENDING);
       server.onQueryChange(query);
     },
   };
   const consumeEcho = (slice: UrlSlice): boolean => {
-    const at = pending.current.lastIndexOf(urlSliceKey(slice));
+    const at = pending.current.lastIndexOf(urlSliceKey(read(slice)));
     pending.current = at === -1 ? [] : pending.current.slice(at + 1);
     return at !== -1;
   };
@@ -100,6 +105,7 @@ function syncFrom(serverMode: boolean, initialState: DataViewState | undefined):
     // columns — which is the whole reason this is a merging `syncState` and
     // not a replacing `appliedState`.
     scope: initialState.scope,
+    ...(initialState.scopes === undefined ? {} : { scopes: initialState.scopes }),
   };
 }
 

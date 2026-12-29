@@ -238,7 +238,7 @@ describe('the bottom lane', () => {
     expect(within(bottom).queryAllByTestId('added')).toHaveLength(0);
     expect(bottom.parentElement).toBe(document.body);
     expect(getComputedStyle(bottom).position).toBe('fixed');
-    expect(bottomRule(bottom)).toContain('+ var(--bar-height, 0px) + 12px');
+    expect(bottomRule(bottom)).toContain('+ var(--bar-height, 0px) + 0.75rem');
     // Its own height, so it covers nothing above the toast: no top edge.
     expect(getComputedStyle(bottom).top).toBe('');
     // The marker is inside the lane, on a static box, never on the fixed lane itself.
@@ -269,7 +269,7 @@ describe('the bottom lane', () => {
       expect(lane.matches('[data-ui-toast-column]')).toBe(false);
       expect(getComputedStyle(lane).position).toBe('fixed');
       expect(getComputedStyle(lane).top).toBe('');
-      expect(bottomRule(lane)).toContain('+ var(--bar-height, 0px) + 12px');
+      expect(bottomRule(lane)).toContain('+ var(--bar-height, 0px) + 0.75rem');
       // The top column still takes the host's rule, as on main.
       expect(screen.getByTestId('toast-viewport').matches('body [data-ui-toast-column]')).toBe(true);
     } finally {
@@ -314,7 +314,7 @@ describe('the bottom lane', () => {
 
   it('sits at the bottom edge gap when the host names no bar', () => {
     mountWithBar();
-    expect(bottomRule(screen.getByTestId('toast-viewport-bottom'))).toContain('+ 0px + 12px');
+    expect(bottomRule(screen.getByTestId('toast-viewport-bottom'))).toContain('+ 0px + 0.75rem');
   });
 
   it('keeps the default: with no placement, nothing is drawn in the bottom lane', () => {

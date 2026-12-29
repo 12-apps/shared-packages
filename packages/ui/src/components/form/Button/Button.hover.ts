@@ -6,6 +6,15 @@ import type { InkChoices } from '../../../tokens/ink-over';
 export const LABEL_MIN_CONTRAST = 4.5;
 /** WCAG 2.1 1.4.11: what the boundary of a control needs from what it sits on. */
 export const BOUNDARY_MIN_CONTRAST = 3;
+
+/**
+ * How far over its WCAG floor a pair on a coloured ground is held. The browser composites
+ * a wash in its own rounding, up to one step of a channel from the arithmetic
+ * here, which moved a pair held at exactly 3:1 to 2.97 on screen.
+ */
+export const CONTRAST_MARGIN = 0.08;
+/** A 3:1 edge with that margin. */
+export const EDGE_FLOOR = BOUNDARY_MIN_CONTRAST + CONTRAST_MARGIN;
 const STEP = 0.04;
 /** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
 const MAX_STEPS = 25;

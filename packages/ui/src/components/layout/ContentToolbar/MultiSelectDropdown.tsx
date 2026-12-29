@@ -9,6 +9,7 @@ import InputAdornment from '@mui/material/InputAdornment/index.js';
 import ListSubheader from '@mui/material/ListSubheader/index.js';
 import Menu from '@mui/material/Menu/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
+import type { PopoverVirtualElement } from '@mui/material/Popover/index.js';
 import TextField from '@mui/material/TextField/index.js';
 import React, { useMemo, useState } from 'react';
 
@@ -17,7 +18,7 @@ import type {
   MultiSelectExtraOption,
   MultiSelectOption,
 } from './ContentToolbar.types';
-import { buildTriggerLabel, filterOptions, isClearDisabled } from './MultiSelectDropdown.base';
+import { filterOptions, isClearDisabled, triggerText } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -53,6 +54,26 @@ function CheckboxRow({
 }
 
 /**
+ * The trigger's box as it was when the menu opened. A pill that names its
+ * selection grows with each pick, and a menu that followed it would leave the
+ * pointer over nothing. Only a window of another width measures it again.
+ */
+function heldBox(trigger: HTMLElement): PopoverVirtualElement {
+  let width = window.innerWidth;
+  let box = trigger.getBoundingClientRect();
+  return {
+    nodeType: 1,
+    getBoundingClientRect: () => {
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        box = trigger.getBoundingClientRect();
+      }
+      return box;
+    },
+  };
+}
+
+/**
  * Generic multi-select dropdown with checkboxes, counts, an optional "Options"
  * section, and a "Clear" action. Faithful MUI port of the reference toolbar's
  * "Content Type" control. The menu stays open while toggling options.
@@ -72,10 +93,11 @@ export function MultiSelectDropdown<TValue extends string = string>({
   searchPlaceholder = EN_US_UI_LABELS.contentToolbar.search,
   noResultsLabel = EN_US_UI_LABELS.contentToolbar.noResults,
   layout = 'inline',
+  namesSelection,
   'data-testid': testId,
   onOpenChange,
 }: MultiSelectDropdownProps<TValue>): React.JSX.Element {
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | PopoverVirtualElement | null>(null);
   const [query, setQuery] = useState('');
   const open = Boolean(anchorEl);
   const stacked = layout === 'stacked';
@@ -85,13 +107,13 @@ export function MultiSelectDropdown<TValue extends string = string>({
     setQuery('');
     onOpenChange?.(false);
   };
-  const triggerLabel = buildTriggerLabel(selected, options, allLabel);
+  const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
   // Auto-enable search for long lists (e.g. many categories) unless overridden.
   const showSearch = searchable ?? options.length > MULTI_SELECT.autoSearchAbove;
   const clearDisabled = isClearDisabled(selected, extraOptions);
 
   const openMenu = (event: React.MouseEvent<HTMLElement>): void => {
-    setAnchorEl(event.currentTarget);
+    setAnchorEl(namesSelection && layout === 'pill' ? heldBox(event.currentTarget) : event.currentTarget);
     onOpenChange?.(true);
   };
   const triggerProps = { triggerLabel, open, onOpen: openMenu, testId };
@@ -104,6 +126,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
           clearLabel={clearLabel}
           label={label}
           selectedCount={selected.size}
+          names={names}
           onClear={onClear}
           {...triggerProps}
         />
@@ -175,7 +198,7 @@ function MenuSearchField({
 }
 
 interface MultiSelectMenuProps<TValue extends string> {
-  anchorEl: HTMLElement | null;
+  anchorEl: HTMLElement | PopoverVirtualElement | null;
   open: boolean;
   close: () => void;
   options: MultiSelectOption<TValue>[];
@@ -203,10 +226,10 @@ interface MultiSelectMenuProps<TValue extends string> {
  */
 function resolveMenuPlacement(
   matchAnchorWidth: boolean | undefined,
-  anchorEl: HTMLElement | null,
+  anchorEl: HTMLElement | PopoverVirtualElement | null,
 ): { anchorWidth: number | undefined; align: 'left' | 'right' } {
   if (!matchAnchorWidth) return { anchorWidth: undefined, align: 'right' };
-  return { anchorWidth: anchorEl?.offsetWidth, align: 'left' };
+  return { anchorWidth: anchorEl instanceof HTMLElement ? anchorEl.offsetWidth : undefined, align: 'left' };
 }
 
 /** The (optional) search box + checkbox list + optional "Options" section + a "Clear" footer. */

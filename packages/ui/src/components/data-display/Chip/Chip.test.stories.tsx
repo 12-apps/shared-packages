@@ -82,6 +82,34 @@ export const FocusManagement: Story = {
   },
 };
 
+/**
+ * A clickable outlined neutral chip, reached by Tab, draws the two-tone focus
+ * ring: a solid ink outline on a page-surface halo (FUT-9291). MUI alone marked
+ * focus with a ground change, 1.32:1 light and 1.44:1 dark.
+ */
+export const FocusRing: Story = {
+  // `:focus-visible` and computed outlines are web-only.
+  tags: ['native-skip'],
+  args: {
+    label: 'Compare plans',
+    size: 'sm',
+    variant: 'outlined',
+    color: 'neutral',
+    onClick: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const chip = within(canvasElement).getByRole('button');
+    await userEvent.tab();
+    await waitFor(() => expect(chip).toHaveFocus());
+    await waitFor(() => {
+      const style = getComputedStyle(chip);
+      expect(style.outlineStyle).toBe('solid');
+      expect(style.outlineWidth).toBe('2px');
+      expect(style.boxShadow).not.toBe('none');
+    });
+  },
+};
+
 export const ResponsiveDesign: Story = {
   render: () => (
     <div

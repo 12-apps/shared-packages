@@ -112,10 +112,11 @@ export function buttonPalette(theme: UiTheme, color: ColorValue): UiPaletteColor
 /**
  * The label colour for `ghost` and `text`: one step darker than `main` in
  * light mode (lighter in dark), because `main` is chosen to sit UNDER white and
- * is not legible AS text on a tinted surface. See the web `quietInk`.
+ * is not legible AS text on a tinted surface. See the web `quietInk`. A ground
+ * with one ink for every label (`palette.labelInk`) wins over both.
  */
 export const quietInk = (theme: UiTheme, palette: UiPaletteColor): string =>
-  theme.mode === 'dark' ? lighten(palette.main, 0.35) : darken(palette.main, 0.3);
+  theme.palette.labelInk ?? (theme.mode === 'dark' ? lighten(palette.main, 0.35) : darken(palette.main, 0.3));
 
 /** Gradients run between two related hues; the named colours pick a specific pair. */
 export function gradientStops(

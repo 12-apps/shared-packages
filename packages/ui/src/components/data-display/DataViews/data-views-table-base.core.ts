@@ -29,7 +29,8 @@ import type {
   RowAction,
   SavedViewSummary,
 } from "./data-views-types";
-import { useUrlEchoGuard, useUrlSyncState } from "./data-views-url-echo";
+import { asRead, boundFieldId } from "./data-views-scope-picks.core";
+import { useUrlEchoGuard, useUrlSyncState, type UrlSlice } from "./data-views-url-echo";
 import type { ListGroupConfig } from "./list-card-rails.core";
 import type { SaveViewPayload } from "./save-view-payload";
 import { useSavedViewsController, type SavedViewsController } from "./use-saved-views-controller";
@@ -100,9 +101,9 @@ export interface DataViewsTableBaseProps<T extends Record<string, unknown>> {
   renderListRow?: (row: T, selection: DataViewCardSelection) => React.ReactNode;
   /** The Lista's shared columns, so its rows line up by construction not convention. */
   listGroup?: ListGroupConfig<T>;
-  /** The page-level partition rendered as tabs under the toolbar (server mode only). */
+  /** The page-level partition rendered as tabs under the toolbar (server mode only); several at once with `bindsScopes`. */
   scopes?: ScopeConfig[];
-  /** The row field the scopes partition by — used only to reject a pill over the same field. */
+  /** The row field the scopes partition by — used only to reject an unbound pill over the same field. */
   scopeFieldId?: string;
   /** Which layout to show first when the user has expressed no preference (default "table"). */
   defaultLayout?: DataViewsLayout;
@@ -203,15 +204,21 @@ export function buildDisplayView({
  * itself: the grid normalises what it is handed — resolving visible columns,
  * filling in layout — so the applied view is never byte-identical to the state
  * it produces.
+ *
+ * `read` is what a state reads as on this table (`asRead`), run on both sides
+ * when they are compared, so a bound pill that appears later compares alike.
  */
-export function useDirtyTracking(ctl: SavedViewsController): {
+export function useDirtyTracking(
+  ctl: SavedViewsController,
+  read: (state: DataViewState) => DataViewState,
+): {
   dirty: boolean;
   noteState: (state: DataViewState) => void;
   markSaved: () => void;
 } {
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState(0);
-  const baseline = useRef<string | null>(null);
+  const baseline = useRef<DataViewState | null>(null);
   const appliedKey = JSON.stringify(ctl.applied ?? null);
 
   useEffect(() => {
@@ -223,13 +230,12 @@ export function useDirtyTracking(ctl: SavedViewsController): {
     dirty,
     noteState: (state) => {
       ctl.currentRef.current = state;
-      const key = viewStateKey(state);
       if (baseline.current === null) {
-        baseline.current = key;
+        baseline.current = state;
         setDirty(false);
         return;
       }
-      const next = key !== baseline.current;
+      const next = viewStateKey(read(state)) !== viewStateKey(read(baseline.current));
       setDirty((prev) => (prev === next ? prev : next));
     },
     markSaved: () => setSavedAt((tick) => tick + 1),
@@ -286,7 +292,9 @@ export function useTableBaseController<T extends Record<string, unknown>>(
   // Unsaved-changes flag for the Exibir panel. Set from `onStateChange` rather
   // than derived in render because the live state lives in a REF (the grid owns
   // it); the equality bail-out in `setDirty` is what stops the update loop.
-  const { dirty, noteState, markSaved } = useDirtyTracking(ctl);
+  const boundId = boundFieldId(fields);
+  const read = <S extends UrlSlice>(slice: S): S => asRead(props.scopes ?? [], boundId, slice);
+  const { dirty, noteState, markSaved } = useDirtyTracking(ctl, read);
   // Deleting a saved view is confirmed, not immediate — see `DeleteViewDialog`.
   const [pendingDelete, setPendingDelete] = useState<SavedViewSummary | null>(null);
   // The view the panel's "Redefinir" restores: the applied one, or the built-in
@@ -295,7 +303,7 @@ export function useTableBaseController<T extends Record<string, unknown>>(
   const displayView = buildDisplayView({ ctl, views, activeView, dirty, onRequestDelete: setPendingDelete });
   // Server-mode lists re-apply URL-derived controls on back/forward (not just
   // the mount seed), but never the grid's own query echoing back through the URL.
-  const echo = useUrlEchoGuard(server);
+  const echo = useUrlEchoGuard(server, read);
   const syncState = useUrlSyncState(echo.server, initialState, echo.consumeEcho);
   return {
     ctl,

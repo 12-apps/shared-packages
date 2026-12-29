@@ -149,7 +149,7 @@ describe("Chip variant soft in dark mode", () => {
     expect(getComputedStyle(glyph).color).toBe(rgbOf(darkTheme.palette.error.light));
   });
 
-  it("leaves a neutral soft chip's glyph and focus exactly as MUI paints them", () => {
+  it("leaves a neutral soft chip's glyph as MUI paints it, and rings its focus with the two-tone ring (FUT-9291)", () => {
     for (const [mode, glyph] of [["light", "rgba(0, 0, 0, 0.26)"], ["dark", "rgba(255, 255, 255, 0.26)"]] as const) {
       render(
         <ThemeProvider theme={createTheme({ palette: { mode } })}>
@@ -159,7 +159,9 @@ describe("Chip variant soft in dark mode", () => {
       expect(getComputedStyle(screen.getByTestId(`n-${mode}-delete`)).color).toBe(glyph);
       const chip = screen.getByTestId(`n-${mode}`);
       chip.classList.add("Mui-focusVisible");
-      expect(getComputedStyle(chip).outlineStyle).not.toBe("solid");
+      // A deletable root is a tab stop: it draws the shared ring in text.primary, not an ink ring.
+      expect(getComputedStyle(chip).outlineStyle).toBe("solid");
+      expect(getComputedStyle(chip).boxShadow).toContain("0.375rem");
     }
   });
 

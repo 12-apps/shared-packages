@@ -39,6 +39,7 @@ export default defineConfig({
     'attention/react/index': 'src/attention/react/index.ts',
     'toast/index': 'src/toast/index.ts',
     'toast/react/index': 'src/toast/react/index.ts',
+    'toast/react/index.native': 'src/toast/react/index.native.ts',
     'manifest/index': 'src/manifest/index.ts',
     'manifest/server': 'src/manifest/server.ts',
     'manifest/web': 'src/manifest/web.ts',
