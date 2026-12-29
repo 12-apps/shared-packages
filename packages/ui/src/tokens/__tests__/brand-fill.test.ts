@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { brandFillCases, type Painted } from './brand-fill.cases';
 import { exactSeen } from './measure';
 import { brandAccent } from '../../components/data-display/Avatar/Avatar.metrics';
-import { background } from '../../components/layout/Box/box-colors';
+import { background, contentTheme } from '../../components/layout/Box/box-colors';
 import { buttonVariantStyles, getColorFromTheme } from '../../components/form/Button/Button.styles';
 import { tabsRootStyles } from '../../components/navigation/Tabs/Tabs.styles';
 import { inkOf } from '../../components/typography/Text/Text.ink';
@@ -32,7 +32,8 @@ brandFillCases('web, after the provider round trip', (ui) => {
   const theme = createTheme(muiThemeOptionsFrom(ui));
   const back = uiThemeFromMui(theme);
   const { primary, secondary, text, background: ground, action, mode } = theme.palette;
-  const source = { mode, text, paper: ground.paper, page: ground.default, role: primary, washes: [action.hover, action.selected], theme };
+  const source = { mode, text, paper: ground.paper, page: ground.default, role: primary, washes: [action.hover, action.selected] };
+  const solid = background(back, 'primary', 'solid');
   const button = buttonVariantStyles(theme, 'solid', getColorFromTheme(theme, 'primary'), 'primary') as Rule;
   const pill = ruleAt(tabsRootStyles({ theme, customVariant: 'pills' } as Parameters<typeof tabsRootStyles>[0]), '&.Mui-selected');
   const avatar = brandAccent(theme, secondary);
@@ -42,7 +43,7 @@ brandFillCases('web, after the provider round trip', (ui) => {
     { what: 'Button', fill: button.backgroundColor, ink: button.color, hover: button['&:hover']?.backgroundColor, as: 'brand' },
     { what: 'Tabs', fill: pill?.backgroundColor, ink: pill?.color, hover: pill?.['&:hover']?.backgroundColor, as: 'brand' },
     { what: 'Avatar', fill: avatar.main, ink: avatar.contrastText, as: 'text' },
-    { what: 'Box and Text', fill: background(back, 'primary', 'solid'), ink: inkOf('primary', 'onSolid', source), as: 'text' },
+    { what: 'Box and Text', fill: solid, ink: inkOf('primary', 'onSolid', { ...source, theme: contentTheme(theme, { bg: 'primary' }, solid) }), as: 'text' },
   ] satisfies Painted[];
 });
 
@@ -60,6 +61,14 @@ describe('the ink on a brand (FUT-8028)', () => {
     const { primary } = createUiTheme({ palette: { primary: { main: MID, contrastText: '#ffffff' } } }).palette;
     expect([primary.main, primary.contrastText]).toEqual([MID, '#ffffff']);
     expect(exactSeen('#ffffff', String(primary.hover))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('is kept too for a word named for the solid fill, on a Box drawn faded', () => {
+    const theme = createUiTheme({ palette: { primary: { main: MID, contrastText: '#ffffff' } } });
+    const { mode, palette } = theme;
+    const faded = contentTheme(theme, { bg: 'primary', opacity: 0.5 }, MID);
+    const source = { mode, text: palette.text, paper: '#ffffff', page: '#ffffff', role: palette.primary, theme: faded };
+    expect(inkOf('primary', 'onSolid', source)).toBe('#ffffff');
   });
 
   it('is kept on a bare MUI theme where it is not the one MUI derives', () => {
