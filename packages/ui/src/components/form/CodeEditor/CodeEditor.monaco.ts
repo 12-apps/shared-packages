@@ -49,6 +49,8 @@ const chromeColors = (chrome: EditorChrome) => ({
   'editor.foreground': hexOf(chrome.foreground),
   'editor.lineHighlightBackground': chrome.lineHighlight,
   'editorLineNumber.foreground': hexOf(chrome.lineNumber),
+  // The number of an empty last line, which Monaco otherwise draws at 40% of the line number's.
+  'editorLineNumber.dimmedForeground': hexOf(chrome.lineNumber),
   'editorIndentGuide.background': chrome.gutterBorder,
   'editor.selectionBackground': chrome.selection,
 });

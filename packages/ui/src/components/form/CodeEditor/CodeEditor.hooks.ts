@@ -58,6 +58,11 @@ export const useCodeEditor = ({
     [themeProp, theme.palette.mode],
   );
 
+  // Monaco keeps the inks a theme was defined with, so an open editor is told of the ones that change under it.
+  useEffect(() => {
+    if (monacoRef.current) registerEditorThemes(monacoRef.current, theme);
+  }, [theme]);
+
   const handleEditorDidMount = (mountedEditor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
     editorRef.current = mountedEditor;
     monacoRef.current = monaco;

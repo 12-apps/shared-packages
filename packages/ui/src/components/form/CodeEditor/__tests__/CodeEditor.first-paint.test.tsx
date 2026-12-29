@@ -3,7 +3,7 @@ import { loader, type Monaco } from '@monaco-editor/react';
 import { render, screen, waitFor } from '@testing-library/react';
 // @ts-expect-error -- Monaco ships no types for the module that holds its two base themes.
 import { vs, vs_dark } from 'monaco-editor/esm/vs/editor/standalone/common/themes.js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CodeEditorCopy } from '../../../../copy';
 import { CODE_EDITOR_CHROME, MONACO_INKS } from '../../../../tokens/ink.core';
@@ -15,9 +15,9 @@ import { EditorToolbar } from '../CodeEditorToolbar';
 interface EditorThemeData { rules: { token: string; foreground?: string }[]; colors: Record<string, string> }
 const FOUR_BRACKETS = ['foreground1', 'foreground2', 'foreground3', 'unexpectedBracket.foreground'];
 
-const themeOf = (scheme: 'light' | 'dark'): EditorThemeData => {
+const themeOf = (scheme: 'light' | 'dark', text?: number): EditorThemeData => {
   const defineTheme = vi.fn();
-  registerEditorThemes({ editor: { defineTheme } } as unknown as Monaco, createTheme());
+  registerEditorThemes({ editor: { defineTheme } } as unknown as Monaco, createTheme({ contrast: { text } }));
   return defineTheme.mock.calls.find(([name]) => name === `custom-${scheme}`)?.[1];
 };
 
@@ -32,12 +32,28 @@ const recordingMonaco = (calls: string[]) => {
   return { editor, languages: { getLanguages: () => [] }, KeyMod: {}, KeyCode: {}, Uri: { parse: String } } as unknown as Monaco;
 };
 
+/** The loader keeps the first Monaco it was given, so every case here asks the same one. */
+const calls: string[] = [];
+loader.config({ monaco: recordingMonaco(calls) });
+beforeEach(() => void calls.splice(0));
+
 it('gives Monaco its themes before the first editor is drawn', async () => {
-  const calls: string[] = [];
-  loader.config({ monaco: recordingMonaco(calls) });
   render(<CodeEditor copy={{} as CodeEditorCopy} language="sql" value="" placeholder="select 1" />);
   await waitFor(() => expect(calls).toContain('create'));
   expect(calls.slice(0, 3)).toEqual(['define custom-light', 'define custom-dark', 'create']);
+});
+
+it('gives an open editor the inks of a theme that changes under it', async () => {
+  const at = (contrast: number) => (
+    <ThemeProvider theme={createTheme({ contrast: { text: contrast } })}>
+      <CodeEditor copy={{} as CodeEditorCopy} language="sql" value="select 1" />
+    </ThemeProvider>
+  );
+  const { rerender } = render(at(4.5));
+  await waitFor(() => expect(calls).toContain('create'));
+  const before = calls.length;
+  rerender(at(7));
+  await waitFor(() => expect(calls.slice(before)).toEqual(['define custom-light', 'define custom-dark']));
 });
 
 describe.each([['light', vs], ['dark', vs_dark]] as const)('the %s editor theme', (scheme, base: EditorThemeData) => {
@@ -49,6 +65,18 @@ describe.each([['light', vs], ['dark', vs_dark]] as const)('the %s editor theme'
     expect(inks.size).toBeGreaterThan(35);
     const low = [...inks].filter(([, ink]) => worstRatio(`#${ink}`, lines, 4.5) < 4.5);
     expect(low).toEqual([]);
+  });
+
+  it.each([4.5, 7])('holds the line numbers at a declared %d, the dimmed one of an empty last line too', (contrast) => {
+    const { colors } = themeOf(scheme, contrast);
+    for (const name of ['foreground', 'dimmedForeground']) {
+      expect(worstRatio(colors[`editorLineNumber.${name}`] ?? background, lines, contrast), name).toBeGreaterThanOrEqual(contrast);
+    }
+  });
+
+  it.each([3, 7])('holds the words it colours itself at a declared %d', (contrast) => {
+    const inks = themeOf(scheme, contrast).rules.map(({ foreground }) => `#${foreground}`);
+    expect(inks.filter((ink) => worstRatio(ink, lines, contrast) < contrast)).toEqual([]);
   });
 
   it('states the bracket colours, held on the line and on the box of a matched pair', () => {
