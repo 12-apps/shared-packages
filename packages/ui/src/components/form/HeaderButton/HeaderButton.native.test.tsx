@@ -13,6 +13,7 @@ import Add from '../../../icons/glyphs/Add';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { Text as UiText } from '../../typography/Text/Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -356,8 +357,8 @@ describe('HeaderButton (native)', () => {
 describe('HeaderButton (native): a word for a glyph', () => {
   const dark = createUiTheme({ palette: { primary: '#1c2b4a' } });
   const plus = <UiText color="primary" ink="onFill" dataTestId="plus">+</UiText>;
-  const inkIn = (props: Partial<React.ComponentProps<typeof HeaderButton>>): string => {
-    const view = render(<UiProvider theme={dark}><HeaderButton text="Voltar" icon={plus} {...props} /></UiProvider>);
+  const inkIn = (props: Partial<React.ComponentProps<typeof HeaderButton>>, on = dark): string => {
+    const view = render(<UiProvider theme={on}><HeaderButton text="Voltar" icon={plus} {...props} /></UiProvider>);
     const { color } = styleOf(screen.getByTestId('plus'));
     view.unmount();
     return color;
@@ -368,5 +369,11 @@ describe('HeaderButton (native): a word for a glyph', () => {
     expect(inkIn({})).toBe(typed);
     expect(inkIn({ icon: undefined, endIcon: plus })).toBe(typed);
     for (const props of [{ variant: 'outlined' }, { variant: 'text' }, { disabled: true }] as const) expect(inkIn(props), JSON.stringify(props)).not.toBe(typed);
+  });
+
+  it('reads on the fill of the role the button is drawn in, not on the primary one', () => {
+    const pale = createUiTheme({ palette: { primary: '#1c2b4a', danger: '#f0c987' } });
+    const words = { primary: <UiText color="primary" ink="onFill" dataTestId="plus">+</UiText>, danger: <UiText color="danger" ink="onFill" dataTestId="plus">+</UiText> };
+    for (const icon of Object.values(words)) expect(exactSeen(inkIn({ color: 'error', icon }, pale), pale.palette.danger.main)).toBeGreaterThanOrEqual(4.5);
   });
 });

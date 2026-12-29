@@ -1,4 +1,4 @@
-import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
+import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles/index.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { HeaderButton } from './HeaderButton';
 import { HEADER_CONTROL, HEADER_CONTROL_XXS_MAX_WIDTH } from './HeaderButton.metrics';
 import { BUTTON_LINE_HEIGHT } from '../Button/Button.metrics';
 import { Text } from '../../typography/Text/Text';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 
 const icon = <span data-testid="glyph">g</span>;
 
@@ -63,8 +64,8 @@ describe('HeaderButton', () => {
 describe('HeaderButton: a word for a glyph', () => {
   const theme = createTheme({ palette: { primary: { main: '#1c2b4a', contrastText: '#ffffff' } } });
   const plus = <Text color="primary" ink="onFill" dataTestId="plus">+</Text>;
-  const inkIn = (props: Partial<React.ComponentProps<typeof HeaderButton>>): string => {
-    const view = render(<ThemeProvider theme={theme}><HeaderButton text="Nova mesa" icon={plus} {...props} /></ThemeProvider>);
+  const inkIn = (props: Partial<React.ComponentProps<typeof HeaderButton>>, on: Theme = theme): string => {
+    const view = render(<ThemeProvider theme={on}><HeaderButton text="Nova mesa" icon={plus} {...props} /></ThemeProvider>);
     const { color } = getComputedStyle(screen.getByTestId('plus'));
     view.unmount();
     return color;
@@ -74,5 +75,16 @@ describe('HeaderButton: a word for a glyph', () => {
     expect(inkIn({})).toBe('rgb(255, 255, 255)');
     expect(inkIn({ icon: undefined, endIcon: plus })).toBe('rgb(255, 255, 255)');
     for (const props of [{ variant: 'outlined' }, { variant: 'text' }, { color: 'inherit' }, { disabled: true }] as const) expect(inkIn(props), JSON.stringify(props)).not.toBe('rgb(255, 255, 255)');
+  });
+
+  it('reads on the fill of the role the button is drawn in, not on the primary one', () => {
+    const pale = createTheme({ palette: { primary: theme.palette.primary, warning: { main: '#f0c987', contrastText: '#1a1a1a' } } });
+    const words = { primary: <Text color="primary" ink="onFill" dataTestId="plus">+</Text>, warning: <Text color="warning" ink="onFill" dataTestId="plus">+</Text> };
+    for (const icon of Object.values(words)) expect(exactSeen(inkIn({ color: 'warning', icon }, pale), pale.palette.warning.main)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('reads on the button under a host theme with a palette of its own inside it', () => {
+    const own = <ThemeProvider theme={(outer: Theme) => ({ ...outer, palette: { ...outer.palette, secondary: outer.palette.error } })}>{plus}</ThemeProvider>;
+    expect(inkIn({ icon: own })).toBe('rgb(255, 255, 255)');
   });
 });

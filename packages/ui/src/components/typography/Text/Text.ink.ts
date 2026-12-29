@@ -8,7 +8,7 @@ import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core'
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
-import { backOnPage, isAsTyped } from '../../../tokens/page-around';
+import { backOnPage, fillAround } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -91,9 +91,6 @@ export interface InkSource {
 }
 
 const themeOf = ({ theme, page, paper }: InkSource): InkTheme => theme ?? { palette: { background: { default: page, paper } } };
-
-/** What the filled `Box` around paints under the words; nothing where the page or a neutral `Box` is what lies there. */
-const fillAround = (theme: InkTheme): readonly string[] | undefined => (isAsTyped(theme) ? theme.paintedOn?.fill : undefined);
 
 /** `surfaces` and the raised paper, bare and under each wash a pressable row lays. */
 function washed(source: InkSource, plain: readonly string[]): string[] {

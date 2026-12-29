@@ -75,6 +75,13 @@ export function onGroundCases({ parts, themed, Respread }: Renderer): void {
       },
     );
 
+    it.each(NAMED)('reads %s on the ground of a gradient Card inside a filled Box, not on the fill around it', (ink) => {
+      const { wrap } = themed('light', {}, DARK);
+      const card = ['#f2f4f7', '#ffffff'];
+      render(wrap(<Box bg="primary"><Respread change={{ grounds: card, typedOn: card }}><Text color="primary" ink={ink}>word</Text></Respread></Box>));
+      expect(lowest(inkOfText('word'), card)).toBeGreaterThanOrEqual(4.5);
+    });
+
     it.each(['paper', 'primary'] as const)('hands a %s Box inside a filled one what the host wrote on the theme it received', (bg) => {
       const { wrap } = themed('light', {}, PALE);
       render(wrap(
@@ -90,5 +97,31 @@ export function onGroundCases({ parts, themed, Respread }: Renderer): void {
       expect(lowest(inkOfText('asked for seven'), bg === 'paper' ? flat('light') : [style('inner').backgroundColor])).toBeGreaterThanOrEqual(7);
       expect(lowest(inkOfText('deeper'), flat('light'))).toBeGreaterThanOrEqual(7);
     });
+
+    it.each(MODES.flatMap((mode) => [PALE, DARK].flatMap((brand) => NAMED.map((ink) => [mode, ink, brand] as const))))(
+      'reads the fill around under a host theme with a palette of its own, and the page again on a paper inside it: %s, %s, %o',
+      (mode, ink, brand) => {
+        const { theme, wrap } = themed(mode, {}, brand);
+        const change = { palette: { ...theme.palette, secondary: theme.palette.primary } };
+        const word = (at: string, named: string = ink) => <Text color="primary" ink={named}>{at}</Text>;
+        render(wrap(
+          <Box bg="primary" dataTestId="fill">
+            {word('straight')}
+            <Respread change={change}>
+              {word('own palette')}
+              {(['main', 'onPage', 'onWash'] as const).map((named) => <React.Fragment key={named}>{word(`dialog ${named}`, named)}</React.Fragment>)}
+              <Box bg="paper">{word('paper')}<Respread change={{ contrast: { text: 7 } }}>{word('deeper')}</Respread></Box>
+              <Box bg="danger" dataTestId="nested">{word('nested')}<Box bg="paper">{word('back')}</Box></Box>
+            </Respread>
+          </Box>,
+        ));
+        expect(inkOfText('own palette')).toBe(inkOfText('straight'));
+        expect(lowest(inkOfText('own palette'), [style('fill').backgroundColor])).toBeGreaterThanOrEqual(4.5);
+        expect(lowest(inkOfText('nested'), [style('nested').backgroundColor])).toBeGreaterThanOrEqual(4.5);
+        // What a dialog opened there writes on its own paper reads the same theme as the words on the fill.
+        for (const at of ['paper', 'back', 'dialog main', 'dialog onPage', 'dialog onWash']) expect(lowest(inkOfText(at), flat(mode)), at).toBeGreaterThanOrEqual(4.5);
+        expect(lowest(inkOfText('deeper'), flat(mode))).toBeGreaterThanOrEqual(7);
+      },
+    );
   });
 }

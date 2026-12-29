@@ -40,25 +40,6 @@ export const handedTheme = <T extends Surfaced>(theme: T): T => {
   return theme;
 };
 
-const pagesAgain = new WeakMap<object, object>();
-
-/**
- * `theme` as it is back on the page: {@link pageAround} itself, or, where a host spread the handed theme and kept its
- * palette, that page with every key the host changed (its own `contrast`, say). `theme` where nothing filled lies around.
- */
-export const backOnPage = <T extends Surfaced & { pageTheme?: Surfaced }>(theme: T): T => {
-  const page = pageAround(theme) as T | undefined;
-  if (!page) return theme;
-  const handed = handedAs.get(theme.palette) as T | undefined;
-  if (!handed || handed === theme) return page;
-  const known = pagesAgain.get(theme) as T | undefined;
-  if (known) return known;
-  const own = Object.fromEntries(Object.entries(theme).filter(([key, value]) => value !== handed[key as keyof T]));
-  const again = { ...page, ...own };
-  pagesAgain.set(theme, again);
-  return again;
-};
-
 /** The keys a filled surface writes: a gradient Card's own (`grounds`, which its parts calculate on), or any other painted ground's. */
 export interface SurfaceKeys {
   grounds?: readonly string[];
@@ -67,6 +48,31 @@ export interface SurfaceKeys {
   /** The paper of a part that stands on the page again inside a painted ground. */
   backOn?: readonly string[];
 }
+
+/**
+ * What the filled `Box` around painted under the words. It goes with the theme the `Box` hands on, a palette the host
+ * writes over it included, until a paper takes it back ({@link backOnPage}); a gradient Card puts its own ground there.
+ */
+export const fillAround = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : theme.paintedOn?.fill);
+
+const pagesAgain = new WeakMap<object, object>();
+
+/**
+ * `theme` as it is back on the page: {@link pageAround} itself, or, where a host spread the handed theme, that page with
+ * every key the host changed (its own `contrast`, say); one with a palette of its own only leaves the fill it carries.
+ * `theme` where nothing filled lies around.
+ */
+export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
+  const page = pageAround(theme) as T | undefined;
+  const handed = handedAs.get(theme.palette) as T | undefined;
+  if (page ? !handed || handed === theme : !fillAround(theme)) return page ?? theme;
+  const known = pagesAgain.get(theme) as T | undefined;
+  if (known) return known;
+  const changed = (): object => Object.fromEntries(Object.entries(theme).filter(([key, value]) => value !== handed?.[key as keyof T]));
+  const again = page ? { ...page, ...changed() } : { ...theme, paintedOn: undefined };
+  pagesAgain.set(theme, again);
+  return again;
+};
 
 /** What a surface around `theme` puts behind its content; nothing where the page is what lies there. */
 export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): PaintedGrounds | undefined => {

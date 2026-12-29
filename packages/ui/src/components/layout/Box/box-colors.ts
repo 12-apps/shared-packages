@@ -4,7 +4,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { backOnPage, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
+import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -62,7 +62,7 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
   const known = perFill.get(painted) as T | undefined;
   if (known) return known;
   const page = backOnPage(theme);
-  const around = (isAsTyped(theme) && theme.paintedOn?.fill) || plainSurfaces(page);
+  const around = fillAround(theme) ?? plainSurfaces(page);
   const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted], around))];
   const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill } });
   typedThemes.set(theme, perFill.set(painted, typed));
@@ -87,7 +87,7 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>, painted?: string): T {
   if (bg === undefined || tint !== undefined || SEE_THROUGH.includes(bg)) return theme;
   if (leavesThePage(bg, theme)) return wordsAsTyped(theme, painted);
-  return isAsTyped(theme) ? backOnPage(theme) : theme;
+  return isAsTyped(theme) || fillAround(theme) ? backOnPage(theme) : theme;
 }
 
 /** What `bgStep="solid"` paints for a role: `Text`'s `ink="onSolid"` is calculated on it. */
