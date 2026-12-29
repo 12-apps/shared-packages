@@ -34,7 +34,7 @@ const sizeSx = (size: IconGlyphProps['size'], inline: boolean) => {
  * table, which every importer of `Icon` does.
  */
 export const GlyphIcon = React.forwardRef<SVGSVGElement, IconGlyphProps>(
-  ({ glyph, size, inline = false, color, ink, label, className, style, ...rest }, ref) => {
+  ({ glyph, size, inline = false, color, ink, label, hoverTitle = true, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
     const fill = iconFill(theme, color, 'currentColor', ink);
     const { name, paths } = glyph;
@@ -48,7 +48,9 @@ export const GlyphIcon = React.forwardRef<SVGSVGElement, IconGlyphProps>(
         className={className}
         style={style}
         sx={{ ...sizeSx(size, inline), color: fill }}
-        titleAccess={label}
+        titleAccess={hoverTitle ? label : undefined}
+        role={label ? 'img' : undefined}
+        aria-label={label || undefined}
         aria-hidden={label ? undefined : true}
         data-testid={testId}
         data-icon={name}

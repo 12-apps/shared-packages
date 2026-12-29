@@ -27,6 +27,7 @@ const meta: Meta<typeof Icon> = {
     name: { control: { type: 'select' }, options: ICON_NAMES },
     size: { control: { type: 'select' }, options: [...SIZE_VALUES, 'text'] },
     color: { control: { type: 'select' }, options: [...COLOR_VALUES, 'inherit'] },
+    hoverTitle: { control: 'boolean', description: 'Whether the web glyph shows its label as a tooltip on hover; the name stays either way' },
   },
 };
 
@@ -35,6 +36,16 @@ type Story<Shown = typeof meta> = StoryObj<Shown>;
 
 export const Default: Story = {
   args: { name: 'CheckCircle', size: 'md', color: 'success', dataTestId: 'icon' },
+};
+
+/** Rest the mouse on each: the first shows its label, the second does not, and a screen reader names both. */
+export const HoverTitle: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      <Icon name="Warning" label="Atenção" color="warning" />
+      <Icon name="Warning" label="Atenção" color="warning" hoverTitle={false} />
+    </Box>
+  ),
 };
 
 export const Gallery: Story = {
