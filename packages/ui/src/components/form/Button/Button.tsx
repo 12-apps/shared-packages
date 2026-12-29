@@ -75,8 +75,8 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
 });
 
 /** `shape` and `borderStyle`, over the variant's own corner and line; MUI's disabled rule redraws the line. */
-const edgeSx = (ends: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']): CSSObject => ({
-  ...(ends ? { borderRadius: `${BUTTON_PILL_RADIUS}px` } : {}),
+const edgeSx = (ends: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']) => (theme: Theme): CSSObject => ({
+  ...(ends ? { borderRadius: rem(theme, BUTTON_PILL_RADIUS) } : {}),
   ...(borderStyle ? { borderStyle, '&:hover, &.Mui-disabled': { borderStyle } } : {}),
 });
 

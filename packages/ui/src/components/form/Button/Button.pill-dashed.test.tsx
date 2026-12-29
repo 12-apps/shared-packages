@@ -22,7 +22,7 @@ describe('Button pill and dashed (web)', () => {
 
   it('draws the theme’s field corner and no dashed line when neither is asked', () => {
     const [style, radius] = edgeOf({});
-    expect(radius).not.toBe('999px');
+    expect(radius).not.toBe('62.4375rem');
     expect(style).not.toBe('dashed');
   });
 
@@ -33,7 +33,7 @@ describe('Button pill and dashed (web)', () => {
     ['in progress', { progress: { fraction: 0.5, label: 'Sending' } }],
     ['on glass', { variant: 'glass' }],
   ] as const)('keeps the ends round and the line dashed %s', (_name, props) => {
-    expect(edgeOf({ ...props, shape: 'pill', borderStyle: 'dashed' })).toEqual(['dashed', '999px', expect.anything()]);
+    expect(edgeOf({ ...props, shape: 'pill', borderStyle: 'dashed' })).toEqual(['dashed', '62.4375rem', expect.anything()]);
   });
 
   it('restates the line for hover and the disabled look', () => {
