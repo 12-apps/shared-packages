@@ -100,6 +100,24 @@ const NESTED: typeof ADDRESSES = [
   ["an @ in what is not an address", "mailto:ana@shop.example?subject=fake", "ana@shop.example"],
 ];
 
+/** Where the host ends and the path starts in a scheme the standard gives no rules of its own. */
+const ANOTHER_SCHEME: typeof ADDRESSES = [
+  ["credentials, no path", "app://ana:fake@shop.example", ""],
+  ["credentials, no path, a query with a slash", "app://ana:fake@shop.example?next=/a", ""],
+  ["credentials, no path, a fragment with a slash", "app://ana:fake@shop.example#/a", ""],
+  ["credentials, an @ in the password", "app://ana:fa@ke@shop.example/a", "/a"],
+  ["credentials in data://", "data://ana:fake@shop.example/a", "/a"],
+  ["credentials, nested in blob:", "blob:app://ana:fake@shop.example/a?token=fake", "/a"],
+  ["credentials, nested twice", "blob:view-source:app://ana:fake@shop.example/a", "/a"],
+  ["an @ in the path", "app://shop.example/a/x@y", "/a/x@y"],
+  ["two slashes in the path", "app://shop.example//x@y/a", "//x@y/a"],
+  ["an empty host", "app:///a", "/a"],
+  ["an empty host, two slashes in the path", "app:////x/a", "//x/a"],
+  ["an empty host in file://", "file:////x/a", "//x/a"],
+  ["no host", "app:/a", "/a"],
+  ["an opaque path", "data:text/plain,a//b@c", "text/plain,a//b@c"],
+];
+
 /** What the standard and Chromium both refuse in a host (FUT-9371), written in percents. */
 const REFUSED_IN_HOST = [..."#%/:<>?@[\\]^|\u0000\t\n\u001f\u007f"].map(
   (character) => `https://ab${encodeURIComponent(character)}cd.example/a`,
@@ -131,6 +149,10 @@ describe.each(BUILDS)("the %s scrubUrl with the browser's URL", (build, scrubUrl
   });
 
   it.each(NESTED)("nested, %s: %j", (_what, address, expected) => {
+    expect(scrubUrl(address)).toBe(expectedOf(expected, build));
+  });
+
+  it.each(ANOTHER_SCHEME)("another scheme, %s: %j", (_what, address, expected) => {
     expect(scrubUrl(address)).toBe(expectedOf(expected, build));
   });
 
@@ -191,6 +213,52 @@ describe.each(BUILDS)("the %s scrubUrl with a runtime that decodes percents in a
   });
 });
 
+describe.each(BUILDS)("the %s scrubUrl with a runtime that reads no host in another scheme, as Chromium did before 130", (build, scrubUrl) => {
+  const CurrentUrl = URL;
+
+  /** The address is the same text; all of it after the scheme is called the path. */
+  class HostInPathUrl extends CurrentUrl {
+    override get pathname(): string {
+      const special = this.origin !== "null" || this.protocol === "file:";
+      return special ? super.pathname : (this.href.slice(this.protocol.length).split(/[?#]/, 1)[0] ?? "");
+    }
+  }
+
+  it("is given a class that leaves the credentials in the path", () => {
+    expect(new HostInPathUrl("app://ana:fake@shop.example/a?t=1").pathname).toBe("//ana:fake@shop.example/a");
+  });
+
+  it.each([...ADDRESSES, ...NESTED, ...ANOTHER_SCHEME])("%s: %j", (_what, address, expected) => {
+    vi.stubGlobal("URL", HostInPathUrl);
+    expect(scrubUrl(address)).toBe(expectedOf(expected, build));
+  });
+});
+
+describe.each(BUILDS)("the %s scrubUrl with a runtime that keeps a separator in a host, as Chromium did in version 90", (_build, scrubUrl) => {
+  /** The standard refuses those, so this stands in for the older one: it writes them in percents. */
+  class SeparatorKeepingUrl extends StandInUrl {
+    readonly host: string;
+    constructor(address: string) {
+      super(address);
+      const host = decodeURIComponent(address.split("/")[2] ?? "").normalize("NFKC");
+      this.host = encodeURIComponent(host.toLowerCase());
+    }
+  }
+
+  it.each([
+    "https://shop.example＃token=fake/a",
+    "https://shop.example%23token=fake/a",
+    "https://ana%40fake/a",
+    "https://ana＠fake/a",
+    "https://shop.example<fake/a",
+    "https://shop.example>fake/a",
+    "https://shop.example|fake/a",
+  ])("%j is refused", (address) => {
+    vi.stubGlobal("URL", SeparatorKeepingUrl);
+    expect(scrubUrl(address)).toBe("[unparseable-url]");
+  });
+});
+
 describe("the native scrubUrl with React Native's URL", () => {
   const NativeUrl = reactNativeUrl();
 
@@ -204,6 +272,11 @@ describe("the native scrubUrl with React Native's URL", () => {
   });
 
   it.each(NESTED)("nested, %s: %j", (_what, address, expected) => {
+    vi.stubGlobal("URL", NativeUrl);
+    expect(nativeScrubUrl(address)).toBe(expectedOf(expected, "native"));
+  });
+
+  it.each(ANOTHER_SCHEME)("another scheme, %s: %j", (_what, address, expected) => {
     vi.stubGlobal("URL", NativeUrl);
     expect(nativeScrubUrl(address)).toBe(expectedOf(expected, "native"));
   });
