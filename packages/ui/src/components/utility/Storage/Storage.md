@@ -49,7 +49,14 @@ of the ones another tab makes. A `localStorage.setItem` called directly in this
 tab is not told: write through the store. A value the store **refused** is told
 too, though `getItem` never returns it: keep what `onChange` got when the choice
 must hold until the page reloads. A bound store with a `subscribe` of its own is
-followed through that one alone.
+followed through that one alone, and the paragraph below is then up to it.
+
+A listener may write the key again, end itself or start another one while it is
+called: one ended meanwhile is not called, and nobody hears an older value after
+a newer one. A listener that throws stops neither the write nor the others. Its
+error is not swallowed: it is thrown again just after, uncaught, so the page's
+`error` event has it on the web and the app's global error handler on React
+Native, as with an error in a press handler.
 
 ## Web
 

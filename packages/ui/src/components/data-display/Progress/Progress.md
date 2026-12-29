@@ -154,6 +154,9 @@ on from there. A bar that starts paused is empty.
 
 - The bar only draws the time. The caller's own timer does what happens at the
   end, and keeps the time that was left while it is paused.
+- Another `fillMs` keeps the bar where it is, and what is left fills at the new
+  pace: a bar half way that goes from 3000 to 6000 takes 3000 ms more. A full bar
+  stays full, also after a while with a `value`. The bar never goes back.
 - To start over, give the component a new `key`.
 - It takes the place of `value`, and `pulse` is ignored. The circular and
   segmented variants ignore `fillMs` and `paused`.

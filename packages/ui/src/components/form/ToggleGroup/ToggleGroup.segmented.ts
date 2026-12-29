@@ -101,6 +101,7 @@ function disabledSx(theme: Theme, tone: ToggleGroupTone, line: string): Record<s
   };
 }
 
+/** The pointer, the line between parts and the chosen part. */
 function seamSx(
   theme: Theme,
   tone: ToggleGroupTone,

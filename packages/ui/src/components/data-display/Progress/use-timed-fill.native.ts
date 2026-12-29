@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { Animated, Easing, type ViewStyle } from 'react-native';
 
-import { timedFillSteps, type TimedFill } from './Progress.timed';
+import { useTimedSteps, type TimedFill } from './Progress.timed';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 
 /**
  * The width of a bar that fills by itself, or null when it reports a value. A
- * pause stops it where it is; going on takes only the time that was left.
+ * pause stops it where it is; going on takes only the time that was left, and
+ * another `fillMs` runs what is left at its own pace.
  */
 export function useTimedFill({
   fillMs,
@@ -15,6 +16,7 @@ export function useTimedFill({
   const filled = React.useRef(new Animated.Value(0)).current;
   const at = React.useRef(0);
   const reduced = useReducedMotion();
+  const steps = useTimedSteps(fillMs);
 
   React.useEffect(() => {
     if (fillMs === undefined || paused) return undefined;
@@ -35,7 +37,6 @@ export function useTimedFill({
   }, [filled, fillMs, paused]);
 
   if (fillMs === undefined) return null;
-  const steps = timedFillSteps(fillMs);
   return {
     width: filled.interpolate({
       inputRange: [0, 1],

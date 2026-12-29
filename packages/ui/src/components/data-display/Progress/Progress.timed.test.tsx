@@ -1,7 +1,7 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Progress } from './Progress';
 
@@ -89,5 +89,71 @@ describe('Progress that fills by itself (web)', () => {
     const plain = view.container.innerHTML;
     view.rerender(inTheme(<Progress value={40} track paused />));
     expect(view.container.innerHTML).toBe(plain);
+  });
+});
+
+describe('Progress whose fillMs changes (web)', () => {
+  /** jsdom runs no CSS animation: this one holds the time a real one would have run. */
+  const runs = (run: { currentTime: number | null } = { currentTime: 0 }): typeof run => {
+    Object.defineProperty(HTMLElement.prototype, 'getAnimations', { configurable: true, value: () => [run] });
+    return run;
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations');
+  });
+
+  it('keeps the place, and fills what is left at the new pace', () => {
+    const run = runs();
+    const view = render(inTheme(<Progress fillMs={3000} />));
+    run.currentTime = 1500;
+    view.rerender(inTheme(<Progress fillMs={6000} />));
+    expect(run.currentTime).toBe(3000);
+    expect(barStyle().animation).toMatch(/6000ms linear forwards/);
+    view.rerender(inTheme(<Progress fillMs={2000} />));
+    expect(run.currentTime).toBe(1000);
+  });
+
+  it('keeps it while paused, and a pause alone does not seek', () => {
+    const run = runs();
+    const view = render(inTheme(<Progress fillMs={6000} />));
+    run.currentTime = 1500;
+    view.rerender(inTheme(<Progress fillMs={6000} paused />));
+    expect(run.currentTime).toBe(1500);
+    view.rerender(inTheme(<Progress fillMs={2000} paused />));
+    expect(run.currentTime).toBe(500);
+  });
+
+  it('stays full once full, also after a while with a value', () => {
+    const run = runs();
+    const view = render(inTheme(<Progress fillMs={3000} />));
+    run.currentTime = 3000;
+    view.rerender(inTheme(<Progress value={30} />));
+    run.currentTime = 0;
+    view.rerender(inTheme(<Progress fillMs={5000} />));
+    expect(run.currentTime).toBe(5000);
+  });
+
+  it('keeps the last place it read when the animation is gone', () => {
+    const run = runs();
+    const view = render(inTheme(<Progress fillMs={3000} />));
+    run.currentTime = 1500;
+    view.rerender(inTheme(<Progress fillMs={6000} />));
+    run.currentTime = null;
+    view.rerender(inTheme(<Progress fillMs={2000} />));
+    expect(run.currentTime).toBe(1000);
+  });
+
+  it('counts a bar with no time to fill as full', () => {
+    const run = runs();
+    const view = render(inTheme(<Progress fillMs={0} />));
+    view.rerender(inTheme(<Progress fillMs={4000} />));
+    expect(run.currentTime).toBe(4000);
+  });
+
+  it('keeps the steps it started with for someone who asked for less motion', () => {
+    const view = render(inTheme(<Progress fillMs={9000} />));
+    view.rerender(inTheme(<Progress fillMs={4321} />));
+    expect(css()).toMatch(/4321ms[\s\S]*prefers-reduced-motion: reduce[^}]*steps\(9\)/);
+    expect(track()).not.toHaveAttribute('steps');
   });
 });

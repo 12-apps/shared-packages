@@ -102,6 +102,63 @@ describe('useStorage().subscribe on the web', () => {
     expect(() => bound.subscribe('mode', vi.fn())()).not.toThrow();
   });
 
+  it('goes on past a listener that throws, and throws its error outside the write', () => {
+    vi.useFakeTimers();
+    try {
+      const heard = vi.fn();
+      const bound = store(memoryStorage());
+      bound.subscribe('mode', () => {
+        throw new Error('the listener broke');
+      });
+      bound.subscribe('mode', heard);
+      expect(() => bound.setItem('mode', 'manual')).not.toThrow();
+      expect(heard.mock.calls).toEqual([['manual']]);
+      expect(() => vi.runAllTimers()).toThrow('the listener broke');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('calls once a listener that starts itself again, and not one ended meanwhile', () => {
+    const bound = store(memoryStorage());
+    const ended = vi.fn();
+    const again = vi.fn();
+    const ends: (() => void)[] = [];
+    const follow = () => {
+      ends.push(
+        bound.subscribe('mode', (value) => {
+          again(value);
+          // A loop would never end this test.
+          if (again.mock.calls.length > 5) return;
+          ends.splice(0).forEach((end) => end());
+          follow();
+        }),
+      );
+    };
+    follow();
+    ends.push(bound.subscribe('mode', ended));
+    bound.setItem('mode', 'a');
+    expect(again.mock.calls).toEqual([['a']]);
+    bound.setItem('mode', 'b');
+    expect(again.mock.calls).toEqual([['a'], ['b']]);
+    expect(ended).not.toHaveBeenCalled();
+  });
+
+  it('leaves every listener on the value kept when one of them writes the key again', () => {
+    const bound = store(memoryStorage());
+    const before = vi.fn();
+    const after = vi.fn();
+    bound.subscribe('mode', before);
+    bound.subscribe('mode', (value) => {
+      if (value === '1') bound.setItem('mode', '2');
+    });
+    bound.subscribe('mode', after);
+    bound.setItem('mode', '1');
+    expect(bound.getItem('mode')).toBe('2');
+    expect(before.mock.calls).toEqual([['1'], ['2']]);
+    expect(after.mock.calls).toEqual([['2']]);
+  });
+
   it('feeds useSyncExternalStore', () => {
     function Mode() {
       const storage = useStorage();
