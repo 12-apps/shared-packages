@@ -124,7 +124,7 @@
 // new file is read, and held to zero, with nobody listing it. An unlisted finding fails, a
 // stale entry fails, and every count is held against the ledger on
 // `origin/main`: a file may lose findings, never gain them. Splitting a file is
-// not a gain: a file main's ledger does not name may hold what its own folder
+// not a gain: a NEW file may hold what its own folder
 // lost, rule by rule, and never one more. Two deliberate
 // ways through: an `exempt` entry (an argued, permanent raw value — the whole
 // `file — rule` bucket) is not held to main's count, and a PR that changes the
@@ -166,7 +166,8 @@ const tryGit = (args) => { try { return git(args); } catch { return null; } };
 const hasMain = () => tryGit(["rev-parse", "--verify", "--quiet", "origin/main^{commit}"]) !== null;
 
 /**
- * main's ledger as key -> count: `{ counts }`, `{ firstRun: true }` when main
+ * main's ledger as key -> count, the keys it exempts, and the files main has
+ * that this tree edited: `{ counts, exempt, edited }`, `{ firstRun: true }` when main
  * has none yet, `{ unreachable: true }` when main itself cannot be read — which
  * must not read as "first run", or a failed fetch would switch the ratchet off.
  */
@@ -176,8 +177,13 @@ function readBase() {
   if (!hasMain()) return { unreachable: true };
   const raw = tryGit(["show", `origin/main:${LEDGER_PATH}`]);
   if (raw === null) return { firstRun: true };
-  const counts = new Map(Object.keys(JSON.parse(raw)).map(parseFinding).filter(Boolean).map((p) => [p.key, p.count]));
-  return { counts };
+  const entries = Object.entries(JSON.parse(raw)).map(([f, e]) => ({ ...parseFinding(f), exempt: e?.kind === "exempt" })).filter((e) => e.key);
+  const edited = (tryGit(["diff", "--name-only", "--diff-filter=M", "origin/main"]) ?? "").split("\n").filter(Boolean);
+  return {
+    counts: new Map(entries.map((e) => [e.key, e.count])),
+    exempt: new Set(entries.filter((e) => e.exempt).map((e) => e.key)),
+    edited: new Set(edited),
+  };
 }
 
 const readMain = (path) => tryGit(["show", `origin/main:${path}`]);
@@ -203,15 +209,20 @@ function sumByFolder(counts, exempt) {
   return sums;
 }
 
-/** Whether a finding only moved: main's ledger does not name the file, and the folder holds no more of the rule than on main. */
-function movedOnly(counts, base, exempt) {
-  const known = new Set([...base.keys()].map(fileOf));
-  const [now, before] = [sumByFolder(counts, exempt), sumByFolder(base, exempt)];
-  return (key) => !known.has(fileOf(key)) && now.get(folderRule(key)) <= (before.get(folderRule(key)) ?? 0);
+/**
+ * Whether a finding only moved: the file is new (main's ledger does not name it,
+ * and it is no file of main's edited here), and the folder holds no more of the
+ * rule than on main. What main exempts pays for nothing.
+ */
+function movedOnly(counts, { counts: base, exempt: argued = new Set(), edited = new Set() }, exempt) {
+  const old = new Set([...[...base.keys()].map(fileOf), ...edited]);
+  const [now, before] = [sumByFolder(counts, exempt), sumByFolder(base, argued)];
+  return (key) => !old.has(fileOf(key)) && now.get(folderRule(key)) <= (before.get(folderRule(key)) ?? 0);
 }
 
-function growthFailures(counts, base, exempt) {
-  const moved = movedOnly(counts, base, exempt);
+function growthFailures(counts, baseline, exempt) {
+  const base = baseline.counts;
+  const moved = movedOnly(counts, baseline, exempt);
   return [...counts]
     .filter(([key, n]) => !exempt.has(key) && n > (base.get(key) ?? 0) && !moved(key))
     .map(([key, n]) => `${key}: ${n} findings, origin/main allows ${base.get(key) ?? 0} — the ledger only shrinks`);
@@ -225,7 +236,7 @@ function ratchet(counts, baseline, exempt, scannerMoved) {
   if (baseline.firstRun) {
     return { failures: [], notes: [`no ${LEDGER_PATH} on origin/main to hold the counts against (first run).`] };
   }
-  const grew = growthFailures(counts, baseline.counts, exempt);
+  const grew = growthFailures(counts, baseline, exempt);
   if (grew.length > 0 && scannerMoved) {
     return { failures: [], notes: [`the scanner changed on this branch, so ${grew.length} count(s) may rise:\n  ${grew.join("\n  ")}`] };
   }
@@ -256,7 +267,7 @@ function update(counts) {
   const baseline = readBase();
   const previous = readRawLedger();
   const exempt = exemptKeys(readLedger(LEDGER_PATH, { existsSync, readFileSync }));
-  const grew = baseline.counts && !scannerMoved() ? growthFailures(counts, baseline.counts, exempt) : [];
+  const grew = baseline.counts && !scannerMoved() ? growthFailures(counts, baseline, exempt) : [];
   if (grew.length > 0) {
     console.error(`${LABEL} --update refuses to raise a count above origin/main:\n  ${grew.join("\n  ")}`);
     process.exit(1);

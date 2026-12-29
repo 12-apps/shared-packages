@@ -20,7 +20,7 @@ import { COLOUR_RULES } from "./lib/ui-tokens-colour-words.mjs";
 import { COLOUR_MESSAGES } from "./lib/ui-tokens-messages.mjs";
 import { SCANNER_FILES, scannerChanged } from "./lib/ui-tokens-scanner-changed.mjs";
 import { colourFailures } from "./lib/ui-tokens-selftest-colour.mjs";
-import { doorFailures, findingsOfNewTree, treeFailures } from "./lib/ui-tokens-selftest-tree.mjs";
+import { doorFailures, findingsOfNewTree, treeFailures, splitFailures } from "./lib/ui-tokens-selftest-tree.mjs";
 import {
   findingOf,
   parseFinding,
@@ -214,7 +214,7 @@ for (const part of [/\.native\.tsx$/, /\.stories\.tsx$/, /^packages\/app-shell\/
 }
 
 const tree = findingsOfNewTree();
-failures.push(...colourFailures(), ...treeFailures(tree), ...doorFailures());
+failures.push(...colourFailures(), ...treeFailures(tree), ...doorFailures(), ...splitFailures());
 
 // ---- the ratchet: what the gate DECIDES from counts ---------------------------
 const RATCHET_KEY = "a/b.ts — role-ink";
@@ -243,9 +243,10 @@ for (const { what, given, fails } of RATCHET) {
 }
 
 // Splitting a file moves its findings; it adds none.
-const splitCase = (now, main) => verdict({
-  counts: new Map(Object.entries(now)), detail: new Map(), scannerMoved: false, baseline: { counts: new Map(Object.entries(main)) },
-  ledger: new Map(Object.entries(now).map(([k, n]) => [findingOf(k, n), { kind: "grandfathered", why: "a reason long enough" }])),
+const splitCase = ({ now, main, edited = [], argued = [], exempt = [] }) => verdict({
+  counts: new Map(Object.entries(now)), detail: new Map(), scannerMoved: false,
+  baseline: { counts: new Map(Object.entries(main)), exempt: new Set(argued), edited: new Set(edited) },
+  ledger: new Map(Object.entries(now).map(([k, n]) => [findingOf(k, n), { kind: exempt.includes(k) ? "exempt" : "grandfathered", why: "a reason long enough to count as a written argument" }])),
 }).failures.length;
 const [OLD, SPLIT] = ["a/b.ts — role-ink", "a/b.part.ts — role-ink"];
 const SPLITS = [
@@ -254,10 +255,13 @@ const SPLITS = [
   { what: "another rule's loss pays for nothing", now: { [SPLIT]: 1 }, main: { "a/b.ts — colour-mix": 1 }, fails: 1 },
   { what: "another folder's loss pays for nothing", now: { "c/b.ts — role-ink": 1 }, main: { [OLD]: 1 }, fails: 1 },
   { what: "a file main names does not gain what its folder lost", now: { [OLD]: 1, [SPLIT]: 2 }, main: { [OLD]: 2, [SPLIT]: 1 }, fails: 1 },
+  { what: "a file of main's edited here does not gain what a sibling lost", now: { [SPLIT]: 2 }, main: { [OLD]: 2 }, edited: ["a/b.part.ts"], fails: 1 },
+  { what: "what main exempts pays for nothing", now: { [SPLIT]: 2 }, main: { [OLD]: 2 }, argued: [OLD], fails: 1 },
+  { what: "an exemption here is not counted against the split", now: { "a/c.ts — role-ink": 5, [SPLIT]: 2 }, main: { [OLD]: 2 }, exempt: ["a/c.ts — role-ink"], fails: 0 },
   { what: "a file main names by another rule does not gain either", now: { [SPLIT]: 1 }, main: { [OLD]: 1, "a/b.part.ts — colour-mix": 1 }, fails: 1 },
 ];
-for (const { what, now, main, fails } of SPLITS) {
-  const got = splitCase(now, main);
+for (const { what, fails, ...given } of SPLITS) {
+  const got = splitCase(given);
   if (got !== fails) failures.push(`ratchet: ${what}: expected ${fails} failure(s), got ${got}`);
 }
 
