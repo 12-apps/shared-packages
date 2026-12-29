@@ -96,7 +96,7 @@ function Card({ domain = item(), copy = PACK, busy = false, errors = [], run = v
       dnsTargets={['203.0.113.10']}
       disabled={false}
       copy={copy}
-      platformAddress="app.example.org/loja"
+      platformAddress="app.example.org/acme"
       onShowPlans={onShowPlans}
       writes={{ writes: { errors, isPending: () => busy, dismiss }, run, remove: vi.fn(async () => undefined) }}
     />
@@ -121,11 +121,11 @@ describe('a live domain: the three checks', () => {
     expect(check('pointing').dataset.state).toBe('ok');
     expect(check('pointing').textContent).toBe('✓«pointingPair»«pointingNames example.net,www.example.net»');
     expect(check('platform').dataset.state).toBe('ok');
-    expect(check('platform').textContent).toContain('app.example.org/loja');
+    expect(check('platform').textContent).toContain('app.example.org/acme');
   });
 
   it('a subdomain says one address, never "both"', () => {
-    render(<Card domain={item({ hostname: 'loja.example.net', wwwHostname: null })} />);
+    render(<Card domain={item({ hostname: 'shop.example.net', wwwHostname: null })} />);
     expect(check('pointing').textContent).toContain('«pointingOne»');
     expect(check('pointing').textContent).not.toContain('«pointingPair»');
   });

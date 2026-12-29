@@ -43,6 +43,11 @@ const GROUPED_KEYS = (['records', 'pair'] as const).flatMap((group) =>
   Object.entries(TENANT_DOMAINS_COPY_SHAPE[group]).map(([name, kind]) => [group, name, kind] as const),
 );
 
+/** Every key of the optional groups, once: `[group, name, kind]`. */
+const OPTIONAL_GROUP_KEYS = [...TENANT_DOMAINS_OPTIONAL_COPY_GROUPS].flatMap((group) =>
+  Object.entries(TENANT_DOMAINS_COPY_SHAPE[group]).map(([name, kind]) => [group, name, kind] as const),
+);
+
 function checkPack(value: unknown, key: string): void {
   const pack = requireBag(value, key);
   const groups = { records: requireBag(pack.records, `${key}.records`), pair: requireBag(pack.pair, `${key}.pair`) };
@@ -54,12 +59,12 @@ function checkPack(value: unknown, key: string): void {
   }
   checkEntry(pack.closeAlert, TENANT_DOMAINS_COPY_SHAPE.closeAlert, `${key}.closeAlert`);
   // An optional group may be absent whole; given, every key of it is required.
-  for (const group of TENANT_DOMAINS_OPTIONAL_COPY_GROUPS) {
+  const given = new Map<string, Bag>();
+  for (const [group, name, kind] of OPTIONAL_GROUP_KEYS) {
     if (pack[group] === undefined) continue;
-    const given = requireBag(pack[group], `${key}.${group}`);
-    for (const [name, kind] of Object.entries(TENANT_DOMAINS_COPY_SHAPE[group])) {
-      checkEntry(given[name], kind, `${key}.${group}.${name}`);
-    }
+    const bag = given.get(group) ?? requireBag(pack[group], `${key}.${group}`);
+    given.set(group, bag);
+    checkEntry(bag[name], kind, `${key}.${group}.${name}`);
   }
 }
 

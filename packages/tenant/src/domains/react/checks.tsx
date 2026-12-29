@@ -119,7 +119,7 @@ export function ActiveChecks({
 }: {
   domain: TenantDomainItem;
   copy: TenantDomainActiveCopy;
-  /** The store's address on the platform, when the host gives it. */
+  /** The tenant's address on the platform, when the host gives it. */
   platformAddress?: string;
 }): JSX.Element {
   const pointing = pointingCheck(domain);

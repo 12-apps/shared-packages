@@ -1,0 +1,169 @@
+/**
+ * A live (ACTIVE) row's re-verify (FUT-6499): the verify control beside
+ * remove, the answer it gets in the row, and how the row tells the TXT record
+ * was found again.
+ */
+import { useState, type JSX } from 'react';
+
+import { Alert } from '@12-apps/ui/data-display/Alert';
+import { Chip } from '@12-apps/ui/data-display/Chip';
+import { Button } from '@12-apps/ui/form/Button';
+import { Icon } from '@12-apps/ui/icons';
+import { Text } from '@12-apps/ui/typography/Text';
+
+import { useDomainsScreen, type TenantDomainItem } from './context';
+
+/** This row's own refused write: where it is told, and how it closes. */
+export interface RowRefusalState {
+  /** What was refused: the principal is told under its control, anything else above the buttons. */
+  kind: 'principal' | 'other';
+  message: string;
+  testId: string;
+  onDismiss: () => void;
+  /** A refused verify the host could name (FUT-6499): a live row answers it in its own words. */
+  reason?: 'plan' | 'rate';
+}
+
+/** The verify button itself: busy on a live row says so in its words; a pending one is held while any write runs. */
+function VerifyButton({
+  reVerify,
+  busy,
+  disabled,
+  rate,
+  label,
+  onVerify,
+}: {
+  reVerify: boolean;
+  busy: boolean;
+  disabled: boolean;
+  rate: boolean;
+  label: string;
+  onVerify: () => void;
+}): JSX.Element {
+  return (
+    <Button
+      variant="solid"
+      color="primary"
+      size="sm"
+      disabled={disabled || (busy && !reVerify) || rate}
+      loading={reVerify && busy}
+      onClick={onVerify}
+      dataTestId="domain-verify"
+    >
+      {label}
+    </Button>
+  );
+}
+
+/**
+ * Verify, first of the row's buttons. An ACTIVE domain is verified again from
+ * here too, when the host's pack has the live row's words; a tenant whose plan
+ * leaves it out sees that in the button's place.
+ */
+export function VerifyControl({
+  pending,
+  busy,
+  disabled,
+  answer,
+  onShowPlans,
+  onVerify,
+}: {
+  pending: boolean;
+  busy: boolean;
+  disabled: boolean;
+  /** A live row's refused re-verify the row answers itself; `rate` holds the button until it is closed. */
+  answer: 'plan' | 'rate' | null;
+  onShowPlans?: () => void;
+  onVerify: () => void;
+}): JSX.Element | null {
+  const { copy } = useDomainsScreen();
+  const live = copy.active;
+  const reVerify = !pending && live !== undefined;
+  if (reVerify && answer === 'plan') {
+    return (
+      <Chip
+        label={live.planLocked}
+        icon={<Icon name="LockOutlined" size="xs" />}
+        variant="outlined"
+        onClick={onShowPlans}
+        dataTestId="domain-verify-plan"
+      />
+    );
+  }
+  if (!pending && !reVerify) return null;
+  const label = reVerify && busy ? live.verifying : copy.records.verifyAction;
+  return (
+    <VerifyButton
+      reVerify={reVerify}
+      busy={busy}
+      disabled={disabled}
+      rate={answer === 'rate'}
+      label={label}
+      onVerify={onVerify}
+    />
+  );
+}
+
+/**
+ * The answer of a live row's re-verify, in the row: found (the TXT record was
+ * seen again, so the last verify time moved), too many tries, or not in the
+ * plan. Each closes; a refused one closes its refusal.
+ */
+export function ReVerifyAnswer({
+  found,
+  refusal,
+  onCloseFound,
+}: {
+  found: boolean;
+  refusal: RowRefusalState | null;
+  onCloseFound: () => void;
+}): JSX.Element | null {
+  const { copy } = useDomainsScreen();
+  const live = copy.active;
+  if (live === undefined) return null;
+  if (refusal?.reason === 'rate') {
+    return (
+      <Alert
+        variant="warning"
+        description={live.verifyRate}
+        closable
+        closeLabel={copy.closeAlert}
+        onClose={refusal.onDismiss}
+        data-testid={refusal.testId}
+      />
+    );
+  }
+  if (refusal?.reason === 'plan') {
+    return (
+      <Text variant="caption" size="xs" wrapAnywhere data-testid={refusal.testId}>
+        {live.planNote}
+      </Text>
+    );
+  }
+  if (!found) return null;
+  return (
+    <Alert
+      variant="success"
+      description={live.verifyFound}
+      closable
+      closeLabel={copy.closeAlert}
+      onClose={onCloseFound}
+      data-testid="domain-verify-found"
+    />
+  );
+}
+
+/**
+ * Did the re-verify this row asked for find the TXT record? Only a successful
+ * verify writes `verifiedAt`, so a time newer than the one at the tap says so;
+ * a verify that did not see it leaves the time as it was.
+ */
+export function useReVerifyFound(domain: TenantDomainItem, busy: boolean) {
+  const [asked, setAsked] = useState<{ at: string | null } | null>(null);
+  const found = asked !== null && !busy && domain.verifiedAt !== null && domain.verifiedAt !== asked.at;
+  return {
+    found,
+    ask: () => setAsked({ at: domain.verifiedAt }),
+    close: () => setAsked(null),
+  };
+}

@@ -71,7 +71,7 @@ export interface DomainsCardProps<D extends TenantDomainItem> {
    * as a search index that files the card under its test id.
    */
   emptyState?: ReactNode;
-  /** The store's address on the platform, under a live row's third check. */
+  /** The tenant's address on the platform, under a live row's third check. */
   platformAddress?: string;
   /** Opens the plans, from a live row whose plan leaves its verify out. */
   onShowPlans?: () => void;
