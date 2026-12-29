@@ -700,4 +700,7 @@ import { placeByWidth } from '@12-apps/ui/dialog-placement';
   and the page's scroll lock are unchanged. It takes `scroll="paper"`, MUI's
   default. `size` and the margins of the centred paper no longer apply.
   `drawer` and `side-panel` place themselves and ignore it.
+- Its sizes, margins, corners and ground are media rules on the paper: a
+  caller's own `PaperProps.sx` still wins, but a plain (unqueried) key there
+  does not beat a key a range sets, so override inside a media query.
 - It comes from its own entry, so a `Dialog` that does not ask carries none of it.
