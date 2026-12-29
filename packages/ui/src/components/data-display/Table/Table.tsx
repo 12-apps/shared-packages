@@ -23,7 +23,7 @@ import { fixesFirstColumn, useFixedColumnsWarning } from './Table.fixed';
 import { useResolvedTable, useShownWidth, useTableSelection, useTableWindow } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
-import { bodyCellStyle } from './TableCellLook';
+import { bodyCellProps } from './TableCellLook';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { StyledTable } from './TablePaper';
 import { rem } from '../../../tokens/relative';
@@ -58,7 +58,7 @@ const TableShell: React.FC<{
   // The loading and empty shells are not scrollers (no `containerHeight`), so
   // they get only the rounded clip `stickyHeader` moves off the `<table>`,
   // never a height (FUT-2677).
-  <TableContainer ref={useShownWidth(fixed)} style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
+  <TableContainer ref={useShownWidth(fixed, fixed)} style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
     <StyledTable
       ref={innerRef}
       customVariant={variant}
@@ -91,7 +91,7 @@ const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[]; selectable?: boo
         <TableRow key={index}>
           {selectable && <TableCell padding="checkbox" />}
           {columns?.map((column, at) => (
-            <TableCell key={column.key} style={bodyCellStyle(theme, column, fixed && at === 0)}>
+            <TableCell key={column.key} {...bodyCellProps(theme, column, fixed && at === 0)}>
               <Skeleton height={rem(theme, TABLE_SKELETON_HEIGHT)} />
             </TableCell>
           ))}
@@ -174,7 +174,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
   const headRef = React.useRef<globalThis.HTMLTableSectionElement>(null);
   const { virtualWindow, onScroll } = useTableWindow(p, headRef);
   const fixed = fixesFirstColumn(p.fixedColumns);
-  const scroller = useShownWidth(Boolean(p.sections) || fixed);
+  const scroller = useShownWidth(Boolean(p.sections) || fixed, fixed);
 
   return (
     <Box position="relative">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated } from 'react-native';
+import { Animated, Platform, View, type ViewStyle } from 'react-native';
 
 import type { BoxBackground, BoxTint } from '../../layout/Box/Box.base';
 import { Box } from '../../layout/Box/Box.native';
@@ -16,8 +16,15 @@ export interface FixedColumn {
   held: boolean;
   /** How far the scroller took the column past its left edge. */
   past: Animated.AnimatedInterpolation<number>;
+  /** Brings the column at a place out from under the fixed one. */
+  reach: (at: number) => void;
   surface: FixedWash;
 }
+
+/** `FIXED_CELL`, as a browser build writes it. */
+const HELD: object = { dataSet: { tableFixed: true } };
+
+const BESIDE: ViewStyle = { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' };
 
 /**
  * The first column's cell under `fixedColumns`, which moves with the scroller
@@ -31,8 +38,9 @@ export const FixedCell: React.FC<{ fixed: FixedColumn; row: FixedWash; children:
   children,
 }) => (
   <Animated.View
+    {...HELD}
     style={[
-      { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
+      BESIDE,
       fixed.held && { zIndex: 1, transform: [{ translateX: fixed.past }] },
     ]}
   >
@@ -50,18 +58,30 @@ export const FixedCell: React.FC<{ fixed: FixedColumn; row: FixedWash; children:
 /** Whether the cell is the fixed column's, which is no wider than half of what shows, so its words are held to it. */
 export const holdsFirst = (fixed: FixedColumn | undefined, at: number): boolean => fixed !== undefined && at === 0;
 
-/** `cell` in a {@link FixedCell} when it is the first of a table that fixes it, else as it is. */
+/**
+ * `cell` in a {@link FixedCell} when it is the first of a table that fixes it.
+ * On a device, where a scroller keeps nothing clear at its edge, another one
+ * brings itself out when something in it takes focus; else it is as it is.
+ */
 export const fixedAt = (
   at: number,
   fixed: FixedColumn | undefined,
   row: FixedWash,
   key: string,
   cell: React.ReactElement,
-): React.ReactElement =>
-  fixed && at === 0 ? (
-    <FixedCell key={key} fixed={fixed} row={row}>
+): React.ReactElement => {
+  if (!fixed) return cell;
+  if (at === 0) {
+    return (
+      <FixedCell key={key} fixed={fixed} row={row}>
+        {cell}
+      </FixedCell>
+    );
+  }
+  if (Platform.OS === 'web') return cell;
+  return (
+    <View key={key} style={BESIDE} onFocus={() => fixed.held && fixed.reach(at)}>
       {cell}
-    </FixedCell>
-  ) : (
-    cell
+    </View>
   );
+};

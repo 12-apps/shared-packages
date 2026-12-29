@@ -226,8 +226,8 @@ export interface TableBaseProps {
    * scroll sideways under it. It is never wider than half of what the table
    * shows, so its text wraps. Nothing else is supported: a `left` above 1
    * fixes that one column, `right` fixes none, and either one is warned about
-   * in development. The checkbox column scrolls away, and a row `renderRow`
-   * draws is the caller's own.
+   * in development where the bundler gives a `process`. The checkbox column
+   * scrolls away, and a row `renderRow` draws is the caller's own.
    */
   fixedColumns?: {
     left?: number;

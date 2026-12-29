@@ -9,6 +9,7 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 
 import { remPx } from '../../../tokens/relative';
 
+import { FIXED_CELL, keepBeside } from './Table.beside';
 import type { ColumnConfig, TableProps, VirtualWindow } from './Table.types';
 import {
   TABLE_DEFAULTS,
@@ -228,27 +229,48 @@ export const useTableWindow = (table: TableProps, headRef: RefObject<globalThis.
   return windowHeight ? { virtualWindow: visibleItems, onScroll: handleScroll } : {};
 };
 
+/** What the browser leaves clear at the scroller's edge when it scrolls to what takes focus. */
+const CLEAR_OF_FIXED = 'scroll-padding-inline-start';
+
+const measuredPx = (width: number): string => `${width}px`;
+
 /**
  * Keeps the width the scroller shows (its scrollbar left out) in `SHOWN_WIDTH`,
  * for a section's heading to wrap in: the window's width is not it, in a panel
  * or a column narrower than the window. A variable, so a resize draws nothing
  * again; not a container query, whose containment would give a table in a
  * parent that fits its content no width at all. Only a table with `sections`
- * is measured.
+ * or a `fixed` column is measured. A fixed column's own width is kept clear
+ * too, so the browser brings a focused control out beside it, never under it.
  */
-export const useShownWidth = (needed: boolean): RefObject<HTMLDivElement | null> => {
+export const useShownWidth = (needed: boolean, fixed: boolean): RefObject<HTMLDivElement | null> => {
   const scroller = useRef<HTMLDivElement>(null);
   useIsomorphicLayoutEffect(() => {
     const element = scroller.current;
     if (!needed || !element) return undefined;
-    const measure = (): void => element.style.setProperty(SHOWN_WIDTH, `${element.clientWidth}px`);
-    measure();
+    let held: HTMLElement | null = null;
+    const measure = (): void => {
+      element.style.setProperty(SHOWN_WIDTH, measuredPx(element.clientWidth));
+      if (!fixed) return;
+      const now = element.querySelector<HTMLElement>(`thead [${FIXED_CELL}]`);
+      // The column held may change: the cell that left says so, its size gone, and the new one is followed.
+      if (now !== held) {
+        if (held) observer?.unobserve(held);
+        if (now) observer?.observe(now);
+        held = now;
+      }
+      element.style.setProperty(CLEAR_OF_FIXED, measuredPx(now?.offsetWidth ?? 0));
+    };
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    measure();
     observer?.observe(element);
+    const letGo = fixed ? keepBeside(element, () => held?.offsetWidth ?? 0) : undefined;
     return () => {
+      letGo?.();
       observer?.disconnect();
       element.style.removeProperty(SHOWN_WIDTH);
+      element.style.removeProperty(CLEAR_OF_FIXED);
     };
-  }, [needed]);
+  }, [needed, fixed]);
   return scroller;
 };

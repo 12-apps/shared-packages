@@ -4,7 +4,7 @@
  * width is handed to the `onLayout` it was drawn with, and its offset to
  * `onScroll`.
  */
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +17,7 @@ import { createUiTheme } from '../../../tokens/theme';
 
 type Handler = (event: { nativeEvent: Record<string, unknown> }) => void;
 
+const platform = vi.hoisted(() => ({ os: 'web' }));
 const drawn = vi.hoisted(() => ({ onLayout: undefined as unknown, sideways: {} as Record<string, unknown> }));
 
 vi.mock('react-native', async (importOriginal) => {
@@ -24,6 +25,7 @@ vi.mock('react-native', async (importOriginal) => {
   const { createElement, forwardRef } = await import('react');
   return {
     ...actual,
+    Platform: new Proxy(actual.Platform, { get: (of, key) => (key === 'OS' ? platform.os : Reflect.get(of, key)) }),
     View: forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
       if (props.testID === 'table') drawn.onLayout = props.onLayout;
       return createElement(actual.View as React.ElementType, { ...props, ref });
@@ -35,7 +37,13 @@ vi.mock('react-native', async (importOriginal) => {
   };
 });
 
+/** Draws as `os` does, until the test ends. */
+const runOn = (os: string) => {
+  platform.os = os;
+};
+
 afterEach(() => {
+  platform.os = 'web';
   drawn.onLayout = undefined;
   drawn.sideways = {};
   vi.restoreAllMocks();
@@ -147,6 +155,7 @@ describe('native Table with its first column fixed', () => {
     const [label, ...others] = COLUMNS;
     draw({ columns: [{ ...label, width: 320 / factor } as ColumnConfig, ...others] });
     expect([cellIn('table-header').style.width, cellIn('table-row-0').style.width]).toEqual(['195px', '195px']);
+    expect(styleOf(childrenOf(cellIn('table-header'))[0] as Element).flexShrink).toBe('1');
     expect(styleOf(childrenOf(cellIn('table-row-0'))[0] as Element).flexShrink).toBe('1');
     expect((childrenOf(screen.getByTestId('table-row-0'))[1] as HTMLElement).style.width).toBe('200px');
   });
@@ -180,6 +189,92 @@ describe('native Table with its first column fixed', () => {
     const { again } = draw({ fixedColumns: { left: 2 } });
     again({ fixedColumns: { left: 3 } });
     expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('`fixedColumns` fixes the first column only'));
+  });
+});
+
+describe('native Table with its first column fixed: a control under it that takes focus', () => {
+  /** Four columns of 200, a button in each cell: 795 across, the first held to 195. */
+  const columns: ColumnConfig[] = ['part', 'small', 'large', 'huge'].map(key => ({
+    key,
+    label: key,
+    width: 200 / factor,
+    render: () => <button type="button">{key}</button>,
+  }));
+  const buttonIn = (row: string, name: string | RegExp) => within(screen.getByTestId(row)).getByRole('button', { name });
+  const focusOn = (name: string | RegExp, row = 'table-row-0') => fireEvent.focusIn(buttonIn(row, name));
+  const clear = () => styleOf(screen.getByTestId('table-scroll')).getPropertyValue('scroll-padding-inline-start');
+  /** Every offset the scroller is asked for from here on. */
+  const asked = () => {
+    const offsets: number[] = [];
+    vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(to => void offsets.push(to));
+    return offsets;
+  };
+
+  it.each(['ios', 'android'])('is brought out beside it on %s, and one in sight stays where it is', (os) => {
+    runOn(os);
+    draw({ columns });
+    const offsets = asked();
+    scrollTo(300);
+    focusOn('huge');
+    focusOn('part');
+    expect(offsets).toEqual([]);
+    // It starts 200 past the first column: 100 of it are under the held one.
+    focusOn('large');
+    scrollTo(200);
+    focusOn('small');
+    expect(offsets).toEqual([200, 0]);
+  });
+
+  it('is brought out past the checkbox column, in the header too', () => {
+    runOn('ios');
+    draw({ columns, selectable: true, sortable: true });
+    const offsets = asked();
+    scrollTo(300);
+    focusOn(/^Sort by small/, 'table-header');
+    expect(offsets).toEqual([TABLE_CHECKBOX_COLUMN_WIDTH * factor]);
+  });
+
+  it('moves nothing in a table that fits', () => {
+    runOn('ios');
+    draw({ columns }, 900);
+    const offsets = asked();
+    focusOn('small');
+    expect(offsets).toEqual([]);
+  });
+
+  it('is brought out by a browser when only a part of it is under the column, for the keyboard alone', () => {
+    draw({ columns });
+    const offsets = asked();
+    vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockReturnValue(300);
+    const lefts: Record<string, number> = { part: 40, small: 95, large: 195 };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
+      return new DOMRect(lefts[this.textContent ?? ''] ?? 0, 0, 64, 40);
+    });
+    const focusBy = (name: string, keyboard: boolean) => {
+      const control = buttonIn('table-row-0', name);
+      const matches = Element.prototype.matches.bind(control);
+      vi.spyOn(control, 'matches').mockImplementation((selector: string) =>
+        selector === ':focus-visible' ? keyboard : matches(selector));
+      focusOn(name);
+    };
+    focusBy('part', true);
+    focusBy('large', true);
+    focusBy('small', false);
+    expect(offsets).toEqual([]);
+    focusBy('small', true);
+    expect(offsets).toEqual([200]);
+  });
+
+  it('is brought out by a browser itself, told how wide the column is while the table scrolls', () => {
+    const { again } = draw({ columns });
+    expect(clear()).toBe('195px');
+    measure(320);
+    expect(clear()).toBe('160px');
+    measure(900);
+    expect(clear()).toBe('');
+    measure(390);
+    again({ columns, fixedColumns: undefined });
+    expect(clear()).toBe('');
   });
 });
 

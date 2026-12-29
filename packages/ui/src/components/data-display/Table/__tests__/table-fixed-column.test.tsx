@@ -4,7 +4,7 @@
  * was. jsdom lays nothing out: where the column stands is read in a browser.
  */
 import { ThemeProvider, alpha, createTheme } from '@mui/material/styles';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Table, type ColumnConfig, type TableProps } from '../index';
@@ -33,6 +33,16 @@ const draw = (props: Partial<TableProps> = {}) => {
 const withFirst = (more: Partial<ColumnConfig>): ColumnConfig[] =>
   COLUMNS.map((column, at) => (at === 0 ? { ...column, ...more } : column));
 
+const withButtons = (): ColumnConfig[] =>
+  COLUMNS.map((column) => ({ ...column, render: (value) => <button type="button">{String(value)}</button> }));
+
+/** Has `control` say whether the keyboard focused it, which jsdom does not know. */
+const focusedBy = (control: HTMLElement, keyboard: boolean) => {
+  const matches = Element.prototype.matches.bind(control);
+  vi.spyOn(control, 'matches').mockImplementation((selector: string) =>
+    selector === ':focus-visible' ? keyboard : matches(selector));
+};
+
 /** Every row's cells, the header's first. */
 const rows = (): HTMLElement[][] =>
   Array.from(screen.getByRole('table').querySelectorAll('tr'), (row) => Array.from(row.children) as HTMLElement[]);
@@ -46,7 +56,29 @@ const ROW = '--table-row-tint';
 const SURFACE = '--table-surface-tint';
 const primary = (value: number) => tight(alpha(theme.palette.primary.main, value));
 
+/** A `ResizeObserver` that says a watched element changed when told, or that a watched one left the page (null). */
+const fakeResizeObserver = () => {
+  const all = new Set<{ watched: Set<Element>; run: () => void }>();
+  vi.stubGlobal('ResizeObserver', class {
+    readonly watched = new Set<Element>();
+    readonly run: () => void;
+    constructor(run: () => void) {
+      this.run = run;
+      all.add(this);
+    }
+    observe(element: Element) { this.watched.add(element); }
+    unobserve(element: Element) { this.watched.delete(element); }
+    disconnect() { this.watched.clear(); }
+  });
+  const hears = (watched: Set<Element>, element: Element | null) =>
+    element ? watched.has(element) : [...watched].some((one) => !one.isConnected);
+  return {
+    tell: (element: Element | null) => all.forEach(({ watched, run }) => hears(watched, element) && run()),
+  };
+};
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -80,6 +112,8 @@ describe('Table with its first column fixed, on the web', () => {
     expect(rows().map(([cell]) => cell?.style.maxWidth)).toEqual([HALF, HALF, HALF]);
     expect(first(0).style.minWidth).toBe(`min(20rem, ${HALF})`);
     expect(first().style.overflowWrap).toBe('break-word');
+    // Its padding counted in: a host with no reset sizes a cell by its content.
+    expect(rows().map(([cell]) => cell?.style.boxSizing)).toEqual(Array(3).fill('border-box'));
   });
 
   it('asks for no width a column did not', () => {
@@ -101,11 +135,73 @@ describe('Table with its first column fixed, on the web', () => {
     expect(shown()).toBe('');
   });
 
-  it('is no scroller itself, and keeps each cell\'s rule on the cell', () => {
-    draw();
-    const { overflow, borderCollapse } = window.getComputedStyle(screen.getByRole('table'));
-    expect([overflow, borderCollapse]).toEqual(['clip', 'separate']);
+  it('keeps the held column\'s own width clear when the browser scrolls to a focused control', () => {
+    const observers = fakeResizeObserver();
+    const widths: Record<string, number> = { Part: 130, Small: 90, Large: 70 };
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function width(this: HTMLElement) {
+      return this.isConnected ? (widths[this.textContent ?? ''] ?? 0) : 0;
+    });
+    const clear = () =>
+      (screen.getByRole('table').parentElement as HTMLElement).style.getPropertyValue('scroll-padding-inline-start');
+    const { again } = draw({ selectable: true });
+    expect(clear()).toBe('130px');
+
+    // Its words wrap at a new width: the cell tells.
+    widths.Part = 100;
+    observers.tell(first(0).nextElementSibling);
+    expect(clear()).toBe('100px');
+
+    // Another column is held: the one that left tells, and the new one is followed.
+    const [, ...rest] = COLUMNS;
+    again({ selectable: true, columns: rest });
+    observers.tell(null);
+    expect(clear()).toBe('90px');
+    widths.Small = 80;
+    observers.tell(first(0).nextElementSibling);
+    expect(clear()).toBe('80px');
+
+    again({ fixedColumns: undefined });
+    expect(clear()).toBe('');
   });
+
+  it('moves for the keyboard\'s focus on a control partly under the held column, and for no other', () => {
+    const moves: number[] = [];
+    vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockReturnValue(300);
+    vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation((to) => void moves.push(to));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(130);
+    // The scroller stands at 16: the held column ends at 146.
+    const lefts: Record<string, number> = { part: 40, small: 83, large: 146 };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
+      return new DOMRect(lefts[this.textContent ?? ''] ?? 16, 0, 64, 40);
+    });
+    const columns = withButtons();
+    const data = [{ id: 'a', part: 'part', small: 'small', large: 'large' }];
+    const { again } = draw({ columns, data });
+    const focusOn = (name: string, byKeyboard = true) => {
+      const control = screen.getByRole('button', { name });
+      focusedBy(control, byKeyboard);
+      fireEvent.focusIn(control);
+    };
+    focusOn('part');
+    focusOn('large');
+    focusOn('small', false);
+    expect(moves).toEqual([]);
+    focusOn('small');
+    // 63 of it were under the column.
+    expect(moves).toEqual([237]);
+    again({ columns, data, fixedColumns: undefined });
+    focusOn('small');
+    expect(moves).toEqual([237]);
+  });
+
+  it.each<[string, Partial<TableProps>]>([['its rows', {}], ['its loading rows', { loading: true }], ['no rows', { data: [] }]])(
+    'is no scroller itself, and keeps each cell\'s rule on the cell, with %s',
+    (_state, props) => {
+      draw(props);
+      const { overflow, borderCollapse } = window.getComputedStyle(screen.getByRole('table'));
+      expect([overflow, borderCollapse]).toEqual(['clip', 'separate']);
+    },
+  );
 
   it('lets the checkbox column scroll away, and sticks the label after it', () => {
     draw({ selectable: true });

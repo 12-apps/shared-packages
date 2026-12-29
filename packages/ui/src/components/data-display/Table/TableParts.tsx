@@ -13,7 +13,7 @@ import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
 import { rowReactKey } from '../../../utils/row-identity';
 
-import { bodyCellStyle, headerCellStyle, headerWidths, sectionCellStyle, sectionTitleStyle, spokenContent, VIRTUAL_ALIGN } from './TableCellLook';
+import { bodyCellProps, fixedMark, headerCellStyle, headerWidths, sectionCellStyle, sectionTitleStyle, spokenContent, VIRTUAL_ALIGN } from './TableCellLook';
 import { tableRowHeight } from './Table.helpers';
 import { drawnSections, nextSortDirection, ownHeader, selectAllState } from './Table.model';
 import { useTableRowRenderer } from './TableParts.hooks';
@@ -56,6 +56,7 @@ const HeaderCell: React.FC<{
 
   return (
     <TableCell
+      {...fixedMark(fixed)}
       align={column.align || 'left'}
       style={{
         ...headerWidths(theme, column, fixed),
@@ -277,7 +278,7 @@ export const TableDataRow: React.FC<{
           <TableCell
             key={column.key}
             align={column.align || 'left'}
-            style={bodyCellStyle(theme, column, fixed && at === 0)}
+            {...bodyCellProps(theme, column, fixed && at === 0)}
             {...(column.rowHeader ? ROW_HEADER : undefined)}
           >
             {fit(

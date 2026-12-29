@@ -6,6 +6,7 @@ import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { rem } from '../../../tokens/relative';
 
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
+import { FIXED_CELL } from './Table.beside';
 import type { ColumnConfig, TableDensity, TableVerticalAlign } from './Table.types';
 
 /**
@@ -24,6 +25,9 @@ const cellStyle = (
 
 /** The width a table with `sections` or a fixed column shows, which `useShownWidth` keeps on its scroller. */
 export const SHOWN_WIDTH = '--table-shown-width';
+
+/** Marks a fixed column's cell, for `useShownWidth` to measure and `keepBeside` to know. */
+export const fixedMark = (fixed: boolean): object => ({ [FIXED_CELL]: fixed || undefined });
 
 /** The most a fixed column takes, so the others always have room to pass (of the window until it is measured). */
 export const FIXED_MAX_WIDTH = `calc(var(${SHOWN_WIDTH}, 100vw) / 2)`;
@@ -61,8 +65,10 @@ const fixedCellStyle = (
 });
 
 /** A body cell's ground and vertical place; a `fixed` one's hold on the scroller's edge too. */
-export const bodyCellStyle = (theme: Theme, column: ColumnConfig, fixed = false): React.CSSProperties | undefined =>
-  (fixed ? fixedCellStyle : cellStyle)(theme, column.shaded, column.verticalAlign);
+export const bodyCellProps = (theme: Theme, column: ColumnConfig, fixed = false): { style?: React.CSSProperties } => ({
+  ...fixedMark(fixed),
+  style: (fixed ? fixedCellStyle : cellStyle)(theme, column.shaded, column.verticalAlign),
+});
 
 /** A header cell's, whose vertical place may be its own. */
 export const headerCellStyle = (theme: Theme, column: ColumnConfig, fixed = false): React.CSSProperties | undefined =>

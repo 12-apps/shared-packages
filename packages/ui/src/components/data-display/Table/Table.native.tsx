@@ -245,7 +245,7 @@ const useDrawn = (props: TableProps) => {
   );
   const fixed = fixesFirstColumn(props.fixedColumns);
   const layout = useColumnLayout(fitted, props.selectable === true, factor, fixed);
-  const { sideways, past, follow } = useSideways(fixed || props.sections !== undefined, layout);
+  const { sideways, past, reach, follow } = useSideways(fixed || props.sections !== undefined, layout, fixed);
   const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
   const drawn: Drawn = {
     theme,
@@ -258,7 +258,7 @@ const useDrawn = (props: TableProps) => {
     stripeFill: stripeFor(props),
     rowHeight: windowHeight === undefined ? undefined : pitch,
     sideways,
-    fixed: fixed ? { held: layout.scrolls, past, surface: { bg: ink.surfaceBg, tint: ink.surfaceTint } } : undefined,
+    fixed: fixed ? { held: layout.scrolls, past, reach, surface: { bg: ink.surfaceBg, tint: ink.surfaceTint } } : undefined,
   };
   return { drawn, ink, follow, responsive, layout, windowHeight, pitch, factor };
 };

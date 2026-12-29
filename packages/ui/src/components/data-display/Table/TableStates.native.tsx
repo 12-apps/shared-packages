@@ -34,7 +34,7 @@ export const LoadingRows: React.FC<{
         <View key={row} style={{ flexDirection: 'row' }}>
           {leading > 0 && <View style={{ width: leading }} />}
           {widths.map((width, column) =>
-            fixedAt(column, fixed, {}, 'fixed', (
+            fixedAt(column, fixed, {}, String(column), (
             <View
               key={column}
               style={[
