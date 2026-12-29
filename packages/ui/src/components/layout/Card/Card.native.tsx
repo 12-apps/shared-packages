@@ -27,6 +27,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 
 // The shared stories import all five names from `./Card`, which resolves here
@@ -42,7 +43,7 @@ export interface CardAccentOptions {
 
 /** The palette slot an accent paints with: `error` is `danger` here, MUI's `error` on the web. */
 const accentColour = (theme: UiTheme, accent: CardAccent): string =>
-  theme.palette[accent === 'error' ? 'danger' : accent].main;
+  roleMark(theme, theme.palette[accent === 'error' ? 'danger' : accent]);
 
 /**
  * The accent card's look (`Card.accent.ts`) over the variant's, as the web
@@ -193,7 +194,7 @@ function CardBody({ theme, look, inside, mark, strip, pulse, loading, idFor, chi
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
       {pulse ? (
         <PulseRing
-          color={theme.palette.primary.main}
+          color={roleMark(theme, theme.palette.primary)}
           radius={look.radius}
           spread={CARD_PULSE.spread}
           durationMs={CARD_PULSE.durationMs}
@@ -202,7 +203,7 @@ function CardBody({ theme, look, inside, mark, strip, pulse, loading, idFor, chi
           testID={idFor('pulse')}
         />
       ) : null}
-      {loading ? <Spinner color={mark ?? theme.palette.primary.main} testID={idFor('loading')} /> : null}
+      {loading ? <Spinner color={mark ?? roleMark(theme, theme.palette.primary)} testID={idFor('loading')} /> : null}
       <UiThemeContext.Provider value={inside}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</UiThemeContext.Provider>
     </CardInkContext.Provider>
   );

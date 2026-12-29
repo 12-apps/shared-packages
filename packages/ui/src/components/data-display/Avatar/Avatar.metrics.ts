@@ -82,7 +82,7 @@ export const HOVER = { scale: 1.1, lift: 2, shadowY: 8, shadowBlur: 20, shadowAl
 export const ACTIVE_SCALE = 1.05;
 
 /** The focus ring `:focus-visible` draws. */
-export const FOCUS_RING = { width: 3, offset: 2, alpha: 0.5 } as const;
+export const FOCUS_RING = { width: 3, offset: 2 } as const;
 
 /** An avatar group's default overlap, in px, and its hover lift. */
 export const GROUP_OVERLAP = 8;
@@ -129,4 +129,11 @@ export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
  */
 export function avatarErrorPaint(main: string, contrastText: string | undefined): { fill: string; ink: string } {
   return solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK);
+}
+
+/** What native paints behind the initials, and the initials on it: the accent, or the failed portrait's red. */
+export function avatarPaint(theme: UiTheme, color: ColorValue, hasError = false): { fill: string; ink: string } {
+  if (hasError) return avatarErrorPaint(theme.palette.danger.main, theme.palette.danger.contrastText);
+  const { main, contrastText } = avatarAccent(theme, color);
+  return { fill: main, ink: contrastText };
 }

@@ -9,7 +9,7 @@ import {
   pickAvatarContent,
 } from './Avatar.helpers';
 import { avatarStatusDotStyle } from './Avatar.look.native';
-import { GROUP_MAX, GROUP_OVERLAP, avatarAccent, statusColor } from './Avatar.metrics';
+import { GROUP_MAX, GROUP_OVERLAP, avatarPaint, statusColor } from './Avatar.metrics';
 import {
   AvatarSurface,
   PulseRing,
@@ -104,7 +104,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
         children,
         fallback,
         icon,
-        ink: avatarAccent(theme, color).contrastText,
+        ink: avatarPaint(theme, color).ink,
       }),
       contentType: contentTypeOf(pick),
       testID: avatarId,
@@ -145,7 +145,7 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
   const surface = (
     <Animated.View style={[styles.relative, { opacity }]}>
       {pulse ? (
-        <PulseRing size={size} variant={variant} color={avatarAccent(theme, color).main} />
+        <PulseRing size={size} variant={variant} color={avatarPaint(theme, color).fill} />
       ) : null}
       <AvatarSurface {...args} forwardedRef={ref} />
     </Animated.View>

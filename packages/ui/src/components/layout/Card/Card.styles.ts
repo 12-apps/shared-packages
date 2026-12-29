@@ -1,4 +1,4 @@
-import { alpha, keyframes } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { CardBorderRadius, CardVariant } from './Card.base';
@@ -17,8 +17,10 @@ import {
   neumorphicShadows,
 } from './Card.metrics';
 import { brandRun, type BrandRun } from '../../../tokens/brand-ramp';
+import { glassOf } from '../../../tokens/glass';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { roleBannerLine, roleGradient, roleHalo, roleMark } from '../../../tokens/role-paint';
 import type { UiShadow } from '../../../tokens/shadow';
 
 type BorderRadius = CardBorderRadius;
@@ -67,7 +69,7 @@ const pulseSurface = (theme: Theme): CSSObject => ({
     right: '0',
     bottom: '0',
     borderRadius: 'inherit',
-    backgroundColor: theme.palette.primary.main,
+    backgroundColor: roleMark(theme, theme.palette.primary),
     opacity: CARD_PULSE.alpha,
     animation: `${pulseAnimation(theme)} ${CARD_PULSE.durationMs / 1000}s infinite`,
     pointerEvents: 'none',
@@ -84,7 +86,7 @@ const neumorphicShadow = (theme: Theme, lifted: boolean): string => {
           sheen(theme, dark.far),
         ]
       : [
-          alpha(neutralTones(theme).subtle, lifted ? light.near.lifted : light.near.rest),
+          glassOf({ color: neutralTones(theme).subtle, share: lifted ? light.near.lifted : light.near.rest }),
           sheen(theme, lifted ? light.far.lifted : light.far.rest),
         ];
 
@@ -98,7 +100,7 @@ const sectionBackground = (theme: Theme, lifted: boolean): string => {
 
 const glowShadow = (theme: Theme, lifted: boolean): string => {
   const { blurRadius, alpha: opacity } = lifted ? CARD_GLOW.lifted : CARD_GLOW.rest;
-  return `${rems(theme, 0, 0, blurRadius)} ${alpha(theme.palette.primary.main, opacity)}`;
+  return `${rems(theme, 0, 0, blurRadius)} ${roleHalo(theme.palette.primary, opacity)}`;
 };
 
 interface Surface {
@@ -121,27 +123,27 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
       border: `${CARD_BORDER_WIDTH}px solid ${theme.palette.divider}`,
       boxShadow: 'none',
     },
-    hover: { borderColor: lifted ? theme.palette.primary.main : theme.palette.divider },
+    hover: { borderColor: lifted ? roleMark(theme, theme.palette.primary) : theme.palette.divider },
   }),
   glass: (theme, lifted) => ({
     surface: {
-      backgroundColor: alpha(theme.palette.background.paper, CARD_GLASS.backgroundAlpha.rest),
+      backgroundColor: glassOf({ color: theme.palette.background.paper, share: CARD_GLASS.backgroundAlpha.rest }),
       backdropFilter: `blur(${rem(theme, CARD_GLASS.blurPx)})`,
-      border: `${CARD_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, CARD_GLASS.borderAlpha.rest)}`,
+      border: `${CARD_BORDER_WIDTH}px solid ${roleBannerLine(theme.palette.primary, CARD_GLASS.borderAlpha.rest)}`,
       boxShadow: `${rems(theme, 0, CARD_GLASS.shadow.offsetY, CARD_GLASS.shadow.blurRadius)} ${shadowInk(theme, CARD_GLASS.shadow.alpha)}`,
     },
     hover: {
-      backgroundColor: alpha(
-        theme.palette.background.paper,
-        lifted ? CARD_GLASS.backgroundAlpha.lifted : CARD_GLASS.backgroundAlpha.rest,
-      ),
-      border: `${CARD_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, CARD_GLASS.borderAlpha.lifted)}`,
+      backgroundColor: glassOf({
+        color: theme.palette.background.paper,
+        share: lifted ? CARD_GLASS.backgroundAlpha.lifted : CARD_GLASS.backgroundAlpha.rest,
+      }),
+      border: `${CARD_BORDER_WIDTH}px solid ${roleBannerLine(theme.palette.primary, CARD_GLASS.borderAlpha.lifted)}`,
     },
   }),
   gradient: (theme, lifted) => ({
     surface: {
       background: cardGradient(theme, false),
-      boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha)}`,
+      boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${roleHalo(theme.palette.primary, CARD_GRADIENT.shadow.alpha)}`,
     },
     hover: { background: cardGradient(theme, lifted) },
   }),
@@ -169,7 +171,7 @@ export const cardRun = (theme: Theme): BrandRun => brandRun(theme, theme.palette
 
 const cardGradient = (theme: Theme, lifted: boolean): string => {
   const { rest, lifted: lit } = cardRun(theme);
-  return `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${(lifted ? lit : rest).join(', ')})`;
+  return roleGradient(CARD_GRADIENT.angleDeg, ...(lifted ? lit : rest));
 };
 
 // An unrecognised variant gets the shared base only — no interactive, glow or

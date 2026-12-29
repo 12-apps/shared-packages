@@ -11,13 +11,12 @@ import {
   SPINNER,
   STATUS_DOT,
   avatarAccent,
-  avatarErrorPaint,
+  avatarPaint,
 } from './Avatar.metrics';
-import { alpha } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
+import { roleHalo, roleMark, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
-
-const errorPaint = (theme: UiTheme) => avatarErrorPaint(theme.palette.danger.main, theme.palette.danger.contrastText);
 
 /** `square` is sharp, `rounded` takes a spacing unit, `circle` and `status` are round. */
 export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number): number {
@@ -39,7 +38,6 @@ export interface AvatarSurfaceArgs {
 /** The avatar box: MUI's square, its radius, the accent behind the initials. */
 export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewStyle {
   const { box } = AVATAR_SIZES[a.size];
-  const accent = avatarAccent(theme, a.color);
   return {
     width: box,
     height: box,
@@ -47,17 +45,17 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: a.hasError ? errorPaint(theme).fill : accent.main,
+    backgroundColor: avatarPaint(theme, a.color, a.hasError).fill,
     cursor: a.interactive ? 'pointer' : 'auto',
     ...(a.bordered
       ? {
           borderWidth: BORDER_WIDTH,
           borderColor: theme.palette.background.paper,
-          boxShadow: `0 0 0 1px ${alpha(theme.palette.divider, BORDER_HALO_ALPHA)}`,
+          boxShadow: `0 0 0 1px ${glassOf({ color: theme.palette.divider, share: BORDER_HALO_ALPHA })}`,
         }
       : {}),
     ...(a.glow
-      ? { boxShadow: `0 0 ${GLOW.blur}px ${GLOW.spread}px ${alpha(accent.main, GLOW.alpha)}` }
+      ? { boxShadow: `0 0 ${GLOW.blur}px ${GLOW.spread}px ${roleHalo(avatarAccent(theme, a.color), GLOW.alpha)}` }
       : {}),
   };
 }
@@ -69,12 +67,11 @@ export function avatarTextStyle(
   color: ColorValue,
   hasError: boolean,
 ): TextStyle {
-  const accent = avatarAccent(theme, color);
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize: AVATAR_SIZES[size].fontSize,
     textAlign: 'center',
-    color: hasError ? errorPaint(theme).ink : accent.contrastText,
+    color: avatarPaint(theme, color, hasError).ink,
   };
 }
 
@@ -90,7 +87,7 @@ export function avatarLoadingStyle(theme: UiTheme, size: AvatarSize, radius: num
     borderRadius: radius,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: alpha(theme.palette.background.paper, LOADING_OVERLAY.paperAlpha),
+    backgroundColor: glassOf({ color: theme.palette.background.paper, share: LOADING_OVERLAY.paperAlpha }),
   };
 }
 
@@ -101,8 +98,8 @@ export function avatarSpinnerStyle(theme: UiTheme, size: AvatarSize): ViewStyle 
     height: ring,
     borderRadius: ring / 2,
     borderWidth: SPINNER.ringWidth,
-    borderColor: alpha(theme.palette.primary.main, SPINNER.trackAlpha),
-    borderTopColor: theme.palette.primary.main,
+    borderColor: roleWash(theme.palette.primary, SPINNER.trackAlpha),
+    borderTopColor: roleMark(theme, theme.palette.primary),
   };
 }
 

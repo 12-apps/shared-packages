@@ -1,11 +1,13 @@
 'use client';
 
+import type { Theme } from '@mui/material/styles/index.js';
 import type { JSX, ReactNode } from 'react';
 
 import { Box } from '../../../mui/Box';
 
 import type { CardFactProps, CardLedgerLine } from './CardKit.types';
 import { sxRem } from '../../../tokens/relative';
+import { roleWord } from '../../../tokens/role-paint';
 
 /**
  * THE SHARED FURNITURE OF AN EXPANDED LIST-CARD BODY.
@@ -75,7 +77,7 @@ export function Ledger({
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: sxRem(13),
-            color: line.tone === 'info' ? 'info.main' : 'text.secondary',
+            color: ({ palette }: Theme) => (line.tone === 'info' ? roleWord(palette.info) : palette.text.secondary),
           }}
         >
           <Box component="span">{line.label}</Box>

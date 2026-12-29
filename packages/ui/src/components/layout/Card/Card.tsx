@@ -22,6 +22,7 @@ import {
 import { cardRun, cardStyles } from './Card.styles';
 import { useInside } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
+import { roleMark } from '../../../tokens/role-paint';
 import { wordHere } from '../../../tokens/words-on-fill';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -59,7 +60,7 @@ export function accentCardSx(
   options: CardAccentOptions = {},
 ): SxProps<Theme> {
   const { side = 'start', dashed = false } = options;
-  const colour = theme.palette[accent].main;
+  const colour = roleMark(theme, theme.palette[accent]);
   const ground = {
     borderRadius: CARD_ACCENT.radiusFactor,
     py: CARD_ACCENT.paddingY,
@@ -103,10 +104,11 @@ export function dashedCardSx(theme: Theme, variantHover: Record<string, unknown>
     borderStyle: 'dashed',
     borderColor: theme.palette.text.secondary,
   };
-  const primaryHover = variantHover.borderColor === theme.palette.primary.main;
+  const primary = roleMark(theme, theme.palette.primary);
+  const primaryHover = variantHover.borderColor === primary;
   return {
     ...edge,
-    '&:hover': { ...variantHover, ...edge, ...(primaryHover ? { borderColor: theme.palette.primary.main } : null) },
+    '&:hover': { ...variantHover, ...edge, ...(primaryHover ? { borderColor: primary } : null) },
   };
 }
 
@@ -209,9 +211,10 @@ export const Card: React.FC<CardProps> = (rawProps) => {
             left: '50%',
             transform: 'translate(-50%, -50%)',
             zIndex: CARD_LOADING.spinnerZIndex,
+            color: mark ?? roleMark(theme, theme.palette.primary),
           }}
         >
-          <CircularProgress color={mark ? 'inherit' : 'primary'} />
+          <CircularProgress color="inherit" />
         </Box>
       )}
       <ThemeContext.Provider value={useInside(inside, theme)}>{children}</ThemeContext.Provider>

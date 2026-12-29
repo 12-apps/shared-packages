@@ -1,7 +1,7 @@
 import MuiAvatar from '@mui/material/Avatar/index.js';
 import Badge from '@mui/material/Badge/index.js';
 import Fade from '@mui/material/Fade/index.js';
-import { alpha, useTheme, styled } from '@mui/material/styles/index.js';
+import { useTheme, styled } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
@@ -28,17 +28,17 @@ import {
   brandAccent,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
-import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import { glassOf } from '../../../tokens/glass';
+import { controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { type PaintedRole, roleGradient, roleHalo, roleMark, roleWash } from '../../../tokens/role-paint';
 
 export type { ContentType };
 
 
-interface PaletteLike {
-  main: string;
-  contrastText?: string;
-  light?: string;
-  dark?: string;
+/** An accent's role, with the ink of the initials on it. */
+interface PaletteLike extends PaintedRole {
+  contrastText: string;
 }
 
 const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
@@ -90,12 +90,12 @@ const getStatusColor = (status: AvatarStatus, theme: Theme): string => {
 };
 
 /** Hover/active lift, only when the avatar is interactive. */
-const interactiveStyles = (theme: Theme, interactive: boolean | undefined, main: string): CSSObject =>
+const interactiveStyles = (theme: Theme, interactive: boolean | undefined, role: PaintedRole): CSSObject =>
   interactive
     ? {
         '&:hover': {
           transform: `scale(${HOVER.scale}) translateY(${rem(theme, -HOVER.lift)})`,
-          boxShadow: `0 ${rems(theme, HOVER.shadowY, HOVER.shadowBlur)} ${alpha(main, HOVER.shadowAlpha)}`,
+          boxShadow: `0 ${rems(theme, HOVER.shadowY, HOVER.shadowBlur)} ${roleHalo(role, HOVER.shadowAlpha)}`,
           filter: `brightness(${HOVER.brightness})`,
           zIndex: 10,
         },
@@ -104,15 +104,10 @@ const interactiveStyles = (theme: Theme, interactive: boolean | undefined, main:
     : {};
 
 /** Shimmer gradient while the image loads. */
-const loadingStyles = (isLoading: boolean | undefined, main: string): CSSObject =>
+const loadingStyles = (isLoading: boolean | undefined, role: PaintedRole): CSSObject =>
   isLoading
     ? {
-        background: `linear-gradient(
-        90deg,
-        ${alpha(main, SHIMMER.fromAlpha)},
-        ${alpha(main, SHIMMER.toAlpha)},
-        ${alpha(main, SHIMMER.fromAlpha)}
-      )`,
+        background: roleGradient(90, ...[SHIMMER.fromAlpha, SHIMMER.toAlpha, SHIMMER.fromAlpha].map((share) => roleHalo(role, share))),
         backgroundSize: '200% 100%',
         animation: `${shimmerAnimation} ${SHIMMER.durationMs / 1000}s ease-in-out infinite`,
       }
@@ -130,7 +125,7 @@ const borderedStyles = (bordered: boolean | undefined, theme: Theme): CSSObject 
   bordered
     ? {
         border: `${rem(theme, BORDER_WIDTH)} solid ${theme.palette.background.paper}`,
-        boxShadow: `0 0 0 ${rem(theme, 1)} ${alpha(theme.palette.divider, BORDER_HALO_ALPHA)}`,
+        boxShadow: `0 0 0 ${rem(theme, 1)} ${glassOf({ color: theme.palette.divider, share: BORDER_HALO_ALPHA })}`,
       }
     : {};
 
@@ -139,11 +134,11 @@ const glowPulseStyles = (
   theme: Theme,
   glow: boolean | undefined,
   pulse: boolean | undefined,
-  main: string,
+  role: PaintedRole,
 ): CSSObject => {
   const styles: CSSObject = {};
   if (glow) {
-    styles.boxShadow = `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${alpha(main, GLOW.alpha)} !important`;
+    styles.boxShadow = `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${roleHalo(role, GLOW.alpha)} !important`;
     styles.filter = `brightness(${GLOW.brightness})`;
   }
   if (pulse) {
@@ -157,7 +152,7 @@ const glowPulseStyles = (
       height: '100%',
       borderRadius: 'inherit',
       transform: 'translate(-50%, -50%)',
-      backgroundColor: main,
+      backgroundColor: role.main,
       opacity: PULSE.alpha,
       animation: `${pulseAnimation(theme)} ${PULSE.durationMs / 1000}s infinite`,
       pointerEvents: 'none',
@@ -180,14 +175,14 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
       backgroundColor: imageError ? errorPaint(theme).fill : palette.main,
-      color: imageError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
-      ...interactiveStyles(theme, clickable, palette.main),
-      ...loadingStyles(showSpinner, palette.main),
+      color: imageError ? errorPaint(theme).ink : palette.contrastText,
+      ...interactiveStyles(theme, clickable, palette),
+      ...loadingStyles(showSpinner, palette),
       ...variantRadius(variant, theme),
       ...borderedStyles(bordered, theme),
-      ...glowPulseStyles(theme, glow, pulse, palette.main),
+      ...glowPulseStyles(theme, glow, pulse, palette),
       '&:focus-visible': {
-        outline: `${rem(theme, FOCUS_RING.width)} solid ${alpha(palette.main, FOCUS_RING.alpha)}`,
+        outline: `${rem(theme, FOCUS_RING.width)} solid ${roleMark(theme, palette)}`,
         outlineOffset: rem(theme, FOCUS_RING.offset),
       },
     };
@@ -205,13 +200,13 @@ const LoadingOverlay = styled('div')<{ size: AvatarSize }>(({ theme, size }) => 
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: alpha(theme.palette.background.paper, LOADING_OVERLAY.paperAlpha),
+    backgroundColor: glassOf({ color: theme.palette.background.paper, share: LOADING_OVERLAY.paperAlpha }),
     backdropFilter: `blur(${rem(theme, LOADING_OVERLAY.blur)})`,
     '& .loading-spinner': {
       width: rem(theme, box * SPINNER.scale),
       height: rem(theme, box * SPINNER.scale),
-      border: `${rem(theme, SPINNER.ringWidth)} solid ${alpha(theme.palette.primary.main, SPINNER.trackAlpha)}`,
-      borderTopColor: theme.palette.primary.main,
+      border: `${rem(theme, SPINNER.ringWidth)} solid ${roleWash(theme.palette.primary, SPINNER.trackAlpha)}`,
+      borderTopColor: roleMark(theme, theme.palette.primary),
       borderRadius: '50%',
       animation: `${rotateAnimation} ${SPINNER.durationMs / 1000}s linear infinite`,
     },
@@ -229,7 +224,6 @@ const StatusBadge = styled(Badge, {
   return {
     '& .MuiBadge-badge': {
       backgroundColor: statusColor || theme.palette.success.main,
-      color: statusColor || theme.palette.success.main,
       width: badgeSize,
       height: badgeSize,
       borderRadius: '50%',
@@ -241,7 +235,7 @@ const StatusBadge = styled(Badge, {
         width: '100%',
         height: '100%',
         borderRadius: '50%',
-        backgroundColor: 'currentColor',
+        backgroundColor: 'inherit',
         content: '""',
       },
     },
