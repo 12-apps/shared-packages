@@ -6,7 +6,8 @@ import type * as React from 'react';
  * Two options are two equal columns when the widest one, twice, and the gap
  * fit the row; otherwise both stack, whole. Never one row broken into two
  * ragged lines, never a sideways scroll. The row's own space decides, never
- * the window's. Three or more always stack; one is as wide as a column of two.
+ * the window's. Three or more stack, unless `oneLineWhenAllFit` gives them the
+ * rule of two; one is as wide as a column of two.
  */
 export interface ChoiceRowBaseProps {
   /**
@@ -23,8 +24,17 @@ export interface ChoiceRowBaseProps {
   label?: string;
 
   /**
-   * The widest a row of two gets, in design px. A lone option stops at half of
-   * it; three or more take the whole row. Unset, nothing is capped.
+   * Three or more options share ONE line, in equal columns, while every one of
+   * them fits its column whole, and all stack otherwise: never some on the
+   * line and the rest below it. Two do so without it. Defaults to `false`:
+   * three or more stack whatever the room.
+   */
+  oneLineWhenAllFit?: boolean;
+
+  /**
+   * The widest a row of two gets, in design px, and a longer one under
+   * `oneLineWhenAllFit`. A lone option stops at half of it; three or more that
+   * always stack take the whole row. Unset, nothing is capped.
    */
   maxWidth?: number;
 
