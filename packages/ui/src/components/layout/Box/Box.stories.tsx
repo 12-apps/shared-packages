@@ -566,16 +566,15 @@ export const ZoomInCursor: Story = {
 /** `cursor="not-allowed"`: a choice that is drawn, says why it is taken, and cannot be chosen. */
 export const NotAllowedCursor: Story = {
   render: () => (
-    <Box gap={1} width={240}>
+    <Box gap={1} width={240} maxWidth="100%">
       <RowButton onClick={() => undefined} bordered radius="md" p={2}><Text>Turma da manhã</Text></RowButton>
-      <RowButton onClick={() => undefined} disabled cursor="not-allowed" opacity={0.6} bordered radius="md" p={2} dataTestId="not-allowed">
+      <RowButton onClick={() => undefined} disabled cursor="not-allowed" opacity={0.6} bordered radius="md" p={2} gap={1} dataTestId="not-allowed">
         <Text>Turma da tarde</Text>
         <Text variant="caption">Sem vagas</Text>
       </RowButton>
     </Box>
   ),
 };
-
 
 /** `bg="selected"` and `bg="hover"`: the theme's own `action.selected` and `action.hover` grounds; `role="status"` on an offline band. */
 export const ActionGrounds: Story = {
