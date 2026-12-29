@@ -60,6 +60,10 @@ const MUST_CONTAIN = [
   ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],
   // The preferences screen, which the entry loads on demand (FUT-7316).
   ['the preferences screen of @12-apps/notifications/react', 'notification-prefs-view'],
+  // What a list with no provider says, which only the native build has, and the
+  // line every caught crash prints: both entries of a route were bundled (FUT-7307).
+  ['the native @12-apps/app-shell/react/server-data-views', 'no ListSearchProvider above this list'],
+  ['@12-apps/observability-frontend/react', '[route] page crashed'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
