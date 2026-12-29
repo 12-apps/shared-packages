@@ -17,6 +17,7 @@ import {
   circularGlowStyle,
   labelStyle,
   segmentStyle,
+  timedBarStyle,
   trackStyle,
 } from './Progress.look.native';
 import {
@@ -33,12 +34,14 @@ import {
   circularTrackColor,
   progressPalette,
 } from './Progress.metrics';
+import type { TimedFill } from './Progress.timed';
 import type {
   ProgressBaseProps,
   ProgressProps,
   ProgressSize,
   ProgressVariant,
 } from './Progress.types.native';
+import { useTimedFill } from './use-timed-fill.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -149,24 +152,29 @@ function LinearView({
   style,
   containerRef,
   rest,
-}: ViewArgs & { variant: ProgressVariant }): React.JSX.Element {
+  fillMs,
+  paused,
+  track,
+}: ViewArgs & TimedFill & { variant: ProgressVariant }): React.JSX.Element {
   const theme = useUiTheme();
-  const pulseStyle = usePulseStyle(pulse);
-  const sweep = useSweepStyle(value === undefined);
+  const pulseStyle = usePulseStyle(pulse && fillMs === undefined);
+  const sweep = useSweepStyle(value === undefined && fillMs === undefined);
+  const timed = useTimedFill({ fillMs, paused });
 
   return (
     <View ref={containerRef} testID={testID} style={[styles.block, style]}>
       <View
         testID={elementTestID}
         role="progressbar"
-        {...valueAria(value)}
-        style={trackStyle(theme, size, color)}
+        {...(timed ? { 'aria-hidden': true } : valueAria(value))}
+        style={trackStyle(theme, size, color, { fillMs, track })}
         {...rest}
       >
         <Animated.View
           style={[
             barStyle(theme, { variant, size, color, glow }),
-            sweep ?? { width: `${progressFraction(displayValue)}%` },
+            timed ?? sweep ?? { width: `${progressFraction(displayValue)}%` },
+            timed ? timedBarStyle(theme, paused) : null,
             pulseStyle,
           ]}
         />
@@ -334,6 +342,8 @@ export const Progress = React.forwardRef<View, ProgressProps>((rawProps, ref) =>
     circularSize,
     track,
     roundCap,
+    fillMs,
+    paused,
     value,
     dataTestId,
     testID,
@@ -379,7 +389,16 @@ export const Progress = React.forwardRef<View, ProgressProps>((rawProps, ref) =>
     return <SegmentedView {...shared} elementTestID={elementId ?? base} segments={segments} />;
   }
 
-  return <LinearView {...shared} elementTestID={elementId ?? `${base}-linear`} variant={variant} />;
+  return (
+    <LinearView
+      {...shared}
+      elementTestID={elementId ?? `${base}-linear`}
+      variant={variant}
+      fillMs={fillMs}
+      paused={paused}
+      track={track}
+    />
+  );
 });
 
 Progress.displayName = 'Progress';
