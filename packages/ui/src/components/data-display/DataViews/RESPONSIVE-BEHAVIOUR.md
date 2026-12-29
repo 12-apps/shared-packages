@@ -274,6 +274,43 @@ layout groups by the same field the scopes partition by — a column per situaç
 and a tab per situação are the same partition offered twice, and picking one tab
 leaves the board with a single populated column, which reads as data loss.
 
+#### More than one scope: a pill bound to the tabs (FUT-8568)
+
+A tab picks one scope. A table that needs several binds ONE filter pill to them with
+`bindsScopes: true` on the field; nothing changes for a table that does not.
+
+```tsx
+scopes={[{ id: "all", label: "Todos" }, { id: "wait", label: "Aguardando pgto" }, { id: "prep", label: "Em preparo" }]}
+fields={[{
+  id: "situacao",
+  label: "Situação",
+  bindsScopes: true,
+  // The scope ids after the first, which is "all". The words may differ from the tabs'.
+  options: [{ value: "wait", label: "Aguardando pgto" }, { value: "prep", label: "Em preparo" }],
+}]}
+```
+
+| picked | tabs | the pill | `query.scopes` | stored in a view |
+| --- | --- | --- | --- | --- |
+| none | the first is lit | `Situação` | `[]` | neither key |
+| one | its tab is lit | `Situação: Em preparo` | `["prep"]` | `scope: "prep"` |
+| two or more | none is lit | `Situação: Aguardando pgto, Em preparo`, then `(+N)` past two | `["wait", "prep"]` | `scopes: ["wait", "prep"]` |
+
+- It is one selection, so the two controls cannot disagree. A tab replaces the list with
+  its one value; the first tab, the pill's own clear and "Limpar" empty it.
+- The query carries `scopes`, always, INSTEAD of `scope`, and never the pill's id in
+  `pills`. For a URL, `scope: query.scopes?.join(",")` keeps a one-scope link as it was;
+  read it back into `initialState.scopes`.
+- `scopeCounts` is still the server's, and still ignores every active scope.
+- An id the table no longer declares is dropped when it is read; the stored view is not
+  rewritten. A view a one-scope table saved opens the same.
+- Changing the picks from either control drops the row selection, as a tab always did.
+- With no tab lit the strip keeps one tab stop, its first tab, and the arrows move from
+  there. No tab says it is selected; the pill's name says which scopes are on.
+- `scopeFieldId` may name the bound pill's field: that pill is the one exception to the
+  rule that a field drives the tabs or a pill, not both. In development a bound pill whose
+  option values are not exactly the scopes after the first throws.
+
 ---
 
 ### A day filter's popover: the range calendar (FUT-4144)

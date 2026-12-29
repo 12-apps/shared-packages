@@ -32,6 +32,7 @@ import type {
   DashboardSettingsProps,
 } from './Dashboard.types';
 import { sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
 /** Flexible spacer — everything composed after it is pushed to the right. */
@@ -60,7 +61,7 @@ export const DashboardInfo = ({
           <InfoIcon fontSize="small" />
         </IconButton>
       </Tooltip>
-      <Popover
+      {onPage(<Popover
         sx={RAISED_POPUP}
         open={open}
         anchorEl={anchorEl}
@@ -74,7 +75,7 @@ export const DashboardInfo = ({
           <Typography sx={{ fontWeight: 600 }}>{title}</Typography>
         </Box>
         <Box sx={{ px: 2, py: 1.5, fontSize: sxRem(14), color: 'text.secondary' }}>{children}</Box>
-      </Popover>
+      </Popover>)}
     </>
   );
 };

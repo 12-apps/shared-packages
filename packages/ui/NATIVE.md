@@ -94,7 +94,7 @@ source and never seen on a phone.
 Peer dependencies on native: `react-native` and `react-native-svg` (for
 `@12-apps/ui/icons`). Both are declared optional so a web consumer never
 installs them. `feedback/Dialog` (and `feedback/ConfirmAction`, built on it),
-`feedback/Toast`, `feedback/Sonner`, `layout/Drawer`, `data-display/Sheet`,
+`feedback/Toast`, `feedback/ToastLayer`, `feedback/Sonner`, `layout/Drawer`, `data-display/Sheet`,
 `data-display/Lightbox`, `data-display/MapPreview`, `navigation/AppHeader`, `navigation/SectionNav`,
 `utility/FixedLayer` and `layout/Screen` additionally need `react-native-safe-area-context` (5+), also optional for web-only consumers.
 `Screen` owns a provider if the navigator does not already supply one; the others

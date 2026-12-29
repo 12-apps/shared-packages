@@ -9,6 +9,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React, { cloneElement, isValidElement,useState } from 'react';
 
 import type { ContextMenuItem,ContextMenuProps } from './ContextMenu.types';
+import { onPage } from '../../../platform/on-page';
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import { PLAIN_PAPER, POPUP_ELEVATION, raisedEdge } from '../../../utils/raised-paper';
@@ -253,7 +254,7 @@ export const ContextMenu = React.forwardRef<HTMLDivElement, ContextMenuProps>(
     return (
       <>
         {triggerElement}
-        <StyledMenu
+        {onPage(<StyledMenu
           ref={ref}
           open={contextMenu !== null}
           onClose={handleClose}
@@ -266,7 +267,7 @@ export const ContextMenu = React.forwardRef<HTMLDivElement, ContextMenuProps>(
           {...menuProps}
         >
           {items.map((item) => renderMenuItem(item, handleItemClick, size))}
-        </StyledMenu>
+        </StyledMenu>)}
       </>
     );
   },

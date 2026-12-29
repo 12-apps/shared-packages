@@ -59,6 +59,25 @@ export const ImportedGlyph: Story<IconGlyphProps> = {
   args: { glyph: LockOpenOutlined, size: 'md', color: 'primary', dataTestId: 'icon' },
 };
 
+const LINE_CLOSE: IconGlyph = { name: 'LineClose', paths: ['M6 6l12 12M18 6L6 18'], strokeWidth: 2 };
+const LINE_CHECK: IconGlyph = { name: 'LineCheck', paths: ['M5 12l5 5 9-10'], strokeWidth: 2 };
+
+/** A glyph with a `strokeWidth` is a line drawing: at its own width, then thicker, and beside a filled one, which has none. */
+export const LineGlyphs: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="center">
+      {[LINE_CLOSE, LINE_CHECK].map((glyph) => (
+        <React.Fragment key={glyph.name}>
+          <Icon glyph={glyph} dataTestId={`${glyph.name}-own`} />
+          <Icon glyph={glyph} strokeWidth={2.4} color="primary" dataTestId={`${glyph.name}-2.4`} />
+          <Icon glyph={glyph} strokeWidth={3} size="lg" color="success" dataTestId={`${glyph.name}-3`} />
+        </React.Fragment>
+      ))}
+      <Icon glyph={LockOpenOutlined} dataTestId="filled" />
+    </Box>
+  ),
+};
+
 export const ImportableGallery: Story = {
   render: () => (
     <Box direction="row" gap={2} wrap>
@@ -102,6 +121,19 @@ export const InASentence: Story = {
       {SIZE_VALUES.map((size) => (
         <Text key={size} as="p" size={size}>
           Toque em <Icon name="Home" size="text" color="inherit" /> para voltar ao início.
+        </Text>
+      ))}
+    </Box>
+  ),
+};
+
+/** `inline`: a glyph of a set size inside a sentence sits on the line as a `text` one does, whatever the size. */
+export const SizedInASentence: Story = {
+  render: () => (
+    <Box gap={2} bg="default">
+      {SIZE_VALUES.map((size) => (
+        <Text key={size} as="p" size="md">
+          Toque em <Icon name="Home" size={size} inline color="inherit" /> para voltar ao início.
         </Text>
       ))}
     </Box>

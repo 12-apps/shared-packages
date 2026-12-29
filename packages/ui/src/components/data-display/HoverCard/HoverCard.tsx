@@ -5,6 +5,7 @@ import Popover from '@mui/material/Popover/index.js';
 import { styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { onPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
 import { PLAIN_PAPER } from '../../../utils/raised-paper';
 import { withDefaults } from '../../../utils/withDefaults';
@@ -136,7 +137,7 @@ export const HoverCard = React.forwardRef<HTMLDivElement, HoverCardProps>((props
   return (
     <>
       {triggerElement}
-      <StyledPopover
+      {onPage(<StyledPopover
         ref={ref}
         open={isOpen && !disabled}
         anchorEl={anchorEl}
@@ -179,7 +180,7 @@ export const HoverCard = React.forwardRef<HTMLDivElement, HoverCardProps>((props
             </CardContent>
           </StyledCard>
         </Box>
-      </StyledPopover>
+      </StyledPopover>)}
     </>
   );
 });

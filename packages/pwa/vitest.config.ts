@@ -10,6 +10,8 @@ export default defineConfig({
     // jsdom throughout: every suite here touches either React or `window`.
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // The device lane resolves differently: vitest.native.config.ts runs it.
+    exclude: ["**/node_modules/**", "src/**/*.native.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

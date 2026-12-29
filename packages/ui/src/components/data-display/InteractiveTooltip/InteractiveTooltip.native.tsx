@@ -13,6 +13,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { widthCap } from '../../../platform/width-cap';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnFill } from '../../layout/Box/on-fill.native';
 import { TOOLTIP_MAX_WIDTH } from '../Tooltip/Tooltip.metrics';
 
 /** Between the trigger and the bubble: the margin MUI gives a tooltip on a touch screen or a pointer alike. */
@@ -40,7 +41,7 @@ function Bubble({ tip, content, bubbleRef, room }: BubbleProps): React.JSX.Eleme
   const window = useWindowDimensions();
   const reduced = useReducedMotion();
   const { variant = 'default', size, glow = false, pulse = false, maxWidth = TOOLTIP_MAX_WIDTH } = tip;
-  const { bubble, padding, text, radius, border } = bubbleLook(theme, variant, size, glow);
+  const { ground, bubble, padding, text, radius, border } = bubbleLook(theme, variant, size, glow);
   const pulsing = usePulse(pulse && !reduced);
   return (
     <Animated.View testID={`${resolveTestId(tip, 'interactive-tooltip')}-pulse`} style={pulsing}>
@@ -55,7 +56,7 @@ function Bubble({ tip, content, bubbleRef, room }: BubbleProps): React.JSX.Eleme
           style={{ maxHeight: room.height - 2 * border, borderRadius: radius - border }}
           contentContainerStyle={padding}
         >
-          {renderTextChildren(content, text)}
+          <OnFill fill={variant === 'glass' ? undefined : ground}>{renderTextChildren(content, text)}</OnFill>
         </ScrollView>
       </View>
     </Animated.View>

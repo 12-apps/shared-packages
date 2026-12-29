@@ -9,6 +9,7 @@ import { PT_BR_UPLOAD_BUTTON_COPY as COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { wordRatio } from '../__tests__/word-ratio';
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -351,11 +352,27 @@ describe('UploadButton (native): uploading', () => {
   it.each(['web', 'android'] as const)('%s: dims the drop area when disabled, never for an upload', (os) => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
     const dim = { opacity: String(UPLOAD_DROPZONE.disabledOpacity) };
-    const { props, rerender } = setup({ variant: 'dropzone', uploading: true });
+    const { props, rerender } = setup({ variant: 'dropzone', uploading: true, icon: <i data-testid="glyph" /> });
+    const glyph = () => screen.getByTestId('glyph').parentElement;
     expect(button()).toHaveAttribute('aria-busy', 'true');
-    expect(button()).not.toHaveStyle(dim);
+    expect(glyph()).not.toHaveStyle(dim);
     rerender(<UploadButton {...props} uploading disabled />);
-    expect(button()).toHaveStyle(dim);
+    expect(glyph()).toHaveStyle(dim);
+  });
+
+  it.each(['light', 'dark'] as const)('%s: a disabled drop area keeps its words at 4.5:1', (mode) => {
+    const theme = createUiTheme({ mode });
+    render(
+      <UiProvider theme={theme}>
+        <UploadButton copy={COPY} label="Trocar imagem" variant="dropzone" disabled onSelect={vi.fn()} pickFiles={picks(PHOTO)} />
+      </UiProvider>,
+    );
+    const { paper, default: ground } = theme.palette.background;
+    for (const words of ['Trocar imagem', COPY.dropzoneHint]) {
+      for (const page of [paper, ground]) {
+        expect(wordRatio(screen.getByText(words), page), `${words} over ${page}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it('a failed upload says why, stops its timer and leaves the button usable', async () => {

@@ -9,7 +9,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { REDACTED, scrub, scrubUrl } from "../scrub";
+import { REDACTED, scrub } from "../scrub";
+import { scrubUrl } from "../scrub-url";
 
 describe("scrub", () => {
   it("redacts a realistic checkout payload at any depth", () => {

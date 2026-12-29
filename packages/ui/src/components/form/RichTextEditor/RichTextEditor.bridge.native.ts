@@ -30,13 +30,13 @@ export type RichTextToggleFormat = Exclude<RichTextFormat, 'link' | 'image'>;
  * colour of its own, so light and dark come only through here.
  */
 export interface RichTextPageTheme {
-  /** The text, `palette.text.primary`. */
+  /** The text, `palette.text.primary`, held like {@link accent}. */
   text: string;
-  /** The empty-field hint, `palette.text.secondary`. */
+  /** The empty-field hint, `palette.text.secondary`, held like {@link accent}. */
   placeholder: string;
   /** The text while disabled, `palette.text.disabled`. */
   disabledText: string;
-  /** A link and the caret, `palette.primary.main`. */
+  /** A link and the caret, `palette.primary.main` held at the contrast the theme declares. */
   accent: string;
   /** A quote's left edge, `palette.primary.main` (its tint after #1398). */
   quoteEdge: string;

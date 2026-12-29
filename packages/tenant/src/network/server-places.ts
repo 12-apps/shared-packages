@@ -4,13 +4,12 @@
  * caller's manage grant covers it, then acts; a refusal is answered with its
  * status (403, 404, 409, 422), a failure is thrown on (a logged 500).
  */
-import type { WireRequest, WireResponse } from '@12-apps/wiring';
-
 import type { TenantPlace, TenantPlacesPort } from '../port';
 import { covers, type TenantNetworkAccess } from './access';
 import { TENANT_NETWORK_MANAGE } from './permissions';
 import { TenantPlaceError, type TenantPlaces } from './places-types';
 import { TenantNetworkRefusal, problemOf, refusalResponse } from './server-errors';
+import type { TenantNetworkRequest as WireRequest, TenantNetworkResponse as WireResponse } from './wire';
 
 export interface PlaceRouteContext<Tx> {
   port: TenantPlacesPort<Tx>;

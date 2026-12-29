@@ -1,12 +1,8 @@
 import type { ViewStyle } from 'react-native';
 
 import type { RichTextPageTheme } from './RichTextEditor.bridge.native';
-import {
-  ACTIVE_FORMAT_ALPHA,
-  CODE_BACKGROUND_ALPHA,
-  QUOTE_BACKGROUND_ALPHA,
-  RICH_TEXT_FOCUS_RING,
-} from './RichTextEditor.metrics';
+import { activeGround as formatGround, codeGround, formatInk, hintInk, linkInk, quoteGround, textInk } from './RichTextEditor.inks';
+import { RICH_TEXT_FOCUS_RING } from './RichTextEditor.metrics';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import type { UiTheme } from '../../../tokens/theme';
@@ -16,13 +12,13 @@ export function pageThemeOf(theme: UiTheme): RichTextPageTheme {
   const { palette } = theme;
   const body = theme.typography.sizes.md;
   return {
-    text: palette.text.primary,
-    placeholder: palette.text.secondary,
+    text: textInk(theme),
+    placeholder: hintInk(theme),
     disabledText: palette.text.disabled,
-    accent: palette.primary.main,
+    accent: linkInk(theme),
     quoteEdge: palette.primary.main,
-    quoteBackground: alpha(palette.primary.main, QUOTE_BACKGROUND_ALPHA),
-    codeBackground: alpha(palette.text.primary, CODE_BACKGROUND_ALPHA),
+    quoteBackground: quoteGround(theme),
+    codeBackground: codeGround(theme),
     // The page names a family only when the theme does; otherwise its own system one.
     fontFamily: theme.typography.fontFamily ?? 'system-ui, sans-serif',
     fontSizePx: body.fontSize,
@@ -56,11 +52,11 @@ export function frameStyle(theme: UiTheme, state: FrameState): ViewStyle {
 
 /** A toolbar button's round at rest: the selected wash while its format is on (a press washes the others). */
 export function activeGround(theme: UiTheme, active: boolean): string | undefined {
-  return active ? alpha(theme.palette.primary.main, ACTIVE_FORMAT_ALPHA) : undefined;
+  return active ? formatGround(theme) : undefined;
 }
 
 /** A toolbar glyph's ink. */
 export function actionInk(theme: UiTheme, active: boolean, disabled: boolean): string {
   if (disabled) return theme.palette.action.disabled;
-  return active ? theme.palette.primary.main : theme.palette.action.active;
+  return formatInk(theme, active);
 }

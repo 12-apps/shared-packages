@@ -19,6 +19,7 @@ import type { SuggestionItemState, SuggestionType } from './Autocomplete.types';
 import type { AutocompleteCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 import { raisedPaper } from '../../../utils/raised-paper';
 import { FIELD_LIST } from '../field-list/field-list.metrics';
 
@@ -316,7 +317,7 @@ export function SuggestionListBox<T>({
   itemClassName,
   activeItemClassName,
 }: SuggestionListBoxProps<T>): React.JSX.Element {
-  return (
+  return onPage(
     <StyledPopper
       open={open}
       anchorEl={anchorEl}
@@ -358,6 +359,6 @@ export function SuggestionListBox<T>({
           {showNoResults && <NoResultsRow label={copy.noResults} />}
         </List>
       </Paper>
-    </StyledPopper>
+    </StyledPopper>,
   );
 }

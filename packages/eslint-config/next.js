@@ -3,10 +3,10 @@ import { globalIgnores } from "eslint/config";
 import eslintConfigPrettier from "eslint-config-prettier";
 import tseslint from "typescript-eslint";
 import pluginReactHooks from "eslint-plugin-react-hooks";
-import pluginReact from "eslint-plugin-react";
 import globals from "globals";
 import pluginNext from "@next/eslint-plugin-next";
 import { config as baseConfig } from "./base.js";
+import { reactHooksRules, reactRecommended } from "./react-plugin.js";
 
 /**
  * A custom ESLint configuration for libraries that use Next.js.
@@ -26,9 +26,9 @@ export const nextJsConfig = [
     "next-env.d.ts",
   ]),
   {
-    ...pluginReact.configs.flat.recommended,
+    ...reactRecommended,
     languageOptions: {
-      ...pluginReact.configs.flat.recommended.languageOptions,
+      ...reactRecommended.languageOptions,
       globals: {
         ...globals.serviceworker,
       },
@@ -49,7 +49,7 @@ export const nextJsConfig = [
     },
     settings: { react: { version: "detect" } },
     rules: {
-      ...pluginReactHooks.configs.recommended.rules,
+      ...reactHooksRules,
       // React scope no longer necessary with new JSX transform.
       "react/react-in-jsx-scope": "off",
     },

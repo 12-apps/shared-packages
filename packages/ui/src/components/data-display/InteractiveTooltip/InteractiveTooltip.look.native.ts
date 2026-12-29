@@ -35,6 +35,7 @@ function surfaceOf(theme: UiTheme, variant: InteractiveTooltipVariant): Surface 
 }
 
 export interface BubbleLook {
+  ground: string;
   bubble: ViewStyle;
   /** The text's own margin inside the bubble. */
   padding: ViewStyle;
@@ -55,6 +56,7 @@ export function bubbleLook(
   const shadow = SHADOWS[variant];
   const radius = theme.spacing(RADIUS_UNITS);
   return {
+    ground,
     bubble: {
       backgroundColor: ground,
       borderRadius: radius,

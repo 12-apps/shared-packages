@@ -87,10 +87,6 @@
     "kind": "exempt",
     "why": "`px(N)` is px by contract, as a Box's `px(N)` is (box-px.ts): a QR code's side and a corner seal's offsets sit against drawings of a fixed size, and through rem they would grow or move with the reader's text size; a plain number still goes through rem"
   },
-  "packages/ui/src/icons/Icon.tsx — raw-font-size ×1": {
-    "kind": "exempt",
-    "why": "size=\"px(N)\" is px by contract, as a Box's `px(N)` is: a glyph inside a fixed-size ring has to keep its size at any text size; every other size stays rem"
-  },
   "packages/ui/src/components/layout/Card/Card.tsx — raw-jsx-size ×1": {
     "kind": "exempt",
     "why": "MUI forwards CardMedia's height to the DOM as an HTML height attribute, which is px-only and ignored by a div; moving it into CSS would change what renders"
@@ -214,5 +210,13 @@
   "packages/ui/src/components/data-display/DataGrid/DataGrid.state.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "designRowHeight is the shared state's design-px row pitch (main's local, now returned to both renderers): the web reads it through rem/remPx and the native through the density factor, so converting it here would scale it twice (FUT-7813)"
+  },
+  "packages/ui/src/components/feedback/ToastLayer/ToastCard.tsx — raw-number-length ×3": {
+    "kind": "exempt",
+    "why": "the 40px floor of a button in the card (TAP_FLOOR_PX), real px at every density: a finger does not shrink with the text, and rem would draw 36px at compact (ToastLayer.test.tsx pins it)"
+  },
+  "packages/ui/src/components/feedback/ToastLayer/ToastLayer.tsx — raw-length ×1": {
+    "kind": "exempt",
+    "why": "the caller's own bottom offset, a bar's height as measured on screen: it is already in real px, so putting it through the type scale would lift the lane off the bar"
   }
 }

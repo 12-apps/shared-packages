@@ -1,0 +1,117 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { DataViewsCopyProvider } from "./data-views-copy-context";
+import {
+  answerOrders,
+  COLUMNS,
+  EMPTY_QUERY,
+  FIELDS,
+  PERSISTENCE,
+  SCOPES,
+  type OrderRow,
+} from "./data-views-many-scopes.stories.data";
+import { DataViewsTableBase } from "./DataViewsTableBase";
+import { PT_BR_DATA_VIEWS_COPY } from "../../../pt-BR";
+import { Box } from "../../layout/Box";
+import { settled } from "../../layout/ContentToolbar/MultiSelectDropdown.stories.data";
+
+/**
+ * A filter pill BOUND to the scopes (`bindsScopes`, FUT-8568): one selection, two
+ * controls. None picked lights "Todos", one lights its tab, and two or more light
+ * no tab while the pill names them.
+ */
+const meta: Meta<typeof BoundPill> = {
+  title: "Data Display/DataViews/Many Scopes",
+  component: BoundPill,
+  parameters: { layout: "padded" },
+  tags: ["test", "component:DataViews"],
+};
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The orders list over a "backend" that answers each query; `picked` is what its URL would say. */
+function BoundPill({ picked }: { picked: string[] }): React.JSX.Element {
+  const [initialState] = useState(() => ({
+    ...EMPTY_QUERY,
+    visibleColumns: COLUMNS.map((column) => column.id),
+    scopes: picked,
+  }));
+  const [answer, setAnswer] = useState(() => answerOrders({ ...EMPTY_QUERY, scopes: picked }));
+  return (
+    <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
+      <Box bg="paper" p={2}>
+        <DataViewsTableBase<OrderRow>
+          persistence={PERSISTENCE}
+          router={{ syncViewParam: () => undefined, refresh: () => undefined }}
+          rows={answer.rows}
+          columns={COLUMNS}
+          fields={FIELDS}
+          getRowId={(row) => row.id}
+          views={[]}
+          initialState={initialState}
+          scopes={SCOPES}
+          scopeFieldId="situacao"
+          inlineFilters
+          dataTestId="pedidos"
+          testIdPrefix="pedidos"
+          server={{
+            totalCount: answer.rows.length,
+            page: 1,
+            pageSize: 25,
+            scopeCounts: answer.scopeCounts,
+            onQueryChange: (query) => setAnswer(answerOrders(query)),
+          }}
+        />
+      </Box>
+    </DataViewsCopyProvider>
+  );
+}
+
+/** The tabs a screen reader hears as selected. */
+const litTabs = (canvas: ReturnType<typeof within>): string[] =>
+  canvas
+    .getAllByRole("tab")
+    .filter((tab: HTMLElement) => tab.getAttribute("aria-selected") === "true")
+    .map((tab: HTMLElement) => tab.id);
+
+/** Nothing picked: "Todos" is lit and the pill is bare. */
+export const NoScope: Story = { args: { picked: [] } };
+
+/** One picked: its tab is lit and the pill says it, in the pill's own word. */
+export const OneScope: Story = { args: { picked: ["cancelled"] } };
+
+/** Two picked: no tab is lit, the pill names both, and a tab puts the list back to one. */
+export const TwoScopes: Story = { args: { picked: ["wait", "prep"] } };
+
+/** The whole round: none lit, then one tab, then "Todos". The counts never move. */
+export const TabReplacesThePicks: Story = {
+  args: { picked: ["wait", "prep"] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(litTabs(canvas)).toEqual([]);
+    await expect(canvas.getByTestId("pedidos-scope-count-prep")).toHaveTextContent("3");
+    await userEvent.click(canvas.getByTestId("pedidos-scope-done"));
+    await waitFor(() => expect(litTabs(canvas)).toEqual(["pedidos-scope-tab-done"]));
+    await expect(canvas.getByTestId("pedidos-scope-count-prep")).toHaveTextContent("3");
+    await userEvent.click(canvas.getByTestId("pedidos-scope-all"));
+    await waitFor(() => expect(litTabs(canvas)).toEqual(["pedidos-scope-tab-all"]));
+  },
+};
+
+/** Four picked: the pill sheds into "Mais", and its long name stays inside that panel. */
+export const FourScopesInTheMorePanel: Story = {
+  args: { picked: ["wait", "prep", "done", "cancelled"] },
+  parameters: { realWindow: { width: 768, height: 1024 } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByTestId("pedidos-more-filters"));
+    const pill = await page.findByTestId("pedidos-more-situacao");
+    await expect(pill).toHaveTextContent("Situação: Aguardando pgto, Em preparo (+2)");
+    const right = (element: Element | null): number => element?.getBoundingClientRect().right ?? 0;
+    await settled(pill);
+    await expect(right(pill)).toBeLessThanOrEqual(right(pill.parentElement) + 0.5);
+  },
+};

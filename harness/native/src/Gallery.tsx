@@ -39,6 +39,7 @@ import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { PullRefreshSection } from './PullRefreshSection';
+import { PwaSection } from './PwaSection';
 import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
@@ -191,13 +192,13 @@ function LayoutSection(): React.JSX.Element {
       </Box>
       <Stack direction="row" gap={2} align="center" testID="stack-row">
         <Box p={1} bg="primary" radius="sm" testID="stack-cell-1">
-          <Text color="primary">1</Text>
+          <Text color="primary" ink="onFill">1</Text>
         </Box>
-        <Box p={2} bg="secondary" radius="sm" testID="stack-cell-2">
-          <Text color="primary">2</Text>
+        <Box p={2} bg="success" radius="sm" testID="stack-cell-2">
+          <Text color="success" ink="onFill">2</Text>
         </Box>
         <Box p={3} bg="info" radius="sm" testID="stack-cell-3">
-          <Text color="primary">3</Text>
+          <Text color="info" ink="onFill">3</Text>
         </Box>
       </Stack>
       <Stack gap={1} divider={<Box height={1} bg="neutral" testID="stack-divider" />} testID="stack-divided">
@@ -329,6 +330,7 @@ export function Gallery(): React.JSX.Element {
       <SectionNavSection />
       <VirtualListSection />
       <PullRefreshSection />
+      <PwaSection />
       <GridAndMenuSections />
       <CardKitSection />
       <MapPreviewSection />

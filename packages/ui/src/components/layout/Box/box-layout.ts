@@ -1,6 +1,5 @@
 import {
   BOX_BASE_KEYS,
-  type BoxAlign,
   type BoxBaseProps,
   type BoxBorderSide,
   type BoxBorderStyle,
@@ -11,9 +10,15 @@ import {
   type BoxRing,
   type BoxTransformOrigin,
 } from './Box.base';
+import { flexAlign } from './box-align';
 import { background, borderColorOf, tintOf } from './box-colors';
-import { writePx, type BoxPx, type WithoutPx } from './box-px';
+import { isLengthExpression, type BoxLengthExpression } from './box-expression';
+import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
+import type { BoxPx, WithoutPx } from './box-px';
+import { writePx } from './box-px-write';
+import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
+import { BLACK } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -80,16 +85,19 @@ export interface BoxLayout {
   outlineStyle?: 'solid';
   outlineColor?: string;
   outlineOffset?: number;
-  /** `default` is native's `auto` (`nativeBoxLayout`). */
-  cursor?: 'pointer' | 'default';
+  /** `default` is native's `auto`, which has no `zoom-in` (`nativeBoxLayout`). */
+  cursor?: BoxBaseProps['cursor'];
+  /** `shadow` in the absolute black; the web draws the host's own black over it (`box-roles.ts`). */
+  boxShadow?: string;
   opacity?: number;
-  /** `grayscale`, as CSS writes it; web only (`nativeBoxLayout` drops it). */
-  filter?: 'grayscale(1)';
+  /** `grayscale`, as CSS writes it; native keeps only the opacity of `faded` (`nativeBoxLayout`). */
+  filter?: BoxFilter;
   /** A box's `scale`: the web writes it as `transform: scale(n)`, native as `transform: [{ scale }]`. */
   scale?: number;
   transformOrigin?: BoxTransformOrigin;
   position?: BoxBaseProps['position'];
-  top?: BoxOffset;
+  /** An expression only on a `sticky` box, which native draws in place with no offset (`nativeBoxLayout`). */
+  top?: BoxOffset | BoxLengthExpression;
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
@@ -97,14 +105,6 @@ export interface BoxLayout {
   /** Web only: `Box.native.tsx` drops it, since Yoga has no grid. */
   gridArea?: string;
 }
-
-const ALIGN: Record<BoxAlign, NonNullable<BoxLayout['alignItems']>> = {
-  start: 'flex-start',
-  center: 'center',
-  end: 'flex-end',
-  stretch: 'stretch',
-  baseline: 'baseline',
-};
 
 const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   start: 'flex-start',
@@ -179,7 +179,7 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     layout.flexDirection = props.direction ?? 'column';
   }
   Object.assign(layout, gapLayout(props, theme));
-  if (props.align !== undefined) layout.alignItems = ALIGN[props.align];
+  if (props.align !== undefined) layout.alignItems = flexAlign(props.align);
   if (props.justify !== undefined) layout.justifyContent = JUSTIFY[props.justify];
   if (props.wrap) layout.flexWrap = 'wrap';
   return layout;
@@ -192,7 +192,7 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
  * `flex` as a `0` basis even under an explicit `flexBasis: 'auto'`.
  */
 function flexItemLayout(props: BoxBaseProps): BoxLayout {
-  const self: BoxLayout = props.alignSelf === undefined ? {} : { alignSelf: ALIGN[props.alignSelf] };
+  const self: BoxLayout = props.alignSelf === undefined ? {} : { alignSelf: flexAlign(props.alignSelf) };
   if (props.grow === undefined && props.shrink === undefined && props.basis === undefined) {
     return props.flex === undefined ? self : { ...self, flex: props.flex };
   }
@@ -247,19 +247,21 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
   if (props.position !== undefined) layout.position = props.position;
   for (const side of OFFSET_KEYS) {
-    const offset = props[side] ?? props.inset;
-    if (offset !== undefined) layout[side] = offset;
+    const own = props[side];
+    const offset = (isLengthExpression(own) && props.position !== 'sticky' ? undefined : own) ?? props.inset;
+    if (offset !== undefined) Object.assign(layout, { [side]: offset });
   }
   if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
   if (props.aspectRatio !== undefined) layout.aspectRatio = props.aspectRatio;
   return { ...layout, ...clipLayout(props), ...pointerLayout(props, theme), ...lookLayout(props) };
 }
 
-/** How see-through the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
-function lookLayout({ opacity, grayscale, scale, transformOrigin }: BoxBaseProps): BoxLayout {
+/** How see-through, how grey and how lifted the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
+function lookLayout({ opacity, grayscale, shadow, scale, transformOrigin }: BoxBaseProps): BoxLayout {
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
-    ...(grayscale ? { filter: 'grayscale(1)' } : {}),
+    ...(grayscale ? { filter: BOX_GREYS[grayscale === 'faded' ? 'faded' : 'greys'] } : {}),
+    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, (strength) => alpha(BLACK, strength)) }),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
     ...(transformOrigin === undefined ? {} : { transformOrigin }),
   };
@@ -305,12 +307,21 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth'>> {
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'top'>> {
   cursor?: 'pointer' | 'auto';
   minWidth?: BoxDimension;
+  top?: number | `${number}%`;
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
   transform?: [{ scale: number }];
+}
+
+/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, and `default` is its `auto`. */
+function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
+  return {
+    ...(filter === BOX_GREYS.faded ? { opacity: opacity * BOX_FADED_OPACITY } : {}),
+    ...(cursor === undefined || cursor === 'zoom-in' ? {} : { cursor: cursor === 'default' ? 'auto' : cursor }),
+  };
 }
 
 const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
@@ -323,14 +334,13 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
  * Yoga sizes no floor from content: a `min-content` floor is not drawn.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
-  // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
-  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, position, ...rest } = layout;
+  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
   const native = writePx(rest, (px) => px) as NativeBoxLayout;
   if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
-  if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;
+  Object.assign(native, nativeLook(layout));
   if (rest.minWidth === 'min-content') delete native.minWidth;
   return native;
 }

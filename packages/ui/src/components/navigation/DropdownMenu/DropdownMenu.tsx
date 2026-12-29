@@ -12,6 +12,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React, { cloneElement, isValidElement,useRef, useState } from 'react';
 
 import type { DropdownMenuItem,DropdownMenuProps } from './DropdownMenu.types';
+import { onPage } from '../../../platform/on-page';
 import { modeInk, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import { PLAIN_PAPER, POPUP_ELEVATION, raisedEdge } from '../../../utils/raised-paper';
@@ -371,7 +372,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
     return (
       <>
         {trigger !== undefined && triggerElement}
-        <StyledMenu
+        {onPage(<StyledMenu
           ref={ref}
           anchorEl={anchorEl}
           open={isOpen}
@@ -390,7 +391,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
           {...menuProps}
         >
           {items.map((item) => renderMenuItem(item, handleItemClick, showIconSpace, size))}
-        </StyledMenu>
+        </StyledMenu>)}
       </>
     );
   },

@@ -23,6 +23,7 @@ interface ChipProps {
   labelSize?: number; // label type in design px (rem on the web, dp on native); default 13
   inline?: boolean; // a pill set in a running line of text, web and React Native
   dashed?: boolean; // outlined only: the border dashed, web and React Native
+  tapFloor?: boolean; // an acting chip at least 40px tall below `sm` on the web, its own height above; on native its press area reaches 40px
 
   onClick?: () => void; // select/toggle
   onDelete?: () => void; // shown when deletable
@@ -33,12 +34,12 @@ interface ChipProps {
 
 **Features**
 
-- Filled/Outlined/Soft variants; optional avatar or icon. `soft` is a status chip: the colour's tint for a ground and, for ink, its dark step in light mode (warning's darkened a step further, FUT-4464) and its light step in dark mode.
+- Filled/Outlined/Soft variants; optional avatar or icon. `soft` is a status chip: the colour's tint for a ground and, for ink, its dark step in light mode (warning's darkened a step further, FUT-4464) and its light step in dark mode. That step is held at 4.5:1 on the ground each state paints (rest, hover, focus; pressed on React Native), over the page, the paper and a card, so a host's own palette reads too; a step that already reads is not moved (FUT-7781).
 - Selectable (toggle) and/or deletable (× button).
 - `weight="bold"` sets the label in 700 on both renderers: a chip that names where a sequence stands (a step, a status) rather than one tag among many; `extrabold` sets it in 800, for a label read from across a room.
 - `inline` sets the chip in a running line of text: a pill as tall as its label (`labelSize` grows it), 10px from the word before it and raised 4px off the baseline, 12px of side padding on the pill and none on the label. An OUTLINED inline chip rings its label 2px wide in the label's own ink (the colour's `main`, a `neutral` chip's body ink): a status inside a sentence, `2× Pizza grande (Cancelado)`. Native draws the raise as a 4px shift up (Yoga has no baseline to raise off); put the chip in a row with the text, or nest it in a `Text`.
 - `dashed` dashes an OUTLINED chip's border, in the colour's `main` at full strength (MUI's outline is `main` at 0.7, under 3:1 on a light page) and a `neutral` chip's in `text.secondary`: a tag for something not live. The label says that state too (the dash is never the only cue: it reaches no screen reader). Ignored on `filled` and `soft`. Every colour reads at 3:1 on the page, light and dark.
-- Keyboard: Space/Enter activates; Delete/Backspace triggers remove when focused.
+- Keyboard: Space/Enter activates; Delete/Backspace triggers remove when focused. A chip whose root takes focus (clickable, or deletable with `onDelete`) shows keyboard focus with the two-tone ring on the web, at once (it is never animated), with no prop: a 2px `text.primary` outline 2px off the pill, inside a 6px `background.paper` halo, 3:1 or more on any ground, light and dark (FUT-9291; MUI's ground change alone was 1.3:1 to 1.4:1). An accented `soft` chip keeps its ring in its own ink, held at 3:1 on the page. Native has no keyboard focus.
 
 **A11y**
 
@@ -47,7 +48,7 @@ interface ChipProps {
 
 **Stories / Tests**
 
-- Filled/Outlined; Dashed; With avatar; Selectable; Deletable; Disabled; Keyboard remove.
+- Filled/Outlined; Dashed; With avatar; Selectable; Deletable; Disabled; Keyboard remove; Focus ring (`Tests/FocusRing`); Tap floor.
 
 ## Testing
 

@@ -8,6 +8,7 @@ import { POPOVER_ELEVATION, POPOVER_TEST_ID } from './Popover.metrics';
 import { PopoverNotice } from './Popover.notice';
 import { modalPaperSx, noticePaperSx } from './Popover.paper';
 import type { PopoverProps } from './Popover.types';
+import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { PLAIN_PAPER, POPUP_ELEVATION, raisedEdge } from '../../../utils/raised-paper';
@@ -141,18 +142,18 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
     const testId = dataTestId || POPOVER_TEST_ID;
 
     if (nonModal) {
-      return (
+      return onPage(
         <PopoverNotice ref={ref} testId={testId} paperStyle={paperStyle} {...props}>
           <Paper elevation={POPOVER_ELEVATION} {...paper}>
             {children}
           </Paper>
-        </PopoverNotice>
+        </PopoverNotice>,
       );
     }
-    return (
+    return onPage(
       <MuiPopover ref={ref} data-testid={testId} {...props} PaperProps={paper}>
         {children}
-      </MuiPopover>
+      </MuiPopover>,
     );
   },
 );

@@ -126,17 +126,13 @@ const badgeAnimationStyles = ({
   animate,
   bounce,
   shimmer,
-  glow: _glow,
-  pulse: _pulse,
-  customVariant,
+  variant,
   colorPalette,
   theme }: {
   animate?: boolean;
   bounce?: boolean;
   shimmer?: boolean;
-  glow?: boolean;
-  pulse?: boolean;
-  customVariant?: BadgeVariant;
+  variant?: BadgeVariant;
   colorPalette: BadgePalette;
   theme: Theme;
 }): CSSObject => ({
@@ -151,7 +147,7 @@ const badgeAnimationStyles = ({
       // Shimmer effect
       ...(shimmer && {
         background:
-          customVariant === 'gradient'
+          variant === 'gradient'
             ? `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`
             : colorPalette.main,
         backgroundSize: shimmer ? `${rem(theme, 1000)} 100%` : 'auto',
@@ -174,11 +170,10 @@ const badgeAnimationStyles = ({
 
 // The badge chip's own styling, lifted out so the styled() callback just
 // forwards its props.
-interface BadgeStyleArgs {
-  theme: Theme;
-  customVariant?: BadgeVariant;
-  customSize?: BadgeSize;
-  customColor?: string;
+export interface BadgeLook {
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+  color?: string;
   glow?: boolean;
   pulse?: boolean;
   animate?: boolean;
@@ -187,19 +182,18 @@ interface BadgeStyleArgs {
   hasIcon?: boolean;
 }
 
-export const badgeStyles = ({
-  theme,
-  customVariant,
-  customSize = 'md',
-  customColor = 'primary',
+export const badgeStyles = (theme: Theme, {
+  variant,
+  size = 'md',
+  color = 'primary',
   glow,
   pulse,
   animate,
   shimmer,
   bounce,
-  hasIcon }: BadgeStyleArgs): CSSObject => {
-  const colorPalette = getColorFromTheme(theme, customColor);
-  const sizeStyles = getSizeStyles(theme, customSize);
+  hasIcon }: BadgeLook): CSSObject => {
+  const colorPalette = getColorFromTheme(theme, color);
+  const sizeStyles = getSizeStyles(theme, size);
 
   return {
     '--glow-color': rgbValuesOf(colorPalette.main),
@@ -209,7 +203,7 @@ export const badgeStyles = ({
       border: `${rem(theme, BADGE_BORDER_WIDTH)} solid ${theme.palette.background.paper}`,
       letterSpacing: `${BADGE_LETTER_SPACING_EM}em`,
       textTransform:
-        customVariant === 'gradient' || customVariant === 'glass' ? 'uppercase' : 'none',
+        variant === 'gradient' || variant === 'glass' ? 'uppercase' : 'none',
       willChange: 'transform, opacity',
       backfaceVisibility: 'hidden',
 
@@ -220,7 +214,7 @@ export const badgeStyles = ({
       // Warning variant
 
       // Adjust padding when icon is present
-      ...badgeVariantStyles(theme, colorPalette, sizeStyles, customVariant),
+      ...badgeVariantStyles(theme, colorPalette, sizeStyles, variant),
       ...(hasIcon && {
         paddingLeft: sizeStyles.padding.split(' ')[1],
         display: 'inline-flex',
@@ -233,9 +227,7 @@ export const badgeStyles = ({
         animate,
         bounce,
         shimmer,
-        glow,
-        pulse,
-        customVariant,
+        variant,
         colorPalette,
         theme }),
       ...badgeLightingStyles({ glow, pulse, colorPalette, theme }),

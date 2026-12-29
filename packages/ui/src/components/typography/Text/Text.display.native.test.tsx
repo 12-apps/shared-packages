@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Text, textStyle } from './Text.native';
 import { TEXT_NUMERIC_LINE_HEIGHT } from './Text.metrics';
 import { createUiTheme } from '../../../tokens/theme';
+import { expectHeldFrom } from '../../../tokens/__tests__/held-from';
 
 /**
  * The native half of the display props (FUT-7042): the same px size as dp,
@@ -70,8 +71,8 @@ describe('Text (native): lines and the inverse ink (FUT-7083)', () => {
 describe('Text (native): a fixed step and the page ground (FUT-7083)', () => {
   it('draws warning.dark in both modes, and inverseDefault in background.default', () => {
     const dark = createUiTheme({ mode: 'dark' });
-    expect(textStyle(theme, { ...base, size: 'md', color: 'warning', ink: 'dark' }).color).toBe(theme.palette.warning.dark);
-    expect(textStyle(dark, { ...base, size: 'md', color: 'warning', ink: 'dark' }).color).toBe(dark.palette.warning.dark);
+    expectHeldFrom(textStyle(theme, { ...base, size: 'md', color: 'warning', ink: 'dark' }).color, theme.palette.warning.dark, [theme.palette.background.paper]);
+    expectHeldFrom(textStyle(dark, { ...base, size: 'md', color: 'warning', ink: 'dark' }).color, dark.palette.warning.dark, [dark.palette.background.paper]);
     expect(textStyle(dark, { ...base, size: 'md', color: 'info', ink: 'light' }).color).toBe(dark.palette.info.light);
     expect(textStyle(dark, { ...base, size: 'md', ink: 'inverseDefault' }).color).toBe(dark.palette.background.default);
   });

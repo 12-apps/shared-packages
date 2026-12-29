@@ -43,6 +43,7 @@ import { useFormBusy } from '../../form/FormHold/FormHold';
 import { FormContext } from '../../form/total-form/FormContext';
 import { Portal } from '../../utility/Portal/Portal.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
+import { OnFill } from '../../layout/Box/on-fill.native';
 import { Popover } from '../Popover/Popover.native';
 
 /** One bubble at a time: the open one's way to close, so the next can use it. */
@@ -384,7 +385,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
             paperStyle={{ marginTop: above ? -gap : gap }}
           >
             <View testID={part('content')} role="tooltip" style={look.bubble}>
-              {renderTextChildren(title, look.text)}
+              <OnFill fill={look.ground}>{renderTextChildren(title, look.text)}</OnFill>
             </View>
           </Popover>
         </Portal>

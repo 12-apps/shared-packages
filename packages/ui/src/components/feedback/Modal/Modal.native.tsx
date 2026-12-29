@@ -11,6 +11,7 @@ import { panelTabWrap } from '../../../platform/panel-tab-wrap.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import { OnPage } from '../../../platform/on-page.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -98,7 +99,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
                 />
               ) : null}
               <FieldScrollView style={styles.body}>
-                {renderTextChildren(children, modalTextStyle(theme))}
+                <OnPage>{renderTextChildren(children, modalTextStyle(theme))}</OnPage>
               </FieldScrollView>
             </View>
             <Backdrop testID={`${testID}-backdrop`} onPress={dismiss} style={modalBackdrop(isGlass)} />

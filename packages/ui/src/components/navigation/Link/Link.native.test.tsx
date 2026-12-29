@@ -7,6 +7,7 @@ import { Link, linkTextStyle } from './Link.native';
 import type { NavigationBinding, NavigationLocation } from './Link.types.native';
 import { NavigationProvider, useLocation, useParams } from './navigation-context';
 import { createUiTheme } from '../../../tokens/theme';
+import { expectHeldFrom } from '../../../tokens/__tests__/held-from';
 
 /**
  * Rendered through react-native-web: `role="link"` is a link, `testID` is
@@ -75,7 +76,7 @@ describe('Link (native)', () => {
     fireEvent.click(link);
     expect(navigate).not.toHaveBeenCalled();
     expect(linkTextStyle(theme, true).color).toBe(theme.palette.text.disabled);
-    expect(linkTextStyle(theme, false).color).toBe(theme.palette.primary.main);
+    expectHeldFrom(linkTextStyle(theme, false).color, theme.palette.primary.main, [theme.palette.background.paper]);
   });
 
   it('the hooks read the same binding on this renderer', () => {

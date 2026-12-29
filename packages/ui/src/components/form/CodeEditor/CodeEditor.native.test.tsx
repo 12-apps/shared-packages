@@ -5,7 +5,7 @@ import { Keyboard, type EmitterSubscription, type KeyboardEvent, type LayoutRect
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CODE_EDITOR_DEFAULT_HEIGHT, CODE_EDITOR_MIN_HEIGHT, editorHeight, editorLines, gutterWidth } from './CodeEditor.metrics';
-import { placeholderStyle } from './CodeEditor.look.native';
+import { placeholderInk } from './CodeEditor.inks';
 import { CodeEditor } from './CodeEditor.native';
 import type { CodeEditorProps } from './CodeEditor.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -433,7 +433,7 @@ describe.each([
 ] as const)('the placeholder reads $case', ({ theme, editor: scheme }) => {
   it('on the editor ground and on the current-line band', () => {
     const chrome = CODE_EDITOR_CHROME[scheme];
-    const ink = String(placeholderStyle(createUiTheme({ mode: theme }), chrome).color);
+    const ink = placeholderInk(createUiTheme({ mode: theme }), scheme, chrome);
     for (const ground of [chrome.background, chrome.lineHighlight]) {
       expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(MIN_CONTRAST);
     }

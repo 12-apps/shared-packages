@@ -127,7 +127,7 @@ export const StateChange: Story = {
     // Test caption variant
     const captionText = canvas.getByTestId('caption-text');
     expect(captionText).toBeInTheDocument();
-    expect(captionText).toHaveStyle({ opacity: '0.8' });
+    expect(captionText).toHaveStyle({ opacity: '1' });
 
     // Test code variant
     const codeText = canvas.getByTestId('code-text');

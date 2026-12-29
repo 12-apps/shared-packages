@@ -75,6 +75,7 @@ const CORE_FILES = [
   "use-data-views-state.core.ts",
   "use-saved-views-controller.ts",
   "data-views-scopes.core.ts",
+  "data-views-scope-picks.core.ts",
   "data-views-columns.core.ts",
   "data-views-grid-helpers.core.ts",
   "save-view-payload.ts",

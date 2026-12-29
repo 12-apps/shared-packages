@@ -25,6 +25,7 @@ import {
 } from './Dialog.metrics';
 import { mergedBackdropSlot, mergedPaperSlot, mergedTransitionSlot } from './Dialog.slots';
 import { backdropSxOf, variantStylesOf } from './Dialog.styles';
+import { onPage } from '../../../platform/on-page';
 import { childTestId, resolveTestId, slotTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
   DialogActionsProps,
@@ -120,7 +121,7 @@ function ModalDialog({
   children,
 }: RendererProps & { dialogProps: MuiDialogProps }) {
   const { PaperProps: callerPaper, BackdropProps: callerBackdrop, TransitionProps: callerTransition, slotProps, ...rest } = dialogProps;
-  return (
+  return onPage(
     <MuiDialog
       {...rest}
       slotProps={{
@@ -131,7 +132,7 @@ function ModalDialog({
       }}
     >
       {children}
-    </MuiDialog>
+    </MuiDialog>,
   );
 }
 
@@ -163,7 +164,7 @@ function DrawerDialog({
 }) {
   const { PaperProps: callerPaper, BackdropProps: callerBackdrop, SlideProps: callerTransition, slotProps, ...rest } = drawerProps;
   const legacyPaper = sidePanel ? { ...sidePanelPaperOf(sidePanel.title), ...callerPaper } : callerPaper;
-  return (
+  return onPage(
     <Drawer
       anchor={sidePanel?.sheet ? 'bottom' : 'right'}
       data-testid={testId}
@@ -177,7 +178,7 @@ function DrawerDialog({
     >
       {sidePanel?.sheet ? <SheetGrip /> : null}
       {children}
-    </Drawer>
+    </Drawer>,
   );
 }
 

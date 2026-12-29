@@ -61,6 +61,17 @@ export interface TenderSplitProps<T extends string> {
    */
   readonly pinActions?: boolean;
   /**
+   * What the panel sits on; it only matters with `pinActions`, whose foot
+   * covers what scrolls under it. `'raised'`: a raised Paper that keeps its
+   * dark lift, as a dialog or a sheet does, and the foot wears that lift too.
+   * Not for a Paper whose lift is turned off, an outlined one, nor a glass or
+   * gradient surface. `'flat'`, the default: the paper colour alone.
+   *
+   * Native draws both the same: its dialog and sheet have no lift and paint
+   * `palette.background.paper`, which the pinned foot paints too.
+   */
+  readonly surface?: 'flat' | 'raised';
+  /**
    * What is picked and typed, when the host holds it: the panel draws exactly
    * these, so the host can put an amount back, or unmount the panel and bring
    * it back as it was. Keep it current from `onPicks`, starting at `[]`, and set

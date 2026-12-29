@@ -12,6 +12,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import React, { useState } from 'react';
 
 import { withDefaults } from '../../../utils/withDefaults';
+import { onPage } from '../../../platform/on-page';
 
 import { useMenubarMenus } from './Menubar.hooks';
 import { barStyles } from './Menubar.styles';
@@ -161,7 +162,7 @@ export const MenubarGroup: React.FC<MenubarGroupProps> = ({
       >
         {label}
       </Button>
-      <Menu sx={RAISED_POPUP} anchorEl={anchorEl} open={isOpen} onClose={handleClose}>
+      {onPage(<Menu sx={RAISED_POPUP} anchorEl={anchorEl} open={isOpen} onClose={handleClose}>
         {items.map((item) =>
           item.divider ? (
             <Divider key={item.id} />
@@ -177,7 +178,7 @@ export const MenubarGroup: React.FC<MenubarGroupProps> = ({
             </MenuItem>
           ),
         )}
-      </Menu>
+      </Menu>)}
     </>
   );
 };

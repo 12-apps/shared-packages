@@ -12,13 +12,11 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { blockGround, chipGround, chipHoverGround, codeInk, copyIconInk, gutterInk, highlightStops, inlineGround, languageInk } from './Code.inks';
 import {
   BLOCK_BORDER_ALPHA,
-  BLOCK_GROUND_ALPHA,
   BLOCK_SIZES,
   CHIP_BORDER_ALPHA,
-  CHIP_HOVER_PAPER_ALPHA_DARK,
-  CHIP_PAPER_ALPHA_DARK,
   CODE_LINE_HEIGHT,
   COPIED_FLASH_MS,
   COPY_BUTTON_SIZE,
@@ -28,14 +26,11 @@ import {
   GUTTER_MIN_WIDTH_EM,
   HIGHLIGHT_BORDER_ALPHA,
   HIGHLIGHT_RULE_WIDTH,
-  HIGHLIGHT_WASH_ALPHA,
   INLINE_BORDER_ALPHA,
   INLINE_SIZES,
-  INLINE_WASH_ALPHA,
   LANGUAGE_CLEARANCE,
   LANGUAGE_FONT_SIZE,
   LANGUAGE_FONT_WEIGHT,
-  LANGUAGE_INK_ALPHA,
   LANGUAGE_PADDING,
   type CodeStep,
 } from './Code.metrics';
@@ -50,8 +45,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { neutralTones } from '../../../tokens/neutral-tones';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -66,18 +60,9 @@ const stepFor = (table: Record<Exclude<SizeValue, 'xl'>, CodeStep>, size: SizeVa
 /** The code's own type: monospace at the step's size and the block's 1.5 leading. */
 export function codeTextStyle(theme: UiTheme, variant: CodeVariant, size: SizeValue): TextStyle {
   const step = stepFor(variant === 'inline' ? INLINE_SIZES : BLOCK_SIZES, size);
-  const dark = theme.palette.mode === 'dark';
-  const color =
-    variant === 'inline'
-      ? dark
-        ? theme.palette.primary.main
-        : theme.palette.primary.dark
-      : variant === 'block' && dark
-        ? ABSOLUTE_INK.white
-        : theme.palette.text.primary;
   return {
     fontFamily: monospace(theme),
-    color,
+    color: codeInk(theme, variant),
     ...(step ? { fontSize: step.fontSize, lineHeight: step.fontSize * CODE_LINE_HEIGHT } : null),
   };
 }
@@ -87,7 +72,7 @@ export function inlineCodeStyle(theme: UiTheme, size: SizeValue): TextStyle {
   const step = stepFor(INLINE_SIZES, size);
   return {
     ...codeTextStyle(theme, 'inline', size),
-    backgroundColor: alpha(theme.palette.primary.main, INLINE_WASH_ALPHA),
+    backgroundColor: inlineGround(theme),
     borderWidth: 1,
     borderColor: alpha(theme.palette.primary.main, INLINE_BORDER_ALPHA),
     borderRadius: theme.radius.md,
@@ -113,10 +98,9 @@ export function blockCodeStyle(theme: UiTheme, variant: BlockCodeArgs['variant']
       borderLeftColor: theme.palette.primary.main,
     };
   }
-  const tones = neutralTones(theme);
   return {
     ...frame,
-    backgroundColor: alpha(theme.palette.mode === 'dark' ? tones.inverseSurface : tones.surface, BLOCK_GROUND_ALPHA),
+    backgroundColor: blockGround(theme),
     borderColor: alpha(theme.palette.divider, BLOCK_BORDER_ALPHA),
   };
 }
@@ -151,9 +135,7 @@ const chipStyle = (theme: UiTheme): ViewStyle => {
   return {
     position: 'absolute',
     top: theme.spacing(1),
-    backgroundColor: dark
-      ? alpha(theme.palette.background.paper, CHIP_PAPER_ALPHA_DARK)
-      : theme.palette.background.paper,
+    backgroundColor: chipGround(theme),
     borderWidth: 1,
     borderColor: alpha(theme.palette.divider, CHIP_BORDER_ALPHA),
     ...(dark ? null : { boxShadow: ELEVATION_SHADOWS[1] }),
@@ -163,6 +145,7 @@ const chipStyle = (theme: UiTheme): ViewStyle => {
 /** `highlight`'s ground: primary to secondary at 10%, corner to corner, stretched from a unit box. */
 function HighlightFill({ theme }: { theme: UiTheme }): React.JSX.Element {
   // `useId` writes `:` or `«»`, which a `url(#…)` cannot carry.
+  const [from, to] = highlightStops(theme);
   const id = `code${React.useId().replace(/\W/g, '')}`;
   return (
     <Svg
@@ -175,8 +158,8 @@ function HighlightFill({ theme }: { theme: UiTheme }): React.JSX.Element {
     >
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={alpha(theme.palette.primary.main, HIGHLIGHT_WASH_ALPHA)} />
-          <Stop offset="1" stopColor={alpha(theme.palette.secondary.main, HIGHLIGHT_WASH_ALPHA)} />
+          <Stop offset="0" stopColor={from} />
+          <Stop offset="1" stopColor={to} />
         </LinearGradient>
       </Defs>
       <Rect width="1" height="1" fill={`url(#${id})`} />
@@ -186,10 +169,12 @@ function HighlightFill({ theme }: { theme: UiTheme }): React.JSX.Element {
 
 /** The copy button, with its own two-second "copied" flash. Non-string `children` are a no-op, as on the web. */
 function CodeCopyButton({
+  variant,
   source,
   copyLabel,
   copiedLabel,
 }: {
+  variant: string;
   source: React.ReactNode;
   copyLabel: string;
   copiedLabel: string;
@@ -215,7 +200,6 @@ function CodeCopyButton({
     timer.current = setTimeout(() => setCopied(false), COPIED_FLASH_MS);
   };
 
-  const dark = theme.palette.mode === 'dark';
   return (
     <Pressable
       role="button"
@@ -229,7 +213,7 @@ function CodeCopyButton({
         { right: theme.spacing(1) },
         pressed
           ? {
-              backgroundColor: dark ? alpha(theme.palette.background.paper, CHIP_HOVER_PAPER_ALPHA_DARK) : neutralTones(theme).surface,
+              backgroundColor: chipHoverGround(theme),
             }
           : null,
       ]}
@@ -237,7 +221,7 @@ function CodeCopyButton({
       <Icon
         glyph={copied ? Check : ContentCopy}
         size={COPY_ICON_SIZE}
-        color={copied ? theme.palette.success.main : theme.palette.action.active}
+        color={copyIconInk(theme, variant, copied)}
       />
     </Pressable>
   );
@@ -245,9 +229,9 @@ function CodeCopyButton({
 
 /**
  * Each line beside its number; the gutter is three digits wide at least, one em
- * from the code, and in `text.secondary` (an opacity on the code's ink fell under 4.5:1).
+ * from the code, and in the muted ink held on the block.
  */
-function NumberedLines({ source, text }: { source: string; text: TextStyle }): React.JSX.Element {
+function NumberedLines({ variant, source, text }: { variant: string; source: string; text: TextStyle }): React.JSX.Element {
   const theme = useUiTheme();
   const em = text.fontSize ?? 14;
   return (
@@ -257,7 +241,7 @@ function NumberedLines({ source, text }: { source: string; text: TextStyle }): R
         <View key={index} style={styles.row}>
           <RNText
             selectable={false}
-            style={[text, styles.gutter, { color: theme.palette.text.secondary, minWidth: GUTTER_MIN_WIDTH_EM * em, marginRight: GUTTER_GAP_EM * em }]}
+            style={[text, styles.gutter, { color: gutterInk(theme, variant), minWidth: GUTTER_MIN_WIDTH_EM * em, marginRight: GUTTER_GAP_EM * em }]}
           >
             {index + 1}
           </RNText>
@@ -305,7 +289,7 @@ const CodeBlock = React.forwardRef<View, CodeBlockProps>(
         {variant === 'highlight' ? <HighlightFill theme={theme} /> : null}
         <ScrollView horizontal style={viewport} contentContainerStyle={padding}>
           {lineNumbers && typeof children === 'string' ? (
-            <NumberedLines source={children} text={text} />
+            <NumberedLines variant={variant} source={children} text={text} />
           ) : (
             <RNText {...webRole('code')} style={text}>
               {children}
@@ -317,14 +301,14 @@ const CodeBlock = React.forwardRef<View, CodeBlockProps>(
             <RNText
               style={[
                 styles.languageText,
-                { fontFamily: monospace(theme), color: alpha(theme.palette.text.primary, LANGUAGE_INK_ALPHA) },
+                { fontFamily: monospace(theme), color: languageInk(theme, variant) },
               ]}
             >
               {language}
             </RNText>
           </View>
         ) : null}
-        {copyable ? <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} /> : null}
+        {copyable ? <CodeCopyButton variant={variant} source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} /> : null}
       </View>
     );
   },

@@ -16,6 +16,7 @@ import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
+import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
 
@@ -26,7 +27,7 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host']);
 
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
@@ -37,6 +38,7 @@ const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
   'email-previews': () => <EmailPreviewsSection />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  'toast-host': () => <ToastHostSection />,
   'choice-edge': () => <EdgePairs />,
 };
 
@@ -80,7 +82,9 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=choice-edge` is the ChoiceRow pairs that `choice-row.spec.ts` resizes
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=email-previews` renders the mail preview page of
- * `@12-apps/notifications/email/previews/react`. The toast container and the
+ * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
+ * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
+ * mounted at the root. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */

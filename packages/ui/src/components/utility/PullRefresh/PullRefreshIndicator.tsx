@@ -37,6 +37,11 @@ const chipSx = (offsetTop: number | string, zIndex: number | string): SxProps<Th
     transition: `transform ${PULL_REFRESH.settleMs}ms ease-out, opacity ${PULL_REFRESH.settleMs}ms ease-out`,
     [LESS_MOTION]: { transition: 'none' },
   },
+  // The distance is in px and the chip grows with the reader's text: at rest it
+  // is never less than its own height under `top`, or a large text cuts it.
+  '&[data-phase="refreshing"]': {
+    transform: 'translate(-50%, max(0px, calc(var(--pwa-ptr-y, 0px) - 100%)))',
+  },
   '&[data-phase="armed"]': { color: 'primary.main' },
 });
 

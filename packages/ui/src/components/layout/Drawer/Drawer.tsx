@@ -11,6 +11,7 @@ import { resolveDrawerAnchor, type DrawerAnchor, type DrawerPaperStyle } from '.
 import { DRAWER_CONTENT_PADDING_UNITS, DRAWER_GLASS, DRAWER_HEADER, DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerContentProps,DrawerHeaderProps, DrawerProps } from './Drawer.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { DRAWER_ELEVATION, PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
@@ -120,7 +121,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   const theme = useTheme();
   const drawerAnchor = resolveDrawerAnchor(anchor, variant);
 
-  return (
+  return onPage(
     <MuiDrawer
       anchor={drawerAnchor}
       open={open}
@@ -139,7 +140,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       {...rest}
     >
       {children}
-    </MuiDrawer>
+    </MuiDrawer>,
   );
 };
 

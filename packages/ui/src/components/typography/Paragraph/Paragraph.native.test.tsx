@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Paragraph, paragraphStyle } from './Paragraph.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { expectHeldFrom, expectQuieter } from '../../../tokens/__tests__/held-from';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the
@@ -56,21 +57,21 @@ describe('Paragraph (native)', () => {
     expect(paragraphStyle(ui, base({ variant: 'small', size: 'xl' })).fontSize).toBe(20);
   });
 
-  it('muted keeps the scale, fades, and ignores the colour prop', () => {
+  it('muted keeps the scale, reads quieter at 4.5 or more, and ignores the colour prop', () => {
     const ui = createUiTheme();
     const muted = paragraphStyle(ui, base({ variant: 'muted', color: 'danger', size: 'lg' }));
     expect(muted.fontSize).toBe(18);
-    expect(muted.opacity).toBe(0.8);
-    expect(muted.color).toBe(ui.palette.text.secondary);
+    expect(muted.opacity).toBeUndefined();
+    expectQuieter(String(muted.color), ui.palette.text.secondary, ui.palette.background.paper);
   });
 
   it('maps colours the way the web does — secondary is the palette slot, not the muted ink', () => {
     const ui = createUiTheme();
     expect(paragraphStyle(ui, base({ color: 'neutral' })).color).toBe(ui.palette.text.primary);
-    expect(paragraphStyle(ui, base({ color: 'secondary' })).color).toBe(ui.palette.secondary.main);
-    expect(paragraphStyle(ui, base({ color: 'danger' })).color).toBe(ui.palette.danger.main);
-    expect(paragraphStyle(ui, base({ color: 'info' })).color).toBe(ui.palette.info.main);
-    expect(paragraphStyle(ui, base({ variant: 'lead', color: 'success' })).color).toBe(ui.palette.success.main);
+    expectHeldFrom(paragraphStyle(ui, base({ color: 'secondary' })).color, ui.palette.secondary.main, [ui.palette.background.paper]);
+    expectHeldFrom(paragraphStyle(ui, base({ color: 'danger' })).color, ui.palette.danger.main, [ui.palette.background.paper]);
+    expectHeldFrom(paragraphStyle(ui, base({ color: 'info' })).color, ui.palette.info.main, [ui.palette.background.paper]);
+    expectHeldFrom(paragraphStyle(ui, base({ variant: 'lead', color: 'success' })).color, ui.palette.success.main, [ui.palette.background.paper]);
   });
 
   it('is always regular weight', () => {
