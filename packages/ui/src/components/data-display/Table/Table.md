@@ -42,7 +42,9 @@ import { Table } from '@procurement/ui';
 
 - **columns** `ColumnConfig[]` - Column definitions for the table
 - **data** `any[]` - Array of data objects to display
-- **variant** `'default' | 'striped' | 'glass' | 'minimal' | 'gradient'` - Visual style variant
+- **sections** `TableSection[]` - The rows in groups, each under its own heading; takes the place of `data` (see [Comparison](#comparison))
+- **rowTestId** `(rowData, index) => string | undefined` - A row's test id: `data-testid` on web, `testID` on native; `index` counts across the sections
+- **variant** `'default' | 'striped' | 'glass' | 'minimal' | 'gradient' | 'plain'` - Visual style variant
 - **density** `'compact' | 'normal' | 'comfortable'` - Row height/padding density
 
 ### Features
@@ -83,6 +85,12 @@ interface ColumnConfig {
   align?: 'left' | 'center' | 'right';
   priority?: number; // For responsive hiding
   render?: (value: any, rowData: any) => React.ReactNode;
+  rowHeader?: boolean; // its cells name their rows
+  header?: React.ReactNode; // drawn in place of `label`, which stays the name
+  shaded?: boolean; // grounds the header and every cell
+  verticalAlign?: 'top' | 'middle' | 'bottom'; // cells and header
+  headerVerticalAlign?: 'top' | 'middle' | 'bottom'; // the header alone
+  cellLabel?: (value: any, rowData: any) => string | undefined; // the words of a mark
 }
 ```
 
@@ -147,6 +155,35 @@ Automatically hide/show columns based on viewport:
 />
 ```
 
+### Comparison
+Things across, what they have down: name the rows, group them, shade one
+column, and give a mark its words. Every prop works alone, and on web and
+native alike:
+
+```tsx
+<Table
+  variant="plain"
+  density="compact"
+  columns={[
+    { key: 'feature', label: 'Feature', rowHeader: true, minWidth: 140 },
+    { key: 'oak', label: 'Oak', align: 'center', cellLabel: words, render: mark },
+    { key: 'pine', label: 'Pine', align: 'center', shaded: true, header: <PineHead />, cellLabel: words, render: mark },
+  ]}
+  sections={[
+    { key: 'body', title: 'Body', data: bodyRows },
+    { key: 'finish', title: 'Finish', data: finishRows },
+  ]}
+/>
+```
+
+- **`rowHeader`** draws the column's cells as `<th scope="row">`, in the look of any other cell. Set it on one column, and not on one that `responsive` may hide: with it goes the name of every row.
+- **`header`** is any node. The column's `label` stays its name for a screen reader, the column menu and the sort button.
+- **`cellLabel`** gives the words of a cell that draws a mark. They are read in place of what the cell draws, so leave them out (`undefined`) for a cell that already shows its text, and for one that holds a control.
+- **`shaded`** lays the hover ground over the row's own, so a striped or a selected row still shows through.
+- **`sections`**: one `<tbody>` each, its `title` in a `<th scope="colgroup">`. A section with no `title` has no heading; one with no rows draws nothing, heading included; when none has a row the table shows its empty state. Stripes start again in each section, its heading counted. Sorting stays the caller's, section by section. With `virtualScrolling` every row is drawn: `containerHeight` still sizes the scroller.
+- **Long words**: on web a table column grows to its longest word. Draw the text with `<Text wrapAnywhere>` in `render` and `header`, and give the column a `minWidth`, and it breaks inside the column instead. Centre a header of your own with `<Text align="center">`, not with `align="center"` on a `Box` around it: under react-native-web that `Box` lets a long word run past the column.
+- **A mark beside text**: put the icon in `<Box direction="row" justify="center">`, or it sits on the text's baseline and makes its row taller.
+
 ### Custom Cell Rendering
 Customize how cells are rendered:
 
@@ -172,6 +209,7 @@ const columns = [
 - **glass** - Glassmorphism effect with transparency
 - **minimal** - Clean, minimal borders
 - **gradient** - Gradient background effect
+- **plain** - Rules only: no fill, no rounded corners, no clip of its own, a stronger rule under the header. For a table that sits in a frame the caller draws
 
 ## Density Options
 
@@ -277,6 +315,8 @@ the header and every row draw their cells at it; a table wider than the
 screen scrolls sideways. With `containerHeight` the rows scroll, and
 `stickyHeader` keeps the header in place over them.
 
-It has no `react-native` entry yet: virtual rows, the column menu and the
-variants, and the entry itself, come with part B (FUT-7904). The gaps are in
+Virtual rows, the column menu and the variants are there too (FUT-7904), and
+so is the comparison (FUT-9402). A device has no table roles, so there a
+cell of a comparison is named `"<row>, <column>, <value>"`, the value being its
+`cellLabel` or its text, and a section's title is a heading. The gaps are in
 [NATIVE-NOTES.md](./NATIVE-NOTES.md).

@@ -315,8 +315,8 @@ Components for displaying data, visualizations, and information to users.
 ### Table
 **Purpose**: Display tabular data
 **Use Cases**: Simple data tables, lists with columns, comparison tables
-**Features**: Sorting, row selection, responsive, customizable cells
-**Native**: part A in source (`Table.native.tsx`: layout, sort, selection, loading and empty); the `react-native` entry comes with FUT-7904
+**Features**: Sorting, row selection, responsive, customizable cells, virtual rows; a comparison: row headers (`rowHeader`), rows in titled groups (`sections`), a shaded column (`shaded`), a header node (`header`), words for a mark (`cellLabel`), and `variant="plain"` for a table inside a frame
+**Native**: yes
 **Location**: `src/components/data-display/Table`
 **Docs**: `src/components/data-display/Table/Table.md`
 
