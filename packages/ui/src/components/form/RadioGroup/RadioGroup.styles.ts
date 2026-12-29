@@ -7,9 +7,10 @@ import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
-import { type Glass, glassOf, inkOnGlass } from '../../../tokens/glass';
+import { type Glass, glassOf, inkOnGlass, paneOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem, remPx, rems } from '../../../tokens/relative';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * The segment track's padding (4px at the design scale); its border is the
@@ -105,10 +106,13 @@ export interface SurfaceFlags {
   animated?: boolean;
 }
 
+/** The pane under the words of the glass look. */
+const thinGlass = (theme: Theme): Glass => paneOf(theme.palette.background.paper, 0.1);
+
 export const formLabelSx = (theme: Theme, glass?: boolean, error?: boolean): CSSObject => ({
   marginBottom: theme.spacing(2),
   fontWeight: 600,
-  color: error ? theme.palette.error.main : theme.palette.text.primary,
+  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? thinGlass(theme) : undefined),
   ...(glass && {
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
     backdropFilter: `blur(${rem(theme, 10)})`,
@@ -214,6 +218,7 @@ export const radioCardSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
 const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSSObject => {
   const { selected, animated, customSize = 'md' } = flags;
   const onFill = palette.contrastText || absoluteInk(theme).white;
+  const inkOver = (wash?: Glass): string => (selected ? onFill : wordHere(theme, 'primary', wash));
 
   return {
     borderRadius: fieldRadius(theme),
@@ -221,7 +226,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     fontWeight: 500,
     border: `${FIELD_BORDER_WIDTH}px solid ${selected ? palette.main : fieldEdge(theme)}`,
     backgroundColor: selected ? palette.main : 'transparent',
-    color: selected ? onFill : theme.palette.text.primary,
+    color: inkOver(),
     position: 'relative' as const,
     overflow: 'hidden' as const,
     ...(animated && selected && { animation: `${scaleAnimation} 0.3s ease-out` }),
@@ -246,6 +251,8 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     '&:hover': {
       borderColor: palette.main,
       backgroundColor: selected ? (palette.hover ?? palette.dark) : alpha(palette.main, 0.1),
+      // The hovered ground is not the resting one, which may be glass: its ink goes with it.
+      color: inkOver(paneOf(palette.main, 0.1)),
       transform: `translateY(${rem(theme, -1)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(palette.main, 0.2)}`,
     },
@@ -259,7 +266,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
 };
 
 /** A chosen pill of glass. */
-const chosenGlass = (color: string): Glass => ({ color, share: 0.8 });
+const chosenGlass = (color: string): Glass => paneOf(color, 0.8);
 
 /** The ink on a chosen pill of glass: what is behind it shows, so the ink is read on the mix. */
 const glassInk = (theme: Theme, { main, contrastText }: ColorPalette): string => {
@@ -277,6 +284,7 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
       backgroundColor: selected
         ? glassOf(chosenGlass(palette.main))
         : alpha(theme.palette.background.paper, 0.1),
+      ...(!selected && { color: wordHere(theme, 'primary', thinGlass(theme)) }),
       ...(selected && !gradient && { color: glassInk(theme, palette) }),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
@@ -289,6 +297,9 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
   };
 };
 
+/** The wash under every segment that is not chosen. */
+const segmentTrack = (theme: Theme, { main }: ColorPalette, glass?: boolean): Glass => (glass ? thinGlass(theme) : paneOf(main, 0.05));
+
 export const segmentContainerSx = (
   theme: Theme,
   glass?: boolean,
@@ -300,9 +311,7 @@ export const segmentContainerSx = (
     padding: segmentTrackPadding(theme),
     // Concentric with the segments inside it, which take the field radius.
     borderRadius: fieldRadius(theme) + remPx(theme, 4) + FIELD_BORDER_WIDTH,
-    backgroundColor: glass
-      ? alpha(theme.palette.background.paper, 0.1)
-      : alpha(palette.main, 0.05),
+    backgroundColor: glassOf(segmentTrack(theme, palette, glass)),
     backdropFilter: glass ? `blur(${rem(theme, 20)})` : 'none',
     border: `${FIELD_BORDER_WIDTH}px solid ${alpha(theme.palette.divider, 0.2)}`,
     display: 'flex',
@@ -327,7 +336,7 @@ const segmentUnderline = (theme: Theme, color: string, selected: boolean): CSSOb
 });
 
 export const segmentButtonSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
-  const { selected, customColor = 'primary', customSize = 'md', animated } = flags;
+  const { selected, customColor = 'primary', customSize = 'md', animated, glass } = flags;
   const palette = getColorFromTheme(theme, customColor);
 
   return {
@@ -336,7 +345,7 @@ export const segmentButtonSx = (theme: Theme, flags: SurfaceFlags): CSSObject =>
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     fontWeight: 500,
     backgroundColor: selected ? theme.palette.background.paper : 'transparent',
-    color: selected ? palette.main : theme.palette.text.secondary,
+    color: selected ? palette.main : wordHere(theme, 'secondary', segmentTrack(theme, palette, glass)),
     boxShadow: selected
       ? `${theme.shadows[2]}, inset 0 ${rems(theme, 1, 3)} ${alpha(palette.main, 0.1)}`
       : 'none',
@@ -348,7 +357,7 @@ export const segmentButtonSx = (theme: Theme, flags: SurfaceFlags): CSSObject =>
       backgroundColor: selected
         ? theme.palette.background.paper
         : alpha(theme.palette.action.hover, 0.08),
-      color: palette.main,
+      color: selected ? palette.main : heldOnFill(theme, palette.main, segmentTrack(theme, palette, glass)),
       '&::before': { width: '100%', left: 0, transform: 'translateX(0)' },
     },
     '&:active': { transform: 'scale(0.98)' },

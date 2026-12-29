@@ -12,6 +12,7 @@ import type {
 } from './Form.types';
 import { errorTextInk } from './Form.ink';
 import { rem } from '../../../tokens/relative';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const StyledForm = styled('form', {
   shouldForwardProp: (prop) => prop !== 'variant',
@@ -130,7 +131,7 @@ const StyledFormLabel = styled('label', {
 })<{ error?: boolean }>(({ theme, error }) => ({
   fontSize: rem(theme, 14),
   fontWeight: 500,
-  color: error ? errorTextInk(theme) : theme.palette.text.primary,
+  color: error ? errorTextInk(theme) : wordHere(theme, 'primary'),
   marginBottom: theme.spacing(0.5),
   display: 'block',
   '&::after': {
@@ -168,7 +169,7 @@ const StyledFormMessage = styled('span', {
 })<{ error?: boolean }>(({ theme, error }) => ({
   fontSize: rem(theme, 12),
   marginTop: theme.spacing(0.5),
-  color: error ? errorTextInk(theme) : theme.palette.text.secondary,
+  color: error ? errorTextInk(theme) : wordHere(theme, 'secondary'),
   display: 'block',
 }));
 

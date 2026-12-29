@@ -20,10 +20,11 @@ import { inkFor, wordOf } from '../../../tokens/ink-for';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The gradient's first stop, or the web `getColorFromTheme`'s mapping: neutral is body ink, every other colour its slot's main. */
 const colorOf = (theme: UiTheme, { color, gradient }: Pick<HeadingStyleArgs, 'color' | 'gradient'>): string => {
-  const plain = color === 'neutral' ? { ink: theme.palette.text.primary } : wordOf(theme.palette[color]);
+  const plain = color === 'neutral' ? { ink: wordHere(theme, 'primary') } : wordOf(theme.palette[color]);
   return inkFor(theme, gradient ? { ink: headingGradientStops(theme, color)[0] } : plain);
 };
 

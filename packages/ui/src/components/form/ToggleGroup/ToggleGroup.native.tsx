@@ -15,7 +15,6 @@ import { contentWidths, holdsContent, withInverseChoice } from './ToggleGroup.fr
 import { FRAMED_FRAME, groupedSizing, leastWidthPx, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
-import { asPage } from '../../../platform/as-page.native';
 import { webAria } from '../../../platform/aria';
 import { controlHandle } from '../../../platform/control-handle.native';
 import type { PressOperated } from '../../../platform/control-press';
@@ -255,7 +254,7 @@ function useOptionFocus({ inputRef, options, value, disabled }: ToggleGroupProps
  * `Pressable`s, with the web's semantics — a `group` of `button`s, each saying
  * whether it is pressed (`aria-pressed`), as MUI's `ToggleButton` does.
  */
-const Group = React.forwardRef<View, ToggleGroupProps>(function ToggleGroup(props, ref) {
+export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function ToggleGroup(props, ref) {
   const { variant, options, value, onChange, disabled = false, busy = false, dataTestId = 'toggle-group', style } = props;
   const theme = useUiTheme();
   const multiple = variant === 'multiple';
@@ -328,13 +327,10 @@ const Group = React.forwardRef<View, ToggleGroupProps>(function ToggleGroup(prop
   );
 });
 
-(Group as TooltipHoldRuled).takesTooltipHold = true;
+(ToggleGroup as TooltipHoldRuled).takesTooltipHold = true;
 /** The group is read as one while it is off, so it says what is chosen in it. */
-(Group as NoPressRuled<ToggleGroupProps>).readsWhenOffAs = ({ options, value }) =>
+(ToggleGroup as NoPressRuled<ToggleGroupProps>).readsWhenOffAs = ({ options, value }) =>
   readsValue(options.filter((option) => isChosen(value, option.value)).map((option) => option.ariaLabel ?? option.label).join(', '));
-(Group as PressOperated).changesByPress = true;
-Group.displayName = 'ToggleGroup';
-(Group as { inlineLevel?: (props: ToggleGroupProps) => boolean }).inlineLevel = ({ fullWidth }) => fullWidth !== true;
-
-/** Every look but `grouped` lays its options on the page's paper. */
-export const ToggleGroup = asPage(Group, ({ look = 'grouped' }) => ({ off: look === 'grouped' }));
+(ToggleGroup as PressOperated).changesByPress = true;
+ToggleGroup.displayName = 'ToggleGroup';
+(ToggleGroup as { inlineLevel?: (props: ToggleGroupProps) => boolean }).inlineLevel = ({ fullWidth }) => fullWidth !== true;

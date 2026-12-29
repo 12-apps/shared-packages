@@ -5,7 +5,6 @@ import IconButton from '@mui/material/IconButton/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
-import { asPage } from '../../../platform/as-page';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import React, { useState } from 'react';
 
@@ -261,7 +260,7 @@ const CodeCopyButton: React.FC<{ variant: string; source: React.ReactNode; copyL
   );
 };
 
-const Listing = React.forwardRef<HTMLElement, CodeProps>(
+export const Code = React.forwardRef<HTMLElement, CodeProps>(
   (
     {
       variant = 'inline',
@@ -312,7 +311,4 @@ const Listing = React.forwardRef<HTMLElement, CodeProps>(
   },
 );
 
-Listing.displayName = 'Code';
-
-/** A `block` paints a ground of its own; the washes of the other two let what lies around through. */
-export const Code = asPage(Listing, ({ variant = 'inline' }) => ({ off: variant !== 'block' }));
+Code.displayName = 'Code';

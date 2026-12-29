@@ -7,7 +7,6 @@ import { frameStyle, headingStyle, legendLabelStyle, phaseColor, ruledStyle, typ
 import type { TimingDiagramProps, TimingDiagramVariant } from './TimingDiagram.types.native';
 import { HorizontalView, StackedView, WaterfallView, type TimingViewProps } from './TimingDiagram.views.native';
 import { webAria } from '../../../platform/aria';
-import { asPage } from '../../../platform/as-page.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -44,7 +43,7 @@ function Legend({ phases, scale }: { phases: readonly Phase[]; scale: Scale }): 
  * layouts and to its numbers. The web explains a bar under the pointer; here a
  * press does, and each bar's accessible name says the same words.
  */
-export const TimingDiagram = asPage(function TimingDiagram({
+export function TimingDiagram({
   copy,
   data,
   showLabels = true,
@@ -70,6 +69,6 @@ export const TimingDiagram = asPage(function TimingDiagram({
       {showLabels ? <Legend phases={phases} scale={scale} /> : null}
     </View>
   );
-});
+}
 
 (TimingDiagram as InlineLevel).inlineLevel = false;

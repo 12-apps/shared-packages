@@ -26,9 +26,9 @@ const OPTIONS = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }
 
 fillWordsCases({
   name: 'native',
-  boxed: (theme, children, bg) => (
+  boxed: (theme, children, fill) => (
     <UiProvider theme={theme}>
-      <Box bg={bg} testID="box">{children}</Box>
+      <Box {...fill} testID="box">{children}</Box>
     </UiProvider>
   ),
   labels: (

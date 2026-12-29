@@ -33,3 +33,9 @@ export const AsAButton: Story = {
 export const TextTapHeight: Story = {
   args: { to: '/settings', minTapHeight: 40, children: 'Open settings', dataTestId: 'link' },
 };
+
+/** `fullWidth`: a button link across its container, as the house `Button`. */
+export const FullWidthButton: Story = {
+  args: { to: '/settings', appearance: 'button', variant: 'outline', color: 'neutral', fullWidth: true, children: 'Open settings', dataTestId: 'link' },
+  decorators: [(Story) => <div style={{ width: 320 }}><Story /></div>],
+};

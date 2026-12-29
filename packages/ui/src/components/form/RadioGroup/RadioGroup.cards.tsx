@@ -91,7 +91,7 @@ export const CardRadios: React.FC<VariantProps> = ({
       {options.map((option, index) => {
         const isSelected = value === option.value;
         return (
-          <OnPage key={option.value} off={isSelected || (glass && !compact)}>
+          <OnPage key={option.value} veil={isSelected || (glass && !compact)}>
             <StyledRadioCard
               role="radio"
               aria-checked={isSelected}

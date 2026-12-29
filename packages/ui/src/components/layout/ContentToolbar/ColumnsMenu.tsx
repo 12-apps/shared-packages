@@ -14,7 +14,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
-import { OnPage } from '../../../platform/on-page';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 /** One column checkbox row; toggling never closes the menu. */
 function ColumnRow({
@@ -84,28 +84,27 @@ export function ColumnsMenu({
       >
         <ColumnsIcon sx={{ fontSize: sxRem(16) }} />
       </IconButton>
-      <OnPage>
-        <Menu
-          anchorEl={anchorEl}
-          open={open}
-          onClose={close}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          slotProps={{ paper: { sx: { minWidth: sxRem(200) } } }}
-        >
-          <ListSubheader sx={{ px: 1.5, py: 0.75, fontSize: sxRem(12), fontWeight: 600, color: 'text.primary', lineHeight: 1.5 }}>
-            {title}
-          </ListSubheader>
-          {columns.map((option) => (
-            <ColumnRow
-              key={option.id}
-              option={option}
-              onToggle={onToggle}
-              testId={testId ? `${testId}-${option.id}` : undefined}
-            />
-          ))}
-        </Menu>
-      </OnPage>
+      <Menu
+        sx={RAISED_POPUP}
+        anchorEl={anchorEl}
+        open={open}
+        onClose={close}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { sx: { minWidth: sxRem(200) } } }}
+      >
+        <ListSubheader sx={{ px: 1.5, py: 0.75, fontSize: sxRem(12), fontWeight: 600, color: 'text.primary', lineHeight: 1.5 }}>
+          {title}
+        </ListSubheader>
+        {columns.map((option) => (
+          <ColumnRow
+            key={option.id}
+            option={option}
+            onToggle={onToggle}
+            testId={testId ? `${testId}-${option.id}` : undefined}
+          />
+        ))}
+      </Menu>
     </>
   );
 }

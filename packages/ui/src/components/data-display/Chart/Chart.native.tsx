@@ -1,8 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { asPage } from '../../../platform/as-page.native';
 
-import { chartPaint, plotHeightPx } from './Chart.metrics';
+import { plotHeightPx } from './Chart.metrics';
 import type { ChartProps, ChartType } from './Chart.types.native';
 import { ChartCartesian } from './ChartCartesian.native';
 import type { ChartPlotProps } from './ChartFrame.native';
@@ -34,18 +33,19 @@ const PULSE = { spread: 20, durationMs: 2000, fadeAt: 0.7, opacity: 0.4 } as con
 /** MUI's `CircularProgress`. */
 const SPINNER_PX = 40;
 
-function ChartHeader({ title, subtitle, variant, testID }: Pick<ChartProps, 'title' | 'subtitle' | 'variant'> & { testID: string }): React.JSX.Element | null {
+function ChartHeader({ look, testID }: { look: ChartProps; testID: string }): React.JSX.Element | null {
+  const { title, subtitle } = look;
   const theme = useUiTheme();
   if (!title && !subtitle) return null;
   return (
     <View testID={`${testID}-header`} style={{ marginBottom: theme.spacing(2) }}>
       {title ? (
-        <Text role="heading" aria-level={6} testID={`${testID}-title`} style={titleStyle(theme, variant)}>
+        <Text role="heading" aria-level={6} testID={`${testID}-title`} style={titleStyle(theme, look)}>
           {title}
         </Text>
       ) : null}
       {subtitle ? (
-        <Text testID={`${testID}-subtitle`} style={subtitleStyle(theme, variant)}>
+        <Text testID={`${testID}-subtitle`} style={subtitleStyle(theme, look)}>
           {subtitle}
         </Text>
       ) : null}
@@ -70,7 +70,7 @@ function ChartBox({ chart, height, testID }: { chart: ChartProps; height: number
 }
 
 /** The native `Chart`: the web's numbers (`chart-cartesian`, `chart-polar`) drawn with `react-native-svg`. */
-export const Chart = asPage(function Chart(props: ChartProps): React.JSX.Element {
+export function Chart(props: ChartProps): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const testID = resolveTestId(props, 'chart') ?? 'chart';
@@ -94,12 +94,12 @@ export const Chart = asPage(function Chart(props: ChartProps): React.JSX.Element
 
   return (
     <View testID={testID} style={[surface, { padding: theme.spacing(2) }, props.fillHeight ? styles.stretch : null, props.style]}>
-      <ChartHeader title={props.title} subtitle={props.subtitle} variant={props.variant} testID={testID} />
+      <ChartHeader look={props} testID={testID} />
       <ChartBox chart={props} height={height} testID={testID} />
       {pulse}
     </View>
   );
-}, chartPaint);
+}
 
 /** Loading, it draws a spinner in place of the plot, and with no rows no point: there is nothing to press. */
 (Chart as NoPressRuled<ChartProps>).takesNoPressWith = ({ data, loading, onClick }) => Boolean(onClick && (loading || !data?.length));

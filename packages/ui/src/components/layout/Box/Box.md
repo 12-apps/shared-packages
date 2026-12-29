@@ -28,6 +28,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `align` | `start` `center` `end` `stretch` `baseline` | `alignItems` |
 | `justify` | `start` `center` `end` `between` `around` `evenly` | `justifyContent` |
 | `wrap` | `boolean` | `flexWrap: wrap` |
+| `flow` | `inline` `block` `none` | how the box sits among what is around it: in the line of text, on a line of its own, or [no box at all](#in-the-line-on-its-own-line-or-no-box) |
+| `plain` | `boolean` | on `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets, margin, padding and border the browser gives it; a list is [still announced as one](#a-list-without-its-look) |
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
@@ -69,7 +71,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
-| `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
+| `position` | `relative` `absolute` `sticky` `static` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored. `static` is a box in its own place on both, for one that is `sticky` only at times |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset`. On a `sticky` box `top` also takes a [CSS expression](#under-a-bar-that-sticks) |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
@@ -236,10 +238,12 @@ ink="onTint"`.
 ## Words on a fill
 
 State the fill with `bg`, never through `sx`, and name the ink with the fill's
-colour: `onFill` is then calculated on what the `Box` painted. The plain inks (a
-label, a `Text` with no `color` or `secondary`) need no name: the `Box` hands
-them down as the theme typed them where they read on the fill at the declared
-contrast, and as the nearest ink that does where they do not.
+colour: `onFill` is then calculated on what the `Box` painted. The plain inks need no
+name. The `Box` hands every ink down as the theme typed it and says which fill it
+painted; what writes straight on that fill (a label, a `Text` with no `color` or
+`secondary`, and on the web your own words that state no `color`) keeps the typed
+ink where it reads there at the declared contrast, and takes the nearest ink that
+does where it does not.
 
 ```tsx
 <Box bg="primary" p={2}>
@@ -247,11 +251,13 @@ contrast, and as the nearest ink that does where they do not.
 </Box>
 ```
 
-A host theme inside the `Box` keeps that fill. A `bg="paper"`, a `Card` that
-paints a paper, or anything opened over the page from it (a dialog, a menu, a
-popover) is on the page again. A paper the host paints itself (a `sx`, a raw
-`Paper`) is not: it still reads the inks of the fill, so use a `Card` or a `Box`
-with `bg="paper"` for it.
+Paper inside a filled `Box` is a `Card` or a `Box` with `bg="paper"`. Those two,
+a part with an opaque paper of its own (a `Menubar`), and anything opened over the
+page (a dialog, a menu, a popover) are on the page again; a `glass` card is held
+on the mix of its paper and the fill. A paper you paint yourself (a `sx`, a raw
+`Paper`) keeps the page's inks for the words that read `palette.text`, but no one
+knows of it: a `Text` or a label on it is still written for the fill.
+A host theme inside the `Box` keeps the fill.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.
 
@@ -316,7 +322,7 @@ The typed elements (`BoxElement`) only show or group content: `div`, `span`,
 `table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `td`
 and `th`. Any other value still works as before and is deprecated in the type:
 a control has a component of its own. The element keeps the browser's default
-styles (a `p`'s or an `ul`'s margin), which `m={0}` removes.
+styles (a `p`'s or an `ul`'s margin), which `m={0}` removes. For all of a list's look, use [`plain`](#a-list-without-its-look).
 
 On native `component` picks no element and reaches no react-native prop, and
 neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
@@ -325,6 +331,51 @@ neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
 `accessibilityRole` of its own. The box is not made `accessible` (on iOS that
 would hide the controls inside it from VoiceOver), so iOS may not announce the
 role on a `View`: a heading of text alone may pass `accessible` (a native prop: web's types refuse it).
+
+## In the line, on its own line, or no box
+
+```tsx
+<Box component="span" flow="inline" direction="row" gap={0.5} align="center">…</Box>
+<Box component="span" flow="block">…</Box>
+<Box flow="none" below={{ width: 600, hidden: true }}>…</Box>
+```
+
+`flow="inline"` puts the box in the line of text. With `direction`, `gap` or
+`align` it is an inline flex box, and with `columns` an inline grid. Write
+`direction="row"`: with `align` alone a `Box` is a column. With none of them it
+takes no `width` or `height`, as any inline element.
+
+`flow="block"` gives an element that is inline by nature a line of its own. A
+box with a flex prop or a grid already has one.
+
+`flow="none"` draws no box: the children belong to the parent, as if they were
+written there. The box's own ground, padding, gap, border and size draw nothing,
+and so its `bg` never changes the colour of the words inside.
+What the box does besides look, it still does: `inert` shuts off all it holds,
+and a press or a focus inside reaches its handlers.
+Never on an element with a role, a name or the focus: a browser may drop them,
+and a phone does. Development says so in the console, on the web and on native.
+
+`below`'s `hidden` and `show` win over `flow`. Its `columns` and `rows` make the
+box a grid there (an inline one with `flow="inline"`), except with
+`flow="none"`: no box is drawn at any width, so there is no grid either. Nor is it
+a `container`: a `below` inside measures the one around it.
+
+## A list without its look
+
+```tsx
+<Stack component="ul" plain gap={1}>
+  <Box component="li">…</Box>
+</Stack>
+```
+
+`plain` removes the bullets, margin, padding and border a browser gives a `ul`,
+`ol`, `dl` or `fieldset`. Any margin, padding or border the box names still draws. A
+`ul` or an `ol` carries `role="list"`, because Safari stops announcing a list
+that has no bullets; a `role` you name wins.
+
+A `dd` keeps its own margin (`m={0}` on it), and a `fieldset` is still never
+narrower than its content (`minWidth={0}`).
 
 ## Corners
 

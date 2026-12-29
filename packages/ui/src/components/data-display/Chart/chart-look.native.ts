@@ -2,6 +2,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TOOLTIP } from './Chart.metrics';
 import type { ChartProps } from './Chart.types.native';
+import { headerInk, type HeaderLook } from './Chart.words';
 import { alpha, blend } from '../../../tokens/color';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -81,13 +82,13 @@ export const tooltipSurface = (theme: UiTheme): ViewStyle => ({
   paddingVertical: theme.spacing(TOOLTIP.downUnits),
 });
 
-export function titleStyle(theme: UiTheme, variant: ChartProps['variant']): TextStyle {
-  const color = variant === 'neon' ? DATA_VIZ_NEON.accent : theme.palette.text.primary;
+export function titleStyle(theme: UiTheme, look: HeaderLook): TextStyle {
+  const color = look.variant === 'neon' ? DATA_VIZ_NEON.accent : headerInk(theme, 'primary', look, paper(theme, theme.palette.background.paper));
   return { ...muiTypeStyle(theme, 'h6'), fontWeight: '600', color };
 }
 
-export function subtitleStyle(theme: UiTheme, variant: ChartProps['variant']): TextStyle {
-  const color = variant === 'neon' ? alpha(DATA_VIZ_NEON.accent, 0.7) : theme.palette.text.secondary;
+export function subtitleStyle(theme: UiTheme, look: HeaderLook): TextStyle {
+  const color = look.variant === 'neon' ? alpha(DATA_VIZ_NEON.accent, 0.7) : headerInk(theme, 'secondary', look, paper(theme, theme.palette.background.paper));
   return { ...muiTypeStyle(theme, 'body2'), color };
 }
 

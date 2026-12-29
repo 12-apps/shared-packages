@@ -23,6 +23,7 @@ import type { CheckboxProps } from './Checkbox.types';
 import { splitTestId } from '../../../platform/test-id';
 import { uiInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The hue `glow` and `pulse` draw in: the host's `uiInk.effectGlow`, MUI's blue by default. */
 const glowInk = (theme: Theme): string => uiInk(theme).effectGlow.muiBlue;
@@ -108,7 +109,7 @@ const StyledFormControlLabel = styled(FormControlLabel, {
   ({ theme, error }) => ({
     marginLeft: rem(theme, CHECKBOX_LABEL.marginLeft),
     '& .MuiFormControlLabel-label': {
-      color: error ? theme.palette.error.main : theme.palette.text.primary,
+      color: error ? theme.palette.error.main : wordHere(theme, 'primary'),
       fontSize: rem(theme, CHECKBOX_LABEL.fontSize),
     },
   })

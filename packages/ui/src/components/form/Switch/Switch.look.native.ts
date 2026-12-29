@@ -30,6 +30,7 @@ import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { inkOver } from '../../../tokens/theme';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Switch` PAINTS.
@@ -215,7 +216,7 @@ export function thumbStyle(
 /** MUI's `body2` at 500, in the error hue when the row is in error. */
 export function labelTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.primary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_LABEL.fontSize,
     lineHeight: SWITCH_LABEL.fontSize * SWITCH_LABEL.lineHeight,
@@ -226,7 +227,7 @@ export function labelTextStyle(theme: UiTheme, error: boolean): TextStyle {
 /** MUI's `caption`, 4px under the label. */
 export function descriptionTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.secondary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_DESCRIPTION.fontSize,
     lineHeight: SWITCH_DESCRIPTION.fontSize * SWITCH_DESCRIPTION.lineHeight,
@@ -237,7 +238,7 @@ export function descriptionTextStyle(theme: UiTheme, error: boolean): TextStyle 
 /** `FormHelperText`, 8px under the whole control. */
 export function helperTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.secondary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_HELPER.fontSize,
     lineHeight: SWITCH_HELPER.fontSize * SWITCH_HELPER.lineHeight,

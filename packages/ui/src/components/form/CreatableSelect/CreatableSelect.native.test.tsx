@@ -17,6 +17,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip.native';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { BoxForm } from '../../layout/BoxForm/BoxForm.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { inputPadding } from '../Input/Input.metrics';
 
@@ -260,6 +261,22 @@ describe('picking', () => {
     expect(active()).toBe('Bebidas');
     key('Enter');
     expect(onChange.mock.calls).toEqual([['drinks']]);
+  });
+
+  it('keeps the Enter that picks from a form around, and sends it with one that has nothing to pick', () => {
+    const onSend = vi.fn();
+    render(<BoxForm onSend={onSend}><Host /></BoxForm>);
+    focus();
+    key('ArrowDown');
+    key('ArrowDown');
+    expect(active()).toBe('Bebidas');
+    key('Enter');
+    expect(onChange.mock.calls).toEqual([['drinks']]);
+    expect(onSend).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(false);
+    key('Enter');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the cursor on its option when the options change under it', () => {

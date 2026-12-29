@@ -21,6 +21,7 @@ import {
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption, RadioGroupProps } from './RadioGroup.types';
 import { muiSize } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
 import { inkOf } from '../../typography/Text/Text.ink';
 import type { RadioProps } from '@mui/material/Radio/index.js';
 
@@ -45,7 +46,7 @@ const StyledSegmentContainer = styled(Box, {
 
 const StyledSegmentButton = styled(ButtonBase, {
   shouldForwardProp: (prop) =>
-    !['selected', 'customColor', 'customSize', 'animated'].includes(prop as string),
+    !['selected', 'customColor', 'customSize', 'animated', 'glass'].includes(prop as string),
 })<SurfaceFlags>(({ theme, ...flags }) => ({ ...segmentButtonSx(theme, flags) }));
 
 
@@ -142,7 +143,7 @@ export const DefaultRadios: React.FC<VariantProps> = ({
         value={option.value}
         disabled={option.disabled}
         // Stated, not inherited: on a filled Box the page's own ink would not read.
-        sx={{ color: 'text.primary' }}
+        sx={{ color: (theme) => wordHere(theme, 'primary') }}
         data-testid={testId(dataTestId, `option-${index}`)}
         control={
           <Radio
@@ -168,7 +169,7 @@ export const DefaultRadios: React.FC<VariantProps> = ({
             <Box>
               <Typography>{option.label}</Typography>
               {option.description && showDescriptions && (
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{ color: (theme) => wordHere(theme, 'secondary') }}>
                   {option.description}
                 </Typography>
               )}
@@ -319,6 +320,7 @@ export const SegmentRadios: React.FC<VariantProps> = ({
         selected={value === option.value}
         customColor={color}
         customSize={size}
+        glass={glass}
         animated
         disabled={option.disabled}
         data-testid={testId(dataTestId, `segment-${index}`)}

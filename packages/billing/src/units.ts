@@ -1,14 +1,15 @@
 import { checkBreakdown } from "./breakdown";
 import { BillingConfigError, BillingUnitError } from "./errors";
-import { prorateYear, prorationDaysLeft } from "./proration";
+import { DAYS_IN_YEAR, prorateYear, prorationDaysLeft, upgradeShare } from "./proration";
 import type {
   UnitCharge,
   UnitCycleInput,
   UnitPricing,
   UnitPricingPolicy,
   UnitProrationInput,
+  UnitUpgradeInput,
 } from "./unit-types";
-import type { ComposeBase, CycleChargeLine, UnitLine } from "./usage-types";
+import type { ComposeBase, CycleChargeLine, UnitLine, UpgradeDifferenceLine } from "./usage-types";
 import { isWhole } from "./whole";
 
 /**
@@ -48,6 +49,16 @@ export function createUnitPricing(policy: UnitPricingPolicy): UnitPricing {
         idempotencyKey: proratedChargeKey(input.subscriptionId, input.unitId, input.periodStart),
       });
     },
+    upgrade(input) {
+      const line = upgradeLine(input);
+      if (!line) return null;
+      return seal({
+        currency,
+        lines: [line],
+        units: input.units,
+        idempotencyKey: upgradeChargeKey(input.subscriptionId, input.periodStart, input.targetPlanKey),
+      });
+    },
   };
 }
 
@@ -59,6 +70,11 @@ export function cycleChargeKey(subscriptionId: string, periodStart: Date): strin
 /** The key of a unit's prorated charge: one per (subscription, unit, period it enters). */
 export function proratedChargeKey(subscriptionId: string, unitId: string, periodStart: Date): string {
   return JSON.stringify(["prorated", subscriptionId, unitId, periodStart.toISOString()]);
+}
+
+/** The key of an upgrade's charge: one per (subscription, period start, plan taken). */
+export function upgradeChargeKey(subscriptionId: string, periodStart: Date, targetPlanKey: string): string {
+  return JSON.stringify(["upgrade", subscriptionId, periodStart.toISOString(), targetPlanKey]);
 }
 
 function unitLines(input: UnitCycleInput): UnitLine[] {
@@ -103,6 +119,37 @@ function proratedLine(input: UnitProrationInput): CycleChargeLine | null {
     period: { start: input.entry, end: input.renewal },
     daysLeft,
     yearPriceCents: input.yearPriceCents,
+    amountCents,
+  };
+}
+
+function upgradeLine(input: UnitUpgradeInput): UpgradeDifferenceLine | null {
+  assertWhole(input.units, "a unit count");
+  assertWhole(input.fromPriceCents, "a price left");
+  assertWhole(input.toPriceCents, "a price taken");
+  if (input.interval !== "MONTH" && input.interval !== "YEAR") throw new BillingUnitError(`${String(input.interval)} is not a billing interval`);
+  if (input.toPriceCents <= input.fromPriceCents) {
+    throw new BillingUnitError(`a move from ${input.fromPriceCents} to ${input.toPriceCents} is not an upgrade`);
+  }
+  if (input.entry.getTime() < input.periodStart.getTime()) {
+    throw new BillingUnitError(`an upgrade on ${input.entry.toISOString()} is before the period it changes`);
+  }
+  const daysLeft = prorationDaysLeft(input.entry, input.renewal, input.timeZone);
+  const periodDays = input.interval === "YEAR" ? DAYS_IN_YEAR : prorationDaysLeft(input.periodStart, input.renewal, input.timeZone);
+  const unitAmountCents = upgradeShare(input.interval, input.toPriceCents - input.fromPriceCents, daysLeft, periodDays);
+  if (input.units === 0 || unitAmountCents === 0) return null;
+  const amountCents = unitAmountCents * input.units;
+  if (!Number.isSafeInteger(amountCents)) throw new BillingUnitError(`${input.units} units × ${unitAmountCents} leaves safe integers`);
+  return {
+    kind: "UPGRADE_DIFFERENCE",
+    period: { start: input.entry, end: input.renewal },
+    interval: input.interval,
+    daysLeft,
+    periodDays,
+    fromPriceCents: input.fromPriceCents,
+    toPriceCents: input.toPriceCents,
+    quantity: input.units,
+    unitAmountCents,
     amountCents,
   };
 }

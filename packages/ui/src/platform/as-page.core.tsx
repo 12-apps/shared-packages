@@ -15,7 +15,7 @@ type Stand = (props: PartPaint & { children: React.ReactNode }) => React.JSX.Ele
  * `paint` says from the props what it paints where that is no paper ({@link PartPaint}). It keeps the component's type, name,
  * ref and what it says of itself (`inlineLevel`). A part where one piece alone paints a paper reads `backOnPage` there instead.
  */
-export const standingIn = (OnPage: Stand) => <C extends object>(component: C, paint?: (props: PropsOf<C>) => PartPaint): C => {
+export const standingIn = (OnPage: Stand) => <C extends object>(component: C, paint?: (props: PropsOf<C>) => PartPaint): C & { displayName?: string } => {
   const Part = component as React.ComponentType<{ ref?: React.Ref<unknown> }>;
   const Standing = React.forwardRef<unknown, object>((props, ref) => (
     <OnPage {...paint?.(props as PropsOf<C>)}>
@@ -23,5 +23,5 @@ export const standingIn = (OnPage: Stand) => <C extends object>(component: C, pa
     </OnPage>
   ));
   const said = Object.fromEntries(Object.entries(component).filter(([key]) => !REACTS_OWN.includes(key)));
-  return Object.assign(Standing, said, { displayName: Part.displayName ?? Part.name }) as unknown as C;
+  return Object.assign(Standing, said, { displayName: Part.displayName ?? Part.name }) as unknown as C & { displayName?: string };
 };

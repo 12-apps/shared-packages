@@ -4,10 +4,10 @@ import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
-import { asPage } from '../../../platform/as-page';
 
-import { chartPaint, plotHeightPx } from './Chart.metrics';
+import { plotHeightPx } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
+import { headerInk } from './Chart.words';
 import { ChartContainer } from './ChartComposables';
 import { getSizeStyles, getVariantStyles } from './chart-internals';
 import { renderChartByType } from './chart-renderers';
@@ -34,13 +34,13 @@ function variantSx(theme: Theme, props: ChartProps): Record<string, unknown> {
 }
 
 interface HeaderProps {
-  title?: string;
-  subtitle?: string;
-  neon: boolean;
+  look: ChartProps;
   dataTestId: string;
 }
 
-function ChartHeader({ title, subtitle, neon, dataTestId }: HeaderProps): React.ReactElement | null {
+function ChartHeader({ look, dataTestId }: HeaderProps): React.ReactElement | null {
+  const { title, subtitle, variant } = look;
+  const neon = variant === 'neon';
   if (!title && !subtitle) return null;
   return (
     <Box sx={{ mb: 2 }} data-testid={`${dataTestId}-header`}>
@@ -48,7 +48,7 @@ function ChartHeader({ title, subtitle, neon, dataTestId }: HeaderProps): React.
         <Typography
           variant="h6"
           data-testid={`${dataTestId}-title`}
-          sx={(theme) => ({ color: neon ? uiInk(theme).dataVizNeon.accent : 'text.primary', fontWeight: 600 })}
+          sx={(theme) => ({ color: neon ? uiInk(theme).dataVizNeon.accent : headerInk(theme, 'primary', look), fontWeight: 600 })}
         >
           {title}
         </Typography>
@@ -57,7 +57,7 @@ function ChartHeader({ title, subtitle, neon, dataTestId }: HeaderProps): React.
         <Typography
           variant="body2"
           data-testid={`${dataTestId}-subtitle`}
-          sx={(theme) => ({ color: neon ? alpha(uiInk(theme).dataVizNeon.accent, 0.7) : 'text.secondary' })}
+          sx={(theme) => ({ color: neon ? alpha(uiInk(theme).dataVizNeon.accent, 0.7) : headerInk(theme, 'secondary', look) })}
         >
           {subtitle}
         </Typography>
@@ -66,7 +66,7 @@ function ChartHeader({ title, subtitle, neon, dataTestId }: HeaderProps): React.
   );
 }
 
-export const Chart = asPage(function Chart(props: ChartProps) {
+export const Chart: React.FC<ChartProps> = (props) => {
   const theme = useTheme();
   const sizeStyles = getSizeStyles(theme, props.size, props.height);
   const styles = variantSx(theme, props);
@@ -91,12 +91,7 @@ export const Chart = asPage(function Chart(props: ChartProps) {
       onFocus={props.onFocus}
       onBlur={props.onBlur}
     >
-      <ChartHeader
-        title={props.title}
-        subtitle={props.subtitle}
-        neon={props.variant === 'neon'}
-        dataTestId={dataTestId}
-      />
+      <ChartHeader look={props} dataTestId={dataTestId} />
       <ChartContainer
         responsive={props.responsive ?? true}
         width={typeof props.width === 'number' ? rem(theme, props.width) : (props.width ?? '100%')}
@@ -107,4 +102,4 @@ export const Chart = asPage(function Chart(props: ChartProps) {
       </ChartContainer>
     </Paper>
   );
-}, chartPaint);
+};

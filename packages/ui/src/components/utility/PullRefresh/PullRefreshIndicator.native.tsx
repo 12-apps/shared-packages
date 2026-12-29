@@ -4,7 +4,6 @@ import Svg, { Path } from 'react-native-svg';
 
 import { PULL_REFRESH_Z_INDEX, type PullRefreshIndicatorBaseProps } from './PullRefresh.base';
 import { PULL_REFRESH, PULL_REFRESH_GLYPH } from './PullRefresh.metrics';
-import { asPage } from '../../../platform/as-page.native';
 import { useAnnouncement } from '../../../platform/announce.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -38,7 +37,7 @@ function placeAt(offsetTop: PullRefreshIndicatorProps['offsetTop'], zIndex: Pull
  * The chip alone, for a host that follows the finger itself: `PullRefresh` shows
  * the platform's own spinner. It is drawn out or away, by its phase.
  */
-const Indicator = React.forwardRef<View, PullRefreshIndicatorProps>(
+export const PullRefreshIndicator = React.forwardRef<View, PullRefreshIndicatorProps>(
   ({ phase, status, offsetTop, zIndex, dataTestId }, ref) => {
     const { palette } = useUiTheme();
     const [said, setSaid] = React.useState('');
@@ -83,8 +82,5 @@ const Indicator = React.forwardRef<View, PullRefreshIndicatorProps>(
   },
 );
 
-Indicator.displayName = 'PullRefreshIndicator';
-(Indicator as InlineLevel).inlineLevel = true;
-
-/** Its paper is the page's, wherever it is put. */
-export const PullRefreshIndicator = asPage(Indicator);
+PullRefreshIndicator.displayName = 'PullRefreshIndicator';
+(PullRefreshIndicator as InlineLevel).inlineLevel = true;

@@ -19,7 +19,7 @@ import type {
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
-import { OnPage } from '../../../platform/on-page';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 function findActiveField<TField extends string>(
   fields: SortFieldDefinition<TField>[] | undefined,
@@ -132,42 +132,41 @@ function SortMenu<TField extends string>({
   sortHeading,
 }: SortMenuProps<TField>): React.JSX.Element {
   return (
-    <OnPage>
-      <Menu
-        anchorEl={anchorEl}
-        open={open}
-        onClose={close}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{ paper: { sx: { minWidth: sxRem(180) } } }}
-      >
-        {orderOptions.length > 0 && [
-          <ListSubheader key="order-label" sx={sectionLabelSx}>
-            {orderHeading}
-          </ListSubheader>,
-          ...orderOptions.map((option) => (
-            <SortRow
-              key={`order-${option.value}`}
-              value={option.value}
-              label={option.label}
-              checked={activeOrderValue === option.value}
-              onSelect={() => onOrderSelect(option.value)}
-            />
-          )),
-          <Divider key="order-divider" />,
-        ]}
-        <ListSubheader sx={sectionLabelSx}>{sortHeading}</ListSubheader>
-        {fields.map((field) => (
+    <Menu
+      sx={RAISED_POPUP}
+      anchorEl={anchorEl}
+      open={open}
+      onClose={close}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+      slotProps={{ paper: { sx: { minWidth: sxRem(180) } } }}
+    >
+      {orderOptions.length > 0 && [
+        <ListSubheader key="order-label" sx={sectionLabelSx}>
+          {orderHeading}
+        </ListSubheader>,
+        ...orderOptions.map((option) => (
           <SortRow
-            key={field.value}
-            value={field.value}
-            label={field.label}
-            checked={activeField === field.value}
-            onSelect={() => onFieldSelect(field.value)}
+            key={`order-${option.value}`}
+            value={option.value}
+            label={option.label}
+            checked={activeOrderValue === option.value}
+            onSelect={() => onOrderSelect(option.value)}
           />
-        ))}
-      </Menu>
-    </OnPage>
+        )),
+        <Divider key="order-divider" />,
+      ]}
+      <ListSubheader sx={sectionLabelSx}>{sortHeading}</ListSubheader>
+      {fields.map((field) => (
+        <SortRow
+          key={field.value}
+          value={field.value}
+          label={field.label}
+          checked={activeField === field.value}
+          onSelect={() => onFieldSelect(field.value)}
+        />
+      ))}
+    </Menu>
   );
 }
 

@@ -20,7 +20,6 @@ import { floatAnimation, getColorFromTheme } from './Textarea.styles';
 import type { RichEditorToolbarCopy } from '../../../copy';
 import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../en-US.form';
 
-import { asPage } from '../../../platform/as-page';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
@@ -343,8 +342,12 @@ const EditorToolbar: React.FC<{
   </RichToolbar>
 );
 
-interface TextareaRichEditorProps {
-  /** The ten glyph buttons' tooltips, which are also their accessible names, and the link prompt. No default copy ships. */
+export const TextareaRichEditor: React.FC<{
+  /**
+   * The ten toolbar buttons' tooltips — which are also their accessible names,
+   * since every one of them is a glyph — plus the link prompt. REQUIRED: this
+   * package ships no default copy.
+   */
   copy: RichEditorToolbarCopy;
   value?: string;
   onChange?: (html: string) => void;
@@ -353,10 +356,7 @@ interface TextareaRichEditorProps {
   glass?: boolean;
   color?: string;
   characterLimit?: number;
-}
-
-/** Its toolbar and its editing area are papers of their own, but for the see-through `glass`. */
-export const TextareaRichEditor = asPage(function TextareaRichEditor({ copy, value, onChange, placeholder, error, glass, color, characterLimit }: TextareaRichEditorProps) {
+}> = ({ copy, value, onChange, placeholder, error, glass, color, characterLimit }) => {
   const {
     focused,
     setFocused,
@@ -397,4 +397,4 @@ export const TextareaRichEditor = asPage(function TextareaRichEditor({ copy, val
       )}
     </Box>
   );
-}, ({ glass }) => ({ off: glass }));
+};
