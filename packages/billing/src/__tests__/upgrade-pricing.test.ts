@@ -273,5 +273,41 @@ describe("the breakdown check reads the upgrade line's own arithmetic", () => {
     const count = made();
     count.units = 4;
     expect(() => checkBreakdown(count)).toThrow(BillingBreakdownError);
+    const sealed = pricing().upgrade(monthly(yearly({ entry: noon("2026-09-01"), units: 2 })));
+    if (!sealed) throw new Error("expected a yearly charge");
+    const leap: CycleCharge = { ...sealed, lines: [{ ...sealed.lines[0], periodDays: 366 } as (typeof sealed.lines)[number]] };
+    expect(() => checkBreakdown(leap)).toThrow(BillingBreakdownError);
+    const dayless = made();
+    dayless.lines = [{ ...dayless.lines[0], periodDays: 0 } as (typeof dayless.lines)[number]];
+    expect(() => checkBreakdown(dayless)).toThrow(BillingBreakdownError);
+  });
+
+  it("refuses a falling price as a breakdown error, not as a proration one", () => {
+    const falling = made();
+    falling.lines = [{ ...falling.lines[0], toPriceCents: 9900 } as (typeof falling.lines)[number]];
+    expect(() => checkBreakdown(falling)).toThrow(BillingBreakdownError);
+  });
+
+  it("refuses an upgrade line of no unit or of a 0-cent share even beside a line that carries the amount", () => {
+    function beside(over: Record<string, number>): CycleCharge {
+      const carrier = pricing().prorate({
+        subscriptionId: "sub-1",
+        unitId: "unit-1",
+        yearPriceCents: 365000,
+        periodStart: march(),
+        entry: new Date("2026-03-17T15:00:00.000Z"),
+        renewal: april(),
+        timeZone: ZONE,
+      });
+      if (!carrier) throw new Error("expected a prorated charge");
+      const line = { ...made().lines[0], ...over } as CycleCharge["lines"][number];
+      const units = "quantity" in line ? line.quantity : 0;
+      return { ...carrier, lines: [...carrier.lines, line], amountCents: carrier.amountCents + line.amountCents, units };
+    }
+    expect(() => checkBreakdown(beside({}))).not.toThrow();
+    expect(() => checkBreakdown(beside({ quantity: 0, amountCents: 0 }))).toThrow(BillingBreakdownError);
+    expect(() => checkBreakdown(beside({ fromPriceCents: 100, toPriceCents: 101, daysLeft: 1, unitAmountCents: 0, amountCents: 0 }))).toThrow(
+      BillingBreakdownError,
+    );
   });
 });
