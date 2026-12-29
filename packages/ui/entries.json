@@ -10,6 +10,7 @@
   "tokens/layers": "src/tokens/layers.ts",
   "provider": "src/provider/index.ts",
   "icons": "src/icons/index.ts",
+  "icons/GlyphIcon": "src/icons/GlyphIcon.tsx",
   "mui/Box": "src/mui/Box.ts",
   "mui/Link": "src/mui/Link.ts",
   "mui/Stack": "src/mui/Stack.ts",
@@ -78,6 +79,7 @@
   "feedback/SequenceResolver": "src/components/feedback/SequenceResolver/index.ts",
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.ts",
   "feedback/Toast": "src/components/feedback/Toast/index.ts",
+  "feedback/ToastLayer": "src/components/feedback/ToastLayer/index.ts",
   "feedback/TutorialOverlay": "src/components/feedback/TutorialOverlay/index.ts",
   "feedback/UploadProgress": "src/components/feedback/UploadProgress/index.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.ts",
@@ -188,10 +190,12 @@
   "utility/Storage": "src/components/utility/Storage/index.ts",
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.ts",
+  "utility/copyText": "src/components/utility/copyText/index.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.ts",
   "media/QrCamera": "src/components/media/QrCamera/index.ts",
   "media/VideoEmbed": "src/components/media/VideoEmbed/index.ts",
   "media/HtmlFrame": "src/components/media/HtmlFrame/index.ts",
   "form/NativeSelect": "src/components/form/NativeSelect/index.ts",
-  "typography/BreakAfter": "src/components/typography/BreakAfter/index.ts"
+  "typography/BreakAfter": "src/components/typography/BreakAfter/index.ts",
+  "typography/InlineText": "src/components/typography/InlineText/index.ts"
 }

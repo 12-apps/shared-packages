@@ -4,7 +4,6 @@ import { StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 import {
   CAPTION_FONT_SIZE,
   CAPTION_LETTER_SPACING_EM,
-  CAPTION_OPACITY,
   CODE_BACKGROUND_ALPHA,
   CODE_BORDER_ALPHA,
   CODE_FONT_SIZE,
@@ -36,10 +35,18 @@ import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** Same mapping as the web `getColorFromTheme`, through the same `inkOf`: the step is `Text.ink.ts`'s. */
-const inkFor = (theme: UiTheme, color: ColorValue, ink: TextInk = 'main'): string => {
-  const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[color];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role, washes: [theme.palette.action.hover, theme.palette.action.selected] });
+const colorOf = (theme: UiTheme, a: TextStyleArgs): string => {
+  const { mode, text, background, action } = theme.palette;
+  const role = a.color === 'neutral' || a.color === 'secondary' ? undefined : theme.palette[a.color];
+  return inkOf(a.color, a.ink ?? 'main', {
+    mode, text, paper: background.paper, page: background.default, role, washes: [action.hover, action.selected], theme,
+    quiet: a.variant === 'caption' && a.fade !== false,
+    under: a.variant === 'code' ? codeGround(theme) : undefined,
+  });
 };
+
+/** The wash a `code` text paints under itself. */
+const codeGround = (theme: UiTheme): string => alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA);
 
 /** React Native wants the weight as a string. */
 const weightOf = (weight: number): TextStyle['fontWeight'] => String(weight) as TextStyle['fontWeight'];
@@ -99,7 +106,7 @@ const weightOver = (weight: TextStyleArgs['weight'], atDefault: number): TextSty
 function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const step = textStepOf(a.size);
   const base: TextStyle = {
-    color: inkFor(theme, a.color, a.ink),
+    color: colorOf(theme, a),
     fontFamily: theme.typography.fontFamily,
     fontSize: step.fontSize,
     lineHeight: step.fontSize * step.lineHeight,
@@ -121,7 +128,6 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         ...base,
         fontSize,
         lineHeight: fontSize * step.lineHeight,
-        opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: CAPTION_LETTER_SPACING_EM * fontSize,
       };
     }
@@ -152,7 +158,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         fontFamily: monoFamily(theme),
         fontSize,
         lineHeight: fontSize * step.lineHeight,
-        backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
+        backgroundColor: codeGround(theme),
         paddingVertical: CODE_PADDING.vertical,
         paddingHorizontal: CODE_PADDING.horizontal,
         borderRadius: theme.radius.md * CODE_RADIUS_FACTOR,
@@ -219,6 +225,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       lines,
       // React Native balances no lines: accepted, never forwarded.
       balance: _balance,
+      // React Native fades no change: accepted, never forwarded.
+      transition: _transition,
       children,
       style,
       ...others

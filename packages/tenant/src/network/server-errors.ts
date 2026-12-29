@@ -8,10 +8,9 @@
  * port or hook throwing, a row that disagrees with its own path) is a FAILURE:
  * thrown on, logged by the route and answered 500.
  */
-import type { WireResponse } from '@12-apps/wiring';
-
 import { TenantTreeError } from '../tree/path';
 import { TenantPlaceError } from './places-types';
+import type { TenantNetworkResponse as WireResponse } from './wire';
 
 /** Why the caller may not act there: no grant covers the place, or the place is in another network. */
 type TenantNetworkAccessCode = 'forbidden' | 'other-network';

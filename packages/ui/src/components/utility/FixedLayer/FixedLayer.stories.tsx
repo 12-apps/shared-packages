@@ -143,6 +143,51 @@ export const InPlaceAtTheModalLayer: Story = {
   ),
 };
 
+/** A card off the screen's edge: `margin` is outside its box, so the page shows there and takes the taps. */
+export const CardOffTheEdge: Story = {
+  args: { children: null },
+  render: () => (
+    <Box height={screenHeight()} width="100%" maxWidth={720} mx="auto" bg="default" p={2} gap={1}>
+      <Text variant="heading">Pedidos na cozinha</Text>
+      <Text>O cartão não encosta na borda da tela.</Text>
+      <FixedLayer width="screen" margin={1.5} surface="raised" label="Instalar o app" dataTestId="fixed-layer">
+        <Box bordered p={2}>
+          <Text>Instale o app para receber os pedidos.</Text>
+        </Box>
+      </FixedLayer>
+    </Box>
+  ),
+};
+
+/** A notice under the page's header: `offset` stands it off the top, `maxWidth` centres it, and it is level with a toast. */
+export const NoticeUnderTheHeader: Story = {
+  args: { children: null },
+  render: () => (
+    <Box height={screenHeight()} width="100%" bg="default" gap={1}>
+      <Box height={64} bg="paper" bordered="bottom" p={2}>
+        <Text>Cabeçalho</Text>
+      </Box>
+      <FixedLayer
+        edge="top"
+        width="screen"
+        margin={2}
+        offset={9.5}
+        offsetVar="--story-notice-top"
+        maxWidth="px(440)"
+        radius="px(12)"
+        surface="paper"
+        layer="snackbar"
+        label="Aviso"
+        dataTestId="fixed-layer"
+      >
+        <Box p={2}>
+          <Text>Não foi possível entrar. Confira os dados.</Text>
+        </Box>
+      </FixedLayer>
+    </Box>
+  ),
+};
+
 /** In the app's shell: the layer stands ON the column's docked bottom bar, never over it. */
 export const OnTheAppBar: Story = {
   args: { children: null },

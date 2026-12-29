@@ -13,6 +13,8 @@ import { HeaderButton } from '../HeaderButton';
 import { presentActions } from './HeaderActions.base';
 import type { HeaderActionsProps } from './HeaderActions.types';
 import { sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 /**
  * The page header's actions, as ONE control that scales with how many there
@@ -97,7 +99,8 @@ export function HeaderActions({
             aria-expanded={open}
             dataTestId={`${testIdPrefix}-more-trigger`}
           />
-          <Menu
+          {onPage(<Menu
+            sx={RAISED_POPUP}
             anchorEl={anchorEl}
             open={open}
             onClose={() => setAnchorEl(null)}
@@ -119,7 +122,7 @@ export function HeaderActions({
                 <ListItemText>{action.text}</ListItemText>
               </MenuItem>
             ))}
-          </Menu>
+          </Menu>)}
         </>
       )}
     </Box>

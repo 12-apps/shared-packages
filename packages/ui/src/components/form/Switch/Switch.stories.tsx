@@ -703,3 +703,31 @@ const ResponsiveComponent = () => {
 export const Responsive: Story = {
   render: () => <ResponsiveComponent />,
 };
+
+const TapSizeComponent = () => {
+  const [shown, setShown] = useState<Record<string, boolean>>({ 'Opening hours': true });
+
+  return (
+    <Box sx={{ maxWidth: 360 }}>
+      {['Opening hours', 'Weekend offer', 'New menu'].map((message) => (
+        <Box
+          key={message}
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 1.5 }}
+        >
+          <Typography>{message}</Typography>
+          <Switch
+            tapSize={44}
+            checked={Boolean(shown[message])}
+            onChange={(_event, checked) => setShown((prev) => ({ ...prev, [message]: checked }))}
+            inputProps={{ 'aria-label': message }}
+          />
+        </Box>
+      ))}
+    </Box>
+  );
+};
+
+/** Alone in a list row: 44px to press, the same switch and the same row. */
+export const TapSize: Story = {
+  render: () => <TapSizeComponent />,
+};

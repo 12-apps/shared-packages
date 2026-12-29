@@ -1,6 +1,10 @@
 import type * as React from 'react';
 
+import type { BoxBelow } from './box-below-entry';
+import type { BoxLengthExpression } from './box-expression';
+import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
+import type { BoxColumns, BoxTrack } from './box-track';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -16,6 +20,8 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
  * Spacing props are in SPACING UNITS, exactly as MUI's own `Box` reads them.
  */
 export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
+/** How a box sits among what is around it: in the line of text, on a line of its own, or with no box drawn. */
+export type BoxFlow = 'inline' | 'block' | 'none';
 export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
 /**
@@ -43,11 +49,15 @@ export interface BoxTint {
   color: BoxTintColor;
   alpha: number;
 }
+/** A scroll margin: spacing units like `mt`, or a CSS length expression ({@link BoxLengthExpression}). */
+export type BoxScrollMargin = number | BoxLengthExpression;
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
+/** A size of the box: a {@link BoxDimension}, or a measured `px(N)` ({@link BoxPx}) that keeps its px at any text size. */
+export type BoxSize = BoxDimension | BoxPx;
 /** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
 export type BoxOffset = number | `${number}%` | BoxPx;
-export type BoxPosition = 'relative' | 'absolute' | 'sticky';
+export type BoxPosition = 'relative' | 'absolute' | 'sticky' | 'static';
 /** The viewport's height less this many px (never below 0), following a rotation or a resize. */
 export interface BoxViewportHeight {
   viewportMinus: number;
@@ -94,16 +104,6 @@ export type BoxTransformOrigin =
 export type BoxBorderStyle = 'solid' | 'dashed';
 
 /**
- * One grid track: design px (`104`), the content's size (`auto`,
- * `min-content`, `max-content`), a share of the free room (`'1fr'`).
- */
-export type BoxTrackSize = number | 'auto' | 'min-content' | 'max-content' | `${number}fr`;
-/** A track, or a range a track stays between (`{ min: 'min-content', max: 104 }`: CSS's `minmax`). */
-export type BoxTrack = BoxTrackSize | { min: BoxTrackSize; max: BoxTrackSize };
-/** A number of equal columns (`2`: each `minmax(0, 1fr)`, so long content never widens one), or each column's track. */
-export type BoxColumns = number | readonly BoxTrack[];
-
-/**
  * A ring drawn OUTSIDE the box's border, taking no room: a selected card, a
  * keyboard focus. `width` and `offset` in px; the colour as `borderColor`
  * reads it, `primary` by default.
@@ -114,45 +114,6 @@ export interface BoxRing {
   /** How far outside the border the ring starts; `0` touches it. */
   offset?: number;
 }
-
-/** What a `below` entry changes while it holds. */
-export interface BoxBelowChanges {
-  /** Let a flex row's children wrap onto more lines. */
-  wrap?: boolean;
-  /** Take the box out of the layout: a sentence that leaves whole rather than as "Qu…". */
-  hidden?: boolean;
-  direction?: BoxDirection;
-  /** A grid's columns there (`1`: one column on a phone). */
-  columns?: BoxColumns;
-  /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
-  rows?: readonly BoxTrack[];
-}
-
-/**
- * What a box changes while its CONTAINER is narrower than `width` (design
- * px): the space it is given, never the viewport's. `container` names the
- * ancestor box (its `container` prop) to measure; unset, the nearest one.
- */
-export interface BoxBelowWidth extends BoxBelowChanges {
-  width: number;
-  container?: string;
-  phoneOrTouch?: never;
-}
-
-/**
- * What a box changes on a phone or a touch screen: a viewport under the
- * theme's `md` (900) or a coarse pointer, whatever the box's own width. For
- * the separator that belongs to an inline action (" · Copiar…") and leaves
- * once that action takes its own tap-sized line (`Button` `inline`, the same
- * rule). Native is always a phone or a touch screen, so it always holds there.
- */
-export interface BoxBelowPhoneOrTouch extends BoxBelowChanges {
-  phoneOrTouch: true;
-  width?: never;
-  container?: never;
-}
-
-export type BoxBelow = BoxBelowWidth | BoxBelowPhoneOrTouch;
 
 export interface BoxSpacingProps {
   p?: number;
@@ -177,13 +138,30 @@ export interface BoxSpacingProps {
   columnGap?: number;
 }
 
-export interface BoxBaseProps extends BoxSpacingProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
   align?: BoxAlign;
   justify?: BoxJustify;
   wrap?: boolean;
+  /**
+   * How the box sits among what is around it. `inline`: in the line of text
+   * (with a flex prop, an inline flex box; native puts it at the start of its
+   * line). `block`: on a line of its own, for a `component` that is inline by
+   * nature. `none`: no box is drawn and the children belong to the parent, so
+   * the box's own ground, padding, gap and border draw nothing. Never `none` on
+   * an element with a role, a name or the focus: a browser or a phone may drop
+   * them. `inert` still shuts off all the box holds.
+   */
+  flow?: BoxFlow;
+  /**
+   * On `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets,
+   * margin, padding and border the browser gives it. A list is still announced
+   * as one, and any margin, padding or border the box names still draws. No effect on
+   * native, where no element has a look of its own.
+   */
+  plain?: boolean;
   /** Where this box sits across its flex parent, overriding the parent's `align` for it alone. */
   alignSelf?: BoxAlign;
   flex?: number;
@@ -199,9 +177,9 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /** px, a percentage, or `auto` (the box's own size). */
   basis?: BoxDimension;
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
-  minHeight?: BoxDimension | BoxPx;
+  minHeight?: BoxSize;
   /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content, `min-content` stops it at its longest word (web only: `BoxMinWidth`). */
-  minWidth?: BoxDimension | 'min-content';
+  minWidth?: BoxSize | 'min-content';
   /**
    * The named area of the parent's grid this box sits in (`grid-area` on the
    * web). Native has no grid: the parent lays its children out in flex there,
@@ -261,8 +239,6 @@ export interface BoxBaseProps extends BoxSpacingProps {
   borderWidth?: BoxBorderWidth;
   /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
   borderStyle?: BoxBorderStyle;
-  /** One named 200ms change (web): `colors` eases the border and ground colours, `spacing` the padding. None for a person who asked for less motion; native draws the end state at once. */
-  transition?: 'colors' | 'spacing';
   /**
    * A grid of these columns (see {@link BoxColumns}). Setting `columns` or
    * `rows` makes the box a grid: `gap`, `rowGap` and `columnGap` space its
@@ -295,17 +271,8 @@ export interface BoxBaseProps extends BoxSpacingProps {
   doneRing?: boolean;
   /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
   focusRing?: BoxRing;
-  /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
-  cursor?: 'pointer' | 'default';
   /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default); it wins over `inert`'s dim. */
   opacity?: number;
-  /**
-   * Draws the box and everything in it in greys (web `filter: grayscale(1)`):
-   * a screen whose live data has stopped, still readable at full strength.
-   * Native draws it unchanged, never faded (NATIVE-NOTES): React Native has no
-   * filter, and fading would read as disabled, which this state is not.
-   */
-  grayscale?: boolean;
   /**
    * Draws the box this many times its size (`0.5` is half) without moving
    * anything around it: the layout keeps the unscaled box. About
@@ -314,10 +281,10 @@ export interface BoxBaseProps extends BoxSpacingProps {
   scale?: number;
   /** The point `scale` grows from: `'top left'` keeps the top-left corner where it is. */
   transformOrigin?: BoxTransformOrigin;
-  width?: BoxDimension;
-  height?: BoxDimension;
+  width?: BoxSize;
+  height?: BoxSize;
   /** The ceiling a growing box stops at across. */
-  maxWidth?: BoxDimension;
+  maxWidth?: BoxSize;
   /**
    * The ceiling a growing box stops at down the page; `scroll` keeps the rest
    * in reach. A number above 1 is px (dp on native) and never follows the type
@@ -339,11 +306,18 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * `sticky` keeps the box in view at its offset while its parent scrolls past
    * (web); native has none, so the box is drawn in place and its offsets are
    * ignored.
+   * `static` is a box in its own place, for one that is `sticky` only at times.
    */
   position?: BoxPosition;
   /** The four offsets at once; a side set on its own wins over it. */
   inset?: BoxOffset;
-  top?: BoxOffset;
+  /**
+   * With `position="sticky"` it also takes a CSS length expression, for a layer
+   * that sticks under a bar whose height the page keeps in a custom property:
+   * `top="var(--bar-height, 0px)"` ({@link BoxLengthExpression}). Read only
+   * there: on any other box, and on native, an expression writes nothing.
+   */
+  top?: BoxOffset | BoxLengthExpression;
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
@@ -382,6 +356,15 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * by the platform.
    */
   scrollMarginTop?: number;
+  /**
+   * The room each control INSIDE the box keeps when the focus brings it into
+   * view, for a list that scrolls under a bar that sticks to an edge: with it, Tab never
+   * stops on a button behind the bar. `top` and `bottom` in spacing units like
+   * `mt`, or a CSS length expression when the bar's height is in a custom
+   * property. A control's own `scrollMarginTop` wins. Web only: nothing on
+   * native, where the platform scrolls nothing into view.
+   */
+  controlsScrollMargin?: { top?: BoxScrollMargin; bottom?: BoxScrollMargin };
   testID?: string;
   dataTestId?: string;
 }
@@ -391,9 +374,9 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
+  'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'shadow', 'bgFade', 'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

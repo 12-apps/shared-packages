@@ -34,15 +34,14 @@ export const textStepOf = (size: TextSize): UiTypeStep =>
 export const HEADING_DEFAULT_WEIGHT = 600;
 export const HEADING_LETTER_SPACING_EM = -0.01;
 
-/** The `caption` variant: a step down at the default size, faded and looser. */
+/** The `caption` variant: a step down at the default size, quieter and looser. */
 export const CAPTION_FONT_SIZE = 12;
-export const CAPTION_OPACITY = 0.8;
 export const CAPTION_LETTER_SPACING_EM = 0.02;
 
 /**
  * The `overline` variant: a section title at the caption's size, in capitals,
  * tracked out so the capitals do not crowd, semibold unless a weight is given.
- * It keeps its full ink: a title faded like a caption falls under AA on a card.
+ * It keeps its full ink: only a caption is drawn quieter.
  */
 export const OVERLINE_FONT_SIZE = CAPTION_FONT_SIZE;
 export const OVERLINE_LETTER_SPACING_EM = 0.04;

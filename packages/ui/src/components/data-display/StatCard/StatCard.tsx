@@ -12,6 +12,7 @@ import { Skeleton } from '../../layout/Skeleton/Skeleton';
 import { deltaAriaLabel, deltaTone, deltaToneColor } from './stat-card-delta';
 import { STAT_CARD_METRICS as M } from './StatCard.metrics';
 import type { StatCardDelta, StatCardDeltaDirection, StatCardProps } from './StatCard.types';
+import { onPage } from '../../../platform/on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 
 /** The arrow each direction renders (decorative — the text carries the meaning). */
@@ -169,7 +170,7 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
     const labelId = React.useId();
     const testId = dataTestId || 'stat-card';
 
-    return (
+    return onPage(
       <Box
         role="group"
         aria-labelledby={labelId}
@@ -200,7 +201,7 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
             {hint}
           </Typography>
         )}
-      </Box>
+      </Box>,
     );
   },
 );

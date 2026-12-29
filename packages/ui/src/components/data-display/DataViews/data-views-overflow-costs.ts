@@ -18,6 +18,7 @@
  * controls, and so the prices, together — a denser theme fits more pills on
  * the same bar. No theme object reaches this file, so both renderers share it.
  */
+import { pillNames } from "../../layout/ContentToolbar/MultiSelectDropdown.base";
 import type { OverflowField } from "./data-views-overflow.base";
 import type { RangeValue } from "./data-views-types";
 
@@ -60,6 +61,7 @@ export function isRangeSet(range: RangeValue | undefined): boolean {
 /** The label a pill actually renders, which is what decides its width. */
 export function pillText<T extends Record<string, unknown>>(field: OverflowField<T>, values: string[]): string {
   if (values.length === 0) return field.label;
+  if (field.pill?.bindsScopes) return pillNames(field.label, values, field.pill.options).text;
   if (values.length === 1) {
     const option = field.pill?.options.find((entry) => entry.value === values[0]);
     return `${field.label}: ${option?.label ?? values[0]}`;

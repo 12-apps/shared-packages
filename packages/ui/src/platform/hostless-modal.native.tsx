@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Modal, type ModalProps } from 'react-native';
 
+import { OnPage } from './on-page.native';
 import { CutByModalContext } from '../components/utility/Portal/portal-store.native';
 
 /**
@@ -11,7 +12,9 @@ import { CutByModalContext } from '../components/utility/Portal/portal-store.nat
 export function HostlessModal({ children, ...props }: ModalProps): React.JSX.Element {
   return (
     <Modal {...props}>
-      <CutByModalContext.Provider value={false}>{children}</CutByModalContext.Provider>
+      <CutByModalContext.Provider value={false}>
+        <OnPage>{children}</OnPage>
+      </CutByModalContext.Provider>
     </Modal>
   );
 }

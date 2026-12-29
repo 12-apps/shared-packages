@@ -1,4 +1,4 @@
-import { alpha, darken, getOverlayAlpha, lighten } from '@mui/material/styles/index.js';
+import { alpha, darken, lighten } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { blend } from '../../../tokens/color';
@@ -14,9 +14,10 @@ import {
 } from './Button.hover';
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
+import { pageGrounds } from '../../../tokens/page-grounds';
 import { rem } from '../../../tokens/relative';
-import { surfaces } from '../../../tokens/surfaces';
 import { inkOver } from '../../../tokens/theme';
+import { RAISED_EDGE_VAR } from '../../../utils/raised-paper';
 
 export interface ColorPalette {
   main: string;
@@ -88,20 +89,6 @@ const WASH = 0.1;
 const paper = (theme: Theme): string => theme.palette.background.paper;
 
 /**
- * The grounds a coloured outline's label is read on: the page, the paper and
- * the host's raised surface, and in a dark theme each of them under the white
- * overlay MUI paints on an elevation-1 Paper — a `Card` there is its surface
- * plus about 5% white, and that is where an outline action usually sits.
- */
-const outlineGrounds = (theme: Theme): string[] => {
-  const { raised } = surfaces(theme);
-  const flat = [theme.palette.background.default, raised, paper(theme)];
-  if (theme.palette.mode !== 'dark') return flat;
-  const lift = getOverlayAlpha(1);
-  return [...flat, ...flat.map((ground) => blend(ground, absoluteInk(theme).white, lift))];
-};
-
-/**
  * A COLOURED OUTLINE'S LABEL IS HELD AT AA ON ITS GROUND.
  *
  * It wrote in `palette.main` outright, the fill a solid button lays white ink
@@ -114,7 +101,7 @@ const outlineGrounds = (theme: Theme): string[] => {
  * a label's 4.5.
  */
 const outlineInk = (theme: Theme, palette: ColorPalette): string =>
-  holdContrast(palette.main, outlineGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
+  holdContrast(palette.main, pageGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
 
 /** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
 const quietWashInk = (theme: Theme, palette: ColorPalette): string =>
@@ -168,7 +155,12 @@ const VARIANT_STYLES: Record<
       },
     };
   },
-  ghost: quiet,
+  // On a raised surface by night the soft box MUI's shadow draws around it is lost
+  // in the plain paper, so it takes the surface's own edge (FUT-7379).
+  ghost: (theme, palette) => ({
+    ...quiet(theme, palette),
+    ...(theme.palette.mode === 'dark' ? { outline: `1px solid var(${RAISED_EDGE_VAR}, transparent)` } : {}),
+  }),
   text: (theme, palette) => ({
     ...quiet(theme, palette),
     border: `none`,

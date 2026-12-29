@@ -41,31 +41,28 @@ import type { SizeValue } from '../../../tokens/vocabulary';
  */
 function styledField(TextField: TextFieldSlimComponent) {
   return styled(TextField, {
-    shouldForwardProp: (prop) =>
-      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading', 'warning', 'valueType'].includes(prop as string),
+    // What the styles read travels in one prop: one name to keep off the field.
+    shouldForwardProp: (prop) => prop !== 'look',
   })<{
-    customVariant?: InputProps['variant'];
-    fieldSize: SizeValue;
-    floating?: boolean;
-    glow?: boolean;
-    pulse?: boolean;
-    loading?: boolean;
-    warning?: boolean;
-    valueType: ValueType;
-  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading, warning, valueType }) => ({
+    look: Pick<InputProps, 'variant' | 'floating' | 'glow' | 'pulse' | 'loading'> & {
+      size: SizeValue;
+      warning: boolean;
+      valueType: ValueType;
+    };
+  }>(({ theme, look: { variant, size, floating, glow, pulse, loading, warning, valueType } }) => ({
     position: 'relative',
     // The theme's field height for this size (outlined family, one line).
-    ...fieldControlStyles(theme, fieldSize),
+    ...fieldControlStyles(theme, size),
     opacity: loading ? INPUT_LOADING.opacity : 1,
 
     ...(glow ? glowStyles(theme) : {}),
-    ...(pulse ? pulseStyles(theme, fieldSize) : {}),
+    ...(pulse ? pulseStyles(theme, size) : {}),
     ...(floating ? floatingLabelStyles(theme) : {}),
 
     '& .MuiInputBase-root': {
       transition: 'all 0.3s ease',
-      ...inputRadiusStyles(theme, customVariant),
-      ...inputBaseStyles(theme, customVariant, warning),
+      ...inputRadiusStyles(theme, variant),
+      ...inputBaseStyles(theme, variant, warning),
     },
 
     ...browserControlSchemeStyles(theme),
@@ -245,16 +242,11 @@ function inputRenderer(
       <StyledTextField
         inputRef={fieldRef}
         variant={muiVariantFor(variant)}
-        customVariant={variant}
-        fieldSize={size}
-        floating={floating}
-        glow={glow}
-        pulse={pulse}
-        loading={loading}
+        look={{
+          variant, size, floating, glow, pulse, loading, warning: isWarning(tone, error), valueType: { align, weight, tabularNums },
+        }}
         label={label}
         error={error}
-        warning={isWarning(tone, error)}
-        valueType={{ align, weight, tabularNums }}
         helperText={helperText}
         fullWidth={fullWidth}
         {...interactionProps(loading, onClick, props.disabled)}

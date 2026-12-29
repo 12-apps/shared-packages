@@ -1,6 +1,6 @@
 import { BillingBreakdownError } from "./errors";
-import { prorateYear } from "./proration";
-import type { CycleCharge, CycleChargeLine, OverageLine, ProratedLine, UnitLine } from "./usage-types";
+import { DAYS_IN_YEAR, prorateYear, upgradeShare } from "./proration";
+import type { CycleCharge, CycleChargeLine, OverageLine, ProratedLine, UnitLine, UpgradeDifferenceLine } from "./usage-types";
 import { isWhole } from "./whole";
 
 export { isWhole };
@@ -45,7 +45,7 @@ function checkUnitCount(charge: CycleCharge): void {
   if (charge.units === undefined) return;
   if (!isWhole(charge.units)) throw new BillingBreakdownError(`a charge for ${charge.units} units is not a whole count`);
   const billed = charge.lines.reduce(
-    (sum, line) => (line.kind === "UNITS" || line.kind === "PROMOTED_UNIT" ? sum + line.quantity : sum),
+    (sum, line) => (line.kind === "UNITS" || line.kind === "PROMOTED_UNIT" || line.kind === "UPGRADE_DIFFERENCE" ? sum + line.quantity : sum),
     0,
   );
   if (billed > 0 && billed !== charge.units) {
@@ -60,6 +60,28 @@ function checkLine(line: CycleChargeLine): void {
   if (line.kind === "OVERAGE") checkOverageArithmetic(line);
   if (line.kind === "UNITS" || line.kind === "PROMOTED_UNIT") checkUnitArithmetic(line);
   if (line.kind === "PRORATED") checkProratedArithmetic(line);
+  if (line.kind === "UPGRADE_DIFFERENCE") checkUpgradeArithmetic(line);
+}
+
+/**
+ * An upgrade line states the proration of its own price difference over its
+ * own days, per unit and rounded, then times its units, and is a charge
+ * (FUT-9290). A year divides by 365.
+ */
+function checkUpgradeArithmetic(line: UpgradeDifferenceLine): void {
+  const numbers = [line.daysLeft, line.periodDays, line.fromPriceCents, line.toPriceCents, line.quantity, line.unitAmountCents];
+  if (!numbers.every(isWhole) || line.quantity === 0 || line.toPriceCents <= line.fromPriceCents) {
+    throw new BillingBreakdownError("the upgrade line carries a number that is not whole, no unit, or no price rise");
+  }
+  if (line.interval === "YEAR" ? line.periodDays !== DAYS_IN_YEAR : line.periodDays === 0) {
+    throw new BillingBreakdownError(`an upgrade of a ${line.interval} cannot divide by ${line.periodDays} days`);
+  }
+  const share = upgradeShare(line.interval, line.toPriceCents - line.fromPriceCents, line.daysLeft, line.periodDays);
+  if (share === 0 || line.unitAmountCents !== share || line.amountCents !== share * line.quantity) {
+    throw new BillingBreakdownError(
+      `the upgrade line says ${line.quantity} × ${line.unitAmountCents} = ${line.amountCents}, but ${line.daysLeft} of ${line.periodDays} days of ${line.toPriceCents - line.fromPriceCents} is ${share} a unit`,
+    );
+  }
 }
 
 /** A unit line bills at least one unit, and a promotion exactly one (FUT-8321). */
@@ -107,7 +129,8 @@ function checkOverageArithmetic(line: OverageLine): void {
 
 /**
  * One BASE per breakdown; one OVERAGE per (meter, usage period); one UNITS
- * and one PROMOTED_UNIT per period; one PRORATED per (unit, entry).
+ * and one PROMOTED_UNIT per period; one PRORATED per (unit, entry); one
+ * UPGRADE_DIFFERENCE.
  */
 function lineKey(line: CycleChargeLine): string {
   const start = line.period.start.toISOString();
@@ -122,5 +145,7 @@ function lineKey(line: CycleChargeLine): string {
       return `the promoted unit for ${start}`;
     case "PRORATED":
       return `the prorated share of ${line.unitId} from ${start}`;
+    case "UPGRADE_DIFFERENCE":
+      return "the upgrade difference";
   }
 }

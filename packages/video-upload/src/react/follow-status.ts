@@ -77,9 +77,9 @@ function unsettled(f: Follow): void {
  * the follow goes on with its back-off. Answers `null` when there is no response to read.
  */
 async function ask(f: Follow): Promise<Response | null> {
-  const { fetchImpl, apiBase, credentials, messages } = f.ctl.binding.current;
+  const { fetchImpl, apiBase, query, credentials, messages } = f.ctl.binding.current;
   try {
-    return await (fetchImpl ?? fetch)(statusUrl(apiBase, f.key), {
+    return await (fetchImpl ?? fetch)(statusUrl(apiBase, f.key, query), {
       credentials,
       signal: f.control.signal,
       headers: { accept: 'application/json' },

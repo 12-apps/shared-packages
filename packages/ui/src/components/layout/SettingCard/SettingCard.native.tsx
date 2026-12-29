@@ -15,6 +15,7 @@ import { GridCellContext, useGridPlace } from '../../../platform/grid-place.nati
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { onPage } from '../../../platform/on-page.native';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Chip } from '../../data-display/Chip/Chip.native';
@@ -104,7 +105,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
     </Button>
   );
 
-  return (
+  return onPage(
     <GridCellContext.Provider value={place.inside}>
       <View
         ref={place.ref}
@@ -127,7 +128,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
           </>
         )}
       </View>
-    </GridCellContext.Provider>
+    </GridCellContext.Provider>,
   );
 });
 

@@ -3,6 +3,8 @@ import React from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { BoxForm } from './BoxForm';
+import { Button } from '../../form/Button';
+import { Input } from '../../form/Input';
 import { Text } from '../../typography/Text';
 import { Box } from '../Box';
 import { BoxButton } from '../BoxButton';
@@ -48,6 +50,32 @@ export const SubmitsWithItsButton: Story = {
     await expect(onSubmit).not.toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  },
+};
+
+const onSend = fn();
+
+/** `onSend` runs for a `Button`'s press and for Enter in an `Input`, on both renderers, and not while the button is off. */
+export const SendsWithButtonAndEnter: Story = {
+  render: function Send() {
+    const [code, setCode] = React.useState('');
+    return (
+      <BoxForm gap={1} onSend={onSend}>
+        <Input label="Code" value={code} onChange={(event) => setCode(event.target.value)} />
+        <Button type="submit" disabled={code === ''}>Send</Button>
+      </BoxForm>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    onSend.mockClear();
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole('textbox');
+    await userEvent.type(field, '{Enter}');
+    await expect(onSend).not.toHaveBeenCalled();
+    await userEvent.type(field, '1{Enter}');
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    await userEvent.click(canvas.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(2));
   },
 };
 

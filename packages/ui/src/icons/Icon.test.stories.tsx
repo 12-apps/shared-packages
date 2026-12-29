@@ -2,11 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { expect, within } from 'storybook/test';
 
+import { GlyphIcon } from './GlyphIcon';
 import LockOpenOutlined from './glyphs/LockOpenOutlined';
 import { Icon } from './Icon';
 import { ICON_PATHS } from './paths.generated';
 import { drawnGround } from '../components/data-display/DataViews/__stories__/drawn-ground';
 import { Box } from '../components/layout/Box/Box';
+import { Text } from '../components/typography/Text';
 import { ThemeScope } from '../provider/ThemeScope';
 import { getContrastRatio } from '../tokens/color';
 
@@ -91,6 +93,36 @@ export const FixedPxAtAnyTextSize: Story = {
   },
 };
 
+/** A glyph of its own size in a sentence, `inline`: its foot is 0.15 of the TEXT's size under the line, at any size. */
+export const InlineSitsOnTheLineAtAnySize: Story = {
+  name: '📝 Inline Sits On The Line At Any Size',
+  render: () => (
+    <Box direction="column" gap={1}>
+      {[16, 24, 48].map((size) => (
+        <Text key={size} as="p">
+          Toque em <Icon name="Home" size={`px(${size})`} inline dataTestId={`inline-${size}`} /> para voltar.
+        </Text>
+      ))}
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const size of [16, 24, 48]) {
+      const glyph = canvas.getByTestId(`inline-${size}`);
+      const box = glyph.getBoundingClientRect();
+      await expect(box.height, String(size)).toBe(size);
+      // An empty inline box stands on the baseline.
+      const line = document.createElement('span');
+      line.style.cssText = 'display:inline-block;width:0;height:0';
+      glyph.after(line);
+      const under = box.bottom - line.getBoundingClientRect().bottom;
+      line.remove();
+      const text = Number.parseFloat(window.getComputedStyle(glyph.parentElement as HTMLElement).fontSize);
+      await expect(Math.abs(under - text * 0.15), String(size)).toBeLessThan(0.5);
+    }
+  },
+};
+
 export const PaletteFill: Story = {
   name: '🎨 Palette Fill',
   render: () => (
@@ -159,5 +191,34 @@ export const Accessibility: Story = {
     // MUI's SvgIcon names the glyph with a <title>; react-native-svg with aria-label.
     const name = named.getAttribute('aria-label') ?? named.querySelector('title')?.textContent;
     await expect(name).toBe('Atenção');
+  },
+};
+
+export const NamedWithNoHoverTitle: Story = {
+  args: { name: 'Warning', label: 'Atenção', hoverTitle: false },
+  play: async ({ canvasElement }) => {
+    const icon = within(canvasElement).getByRole('img', { name: 'Atenção' });
+    await expect(icon.querySelectorAll('title')).toHaveLength(0);
+  },
+};
+
+/**
+ * The label is read once: it is the name, and never the description too, with
+ * the `<title>` or without it. The play function cannot see the accessibility
+ * tree; `accessibleNames` has the test runner read it from the browser.
+ */
+export const NameIsNotRepeated: Story = {
+  parameters: {
+    accessibleNames: ['icon', 'glyph', 'no-title'].map((testId) => ({ testId, name: 'Atenção', description: '' })),
+  },
+  render: () => (
+    <Box direction="row" gap={1}>
+      <Icon name="Warning" label="Atenção" dataTestId="icon" />
+      <GlyphIcon glyph={LockOpenOutlined} label="Atenção" dataTestId="glyph" />
+      <Icon name="Warning" label="Atenção" hoverTitle={false} dataTestId="no-title" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByRole('img', { name: 'Atenção' })).toHaveLength(3);
   },
 };

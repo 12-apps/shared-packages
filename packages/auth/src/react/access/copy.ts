@@ -1,5 +1,20 @@
-import type { CheckEmailCopy } from "./check-email";
 import type { RateLimitCopy } from "./rate-limit";
+
+/** The words of the "confira seu e-mail" panel. */
+export interface CheckEmailCopy {
+  /** "Confira seu e-mail" */
+  title: string;
+  /** Takes the address: "Enviamos um link para {email}." */
+  description: (email: string) => string;
+  /** "Reenviar o link" */
+  resend: string;
+  /** "Usar outro e-mail" */
+  changeEmail: string;
+  /** Shown once a resend succeeds. */
+  resent: string;
+  /** While the resend is in flight. */
+  resending: string;
+}
 
 /**
  * Every sentence this surface says, as one required record.

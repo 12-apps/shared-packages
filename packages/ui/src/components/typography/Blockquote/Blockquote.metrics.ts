@@ -39,11 +39,9 @@ export const QUOTE_MARK_SIZE = 32;
 export const QUOTE_MARK_OPACITY = 0.3;
 
 /**
- * The author and source under the quote, right-aligned. The author is the
- * quote's ink at 0.8; the source is the theme's `text.secondary`, with no
- * opacity on top (0.7 inside the 0.8 measured 3.77:1 at 12px).
+ * The author and source under the quote, right-aligned. Their inks, and the
+ * quote's own, are calculated in `Blockquote.inks.ts`.
  */
-export const AUTHOR_OPACITY = 0.8;
 export const AUTHOR_FONT_SIZE = 14;
 export const AUTHOR_FONT_WEIGHT = 600;
 export const SOURCE_FONT_SIZE = 12;

@@ -189,9 +189,13 @@ describe('autosave creating a new report', () => {
     await screen.findByTestId('report-editor-save');
 
     fireEvent.click(await screen.findByTestId('block-template-picker-blank'));
-    await waitFor(() => {
-      expect(screen.queryByTestId('block-template-picker')).toBeNull();
-    });
+    // The dialog leaves with a transition over a full canvas render: under a second here, over one on a loaded runner.
+    await waitFor(
+      () => {
+        expect(screen.queryByTestId('block-template-picker')).toBeNull();
+      },
+      { timeout: 5000 },
+    );
     // A name is what makes the document valid enough for autosave to create it.
     fireEvent.change(screen.getByTestId('report-editor-name'), {
       target: { value: 'Relatório novo' },

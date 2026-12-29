@@ -89,6 +89,7 @@ import { Switch } from '@procurement/ui';
 | `loadingLabel`  | `string`                                                                      | `loading`   | React Native only: the busy spinner's accessible name (`UI_LABELS[locale].common.loading`) |
 | `ripple`        | `boolean`                                                                     | `false`     | Enable ripple effect on interaction              |
 | `pulse`         | `boolean`                                                                     | `false`     | Enable pulse animation on thumb                  |
+| `tapSize`       | `number`                                                                      | -           | Least width and height a finger can press, in design px (`44`); the drawing and the row do not change |
 | `disabled`      | `boolean`                                                                     | `false`     | Disables switch interaction                      |
 | `dataTestId`    | `string`                                                                      | -           | Custom test ID for testing                       |
 | `onClick`       | `(event) => void`                                                             | -           | Click event handler                              |
@@ -294,8 +295,43 @@ import Close from '@mui/icons-material/Close';
   hand-setting the role without also handling `aria-checked`.
 - **The tap target is the LABEL.** `SWITCH_SIZES.xl`, the largest, is 34px tall
   against the 40px floor, so no `size` clears it. The label carries the floor
-  instead (`TAP_TARGET_MIN`), which is why an unlabelled `Switch` at a phone
-  width still wants a target around it drawn by the caller.
+  instead (`TAP_TARGET_MIN`). An unlabelled `Switch`, alone in a list row, asks
+  for its own with `tapSize={44}`.
+- **`tapSize` grows the touch area, never the drawing.** The area is at least
+  that wide and tall, centred on the control, takes no room in the row and is
+  invisible to assistive technology. A press on it toggles the switch once. While
+  it is `disabled` or `loading` the switch does nothing, and a clickable row
+  behind it hears the press, as it does with no `tapSize`. It stays at the
+  number under a compact density. Where two rows sit closer than `tapSize`, a
+  touch between them goes to the nearer switch, as long as BOTH set `tapSize`:
+  beside a switch without it, or any other control, the area simply lies over
+  what it reaches, so set it on every row of a list or on none.
+- **On the web the larger area starts when its file arrives,** asked for when a
+  switch with `tapSize` mounts. Until then, or if it fails to load, the switch
+  works at its own size, and the next mount asks again (a browser may remember
+  the failure until the page is loaded again). A press already under way when
+  the file arrives ends as it began: the area starts after it. One exception: a
+  finger put down beside the drawing before the switch mounts, as on a page the
+  server drew, does not toggle it, and the next tap there does.
+- **A switch out of sight does not answer through its `tapSize` area.** While
+  the middle of the control is covered (a dialog, a sticky header) or cut off by
+  the edge of a scroller, or the whole control is past the edge of the window, a
+  press on the area goes to the nearest switch in sight there, else to what is
+  behind it, such as a clickable row. The part of the drawing still in sight
+  keeps working, as it does with no `tapSize`, and a switch partly past the edge
+  of the window keeps its area.
+- **A press on the area never scrolls the page or a list** to bring the switch
+  into view.
+- **The area never makes a list scroll:** at the edge of something that scrolls
+  or clips it is cut instead. Measured in a scroller with no padding at `44`,
+  where 22px each way is the whole area and the drawing sits 3.5px above the
+  middle of its row: the first 44px row answers 19px above the control and the
+  last one the whole 22px below; the first 36px row answers 15px above and the
+  last one 21px below. An `xs` flush with the side of one loses 5px there. Give
+  the scroller padding where that matters.
+- **The area covers whatever sits close to the control:** anything closer to the
+  control than the area reaches, so leave that gap before another control: 5px
+  on each side of an `xs` at `44`, nothing beside an `md`.
 
 ### Keyboard Shortcuts
 
@@ -322,6 +358,17 @@ import Close from '@mui/icons-material/Close';
 8. **Consider mobile**: Use appropriate sizes for touch targets (minimum 44x44px)
 
 ## Examples
+
+### Alone in a List Row
+
+```tsx
+<Switch
+  tapSize={44}
+  checked={active}
+  onChange={handleChange}
+  inputProps={{ 'aria-label': 'Show this message' }}
+/>
+```
 
 ### Settings Toggle
 

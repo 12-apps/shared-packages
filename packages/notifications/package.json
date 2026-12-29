@@ -42,6 +42,10 @@
       "default": "./dist/hono/index.js"
     },
     "./react": {
+      "react-native": {
+        "types": "./dist/react/device.d.ts",
+        "default": "./dist/react/device.js"
+      },
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
@@ -66,6 +70,10 @@
       "default": "./dist/toast/index.js"
     },
     "./toast/react": {
+      "react-native": {
+        "types": "./dist/toast/react/index.native.d.ts",
+        "default": "./dist/toast/react/index.native.js"
+      },
       "types": "./dist/toast/react/index.d.ts",
       "default": "./dist/toast/react/index.js"
     },
@@ -78,6 +86,10 @@
       "default": "./dist/manifest/server.js"
     },
     "./manifest/web": {
+      "react-native": {
+        "types": "./dist/manifest/device.d.ts",
+        "default": "./dist/manifest/device.js"
+      },
       "types": "./dist/manifest/web.d.ts",
       "default": "./dist/manifest/web.js"
     },

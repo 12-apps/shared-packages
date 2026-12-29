@@ -13,9 +13,10 @@ import { useUiTheme } from '../../provider/use-ui-theme.native';
 /**
  * The `Box` props a native control cannot honour: a `Pressable`, a
  * `TextInput` and an `Image` lay out no grid of cells, hold no scroller and
- * are no container. Put a `Box` around or inside it for those.
+ * are no container. Nor do they take a `Box`'s `flow` and `plain`. Put a `Box`
+ * around or inside it for those.
  */
-export type BoxOnlyProps = 'columns' | 'rows' | 'autoRows' | 'container' | 'scroll';
+export type BoxOnlyProps = 'columns' | 'rows' | 'autoRows' | 'container' | 'scroll' | 'flow' | 'plain';
 
 /** The `aria-*` React Native reads on a device; every other one is the browser's alone. */
 const DEVICE_ARIA = new Set([

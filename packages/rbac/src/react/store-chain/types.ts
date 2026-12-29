@@ -3,7 +3,7 @@ import type {
   NetworkRolesPort,
   NetworkRolesViewer,
 } from '../network-team/roles-types';
-import type { NetworkPerson, NetworkPlace } from '../network-team/types';
+import type { NetworkErrorReporter, NetworkPerson, NetworkPlace } from '../network-team/types';
 
 /**
  * What one store's Equipe and Papéis read about the chain above it (contract
@@ -28,4 +28,10 @@ export interface StoreChainSnapshot {
 export interface StoreChainPort extends Omit<NetworkRolesPort, 'load'> {
   /** Null for a store in no network: both screens stay as they are. */
   load(): Promise<StoreChainSnapshot | null>;
+  /**
+   * The host's error reporter: a failed chain read reaches it once, as
+   * `store-chain-load`, after the screen shows it failed. The plan's refusal
+   * (402) is the upsell, never reported.
+   */
+  onError?: NetworkErrorReporter | undefined;
 }

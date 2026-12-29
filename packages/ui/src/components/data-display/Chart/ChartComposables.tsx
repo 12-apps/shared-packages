@@ -6,6 +6,7 @@ import React from 'react';
 import { Legend, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { rem, remPx, sxRem } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 /**
  * Raw chart composables (Squire's ChartConfig pattern, MUI-themed): a
@@ -95,7 +96,7 @@ export const ChartTooltipContent: React.FC<ChartTooltipContentProps> = ({
     return value ?? '';
   };
   return (
-    <Paper elevation={4} sx={{ px: 1.5, py: 1, border: `1px solid ${theme.palette.divider}` }}>
+    <Paper elevation={4} sx={{ ...PLAIN_PAPER, px: 1.5, py: 1, border: `1px solid ${theme.palette.divider}` }}>
       {label !== undefined && label !== '' && (
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
           {label}

@@ -7,6 +7,7 @@ import React from 'react';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { rem } from '../../../tokens/relative';
+import { alertEdge } from '../../../utils/raised-paper';
 
 import { INFINITE_SCROLL } from './InfiniteScroll.metrics';
 import type { InfiniteScrollProps } from './InfiniteScroll.types';
@@ -44,7 +45,7 @@ export const DefaultError: React.FC<{ error: Error; errorText?: string }> = ({
   error,
   errorText = EN_US_UI_LABELS.infiniteScroll.loadFailed,
 }) => (
-  <Alert severity="error" sx={{ m: 2 }}>
+  <Alert severity="error" sx={[{ m: 2 }, alertEdge('error')]}>
     {error.message || errorText}
   </Alert>
 );

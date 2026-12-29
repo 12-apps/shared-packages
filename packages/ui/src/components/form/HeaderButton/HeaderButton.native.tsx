@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { Button, paintFor } from '../Button/Button.native';
 import type { ButtonVariant } from '../Button/Button.base';
 import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, buttonPalette } from '../Button/Button.metrics';
+import { OnFill } from '../../layout/Box/on-fill.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
@@ -78,6 +79,28 @@ export function headerButtonInk(
   return String(paintFor(theme, VARIANTS[variant], house, buttonPalette(theme, house), false).label.color);
 }
 
+/** What a contained button paints, at rest or `pressed`: a word its host puts in it (a glyph in `Text`) is calculated on it. */
+function fillOf(theme: UiTheme, { variant, color, disabled }: Pick<HeaderButtonProps, 'variant' | 'disabled'> & { color: keyof typeof COLORS }, pressed: boolean): string | undefined {
+  if (variant !== 'contained' || disabled) return undefined;
+  return String(paintFor(theme, 'solid', COLORS[color], buttonPalette(theme, COLORS[color]), false)[pressed ? 'pressed' : 'container'].backgroundColor);
+}
+
+/** {@link fillOf} now, and the handlers that tell it of a finger on the button. */
+function useFill(props: Parameters<typeof fillOf>[1], onPressIn: TooltipHold['onPressIn']): { fill: string | undefined } & Required<Pick<React.ComponentProps<typeof Button>, 'onPressIn' | 'onPressOut'>> {
+  const theme = useUiTheme();
+  const [pressed, setPressed] = React.useState(false);
+  // A button switched off under the finger never hears it leave.
+  if (props.disabled && pressed) setPressed(false);
+  return {
+    fill: fillOf(theme, props, pressed),
+    onPressIn: (event) => {
+      setPressed(true);
+      onPressIn?.(event);
+    },
+    onPressOut: () => setPressed(false),
+  };
+}
+
 /**
  * An icon in the button's ink, faded on a disabled button: a house `Icon` with no
  * colour of its own takes it, words in it (`▾`) get the `Text` React Native needs,
@@ -128,7 +151,11 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
   );
   const shown = collapsed ? undefined : label;
   const ink = headerButtonInk(theme, { variant, color, disabled });
-  const drawIcon = (given: React.ReactNode): React.JSX.Element | undefined => iconOf(given, typeIn(theme, ink), ink, disabled);
+  const { fill, ...press } = useFill({ variant, color, disabled }, onPressIn);
+  const drawIcon = (given: React.ReactNode): React.JSX.Element | undefined => {
+    const drawn = iconOf(given, typeIn(theme, ink), ink, disabled);
+    return drawn && <OnFill fill={fill}>{drawn}</OnFill>;
+  };
   const end = drawIcon(endIcon);
   return (
     <Button
@@ -138,7 +165,7 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
       icon={drawIcon(icon)}
       disabled={disabled}
       onClick={onClick}
-      onPressIn={onPressIn}
+      {...press}
       onLongPress={onLongPress}
       accessibilityHint={tooltipHint(props)}
       dataTestId={dataTestId}

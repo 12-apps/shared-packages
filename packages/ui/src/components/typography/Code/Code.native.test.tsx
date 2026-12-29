@@ -3,7 +3,7 @@ import * as React from 'react';
 import { Clipboard } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { copyCode } from './Code.copy.native';
+import { copyText as copyCode } from '../../utility/copyText/copyText.native';
 import {
   Code,
   blockCodePadding,

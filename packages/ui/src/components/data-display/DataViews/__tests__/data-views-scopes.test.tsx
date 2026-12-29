@@ -390,3 +390,28 @@ describe("a table declaring no scopes", () => {
     expect(last(queries)).not.toHaveProperty("scope");
   });
 });
+
+// FUT-9273: the toolbar band and the scope strip bleed into the page's gutter.
+// They cancel only the gutter beyond AppFrame.Main's end room, so neither one
+// reaches under what the host keeps that strip for (a floating tab).
+describe("the toolbar band and the scope strip, at the page's end edge", () => {
+  const css = (): string =>
+    Array.from(document.querySelectorAll("style"), (tag) => tag.textContent ?? "")
+      .join("\n")
+      .replace(/\s+/g, "");
+  const END = (gutter: number): string =>
+    `margin-right:calc(-1*max(0px,${String(gutter)}px-var(--app-frame-end-room,0px)));padding-right:max(0px,${String(gutter)}px-var(--app-frame-end-room,0px));`;
+
+  it("cancels only the gutter beyond the end room, 16px and 24px from md, on both bands", () => {
+    renderGrid({ scopes: SCOPES });
+    const strip = screen.getByTestId("pagamentos-scopes");
+    const own = Array.from(strip.classList).filter((name) => css().includes(`.${name}{`) || css().includes(`.${name}:`));
+    const stripRules = own.map((name) => css().split("}").filter((rule) => rule.includes(`.${name}`)).join("}")).join("}");
+    expect(stripRules).toContain(END(16));
+    expect(stripRules).toContain(END(24));
+    expect(stripRules).not.toMatch(/margin-right:-16px|margin-right:-24px/);
+    // The toolbar band above it bleeds the same way: each length twice, the band's and the strip's.
+    expect(css().split(END(16)).length - 1).toBeGreaterThanOrEqual(2);
+    expect(css().split(END(24)).length - 1).toBeGreaterThanOrEqual(2);
+  });
+});

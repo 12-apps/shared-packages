@@ -551,6 +551,65 @@ export const Shape: Story = {
 };
 
 /**
+ * `labelSize`, `paddingX` and `px(N)` (FUT-7261). A 13px label with 8px sides
+ * over exactly 40px, beside the size's own; a "⋮" in an exact 40px square; an
+ * icon at 40px; and the same floor as a plain number, which follows the text
+ * size where `px(40)` does not.
+ */
+export const LabelPaddingAndPx: Story = {
+  render: () => (
+    <Box gap={3} dataTestId="story-label-px">
+      <Box direction="row" gap={1} align="center" wrap>
+        <Button variant="text" size="sm" labelSize={13} paddingX="px(8)" minTapHeight="px(40)" dataTestId="story-label-13">
+          Remover
+        </Button>
+        <Button variant="text" size="sm" dataTestId="story-label-plain">
+          Remover
+        </Button>
+      </Box>
+      <Box direction="row" gap={1} align="center" wrap>
+        <Button variant="text" size="sm" tapSize="px(40)" aria-label="Mais ações" dataTestId="story-px-tap">
+          ⋮
+        </Button>
+        <Button
+          variant="text"
+          size="sm"
+          icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
+          paddingX="px(8)"
+          minTapHeight="px(40)"
+          aria-label="Ver o pedido"
+          dataTestId="story-px-icon"
+        />
+      </Box>
+      <Box direction="row" gap={1} align="center" wrap>
+        <Button variant="outline" minTapHeight="px(48)" paddingX={32} dataTestId="story-px-floor">
+          Abrir
+        </Button>
+        <Button variant="outline" minTapHeight={48} paddingX={32} dataTestId="story-plain-floor">
+          Abrir
+        </Button>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `paddingY`: room above and below the label. Under the size's height floor a
+ * one-line label looks the same with and without it; a label on two lines, or
+ * a text at 200%, keeps the room instead of touching the edge.
+ */
+export const PaddingY: Story = {
+  render: () => (
+    <Box gap={1} align="start" width={180} maxWidth="100%" dataTestId="story-padding-y">
+      <Button variant="outline" size="sm" wrapLabel dataTestId="story-py-none">Enviar o documento assinado</Button>
+      <Button variant="outline" size="sm" wrapLabel paddingY="px(6)" dataTestId="story-py-px">Enviar o documento assinado</Button>
+      <Button variant="outline" size="sm" wrapLabel paddingY={6} dataTestId="story-py-design">Enviar o documento assinado</Button>
+      <Button variant="outline" size="sm" wrapLabel paddingY="px(6)" dataTestId="story-py-one-line">Enviar</Button>
+    </Box>
+  ),
+};
+
+/**
  * `flex={1}`: the button takes the room its neighbour leaves in the row, and
  * the neighbour keeps its whole label; under it, the same row without it.
  */

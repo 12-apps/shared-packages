@@ -138,6 +138,13 @@ and none of them change a public name: `platform.ts` holds the three predicates
 with no React, `pull-to-refresh.{pt-BR,en-US}.ts` hold the gesture's copy away
 from the invite's, and every original module re-exports what moved.
 
+On the web the listeners and the chip are not on that path either: they are a
+chunk of their own, loaded the first time the platform needs the gesture. The
+children do not mount again when it arrives. If it cannot be loaded, the app
+stays as it was and `onDiagnostic` is told `pwa: pull-to-refresh not loaded`
+with the `reason`; the chunk is asked for again the next time the
+gesture is turned on.
+
 ### `reloadApp()` is not quite `location.reload()`
 
 The open document is controlled by whichever worker was active when it loaded,
@@ -169,6 +176,43 @@ parent's own flex or grid items. `offsetTop` and `zIndex` place the indicator
 above the host's fixed chrome — exposed rather than hard-coded, because the app
 that adopted the install invite had to override *its* fixed placement with
 `!important`.
+
+## On a device
+
+`.`, `./platform`, `./reload`, `./pull-gesture`, `./react`,
+`./react/pull-to-refresh` and `./react/install-invite` have a React Native
+build under the `react-native` export condition, with the same names and types.
+`./server`, `./hono` and `./manifest` are the web's.
+
+```tsx
+<PullToRefresh
+  messages={PULL_TO_REFRESH_MESSAGES["pt-BR"]}
+  onRefresh={() => reloadApp({ reload: restartApp })}
+  onDiagnostic={reportWarning}
+>
+  <Screen>…</Screen>
+</PullToRefresh>
+```
+
+- **Pass `onRefresh`.** A device has no page to reload. Without it the gesture
+  does not mount, the children render as they are, and `onDiagnostic` is told
+  `pwa: pull-to-refresh not mounted: a device needs onRefresh`. `restartApp` is
+  the host's own restart; the device build requires `reload` and does not
+  compile without it.
+- **The page needs a scroller that takes the pull**: `Screen`, a vertical
+  `ScrollArea`, `AppFrame.Main` or a default `InfiniteScroll` of
+  `@12-apps/ui`. The pull and the spinner are the platform's own, so `geometry`
+  and `zIndex` are the web's alone.
+- **The invite draws nothing.** An app from a store is already installed.
+
+| asked on a device | answer |
+|---|---|
+| `isStandalone()`, `isHandheld()` | `true` |
+| `isIosInstallable()` | `false` |
+| `useInstallPrompt()` | `offer: "none"`, the answer an installed web app gets |
+| `needsPullToRefresh()`, `isInstalledHandheld()` | `true` |
+| `registerServiceWorker()`, `postToServiceWorker()` | nothing happens: there is no worker |
+| `documentAtTop()`, `pullBlockedBy()` | `false` |
 
 ## Two platforms that share nothing
 
@@ -215,6 +259,8 @@ Three things follow, each replacing something the obvious version got wrong:
 3. **It points.** Safari's share control is in the **bottom** bar, and a banner
    at the top of the page points at nothing. `placement="anchored"` (the
    default) fixes the card just above the control and aims a chevron at it.
+   The card stands over the end of the page: pad the page with
+   `fixedLayerRoom()` from `@12-apps/ui/utility/FixedLayer` and it covers no row.
    `placement="inline"` opts out when the host is already placing it low.
 
 **Be honest about the ceiling.** None of this makes iOS install *well* — Apple
@@ -239,3 +285,5 @@ mount, with a payload that reads as a decision table:
 ```bash
 pnpm --filter @12-apps/pwa test
 ```
+
+`*.native.test.tsx` run against the native build (`vitest.native.config.ts`).

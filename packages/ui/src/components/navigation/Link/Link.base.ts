@@ -159,6 +159,8 @@ export interface LinkBaseProps {
    * around it do not move, so leave the room where another control is near.
    */
   minTapHeight?: number;
+  /** `appearance="button"` only: the button fills the room across its container, as `Button`'s. */
+  fullWidth?: boolean;
   /** A disabled link is drawn muted and goes nowhere. */
   disabled?: boolean;
   /** Accessible name when the children are not text (an icon). */

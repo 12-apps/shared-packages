@@ -50,7 +50,7 @@ export const resolveSwitchProps = <P extends SwitchBaseProps>(props: P): Resolve
 export const SWITCH_BASE_KEYS = [
   'variant', 'color', 'size', 'label', 'description', 'glow', 'glass', 'gradient',
   'labelPosition', 'onIcon', 'offIcon', 'onText', 'offText', 'error', 'helperText',
-  'trackWidth', 'trackHeight', 'animated', 'loading', 'ripple', 'pulse', 'disabled',
+  'trackWidth', 'trackHeight', 'animated', 'loading', 'ripple', 'pulse', 'tapSize', 'disabled',
   'testID', 'dataTestId', 'data-testid',
 ] as const satisfies ReadonlyArray<keyof SwitchBaseProps | 'data-testid'>;
 

@@ -1,19 +1,23 @@
 import * as React from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
+import { contentTheme } from './box-colors';
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
-import { BOX_INERT_OPACITY } from './Box.base';
 import { useFrameWidth, useViewWidth } from './box-arranged-width.native';
 import { QueryProbe } from './box-query-probe.native';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
+import { flowSelf, opensInGrid, Unboxed } from './box-flow.native';
+import { warnOfNativeFlow, type FlowUse } from './box-flow.warning';
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
+import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
 import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
+import { boxStates, HIDDEN } from './box-states.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { useKeptEnd } from './use-kept-end.native';
@@ -21,7 +25,9 @@ import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { onOwnFill } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
 
@@ -35,36 +41,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   // The measured View places nothing: an absolute child stays placed against the content container.
   unpositioned: { position: 'static' },
-  // `inert`: no text selection and no touch inside; dimmed to MUI's disabled opacity unless the box sets its own.
-  inert: { userSelect: 'none', pointerEvents: 'none' },
-  inertDim: { opacity: BOX_INERT_OPACITY },
 });
-
-/**
- * What an `inert` box tells assistive technology: it is disabled, and what it
- * holds is out of the screen reader's reach, as the web's `inert` takes it out
- * of the accessibility tree: `importantForAccessibility` on Android
- * (TalkBack), `accessibilityElementsHidden` on iOS (VoiceOver).
- */
-const INERT_A11Y = {
-  accessibilityState: { disabled: true },
-  'aria-disabled': true,
-  'aria-hidden': true, // react-native-web reads neither prop below
-  importantForAccessibility: 'no-hide-descendants',
-  accessibilityElementsHidden: true,
-} as const;
-
-/**
- * What a `focusable` box carries: `tabIndex={-1}`, focusable from code and
- * never a Tab stop (react-native-web writes it to the DOM; React Native reads
- * it on Android). Not `accessible`: on iOS that makes the box one VoiceOver
- * element and hides the controls inside it (a "Ver planos" button under the
- * message). A `View` draws no focus ring, so there is none to drop.
- */
-const FOCUS_TARGET = { tabIndex: -1 } as const;
-
-/** `below`'s `hidden`: out of the layout, as the web's `display: none`. */
-const HIDDEN = { display: 'none' } as const;
 
 /**
  * A grid box on native: a wrapping row of cells once measured (`Columns`'
@@ -185,9 +162,9 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
   let column = 0;
-  return flatChildren(children).map(({ key, child }) => {
+  return flatChildren(children, '', opensInGrid).map(({ key, child }) => {
     const hidden = hiddenItem(child, widths);
-    const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % grid.columns.length];
+    const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % cells.length];
     if (!hidden) column += 1;
     const { stretch, place } = itemPlacement(child, align);
     return <View key={key} style={hidden || place === undefined ? cell : [cell, place]}>{filling(child, stretch)}</View>;
@@ -310,6 +287,9 @@ function scrollerWidth(insets: HorizontalInsets | null, outer: number | null, ar
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
  */
+/** A ground the caller's own `style` paints: `Box` does not know what it is. */
+const styledFill = (style: BoxProps['style']): boolean => ![undefined, 'transparent'].includes(StyleSheet.flatten(style)?.backgroundColor as string | undefined);
+
 /** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
@@ -318,33 +298,31 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const { props: own, hidden } = applyBelow(props, outer);
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight) };
+  const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
+  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);
-  const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
+  const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0, emPx);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, queryWidth);
   const corner = cornerStyle(layout.radius, theme);
-  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe };
+  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents: styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, base.backgroundColor), layoutHandler, frameLayout, arrangedLayout, probe };
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
-/** The accessibility, focus and look an `inert` or `focusable` box carries (its own `opacity` wins over the dim), and a box `below` hides. */
-function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean, resolved: NativeBoxLayout) {
-  const dimmed = layout.inert === true && resolved.opacity === undefined;
-  return {
-    a11y: { ...(layout.inert ? INERT_A11Y : {}), ...(layout.focusable ? FOCUS_TARGET : {}) },
-    extraStyle: [layout.inert ? styles.inert : null, dimmed ? styles.inertDim : null, hidden ? HIDDEN : null],
-  };
+/** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
+function checkFlow(use: FlowUse): void {
+  if (process.env.NODE_ENV !== 'production') warnOfNativeFlow(use);
 }
 
 /** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
 const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, ref) => {
-  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
+  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
+  checkFlow({ ...props, component, onLayout });
   const { a11y, extraStyle } = boxStates(layout, hidden, resolved);
   const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
@@ -352,11 +330,15 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
   const inner = (
     <ContainerScope name={layout.container} width={queryWidth}>
-      {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
+      <UiThemeContext.Provider value={contents}>
+        {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
+      </UiThemeContext.Provider>
     </ContainerScope>
   );
+  if (layout.flow === 'none') {
+    return <Unboxed {...heading} {...a11y} {...onLayoutProp(onLayout)} {...rest} ref={ref} box={{ ...props, component, onLayout, style }} testID={testID} hidden={hidden} style={style}>{children}</Unboxed>;
+  }
   const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
-
   if (!layout.scroll) {
     return (
       <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>

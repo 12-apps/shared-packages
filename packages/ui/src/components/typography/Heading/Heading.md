@@ -196,7 +196,7 @@ element; `onClick` and `onPress` both fire. See
 - Supports all HTML heading attributes (`id`, `aria-label`, etc.)
 - Screen reader compatible
 - Keyboard focusable when `tabIndex` is set
-- WCAG compliant color contrast ratios
+- Holds the contrast the theme declares (`theme.contrast`), every stop of a gradient too
 
 ## Best Practices
 

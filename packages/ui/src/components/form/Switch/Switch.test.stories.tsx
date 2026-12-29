@@ -621,3 +621,175 @@ export const IntegrationTest: Story = {
     });
   },
 };
+
+// ===== TOUCH AREA =====
+
+const TAP_ROW = 30;
+
+/** A press where a finger lands, this far below the middle of the drawn switch: on whatever the browser finds there. */
+const pressBelowMiddle = async (input: HTMLElement, below: number) => {
+  const box = (input.closest('.MuiSwitch-root') as HTMLElement).getBoundingClientRect();
+  const coords = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 + below };
+  const target = document.elementFromPoint(coords.clientX, coords.clientY) as Element;
+  await userEvent.pointer([{ keys: '[MouseLeft]', target, coords }]);
+};
+
+/** Two rows closer together than the touch area is tall, then one that asks for none. */
+export const TapSizeTest: Story = {
+  // Real hit testing of the web's area; the native twin reaches through `hitSlop`, which react-native-web ignores.
+  tags: ['native-skip'],
+  name: '👆 Tap Size Test',
+  render: () => (
+    <div style={{ width: 240, padding: 24 }}>
+      {[44, 44, undefined].map((tapSize, index) => (
+        <div key={index} data-testid={`tap-row-${index}`} style={{ height: TAP_ROW, display: 'flex', alignItems: 'center' }}>
+          <Switch tapSize={tapSize} dataTestId={`tap-${index}`} inputProps={{ 'aria-label': `Row ${index}` }} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const input = (index: number) => canvas.getByRole('checkbox', { name: `Row ${index}` });
+    const drawn = (index: number) => canvas.getByTestId(`tap-${index}`).closest('.MuiSwitch-root') as HTMLElement;
+
+    // The larger area starts when its file arrives.
+    await canvas.findByTestId('tap-0-tap-area');
+
+    await step('The area is at least 44px and the drawing and the row are the same', async () => {
+      const area = (canvas.getByTestId('tap-0-tap-area').querySelector('rect') as SVGRectElement).getBoundingClientRect();
+      await expect(area.width).toBeGreaterThanOrEqual(44);
+      await expect(area.height).toBeGreaterThanOrEqual(44);
+      for (const side of ['width', 'height', 'left'] as const) {
+        await expect(drawn(0).getBoundingClientRect()[side]).toBe(drawn(2).getBoundingClientRect()[side]);
+      }
+      await expect(canvas.getByTestId('tap-row-0').getBoundingClientRect().height).toBe(TAP_ROW);
+    });
+
+    await step('A press beside the drawn switch toggles it', async () => {
+      await pressBelowMiddle(input(0), -20);
+      await expect(input(0)).toBeChecked();
+      await expect(input(1)).not.toBeChecked();
+    });
+
+    await step('Between two rows, the nearer switch answers', async () => {
+      await pressBelowMiddle(input(0), TAP_ROW / 2 - 1);
+      await expect(input(0)).not.toBeChecked();
+      await expect(input(1)).not.toBeChecked();
+      await pressBelowMiddle(input(0), TAP_ROW / 2 + 1);
+      await expect(input(0)).not.toBeChecked();
+      await expect(input(1)).toBeChecked();
+    });
+
+    await step('The edge of the drawing its input does not cover is not dead', async () => {
+      await pressBelowMiddle(input(1), 12);
+      await expect(input(1)).not.toBeChecked();
+    });
+  },
+};
+
+const LIST_ROW = 36;
+const ROW_END = { height: LIST_ROW, display: 'flex', alignItems: 'center', justifyContent: 'flex-end' } as const;
+const COVER = { ...ROW_END, top: 0, zIndex: 2, background: 'Canvas' } as const;
+
+const TapRows: React.FC<{ list: string; count: number; tapSize?: number }> = ({ list, count, tapSize }) => (
+  <>
+    {Array.from({ length: count }, (_, index) => (
+      <div key={index} style={ROW_END}>
+        <Switch size="xs" tapSize={tapSize} inputProps={{ 'aria-label': `${list} ${index}` }} />
+      </div>
+    ))}
+  </>
+);
+
+/** A header as wide as the rows, with a margin beside both: there the area of a hidden switch is not covered. */
+const BesideHeader: React.FC<{ id: string; size: 'xs' | 'sm'; side: 'left' | 'right'; on: boolean }> = ({ id, size, side, on }) => (
+  <div data-testid={`beside ${id}`} style={{ overflow: 'auto', height: 100, padding: '0 24px' }}>
+    <div data-testid={`header ${id}`} style={{ ...COVER, position: 'sticky' }} />
+    {Array.from({ length: 5 }, (_, index) => (
+      <div key={index} style={{ ...ROW_END, justifyContent: side === 'left' ? 'flex-start' : 'flex-end' }}>
+        <Switch size={size} tapSize={44} defaultChecked={on} inputProps={{ 'aria-label': `Beside ${id} ${index}` }} />
+      </div>
+    ))}
+  </div>
+);
+
+const BESIDE = (['xs', 'sm'] as const).flatMap((size) =>
+  (['left', 'right'] as const).flatMap((side) =>
+    [false, true].map((on) => ({ id: `${size} ${side} ${on ? 'on' : 'off'}`, size, side, on })),
+  ),
+);
+
+/** Rows shorter than the area inside something that scrolls, under a sticky header and under a panel. */
+export const TapSizeInListsTest: Story = {
+  tags: ['native-skip'],
+  name: '👆 Tap Size In Lists Test',
+  render: () => (
+    <div style={{ width: 240, padding: 24, display: 'grid', gap: 24 }}>
+      <div data-testid="fits" style={{ overflow: 'auto' }}>
+        <TapRows list="Fits" count={3} tapSize={44} />
+      </div>
+      <div data-testid="scrolls" style={{ overflow: 'auto', height: 120 }}>
+        <div style={{ ...COVER, position: 'sticky' }}>
+          <Switch size="xs" tapSize={44} inputProps={{ 'aria-label': 'Header' }} />
+        </div>
+        <TapRows list="Under header" count={6} tapSize={44} />
+      </div>
+      <div style={{ position: 'relative' }}>
+        <TapRows list="Under panel" count={3} tapSize={44} />
+        <div style={{ ...COVER, position: 'absolute', width: '100%', height: LIST_ROW * 2 }}>
+          <Switch size="xs" tapSize={44} inputProps={{ 'aria-label': 'Panel' }} />
+        </div>
+      </div>
+      {BESIDE.map((set) => <BesideHeader key={set.id} {...set} />)}
+    </div>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const input = (name: string) => canvas.getByRole<HTMLInputElement>('checkbox', { name });
+
+    // The larger area starts when its file arrives, for every switch at once.
+    await canvas.findAllByTestId('switch-tap-area');
+
+    await step('The area at the edge of a list does not make it scroll', async () => {
+      const list = canvas.getByTestId('fits');
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the box has a fixed 240px width and 36px rows.
+      await expect(list.scrollHeight).toBe(LIST_ROW * 3);
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the box has a fixed 240px width.
+      await expect(list.scrollWidth).toBe(list.clientWidth);
+      await expect(list.clientHeight).toBe(LIST_ROW * 3);
+    });
+
+    await step('A press on a sticky header never reaches the row it hides', async () => {
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the box has a fixed height of its own.
+      canvas.getByTestId('scrolls').scrollTop = 20;
+      await pressBelowMiddle(input('Header'), 15);
+      await expect(input('Header')).toBeChecked();
+      await expect(input('Under header 0')).not.toBeChecked();
+    });
+
+    await step('A press on a panel never reaches the rows behind it', async () => {
+      await pressBelowMiddle(input('Panel'), -17);
+      await expect(input('Panel')).toBeChecked();
+      await expect(input('Under panel 0')).not.toBeChecked();
+    });
+
+    await step('A press beside a sticky header never reaches the row it hides', async () => {
+      for (const { id, side, on } of BESIDE) {
+        const list = canvas.getByTestId(`beside ${id}`);
+        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the box has a fixed height of its own.
+        list.scrollTop = 28;
+        const header = canvas.getByTestId(`header ${id}`).getBoundingClientRect();
+        const hidden = input(`Beside ${id} 0`);
+        for (const out of [0.5, 1, 2, 3, 4, 5]) {
+          for (const clientY of [header.top + 4, header.top + 16, header.bottom - 4]) {
+            const coords = { clientX: side === 'left' ? header.left - out : header.right + out, clientY };
+            const target = document.elementFromPoint(coords.clientX, coords.clientY) as Element;
+            await userEvent.pointer([{ keys: '[MouseLeft]', target, coords }]);
+            await expect(hidden.checked).toBe(on);
+          }
+        }
+      }
+    });
+  },
+};

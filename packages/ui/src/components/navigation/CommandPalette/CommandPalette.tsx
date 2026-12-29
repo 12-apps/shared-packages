@@ -23,6 +23,7 @@ import type { CommandPaletteProps } from './CommandPalette.types';
 import type { CommandPaletteCopy } from '../../../copy';
 import { scrim } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 
 // Styled components
 const StyledDialog = styled(Dialog)(({ theme }) => ({
@@ -175,7 +176,7 @@ export const CommandPalette: FC<CommandPaletteProps> = ({
     setSearchQuery(event.target.value);
   };
 
-  return (
+  return onPage(
     <StyledDialog
       open={open}
       onClose={onClose}
@@ -212,7 +213,7 @@ export const CommandPalette: FC<CommandPaletteProps> = ({
           <PaletteFooter copy={copy} commandCount={filteredCommands.length} />
         </PaletteContainer>
       </DialogContent>
-    </StyledDialog>
+    </StyledDialog>,
   );
 };
 

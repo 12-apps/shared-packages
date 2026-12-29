@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { TableDensity, TableStripeColor } from './Table.types';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
+import { ROW_TINT, SURFACE_TINT } from './TableCellLook';
 import { rem, rems } from '../../../tokens/relative';
 
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -64,17 +65,20 @@ const stripeRowColor = (
   return stripeColor === 'neutral' ? color : alpha(color, 0.15);
 };
 
+/** A ground, and the same told to a fixed column's cells, whose own opaque one hides it. */
+const ground = (color: string, fixed?: boolean): CSSObject => ({
+  backgroundColor: color,
+  ...(fixed ? { [ROW_TINT]: color } : {}) });
+
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
 const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
-  default: ({ theme }) => ({
+  default: ({ theme, fixed }) => ({
       backgroundColor: theme.palette.background.paper,
-      '& .MuiTableHead-root': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.1) } }),
-  striped: ({ theme, stripeColor }) => ({
+      '& .MuiTableHead-root': ground(alpha(theme.palette.primary.main, 0.1), fixed) }),
+  striped: ({ theme, stripeColor, fixed }) => ({
       backgroundColor: theme.palette.background.paper,
-      '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': {
-        backgroundColor: stripeRowColor(theme, stripeColor) } }),
+      '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': ground(stripeRowColor(theme, stripeColor), fixed) }),
   glass: ({ theme }) => ({
       backgroundColor: alpha(theme.palette.background.paper, 0.1),
       backdropFilter: `blur(${rem(theme, 20)})`,
@@ -83,18 +87,30 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
       backgroundColor: 'transparent',
       '& .MuiTableCell-root': {
         borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` } }),
-  gradient: ({ theme }) => ({
+  // A fixed column lays each gradient's first stop flat.
+  gradient: ({ theme, fixed }) => ({
+      ...(fixed ? { [SURFACE_TINT]: alpha(theme.palette.primary.main, 0.05) } : {}),
       background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.05)}, ${alpha(theme.palette.secondary.main, 0.05)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
       '& .MuiTableHead-root': {
-        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)}, ${alpha(theme.palette.secondary.main, 0.15)})` },
+        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)}, ${alpha(theme.palette.secondary.main, 0.15)})`,
+        ...(fixed ? { [ROW_TINT]: alpha(theme.palette.primary.main, 0.15) } : {}) },
       '& .MuiTableCell-root': {
-        borderBottom: `1px solid ${alpha(theme.palette.divider, 0.15)}` } }) };
+        borderBottom: `1px solid ${alpha(theme.palette.divider, 0.15)}` } }),
+  // Keyed off the cell's own slots: `& .MuiTableCell-root` here would replace the density's rule.
+  plain: ({ theme }) => ({
+      borderRadius: 0,
+      overflow: 'visible',
+      '& .MuiTableCell-body': {
+        borderBottom: `1px solid ${theme.palette.divider}` },
+      '& .MuiTableCell-head': {
+        borderBottom: `${rem(theme, 2)} solid ${theme.palette.divider}` } }) };
 
 type VariantArgs = {
   theme: Theme;
   densityConfig: ReturnType<typeof getDensityConfig>;
   stripeColor?: TableStripeColor;
+  fixed?: boolean;
 };
 
 const tableVariantStyles = (args: VariantArgs, customVariant?: string): CSSObject =>
@@ -127,22 +143,35 @@ const virtualisedStyles = (theme: Theme): CSSObject => ({
 const stickyHeaderStyles = (
   theme: Theme,
   densityConfig: ReturnType<typeof getDensityConfig>,
+  fixed?: boolean,
 ): CSSObject => ({
       '& .MuiTableHead-root': {
         position: 'sticky',
         top: 0,
         zIndex: 100,
         backgroundColor: theme.palette.background.paper,
+        // Its paper covers the table's own ground, so a fixed column's header lays neither wash.
+        ...(fixed ? { [ROW_TINT]: 'transparent', [SURFACE_TINT]: 'transparent' } : {}),
         '& .MuiTableCell-root': {
           borderBottom: `${rem(theme, 2)} solid ${theme.palette.divider}`,
           fontWeight: 600,
           padding: densityConfig.headerPadding } } });
 
-const hoverableRowStyles = (theme: Theme): CSSObject => ({
+const hoverableRowStyles = (theme: Theme, fixed?: boolean): CSSObject => ({
       '& .MuiTableBody-root .MuiTableRow-root:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.08),
+        ...ground(alpha(theme.palette.primary.main, 0.08), fixed),
         cursor: 'pointer',
         transition: 'background-color 0.15s ease-in-out' } });
+
+/**
+ * A fixed column's table. A collapsed border belongs to the table, not to its
+ * cell, and would scroll away from under a cell that sticks.
+ */
+const fixedColumnStyles: CSSObject = {
+  borderCollapse: 'separate',
+  borderSpacing: 0,
+  [ROW_TINT]: 'transparent',
+  [SURFACE_TINT]: 'transparent' };
 
 // glow and pulse combine into three distinct looks, spelled out rather than
 // layered — the glow-only shadow differs from the one used when both are on.
@@ -197,7 +226,9 @@ export const tableStyles = ({
   density,
   stickyHeader,
   stripeColor = 'neutral',
-  virtualised }: {
+  virtualised,
+  sectioned,
+  fixed }: {
   theme: Theme;
   customVariant?: string;
   glow?: boolean;
@@ -208,6 +239,10 @@ export const tableStyles = ({
   stripeColor?: TableStripeColor;
   /** The body is a virtual window, drawn at `rowHeight`. */
   virtualised?: boolean;
+  /** The rows are in `sections`, whose headings stick to the scroller's left. */
+  sectioned?: boolean;
+  /** The first column sticks to the scroller's left. */
+  fixed?: boolean;
 }): CSSObject => {
   const densityConfig = getDensityConfig(theme, density);
 
@@ -218,9 +253,12 @@ export const tableStyles = ({
     // `stickyHeader`, the rounded clip moves to the `TableContainer` instead
     // (`containerStyle` and `scrollerRadiusStyle` in `Table.helpers.ts`), which already clips a
     // scrolling table.
-    ...(stickyHeader ? {} : { borderRadius: theme.spacing(1), overflow: 'hidden' }),
+    // `clip` cuts the corners the same and is no scroll container, so a
+    // section's heading or a fixed column sticks within the `TableContainer`.
+    ...(stickyHeader ? {} : { borderRadius: theme.spacing(1), overflow: sectioned || fixed ? 'clip' : 'hidden' }),
     transition: 'all 0.3s ease',
     position: 'relative',
+    ...(fixed ? fixedColumnStyles : {}),
 
     // Density styles
     '& .MuiTableCell-root': {
@@ -229,32 +267,22 @@ export const tableStyles = ({
       height: rem(theme, densityConfig.rowHeightPx) },
 
     // Sticky header
-    ...tableVariantStyles({ theme, densityConfig, stripeColor }, customVariant),
-    ...(stickyHeader ? stickyHeaderStyles(theme, densityConfig) : {}),
-    ...(hoverable ? hoverableRowStyles(theme) : {}),
+    ...tableVariantStyles({ theme, densityConfig, stripeColor, fixed }, customVariant),
+    ...(stickyHeader ? stickyHeaderStyles(theme, densityConfig, fixed) : {}),
+    ...(hoverable ? hoverableRowStyles(theme, fixed) : {}),
     ...emphasisStyles(theme, glow, pulse),
     ...(virtualised ? virtualisedStyles(theme) : {}),
 
 
     // Variant styles
 
-
-
-
-
-
-
-
-
-
     // Hoverable rows
 
 
     // Selection styles
     '& .MuiTableRow-root.selected': {
-      backgroundColor: alpha(theme.palette.primary.main, 0.12),
-      '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.16) } },
+      ...ground(alpha(theme.palette.primary.main, 0.12), fixed),
+      '&:hover': ground(alpha(theme.palette.primary.main, 0.16), fixed) },
 
     // Glow effect
 

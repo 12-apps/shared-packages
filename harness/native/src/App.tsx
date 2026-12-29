@@ -16,7 +16,10 @@ import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { IntegrationLogView } from './IntegrationLogView';
+import { NotificationsSection } from './NotificationsSection';
+import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
+import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
 
@@ -27,7 +30,7 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications']);
 
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
@@ -39,6 +42,9 @@ const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
   'integration-log': () => <IntegrationLogView />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  route: () => <RouteSections />,
+  'toast-host': () => <ToastHostSection />,
+  notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
 };
 
@@ -79,12 +85,17 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=route` is a route that crashes and a list with no address bar
+ * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=choice-edge` is the ChoiceRow pairs that `choice-row.spec.ts` resizes
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
  * `?view=email-previews` renders the mail preview page of
- * `@12-apps/notifications/email/previews/react`. The toast container and the
+ * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
+ * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
+ * mounted at the root. `?view=notifications` is the bell, the panel and the
+ * preferences screen of `@12-apps/notifications/react`, the same way. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */

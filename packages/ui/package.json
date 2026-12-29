@@ -96,6 +96,14 @@
       "types": "./dist/types/icons/index.d.ts",
       "default": "./dist/icons.js"
     },
+    "./icons/GlyphIcon": {
+      "react-native": {
+        "types": "./dist/types-native/icons/GlyphIcon.native.d.ts",
+        "default": "./dist/native/icons/GlyphIcon.js"
+      },
+      "types": "./dist/types/icons/GlyphIcon.d.ts",
+      "default": "./dist/icons/GlyphIcon.js"
+    },
     "./mui/Box": {
       "types": "./dist/types/mui/Box.d.ts",
       "default": "./dist/mui/Box.js"
@@ -571,6 +579,14 @@
       },
       "types": "./dist/types/components/feedback/Toast/index.d.ts",
       "default": "./dist/feedback/Toast.js"
+    },
+    "./feedback/ToastLayer": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/ToastLayer/index.native.d.ts",
+        "default": "./dist/native/feedback/ToastLayer.js"
+      },
+      "types": "./dist/types/components/feedback/ToastLayer/index.d.ts",
+      "default": "./dist/feedback/ToastLayer.js"
     },
     "./feedback/TutorialOverlay": {
       "react-native": {
@@ -1432,6 +1448,14 @@
       "types": "./dist/types/components/utility/TopLayer/index.d.ts",
       "default": "./dist/utility/TopLayer.js"
     },
+    "./utility/copyText": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/copyText/index.native.d.ts",
+        "default": "./dist/native/utility/copyText.js"
+      },
+      "types": "./dist/types/components/utility/copyText/index.d.ts",
+      "default": "./dist/utility/copyText.js"
+    },
     "./utility/lazyComponent": {
       "react-native": {
         "types": "./dist/types-native/components/utility/lazyComponent/index.native.d.ts",
@@ -1479,6 +1503,14 @@
       },
       "types": "./dist/types/components/typography/BreakAfter/index.d.ts",
       "default": "./dist/typography/BreakAfter.js"
+    },
+    "./typography/InlineText": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/InlineText/index.native.d.ts",
+        "default": "./dist/native/typography/InlineText.js"
+      },
+      "types": "./dist/types/components/typography/InlineText/index.d.ts",
+      "default": "./dist/typography/InlineText.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",

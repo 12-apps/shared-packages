@@ -8,6 +8,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { alpha } from '../../../tokens/color';
 import { neutralStep, neutralTones } from '../../../tokens/neutral-tones';
 import { createUiTheme } from '../../../tokens/theme';
+import { expectQuieter } from '../../../tokens/__tests__/held-from';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the role
@@ -96,14 +97,15 @@ describe('Blockquote (native)', () => {
     expect(screen.getByText('Notes, 1843')).toBeInTheDocument();
   });
 
-  it('fades only the author, and inks the source in the secondary text with no opacity', () => {
+  it('draws the author quieter, and inks the source in the secondary text with no opacity', () => {
     render(
       <Blockquote testID="q" author="Ada Lovelace" source="Notes, 1843">
         Quoted
       </Blockquote>,
     );
-    // A 0.7 source inside a 0.8 citation measured 3.77:1 at 12px; text.secondary alone clears 4.5:1.
-    expect(screen.getByText('— Ada Lovelace')).toHaveStyle({ opacity: '0.8' });
+    const author = getComputedStyle(screen.getByText('— Ada Lovelace'));
+    expect(author.opacity).toBe('');
+    expectQuieter(author.color, 'rgba(0, 0, 0, 0.87)', '#fff');
     const source = screen.getByText('Notes, 1843');
     expect(source).toHaveStyle({ color: createUiTheme().palette.text.secondary });
     expect(source).not.toHaveStyle({ opacity: '0.7' });

@@ -2,5 +2,5 @@
 - `narrow` reads the container width the ancestor `Box` measured, which is known after the first frame: a seal mounted in a narrow card takes `left` for one frame, then `narrow.left`. The web resolves it in CSS before paint.
 - The `exiting` hop is one timed value mapped over the web keyframes' stops (0, 30%, 100%), each stretch eased with CSS's `ease-in`, as a keyframe animation eases; the pop-in is `Easing.bezier(0.3, 1.6, 0.5, 1)`.
 - Reduced motion is read from the device (`useReducedMotion`), which answers after mount: until it does the seal is drawn at rest, so nothing plays for a person who asked for less.
-- `top`, `left` and the hop's distances are dp, where the web writes them in `rem` and so follows the root font size.
+- `top`, `left` and the hop's distances are dp, where the web writes them in `rem` and so follows the root font size. An offset spelled `px(N)` is fixed on both: px on the web, dp here.
 - The dragging state the web hides the seal for (`:-webkit-drag`) has no native counterpart.

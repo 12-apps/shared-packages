@@ -235,6 +235,15 @@ function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
   return { metrics, paint, base, inlineLabel: inlined?.label };
 }
 
+/** What a press does: both handler spellings, then a tooltip's. */
+const chipPress =
+  (onClick: ChipProps['onClick'], onPress: ChipProps['onPress'], tooltipPress: TakesTooltipPress['tooltipPress']) =>
+  (event: GestureResponderEvent): void => {
+    onClick?.();
+    onPress?.(event);
+    tooltipPress?.onPress();
+  };
+
 /**
  * The native `Chip`: MUI's pill on a `Pressable`, reachable by keyboard only
  * when it acts — which is the same rule MUI applies through `clickable`.
@@ -274,12 +283,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   const clickable = isClickable(disabled, acts, selectable);
   const role = chipRole(selectable, acts);
 
-
-  const press = (event: GestureResponderEvent): void => {
-    onClick?.();
-    onPress?.(event);
-    tooltipPress?.onPress();
-  };
+  const press = chipPress(onClick, onPress, tooltipPress);
 
   return (
     <Pressable
@@ -299,23 +303,25 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
       style={(state) => [base, state.pressed && clickable ? paint.pressed : null]}
       {...rest}
     >
-      <ChipBody
-        metrics={metrics}
-        variant={variant}
-        paint={paint}
-        label={label}
-        avatar={avatar}
-        avatarSrc={avatarSrc}
-        icon={icon}
-        deletable={deletable}
-        disabled={disabled}
-        onDelete={onDelete}
-        deleteLabel={deleteLabel}
-        weight={weight}
-        labelSize={labelSize}
-        inlineLabel={inlineLabel}
-        idFor={makeTestId(chipId)}
-      />
+      {(state) => (
+        <ChipBody
+          metrics={metrics}
+          variant={variant}
+          paint={state.pressed && clickable ? { ...paint, ...paint.pressedInk } : paint}
+          label={label}
+          avatar={avatar}
+          avatarSrc={avatarSrc}
+          icon={icon}
+          deletable={deletable}
+          disabled={disabled}
+          onDelete={onDelete}
+          deleteLabel={deleteLabel}
+          weight={weight}
+          labelSize={labelSize}
+          inlineLabel={inlineLabel}
+          idFor={makeTestId(chipId)}
+        />
+      )}
     </Pressable>
   );
 });

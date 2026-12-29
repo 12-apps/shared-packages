@@ -5,32 +5,28 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { quoteGround, quoteInks } from './Blockquote.inks';
 import {
   AUTHOR_FONT_SIZE,
   AUTHOR_FONT_WEIGHT,
-  AUTHOR_OPACITY,
   BLOCKQUOTE_FONT_SIZE,
   BLOCKQUOTE_LINE_HEIGHT,
   BORDERED_BORDER_ALPHA,
   BORDERED_BORDER_WIDTH,
   BORDERED_RING_OUTSET,
   BORDERED_RING_WIDTH,
-  BORDERED_WASH_ALPHA,
   CARD_RADIUS_MULTIPLE,
   CITATION_BLUR,
   CITATION_BORDER_ALPHA,
-  CITATION_CANVAS_ALPHA_LIGHT,
   CITATION_ELEVATION_DARK,
-  CITATION_PAPER_ALPHA_DARK,
   DEFAULT_RULE_WIDTH,
-  DEFAULT_WASH_ALPHA,
   QUOTE_MARK_OPACITY,
   QUOTE_MARK_SIZE,
   SOURCE_FONT_SIZE,
 } from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
 const getColorFromTheme = (theme: Theme, color: string) => {
@@ -51,12 +47,18 @@ const getColorFromTheme = (theme: Theme, color: string) => {
   return colorMap[color] || theme.palette.primary;
 };
 
-const StyledBlockquote = styled('blockquote', {
-  shouldForwardProp: (prop) => !['customVariant', 'customColor'].includes(prop as string),
-})<{
+/** The quote a part belongs to: its inks are calculated on what that quote paints. */
+interface QuoteLook {
   customVariant?: string;
   customColor?: string;
-}>(({ theme, customVariant = 'default', customColor = 'neutral' }) => {
+}
+
+const lookOptions = { shouldForwardProp: (prop: PropertyKey) => !['customVariant', 'customColor'].includes(prop as string) };
+
+const inksOf = (theme: Theme, { customVariant = 'default', customColor = 'neutral' }: QuoteLook) =>
+  quoteInks(theme, customVariant, getColorFromTheme(theme, customColor).main);
+
+const StyledBlockquote = styled('blockquote', lookOptions)<QuoteLook>(({ theme, customVariant = 'default', customColor = 'neutral' }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   const baseStyles = {
@@ -67,7 +69,8 @@ const StyledBlockquote = styled('blockquote', {
     fontSize: rem(theme, BLOCKQUOTE_FONT_SIZE),
     lineHeight: BLOCKQUOTE_LINE_HEIGHT,
     fontStyle: 'italic',
-    color: theme.palette.text.primary,
+    color: inksOf(theme, { customVariant, customColor }).text,
+    backgroundColor: quoteGround(theme, customVariant, colorPalette.main),
   };
 
   // Return styles based on variant
@@ -77,7 +80,6 @@ const StyledBlockquote = styled('blockquote', {
       padding: theme.spacing(3),
       border: `${rem(theme, BORDERED_BORDER_WIDTH)} solid ${alpha(colorPalette.main, BORDERED_BORDER_ALPHA)}`,
       borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
-      backgroundColor: alpha(colorPalette.main, BORDERED_WASH_ALPHA),
       '&::before': {
         content: '""',
         position: 'absolute',
@@ -100,10 +102,6 @@ const StyledBlockquote = styled('blockquote', {
     return {
       ...baseStyles,
       padding: theme.spacing(2, 3),
-      backgroundColor:
-        theme.palette.mode === 'dark'
-          ? alpha(theme.palette.background.paper, CITATION_PAPER_ALPHA_DARK)
-          : alpha(neutralTones(theme).canvas, CITATION_CANVAS_ALPHA_LIGHT),
       backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CITATION_BLUR)})` : 'none',
       border: `1px solid ${alpha(theme.palette.divider, CITATION_BORDER_ALPHA)}`,
       borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
@@ -117,7 +115,6 @@ const StyledBlockquote = styled('blockquote', {
     ...baseStyles,
     paddingLeft: theme.spacing(3),
     borderLeft: `${rem(theme, DEFAULT_RULE_WIDTH)} solid ${colorPalette.main}`,
-    backgroundColor: alpha(colorPalette.main, DEFAULT_WASH_ALPHA),
     padding: theme.spacing(2, 3),
     borderRadius: theme.shape.borderRadius,
   };
@@ -143,18 +140,16 @@ const CitationContainer = styled(Box)(({ theme }) => ({
   fontStyle: 'normal',
 }));
 
-const AuthorName = styled(Typography)(({ theme }) => ({
+const AuthorName = styled(Typography, lookOptions)<QuoteLook>(({ theme, ...look }) => ({
   fontWeight: AUTHOR_FONT_WEIGHT,
   fontSize: rem(theme, AUTHOR_FONT_SIZE),
   marginBottom: theme.spacing(0.5),
-  opacity: AUTHOR_OPACITY,
+  color: inksOf(theme, look).author,
 }));
 
-const SourceName = styled(Typography)(({ theme }) => ({
+const SourceName = styled(Typography, lookOptions)<QuoteLook>(({ theme, ...look }) => ({
   fontSize: rem(theme, SOURCE_FONT_SIZE),
-  // The theme's secondary ink, not an opacity on the quote's: 0.7 inside the
-  // citation's old 0.8 measured 3.77:1 at 12px.
-  color: theme.palette.text.secondary,
+  color: inksOf(theme, look).source,
 }));
 
 export const Blockquote = React.forwardRef<globalThis.HTMLQuoteElement, BlockquoteProps>(
@@ -185,8 +180,8 @@ export const Blockquote = React.forwardRef<globalThis.HTMLQuoteElement, Blockquo
 
         {showCitation && (
           <CitationContainer>
-            {author && <AuthorName>— {author}</AuthorName>}
-            {source && <SourceName>{source}</SourceName>}
+            {author && <AuthorName customVariant={variant} customColor={color}>— {author}</AuthorName>}
+            {source && <SourceName customVariant={variant} customColor={color}>{source}</SourceName>}
           </CitationContainer>
         )}
       </StyledBlockquote>

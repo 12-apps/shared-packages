@@ -15,6 +15,7 @@ import {
   type TenderSplitCopy,
   type TenderSplitProps,
 } from "../tender-split";
+import { playAmountTarget } from "./tender-amount-target";
 
 /**
  * "How was it paid?" for money taken in person (`./tender-split`).
@@ -68,6 +69,7 @@ function Host({
   pinActions,
   question,
   split,
+  elevation,
 }: {
   copy: TenderSplitCopy;
   locale: string;
@@ -78,15 +80,17 @@ function Host({
   /** Caps the panel's height, so it scrolls the way a short dialog does. */
   scrollerHeight?: number;
   pinActions?: boolean;
+  /** The panel's Paper elevation; a dialog's is 24. */
+  elevation?: number;
   /** A control of the host's own, drawn between the cards and the actions. */
   question?: ReactNode;
   /** The props a host adds around the question, passed as they are. */
-  split?: Pick<TenderSplitProps<Tender>, "beforeActions" | "headingStacksBelow" | "initialPick">;
+  split?: Pick<TenderSplitProps<Tender>, "beforeActions" | "headingStacksBelow" | "initialPick" | "surface">;
 }): JSX.Element {
   const [answer, setAnswer] = useState<TenderSplitAnswer<Tender> | null>(null);
   return (
     <Box sx={{ width, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
-      <Paper sx={{ p: 2.5, ...(scrollerHeight === undefined ? {} : { maxHeight: scrollerHeight, overflowY: "auto" }) }} data-testid="story-panel">
+      <Paper elevation={elevation} sx={{ p: 2.5, ...(scrollerHeight === undefined ? {} : { maxHeight: scrollerHeight, overflowY: "auto" }) }} data-testid="story-panel">
         <Box sx={question === undefined ? undefined : QUESTION_BEFORE_ACTIONS_SX}>
           <TenderSplit
             tenders={tenders}
@@ -161,6 +165,18 @@ export const PinnedNarrow: StoryObj = {
 export const PinnedWide: StoryObj = {
   name: "Actions pinned, 560px",
   render: () => shortPanel(560, true),
+};
+
+/**
+ * The pinned foot on a dialog's surface in dark mode, where MUI lifts a raised
+ * Paper with an overlay: the foot and the padding below it are one colour.
+ */
+export const PinnedOnDarkDialogSurface: StoryObj = {
+  name: "Actions pinned on a dark dialog surface, 360px",
+  globals: { theme: "dark" },
+  render: () => (
+    <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} scrollerHeight={260} pinActions elevation={24} split={{ surface: "raised" }} />
+  ),
 };
 
 /**
@@ -294,3 +310,16 @@ export const PicksHeldByTheHost: StoryObj = {
   name: "Picks held by the host",
   render: () => <HeldPicks />,
 };
+
+/** The amount takes a fingertip, two cards across a 320px phone and a 390px one. */
+function amountTarget(width: number): StoryObj {
+  return {
+    name: `Amount target, ${width}px`,
+    render: () => <Host copy={PT_BR_TENDER_SPLIT_COPY} locale="pt-BR" currency="BRL" totalCents={44440} width={width} />,
+    play: ({ canvasElement }) => playAmountTarget(canvasElement, { width, removeReach: 0 }),
+  };
+}
+
+export const AmountTarget320: StoryObj = amountTarget(320);
+
+export const AmountTarget390: StoryObj = amountTarget(390);

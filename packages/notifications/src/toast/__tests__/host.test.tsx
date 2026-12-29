@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 
 import { TOAST_DURATION_MS, createToastStore, createToaster } from '../core';
-import { Toast, ToastHost, ToastPortal, ToastSurface, inverseColors, inverseTheme } from '../react';
-import { signalOnInverse } from '../react/toast-card';
+import { Toast, ToastHost, ToastPortal, ToastSurface } from '../react';
+import * as entry from '../react';
 
 /**
  * The column as a host mounts it: one `ToastHost`, toasts raised from outside
@@ -31,6 +31,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it('hands a host no style to spread', () => {
+  ['TOAST_VIEWPORT_SX', 'inverseColors', 'inverseTheme', 'toastSurfaceSx'].forEach((handle) => expect(Object.keys(entry)).not.toContain(handle));
+});
+
 describe('ToastHost', () => {
   it('draws a raised toast in the column at the top of the screen', () => {
     const { toaster } = mount();
@@ -47,8 +51,8 @@ describe('ToastHost', () => {
     expect(getComputedStyle(viewport).bottom).not.toBe('');
   });
 
-  it('paints the inverse surface: near-black on a light theme', () => {
-    const theme = createTheme();
+  const errorOn = (mode: 'light' | 'dark') => {
+    const theme = createTheme({ palette: { mode } });
     const store = createToastStore();
     render(
       <ThemeProvider theme={theme}>
@@ -56,27 +60,31 @@ describe('ToastHost', () => {
       </ThemeProvider>,
     );
     act(() => {
-      createToaster(store)('Hello', { testId: 'hello' });
+      createToaster(store).error('Hello', { testId: 'hello' });
     });
-    const { ground, ink } = inverseColors(theme);
     const card = screen.getByTestId('hello');
-    expect(ground).toBe(theme.palette.grey[900]);
-    expect(getComputedStyle(card).backgroundColor).toBe(hexToRgb(ground));
-    expect(ink).toBe('#fff');
-    expect(getComputedStyle(card).color).toBe('rgb(255, 255, 255)');
-  });
+    const [glyph] = card.getElementsByTagName('svg');
+    return { palette: theme.palette, card: getComputedStyle(card), glyph: getComputedStyle(glyph!) };
+  };
 
-  it('picks the signal step that reads on the card: light on near-black, dark on near-white', () => {
-    const light = createTheme();
-    const dark = createTheme({ palette: { mode: 'dark' } });
-    // The card reads its OWN theme — the inverse of the page's.
-    expect(signalOnInverse(inverseTheme(light), 'error')).toBe(light.palette.error.light);
-    expect(signalOnInverse(inverseTheme(dark), 'error')).toBe(dark.palette.error.dark);
+  it('paints the inverse surface: near-black on a light theme', () => {
+    const { palette, card } = errorOn('light');
+    expect(card.backgroundColor).toBe(hexToRgb(palette.grey[900]));
+    expect(card.color).toBe('rgb(255, 255, 255)');
   });
 
   it('turns over on a dark theme: a light card', () => {
-    const theme = createTheme({ palette: { mode: 'dark' } });
-    expect(inverseColors(theme).ground).toBe(theme.palette.grey[100]);
+    const { palette, card } = errorOn('dark');
+    expect(card.backgroundColor).toBe(hexToRgb(palette.grey[100]));
+  });
+
+  // The card reads its OWN theme — the inverse of the page's.
+  it.each([
+    ['light', 'light'],
+    ['dark', 'dark'],
+  ] as const)('marks an error on a %s page in the %s step, which reads on the card', (mode, step) => {
+    const { palette, glyph } = errorOn(mode);
+    expect(glyph.color).toBe(hexToRgb(palette.error[step]));
   });
 
   it('leaves on its own after its lifetime, and not before', () => {
@@ -238,7 +246,7 @@ describe('the bottom lane', () => {
     expect(within(bottom).queryAllByTestId('added')).toHaveLength(0);
     expect(bottom.parentElement).toBe(document.body);
     expect(getComputedStyle(bottom).position).toBe('fixed');
-    expect(bottomRule(bottom)).toContain('+ var(--bar-height, 0px) + 12px');
+    expect(bottomRule(bottom)).toContain('+ var(--bar-height, 0px) + 0.75rem');
     // Its own height, so it covers nothing above the toast: no top edge.
     expect(getComputedStyle(bottom).top).toBe('');
     // The marker is inside the lane, on a static box, never on the fixed lane itself.
@@ -269,7 +277,7 @@ describe('the bottom lane', () => {
       expect(lane.matches('[data-ui-toast-column]')).toBe(false);
       expect(getComputedStyle(lane).position).toBe('fixed');
       expect(getComputedStyle(lane).top).toBe('');
-      expect(bottomRule(lane)).toContain('+ var(--bar-height, 0px) + 12px');
+      expect(bottomRule(lane)).toContain('+ var(--bar-height, 0px) + 0.75rem');
       // The top column still takes the host's rule, as on main.
       expect(screen.getByTestId('toast-viewport').matches('body [data-ui-toast-column]')).toBe(true);
     } finally {
@@ -314,7 +322,7 @@ describe('the bottom lane', () => {
 
   it('sits at the bottom edge gap when the host names no bar', () => {
     mountWithBar();
-    expect(bottomRule(screen.getByTestId('toast-viewport-bottom'))).toContain('+ 0px + 12px');
+    expect(bottomRule(screen.getByTestId('toast-viewport-bottom'))).toContain('+ 0px + 0.75rem');
   });
 
   it('keeps the default: with no placement, nothing is drawn in the bottom lane', () => {

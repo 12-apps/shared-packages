@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "./test-utils";
 import { ThemeProvider, createTheme } from "../../../../mui/styles";
 
@@ -242,6 +242,15 @@ describe("the VISÃO header", () => {
     fireEvent.click(screen.getByTestId("lista-display-trigger"));
 
     expect(await screen.findByTestId("lista-display-view-name")).toHaveTextContent("Visão principal");
+  });
+
+  it("writes the views button in the theme's ink, not the browser's black (FUT-7379)", async () => {
+    const nav = { views: [], onSelectView: vi.fn(), onEditView: vi.fn(), onPatchView: vi.fn(), onDeleteView: vi.fn() };
+    renderGrid({ displayView: displayView({ nav }) });
+
+    fireEvent.click(screen.getByTestId("lista-display-trigger"));
+
+    expect(await screen.findByTestId("lista-display-view-toggle")).toHaveStyle({ color: createTheme().palette.text.primary });
   });
 
   it("names the applied view when one is applied", async () => {

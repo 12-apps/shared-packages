@@ -5,6 +5,7 @@ import * as React from 'react';
 import { muiThemeOptionsFrom } from './mui-bridge';
 import { isMuiTheme, type ThemeScopeProps, type ThemeScopeTheme } from './ThemeScope.types';
 import { isUiTheme } from './UiProvider.types';
+import { carryFill } from '../tokens/page-around';
 import { createUiTheme } from '../tokens/theme';
 
 const isDevelopment = (): boolean => typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production';
@@ -44,8 +45,9 @@ function useHasOuterTheme(): boolean {
  * - the scoped theme REPLACES the one around it. MUI spreads a nested object
  *   theme over the outer one, so a key only the outer theme has (a host's
  *   `uiSurfaces`, say) would reach the subtree; handing MUI a function stops
- *   that. With no theme above there is nothing to leak, and MUI refuses a
- *   function there, so the object is handed over;
+ *   that. Only the fill of a `Box` around goes on: the words still stand on it.
+ *   With no theme above there is nothing to leak, and MUI refuses a function
+ *   there, so the object is handed over;
  * - the subtree's inherited CSS ink and font are the scope's own
  *   (`text.primary`, `typography.fontFamily`), set on a `display: contents`
  *   wrapper, so plain text a host draws inside does not take the page's colour.
@@ -54,7 +56,7 @@ export function ThemeScope({ theme, children }: ThemeScopeProps): React.JSX.Elem
   const mui = React.useMemo(() => muiThemeOf(theme), [theme]);
   React.useEffect(() => warnOnCssVariables(mui), [mui]);
   const hasOuter = useHasOuterTheme();
-  const replace = React.useCallback(() => mui, [mui]);
+  const replace = React.useCallback((outer: Theme) => carryFill(mui, outer), [mui]);
   const ink = React.useMemo(
     (): React.CSSProperties => ({ display: 'contents', color: mui.palette.text.primary, fontFamily: mui.typography.fontFamily }),
     [mui],

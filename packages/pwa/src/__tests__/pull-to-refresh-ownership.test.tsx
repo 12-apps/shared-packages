@@ -15,7 +15,7 @@
  * shopper's next tap.
  */
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PullToRefresh } from "../react/pull-to-refresh";
 
@@ -57,6 +57,16 @@ function mountGesture(onRefresh: () => Promise<void>) {
   );
   return { child: screen.getByTestId("child") };
 }
+
+// The gesture's chunk loads once and stays. Before it lands every pull is
+// ignored, so a "does not refresh" case below would pass with nothing mounted.
+beforeAll(async () => {
+  const { child } = mountGesture(async () => {});
+  await vi.waitFor(() => {
+    expect(child.ownerDocument.querySelector("[data-phase]")).not.toBeNull();
+  });
+  cleanup();
+});
 
 /** Every step of a drag long enough to arm (~137px of travel past y=100). */
 const ARMING_DRAG = [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240];

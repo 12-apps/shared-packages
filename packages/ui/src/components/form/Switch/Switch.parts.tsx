@@ -8,6 +8,7 @@ import React from 'react';
 import { LABEL_GAP_UNITS, SWITCH_ICON_SIZES, TAP_TARGET_MIN } from './Switch.metrics';
 import { onTrackInk, switchSx } from './Switch.styles';
 import type { SwitchFlags } from './Switch.styles';
+import { useTapArea } from './Switch.tap-load';
 import type { SwitchProps } from './Switch.types';
 import { sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -28,6 +29,7 @@ const StyledSwitch = styled(MuiSwitch, {
       'loading',
       'ripple',
       'pulse',
+      'tapSize',
     ].includes(prop as string),
 })<SwitchFlags>(({ theme, ...flags }) => ({ ...switchSx(theme, flags) }));
 
@@ -149,12 +151,15 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
   const props = rest as Record<string, unknown> & { disabled?: boolean };
   const theme = useTheme();
   const onInk = onTrackInk(theme, flags);
+  const tapArea = useTapArea({ tapSize: flags.tapSize, inputId, inert: Boolean(flags.loading || props.disabled), dataTestId });
 
   return (
     <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+      {tapArea}
       <StyledSwitch
         ref={switchRef}
         {...flags}
+        tapSize={tapArea ? flags.tapSize : undefined}
         checked={checked}
         onChange={onChange}
         disabled={Boolean(flags.loading) || props.disabled}

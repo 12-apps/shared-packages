@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useUnnamedRowWarning } from './RowButton.name';
+import { rowSelected, rowState } from './RowButton.state';
 import type { RowButtonProps } from './RowButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -23,38 +24,66 @@ export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | 
  * `aria-label` the pressable is named by its content, as React Native names
  * any accessible view.
  */
-export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, plain, children, 'aria-label': label, ...props }) => {
+export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, role, checked, plain, cover, hover, children, 'aria-label': label, ...props }) => {
   const theme = useUiTheme();
   useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
   const { onPressIn, onLongPress } = props as TooltipHold;
+  const button = {
+    role: 'button',
+    'aria-label': label,
+    // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
+    // announces the toggle's state, and the current row, from `aria-selected` (accessibilityState.selected).
+    // A radio takes the role over the button's, and its state is `aria-checked` (accessibilityState.checked).
+    ...rowState({ role, checked, pressed }),
+    'aria-selected': rowSelected({ role, current, pressed }),
+    'aria-disabled': disabled ? true : undefined,
+    disabled,
+    onPress: onClick,
+    onPressIn,
+    onLongPress,
+    testID: resolveTestId(layout),
+  } as const;
+  const wash = (down: boolean) => rowPressWash(theme, down, disabled, plain || hover === 'ink');
+  // What a row holds is its content, never an option of its own.
+  const content = <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>;
+  if (cover) {
+    const over = ({ pressed: down }: { pressed: boolean }) => [styles.cover, wash(down)];
+    if (label?.trim()) {
+      return (
+        <>
+          <View style={resolved as ViewStyle}>{content}</View>
+          <Pressable {...button} style={over} />
+        </>
+      );
+    }
+    return (
+      <>
+        <Pressable {...button} style={resolved as ViewStyle}>{content}</Pressable>
+        <Pressable {...HIT_AREA} disabled={disabled} onPress={onClick} onPressIn={onPressIn} onLongPress={onLongPress} style={over} />
+      </>
+    );
+  }
   return (
-    <OptionPressable
-      copy={children}
-      role="button"
-      aria-label={label}
-      // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
-      // announces the toggle's state, and the current row, from `aria-selected` (accessibilityState.selected).
-      aria-pressed={pressed}
-      aria-selected={current ? true : pressed}
-      aria-disabled={disabled ? true : undefined}
-      disabled={disabled}
-      onPress={onClick}
-      onPressIn={onPressIn}
-      onLongPress={onLongPress}
-      testID={resolveTestId(layout)}
-      style={({ pressed: down }) => [resolved as ViewStyle, rowPressWash(theme, down, disabled, plain)]}
-    >
-      {/* What a row holds is its content, never an option of its own. */}
-      <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>
+    <OptionPressable copy={children} {...button} style={({ pressed: down }) => [resolved as ViewStyle, wash(down)]}>
+      {content}
     </OptionPressable>
   );
 };
 
-/** As the row itself says it: the current row, else the toggle's state. */
-(RowButton as NoPressRuled<RowButtonProps>).readsWhenOffAs = ({ current, pressed }) => {
-  const selected = current ? true : pressed;
-  return selected === undefined ? {} : { 'aria-selected': selected };
+/** Over everything the card draws, words after the row included: a device hands a touch to the view on top. */
+const styles = StyleSheet.create({ cover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1 } });
+
+/** The stretched press of a `cover` row named by its words: the row is the button, this is only where a finger lands. */
+const HIT_AREA = { accessible: false, focusable: false, tabIndex: -1, 'aria-hidden': true, importantForAccessibility: 'no-hide-descendants' } as const;
+
+/** As the row itself says it: a radio's role and state, the current row, else the toggle's state. */
+(RowButton as NoPressRuled<RowButtonProps>).readsWhenOffAs = ({ role, checked, current, pressed }) => {
+  const selected = rowSelected({ role, current, pressed });
+  return {
+    ...(role === 'radio' ? rowState({ role, checked }) : {}),
+    ...(selected === undefined ? {} : { 'aria-selected': selected }),
+  };
 };
 (RowButton as InlineLevel).inlineLevel = false;

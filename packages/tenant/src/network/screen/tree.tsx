@@ -12,37 +12,35 @@ import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
+import { Card, CardContent } from '@12-apps/ui/layout/Card';
 import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type JSX, type ReactNode, type RefObject, type SetStateAction } from 'react';
 
-import type { TenantNetworkTreePlace } from '../client-types';
 import type { TenantNetworkWebConfig } from '../react-config';
 import type { TenantNetworkCopy } from './copy';
 import {
   applyCreate,
   applyDelete,
   applyPatch,
-  buildTree,
-  findNode,
   networkOf,
   networksToCreateIn,
+} from './model';
+import {
+  buildTree,
+  findNode,
+  isContainer,
+  rowUnitCount,
+  unitsIn,
   walk,
   type TenantNetworkNode,
-} from './model';
+} from '../tree-model';
 import { EditUnitPanel } from './edit-unit-panel';
 import { NewUnitPanel } from './new-unit-panel';
 import { EditGroupPanel, EditNetworkPanel, NewGroupPanel } from './panels';
 import type { TenantNetworkPanelResult } from './panel-parts';
-import { readNetworkTree } from './read';
-
-type Read =
-  | { readonly state: 'loading' }
-  | { readonly state: 'failed'; readonly message: string; readonly retry: boolean }
-  | { readonly state: 'ready'; readonly places: readonly TenantNetworkTreePlace[]; readonly truncated: boolean };
-
-type Ready = Extract<Read, { state: 'ready' }>;
+import { useNetworkRead, type Read, type Ready } from './use-network-read';
 
 type Panel =
   | { readonly kind: 'new-group' }
@@ -69,13 +67,14 @@ interface RowProps {
 
 function rowDetail(copy: TenantNetworkCopy, node: TenantNetworkNode): string {
   const { place } = node;
-  if (place.kind !== 'unit') return copy.unitCount(node.units);
+  const count = rowUnitCount(node);
+  if (count !== undefined) return copy.unitCount(count);
   return place.code ? `${place.address} · ${place.code}` : place.address;
 }
 
 function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): JSX.Element {
   const { place } = node;
-  const unit = place.kind === 'unit';
+  const unit = !isContainer(node);
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-network-row-${place.id}`}>
       <Box direction="row" align="center" gap={1} pl={depth * 3}>
@@ -94,7 +93,7 @@ function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): 
           />
         )}
         <Stack gap={0} grow={1} minWidth={0}>
-          <Text weight={unit ? 'normal' : 'semibold'} wrapAnywhere>
+          <Text weight={unit ? 'medium' : 'semibold'} wrapAnywhere>
             {place.name}
           </Text>
           <Text color="secondary" size="sm" wrapAnywhere>
@@ -111,23 +110,6 @@ function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): 
   );
 }
 
-/** The tree's read: loading, failed (with or without a retry), or ready. */
-function useNetworkRead(config: TenantNetworkWebConfig): [Read, (next: Read) => void, () => Promise<void>] {
-  const { copy } = config;
-  const [read, setRead] = useState<Read>({ state: 'loading' });
-  const load = useCallback(async (): Promise<void> => {
-    setRead({ state: 'loading' });
-    const outcome = await readNetworkTree(config, 'tenant-network.read');
-    if (outcome.state === 'ready') setRead(outcome);
-    else if (outcome.state === 'forbidden') setRead({ state: 'failed', message: copy.readForbidden, retry: false });
-    else setRead({ state: 'failed', message: outcome.message, retry: true });
-  }, [config, copy]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  return [read, setRead, load];
-}
-
 /**
  * Where focus goes once a deleted group's panel is gone (its opener went with
  * it): the "Editar" of the row it sat in, else "Novo grupo", else the heading.
@@ -137,6 +119,42 @@ function focusAfterDelete(root: HTMLElement | null, heading: HTMLElement | null,
     Array.from(root?.querySelectorAll<HTMLElement>('[data-testid]') ?? []).find((el) => el.dataset.testid === id);
   const target = (parentId === null ? undefined : byTestId(editTestId(parentId))) ?? byTestId(NEW_GROUP_OPEN) ?? heading;
   target?.focus();
+}
+
+/**
+ * Whether focus is nowhere. The panel of a place that left the tree is not
+ * drawn in the same render (`PlacePanel` finds no node), so by the time the
+ * close effect runs, focus that sat inside it has fallen to the body.
+ */
+function focusLost(): boolean {
+  const active = globalThis.document?.activeElement ?? null;
+  return active === null || active === globalThis.document.body;
+}
+
+/**
+ * A place's panel whose place left the tree (a live delete, or moved out of
+ * what the caller reads) closes. When focus went with it, focus goes where a
+ * delete sends it, from the parent the place last had (FUT-9278).
+ */
+function useCloseWhenGone(
+  tree: readonly TenantNetworkNode[],
+  panel: Panel | null,
+  setPanel: (panel: Panel | null) => void,
+  deletedFrom: RefObject<string | null | undefined>,
+): void {
+  const lastParent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!panel || !('id' in panel)) return;
+    const node = findNode(tree, panel.id);
+    if (node) {
+      lastParent.current = node.place.parentId;
+      return;
+    }
+    // Focus moves only when it was lost with the panel (inside it, now gone):
+    // focus the person put elsewhere is never taken by another session's act.
+    if (focusLost()) deletedFrom.current = lastParent.current;
+    setPanel(null);
+  }, [tree, panel, setPanel, deletedFrom]);
 }
 
 function applyResult(read: Ready, result: TenantNetworkPanelResult): Ready {
@@ -199,10 +217,21 @@ function TreePanel({ config, tree, createIn, panel, onClose, onDone }: TreePanel
   return <PlacePanel config={config} tree={tree} panel={panel} shared={shared} />;
 }
 
+/** The tree's rows, drawn in one outlined card (the FUT-1229 prototype at 390, FUT-9277). */
+function TreeCard({ children }: { readonly children: ReactNode }): JSX.Element {
+  return (
+    <Card variant="outlined" dataTestId="tenant-network-tree-card">
+      <CardContent>
+        <List dataTestId="tenant-network-tree">{children}</List>
+      </CardContent>
+    </Card>
+  );
+}
+
 interface ReadyTreeProps {
   readonly config: TenantNetworkWebConfig;
   readonly read: Ready;
-  readonly setRead: (next: Read) => void;
+  readonly setRead: Dispatch<SetStateAction<Read>>;
   readonly heading: RefObject<HTMLHeadingElement | null>;
 }
 
@@ -213,6 +242,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
   const root = useRef<HTMLDivElement | null>(null);
   const deletedFrom = useRef<string | null | undefined>(undefined);
   const tree = useMemo(() => buildTree(read.places), [read.places]);
+  useCloseWhenGone(tree, panel, setPanel, deletedFrom);
 
   useEffect(() => {
     if (deletedFrom.current === undefined) return;
@@ -220,13 +250,13 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
     deletedFrom.current = undefined;
   });
 
-  const units = tree.reduce((sum, top) => sum + top.units, 0);
+  const units = unitsIn(tree);
   const createIn = networksToCreateIn(tree);
 
   const finish = (result: TenantNetworkPanelResult): void => {
     if (result.kind === 'deleted') deletedFrom.current = result.parentId;
     setPanel(null);
-    setRead(applyResult(read, result));
+    setRead((current) => (current.state === 'ready' ? applyResult(current, result) : current));
     config.notify(doneText(config, result));
   };
 
@@ -279,7 +309,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
       {walk(tree).length === 0 ? (
         <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-network-empty" />
       ) : (
-        <List dataTestId="tenant-network-tree">{rows(tree, 0)}</List>
+        <TreeCard>{rows(tree, 0)}</TreeCard>
       )}
       <TreePanel config={config} tree={tree} createIn={createIn} panel={panel} onClose={() => setPanel(null)} onDone={finish} />
     </Stack>

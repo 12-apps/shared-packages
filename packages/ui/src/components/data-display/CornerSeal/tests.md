@@ -27,6 +27,7 @@ The four play stories were written, type-checked and linted, and never run in a 
 - [x] Default story
 - [x] Phases (shown, entrance, leaving, exiting)
 - [x] Narrow container story
+- [x] Fixed offsets story (`px(N)`)
 - [x] Floor story (the measured numbers of the floor's seal)
 
 ## Not covered

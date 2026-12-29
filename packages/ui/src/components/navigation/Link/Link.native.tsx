@@ -3,12 +3,15 @@ import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle } 
 
 import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
+import { isOpenable } from './Link.safe';
 import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { LinkSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { inkFor } from '../../../tokens/ink-for';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
@@ -17,7 +20,7 @@ import { Button } from '../../form/Button/Button.native';
 export function linkTextStyle(theme: UiTheme, disabled: boolean): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body1'),
-    color: disabled ? theme.palette.text.disabled : theme.palette.primary.main,
+    color: disabled ? theme.palette.text.disabled : inkFor(theme, { ink: theme.palette.primary.main }),
     textDecorationLine: 'none',
   };
 }
@@ -32,6 +35,12 @@ export function linkTapStyle(theme: UiTheme, minTapHeight: number | undefined): 
   return { paddingVertical: spare, marginVertical: -spare };
 }
 
+/** Tells an `InlineText` inside the size it is in; it takes the link's colour from React Native's own nesting. */
+function LinkWords({ look, children }: { look: TextStyle; children: React.ReactNode }): React.JSX.Element {
+  const drawn = useTextDrawnSize(look.fontSize ?? 0, undefined, undefined);
+  return <LinkSizeContext.Provider value={drawn}>{children}</LinkSizeContext.Provider>;
+}
+
 /** react-native-web renders a `Text` with an `href` as an anchor; a device has no address to show. */
 function anchorProps(href: string | undefined): object {
   return Platform.OS === 'web' && href !== undefined ? { href } : {};
@@ -40,11 +49,12 @@ function anchorProps(href: string | undefined): object {
 interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> {
   inert: boolean;
   external: boolean;
+  needsRouter: boolean;
 }
 
 /** The press: `onClick`, then the move. */
-function usePress(to: string, { inert, external, replace, state, onClick }: PressOptions) {
-  const move = useMove();
+function usePress(to: string, { inert, external, needsRouter, replace, state, onClick }: PressOptions) {
+  const move = useMove(needsRouter);
   return (event: GestureResponderEvent) => {
     if (inert) return;
     onClick?.(event);
@@ -54,11 +64,15 @@ function usePress(to: string, { inert, external, replace, state, onClick }: Pres
   };
 }
 
+/** Only a path of the app is the navigator's: an outside address is the system's, a refused one goes nowhere. */
+const isNavigators = (to: string, external: boolean): boolean => !external && isOpenable(to);
+
 /**
  * The native `Link`. A press moves through the navigator the host bound with
  * `NavigationProvider`; under react-native-web the text is also an anchor with
  * the bound `href`, so a browser can still open it elsewhere. `external` and
- * a refused `to` behave as on the web (`isOpenable`).
+ * a refused `to` behave as on the web (`isOpenable`), and need no provider: a
+ * device has no address bar to follow an in-app path, so that one throws.
  */
 export function Link({
   to,
@@ -73,6 +87,7 @@ export function Link({
   iconPosition,
   weight,
   minTapHeight,
+  fullWidth,
   disabled = false,
   onClick,
   children,
@@ -80,11 +95,13 @@ export function Link({
   ...ids
 }: LinkProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { inert, href } = useLinkAddress(to, { external, disabled });
+  const needsRouter = isNavigators(to, external);
+  const { inert, href } = useLinkAddress(to, { external, disabled, needsRouter });
   const testID = resolveTestId(ids, LINK_TEST_ID);
-  const press = usePress(to, { inert, external, replace, state, onClick });
+  const press = usePress(to, { inert, external, needsRouter, replace, state, onClick });
   const { onPressIn, onLongPress } = ids as TooltipHold;
   const hint = tooltipHint(ids);
+  const look = linkTextStyle(theme, disabled);
 
   if (appearance === 'button') {
     return (
@@ -96,6 +113,7 @@ export function Link({
         iconPosition={iconPosition}
         weight={weight}
         minTapHeight={minTapHeight}
+        fullWidth={fullWidth}
         disabled={disabled}
         role="link"
         accessibilityHint={hint}
@@ -120,10 +138,10 @@ export function Link({
       onPressIn={onPressIn}
       onLongPress={onLongPress}
       testID={testID}
-      style={[linkTextStyle(theme, disabled), linkTapStyle(theme, minTapHeight)]}
+      style={[look, linkTapStyle(theme, minTapHeight)]}
       {...anchorProps(href)}
     >
-      {children}
+      <LinkWords look={look}>{children}</LinkWords>
     </RNText>
   );
 }

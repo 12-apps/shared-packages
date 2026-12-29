@@ -23,4 +23,14 @@ describe('QRCode (native)', () => {
     expect(box).toHaveStyle({ width: '128px' });
     expect(box.querySelector('svg')).toHaveAttribute('viewBox', '0 0 29 29');
   });
+
+  it('draws px(N) at the same dp as the plain number, box and drawing alike', () => {
+    render(<><QRCode value="a" size="px(200)" dataTestId="px" /><QRCode value="a" size={200} dataTestId="plain" /></>);
+    for (const id of ['px', 'plain']) {
+      const box = screen.getByTestId(id);
+      expect(box).toHaveStyle({ width: '200px', height: '200px' });
+      expect(box.querySelector('svg')).toHaveAttribute('width', '200');
+      expect(box.querySelector('svg')).toHaveAttribute('height', '200');
+    }
+  });
 });

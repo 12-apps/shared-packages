@@ -1,18 +1,11 @@
 import * as React from 'react';
-import { Dimensions } from 'react-native';
 
-import type { BoxDimension, BoxMaxHeight } from './Box.base';
+import type { BoxDimension, BoxMaxHeight, BoxSize } from './Box.base';
 import type { NativeBoxLayout } from './box-layout';
-import { pxAsDp, type BoxPx } from './box-px';
+import { pxAsDp } from './box-px';
+import { listenToNothing, listenToWindow, windowHeight } from './box-window.native';
 
-const windowHeight = (): number => Dimensions.get('window').height;
 const noHeight = (): number => 0;
-const listenToNothing = () => () => undefined;
-
-function listenToWindow(changed: () => void): () => void {
-  const subscription = Dimensions.addEventListener('change', changed);
-  return () => subscription.remove();
-}
 
 /** A number as MUI reads it on the web: above 1 a length, up to 1 a fraction of the parent, 0 itself. */
 function numberCap(value: number): number | `${number}%` | undefined {
@@ -34,7 +27,7 @@ const raisedTo = (cap: number | `${number}%` | undefined, floor: BoxDimension | 
  * `maxHeight` as a `View` draws it. Only a box with a `viewportMinus` listens
  * to the window, so a rotation redraws those boxes and no other.
  */
-export function useMaxHeight(maxHeight: BoxMaxHeight | undefined, minHeight: BoxDimension | BoxPx | undefined): Pick<NativeBoxLayout, 'maxHeight'> {
+export function useMaxHeight(maxHeight: BoxMaxHeight | undefined, minHeight: BoxSize | undefined): Pick<NativeBoxLayout, 'maxHeight'> {
   const follows = typeof maxHeight === 'object';
   const height = follows ? windowHeight : noHeight;
   const viewport = React.useSyncExternalStore(follows ? listenToWindow : listenToNothing, height, height);

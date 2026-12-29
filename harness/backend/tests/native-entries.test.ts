@@ -24,16 +24,24 @@ const SCOPE = join(
   "node_modules",
 );
 
-/** The entries FUT-6996 promises a screen on every device may import, the app-shell (FUT-7154) and observability (FUT-7231) roots, and the store-chain port (FUT-8315). */
+/** The entries FUT-6996 promises a screen on every device may import, the app-shell (FUT-7154) and observability (FUT-7231) roots, the store-chain port (FUT-8315), and a route's error boundary and server list (FUT-7307). */
 const ENTRIES = [
   "@12-apps/app-shell",
   "@12-apps/app-shell/api",
+  "@12-apps/app-shell/react/server-data-views",
   "@12-apps/entitlements/react/plan-compare",
   "@12-apps/observability-frontend",
+  "@12-apps/observability-frontend/react",
   "@12-apps/observability-frontend/report",
   "@12-apps/rbac/react/labels",
   "@12-apps/rbac/react/store-chain",
 ];
+
+/**
+ * Portable entries with ONE build for every platform (FUT-7782), so they carry no
+ * `react-native` condition: what a native bundler resolves is their `default`.
+ */
+const SINGLE_BUILD_ENTRIES = ["@12-apps/media-player/youtube-url"];
 
 /** Third-party packages a portable entry may reach: renderer-agnostic React only. */
 const NEUTRAL = new Set(["react", "react/jsx-runtime"]);
@@ -187,7 +195,7 @@ describe("the portable non-UI entries, as published", () => {
     );
   });
 
-  it.each(ENTRIES)(
+  it.each([...ENTRIES, ...SINGLE_BUILD_ENTRIES])(
     "%s reaches no platform package, browser global or HTML element",
     (spec) => {
       const closure = walk(resolveBare(spec));
@@ -195,6 +203,13 @@ describe("the portable non-UI entries, as published", () => {
       expect(closure.problems).toEqual([]);
     },
   );
+
+  it("refuses the main entry of media-player, which is why ./youtube-url exists", () => {
+    const closure = walk(resolveBare("@12-apps/media-player"));
+    expect(closure.problems.some((p) => p.includes("browser global"))).toBe(
+      true,
+    );
+  });
 
   it("catches what it is meant to: the web root of observability-frontend is refused", () => {
     // The control: the same walk over an entry that IS web-only must fail, or

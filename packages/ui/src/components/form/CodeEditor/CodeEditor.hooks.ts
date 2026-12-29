@@ -10,6 +10,7 @@ import {
   resolveEditorTheme,
   scheduleAutoFormat,
 } from './CodeEditor.monaco';
+import { copyText } from '../../utility/copyText/copyText';
 
 const COPIED_FEEDBACK_MS = 2000;
 
@@ -58,26 +59,30 @@ export const useCodeEditor = ({
     [themeProp, theme.palette.mode],
   );
 
+  // Monaco keeps the inks a theme was defined with, so an open editor is told of the ones that change under it.
+  useEffect(() => {
+    if (monacoRef.current) registerEditorThemes(monacoRef.current, theme);
+  }, [theme]);
+
   const handleEditorDidMount = (mountedEditor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
     editorRef.current = mountedEditor;
     monacoRef.current = monaco;
 
-    registerEditorThemes(monaco, theme);
     configureTypeScriptDefaults(monaco);
     scheduleAutoFormat(mountedEditor, autoFormat && !readOnly);
     registerSaveShortcut(mountedEditor, monaco, onSave);
   };
 
-  // No-ops where the clipboard API is unavailable, as in jsdom.
+  // The button says "copied" only once the text is on the clipboard.
   const handleCopy = async () => {
-    if (!editorRef.current || !navigator.clipboard?.writeText) return;
+    if (!editorRef.current) return;
 
     try {
-      await navigator.clipboard.writeText(editorRef.current.getValue());
+      if (!(await copyText(editorRef.current.getValue()))) return;
       setIsCopied(true);
       window.setTimeout(() => setIsCopied(false), COPIED_FEEDBACK_MS);
     } catch {
-      // Silently handle clipboard errors in test environments
+      // Nothing was copied, so the button stays as it was.
     }
   };
 
@@ -95,6 +100,7 @@ export const useCodeEditor = ({
     isFullscreen,
     isWrapped,
     isCopied,
+    handleEditorWillMount: (monaco: Monaco) => registerEditorThemes(monaco, theme),
     handleEditorDidMount,
     handleCopy,
     handleFullscreenToggle: toggleFullscreen,

@@ -17,7 +17,8 @@ import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import { webClick } from '../../../platform/aria';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
-import { useAnchorRect, useAnchoredPanel } from '../../../platform/use-anchored-panel.native';
+import type { AnchorRect } from '../../../platform/anchor-placement';
+import { useAnchorRect, useAnchoredPanel, type AnchorSource } from '../../../platform/use-anchored-panel.native';
 import { webKeyDown, webKeyDownCapture } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { popoverPaper } from '../../data-display/Popover/Popover.look.native';
@@ -52,6 +53,8 @@ export interface MultiSelectMenuProps<TValue extends string> {
   noResultsLabel: string;
   /** As wide as the trigger and flush with its left edge (stacked select). */
   matchAnchorWidth: boolean;
+  /** Keep the place it opened at while picks resize the trigger (a pill that names its selection). */
+  staysPut: boolean;
   testId?: string | undefined;
 }
 
@@ -215,18 +218,52 @@ function ClearFooter<TValue extends string>(props: MultiSelectMenuProps<TValue> 
   );
 }
 
+type PlaceProps = Pick<MultiSelectMenuProps<string>, 'anchorRef' | 'open' | 'selected' | 'matchAnchorWidth' | 'staysPut'>;
+
+/**
+ * The trigger as the menu's anchor. With `staysPut` it answers the box it had
+ * before the first pick, since the menu opened or the window last changed
+ * width: a pill that names its selection grows with each pick, and a menu that
+ * followed it would leave the finger over nothing.
+ */
+function useMenuAnchor(props: PlaceProps): AnchorSource {
+  const { anchorRef, open, selected, staysPut } = props;
+  const { width } = useWindowDimensions();
+  const picks = JSON.stringify([...selected]);
+  const start = React.useRef<{ open: boolean; width: number; picks: string; box: AnchorRect | null } | null>(null);
+  React.useEffect(() => {
+    if (start.current?.open === open && start.current.width === width) return;
+    start.current = { open, width, picks, box: null };
+  });
+  if (!staysPut) return anchorRef;
+  return {
+    measureInWindow: (done) => {
+      const since = start.current;
+      const held = since !== null && since.picks !== picks ? since.box : null;
+      if (held !== null) return done(held.x, held.y, held.width, held.height);
+      const node = anchorRef.current;
+      if (node === null) return done(0, 0, 0, 0);
+      node.measureInWindow((x, y, boxWidth, height) => {
+        if (since !== null) since.box = { x, y, width: boxWidth, height };
+        done(x, y, boxWidth, height);
+      });
+    },
+  };
+}
+
 /**
  * Where the menu goes and how large it may be: beside the trigger, inside the
  * window, and above the keyboard while the search field has it up.
  */
-function useMenuPlace(anchorRef: React.RefObject<View | null>, open: boolean, matchAnchorWidth: boolean) {
+function useMenuPlace(props: PlaceProps) {
+  const { anchorRef, open, matchAnchorWidth } = props;
   const theme = useUiTheme();
   const window = useWindowDimensions();
   const keyboard = useKeyboardOverlap();
   const align = matchAnchorWidth ? 'left' : 'right';
   const panel = useAnchoredPanel({
     open,
-    anchor: anchorRef,
+    anchor: useMenuAnchor(props),
     anchorOrigin: { vertical: 'bottom', horizontal: align },
     transformOrigin: { vertical: 'top', horizontal: align },
     edgeGap: POPOVER_EDGE_GAP,
@@ -280,9 +317,9 @@ function Backdrop({ testID, onPress }: { testID: string | undefined; onPress: ()
  * toggle does not.
  */
 export function MultiSelectMenu<TValue extends string>(props: MultiSelectMenuProps<TValue>): React.JSX.Element {
-  const { anchorRef, open, close, label, matchAnchorWidth, showSearch, testId } = props;
+  const { anchorRef, open, close, label, showSearch, testId } = props;
   const theme = useUiTheme();
-  const place = useMenuPlace(anchorRef, open, matchAnchorWidth);
+  const place = useMenuPlace(props);
   const inks = menuInks(theme, place.surface);
   const part = (name: string): string | undefined => (testId === undefined ? undefined : `${testId}-${name}`);
   // Back to the trigger on every way out, in a browser: on a device React

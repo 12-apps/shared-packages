@@ -6,57 +6,28 @@ import Menu from '@mui/material/Menu/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
 import Skeleton from '@mui/material/Skeleton/index.js';
 import Switch from '@mui/material/Switch/index.js';
-import MuiTable from '@mui/material/Table/index.js';
 import TableBody from '@mui/material/TableBody/index.js';
 import TableCell from '@mui/material/TableCell/index.js';
 import TableContainer from '@mui/material/TableContainer/index.js';
 import TableRow from '@mui/material/TableRow/index.js';
-import { styled, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import type { ColumnConfig, TableDensity, TableProps, TableStripeColor } from './Table.types';
 import {
-  TABLE_DEFAULTS,
   containerStyle,
-  definedProps,
-  headerRefFor,
-  resolveTableDensity,
   scrollerRadiusStyle,
   tableDomProps,
-  tableRowHeight,
-  virtualHeight,
 } from './Table.helpers';
-import { useTableSelection, useVirtualScrolling } from './Table.hooks';
+import { fixesFirstColumn, useFixedColumnsWarning } from './Table.fixed';
+import { useResolvedTable, useShownWidth, useTableSelection, useTableWindow } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
+import { bodyCellProps } from './TableCellLook';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
-import { tableStyles } from './Table.styles';
+import { StyledTable } from './TablePaper';
 import { rem } from '../../../tokens/relative';
-
-// Helper function to get stripe color from theme
-const StyledTable = styled(MuiTable, {
-  shouldForwardProp: (prop) =>
-    !['customVariant', 'glow', 'pulse', 'hoverable', 'density', 'stickyHeader', 'stripeColor', 'virtualised'].includes(prop as string) })<{
-  customVariant?: string;
-  glow?: boolean;
-  pulse?: boolean;
-  hoverable?: boolean;
-  density?: TableDensity;
-  stickyHeader?: boolean;
-  stripeColor?: TableStripeColor;
-  virtualised?: boolean;
-}>(({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor = 'neutral', virtualised }) => {
-  return tableStyles({
-    theme,
-    customVariant,
-    glow,
-    pulse,
-    hoverable,
-    density,
-    stickyHeader,
-    stripeColor,
-    virtualised });
-});
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 // Virtual Scrolling Hook
 const TableShell: React.FC<{
@@ -68,6 +39,9 @@ const TableShell: React.FC<{
   hoverable?: boolean;
   density?: TableDensity;
   stickyHeader?: boolean;
+  fixed?: boolean;
+  /** The first shown column's key. */
+  first?: string;
   header: React.ReactNode;
   rest: Record<string, unknown>;
   children: React.ReactNode;
@@ -80,13 +54,15 @@ const TableShell: React.FC<{
   hoverable,
   density,
   stickyHeader,
+  fixed = false,
+  first,
   header,
   rest,
   children }) => (
   // The loading and empty shells are not scrollers (no `containerHeight`), so
   // they get only the rounded clip `stickyHeader` moves off the `<table>`,
   // never a height (FUT-2677).
-  <TableContainer style={scrollerRadiusStyle(useTheme(), stickyHeader)}>
+  <TableContainer ref={useShownWidth(fixed, fixed, first)} style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
     <StyledTable
       ref={innerRef}
       customVariant={variant}
@@ -96,6 +72,7 @@ const TableShell: React.FC<{
       hoverable={hoverable}
       density={density}
       stickyHeader={stickyHeader}
+      fixed={fixed}
       {...rest}
     >
       {header}
@@ -106,14 +83,19 @@ const TableShell: React.FC<{
 
 const SKELETON_ROW_COUNT = TABLE_SKELETON_ROWS;
 
-const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[] }> = ({ columns }) => {
+const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[]; selectable?: boolean; fixed?: boolean }> = ({
+  columns,
+  selectable,
+  fixed = false,
+}) => {
   const theme = useTheme();
   return (
     <>
       {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
         <TableRow key={index}>
-          {columns?.map((column) => (
-            <TableCell key={column.key}>
+          {selectable && <TableCell padding="checkbox" />}
+          {columns?.map((column, at) => (
+            <TableCell key={column.key} {...bodyCellProps(theme, column, fixed && at === 0)}>
               <Skeleton height={rem(theme, TABLE_SKELETON_HEIGHT)} />
             </TableCell>
           ))}
@@ -147,7 +129,7 @@ const ColumnToggleMenu: React.FC<{
     <IconButton onClick={(event) => setAnchor(event.currentTarget)} size="small">
       <MoreVertIcon />
     </IconButton>
-    <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+    <Menu sx={RAISED_POPUP} anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
       {columns.map((column, index) => (
         <MenuItem key={column.key}>
           <FormControlLabel
@@ -194,21 +176,13 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
   const finalColumns = columnsFor(p, selection);
   const showToggle = showsColumnToggle(p, selection);
   const headRef = React.useRef<globalThis.HTMLTableSectionElement>(null);
-  const windowHeight = virtualHeight(p);
-  const { visibleItems, handleScroll } = useVirtualScrolling(
-    p.data ?? [],
-    tableRowHeight(p.rowHeight) || 40,
-    windowHeight ?? 400,
-    p.overscan,
-    headerRefFor(windowHeight, headRef),
-  );
+  const { virtualWindow, onScroll } = useTableWindow(p, headRef);
+  const fixed = fixesFirstColumn(p.fixedColumns);
+  const scroller = useShownWidth(Boolean(p.sections) || fixed, fixed, finalColumns[0]?.key);
 
   return (
     <Box position="relative">
-      <TableContainer
-        style={containerStyle(theme, p)}
-        onScroll={windowHeight ? handleScroll : undefined}
-      >
+      <TableContainer ref={scroller} style={containerStyle(theme, p)} onScroll={onScroll}>
         <StyledTable
           ref={innerRef}
           customVariant={p.variant}
@@ -218,7 +192,9 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
           hoverable={p.hoverable}
           density={p.density}
           stickyHeader={p.stickyHeader}
-          virtualised={Boolean(windowHeight)}
+          virtualised={Boolean(virtualWindow)}
+          sectioned={Boolean(p.sections)}
+          fixed={fixed}
           {...rest}
         >
           <EnhancedTableHeader
@@ -233,11 +209,15 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
             labels={p.labels}
             density={p.density}
             stickyHeader={p.stickyHeader}
+            fixed={fixed}
             headRef={headRef}
           />
           <EnhancedTableBody
             data={p.data ?? []}
+            sections={p.sections}
+            rowTestId={p.rowTestId}
             columns={finalColumns}
+            fixed={fixed}
             selectedRows={p.selectedRows}
             onRowClick={p.onRowClick}
             onRowFocus={p.onRowFocus}
@@ -249,7 +229,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
             hoverable={p.hoverable}
             renderRow={p.renderRow}
             renderCell={p.renderCell}
-            virtualWindow={windowHeight ? visibleItems : undefined}
+            virtualWindow={virtualWindow}
             rowHeight={p.rowHeight}
             labels={p.labels}
           />
@@ -285,6 +265,8 @@ const buildShell = ({
   hoverable: resolved.hoverable,
   density: resolved.density,
   stickyHeader: resolved.stickyHeader,
+  fixed: fixesFirstColumn(resolved.fixedColumns),
+  first: finalColumns?.[0]?.key,
   header: resolved.columns ? (
     <EnhancedTableHeader
       columns={finalColumns ?? []}
@@ -298,6 +280,7 @@ const buildShell = ({
       labels={resolved.labels}
       density={resolved.density}
       stickyHeader={resolved.stickyHeader}
+      fixed={fixesFirstColumn(resolved.fixedColumns)}
     />
   ) : null,
   rest: rest as Record<string, unknown> });
@@ -306,10 +289,11 @@ const TableLoadingState: React.FC<{
   shell: TableShellProps;
   loadingComponent?: React.ReactNode;
   columns?: ColumnConfig[];
-}> = ({ shell, loadingComponent, columns }) => (
+  selectable?: boolean;
+}> = ({ shell, loadingComponent, columns, selectable }) => (
   <TableShell {...shell}>
     <TableBody data-testid="table-loading">
-      {loadingComponent || <LoadingSkeletonRows columns={columns} />}
+      {loadingComponent || <LoadingSkeletonRows columns={columns} selectable={selectable} fixed={shell.fixed} />}
     </TableBody>
   </TableShell>
 );
@@ -329,9 +313,8 @@ const TableEmptyState: React.FC<{
 
 export const Table = React.forwardRef<globalThis.HTMLTableElement, TableProps>(
   (tableProps, ref) => {
-    const resolved = { ...TABLE_DEFAULTS, ...definedProps(tableProps) } as TableProps;
-    // Never from the theme (FUT-2886) — see `resolveTableDensity`.
-    resolved.density = resolveTableDensity(resolved.density);
+    const resolved = useResolvedTable(tableProps);
+    useFixedColumnsWarning(resolved.fixedColumns);
     const {
       columns,
       data,
@@ -360,7 +343,12 @@ export const Table = React.forwardRef<globalThis.HTMLTableElement, TableProps>(
 
     if (loading) {
       return (
-        <TableLoadingState shell={shell} loadingComponent={loadingComponent} columns={columns} />
+        <TableLoadingState
+          shell={shell}
+          loadingComponent={loadingComponent}
+          columns={columns}
+          selectable={resolved.selectable}
+        />
       );
     }
 

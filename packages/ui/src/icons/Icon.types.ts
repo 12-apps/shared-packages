@@ -25,6 +25,12 @@ export interface IconGlyph {
   readonly name: string;
   /** The `d` of every path, in a 0 0 24 24 viewBox. */
   readonly paths: readonly string[];
+  /**
+   * Set, the glyph is a LINE drawing: every path is stroked this wide, in units
+   * of the 24 box, with round caps and joins and no fill. Unset, the paths are
+   * filled. `<Icon strokeWidth>` draws one line glyph at another width.
+   */
+  readonly strokeWidth?: number;
 }
 
 /** `size="text"`: how much larger than the surrounding text the glyph is drawn. */
@@ -32,6 +38,9 @@ export const ICON_TEXT_SCALE = 1.1;
 
 /** `size="text"`: how far under the line the glyph sits, as a part of its own size, so it lines up with the letters. */
 export const ICON_TEXT_DROP = 0.15;
+
+/** `inline`: how far under the line a glyph of its own size sits, as a part of the size of the text around it. */
+export const ICON_INLINE_DROP = 0.15;
 
 /** The step of an `Icon`'s house colour that is drawn: see {@link IconSharedProps.ink}. */
 export type IconInk = 'main' | 'onWash';
@@ -46,6 +55,14 @@ export interface IconSharedProps {
    * the `md` body size.
    */
   size?: SizeValue | number | BoxPx | 'text';
+  /**
+   * For a glyph of its own `size` inside a sentence: it sits under the line by
+   * a part of the TEXT's size, wherever `size` leaves it, as the letters
+   * around it do. On a device that text is the nearest ui `Text`, and outside
+   * one it moves nothing. `size="text"` sits on its line without it.
+   * Defaults to `false`.
+   */
+  inline?: boolean;
   /**
    * A house colour, `inherit` (the surrounding text's colour on the web, the
    * theme's primary text on native, which has no `currentColor`), or any CSS
@@ -67,6 +84,14 @@ export interface IconSharedProps {
    * is then hidden from assistive technology on both renderers.
    */
   label?: string;
+  /**
+   * Whether the web glyph also carries its `label` as an SVG `<title>`, which a
+   * browser shows as a tooltip while the mouse rests on it. `false` leaves the
+   * `<title>` out, and a screen reader still reads the `label`: for a glyph
+   * whose words are already beside it, or under a `Tooltip`. A device draws no
+   * `<title>`, so there it changes nothing. Defaults to `true`.
+   */
+  hoverTitle?: boolean;
   testID?: string;
   dataTestId?: string;
 }
@@ -86,10 +111,16 @@ export interface IconGlyphBaseProps extends IconSharedProps {
    */
   glyph: IconGlyph;
   name?: undefined;
+  /**
+   * The width of a LINE glyph's stroke (one whose own `strokeWidth` is set), in
+   * units of the 24 box, so it grows with `size`. Omit for the glyph's own. A
+   * filled glyph has no stroke, and is drawn as it is.
+   */
+  strokeWidth?: number;
 }
 
-/** The `name` form as `Icon` takes it: a `glyph` beside the name is refused, not ignored. */
-export type IconByName<Props extends IconBaseProps> = Props & { glyph?: undefined };
+/** The `name` form as `Icon` takes it: a `glyph` or a `strokeWidth` beside the name is refused, not ignored. */
+export type IconByName<Props extends IconBaseProps> = Props & { glyph?: undefined; strokeWidth?: undefined };
 
 /** Which glyph to draw, in either form. */
 export type IconSource = IconByName<IconBaseProps> | IconGlyphBaseProps;

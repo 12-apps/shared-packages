@@ -14,7 +14,7 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 export type ParagraphVariant = 'default' | 'lead' | 'muted' | 'small';
 
 export interface ParagraphBaseProps {
-  /** `lead` is larger and looser, `muted` faded, `small` a step down — all at the default size. */
+  /** `lead` is larger and looser, `muted` quieter, `small` a step down — all at the default size. */
   variant?: ParagraphVariant;
   /** Ignored by `muted` and `small`, which always paint the secondary ink. */
   color?: ColorValue;

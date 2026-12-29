@@ -1,13 +1,14 @@
 import MuiLink from '@mui/material/Link/index.js';
-import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { useTheme, type CSSObject, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { useLinkAddress } from './Link.address';
 import { isRouterClick, LINK_TEST_ID } from './Link.helpers';
 import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
-import { useExternalOpener, useNavigate } from './navigation-context';
+import { openerOf, useLinkBinding } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
+import { inkFor } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -22,11 +23,13 @@ interface RouterClickOptions {
 /**
  * The anchor's click: a plain left click goes through the host's router (or,
  * `external`, the host's opener when it binds one); a modified one, `_blank`,
- * or an external link with no opener stays the browser's.
+ * an external link with no opener, or any link with no router above it stays
+ * the browser's.
  */
 function useRouterClick(to: LinkProps['to'], { replace, state, disabled, external, onClick }: RouterClickOptions) {
-  const navigate = useNavigate();
-  const openExternal = useExternalOpener();
+  const binding = useLinkBinding('Link', false);
+  const navigate = binding.useNavigate();
+  const openExternal = openerOf(binding);
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (disabled) {
       event.preventDefault();
@@ -34,14 +37,18 @@ function useRouterClick(to: LinkProps['to'], { replace, state, disabled, externa
     }
     onClick?.(event);
     if (!isRouterClick(event)) return;
-    const move = external ? openExternal && (() => openExternal(to)) : event.currentTarget.target === '_blank' ? undefined : () => navigate(to, { replace, state });
+    const move = external ? openExternal && (() => openExternal(to)) : event.currentTarget.target === '_blank' ? undefined : navigate && (() => navigate(to, { replace, state }));
     if (move === undefined) return;
     event.preventDefault();
     move();
   };
 }
 
-type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'children' | 'aria-label'>;
+/** The `data-*` the caller marks the anchor with, but for the test id, which is resolved apart. */
+const dataMarks = (rest: object): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(rest).filter(([name]) => name.startsWith('data-') && name !== 'data-testid'));
+
+type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'fullWidth' | 'children' | 'aria-label'>;
 
 /** `appearance="button"`: the house `Button`, still an anchor with a real `href`. */
 function LinkButton({
@@ -57,12 +64,15 @@ function LinkButton({
   icon,
   iconPosition,
   weight,
+  fullWidth,
   tapFloor,
   children,
   'aria-label': ariaLabel,
-}: ButtonLook & { href?: string; target?: string; rel?: string; tapFloor: LinkProps['minTapHeight']; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
+  marks,
+}: ButtonLook & { marks: Record<string, unknown>; href?: string; target?: string; rel?: string; tapFloor: LinkProps['minTapHeight']; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
   return (
     <Button
+      {...marks}
       component="a"
       href={href}
       target={target}
@@ -73,6 +83,7 @@ function LinkButton({
       icon={icon}
       iconPosition={iconPosition}
       weight={weight}
+      fullWidth={fullWidth}
       minTapHeight={tapFloor}
       disabled={disabled}
       aria-label={ariaLabel}
@@ -105,6 +116,9 @@ export const linkTapStyles =
  * router instead of reloading the page. `appearance="button"` paints the
  * house `Button` (still an anchor), for an action that moves to a screen.
  *
+ * With no `NavigationProvider` above it (a page outside an app) it is a plain
+ * anchor: its `href` is `to`, and every click is the browser's.
+ *
  * `external` opens an address outside the app instead: a new-tab anchor whose
  * plain click goes to the host's `openExternal` when it binds one. A `to` the
  * link may not open (`isOpenable`: a scheme or `//host` in the app,
@@ -122,23 +136,25 @@ export function Link({
   'aria-label': ariaLabel,
   ...rest
 }: LinkProps): React.JSX.Element {
-  const { variant, color, size, icon, iconPosition, weight, minTapHeight: tapFloor, ...ids } = rest;
-  const { inert, href: target } = useLinkAddress(to, { external, disabled });
+  const { variant, color, size, icon, iconPosition, weight, fullWidth, minTapHeight: tapFloor, ...ids } = rest;
+  const { inert, href: target } = useLinkAddress(to, { external, disabled, needsRouter: false });
   const testId = resolveTestId(ids, LINK_TEST_ID);
   const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
+  const theme = useTheme();
   const newTab = external ? EXTERNAL_ANCHOR : {};
 
   if (appearance === 'button') {
-    const look = { variant, color, size, icon, iconPosition, weight, children, 'aria-label': ariaLabel };
-    return <LinkButton {...look} {...newTab} tapFloor={tapFloor} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
+    const look = { variant, color, size, icon, iconPosition, weight, fullWidth, children, 'aria-label': ariaLabel };
+    return <LinkButton {...look} {...newTab} marks={dataMarks(ids)} tapFloor={tapFloor} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
   }
 
   return (
     <MuiLink
+      {...dataMarks(ids)}
       href={target}
       {...newTab}
       underline="hover"
-      color={disabled ? 'text.disabled' : 'primary'}
+      color={disabled ? 'text.disabled' : inkFor(theme, { ink: theme.palette.primary.main })}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       onClick={handleClick}

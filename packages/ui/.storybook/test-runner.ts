@@ -4,7 +4,9 @@ import { getStoryContext } from '@storybook/test-runner';
 import type { TestRunnerConfig } from '@storybook/test-runner';
 import type { Page } from 'playwright';
 
+import { runAccessibleNames } from './accessible-names';
 import { applyRealWindow } from './real-window';
+import { runSafeAreaChange } from './safe-area-change';
 import { runTrustedStepHover, runTrustedStepLabel, runTrustedStepPress } from './step-contrast';
 import { waitForSettled } from './wait-for-settled';
 
@@ -286,24 +288,34 @@ const config: TestRunnerConfig = {
   },
 
   async postVisit(page, context) {
-    const storyContext = await getStoryContext(page, context);
-    if (storyContext.parameters?.trustedPointerRegression) {
+    const { parameters = {} } = await getStoryContext(page, context);
+    if (parameters.trustedPointerRegression) {
       await runTrustedPointerNestedSelectRegression(page);
       return;
     }
 
-    if (storyContext.parameters?.trustedStepLabel) {
-      await runTrustedStepLabel(page, storyContext.parameters.trustedStepLabel);
+    if (parameters.accessibleNames) {
+      await runAccessibleNames(page, parameters.accessibleNames);
       return;
     }
 
-    if (storyContext.parameters?.trustedStepHover) {
+    if (parameters.safeAreaChange) {
+      await runSafeAreaChange(page, parameters.safeAreaChange);
+      return;
+    }
+
+    if (parameters.trustedStepLabel) {
+      await runTrustedStepLabel(page, parameters.trustedStepLabel);
+      return;
+    }
+
+    if (parameters.trustedStepHover) {
       await runTrustedStepHover(page);
-      if (storyContext.parameters.trustedStepPress) await runTrustedStepPress(page);
+      if (parameters.trustedStepPress) await runTrustedStepPress(page);
       return;
     }
 
-    const trustedKeydownKey = storyContext.parameters?.trustedKeydownRegression;
+    const trustedKeydownKey = parameters.trustedKeydownRegression;
     if (typeof trustedKeydownKey === 'string') {
       await runTrustedKeydownRegression(page, trustedKeydownKey);
     }

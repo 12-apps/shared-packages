@@ -3,9 +3,12 @@
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import type { ButtonProps } from '@mui/material/Button/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
+import * as React from 'react';
 
 import { sxRem } from '../../../tokens/relative';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
+import { OnFill } from '../../layout/Box/on-fill';
 import type { HeaderButtonBaseProps } from './HeaderButton.base';
 import {
   HEADER_BUTTON_COLLAPSE_BELOW,
@@ -27,6 +30,28 @@ export interface HeaderButtonProps extends HeaderButtonBaseProps {
    * `StackedModal` panel it then gets no first focus. See `PANEL_DISMISS_ATTRIBUTE`.
    */
   'data-panel-dismiss'?: boolean;
+}
+
+/**
+ * What MUI fills a contained button with, for a word its host puts in it (a glyph in `Text`): `main` at rest, `dark`
+ * under a pointer that hovers. No ink reads on both steps of every role, and a fill moved to keep the glyph's would
+ * take the label MUI writes under what it reads there, so the glyph's ink follows the fill. The grey MUI paints for
+ * `inherit` is in no role: `opaque` says a colour is there, and the word keeps the ink the theme typed.
+ */
+function useFill({ variant, color, disabled }: Required<Pick<HeaderButtonProps, 'variant' | 'color'>> & Pick<HeaderButtonProps, 'disabled'>) {
+  const { palette } = useTheme();
+  const [hovered, setHovered] = React.useState(false);
+  // A disabled button hears no pointer leave it.
+  if (hovered && disabled) setHovered(false);
+  const step = hovered ? 'dark' : 'main';
+  const painted = variant === 'contained' && !disabled;
+  return {
+    fill: painted && color !== 'inherit' ? palette[color][step] : undefined,
+    opaque: painted,
+    // MUI paints its hover where the device has one, and a tap leaves it on as the browser's own events do.
+    onMouseEnter: () => setHovered(window.matchMedia?.('(hover: hover)').matches ?? true),
+    onMouseLeave: () => setHovered(false),
+  };
 }
 
 /**
@@ -53,12 +78,14 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
+  const { fill, opaque, ...mouse } = useFill({ variant, color, disabled });
   return (
     <Button
       variant={variant}
       color={color}
       size="medium"
       onClick={onClick}
+      {...mouse}
       disabled={disabled}
       fullWidth={fullWidth}
       aria-label={typeof text === 'string' ? text : undefined}
@@ -77,17 +104,19 @@ export function HeaderButton({
         textTransform: 'none',
       }}
     >
-      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-        {icon}
-      </Box>
-      <Box component="span" sx={{ display: labelDisplay }}>
-        {text}
-      </Box>
-      {endIcon != null && (
+      <OnFill fill={fill} opaque={opaque}>
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-          {endIcon}
+          {icon}
         </Box>
-      )}
+        <Box component="span" sx={{ display: labelDisplay }}>
+          {text}
+        </Box>
+        {endIcon != null && (
+          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
+            {endIcon}
+          </Box>
+        )}
+      </OnFill>
     </Button>
   );
 }

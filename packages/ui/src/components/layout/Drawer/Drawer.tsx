@@ -1,5 +1,5 @@
 import Close from '@mui/icons-material/Close';
-import type { Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import Box from '@mui/material/Box/index.js';
 import MuiDrawer from '@mui/material/Drawer/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
@@ -11,8 +11,10 @@ import { resolveDrawerAnchor, type DrawerAnchor, type DrawerPaperStyle } from '.
 import { DRAWER_CONTENT_PADDING_UNITS, DRAWER_GLASS, DRAWER_HEADER, DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerContentProps,DrawerHeaderProps, DrawerProps } from './Drawer.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { DRAWER_ELEVATION, PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 /**
  * A `width`/`height` prop as CSS. `sx` reads a number of 1 or less as a
@@ -41,6 +43,12 @@ const paperStyleCss = (theme: Theme, anchor: DrawerAnchor, paperStyle: DrawerPap
   return centred ? { ...css, marginInline: 'auto' } : css;
 };
 
+/** The drawer's plain paper, and its edge by night: none on a persistent one, which MUI docks with a border. */
+const drawerGround = (theme: Theme, persistent: boolean): CSSObject => ({
+  ...PLAIN_PAPER,
+  ...raisedEdge(theme, persistent ? 0 : DRAWER_ELEVATION),
+});
+
 const buildDrawerStyles = (
   theme: Theme,
   anchor: DrawerAnchor,
@@ -53,6 +61,7 @@ const buildDrawerStyles = (
   // without reaching for the MUI paper class from outside. Undefined by default:
   // omit it and the drawer styles exactly as it always has.
   paperSx?: DrawerProps['paperSx'],
+  ground?: CSSObject,
 ) => {
   const widthCss = drawerLength(theme, width);
   const heightCss = drawerLength(theme, height);
@@ -68,6 +77,7 @@ const buildDrawerStyles = (
     return {
       ...baseStyles,
       '& .MuiDrawer-paper': {
+        ...ground,
         width: widthCss,
         height: '100%',
         backgroundColor: alpha(theme.palette.background.paper, DRAWER_GLASS.backgroundAlpha),
@@ -83,6 +93,7 @@ const buildDrawerStyles = (
   return {
     ...baseStyles,
     '& .MuiDrawer-paper': {
+      ...ground,
       width: ['left', 'right'].includes(anchor) ? widthCss : '100%',
       height: ['top', 'bottom'].includes(anchor) ? heightCss : '100%',
       boxSizing: 'border-box',
@@ -113,7 +124,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   const theme = useTheme();
   const drawerAnchor = resolveDrawerAnchor(anchor, variant);
 
-  return (
+  return onPage(
     <MuiDrawer
       anchor={drawerAnchor}
       open={open}
@@ -126,13 +137,13 @@ export const Drawer: React.FC<DrawerProps> = ({
           invisible: !backdrop,
         },
       }}
-      sx={buildDrawerStyles(theme, drawerAnchor, variant, width ?? DRAWER_WIDTH, height, paperStyle, paperSx)}
+      sx={buildDrawerStyles(theme, drawerAnchor, variant, width ?? DRAWER_WIDTH, height, paperStyle, paperSx, drawerGround(theme, persistent))}
       className={className}
       data-testid={dataTestId || 'drawer'}
       {...rest}
     >
       {children}
-    </MuiDrawer>
+    </MuiDrawer>,
   );
 };
 

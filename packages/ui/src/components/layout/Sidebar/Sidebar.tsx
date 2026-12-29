@@ -11,6 +11,7 @@ import type {
   SidebarProps,
 } from './Sidebar.types';
 import { shadowInk } from '../../../tokens/ink';
+import { OnPage } from '../../../platform/on-page';
 import { rem, rems } from '../../../tokens/relative';
 
 /**
@@ -73,21 +74,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <Box
-      className={className}
-      data-testid={dataTestId}
-      {...rest}
-      sx={{
-        width: widthCss(theme, currentWidth),
-        height: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        ...getVariantStyles(),
-      }}
-    >
-      {children}
-    </Box>
+    <OnPage off={variant !== 'fixed'} veil={variant === 'glass'}>
+      <Box
+        className={className}
+        data-testid={dataTestId}
+        {...rest}
+        sx={{
+          width: widthCss(theme, currentWidth),
+          height: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          ...getVariantStyles(),
+        }}
+      >
+        {children}
+      </Box>
+    </OnPage>
   );
 };
 

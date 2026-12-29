@@ -36,6 +36,7 @@ import {
   type SwitchGeometry,
   type SwitchLook,
 } from './Switch.metrics';
+import { TAP_THROUGH } from './Switch.tap-through';
 import type { SwitchVariant } from './Switch.base';
 
 import { absoluteInk, controlNeutral, inkPair, neutralTones } from '../../../tokens/ink';
@@ -99,6 +100,8 @@ export interface SwitchFlags {
   loading?: boolean;
   ripple?: boolean;
   pulse?: boolean;
+  /** Set once the touch area is behind the control. */
+  tapSize?: number;
 }
 
 /** A metrics radius on the web: its px through the type scale, a percentage as-is. */
@@ -389,6 +392,7 @@ export const switchSx = (theme: Theme, flags: SwitchFlags): CSSObject => {
     height: rem(theme, geometry.height),
     padding: 0,
     overflow: 'visible',
+    ...(flags.tapSize !== undefined && TAP_THROUGH),
     '& .MuiSwitch-switchBase': switchBaseSx(theme, flags, palette, geometry, look),
     '& .MuiSwitch-thumb': thumbSx(theme, flags, palette, geometry.thumbSize, look),
     '& .MuiSwitch-track': trackSx(theme, flags, palette, geometry.height, look),

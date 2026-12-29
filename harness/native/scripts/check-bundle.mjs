@@ -43,6 +43,8 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // What a sign-in that did not finish rejects with: the session was bundled (FUT-7308).
+  ['@12-apps/auth/react/session', 'The sign-in did not complete'],
   // One sentence of the English packs, and the key a parked order is kept under:
   // the two native-safe entries of payments-frontend were bundled (FUT-7155).
   ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
@@ -53,6 +55,15 @@ const MUST_CONTAIN = [
   // The mail preview page was bundled. It is one page for both platforms, so
   // the MUI and emotion lines below are what say it drew the native pieces.
   ['the @12-apps/notifications/email/previews/react page', 'email-preview-filter'],
+  // The column a toast stands in when no host is mounted. The host is one source
+  // for both platforms, so the lines below say it drew the native pieces (FUT-7304).
+  ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],
+  // The preferences screen, which the entry loads on demand (FUT-7316).
+  ['the preferences screen of @12-apps/notifications/react', 'notification-prefs-view'],
+  // What a list with no provider says, which only the native build has, and the
+  // line every caught crash prints: both entries of a route were bundled (FUT-7307).
+  ['the native @12-apps/app-shell/react/server-data-views', 'no ListSearchProvider above this list'],
+  ['@12-apps/observability-frontend/react', '[route] page crashed'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
@@ -64,6 +75,8 @@ const MUST_CONTAIN = [
   ['the charge screens of @12-apps/card-terminal/react', 'terminal-wait'],
   // A container name only the panel's native build carries (FUT-7240).
   ['the native tender split of @12-apps/payments-frontend/tender-split', 'tender-actions'],
+  // What the pull says of itself on a device with nothing to run (FUT-7299).
+  ['the pull of @12-apps/pwa/react/pull-to-refresh', 'pwa: pull-to-refresh not mounted'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],
@@ -80,6 +93,12 @@ const MUST_NOT_CONTAIN = [
   // observability-frontend loads it with a dynamic import, which Metro bundles
   // too, so the name shows up if Metro ever falls back to that root (FUT-7231).
   ['the web observability-frontend root (@sentry/react)', 'sentry.javascript'],
+  // The drawn pieces of `@12-apps/pwa` have one source and import the services
+  // by their plain name, so only the platform extension picks the device's. Each
+  // name is an API the web service calls, and shows up if Metro picks that one.
+  ['the web install prompt of @12-apps/pwa', 'beforeinstallprompt'],
+  ['the web reload of @12-apps/pwa', 'getRegistration'],
+  ['the web pull gesture of @12-apps/pwa', 'scrollingElement'],
 ];
 
 let failed = false;

@@ -145,7 +145,9 @@ async function settleOrUndo(settle: () => Promise<void>, undo: () => Promise<boo
     await settle();
   } catch (error) {
     const lost = await undoError(undo);
-    if (lost !== null) throw new AggregateError([error, lost], 'the role write could not be settled nor undone');
+    if (lost !== null) {
+      throw new AggregateError([error, lost], 'the role write could not be settled nor undone', { cause: error });
+    }
     throw error;
   }
 }

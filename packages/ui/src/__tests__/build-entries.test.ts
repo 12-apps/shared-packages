@@ -131,7 +131,11 @@ describe("the build emits one module per component", () => {
     // 192 → 193 adds `utility/PullRefresh`, the pull that refreshes a page (FUT-8525).
     // 193 → 194 adds `data-display/CornerSeal`, a drawing pinned over a corner (FUT-9127).
     // 194 → 195 adds `button-extras`, what a Button takes as a value, so an app that uses neither does not ship it (FUT-7256).
-    expect(Object.keys(entries).length - internal.length).toBe(195);
+    // 195 → 196 adds `icons/GlyphIcon`, an imported glyph without the table of names (FUT-7299).
+    // 196 → 197 adds `feedback/ToastLayer`, the pieces a toast host is composed of, web and native.
+    // 197 → 198 adds `utility/copyText`, a text put on the clipboard, web and native (FUT-9317).
+    // 198 → 199 adds `typography/InlineText`, words that take the look of the text around them (FUT-9319).
+    expect(Object.keys(entries).length - internal.length).toBe(199);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

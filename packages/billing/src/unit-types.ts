@@ -47,6 +47,29 @@ export interface UnitProrationInput {
   timeZone: string;
 }
 
+/** An upgrade inside a paid period (FUT-9290): the plan taken at once, the difference owed now. */
+export interface UnitUpgradeInput {
+  subscriptionId: string;
+  /** The host's key of the plan taken, for the idempotency key. */
+  targetPlanKey: string;
+  /** The paid period's interval: a year divides by 365, a month by its own days. */
+  interval: "MONTH" | "YEAR";
+  /** The start of the paid period (the key's period, and a month's first day). */
+  periodStart: Date;
+  /** The per-unit REGULAR price of the plan left — never a promoted one. */
+  fromPriceCents: number;
+  /** The per-unit list price of the plan taken; above `fromPriceCents`. */
+  toPriceCents: number;
+  /** The units counted now, as the host counts them. */
+  units: number;
+  /** When the upgrade is made. */
+  entry: Date;
+  /** When the paid period renews. */
+  renewal: Date;
+  /** The host's IANA time zone, in which calendar days are counted. */
+  timeZone: string;
+}
+
 /**
  * A charge as made, frozen: `units` is the count it covered, never
  * recounted, and `idempotencyKey` is what the host stores under a unique
@@ -73,4 +96,11 @@ export interface UnitPricing {
   base(input: UnitCycleInput): ComposeBase | null;
   /** A unit's share of a paid year, or null when it comes to 0 (no day left, a year price of 0). */
   prorate(input: UnitProrationInput): UnitCharge | null;
+  /**
+   * The difference an upgrade owes for the days left in a paid period, or
+   * null when it comes to 0 (0 units, no day left, a per-unit share that
+   * rounds to 0). A target price not above the price left is not an upgrade
+   * and throws.
+   */
+  upgrade(input: UnitUpgradeInput): UnitCharge | null;
 }

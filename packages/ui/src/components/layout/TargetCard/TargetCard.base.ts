@@ -1,6 +1,6 @@
 import type * as React from 'react';
 
-import type { BoxBaseProps } from '../Box/Box.base';
+import type { BoxBaseProps, BoxOffset } from '../Box/Box.base';
 import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
 /**
@@ -11,12 +11,12 @@ import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 /**
  * A card lays its content out in flex and draws its own focus ring and states:
  * the grid, the container and its overrides, the ring, the cursor, a
- * height cap, Android's elevation, a soft ground, the `on-sunken` edge and
- * `transition` are a `Box`'s, not a card's.
+ * height cap, Android's elevation, a soft ground, the `on-sunken` edge, a
+ * shadow, `bgFade` and `transition` are a `Box`'s, not a card's.
  */
 type TargetCardLayoutProps = Omit<
   BoxPropsWithoutHostRoles,
-  'children' | 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'focusRing' | 'position' | 'maxHeight' | 'inert' | 'focusable' | 'cursor' | 'androidElevation'
+  'children' | 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'focusRing' | 'position' | 'maxHeight' | 'inert' | 'focusable' | 'cursor' | 'androidElevation' | 'controlsScrollMargin'
 >;
 
 export type TargetCardHeadingLevel = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
@@ -28,6 +28,8 @@ export interface TargetCardBaseProps extends TargetCardLayoutProps {
   headingLevel?: TargetCardHeadingLevel;
   /** What the press does, wherever on the card it lands. */
   onClick: () => void;
+  /** `Box`'s, without the CSS expression: only a sticky box reads one. */
+  top?: BoxOffset;
   /** A decorative mark above the heading, out of the screen reader's reach. */
   icon?: React.ReactNode;
   /** Text under the heading (a line, a status, a count): nothing interactive. */

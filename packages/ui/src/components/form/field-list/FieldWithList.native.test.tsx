@@ -11,6 +11,9 @@ import { FieldWithList } from './FieldWithList.native';
 import type { FieldListRow, FieldWithListProps } from './FieldWithList.types.native';
 import { measureInWindowLate } from '../../../__tests__/device-host.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { blend } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
+import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 
@@ -373,5 +376,26 @@ describe('what a screen reader is told', () => {
     os.mockReturnValue('web');
     draw(<Subject />);
     expect(screen.queryAllByText('2 opções')).toHaveLength(0);
+  });
+});
+
+describe('the paper of the list (FUT-7379)', () => {
+  const paperIn = (mode: 'dark' | 'light'): { paper: string; style: CSSStyleDeclaration } => {
+    const theme = createUiTheme({ mode });
+    render(<UiProvider theme={theme}><PortalHost><Subject /></PortalHost></UiProvider>);
+    return { paper: theme.palette.background.paper, style: getComputedStyle(screen.getByTestId('paper')) };
+  };
+
+  it('is the theme\'s plain paper by night, with a ring in the colour the washed one had', () => {
+    const { paper, style } = paperIn('dark');
+    expect(blend(paper, style.backgroundColor, 1)).toBe(blend(paper, paper, 1));
+    expect(style.boxShadow).toContain(raisedEdgeColor(paper, 8));
+  });
+
+  it('has no ring by day', () => {
+    const { paper, style } = paperIn('light');
+    expect(style.boxShadow).not.toContain('0px 0px 0px 1px');
+    expect(style.boxShadow).not.toContain(raisedEdgeColor(paper, 8));
+    expect(style.boxShadow).not.toBe('');
   });
 });

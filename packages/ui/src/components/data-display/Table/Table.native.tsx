@@ -8,15 +8,18 @@ import { resolveLabels } from '../../../utils/resolve-labels';
 import { rowReactKey } from '../../../utils/row-identity';
 import { sortWordsOf } from '../DataGrid/DataGrid.sort-words';
 
+import { fixesFirstColumn, useFixedColumnsWarning } from './Table.fixed';
 import { stripeInk, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
-import { layoutColumns } from './Table.layout';
+import { holdFirstColumn, layoutColumns } from './Table.layout';
 import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metrics';
-import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
+import { allRowKeys, drawnSections, rowKeyOf, tableRows, toggleSelection } from './Table.model';
 import { hasHideableColumns } from './Table.responsive';
-import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
+import type { ColumnConfig, TableDensity, TableLabels, TableProps, TableSection } from './Table.types.native';
 import { BodyRow, callerContent, cellScaleCap, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { fitColumns } from './TableFit.native';
+import type { FixedColumn } from './TableFixed.native';
+import { SectionHeading, useSideways, type SidewaysScroll } from './TableSection.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
@@ -47,20 +50,32 @@ interface Drawn {
   stripeFill?: ReturnType<typeof stripeInk>;
   /** A virtual row's fixed height in dp. */
   rowHeight?: number;
+  /** What keeps the first column in sight, under `fixedColumns`. */
+  fixed?: FixedColumn;
+  /** What holds a section's heading in sight. */
+  sideways: SidewaysScroll;
 }
 
 /** The table's measured width and the column layout it gives. */
-const useColumnLayout = (columns: ColumnConfig[], selectable: boolean, factor: number) => {
+const useColumnLayout = (columns: ColumnConfig[], selectable: boolean, factor: number, fixed: boolean) => {
   const [available, setAvailable] = useState(0);
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setAvailable(event.nativeEvent.layout.width);
   }, []);
   const leading = selectable ? TABLE_CHECKBOX_COLUMN_WIDTH * factor : 0;
-  return { onLayout, leading, ...layoutColumns(columns, available, factor, leading) };
+  const layout = layoutColumns(columns, available, factor, leading);
+  return { onLayout, leading, available, ...(fixed ? holdFirstColumn(layout, available) : layout) };
 };
 
 /** One body row: the caller's `renderRow`, else a `BodyRow`. */
-const rowAt = (props: TableProps, drawn: Drawn, rowData: Record<string, unknown>, index: number): React.ReactNode => {
+const rowAt = (
+  props: TableProps,
+  drawn: Drawn,
+  rowData: Record<string, unknown>,
+  index: number,
+  /** Its place among the rows the stripe counts. */
+  stripeAt = index,
+): React.ReactNode => {
   const { selectedRows = [], rowKeyExtractor, onSelectionChange, renderRow } = props;
   const key = rowKeyOf(rowData, index, rowKeyExtractor);
   const selected = selectedRows.includes(key);
@@ -75,9 +90,9 @@ const rowAt = (props: TableProps, drawn: Drawn, rowData: Record<string, unknown>
       onSelect={next => onSelectionChange?.(toggleSelection(selectedRows, key, next))}
       onRowClick={props.onRowClick}
       renderCell={props.renderCell}
-      stripeFill={index % 2 === 1 ? drawn.stripeFill : undefined}
+      stripeFill={stripeAt % 2 === 1 ? drawn.stripeFill : undefined}
       height={drawn.rowHeight}
-      testID={`${drawn.testID}-row-${index}`}
+      testID={props.rowTestId?.(rowData, index) ?? `${drawn.testID}-row-${index}`}
     />
   );
 };
@@ -95,28 +110,68 @@ const rowsState = (props: TableProps, drawn: Drawn): React.ReactNode => {
   return undefined;
 };
 
-/** The body rows, or the loading or empty state in their place. */
-const TableRows: React.FC<{ props: TableProps; drawn: Drawn }> = ({ props, drawn }) =>
-  rowsState(props, drawn) ??
-  (props.data ?? []).map((rowData, index) => (
-    <React.Fragment key={rowReactKey(rowKeyOf(rowData, index, props.rowKeyExtractor))}>{rowAt(props, drawn, rowData, index)}</React.Fragment>
+/** A run of rows, the first at `start` among the table's rows and `lead` rows into the stripe's count. */
+const rowRun = (props: TableProps, drawn: Drawn, rows: Record<string, unknown>[], start = 0, lead = 0): React.ReactNode =>
+  rows.map((rowData, at) => (
+    <React.Fragment key={rowReactKey(rowKeyOf(rowData, start + at, props.rowKeyExtractor))}>
+      {rowAt(props, drawn, rowData, start + at, lead + at)}
+    </React.Fragment>
   ));
 
-/** The header and rows: a plain column, or with `containerHeight` a scroller whose header can stay put. */
+/** The rows under their sections' headings; each section's stripe starts again, its heading counted, as on the web. */
+const sectionRows = (props: TableProps, sections: TableSection[], drawn: Drawn): React.ReactNode =>
+  drawnSections(sections).map(({ key, title, data, headed, start }) => (
+    <React.Fragment key={key}>
+      {headed && (
+        <SectionHeading
+          theme={drawn.theme}
+          density={drawn.density}
+          title={title}
+          scroll={drawn.sideways}
+          testID={`${drawn.testID}-section-${key}`}
+        />
+      )}
+      {rowRun(props, drawn, data, start, headed ? 1 : 0)}
+    </React.Fragment>
+  ));
+
+/** The body rows, or the loading or empty state in their place. */
+const TableRows: React.FC<{ props: TableProps; drawn: Drawn }> = ({ props, drawn }) =>
+  rowsState(props, drawn) ?? (props.sections ? sectionRows(props, props.sections, drawn) : rowRun(props, drawn, props.data ?? []));
+
+/**
+ * The header and rows: a plain column, or with `containerHeight` a scroller
+ * whose header can stay put. `apart` draws the header above the scroller, as
+ * `VirtualRows` does, so it never scrolls away.
+ */
 const TableGrid: React.FC<{
   total: number;
   height: DimensionValue | undefined;
   sticky: boolean;
+  apart: boolean;
   testID: string;
   header: React.ReactNode;
   children: React.ReactNode;
-}> = ({ total, height, sticky, testID, header, children }) =>
-  height === undefined ? (
-    <View style={{ width: total }}>
-      {header}
-      {children}
-    </View>
-  ) : (
+}> = ({ total, height, sticky, apart, testID, header, children }) => {
+  if (height === undefined) {
+    return (
+      <View style={{ width: total }}>
+        {header}
+        {children}
+      </View>
+    );
+  }
+  if (apart) {
+    return (
+      <View style={{ width: total, height }}>
+        {header}
+        <ScrollView testID={`${testID}-rows`} style={{ flex: 1 }}>
+          {children}
+        </ScrollView>
+      </View>
+    );
+  }
+  return (
     <ScrollView
       testID={`${testID}-rows`}
       style={{ width: total, height }}
@@ -126,6 +181,7 @@ const TableGrid: React.FC<{
       <View>{children}</View>
     </ScrollView>
   );
+};
 
 /** The scroller's height: `containerHeight`, else 400 with `virtualScrolling`; 0 counts as unset, as on the web. */
 const boxHeight = (props: TableProps): number | string | undefined =>
@@ -187,7 +243,10 @@ const useDrawn = (props: TableProps) => {
     () => fitColumns(responsive.visibleColumns, props.data ?? [], density, fontScale, cap),
     [responsive.visibleColumns, props.data, density, fontScale, cap],
   );
-  const layout = useColumnLayout(fitted, props.selectable === true, factor);
+  const fixed = fixesFirstColumn(props.fixedColumns);
+  const layout = useColumnLayout(fitted, props.selectable === true, factor, fixed);
+  const { sideways, past, reach, follow } = useSideways(fixed || props.sections !== undefined, layout, fixed);
+  const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
   const drawn: Drawn = {
     theme,
     labels,
@@ -198,8 +257,10 @@ const useDrawn = (props: TableProps) => {
     testID: tableTestID(props),
     stripeFill: stripeFor(props),
     rowHeight: windowHeight === undefined ? undefined : pitch,
+    sideways,
+    fixed: fixed ? { held: layout.scrolls, past, reach, surface: { bg: ink.surfaceBg, tint: ink.surfaceTint } } : undefined,
   };
-  return { drawn, responsive, layout, windowHeight, pitch, factor };
+  return { drawn, ink, follow, responsive, layout, windowHeight, pitch, factor };
 };
 
 /** The header row, with its select-all wired to the caller's selection. */
@@ -225,6 +286,14 @@ const useHeader = (props: TableProps, drawn: Drawn, ink: TableVariantInk) => {
   );
 };
 
+/**
+ * Whether the header stays above the rows' scroller: a virtual table's always
+ * does, and one with `sections`, which draws every row, keeps to it. A percent
+ * height is left to the scroller, as it may resolve to none.
+ */
+const headerApart = (props: TableProps, height: DimensionValue | undefined): boolean =>
+  props.virtualScrolling === true && props.sections !== undefined && typeof height === 'number';
+
 /** The rows under the header: a window of virtual rows, else the whole grid. */
 const TableBody: React.FC<{
   props: TableProps;
@@ -236,8 +305,9 @@ const TableBody: React.FC<{
   factor: number;
   /** The column bar's height, which the rows give up so the table stays `containerHeight` tall. */
   bar: number;
-}> = ({ props, drawn, header, total, windowHeight, pitch, factor, bar }) =>
-  windowHeight !== undefined && rowsState(props, drawn) === undefined ? (
+}> = ({ props, drawn, header, total, windowHeight, pitch, factor, bar }) => {
+  const height = lessBar(scrollerHeight(boxHeight(props), factor), bar);
+  return windowHeight !== undefined && rowsState(props, drawn) === undefined ? (
     <VirtualRows
       props={props}
       height={Math.max(0, windowHeight * factor - bar)}
@@ -250,14 +320,16 @@ const TableBody: React.FC<{
   ) : (
     <TableGrid
       total={total}
-      height={lessBar(scrollerHeight(boxHeight(props), factor), bar)}
+      height={height}
       sticky={props.stickyHeader === true}
+      apart={headerApart(props, height)}
       testID={drawn.testID}
       header={header}
     >
       <TableRows props={props} drawn={drawn} />
     </TableGrid>
   );
+};
 
 /**
  * The native `Table` (FUT-7903 and FUT-7904): a header, rows, sorting, row
@@ -271,10 +343,14 @@ const TableBody: React.FC<{
  * header, which stays put when `stickyHeader` is set. With `virtualScrolling`
  * and a numeric `containerHeight` only a window of rows is mounted.
  */
-export const Table: React.FC<TableProps> = props => {
-  const { drawn, responsive, layout, windowHeight, pitch, factor } = useDrawn(props);
+export const Table: React.FC<TableProps> = own => {
+  // Sections are read as one run of rows everywhere but in the body, which draws them apart.
+  const { sections, data } = own;
+  const rows = useMemo(() => tableRows({ sections, data }), [sections, data]);
+  const props = sections ? { ...own, data: rows } : own;
+  useFixedColumnsWarning(props.fixedColumns);
+  const { drawn, ink, follow, responsive, layout, windowHeight, pitch, factor } = useDrawn(props);
   const { testID, labels } = drawn;
-  const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
   const toggle = showsToggle(props, responsive);
   const bar = useBarHeight(toggle);
   const header = useHeader(props, drawn, ink);
@@ -302,6 +378,7 @@ export const Table: React.FC<TableProps> = props => {
           horizontal
           scrollEnabled={layout.scrolls}
           showsHorizontalScrollIndicator={layout.scrolls}
+          {...follow}
         >
           <TableBody
             props={props}

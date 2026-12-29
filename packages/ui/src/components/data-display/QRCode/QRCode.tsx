@@ -4,12 +4,12 @@ import * as React from 'react';
 import { QR_DARK, QR_DEFAULT_SIZE, QR_LIGHT, QR_TEST_ID, qrMatrix } from './QRCode.matrix';
 import type { QRCodeProps } from './QRCode.types';
 import { resolveTestId } from '../../../platform/test-id';
-import { rem } from '../../../tokens/relative';
+import { lengthCss } from '../../layout/Box/box-px-css';
 
-/** A QR code, drawn as one crisp SVG path; `size` is design px through the theme's type scale. */
+/** A QR code, drawn as one crisp SVG path; `size` is design px through the theme's type scale, or a fixed `px(N)`. */
 export function QRCode({ value, size = QR_DEFAULT_SIZE, level, quietZone, title, ...ids }: QRCodeProps): React.JSX.Element {
   const theme = useTheme();
-  const edge = rem(theme, size);
+  const edge = lengthCss(theme, size);
   const { side, path } = React.useMemo(() => qrMatrix(value, level, quietZone), [value, level, quietZone]);
   return (
     <svg

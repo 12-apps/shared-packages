@@ -20,6 +20,7 @@ import {
   labelTextStyle,
   checkedInk,
   switchPalette,
+  switchTapSlop,
   thumbStyle,
   trackStyle,
   type SwitchPaint,
@@ -169,6 +170,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
       aria-disabled={inactive}
       disabled={inactive}
       onPress={onToggle}
+      hitSlop={switchTapSlop(geometry, props.tapSize)}
       {...webKeyDown((event) => {
         if (event.key === ' ' || event.key === 'Spacebar') onToggle();
       })}

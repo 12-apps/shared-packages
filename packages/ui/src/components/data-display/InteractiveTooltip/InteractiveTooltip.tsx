@@ -1,4 +1,5 @@
 import MuiTooltip from "@mui/material/Tooltip/index.js";
+import { useTheme } from "@mui/material/styles/index.js";
 import type { CSSObject, Theme } from "@mui/material/styles/index.js";
 import React from "react";
 
@@ -17,6 +18,7 @@ import {
 } from "./InteractiveTooltip.styles";
 import type { InteractiveTooltipProps } from "./InteractiveTooltip.types";
 import { TOOLTIP_WEIGHT } from "../Tooltip/Tooltip.metrics";
+import { bubbleWords } from "../Tooltip/bubble-words";
 
 /**
  * The bubble's own look, applied to the BUBBLE (FUT-3093) — see `Tooltip`'s
@@ -77,6 +79,7 @@ export const InteractiveTooltip = React.forwardRef<
     });
   const hover = useHoverOpen(isPinned, onOpen, onClose);
 
+  const theme = useTheme();
   // Determine which content to show
   const tooltipContent = isPinned ? pinnedContent : hoverContent;
 
@@ -99,7 +102,7 @@ export const InteractiveTooltip = React.forwardRef<
     <div ref={wrapperRef} className={className}>
       <MuiTooltip
         ref={ref}
-        title={tooltipContent}
+        title={bubbleWords(tooltipContent, arrowColor(theme, variant), variant)}
         open={isPinned ? isControlledOpen : hover.open}
         onOpen={hover.onOpen}
         onClose={hover.onClose}

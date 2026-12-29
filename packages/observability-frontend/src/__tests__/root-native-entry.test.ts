@@ -813,8 +813,14 @@ describe("what the react-native build of the root reaches", () => {
     ]);
   });
 
-  it("leaves the web-only entries without one", () => {
-    expect(pkg.exports["./react"]).toBe("./src/react/index.ts");
+  it("declares one on ./react, first, and the web build as the default", () => {
+    expect(Object.entries(pkg.exports["./react"] ?? {})).toEqual([
+      ["react-native", "./src/react/index.native.ts"],
+      ["default", "./src/react/index.ts"],
+    ]);
+  });
+
+  it("leaves the self-check page, which is web-only, without one", () => {
     expect(pkg.exports["./self-check"]).toBe("./src/react/self-check.tsx");
   });
 
@@ -829,6 +835,7 @@ describe("what the react-native build of the root reaches", () => {
       "src/noise.ts",
       "src/report-port.ts",
       "src/scrub-error.ts",
+      "src/scrub-url.native.ts",
       "src/scrub.ts",
       "src/span-rule.ts",
     ]);
@@ -836,6 +843,18 @@ describe("what the react-native build of the root reaches", () => {
       // Without its strings too: `"document"` is a redacted key, not a read.
       expect(codeOf(file).replace(/"[^"\n]*"/g, '""')).not.toMatch(/\b(window|document|navigator|location|localStorage|sessionStorage|globalThis)\b/);
     }
+  });
+
+  // The native reading weighs about 1 KB brotli, which the web has the browser for (FUT-9371). `closure`
+  // knows no platform extension, so this also holds for a tool that takes the condition without them.
+  it.each([
+    ["src/index.native.ts", ["src/bare-address.ts", "src/scrub-url.native.ts"]],
+    ["src/index.ts", ["src/scrub-url.ts"]],
+    ["src/react/index.ts", ["src/scrub-url.ts"]],
+    ["src/service-worker/index.ts", ["src/scrub-url.ts"]],
+  ])("%s reads addresses with its own runtime's file alone", (entry, readers) => {
+    const reached = [...closure(join(pkgRoot, entry)).files].map((file) => file.slice(pkgRoot.length + 1));
+    expect(reached.filter((file) => /\/(bare-address|scrub-url)\b/.test(file)).sort()).toEqual(readers);
   });
 });
 /* eslint-enable test-flakiness/no-unmocked-fs */

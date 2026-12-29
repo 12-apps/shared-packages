@@ -38,6 +38,14 @@ export interface StepperBaseProps {
    */
   size?: SizeValue;
   /**
+   * A horizontal row in a narrow place (a card, a side panel): every label at
+   * 11px, a column that may shrink under its size's floor, and connectors with
+   * 6px either side. The circles keep their `size`. A vertical stepper takes
+   * only the smaller labels.
+   * @default false
+   */
+  dense?: boolean;
+  /**
    * Navigation variant controlling step access
    * - 'linear': Users can only progress to next step after completing current
    * - 'non-linear': Users can jump to any enabled step

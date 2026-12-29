@@ -2,6 +2,8 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { loader, type Monaco } from '@monaco-editor/react';
 import type { editor, Environment } from 'monaco-editor';
 
+import { bracketInks, heldChrome, monacoWordInks, syntaxInks } from './CodeEditor.inks';
+import { rgbaValues } from '../../../tokens/hold-contrast';
 import { uiInk, type UiInk } from '../../../tokens/ink';
 
 type EditorChrome = UiInk['codeEditor']['light'];
@@ -44,44 +46,48 @@ export const configureCodeEditor = ({ monaco, getWorker }: ConfigureCodeEditorOp
 /** Monaco's colour keys, filled from one mode's chrome. */
 const chromeColors = (chrome: EditorChrome) => ({
   'editor.background': chrome.background,
-  'editor.foreground': chrome.foreground,
+  'editor.foreground': hexOf(chrome.foreground),
   'editor.lineHighlightBackground': chrome.lineHighlight,
-  'editorLineNumber.foreground': chrome.lineNumber,
+  'editorLineNumber.foreground': hexOf(chrome.lineNumber),
+  // The number of an empty last line, which Monaco otherwise draws at 40% of the line number's.
+  'editorLineNumber.dimmedForeground': hexOf(chrome.lineNumber),
   'editorIndentGuide.background': chrome.gutterBorder,
   'editor.selectionBackground': chrome.selection,
 });
 
-const customLightTheme = (chrome: EditorChrome) => ({
-  base: 'vs' as const,
-  inherit: true,
-  rules: [
-    { token: 'comment', foreground: '6A737D', fontStyle: 'italic' },
-    { token: 'keyword', foreground: 'D73A49' },
-    { token: 'string', foreground: '032F62' },
-    { token: 'number', foreground: '005CC5' },
-  ],
-  colors: chromeColors(chrome),
-});
+/** Monaco reads hex alone, so a shade the hold moved (`rgb()`) is written as hex. One left as typed stays as typed. */
+const hexOf = (color: string): string => {
+  if (!color.startsWith('rgb')) return color;
+  const [r = 0, g = 0, b = 0] = rgbaValues(color);
+  return `#${[r, g, b].map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
+};
 
-const customDarkTheme = (chrome: EditorChrome) => ({
-  base: 'vs-dark' as const,
-  inherit: true,
-  rules: [
-    { token: 'comment', foreground: '6A737D', fontStyle: 'italic' },
-    { token: 'keyword', foreground: 'F97583' },
-    { token: 'string', foreground: '9ECBFF' },
-    { token: 'number', foreground: '79B8FF' },
-  ],
-  colors: chromeColors(chrome),
-});
+const customTheme = (theme: Theme, scheme: 'light' | 'dark') => {
+  const chrome = heldChrome(theme, uiInk(theme).codeEditor[scheme]);
+  const syntax = syntaxInks(theme, scheme, chrome);
+  const words = { ...syntax, ...monacoWordInks(theme, scheme, chrome) };
+  return {
+    base: scheme === 'dark' ? ('vs-dark' as const) : ('vs' as const),
+    inherit: true,
+    rules: Object.entries(words).map(([token, ink]) => ({
+      token,
+      foreground: hexOf(ink).slice(1),
+      ...(token === 'comment' && { fontStyle: 'italic' }),
+    })),
+    colors: {
+      ...chromeColors(chrome),
+      ...Object.fromEntries(Object.entries(bracketInks(theme, scheme, chrome)).map(([name, ink]) => [`editorBracketHighlight.${name}`, hexOf(ink)])),
+    },
+  };
+};
 
 // Main component
 const AUTO_FORMAT_DELAY_MS = 100;
 
+/** Runs before Monaco draws its first editor: a theme it does not know yet is drawn as its plain white `vs`. */
 export const registerEditorThemes = (monaco: Monaco, theme: Theme) => {
-  const chrome = uiInk(theme).codeEditor;
-  monaco.editor.defineTheme('custom-light', customLightTheme(chrome.light));
-  monaco.editor.defineTheme('custom-dark', customDarkTheme(chrome.dark));
+  monaco.editor.defineTheme('custom-light', customTheme(theme, 'light'));
+  monaco.editor.defineTheme('custom-dark', customTheme(theme, 'dark'));
 };
 
 // Best-effort: a Monaco build without the TypeScript worker (as in jsdom) throws

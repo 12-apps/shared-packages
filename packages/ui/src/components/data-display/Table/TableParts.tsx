@@ -6,21 +6,23 @@ import TableCell from '@mui/material/TableCell/index.js';
 import TableHead from '@mui/material/TableHead/index.js';
 import TableRow from '@mui/material/TableRow/index.js';
 import TableSortLabel from '@mui/material/TableSortLabel/index.js';
-import { useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React, { useCallback } from 'react';
 
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
 import { rowReactKey } from '../../../utils/row-identity';
 
+import { bodyCellProps, fixedMark, headerCellStyle, headerWidths, sectionCellStyle, sectionTitleStyle, spokenContent, VIRTUAL_ALIGN } from './TableCellLook';
 import { tableRowHeight } from './Table.helpers';
-import { nextSortDirection, selectAllState } from './Table.model';
+import { drawnSections, nextSortDirection, ownHeader, selectAllState } from './Table.model';
 import { useTableRowRenderer } from './TableParts.hooks';
 import type {
   ColumnConfig,
   TableBodyProps,
   TableHeaderProps,
   TableLabels,
+  TableSection,
   VirtualWindow,
 } from './Table.types';
 
@@ -36,30 +38,31 @@ const ariaSortFor = (
   return direction === 'asc' ? 'ascending' : 'descending';
 };
 
-/** A column's `width`/`minWidth` as CSS: a number is design px, a string as given. */
-const columnLength = (theme: Theme, value: number | string | undefined): string | undefined =>
-  typeof value === 'number' ? rem(theme, value) : value;
-
 // One header cell. Sorting is offered when the table is sortable and the column
 // has not opted out; aria-sort mirrors the visible indicator.
 const HeaderCell: React.FC<{
   labels: TableLabels;
   column: ColumnConfig;
+  fixed: boolean;
   sortable?: boolean;
   sortConfig?: { key: string; direction: 'asc' | 'desc' };
   onSort: (columnKey: string) => void;
-}> = ({ column, sortable, sortConfig, onSort, labels }) => {
+}> = ({ column, fixed, sortable, sortConfig, onSort, labels }) => {
   const theme = useTheme();
   const canSort = Boolean(sortable) && column.sortable !== false;
   const isSorted = sortConfig?.key === column.key;
+  const own = ownHeader(column);
+  const drawn = own ?? column.label;
 
   return (
     <TableCell
+      {...fixedMark(fixed)}
       align={column.align || 'left'}
       style={{
-        minWidth: columnLength(theme, column.minWidth),
-        width: columnLength(theme, column.width),
+        ...headerWidths(theme, column, fixed),
+        ...headerCellStyle(theme, column, fixed),
       }}
+      aria-label={own === undefined ? undefined : column.label}
       aria-sort={ariaSortFor(canSort, isSorted, sortConfig?.direction)}
     >
       {canSort ? (
@@ -70,10 +73,10 @@ const HeaderCell: React.FC<{
           data-testid="sort-indicator"
           aria-label={labels.sortBy(column.label)}
         >
-          {column.label}
+          {drawn}
         </TableSortLabel>
       ) : (
-        column.label
+        drawn
       )}
     </TableCell>
   );
@@ -89,6 +92,7 @@ export const EnhancedTableHeader: React.FC<TableHeaderProps> = React.memo(({
   selectedRows = [],
   onSelectAll,
   labels: labelOverrides,
+  fixed = false,
   headRef }) => {
   const labels = resolveLabels(EN_US_UI_LABELS.table, labelOverrides);
   const handleSort = useCallback(
@@ -120,11 +124,12 @@ export const EnhancedTableHeader: React.FC<TableHeaderProps> = React.memo(({
             />
           </TableCell>
         )}
-        {columns.map((column) => (
+        {columns.map((column, at) => (
           <HeaderCell
             key={column.key}
             labels={labels}
             column={column}
+            fixed={fixed && at === 0}
             sortable={sortable}
             sortConfig={sortConfig}
             onSort={handleSort}
@@ -148,21 +153,22 @@ const JUSTIFY: Record<NonNullable<ColumnConfig['align']>, React.CSSProperties['j
  * A virtual cell's content (FUT-2668). The cell has no vertical padding, and
  * this fills its content box — the pitch less the cell's bottom rule, the one
  * hairline every variant draws — so the cell's border box is exactly the pitch
- * whatever it holds. Centred vertically, placed by the column's `align`, and
- * clipped rather than allowed to grow the row.
+ * whatever it holds. Placed by the column's `verticalAlign` (centred by
+ * default) and `align`, and clipped rather than allowed to grow the row.
  */
 const VirtualCellContent: React.FC<{
   rowHeight: number;
   align: NonNullable<ColumnConfig['align']>;
+  verticalAlign?: ColumnConfig['verticalAlign'];
   children: React.ReactNode;
-}> = ({ rowHeight, align, children }) => {
+}> = ({ rowHeight, align, verticalAlign = 'middle', children }) => {
   const theme = useTheme();
   return (
     <div
       style={{
         height: `calc(${rem(theme, rowHeight)} - ${FIELD_BORDER_WIDTH}px)`,
         display: 'flex',
-        alignItems: 'center',
+        alignItems: VIRTUAL_ALIGN[verticalAlign],
         justifyContent: JUSTIFY[align],
         overflow: 'hidden',
       }}
@@ -184,6 +190,9 @@ const cellContent = (
   return column.render ? column.render(value, rowData) : (value as React.ReactNode);
 };
 
+/** What makes a body cell its row's header. */
+const ROW_HEADER = { component: 'th', scope: 'row' } as const;
+
 // One data row. Split out of the memoised renderTableRow callback so the
 // callback stays a short dispatch and the row markup is readable on its own.
 // A virtualised row stays in the table's flow at `rowHeight`, and each of its
@@ -194,6 +203,8 @@ export const TableDataRow: React.FC<{
   rowKey: string | number;
   index: number;
   columns: ColumnConfig[];
+  /** Whether the first column stays while the others scroll sideways. */
+  fixed: boolean;
   selected: boolean;
   selectable?: boolean;
   /** Design px; 52 when unset (`tableRowHeight`). */
@@ -206,11 +217,13 @@ export const TableDataRow: React.FC<{
   virtualised: boolean;
   renderCell?: TableBodyProps['renderCell'];
   labels: TableLabels;
+  testId?: string;
 }> = ({
   rowData,
   rowKey,
   index,
   columns,
+  fixed,
   selected,
   selectable,
   rowHeight,
@@ -220,12 +233,17 @@ export const TableDataRow: React.FC<{
   onSelect,
   virtualised,
   labels,
+  testId,
   renderCell }) => {
   const theme = useTheme();
   const pitch = tableRowHeight(rowHeight);
-  const fit = (align: NonNullable<ColumnConfig['align']>, content: React.ReactNode) =>
+  const fit = (
+    align: NonNullable<ColumnConfig['align']>,
+    content: React.ReactNode,
+    verticalAlign?: ColumnConfig['verticalAlign'],
+  ) =>
     virtualised ? (
-      <VirtualCellContent rowHeight={pitch} align={align}>
+      <VirtualCellContent rowHeight={pitch} align={align} verticalAlign={verticalAlign}>
         {content}
       </VirtualCellContent>
     ) : (
@@ -235,6 +253,7 @@ export const TableDataRow: React.FC<{
   return (
       <TableRow
         key={rowReactKey(rowKey)}
+        data-testid={testId}
         selected={selected}
         className={selected ? 'selected' : ''}
         onClick={(event: React.MouseEvent<globalThis.HTMLTableRowElement>) => onRowClick?.(event, rowData)}
@@ -255,9 +274,18 @@ export const TableDataRow: React.FC<{
             )}
           </TableCell>
         )}
-        {columns.map((column) => (
-          <TableCell key={column.key} align={column.align || 'left'}>
-            {fit(column.align || 'left', cellContent(column, rowData, index, renderCell))}
+        {columns.map((column, at) => (
+          <TableCell
+            key={column.key}
+            align={column.align || 'left'}
+            {...bodyCellProps(theme, column, fixed && at === 0)}
+            {...(column.rowHeader ? ROW_HEADER : undefined)}
+          >
+            {fit(
+              column.align || 'left',
+              spokenContent(column, rowData, cellContent(column, rowData, index, renderCell)),
+              column.verticalAlign,
+            )}
           </TableCell>
         ))}
       </TableRow>
@@ -309,9 +337,39 @@ const PlainBody: React.FC<{
     </TableBody>
 );
 
+/**
+ * The rows in their sections, one `<tbody>` each. The heading is a bare `<tr>`,
+ * as `SpacerRow`: MUI's row class would give it the data rows' hover and stripe.
+ */
+const SectionedBody: React.FC<{
+  sections: TableSection[];
+  density: TableBodyProps['density'];
+  colSpan: number;
+  renderTableRow: (rowData: Record<string, unknown>, index: number) => React.ReactNode;
+}> = ({ sections, density, colSpan, renderTableRow }) => {
+  const theme = useTheme();
+  return (
+    <>
+      {drawnSections(sections).map((section) => (
+        <TableBody key={section.key}>
+          {section.headed && (
+            <tr>
+              <TableCell component="th" scope="colgroup" colSpan={colSpan} style={sectionCellStyle(theme)}>
+                <div style={sectionTitleStyle(theme, density)}>{section.title}</div>
+              </TableCell>
+            </tr>
+          )}
+          {section.data.map((rowData, index) => renderTableRow(rowData, section.start + index))}
+        </TableBody>
+      ))}
+    </>
+  );
+};
+
 // Enhanced Table Body Component  
 export const EnhancedTableBody: React.FC<TableBodyProps> = React.memo((props) => {
-  const { data, virtualWindow } = props;
+  const { data, sections, virtualWindow } = props;
+  const colSpan = props.columns.length + (props.selectable ? 1 : 0);
   // The row renderer takes the body's own props; its `rowHeight` stays the
   // caller's design px, and the row resolves the default where it draws it.
   const renderTableRow = useTableRowRenderer({
@@ -324,10 +382,14 @@ export const EnhancedTableBody: React.FC<TableBodyProps> = React.memo((props) =>
     return (
       <VirtualisedBody
         visibleItems={virtualWindow}
-        colSpan={props.columns.length + (props.selectable ? 1 : 0)}
+        colSpan={colSpan}
         renderTableRow={renderTableRow}
       />
     );
+  }
+
+  if (sections) {
+    return <SectionedBody sections={sections} density={props.density} colSpan={colSpan} renderTableRow={renderTableRow} />;
   }
 
   return (
@@ -336,5 +398,3 @@ export const EnhancedTableBody: React.FC<TableBodyProps> = React.memo((props) =>
 });
 
 EnhancedTableBody.displayName = 'EnhancedTableBody';
-
-// Main Table Component

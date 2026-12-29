@@ -112,7 +112,7 @@ function OtherRow({
             bgcolor: (theme: Theme) => (calm ? theme.palette.success.main : theme.palette.warning.main),
           }}
         />
-        <Box component="span" aria-hidden sx={{ flex: 1, minWidth: 0, fontSize: 14 }}>
+        <Box component="span" aria-hidden sx={{ flex: 1, minWidth: 0, fontSize: 14, overflowWrap: 'anywhere' }}>
           <strong>{title}</strong> · {what}
         </Box>
         <Box

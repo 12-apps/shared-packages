@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Paragraph } from './Paragraph';
+import { expectQuieter } from '../../../tokens/__tests__/held-from';
 
 /**
  * The web `Paragraph` now derives its rem strings from `Paragraph.metrics.ts`,
@@ -53,6 +54,8 @@ describe('Paragraph (web)', () => {
     expect(screen.getByTestId('lead-sm')).toHaveStyle({ fontSize: '0.875rem' });
     expect(screen.getByTestId('small')).toHaveStyle({ fontSize: '0.875rem', lineHeight: '1.5' });
     expect(screen.getByTestId('small-xl')).toHaveStyle({ fontSize: '1.25rem' });
-    expect(screen.getByTestId('muted')).toHaveStyle({ opacity: '0.8' });
+    const [small, muted] = ['small', 'muted'].map((id) => getComputedStyle(screen.getByTestId(id)));
+    expect(muted?.opacity).toBe('');
+    expectQuieter(muted?.color ?? '', small?.color ?? '', '#fff');
   });
 });
