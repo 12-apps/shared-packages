@@ -198,24 +198,24 @@ describe('the domains screen', () => {
     render(<Card domains={[item({ status: 'FAILED', dnsPointsHere: false })]} />);
     expect(screen.getByTestId('domain-status').textContent).toBe('«failed»');
     expect(screen.getByText('«txtPair»')).toBeTruthy();
-    expect(screen.queryByTestId('domain-not-pointed')).toBeNull();
+    expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
   });
 
   it('a PENDING row whose DNS points elsewhere: no "verified" warning', () => {
     render(<Card domains={[item({ status: 'PENDING', dnsPointsHere: false })]} />);
     expect(screen.getByTestId('domain-status').textContent).toBe('«waiting»');
-    expect(screen.queryByTestId('domain-not-pointed')).toBeNull();
+    expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
   });
 
   it.each(['VERIFIED', 'DISABLED'])('a %s row whose DNS points elsewhere: no "verified" warning', (status) => {
     render(<Card domains={[item({ status, dnsPointsHere: false })]} />);
-    expect(screen.queryByTestId('domain-not-pointed')).toBeNull();
+    expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
   });
 
   it('an ACTIVE row whose pointing is unknown: no warning', () => {
     render(<Card domains={[item({ status: 'ACTIVE', dnsPointsHere: null })]} />);
     expect(screen.getByTestId('domain-status').textContent).toBe('«active»');
-    expect(screen.queryByTestId('domain-not-pointed')).toBeNull();
+    expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
   });
 
   it('the warning standalone: shown for ACTIVE and not pointed, silent for any other status', () => {
@@ -223,10 +223,10 @@ describe('the domains screen', () => {
     expect(screen.getByTestId('domain-not-pointed').textContent).toContain('«notPointed»');
     for (const status of ['FAILED', 'PENDING', 'VERIFIED', 'DISABLED']) {
       rerender(<PointingWarning domain={{ status, dnsPointsHere: false }} copy={PACK.records} />);
-      expect(screen.queryByTestId('domain-not-pointed')).toBeNull();
+      expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
     }
     rerender(<PointingWarning domain={{ status: 'ACTIVE', dnsPointsHere: true }} copy={PACK.records} />);
-    expect(screen.queryByTestId('domain-not-pointed')).toBeNull();
+    expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
   });
 
   it('a refusal is told in its own row; the removed list restores', () => {
