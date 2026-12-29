@@ -374,12 +374,17 @@ e-mail calls with no screen behind them. It runs in a browser and on React
 Native, and needs no peer but React. The screens (`./react`) are web only.
 
 ```tsx
-import { createSessionAuth } from "@12-apps/auth/react/session";
+import { createEmailAuth, createSessionAuth } from "@12-apps/auth/react/session";
 
 const { SessionProvider, useSession } = createSessionAuth({
-  basePath: "https://shop.example/api/auth", // a phone has no origin: absolute
+  basePath: "https://shop.example/api/auth", // absolute on a phone
   fetchImpl: appFetch,                        // sends this app's credential
   openSignIn,                                 // Google and Apple, below
+  forgetSignIn,                               // drops the credential appFetch sends
+});
+const emailAuth = createEmailAuth({
+  basePath: "https://shop.example/api/auth/email", // absolute here too
+  fetchImpl: appFetch,
 });
 ```
 
@@ -388,8 +393,25 @@ const { SessionProvider, useSession } = createSessionAuth({
   answer `"signed-in"`, `"cancelled"` or `"failed"`. Bring the credential back as
   a one-time code traded with a verifier (PKCE), never as a token on a URL.
 - `"signed-in"` with no session to read counts as failed. `"cancelled"` resolves
-  quietly. A second tap joins the attempt under way.
-- Without it, `signIn(provider)` posts the form in a browser, as `createWebAuth`
+  quietly. A second tap on the same provider joins the attempt under way; a tap
+  on another one rejects until the first settles.
+- `openSignIn` must **always settle**: `"cancelled"` when the browser closes or
+  the person comes back without finishing, and after a time limit of your own.
+  The package has no timer, and a promise left open blocks every later sign-in.
+- **The callback rule:** with `openSignIn`, a callback is a path inside the app
+  (`/orders`). Anything else, an absolute address included, becomes `/`. The
+  runtime's own address is never used: a development server may give a phone
+  one. Without `openSignIn`, the browser's rule holds: a path, or an address on
+  the page's own origin.
+- **`forgetSignIn()`** is its counterpart, and an app that keeps a credential
+  needs it: without it the sign-out request goes out, the credential stays, and
+  the next read signs the person back in. `signOut()` posts the sign-out, then
+  awaits `forgetSignIn()` **even when that request failed or the phone is
+  offline**, then reads the session. A failed request does not reject; your
+  `appFetch` sees it, and should time out so that a dead network does not hold
+  the sign-out. Reject from `forgetSignIn` when the credential may still be
+  there: `signOut()` then rejects and the person still shows as signed in.
+- Without `openSignIn`, `signIn(provider)` posts the form in a browser, as `createWebAuth`
   does, and rejects on a phone. Passwords need nothing extra.
 
 ### Browser

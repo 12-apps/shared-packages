@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { detectAppleDevice } from "../../device-detection";
@@ -72,7 +72,39 @@ describe("signing in through the host's openSignIn", () => {
 
     await act(() => session().signIn("google", "//evil.example/steal"));
 
-    expect(openSignIn).toHaveBeenCalledWith({ provider: "google", callbackUrl: window.location.href });
+    expect(openSignIn).toHaveBeenCalledWith({ provider: "google", callbackUrl: "/" });
+  });
+
+  it("never takes the runtime's own address for the app's, which a development server gives a phone", async () => {
+    const openSignIn = vi.fn<OpenSignIn>(async () => "cancelled");
+    const session = await mount({ fetchImpl: backend({ signedIn: false }), openSignIn });
+
+    await act(() => session().signIn("google"));
+    await act(() => session().signIn("google", `${window.location.origin}/orders`));
+
+    expect(openSignIn.mock.calls.map(([request]) => request.callbackUrl)).toEqual(["/", "/"]);
+  });
+
+  it("refuses another provider while one is open, and takes it afterwards", async () => {
+    const answers: ((outcome: "cancelled") => void)[] = [];
+    const openSignIn = vi.fn<OpenSignIn>(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    const session = await mount({ fetchImpl: backend({ signedIn: false }), openSignIn });
+
+    const google = session().signIn("google");
+    await expect(session().signIn("apple")).rejects.toThrow("Another sign-in is still open");
+    expect(openSignIn).toHaveBeenCalledTimes(1);
+    answers[0]?.("cancelled");
+    await google;
+
+    const apple = session().signIn("apple");
+    expect(openSignIn).toHaveBeenLastCalledWith({ provider: "apple", callbackUrl: "/" });
+    answers[1]?.("cancelled");
+    await apple;
   });
 
   it("resolves quietly when the person closed the browser", async () => {
@@ -139,6 +171,51 @@ describe("the browser's own sign-in", () => {
     expect(posted).toEqual([
       { action: `${API}/signin/google`, method: "post", csrfToken: "token", callbackUrl: "/orders" },
     ]);
+  });
+});
+
+describe("two session reads at once", () => {
+  it("does not let a slow read from before a sign-in undo it", async () => {
+    const slow: ((response: Response) => void)[] = [];
+    const fetchImpl = vi
+      .fn<typeof fetch>(async () => Response.json({ user: { id: "u1" } }))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            slow.push(resolve);
+          }),
+      );
+    const auth = createSessionAuth({ basePath: API, fetchImpl });
+    function Probe() {
+      const { status, refresh } = auth.useSession();
+      return <button onClick={() => void refresh()}>{status}</button>;
+    }
+    render(
+      <auth.SessionProvider>
+        <Probe />
+      </auth.SessionProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "loading" }));
+    await screen.findByRole("button", { name: "authenticated" });
+
+    await act(async () => {
+      slow[0]?.(Response.json({}));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(screen.getByRole("button").textContent).toBe("authenticated");
+  });
+});
+
+describe("a callback on a page whose origin is opaque", () => {
+  const SANDBOXED = { href: "about:srcdoc", origin: "null" };
+
+  it("keeps a plain path", () => {
+    expect(sameOriginCallbackUrl("/orders", SANDBOXED)).toBe("/orders");
+  });
+
+  it.each(["null/x", "null", "//evil.example", "https://evil.example"])("refuses %j", (raw) => {
+    expect(sameOriginCallbackUrl(raw, SANDBOXED)).toBe("about:srcdoc");
   });
 });
 

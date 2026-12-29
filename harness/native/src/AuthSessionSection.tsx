@@ -16,6 +16,9 @@ const auth = createSessionAuth({
     phone.signedIn = phone.answer === 'signed-in';
     return phone.answer;
   },
+  forgetSignIn: async () => {
+    phone.signedIn = false;
+  },
 });
 
 function SignInButton({ answer }: { answer: SignInOutcome }): React.JSX.Element {
@@ -39,13 +42,22 @@ function SignInButton({ answer }: { answer: SignInOutcome }): React.JSX.Element 
 }
 
 function Who(): React.JSX.Element {
-  const { session, status } = auth.useSession();
-  return <Text testID="auth-who">{session?.user?.name ?? status}</Text>;
+  const { session, status, signOut } = auth.useSession();
+  return (
+    <>
+      <Text testID="auth-who">{session?.user?.name ?? status}</Text>
+      <Button testID="auth-sign-out" onPress={() => void signOut()}>
+        sign out
+      </Button>
+    </>
+  );
 }
 
 /**
  * The session of `@12-apps/auth/react/session` (FUT-7308): the host opens the
  * browser through `openSignIn`, and the session is read when the person is back.
+ * Its `/csrf` answers no token, so the sign-out request fails as it does offline,
+ * and `forgetSignIn` still signs the person out.
  */
 export function AuthSessionSection(): React.JSX.Element {
   return (

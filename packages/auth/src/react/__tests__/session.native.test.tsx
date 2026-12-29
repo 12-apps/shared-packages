@@ -16,9 +16,12 @@ function mountPhone(outcome: SignInOutcome) {
       phone.signedIn = outcome === "signed-in";
       return outcome;
     },
+    forgetSignIn: async () => {
+      phone.signedIn = false;
+    },
   });
   function Screen() {
-    const { session, status, signIn } = auth.useSession();
+    const { session, status, signIn, signOut } = auth.useSession();
     const [said, setSaid] = useState("nothing yet");
     const enter = () =>
       signIn("google").then(
@@ -31,6 +34,9 @@ function mountPhone(outcome: SignInOutcome) {
         <Text>{said}</Text>
         <Pressable role="button" onPress={() => void enter()}>
           <Text>Google</Text>
+        </Pressable>
+        <Pressable role="button" onPress={() => void signOut()}>
+          <Text>Sign out</Text>
         </Pressable>
       </>
     );
@@ -55,5 +61,16 @@ describe("the session on React Native", () => {
 
     expect(await screen.findByText(said)).toBeTruthy();
     expect(await screen.findByText(who)).toBeTruthy();
+  });
+
+  it("signs out with a sign-out request that fails: this backend answers no CSRF token", async () => {
+    mountPhone("signed-in");
+    const person = userEvent.setup();
+    await person.click(screen.getByRole("button", { name: "Google" }));
+    expect(await screen.findByText("Ana")).toBeTruthy();
+
+    await person.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByText("unauthenticated")).toBeTruthy();
   });
 });

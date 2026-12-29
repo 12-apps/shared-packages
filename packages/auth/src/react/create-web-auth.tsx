@@ -31,8 +31,8 @@ export type { Session, SessionContextValue, SessionStatus, SessionUser } from ".
  * each.
  */
 
-/** `openSignIn` stays out: these screens are the web's, whose sign-in is the form POST. */
-export interface WebAuthConfig extends Omit<SessionAuthConfig, "openSignIn"> {
+/** `openSignIn` and `forgetSignIn` stay out: these screens are the web's, with the form POST and the cookie. */
+export interface WebAuthConfig extends Omit<SessionAuthConfig, "openSignIn" | "forgetSignIn"> {
   /** Deleting one's own account: the page and the pending screen, on this session (`./account-deletion`). */
   accountDeletion?: WebAccountDeletionConfig;
 }

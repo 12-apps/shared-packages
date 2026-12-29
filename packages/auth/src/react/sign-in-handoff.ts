@@ -19,7 +19,7 @@ export type SignInOutcome = "signed-in" | "cancelled" | "failed";
 export interface SignInRequest {
   /** The provider the person chose; absent for the host's own chooser. */
   readonly provider?: string;
-  /** Where to land afterwards, already restricted to this app. */
+  /** Where to land afterwards: a path inside this app, `/` when none was given. */
   readonly callbackUrl: string;
 }
 
@@ -28,13 +28,17 @@ export interface SignInRequest {
  * to come back, and keep whatever the host's `fetchImpl` sends as the session.
  *
  * It answers `signed-in` only once a session read would find it.
+ *
+ * It must ALWAYS settle: `cancelled` when the browser closes or the person
+ * comes back without finishing, and after a time limit of the host's own.
+ * There is no timer here, and until it settles every later tap waits on it.
  */
 export type OpenSignIn = (request: SignInRequest) => Promise<SignInOutcome>;
 
 /** No page address: the root path is the only safe place to come back to. */
-const NO_PAGE: PageLocation = { href: "/", origin: "" };
+export const NO_PAGE: PageLocation = { href: "/", origin: "" };
 
-/** Where this page is, or {@link NO_PAGE} on a device, which has none. */
+/** Where this page is, or {@link NO_PAGE} where the runtime reports none. */
 export function pageLocation(): PageLocation {
   return (globalThis as { location?: PageLocation }).location ?? NO_PAGE;
 }
@@ -53,7 +57,7 @@ function hasDestinationShape(raw: string, origin: string): boolean {
 
 /** Whether a well-shaped destination stays on `origin`. */
 function staysOnOrigin(raw: string, origin: string): boolean {
-  // With no origin to compare against (an app on a phone has no page address)
+  // With no origin to compare against (an app that is no page, an opaque origin)
   // only a plain path is ours. Judged by its text: `//host` is refused here
   // because a device's `URL` is not a browser's and may read it as a path.
   if (!origin || origin === "null") return raw.startsWith("/") && !raw.startsWith("//");
@@ -99,4 +103,42 @@ export function submitSignInForm(action: string, fields: Record<string, string>)
   }
   document.body.appendChild(form);
   form.submit();
+}
+
+/**
+ * The host's way out and back, one attempt at a time, so two browser tabs
+ * never race for one session. A second tap on the same provider joins the
+ * first; another provider is refused, since joining would sign the person in
+ * with the one they did not choose.
+ */
+export function hostSignIn(open: OpenSignIn): OpenSignIn {
+  let inFlight: { provider?: string; outcome: Promise<SignInOutcome> } | null = null;
+  return async (request) => {
+    if (inFlight) {
+      if (inFlight.provider === request.provider) return inFlight.outcome;
+      throw new Error("Another sign-in is still open");
+    }
+    const outcome = open(request).finally(() => {
+      inFlight = null;
+    });
+    inFlight = { provider: request.provider, outcome };
+    return outcome;
+  };
+}
+
+/**
+ * Sign out of an app that keeps its own credential. The request goes first
+ * because it needs the credential; its failure is dropped because forgetting
+ * the credential is what signs this device out. A rejection of `forget` leaves
+ * before the re-read, which offline would answer "nobody" with the credential
+ * still there.
+ */
+export async function signOutOfDevice(
+  post: () => Promise<void>,
+  forget: () => Promise<void>,
+  readSession: () => Promise<unknown>,
+): Promise<void> {
+  await post().catch(() => undefined);
+  await forget();
+  if (await readSession()) throw new Error("The sign-out did not complete");
 }

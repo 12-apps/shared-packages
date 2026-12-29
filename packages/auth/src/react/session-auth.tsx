@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type JSX,
   type ReactNode,
@@ -13,11 +14,14 @@ import { CREDENTIALS_PROVIDER_ID } from "../credentials-provider-id";
 import { useCredentialsSignIn } from "./credentials-sign-in";
 import { postPasswordSignIn, type PasswordSignInResult } from "./password-signin";
 import {
+  hostSignIn,
+  NO_PAGE,
   pageLocation,
   sameOriginCallbackUrl,
+  signOutOfDevice,
   submitSignInForm,
   type OpenSignIn,
-  type SignInOutcome,
+  type PageLocation,
 } from "./sign-in-handoff";
 
 /**
@@ -57,7 +61,8 @@ export interface SessionContextValue {
    *
    * With `openSignIn` it comes back to this same screen instead: it resolves
    * once the session is read, or once the person closed the browser, and
-   * rejects when the sign-in did not complete.
+   * rejects when the sign-in did not complete. A second call for the same
+   * provider joins the one still open; one for another provider rejects.
    */
   signIn: (provider?: string, callbackUrl?: string) => Promise<void>;
   /**
@@ -83,15 +88,23 @@ export interface SessionContextValue {
    * rides the request). Same outcome shape as `signInWithPassword`.
    */
   signInWithLink: (input: { token: string; callbackUrl?: string }) => Promise<PasswordSignInResult>;
-  /** End the session, then refresh local state. */
+  /**
+   * End the session, then refresh local state. Rejects when the backend cannot
+   * be reached or refuses.
+   *
+   * With `forgetSignIn` it ends on this device either way: a sign-out request
+   * that fails does not reject. It rejects, and `status` stays as it was, only
+   * when the credential may still be here: `forgetSignIn` rejected, or a
+   * session is still read after it.
+   */
   signOut: () => Promise<void>;
 }
 
 export interface SessionAuthConfig {
   /**
    * Where the auth endpoints are mounted. Must match the `basePath` given to
-   * `createApiAuth`. Defaults to `/api/auth`. An app on a phone has no origin
-   * to resolve a path against, so it passes the absolute address.
+   * `createApiAuth`. Defaults to `/api/auth`. An app on a phone passes the
+   * absolute address: a path there reaches no backend, or a development server.
    */
   basePath?: string;
   /**
@@ -119,8 +132,21 @@ export interface SessionAuthConfig {
    * How an app with no page to navigate signs in with a provider. Given, every
    * `signIn` goes through it and no form is submitted; absent, the browser's
    * form POST is used, and off the browser `signIn` rejects.
+   *
+   * It also says that this app is not a page: a callback is then a path inside
+   * the app (`/orders`) and defaults to `/`, whatever address the runtime
+   * reports, since a development server gives a phone one of its own.
    */
   openSignIn?: OpenSignIn;
+  /**
+   * The counterpart of `openSignIn`: forget the credential this app keeps and
+   * `fetchImpl` sends. `signOut` calls it after the sign-out request, which
+   * still needs the credential, and also when that request fails, so a person
+   * offline can sign out. Resolve only once the credential is gone, and reject
+   * if it may still be there. An app that keeps none (a browser, whose cookie
+   * the backend clears) leaves it out.
+   */
+  forgetSignIn?: () => Promise<void>;
 }
 
 export interface SessionAuth {
@@ -182,28 +208,14 @@ async function startSocialSignIn(
   submitSignInForm(action, { csrfToken, callbackUrl: target });
 }
 
-/**
- * The host's way out and back, one attempt at a time: a second tap joins the
- * first, so two browser tabs never race for one session.
- */
-function hostSignIn(open: OpenSignIn): OpenSignIn {
-  let inFlight: Promise<SignInOutcome> | null = null;
-  return (request) => {
-    inFlight ??= open(request).finally(() => {
-      inFlight = null;
-    });
-    return inFlight;
-  };
-}
-
 /** Post credentials and report the outcome. Never throws for a refusal. */
 async function startPasswordSignIn(
   basePath: string,
   fetchImpl: typeof fetch,
   providerId: string,
-  input: { fields: Readonly<Record<string, string>>; callbackUrl?: string },
+  input: { fields: Readonly<Record<string, string>>; callbackUrl?: string; from: PageLocation },
 ): Promise<PasswordSignInResult> {
-  const target = sameOriginCallbackUrl(input.callbackUrl, pageLocation());
+  const target = sameOriginCallbackUrl(input.callbackUrl, input.from);
   let csrfToken: string;
   try {
     csrfToken = await fetchCsrfToken(basePath, fetchImpl);
@@ -283,39 +295,60 @@ export function perCallFetch(fetchImpl?: typeof fetch): typeof fetch {
   return fetchImpl ?? ((...args) => globalThis.fetch(...args));
 }
 
+/**
+ * Who is signed in, and how to read it again. Reads can overlap (one from
+ * before a sign-in, one after), so an answer older than the one on screen is
+ * dropped.
+ */
+function useSessionReads(basePath: string, fetchImpl: typeof fetch) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [status, setStatus] = useState<SessionStatus>("loading");
+  const started = useRef(0);
+  const shown = useRef(0);
+
+  const readSession = useCallback(async (): Promise<Session | null> => {
+    started.current += 1;
+    const read = started.current;
+    const next = await fetchSession(basePath, fetchImpl).catch(() => null);
+    if (read > shown.current) {
+      shown.current = read;
+      setSession(next);
+      setStatus(next ? "authenticated" : "unauthenticated");
+    }
+    return next;
+  }, [basePath, fetchImpl]);
+  const refresh = useCallback(async () => {
+    await readSession();
+  }, [readSession]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return { session, status, readSession, refresh };
+}
+
 /** Build the session surface. One call, one config object. */
 export function createSessionAuth(config: SessionAuthConfig = {}): SessionAuth {
   const basePath = config.basePath ?? "/api/auth";
   const credentialsProviderId = config.credentialsProviderId ?? CREDENTIALS_PROVIDER_ID;
   const fetchImpl = perCallFetch(config.fetchImpl);
+  const { forgetSignIn } = config;
   const openSignIn = config.openSignIn ? hostSignIn(config.openSignIn) : undefined;
+  // Decided by what the host handed in, never by whether an address exists.
+  const appLocation = openSignIn ? () => NO_PAGE : pageLocation;
 
   const SessionContext = createContext<SessionContextValue | null>(null);
 
   function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
-    const [session, setSession] = useState<Session | null>(null);
-    const [status, setStatus] = useState<SessionStatus>("loading");
-
-    const readSession = useCallback(async (): Promise<Session | null> => {
-      const next = await fetchSession(basePath, fetchImpl).catch(() => null);
-      setSession(next);
-      setStatus(next ? "authenticated" : "unauthenticated");
-      return next;
-    }, []);
-    const refresh = useCallback(async () => {
-      await readSession();
-    }, [readSession]);
-
-    useEffect(() => {
-      void refresh();
-    }, [refresh]);
+    const { session, status, readSession, refresh } = useSessionReads(basePath, fetchImpl);
 
     const signIn = useCallback(
       async (provider?: string, callbackUrl?: string) => {
         if (!openSignIn) return startSocialSignIn(basePath, fetchImpl, provider, callbackUrl);
         const outcome = await openSignIn({
           ...(provider ? { provider } : {}),
-          callbackUrl: sameOriginCallbackUrl(callbackUrl, pageLocation()),
+          callbackUrl: sameOriginCallbackUrl(callbackUrl, appLocation()),
         });
         if (outcome === "cancelled") return;
         // A host that says "signed-in" with no session to read has failed too:
@@ -329,15 +362,21 @@ export function createSessionAuth(config: SessionAuthConfig = {}): SessionAuth {
 
     const post = useCallback(
       (fields: Record<string, string>, callbackUrl?: string) =>
-        startPasswordSignIn(basePath, fetchImpl, credentialsProviderId, { fields, callbackUrl }),
+        startPasswordSignIn(basePath, fetchImpl, credentialsProviderId, {
+          fields,
+          callbackUrl,
+          from: appLocation(),
+        }),
       [],
     );
     const { signInWithPassword, signInWithLink } = useCredentialsSignIn(post, refresh);
 
     const signOut = useCallback(async () => {
-      await postSignOut(basePath, fetchImpl);
+      const post = () => postSignOut(basePath, fetchImpl);
+      if (forgetSignIn) return signOutOfDevice(post, forgetSignIn, readSession);
+      await post();
       await refresh();
-    }, [refresh]);
+    }, [readSession, refresh]);
 
     const value = useMemo(
       () => ({ session, status, refresh, signIn, signInWithPassword, signInWithLink, signOut }),
