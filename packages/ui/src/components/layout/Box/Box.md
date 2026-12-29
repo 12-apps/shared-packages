@@ -65,7 +65,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
 | `cursor` | `pointer` `zoom-in` `default` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
-| `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
+| `maxWidth` | `number` `'auto'` `'50%'` `'px(420)'` | the ceiling a growing box stops at across; `'px(420)'` is [that very px](#a-measured-length-pxn) whatever the text size |
 | `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
@@ -333,7 +333,7 @@ A number is px. Each other corner has its own spelling:
 
 ## A measured length: `px(N)`
 
-The offsets and `minHeight` also take `'px(N)'`, negative and fractional numbers
+The offsets, `minHeight` and `maxWidth` also take `'px(N)'`, negative and fractional numbers
 included: `` top={`px(${headerHeight})`} ``. Use it for a value measured in px (another
 box's height) or handed over in px by the host. The web writes that very px,
 native the same number in dp. A design length stays a plain number: the web

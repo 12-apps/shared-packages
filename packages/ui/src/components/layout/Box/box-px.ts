@@ -1,6 +1,6 @@
 /**
- * An offset or a `minHeight` that was MEASURED in px, or handed over in px by
- * the host: `'px(56.5)'`, `'px(-16)'`. The web writes that very px, where a
+ * An offset, a `minHeight` or a `maxWidth` that was MEASURED in px, or handed
+ * over in px by the host: `'px(56.5)'`, `'px(-16)'`. The web writes that very px, where a
  * plain number is design px and follows the type scale; native draws the same
  * number as dp. A length someone designed stays a plain number.
  */

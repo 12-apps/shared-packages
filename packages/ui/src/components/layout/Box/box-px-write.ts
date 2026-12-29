@@ -1,7 +1,7 @@
 import { parsePx } from './box-px';
 
 /** The props that take a `BoxPx`, as the resolver names them. */
-const PX_SPELLED = ['minHeight', 'top', 'right', 'bottom', 'left'] as const;
+const PX_SPELLED = ['minHeight', 'maxWidth', 'top', 'right', 'bottom', 'left'] as const;
 type PxSpelled = (typeof PX_SPELLED)[number];
 
 /** `layout` with each `px(N)` written by `write`; every other value as it was. */

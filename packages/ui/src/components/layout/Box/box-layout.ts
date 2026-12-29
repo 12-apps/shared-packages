@@ -75,7 +75,7 @@ export interface BoxLayout {
   minHeight?: BoxDimension | BoxPx;
   /** `min-content` is web only (`nativeBoxLayout` drops it). */
   minWidth?: BoxMinWidth;
-  maxWidth?: BoxDimension;
+  maxWidth?: BoxDimension | BoxPx;
   aspectRatio?: number;
   overflow?: 'hidden';
   /** Web only: native folds either into `overflow` (`nativeBoxLayout`). */

@@ -198,6 +198,19 @@ export const Placement: Story = {
   ),
 };
 
+/** Two ceilings across: the first follows the type scale, `px(280)` stays that px whatever the text size. */
+export const MaxWidthInPx: Story = {
+  render: () => (
+    <Box gap={1}>
+      {([280, 'px(280)'] as const).map((maxWidth) => (
+        <Box key={maxWidth} maxWidth={maxWidth} bordered p={1} dataTestId={`ceiling-${maxWidth}`}>
+          <Text>{String(maxWidth)}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 /** One edge only, in a palette role: the line between a card's body and its footer. */
 export const SingleEdge: Story = {
   render: () => (

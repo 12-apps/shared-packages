@@ -262,8 +262,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   transformOrigin?: BoxTransformOrigin;
   width?: BoxDimension;
   height?: BoxDimension;
-  /** The ceiling a growing box stops at across. */
-  maxWidth?: BoxDimension;
+  /** The ceiling a growing box stops at across; a `px(N)` one never follows the type scale ({@link BoxPx}). */
+  maxWidth?: BoxDimension | BoxPx;
   /**
    * The ceiling a growing box stops at down the page; `scroll` keeps the rest
    * in reach. A number above 1 is px (dp on native) and never follows the type
