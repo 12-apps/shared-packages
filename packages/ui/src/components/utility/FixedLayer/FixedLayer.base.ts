@@ -66,7 +66,7 @@ export interface FixedLayerBaseProps {
   offset?: number;
   /**
    * Web: the name of a CSS variable that a page may set to a length of its own
-   * in place of `offset` (`--checkout-notice-top`). Unset, `offset` stands. A
+   * in place of `offset` (`--page-notice-top`). Unset, `offset` stands. A
    * device has no CSS variables, so there it changes nothing. Read only with
    * an `offset`.
    */

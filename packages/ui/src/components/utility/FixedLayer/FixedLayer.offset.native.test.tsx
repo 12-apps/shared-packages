@@ -33,7 +33,7 @@ describe('FixedLayer offset, maxWidth and radius (native)', () => {
   });
 
   it('holds the bottom edge the same way, and reads no CSS variable', () => {
-    const style = draw({ edge: 'bottom', offset: 1, offsetVar: '--checkout-notice-top' });
+    const style = draw({ edge: 'bottom', offset: 1, offsetVar: '--page-notice-top' });
     expect(style.bottom).toBe('42px');
     expect(style.paddingBottom).toBe('0px');
   });
@@ -51,6 +51,21 @@ describe('FixedLayer offset, maxWidth and radius (native)', () => {
     expect(held.top).toBe('63px');
     expect(held.pointerEvents).toBe('none');
     expect(Number(held.zIndex)).toBe(theme.zIndex.snackbar);
+  });
+
+  it.each([['top', 47], ['bottom', 34]] as const)('paints the safe-area strip of the %s edge inside its box, with a maxWidth or without', (edge, held) => {
+    const padding = edge === 'top' ? 'paddingTop' : 'paddingBottom';
+    const paint = draw({ edge, surface: 'paper' });
+    const colour = paint.backgroundColor;
+    expect(paint[padding]).toBe(`${held}px`);
+    cleanup();
+    const box = draw({ edge, surface: 'paper', maxWidth: 440 });
+    expect([box[padding], box.backgroundColor]).toEqual([`${held}px`, colour]);
+    const row = screen.getByTestId('notice').parentElement;
+    if (!row) throw new Error('no row');
+    const around = window.getComputedStyle(row);
+    // The strip once, and the sides' insets still outside the box.
+    expect([around[padding], around.paddingLeft, around.paddingRight, box.paddingLeft]).toEqual(['0px', '10px', '12px', '0px']);
   });
 
   it('draws a plain number and px(N) as the same number', () => {

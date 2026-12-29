@@ -19,37 +19,39 @@ export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 export type FixedLayerProps = FixedLayerBaseProps;
 
 /**
- * At `edge`, padded by its inset (and the side insets for `screen`); 0 with no provider.
- * With a `margin` the insets are outside the box with it.
+ * At `edge`, with the side insets for `screen`; 0 with no provider. With a
+ * `margin` the insets, the edge's too, are outside the box with it.
  */
 function placementStyle(edge: FixedLayerEdge, width: FixedLayerWidth, insets: EdgeInsets, margin: number): ViewStyle {
   const left = width === 'screen' ? insets.left : 0;
   const right = width === 'screen' ? insets.right : 0;
-  const held = margin + insets[edge];
-  if (!margin) {
-    return { [edge]: 0, [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: held, paddingLeft: left, paddingRight: right };
-  }
+  if (!margin) return { [edge]: 0, paddingLeft: left, paddingRight: right };
   return {
     [edge]: 0,
-    [edge === 'bottom' ? 'marginBottom' : 'marginTop']: held,
+    [edge === 'bottom' ? 'marginBottom' : 'marginTop']: margin + insets[edge],
     marginLeft: margin + left,
     marginRight: margin + right,
   };
 }
 
-/** An `offset` holds the layer off its edge, with nothing of the edge's own left inside or outside the box. */
-const heldOff = (edge: FixedLayerEdge, off: number): ViewStyle =>
-  edge === 'bottom' ? { bottom: off, paddingBottom: 0, marginBottom: 0 } : { top: off, paddingTop: 0, marginTop: 0 };
+/** The edge's safe-area strip, which the box paints: its own padding, whatever holds the box. */
+const stripStyle = (edge: FixedLayerEdge, inset: number): ViewStyle => (edge === 'bottom' ? { paddingBottom: inset } : { paddingTop: inset });
 
-/** Where the layer is: its placement and what it covers outside its box at the edge, for the height it reports. */
+/** An `offset` holds the layer off its edge, with nothing of the edge's own left outside the box. */
+const heldOff = (edge: FixedLayerEdge, off: number): ViewStyle =>
+  edge === 'bottom' ? { bottom: off, marginBottom: 0 } : { top: off, marginTop: 0 };
+
+/** Where the layer is: its placement, the safe-area `strip` inside its box, and what it covers outside its box at the edge, for the height it reports. */
 function usePlacement({ edge, width, margin: units, offset, layer }: Required<Pick<FixedLayerBaseProps, 'edge' | 'width' | 'margin' | 'layer'>> & Pick<FixedLayerBaseProps, 'offset'>) {
   const theme = useUiTheme();
   const insets = useOptionalSafeAreaInsets();
   const margin = theme.spacing(units);
   const placement: ViewStyle = { zIndex: theme.zIndex[layer], ...placementStyle(edge, width, insets, margin) };
-  if (offset === undefined) return { placement, outside: margin ? margin + insets[edge] : 0 };
+  if (offset === undefined) {
+    return margin ? { placement, strip: null, outside: margin + insets[edge] } : { placement, strip: stripStyle(edge, insets[edge]), outside: 0 };
+  }
   const off = theme.spacing(offset) + insets[edge];
-  return { placement: { ...placement, ...heldOff(edge, off) }, outside: off };
+  return { placement: { ...placement, ...heldOff(edge, off) }, strip: null, outside: off };
 }
 
 /**
@@ -117,7 +119,7 @@ export function FixedLayer({
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { placement, outside } = usePlacement({ edge, width, margin, offset, layer });
+  const { placement, strip, outside } = usePlacement({ edge, width, margin, offset, layer });
   const onLayout = useHeightReport(onHeightChange, outside);
   const corners = radius ? { borderRadius: pxAsDp(radius) } : null;
   const background = surface ? { backgroundColor: resolveBoxLayout({ bg: surface }, theme).backgroundColor } : null;
@@ -129,12 +131,12 @@ export function FixedLayer({
       </OnPage>
     </View>
   );
-  if (maxWidth === undefined) return layerIn([styles.layer, placement, corners]);
+  if (maxWidth === undefined) return layerIn([styles.layer, placement, strip, corners]);
 
   // The row centres the box, which `alignSelf` does not do for an absolute one, and lets a touch at its sides through.
   return (
     <View pointerEvents="box-none" style={[styles.layer, styles.centred, placement]}>
-      {layerIn([styles.box, { maxWidth: pxAsDp(maxWidth) }, corners])}
+      {layerIn([styles.box, { maxWidth: pxAsDp(maxWidth) }, strip, corners])}
     </View>
   );
 }

@@ -77,7 +77,8 @@ function useColumnBox(anchor: React.RefObject<HTMLSpanElement | null>, width: Fi
  * variable, each time it changes, and 0 (the part removed) when the layer
  * goes. Read after every render and on every resize of the layer's content or
  * of `ruler`, as tall as the edge's safe-area inset: one that changes while the
- * layer shows moves only its padding or margin, which resizes no content.
+ * layer shows moves only its padding or margin, which resizes no content. An
+ * `offset` the page's variable sets is read again when the window resizes.
  */
 function useHeightReport(
   layer: HTMLDivElement | null,
@@ -110,13 +111,17 @@ function useHeightReport(
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(layer);
     if (ruler.current) observer?.observe(ruler.current);
+    // A page's own offset may move with the window (`offsetVar` set in a media query), which resizes no content.
+    const follows = offset.startsWith('var(');
+    if (follows) window.addEventListener('resize', measure);
     return () => {
+      if (follows) window.removeEventListener('resize', measure);
       observer?.disconnect();
       last.current = null;
       setFixedLayerRoom(edge, owner, null);
       report.current?.(0);
     };
-  }, [layer, ruler, edge, owner, measure]);
+  }, [layer, ruler, edge, offset, owner, measure]);
 }
 
 /** The variable `AppFrame.Column` publishes: its docked bottom bar's height, safe area included. */

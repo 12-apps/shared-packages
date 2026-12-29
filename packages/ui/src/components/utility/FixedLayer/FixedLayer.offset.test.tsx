@@ -1,5 +1,5 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,8 +34,8 @@ describe('FixedLayer offset (web)', () => {
 
   it('is read in spacing units, under the variable the page may set', () => {
     expect(layer({ offset: 9.5 }).style.top).toBe('76px');
-    expect(layerTop({ offset: 9.5, offsetVar: '--checkout-notice-top' })).toBe('var(--checkout-notice-top, 76px)');
-    expect(layerTop({ offsetVar: '--checkout-notice-top' })).toBe('0px');
+    expect(layerTop({ offset: 9.5, offsetVar: '--page-notice-top' })).toBe('var(--page-notice-top, 76px)');
+    expect(layerTop({ offsetVar: '--page-notice-top' })).toBe('0px');
   });
 
   it('counts in the height it reports', () => {
@@ -43,6 +43,28 @@ describe('FixedLayer offset (web)', () => {
     const onHeightChange = vi.fn();
     layer({ offset: 2, onHeightChange });
     expect(onHeightChange).toHaveBeenLastCalledWith(96);
+  });
+
+  it('is measured again as the window resizes when the page may set it, and only then', () => {
+    const heard = vi.spyOn(window, 'addEventListener');
+    const left = vi.spyOn(window, 'removeEventListener');
+    const resizes = (calls: unknown[][]): number => calls.filter(([type]) => type === 'resize').length;
+    const height = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 300, height: 80 }));
+    const onHeightChange = vi.fn();
+    layer({ offset: 2, onHeightChange });
+    const plain = resizes(heard.mock.calls);
+    cleanup();
+    heard.mockClear();
+    left.mockClear();
+    layer({ offset: 2, offsetVar: '--page-notice-top', onHeightChange });
+    expect(resizes(heard.mock.calls)).toBeGreaterThan(plain);
+    height.mockReturnValue(DOMRect.fromRect({ width: 300, height: 120 }));
+    onHeightChange.mockClear();
+    fireEvent(window, new Event('resize'));
+    expect(onHeightChange).toHaveBeenCalledTimes(1);
+    const added = resizes(heard.mock.calls);
+    cleanup();
+    expect(resizes(left.mock.calls)).toBe(added);
   });
 
   it('is drawn level with a toast', () => {

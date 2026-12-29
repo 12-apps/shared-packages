@@ -65,7 +65,7 @@ and `fixedLayerRoom()` include the held edge's room, so no row hides under the c
 is another height sets the variable `offsetVar` names on its root:
 
 ```tsx
-<FixedLayer edge="top" width="screen" margin={2} offset={9.5} offsetVar="--checkout-notice-top"
+<FixedLayer edge="top" width="screen" margin={2} offset={9.5} offsetVar="--page-notice-top"
   maxWidth="px(440)" radius="px(12)" surface="paper" layer="snackbar">{notice}</FixedLayer>
 ```
 
