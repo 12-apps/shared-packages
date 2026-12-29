@@ -274,7 +274,7 @@ export const cellScaleCap = (theme: UiTheme, density: TableDensity, height: numb
 const cellClamps = (column: ColumnConfig, value: unknown): boolean => !keepsWhole(column, value);
 
 /** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text; `held` in a {@link Held}. */
-const cellContent = (props: RowProps, column: ColumnConfig, fontScale: number, held: boolean): React.ReactNode => {
+const cellContent = (props: RowProps, column: ColumnConfig, fontScale: number, held = false): React.ReactNode => {
   const value = props.rowData[column.key];
   const lines = cellClamps(column, value) ? cellLines(props.theme, props.density, props.height, fontScale) : undefined;
   const cap = cellScaleCap(props.theme, props.density, props.height);
