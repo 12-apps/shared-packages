@@ -39,9 +39,24 @@ export interface FollowedStorage extends UiStorage {
    * ends it. A value the store refused is told too, so a screen can go on with
    * the choice until it reloads. The listener of a key is React's
    * `useSyncExternalStore` one as well.
+   *
+   * A listener may write the key, end itself or start another one: one ended
+   * meanwhile is not called, and nobody hears an older value after a newer one.
+   * One that throws stops neither the write nor the others, and its error is
+   * thrown again just after, for the page's or the app's own error handler.
    */
   subscribe(key: string, onChange: StorageListener): () => void;
 }
+
+/**
+ * A listener's error, thrown on its own turn: the write and the other listeners
+ * go on, and the platform reports it as any uncaught error (`window`'s `error`
+ * event on the web, the global error handler on React Native).
+ */
+const throwLater = (error: unknown) =>
+  setTimeout(() => {
+    throw error;
+  });
 
 /**
  * `target` behind a guard: a call that throws (a browser in private mode, a
@@ -52,11 +67,22 @@ export interface FollowedStorage extends UiStorage {
  * where it cannot see (another tab).
  */
 export function guardStorage(target: () => UiStorage | null | undefined, elsewhere?: FollowedStorage['subscribe']): FollowedStorage {
-  const listeners = new Set<{ key: string; onChange: StorageListener }>();
-  const tell = (key: string, value: string | null) =>
-    listeners.forEach((listener) => {
-      if (listener.key === key) listener.onChange(value);
-    });
+  const listeners = new Set<{ key: string; onChange: StorageListener; told: number }>();
+  let writes = 0;
+  const tell = (key: string, value: string | null) => {
+    const write = (writes += 1);
+    // A copy: a listener may end, or start, another one while this goes round.
+    for (const listener of [...listeners]) {
+      // `told` is ahead when a listener before this one wrote the key again: this value is over.
+      if (listener.key !== key || listener.told > write || !listeners.has(listener)) continue;
+      listener.told = write;
+      try {
+        listener.onChange(value);
+      } catch (error) {
+        throwLater(error);
+      }
+    }
+  };
   return {
     getItem: (key) => {
       try {
@@ -88,7 +114,7 @@ export function guardStorage(target: () => UiStorage | null | undefined, elsewhe
       } catch {
         // Refused: the writes made here are still told, below.
       }
-      const listener = { key, onChange };
+      const listener = { key, onChange, told: 0 };
       listeners.add(listener);
       const endElsewhere = elsewhere?.(key, onChange);
       return () => {
