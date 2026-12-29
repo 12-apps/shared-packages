@@ -20,7 +20,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 
 | prop | type | notes |
 |---|---|---|
-| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p` |
+| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p`. `pr` also takes a CSS length expression: [room at the screen's edge](#room-at-the-screens-edge) |
 | `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` `'auto'` | margin, same rules; `'auto'` takes the free room on that side, so `mt="auto"` pushes a box to the bottom of a column and `ml="auto"` to the end of a row. The parent must be a flex box on the web (`direction`, `align`, `justify` or `gap` set), or a grid: in a plain block CSS computes an auto top or bottom margin to 0 |
 | `gap` | `number` | between children; makes the box a flex container |
 | `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
@@ -58,13 +58,13 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
+| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows?, pr? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
 | `halo` | `breathingHalo(role)`, from `@12-apps/ui/box-extras` | a ring that stays for as long as the box has it: something on the box waits for a person. It breathes from 2px at 15% to 5px at 45% and back every 1.6 s in the palette role's `main`, outside the border, over the box's own `shadow`; it takes no room and leaves `outline`, the border and its colour alone, and is drawn instead of a `doneRing`. The px are design px, so the ring follows the density and the text size. For a person who asked for less motion it stands still at 3px and 35%. The value carries its own drawing, so an app that uses none ships none |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
-| `cursor` | `pointer` `zoom-in` `default` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges |
+| `cursor` | `pointer` `zoom-in` `default` `not-allowed` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges, `not-allowed` on a choice drawn but not available now (it only draws: say why in words). Native: `pointer` and `default` only |
 | `width` `height` | `number` `'auto'` `'50%'` `'px(24)'` | what both renderers accept as a size; [`px(N)`](#a-measured-length-pxn) keeps its px at any text size |
 | `maxWidth` | `number` `'auto'` `'50%'` `'px(320)'` | the ceiling a growing box stops at across |
 | `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
@@ -171,6 +171,34 @@ links, fields and tab stops inside, never of the box: the browser scrolls the
 focused control into view, not its row. When one such box is inside another,
 the rule written to the page later wins, not the nearer box: set it on one of
 them. Native draws nothing for either.
+
+## Room at the screen's edge
+
+Something that floats at the right edge can cover what is under it. A page that
+keeps the strip it covers in a custom property gives it to a box as `pr`, and
+the browser reads it live: with nothing there the property is unset and the
+room is the fallback.
+
+```tsx
+<Box pr="var(--edge-room, 0px)">…</Box>
+```
+
+A `below` entry takes `pr` too, for a page whose own gutter is already part of
+the strip on the narrowest screens:
+
+```tsx
+<Box container="ground">
+  <Box below={[
+    { container: 'ground', from: 'px(328)', width: 'px(568)', pr: 'var(--edge-room, 0px)' },
+    { container: 'ground', width: 'px(328)', pr: 'max(0px, calc(var(--edge-room, 0px) - 16px))' },
+  ]}>…</Box>
+</Box>
+```
+
+Inside `AppFrame.Main`, `endRoom` does this for the whole page. Native has no
+custom property: an expression draws nothing there and the side keeps what is
+under it (the box's own `pr`, `px` or `p`); spacing units in an entry are drawn.
+`RowButton`, `TargetCard` and `Screen` take spacing units only.
 
 ## A scroller that keeps its end in view
 

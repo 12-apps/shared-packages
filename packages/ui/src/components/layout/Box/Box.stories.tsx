@@ -5,6 +5,7 @@ import { Box } from './Box';
 import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
+import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
 
 const meta: Meta<typeof Box> = {
@@ -559,6 +560,19 @@ export const FadingGround: Story = {
 export const ZoomInCursor: Story = {
   render: () => (
     <Box cursor="zoom-in" bg="sunken" bordered radius="md" p={3} width={200} dataTestId="zoom-in"><Text>Passe o ponteiro</Text></Box>
+  ),
+};
+
+/** `cursor="not-allowed"`: a choice that is drawn, says why it is taken, and cannot be chosen. */
+export const NotAllowedCursor: Story = {
+  render: () => (
+    <Box gap={1} width={240}>
+      <RowButton onClick={() => undefined} bordered radius="md" p={2}><Text>Turma da manhã</Text></RowButton>
+      <RowButton onClick={() => undefined} disabled cursor="not-allowed" opacity={0.6} bordered radius="md" p={2} dataTestId="not-allowed">
+        <Text>Turma da tarde</Text>
+        <Text variant="caption">Sem vagas</Text>
+      </RowButton>
+    </Box>
   ),
 };
 

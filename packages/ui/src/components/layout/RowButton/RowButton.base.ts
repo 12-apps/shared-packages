@@ -29,6 +29,8 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
   position?: Exclude<BoxPosition, 'sticky'>;
   /** `Box`'s, without the CSS expression: only a sticky box reads one. */
   top?: BoxOffset;
+  /** Spacing units, without `Box`'s CSS expression. */
+  pr?: number;
   /** `Box`'s shadow under the row: a card that is one button. */
   shadow?: BoxShadow;
   /**

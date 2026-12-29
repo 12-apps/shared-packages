@@ -119,7 +119,13 @@ export interface BoxSpacingProps {
   px?: number;
   py?: number;
   pt?: number;
-  pr?: number;
+  /**
+   * Spacing units, or a CSS length expression ({@link BoxLengthExpression}) for
+   * a strip the page keeps in a custom property, such as something floating at
+   * the screen's edge: `pr="var(--edge-room, 0px)"`. The browser reads it live.
+   * Native draws nothing for an expression: `px` or `p` gives that side there.
+   */
+  pr?: number | BoxLengthExpression;
   pb?: number;
   pl?: number;
   m?: BoxMargin;

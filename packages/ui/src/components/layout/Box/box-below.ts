@@ -1,5 +1,6 @@
 import type { BoxBaseProps } from './Box.base';
 import type { BoxBelow, BoxContainerLine } from './box-below-entry';
+import { isLengthExpression } from './box-expression';
 import { pxAsDp } from './box-px';
 
 /**
@@ -74,17 +75,25 @@ export function belowOverrides(entry: BoxBelow): Partial<BoxBaseProps> {
   if (entry.direction !== undefined) props.direction = entry.direction;
   if (entry.columns !== undefined) props.columns = entry.columns;
   if (entry.rows !== undefined) props.rows = entry.rows;
+  if (entry.pr !== undefined) props.pr = entry.pr;
   return props;
+}
+
+/** Native draws no CSS expression: without its `pr`, the side reads what is under it (the box's own `pr`, `px` or `p`). */
+function withoutExpression<P extends Partial<BoxBaseProps>>(props: P): P {
+  if (!isLengthExpression(props.pr)) return props;
+  const { pr: _pr, ...rest } = props;
+  return rest as P;
 }
 
 /** Native: the box's props with every entry that holds written over them, and whether one hides the box. */
 export function applyBelow<P extends BoxBaseProps>(props: P, widths: ContainerWidths): { props: P; hidden: boolean } {
-  let next = props;
+  let next = withoutExpression(props);
   const entries = belowList(props.below);
   let hidden = shownNowhere(entries, widths);
   for (const entry of entries) {
     if (!belowApplies(entry, widths)) continue;
-    next = { ...next, ...belowOverrides(entry) };
+    next = { ...next, ...withoutExpression(belowOverrides(entry)) };
     if (entry.hidden) hidden = true;
   }
   return { props: next, hidden };

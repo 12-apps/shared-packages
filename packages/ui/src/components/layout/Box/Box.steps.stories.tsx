@@ -74,3 +74,26 @@ export const UnderStickyBars: Story = {
     </Box>
   ),
 };
+
+/** `pr` as an expression, per step of the ground: from 328 the whole strip a floating tab covers, under it only what reaches past the page's gutter. */
+export const RoomAtTheEdge: Story = {
+  render: () => (
+    <Box position="relative" px={2} py={2} bg="sunken">
+      <Box container="ground">
+        <Box
+          gap={1}
+          below={[
+            { container: 'ground', from: 'px(328)', width: 'px(568)', pr: 'var(--edge-room, 28px)' },
+            { container: 'ground', width: 'px(328)', pr: 'max(0px, calc(var(--edge-room, 28px) - 16px))' },
+          ]}
+          dataTestId="room"
+        >
+          {['Pedido 1', 'Pedido 2', 'Pedido 3'].map((name) => (
+            <Box key={name} direction="row" justify="between" gap={1} bg="paper" bordered radius="md" p={1.5}><Text>{name}</Text><Text>há 5 min</Text></Box>
+          ))}
+        </Box>
+      </Box>
+      <Box position="absolute" top={16} right={0} width="px(28)" height={72} bg="primary" dataTestId="tab" />
+    </Box>
+  ),
+};

@@ -22,7 +22,7 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 |---|---|---|
 | `onClick` | `() => void` | the press |
 | `aria-label` | `string` | optional: the button's name when it must say more than the row shows ("Open Kitchen printer"). Unset, the row is named by its content, every word inside it in order, as any button is. A row with neither has no name: a development warning says so |
-| `disabled` | `boolean` | |
+| `disabled` | `boolean` | the pointer is the plain arrow; `cursor="not-allowed"` says a choice that is taken instead (web) |
 | `pressed` | `boolean` | makes the row a toggle: `aria-pressed` on the web; native adds `aria-selected`, the state React Native reads; unset, a plain button. Draw "on" yourself (`outline`, `bg`) |
 | `current` | `boolean` | the row whose detail is open beside the list: `aria-current="true"` on the web, the selected state (`aria-selected`) on native; not a toggle, which is `pressed`. Draw it yourself (`bg="selected"`, `borderColor`) |
 | `role`, `checked` | `'radio'`, `boolean` | the row is one choice of a group where one is chosen: `role="radio"` with `aria-checked` on both renderers (unset is not chosen). Put the rows in a named `radiogroup`. Each row is its own tab stop: the arrow keys do not move between the rows, and a roving focus is the caller's. `checked` is read only with the role, and a radio reads no `pressed`. Draw the chosen one yourself |

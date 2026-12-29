@@ -100,6 +100,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Recor
     ...(props.direction === undefined ? {} : { flexDirection: props.direction }),
     ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
+    ...(props.pr === undefined ? {} : { paddingRight: theme.spacing(props.pr) }),
     ...(entry.hidden ? { display: 'none' } : {}),
   };
 }

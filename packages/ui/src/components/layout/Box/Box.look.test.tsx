@@ -90,6 +90,21 @@ describe('Box (web): cursor zoom-in', () => {
   });
 });
 
+describe('Box (web): cursor not-allowed', () => {
+  it('draws on a Box and stays on a RowButton that is disabled', () => {
+    render(
+      <>
+        <Box cursor="not-allowed" dataTestId="box" />
+        <RowButton cursor="not-allowed" disabled onClick={() => undefined} aria-label="Ocupado" dataTestId="row" />
+        <RowButton cursor="pointer" disabled onClick={() => undefined} aria-label="Parado" dataTestId="plain" />
+      </>,
+    );
+    expect(box()).toHaveStyle({ cursor: 'not-allowed' });
+    expect(screen.getByTestId('row')).toHaveStyle({ cursor: 'not-allowed' });
+    expect(screen.getByTestId('plain')).toHaveStyle({ cursor: 'default' });
+  });
+});
+
 describe('Box (web): bgFade', () => {
   const fade = (ground: string): string => `linear-gradient(180deg, ${alpha(ground, 0)}, ${alpha(ground, 0.93)} 40%, ${ground} 78%)`;
 

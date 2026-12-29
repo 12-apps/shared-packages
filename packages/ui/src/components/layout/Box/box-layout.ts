@@ -53,7 +53,7 @@ export interface BoxLayout {
   rowGap?: number;
   columnGap?: number;
   paddingTop?: number;
-  paddingRight?: number;
+  paddingRight?: number | BoxLengthExpression;
   paddingBottom?: number;
   paddingLeft?: number;
   /** Spacing units resolved to px, or `auto` (the free room on that side). */
@@ -86,7 +86,7 @@ export interface BoxLayout {
   outlineStyle?: 'solid';
   outlineColor?: string;
   outlineOffset?: number;
-  /** `default` is native's `auto`, which has no `zoom-in` (`nativeBoxLayout`). */
+  /** `default` is native's `auto`, which has no `zoom-in` nor `not-allowed` (`nativeBoxLayout`). */
   cursor?: BoxBaseProps['cursor'];
   /** `shadow` in the absolute black; the web draws the host's own black over it (`box-roles.ts`). */
   boxShadow?: string;
@@ -135,12 +135,12 @@ const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProp
 ];
 
 function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  const layout: Partial<Record<SpacingKey, number | 'auto'>> = {};
+  const layout: Partial<Record<SpacingKey, unknown>> = {};
   for (const [key, sources] of SIDES) {
     const units = sources.map((source) => props[source]).find((value) => value !== undefined);
     if (typeof units === 'number') layout[key] = theme.spacing(units);
-    // `auto` is a margin's only: padding props are numbers by type.
-    else if (units === 'auto') layout[key] = 'auto';
+    // By type: a margin's `auto`, or a `pr` expression, which native's `applyBelow` has taken out.
+    else if (units) layout[key] = units;
   }
   return layout as BoxLayout;
 }
@@ -308,7 +308,8 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'top'>> {
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'top' | 'paddingRight'>> {
+  paddingRight?: number;
   cursor?: 'pointer' | 'auto';
   minWidth?: BoxDimension;
   top?: number | `${number}%`;
@@ -317,11 +318,11 @@ export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 
   transform?: [{ scale: number }];
 }
 
-/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, and `default` is its `auto`. */
+/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in` or `not-allowed`, and `default` is its `auto`. */
 function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
   return {
     ...(filter === BOX_GREYS.faded ? { opacity: opacity * BOX_FADED_OPACITY } : {}),
-    ...(cursor === undefined || cursor === 'zoom-in' ? {} : { cursor: cursor === 'default' ? 'auto' : cursor }),
+    ...(cursor === 'pointer' ? { cursor } : cursor === 'default' ? { cursor: 'auto' } : {}),
   };
 }
 
