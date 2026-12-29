@@ -40,11 +40,16 @@ function CountingRoute(): React.JSX.Element {
   );
 }
 
+/** The crash's `error.source` tag. A detail's values are `unknown`: a caller of `./report` sends any it likes. */
+function sourceOf(tags: unknown): string {
+  return String(Object.entries(tags ?? {}).find(([key]) => key === 'error.source')?.[1] ?? '-');
+}
+
 function CrashSection(): React.JSX.Element {
   const [reported, setReported] = React.useState('none');
   React.useEffect(() => {
     bindErrorReporter((error, detail) =>
-      setReported(`${error instanceof Error ? error.message : String(error)} | ${detail?.tags?.['error.source'] ?? '-'}`),
+      setReported(`${error instanceof Error ? error.message : String(error)} | ${sourceOf(detail?.tags)}`),
     );
     return () => bindErrorReporter(null);
   }, []);
