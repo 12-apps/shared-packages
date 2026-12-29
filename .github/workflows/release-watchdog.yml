@@ -101,11 +101,18 @@ jobs:
   # part of that, so this is the run nothing is left out of. It lives here
   # because this is the repository's one scheduled workflow, and its alert goes
   # to the same Slack webhook.
+  #
+  # One runner needs about an hour for all of it, so it is read in parts side by
+  # side. Every day the two themes at the library's numbers; on Mondays, and when
+  # run by hand, the same two at a declared 7 as well.
   contrast:
-    name: Contrast of every story
-    # The scheduled run and a manual one read main: the list is held against it.
+    name: Contrast of every story (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/3', '2/3', '3/3']
     permissions:
       contents: read
     steps:
@@ -125,25 +132,45 @@ jobs:
         working-directory: packages/ui
         timeout-minutes: 10
         run: pnpm exec playwright install chromium
-      # A step that runs out of time fails, and Slack is told; a job that does is
-      # cancelled, and nobody is.
-      - name: Hold the contrast the themes declare, in every story
-        timeout-minutes: 45
+      - name: Hold the contrast the themes declare
         shell: bash
+        env:
+          PART: ${{ matrix.part }}
         run: |
           set -o pipefail
-          node scripts/contrast-gate.mjs --workers 4 --out contrast-findings 2>&1 | tee contrast.log
+          themes=light,dark
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ "$(date -u +%u)" = 1 ]; then themes=light,dark,light-7,dark-7; fi
+          node scripts/contrast-gate.mjs --shard "$PART" --themes "$themes" --workers 4 --out contrast-findings 2>&1 | tee "contrast-findings-${PART%/*}.log"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: contrast-findings
-          path: contrast-findings/findings.ndjson
+          name: contrast-findings-${{ strategy.job-index }}
+          path: |
+            contrast-findings-*.log
+            contrast-findings/findings.ndjson
           if-no-files-found: ignore
           retention-days: 7
+
+  # One message for the parts together, whatever stopped them: a failure, an
+  # install that broke, or a job that ran out of time (that one is cancelled, and
+  # a step inside it could not have told anybody).
+  contrast-alert:
+    name: Tell Slack the contrast run is red
+    needs: contrast
+    if: always() && needs.contrast.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: contrast-findings-*
+          path: parts
       # The fallback chain of the job above and of cd.yml: one channel for every
       # red run nobody opened. No webhook set is a warning; a refused post fails.
-      - name: Tell Slack the contrast run is red
-        if: failure()
+      - name: Post
         env:
           WEBHOOK: ${{ secrets.RELEASE_ALERT_WEBHOOK || secrets.SLACK_WEBHOOK_URL || secrets.SLACK_DEPLOY_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -154,8 +181,8 @@ jobs:
             echo "::warning::No webhook set (RELEASE_ALERT_WEBHOOK / SLACK_WEBHOOK_URL / SLACK_DEPLOY_WEBHOOK_URL): nothing was posted to Slack."
             exit 0
           fi
-          first=$(grep -m 6 -E '^(\[contrast\]|  - )' contrast.log 2>/dev/null | cut -c1-300 || true)
-          payload=$(jq -n --arg url "$RUN_URL" --arg first "${first:-The run stopped before it read a story.}" \
+          first=$(grep -rhE '^(\[contrast\] [0-9]+ failure|  - )' parts 2>/dev/null | head -n 8 | cut -c1-300 || true)
+          payload=$(jq -n --arg url "$RUN_URL" --arg first "${first:-The run stopped before it could say what fails.}" \
             '{text: ":x: *The daily contrast run is red on main*\n\($first)\n<\($url)|View run>"}')
           code=$(curl -sS -o /tmp/slack.out -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$payload" "$WEBHOOK")
           if [ "$code" != "200" ]; then

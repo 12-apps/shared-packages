@@ -5,10 +5,10 @@ import { minimumFor, TOLERANCE } from "./contrast-compare-verdict.mjs";
 /** Each reading with its verdict: `ok`, `fails`, `off` (under the number, but disabled) or `unread`. */
 export function hold(read, declared) {
   return read.map((item) => {
-    const { kind, tag, name, off, problem, ink, ground, ratio } = item;
+    const { kind, tag, name, off, problem, ink, ground, ratio, look, on = ground } = item;
     const minimum = minimumFor(item, declared);
     if (problem) return { kind, tag, name, verdict: "unread", why: problem };
-    return { kind, tag, name, ink, ground, ratio: Math.round(ratio * 100) / 100, minimum, verdict: verdictOf(ratio, minimum, off) };
+    return { kind, tag, name, look, on, ink, ground, ratio: Math.round(ratio * 100) / 100, minimum, verdict: verdictOf(ratio, minimum, off) };
   });
 }
 

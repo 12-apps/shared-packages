@@ -105,6 +105,24 @@ function scene(ink, fill, more = {}) {
 const [readable, chip] = scene(WHITE, [70, 70, 70]);
 same("a word is read on the fill it stands on, not on the page", [readable.ground, readable.ratio.toFixed(1)], ["#464646", "9.4"]);
 same("a fill is read against what is around it", [chip.ink, chip.ground], ["#464646", "#ffffff"]);
+/** The same word on a ground whose first columns are another colour. */
+const groundUnder = (columns, more = {}) => {
+  const ground = (x) => (x < 10 + columns ? WHITE : [70, 70, 70]);
+  const bare = picture(40, 30, ground);
+  const item = { at: "0", kind: "text", rect: BOX, ink: [...BLACK, 1], opacity: 1, under: [0, 0, 0, 0], ...more };
+  return readItems([item], { full: picture(40, 30, (x, y) => (inside(x, y) ? BLACK : ground(x))), noWords: bare, noIcons: picture(40, 30, () => GREY) })[0].on;
+};
+same("a ground that is one colour under nine tenths of a word is that colour; under less, it varies", [groundUnder(0), groundUnder(2), groundUnder(3), groundUnder(18), groundUnder(20)], ["#464646", "#464646", "varied", "#ffffff", "#ffffff"]);
+same("so it is for a word read off its pixels, and for an icon", [groundUnder(2, { measured: true }), groundUnder(3, { measured: true }), groundUnder(3, { kind: "icon", look: "fill" })], ["#464646", "varied", "#767676"]);
+const mixed = (columns, steady) => {
+  const ground = (x) => (x < 10 + columns ? WHITE : [70, 70, 70]);
+  const bare = picture(40, 30, ground);
+  return readItems([{ at: "0", kind: "text", rect: BOX, ink: [...WHITE, 1], opacity: 1, under: [0, 0, 0, 0], steady }], { full: picture(40, 30, (x, y) => (inside(x, y) ? GREY : ground(x))), noWords: bare })[0].ground;
+};
+same("held to a number, a word is read on the ground nearly all of it has; where that varies, on the worst", [mixed(2, true), mixed(3, true), mixed(2, false)], ["#464646", "#ffffff", "#ffffff"]);
+same("an icon is told by its paint, a word by its ink and its fading", [scene(WHITE, GREY, { look: "fill" })[0].look, scene(BLACK, WHITE, { opacity: 0.5 })[0].look], ["fill", "[[0,0,0,1],0.5]"]);
+const veiled = scene(BLACK, WHITE, { veil: [255, 255, 255, 0.2] })[0];
+same("a thin fill on a word thins its ink", veiled.ink, "#333333");
 const faint = scene(BLACK, WHITE, { opacity: 0.5 })[0];
 same("the opacity a word fades by counts", faint.ink, "#808080");
 const gone = readItems([{ at: "0", kind: "text", rect: BOX, ink: [0, 0, 0, 1], opacity: 1, under: [0, 0, 0, 0] }], { full: drawn, noWords: drawn })[0];
@@ -171,9 +189,9 @@ same("a word within the tolerance of a pixel passes", heldTo({ ...DECLARED, text
 same("a disabled word under the number is said to be off, not failing", heldTo(DECLARED, WHITE, [130, 130, 130], { off: true }), ["off"]);
 same("a disabled word that reads is simply read", heldTo(DECLARED, WHITE, [70, 70, 70], { off: true }), ["ok"]);
 same("a word no pixel shows is unread, never passed", hold([{ kind: "text", tag: "p", name: "New", problem: "no pixel shows it" }], DECLARED), [{ kind: "text", tag: "p", name: "New", verdict: "unread", why: "no pixel shows it" }]);
-same("a reading says its colours, its contrast and its number", hold(scene(WHITE, GREY).slice(0, 1), DECLARED_7), [{ kind: "text", tag: "span", name: "New", ink: "#ffffff", ground: "#767676", ratio: 4.54, minimum: 7, verdict: "fails" }]);
+same("a reading says its colours, its contrast and its number", hold(scene(WHITE, GREY).slice(0, 1), DECLARED_7), [{ kind: "text", tag: "span", name: "New", look: "[[255,255,255,1],1]", on: "#767676", ink: "#ffffff", ground: "#767676", ratio: 4.54, minimum: 7, verdict: "fails" }]);
 
-const held = (state, ink, more = {}) => ({ list: "held", verdict: "fails", platform: "web", story: "components/form/Pill/Pill › Soft", theme: "light", state, kind: "text", tag: "span", name: "New", ink, ground: "#ffffff", ratio: 3.2, minimum: 4.5, ...more });
+const held = (state, ink, more = {}) => ({ list: "held", verdict: "fails", platform: "web", story: "components/form/Pill/Pill › Soft", theme: "light", state, kind: "text", tag: "span", name: "New", look: ink, on: "#ffffff", ink, ground: "#ffffff", ratio: 3.2, minimum: 4.5, ...more });
 const linesOf = (...findings) => [...failuresOf(findings).keys()];
 /** The lines with no hash: it is held by itself below. */
 const plain = (...findings) => linesOf(...findings).map((line) => line.replace(/, set \w{8}$/, ""));
@@ -181,7 +199,8 @@ const PILL = "form/Pill web — light, rest";
 same("a story file is of its component, on its platform", [componentOf({ platform: "web", file: "components/form/Pill/Pill.test" }), componentOf({ platform: "native", file: "form/Pill/Pill" })], ["form/Pill web", "form/Pill native"]);
 same("a line names the component, the platform, the theme and the state, how many and the lowest", plain(held("rest", "#909090"), held("rest", "#808080", { ratio: 2 })), [`${PILL} ×2, lowest 2.00`]);
 same("two words of one ink on one ground are one failure, whatever they say and whichever story shows them", plain(held("rest", "#909090"), held("rest", "#909090", { name: "Old", story: "components/form/Pill/Pill.test › Solid" })), [`${PILL} ×1, lowest 3.20`]);
-same("another ink, another ground and an icon are others", plain(held("rest", "#909090"), held("rest", "#919191"), held("rest", "#909090", { ground: "#fefefe" }), held("rest", "#909090", { kind: "icon" })), [`${PILL} ×4, lowest 3.20`]);
+same("another ink, another ground and an icon are others", plain(held("rest", "#909090"), held("rest", "#919191"), held("rest", "#909090", { on: "#fefefe" }), held("rest", "#909090", { kind: "icon" })), [`${PILL} ×4, lowest 3.20`]);
+same("the pixel that was read, which another font moves, makes no other failure", plain(held("rest", "#909090"), held("rest", "#909090", { ink: "#919293", ground: "#fdfdfd" })), [`${PILL} ×1, lowest 3.20`]);
 same("what fails at rest is not said again hovered", plain(held("hover", "#909090"), held("rest", "#909090"), held("hover", "#a0a0a0")), [`${PILL} ×1, lowest 3.20`, "form/Pill web — light, hover ×1, lowest 3.20"]);
 same("the states have one order, and every click is one state", plain(...["click B", "click A", "pressed", "focus", "hover"].map((state, i) => held(state, `#90909${i}`))).map((line) => line.split(", ")[1]), ["hover ×1", "focus ×1", "pressed ×1", "click ×2"]);
 same("a theme that asks more is held by itself", plain(held("rest", "#909090", { theme: "light-7" }), held("rest", "#909090")), ["form/Pill web — light-7, rest ×1, lowest 3.20", `${PILL} ×1, lowest 3.20`]);
@@ -193,6 +212,8 @@ same("a story that did not open is one too, in no state", plain({ ...threwHere, 
 same("two reasons, and two stories, are failures of their own", plain(threwHere, { ...threwHere, why: "painted nothing" }, { ...threwHere, story: "components/form/Pill/Pill › Solid" }), ["form/Pill web — every theme, rest ×3, lowest unread"]);
 same("a word that could not be read is a failure, and does not hide the lowest", plain(held("rest", undefined, { verdict: "unread", why: "no pixel shows it", ratio: undefined }), held("rest", "#909090")), [`${PILL} ×2, lowest 3.20`]);
 same("the run says what was read, and in which story", [...failuresOf([held("hover", "#909090"), { ...threwHere, state: "hover" }]).values()].flat(), ['text <span> "New": #909090 on #ffffff reads 3.2, the theme declares 4.5 (Pill › Soft, hover)', "threw on A: no (Pill › Soft, hover)"]);
+
+same("a word on a ground that varies has no lowest of its own: its pixel is the font's", [plain(held("rest", "#909090", { on: "varied", ratio: 2 })), plain(held("rest", "#909090", { on: "varied", ratio: 2 }), held("rest", "#909090"))], [[`${PILL} ×1, lowest varied`], [`${PILL} ×2, lowest 3.20`]]);
 
 const setOf = (...findings) => linesOf(...findings).map((line) => line.split("set ")[1]).join();
 const [one, two, three] = ["#909090", "#919191", "#929292"].map((ink) => held("rest", ink));
@@ -224,7 +245,7 @@ const higherAfter = [line(1, { lowest: "2.10" }), line(1, { state: "hover" }), l
 same("whatever comes after it", against(higherAfter, [line(9)]).length, 1);
 same("a pixel's worth lower is the same reading", against([line(1, { lowest: "3.19" })], [line(1)]), []);
 same("the lowest of a theme is of all its states", against([line(1, { lowest: "2.10" })], [line(1), line(1, { state: "hover", lowest: "2.10" })]), []);
-same("what could not be read has no lowest", against([line(1, { lowest: "unread" })], [line(1, { lowest: "unread" })]), []);
+same("what could not be read, or varies, has no lowest", ["unread", "varied"].flatMap((lowest) => against([line(1, { lowest })], [line(1, { lowest })])), []);
 same("a line nobody wrote is refused, never a crash", gate(failing(), listOf("form/Pill web"), listOf("form/Pill web")).length, 1);
 same("a line argued in writing is not held to main's", against([[line(1), argued]], []), []);
 same("one with no argument is refused", against([[line(1), { kind: "exempt", why: "by design" }]], []).length, 1);

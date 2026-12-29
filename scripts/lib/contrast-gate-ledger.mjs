@@ -9,9 +9,15 @@
 // written for. One fixed and another broken leaves the count as it was; the hash
 // is another one, and the run fails. It does not say which pair is new: the run
 // prints the pairs it read, with their stories.
+//
+// WHAT IT DOES NOT. A word on a gradient, or half on one fill and half on
+// another, is on a `varied` ground: which pixel is its lowest is up to the fonts
+// of the machine, so its contrast is held to the number and not kept in the line.
+// One that already fails there may read lower and the line stays as it is.
 import { createHash } from "node:crypto";
 
 import { checkLedger } from "./exception-ledger.mjs";
+import { VARIED } from "./contrast-compare-pixels.mjs";
 import { TOLERANCE } from "./contrast-compare-verdict.mjs";
 
 const STATES = ["rest", "hover", "focus", "pressed", "click", "all"];
@@ -21,25 +27,31 @@ const kindOf = (state) => STATES.find((one) => one === state.split(" ")[0]) ?? "
 /** `components/form/Button/Button.test` on the web is of `form/Button web`. */
 export const componentOf = ({ platform, file }) => `${file.replace(/^components\//, "").replace(/\/[^/]*$/, "")} ${platform}`;
 
-const LINE = /^((.+? (?:web|native)) — (.+)), (\w+) ×(\d+), lowest ([\d.]+|unread), set (\w+)$/;
+const LINE = /^((.+? (?:web|native)) — (.+)), (\w+) ×(\d+), lowest ([\d.]+|varied|unread), set (\w+)$/;
 function parse(finding) {
   const hit = LINE.exec(finding);
   if (!hit) return null;
   const [, theme, component, , state, count, lowest, set] = hit;
-  return { place: `${theme}, ${state}`, theme, component, count: Number(count), lowest: lowest === "unread" ? Infinity : Number(lowest), set };
+  return { place: `${theme}, ${state}`, theme, component, count: Number(count), lowest: Number.isNaN(Number(lowest)) ? Infinity : Number(lowest), set };
 }
 const parsed = (findings) => [...findings].map(parse).filter(Boolean);
 
-/** Two words of one ink on one ground are one failure, whatever they say. What could not be read is its story's. */
-const pairOf = ({ kind, ink, ground, why, story }) => (why ? [story, kind, why] : [kind, ink, ground]).join("|");
+/**
+ * Two words of one ink on one ground are one failure, whatever they say. The ink
+ * is what the style states and the ground is `varied` where it is not one colour:
+ * a pixel read off a glyph or a gradient is another one on a machine with other
+ * fonts. What could not be read is its story's.
+ */
+const pairOf = ({ kind, look, on, why, story }) => (why ? [story, kind, why] : [kind, look, on]).join("|");
 
 const textOf = ({ kind, tag, name, ink, ground, ratio, minimum, why, story, state }) =>
   `${kind ? `${kind} <${tag}> "${name}": ` : ""}${why ?? `${ink} on ${ground} reads ${ratio}, the theme declares ${minimum}`} (${story.split("/").at(-1)}, ${state})`;
 
 function lineOf(place, pairs) {
-  const ratios = [...pairs.values()].map(({ ratio }) => ratio).filter((ratio) => ratio !== undefined);
+  const ratios = [...pairs.values()].filter(({ ratio, on }) => ratio !== undefined && on !== VARIED).map(({ ratio }) => ratio);
+  const unmeasured = [...pairs.values()].some(({ on }) => on === VARIED) ? "varied" : "unread";
   const set = createHash("sha256").update([...pairs.keys()].sort().join("\n")).digest("hex").slice(0, 8);
-  return `${place} ×${pairs.size}, lowest ${ratios.length > 0 ? Math.min(...ratios).toFixed(2) : "unread"}, set ${set}`;
+  return `${place} ×${pairs.size}, lowest ${ratios.length > 0 ? Math.min(...ratios).toFixed(2) : unmeasured}, set ${set}`;
 }
 
 /**

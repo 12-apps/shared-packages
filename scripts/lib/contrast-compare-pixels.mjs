@@ -74,14 +74,29 @@ export function frameOf(items, width, height) {
 
 const over = (top, alpha, ground) => ground.map((part, i) => alpha * top[i] + (1 - alpha) * part);
 
-/** The colour of a whole stroke of the word on this pixel, its group's fading counted. */
+/** The colour of a whole stroke of the word on this pixel: its group's fading counted, and a thin fill that lies on it. */
 function inkOn(item, ground) {
+  const ink = fadedOn(item, ground);
+  return item.veil ? over(item.veil, item.veil[3], ink) : ink;
+}
+
+function fadedOn(item, ground) {
   const [, , , alpha] = item.ink;
   const { opacity, under } = item;
   if (opacity >= 1) return over(item.ink, alpha, ground);
   const share = opacity * under[3];
   const behind = share < 0.999 ? ground.map((part, i) => (part - share * under[i]) / (1 - share)) : ground;
   return over(over(item.ink, alpha, over(under, under[3], behind)), opacity, behind);
+}
+
+export const VARIED = "varied";
+
+/** The one ground nearly all of these pixels have, or that it varies: a pixel's place on a gradient is the font's. */
+function groundOf(pixels) {
+  const counts = new Map();
+  for (const [, ground] of pixels) counts.set(hex(ground), (counts.get(hex(ground)) ?? 0) + 1);
+  const [most, count] = [...counts].reduce((high, one) => (one[1] > high[1] ? one : high));
+  return count >= pixels.length * 0.9 ? most : VARIED;
 }
 
 const reading = (ink, ground) => ({ ink: hex(ink), ground: hex(ground), ratio: ratio(ink, ground) });
@@ -95,10 +110,12 @@ function strongest(pixels) {
 
 function readWord(item, shots) {
   const pixels = drawnPixels(shots.full, shots.noWords, item.rect);
-  if (pixels.length >= 3 && item.measured) return strongest(pixels);
+  if (pixels.length >= 3 && item.measured) return { ...strongest(pixels), on: groundOf(pixels) };
   if (pixels.length >= 3) {
+    const on = groundOf(pixels);
     const read = pixels.map(([, ground]) => reading(inkOn(item, ground), ground)).sort((a, b) => a.ratio - b.ratio);
-    return read[Math.floor(read.length * 0.05)];
+    // `steady`: a few pixels of another colour are not what the word is read on.
+    return { ...((item.steady && read.find(({ ground }) => ground === on)) || read[Math.floor(read.length * 0.05)]), on };
   }
   // Clipped, scrolled away or the very colour of its ground.
   if (item.reckoned) return reading(inkOn(item, item.reckoned), item.reckoned);
@@ -107,7 +124,7 @@ function readWord(item, shots) {
 
 function readDrawn(item, shown, hidden) {
   const pixels = drawnPixels(shown, hidden, item.rect);
-  return pixels.length >= 3 ? strongest(pixels) : { problem: "no pixel shows it", same: "" };
+  return pixels.length >= 3 ? { ...strongest(pixels), on: groundOf(pixels) } : { problem: "no pixel shows it", same: "" };
 }
 
 function readShape(item, shots) {
@@ -163,5 +180,5 @@ const READERS = {
 export const readItems = (items, shots) =>
   items.map((item) => {
     const read = READERS[item.kind]?.(item, shots) ?? readLine(item, shots.noIcons);
-    return { at: item.at, tag: item.tag, name: item.name, kind: item.kind, large: item.large, off: item.off, hidden: item.hidden, ...read };
+    return { at: item.at, tag: item.tag, name: item.name, kind: item.kind, large: item.large, off: item.off, look: item.look ?? JSON.stringify([item.ink, item.opacity]), ...read };
   });
