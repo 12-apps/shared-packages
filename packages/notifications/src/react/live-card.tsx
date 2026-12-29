@@ -180,13 +180,14 @@ function ActivityTarget({
           variant="body"
           size="sm"
           weight="semibold"
+          wrapAnywhere
           aria-live="polite"
           data-testid={`live-activity-title-${activity.id}`}
         >
           {activity.title}
         </Text>
         {activity.body === null ? null : (
-          <Text id={bodyId} variant="caption" size="xs" color="secondary">
+          <Text id={bodyId} variant="caption" size="xs" color="secondary" wrapAnywhere>
             {activity.body}
           </Text>
         )}

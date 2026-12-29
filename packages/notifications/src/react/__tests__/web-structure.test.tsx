@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, configure, render, screen } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CLINIC_MESSAGES } from '../../__tests__/host-copy';
+import { MESSAGES as ATTENTION_MESSAGES, NOW, bell, registry, sample, views } from '../../attention/__tests__/attention-fixture';
+import { AttentionHost, createAttentionPreferences } from '../../attention/react';
+import { CLINIC_LIVE_MESSAGES, CLINIC_MESSAGES } from '../../__tests__/host-copy';
 
 import { createWebNotifications } from '../index';
 
@@ -19,7 +21,7 @@ const PAGES: Record<string, unknown> = {
   },
 };
 
-const surface = (pages: Record<string, unknown> = PAGES, extra: Pick<Parameters<typeof createWebNotifications>[0], 'renderActions'> = {}) =>
+const surface = (pages: Record<string, unknown> = PAGES, extra: Pick<Parameters<typeof createWebNotifications>[0], 'renderActions' | 'liveActivities'> = {}) =>
   createWebNotifications({
     ...extra,
     apiBase: '/api/account',
@@ -29,6 +31,8 @@ const surface = (pages: Record<string, unknown> = PAGES, extra: Pick<Parameters<
       send: <T,>() => Promise.resolve({ ok: true as const, data: {} as T }),
     },
   });
+
+const wrapOf = (words: Element | null | undefined) => window.getComputedStyle(words as Element).getPropertyValue('overflow-wrap');
 
 afterEach(cleanup);
 
@@ -57,6 +61,30 @@ describe('what the web surface keeps for a page', () => {
     const wrap = (words: Element) => window.getComputedStyle(words).getPropertyValue('overflow-wrap');
     expect(wrap(await screen.findByText(title))).toBe('anywhere');
     expect(wrap(screen.getByText(body))).toBe('anywhere');
+  });
+
+  it('breaks a word longer than the card in the title and in the body of a live card', async () => {
+    const activity = { id: 'exam', kind: 'exam', title: 'ExameLaboratorialHematologico000123456789', body: 'Protocolo000123456789000123456789', link: null, steps: [], activeStepId: null, updatedAt: '2026-08-13T09:00:00.000Z' };
+    const { Panel } = surface(PAGES, { liveActivities: { messages: CLINIC_LIVE_MESSAGES, useActivities: () => [activity] } });
+    render(<Panel open onClose={vi.fn()} />);
+    expect(wrapOf(await screen.findByText(activity.title))).toBe('anywhere');
+    expect(wrapOf(screen.getByText(activity.body))).toBe('anywhere');
+  });
+
+  it('breaks a word longer than the card in the title and in the description of a preference', async () => {
+    const { page: Page } = surface();
+    render(<Page />);
+    const { title, description } = CLINIC_MESSAGES.categoryLabels.consultas as { title: string; description: string };
+    expect(wrapOf(await screen.findByText(title))).toBe('anywhere');
+    expect(wrapOf(screen.getByText(description))).toBe('anywhere');
+  });
+
+  it('breaks a word longer than the row in the list of what else waits', async () => {
+    const preferences = createAttentionPreferences({ storageKey: 'attention-long-words' });
+    render(<AttentionHost registry={registry} views={views} items={[sample('7', 25), bell('12', 7), bell('3', 1)]} now={NOW} messages={ATTENTION_MESSAGES} preferences={preferences} />);
+    fireEvent.click(screen.getByTestId('attention-others'));
+    const row = await screen.findByTestId('attention-others-12');
+    expect(wrapOf(row.querySelector('strong')?.parentElement)).toBe('anywhere');
   });
 
   it('holds the controls a host puts on a row to the 40 px floor while their slot is 600 px or less', async () => {

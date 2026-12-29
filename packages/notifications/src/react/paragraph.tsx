@@ -22,7 +22,7 @@ export function Paragraph({
 }): JSX.Element {
   return (
     <Box component="p" m={0} direction="column">
-      <Text {...LOOKS[look]} {...(testId ? { 'data-testid': testId } : {})}>
+      <Text {...LOOKS[look]} wrapAnywhere {...(testId ? { 'data-testid': testId } : {})}>
         {children}
       </Text>
     </Box>

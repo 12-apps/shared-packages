@@ -12,7 +12,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 
 /** Up to 600 px of slot a control is held to the 40 px touch floor; under 240 each takes the whole row. */
 const NARROW = [
-  { width: 'px(601)', minTapSize: 40 },
+  { width: 'px(601)', minTapSize: 'px(40)' },
   { width: 240, columns: 1 },
 ] as const;
 
