@@ -106,7 +106,34 @@ export function paintedDifferences(rowsA, rowsB) {
 const readAlike = (a, b) => !a.problem && !b.problem && Boolean(a.reckoned) === Boolean(b.reckoned);
 /** A thing of many tones on a ground that moved: at most its strongest tone was read, and another can have become unreadable. */
 const tonesUnread = (a, b) => !a.problem && !b.problem && (a.grounds ?? b.grounds) !== undefined && a.grounds !== b.grounds;
+/** A drawn shape of another colour that another shape meets: it was read against the page, and can have taken the other's colour. */
+const crowdedUnread = (a, b) => !a.problem && !b.problem && Boolean(a.crowded || b.crowded) && a.ink !== b.ink;
+/** What a pair was read for and does not say, as the reason it is told as unread; undefined when it says all. */
+function untold(a, b) {
+  if (!readAlike(a, b)) return `A: ${saysOf(a)}; B: ${saysOf(b)}`;
+  if (tonesUnread(a, b)) return "its ground moved, and not every tone of it is read";
+  return crowdedUnread(a, b) ? "its colour moved where another shape meets it, and it is read against the page alone" : undefined;
+}
 const saysOf = (item) => item.problem ?? (item.reckoned ? "no pixel shows it" : "read");
+
+/** The point of a line or a fill that fell the lowest under the number, each against the same point of A. */
+function lostPoint(a, b, minimum, minimumOfA) {
+  const before = new Map(a.points?.map((point) => [point.place, point]));
+  return b.points
+    ?.map((point) => [before.get(point.place), point])
+    .filter(([was, is]) => was && verdict(was.ratio, is.ratio, minimum, minimumOfA) === "below-min")
+    .sort(([, one], [, other]) => one.ratio - other.ratio)[0];
+}
+
+/** What a pair of readings is worth: the whole of it, or the side that was lost where the whole hides it. */
+function worth(a, b, declared) {
+  const [minimum, minimumOfA] = [minimumFor(b, declared), minimumFor(a, declared)];
+  const found = verdict(a.ratio, b.ratio, minimum, minimumOfA);
+  const lost = found === "below-min" ? undefined : lostPoint(a, b, minimum, minimumOfA);
+  if (lost) return { a: side(lost[0]), b: side(lost[1]), where: lost[1].side, minimum, verdict: "below-min" };
+  if (found === "ok" && a.ink === b.ink && a.ground === b.ground) return null;
+  return { a: side(a), b: side(b), minimum, verdict: found };
+}
 
 /**
  * The readings of one scene on both sides: the contrast of each word, icon,
@@ -123,14 +150,12 @@ export function judge(readA, readB, declared) {
   pairs.forEach((both, index) => {
     const [a, b] = both;
     const { kind, name, tag } = b;
-    if (!readAlike(a, b)) unread.push({ kind, name, tag, why: `A: ${saysOf(a)}; B: ${saysOf(b)}` });
-    else if (a.ink !== b.ink) both.forEach((item, i) => item.covers?.forEach((token) => covered[i].set(token, index)));
-    if (tonesUnread(a, b)) unread.push({ kind, name, tag, why: "its ground moved, and not every tone of it is read" });
+    const why = untold(a, b);
+    if (why) unread.push({ kind, name, tag, why });
+    if (readAlike(a, b) && !crowdedUnread(a, b) && a.ink !== b.ink) both.forEach((item, i) => item.covers?.forEach((token) => covered[i].set(token, index)));
     if (a.problem || b.problem || kind === "picture") return;
-    const minimum = minimumFor(b, declared);
-    const found = verdict(a.ratio, b.ratio, minimum, minimumFor(a, declared));
-    if (found === "ok" && a.ink === b.ink && a.ground === b.ground) return;
-    judged.push({ kind: b.kind, tag: b.tag, name: b.name, off: b.off, a: side(a), b: side(b), minimum, verdict: found });
+    const found = worth(a, b, declared);
+    if (found) judged.push({ kind, tag, name, off: b.off, ...found });
   });
   const covers = (at, property) => {
     const [a, b] = covered.map((side, i) => side.get(`${at[i]}|${property}`));

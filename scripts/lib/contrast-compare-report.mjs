@@ -21,7 +21,7 @@ function gather(findings, textOf) {
     .map(({ text, count, themes, states, example }) => `  ${text}\n      ${count}x · ${[...states].join(", ")} · ${[...themes].join(", ") || "every theme"} · e.g. ${example.split("/").at(-1)}`);
 }
 
-const contrastText = (one) => `${one.kind} "${one.name}"${one.off ? " (disabled)" : ""} ${VALUE(one.a)} to ${VALUE(one.b)}, minimum ${one.minimum}`;
+const contrastText = (one) => `${one.kind} "${one.name}"${one.off ? " (disabled)" : ""}${one.where ? `, ${one.where.toLowerCase()} side` : ""} ${VALUE(one.a)} to ${VALUE(one.b)}, minimum ${one.minimum}`;
 const paintedText = (one) => `<${one.tag}> ${one.property}: ${one.a ?? "nothing"} to ${one.b ?? "nothing"}`;
 const unreadText = (one) => `${one.what ? `${one.what}: ` : ""}${one.why}`;
 

@@ -164,22 +164,23 @@ function showsPaint({ kind, paint }, ink, ground) {
 }
 
 /** A line is seen against whichever of its two neighbours it differs from most; a mark against what is around it. */
+function readPoint(item, shot, point) {
+  const [on, out, inner] = [pixel(shot, ...point.on), pixel(shot, ...point.out), pixel(shot, ...point.in)];
+  const [ink, grounds] = item.kind === "mark" ? [inner, [out]] : [on, [out, inner]];
+  if (!ink || !grounds.some(Boolean)) return null;
+  const read = (ground) => ({ ...reading(ink, ground), own: showsPaint(item, ink, ground) });
+  return grounds.filter(Boolean).map(read).sort((a, b) => b.ratio - a.ratio)[0];
+}
+
+/** The reading of its middle point, and `points`: every one that shows the item's own paint, by its place, since a strong side hides a lost one. */
 function readLine(item, shot) {
-  const all = item.sides
-    .flatMap((side) => sidePoints(item, side))
-    .map((point) => {
-      const [on, out, inner] = [pixel(shot, ...point.on), pixel(shot, ...point.out), pixel(shot, ...point.in)];
-      const [ink, grounds] = item.kind === "mark" ? [inner, [out]] : [on, [out, inner]];
-      if (!ink || !grounds.some(Boolean)) return null;
-      const read = (ground) => ({ ...reading(ink, ground), own: showsPaint(item, ink, ground) });
-      return grounds.filter(Boolean).map(read).sort((a, b) => b.ratio - a.ratio)[0];
-    })
-    .filter(Boolean)
-    .sort((a, b) => b.ratio - a.ratio);
+  const points = item.sides.flatMap((side) => sidePoints(item, side).map((point, i) => ({ place: `${side} ${i}`, side, ...readPoint(item, shot, point) })));
+  const all = points.filter(({ ink }) => ink).sort((a, b) => b.ratio - a.ratio);
   const shown = all.filter(({ own }) => own);
   const reads = shown.length > 0 ? shown : all;
   if (reads.length === 0) return { problem: "outside the picture" };
-  const { own, ...read } = reads[Math.floor(reads.length / 2)];
+  const { ink, ground, ratio: middle, own } = reads[Math.floor(reads.length / 2)];
+  const read = { ink, ground, ratio: middle, points: shown };
   // Another thing lies over all of it: that thing was read, not this paint.
   return own ? read : { ...read, covers: [] };
 }
@@ -198,10 +199,21 @@ const READERS = {
   picture: readAround,
 };
 
+/** Whether two boxes meet; a pixel apart still meets, since a soft edge is that wide. */
+const meet = ([x, y, width, height], [left, top, across, down]) => x <= left + across + 1 && left <= x + width + 1 && y <= top + down + 1 && top <= y + height + 1;
+
+/** The drawn shapes another one lies on, under or against: each is read against the page alone, never against the other. */
+function crowdedShapes(items) {
+  const shapes = items.filter(({ kind, ink, opacity }) => kind === "shape" && ink[3] * opacity > 0);
+  return new Set(shapes.filter((one) => one.twoPaints || shapes.some((other) => other !== one && meet(one.rect, other.rect))));
+}
+
 /** Each item of a scene with its ink, its ground and its contrast, or why it has none. */
-export const readItems = (items, shots) =>
-  items.map((item) => {
+export function readItems(items, shots) {
+  const crowded = crowdedShapes(items);
+  return items.map((item) => {
     const read = READERS[item.kind]?.(item, shots) ?? readLine(item, shots.noIcons);
     const { at, tag, name, kind, part, covers, word, large, off } = item;
-    return { at, tag, name, kind, part, covers, word, large, off, ...read };
+    return { at, tag, name, kind, part, covers, word, large, off, ...(crowded.has(item) && { crowded: true }), ...read };
   });
+}

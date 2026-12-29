@@ -44,7 +44,8 @@
  * of an icon of many tones only the strongest is judged, and of a photo or a
  * gradient none, so each is told as not read when its ground moved; a see-through
  * fill is told when it changes, not when only its ground does; a shape of a
- * drawing is read against the page, not against a shape under it; a word no pixel
+ * drawing is read against the page, so one that another shape meets is told when
+ * its colour moves; two scenes are compared by a list of properties; a word no pixel
  * shows (scrolled away, clipped) is read on its ancestors' colours; a word under
  * a veil further down than 900 px is read by its own ink.
  */

@@ -1,7 +1,7 @@
 // What a mounted story paints: `digest` for every element, `items` for the
 // words, icons, edges and marks whose contrast the pictures are read for.
 import { rgba, seen } from "./colour.js";
-import { formOf, ringOf, wordsRect } from "./form.js";
+import { formOf, KEPT_ASIDE, ringOf, twoPaints, wordsRect } from "./form.js";
 import { hash } from "./hash.js";
 
 const SKIP = "script,style,noscript,template,.MuiTouchRipple-root";
@@ -290,14 +290,15 @@ function fieldItem(el) {
 function shapeItem(shape) {
   const cs = getComputedStyle(shape);
   const rect = shape.getBoundingClientRect();
-  if (cs.visibility !== "visible" || cs.display === "none") return [];
+  // What a clip, a mask or a pattern is made of is not drawn where it stands.
+  if (cs.visibility !== "visible" || cs.display === "none" || shape.closest(KEPT_ASIDE)) return [];
   if (shape.localName === "text" || shape.localName === "tspan") {
     return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null, covers: [`${pathOf(shape)}|fill`] }) }] : [];
   }
   const [name, ...paint] = seen(cs.fill) ? ["fill", cs.fill, cs.fillOpacity] : ["stroke", cs.stroke, cs.strokeOpacity];
   if (!seen(paint[0])) return [];
   const [r, g, b, a] = rgba(paint[0]);
-  return [{ el: shape, kind: "shape", rect: rectOf(rect), ink: [r, g, b, a * Number(paint[1])], opacity: groupOf(shape).opacity, covers: [`${pathOf(shape)}|${name}`] }];
+  return [{ el: shape, kind: "shape", rect: rectOf(rect), ink: [r, g, b, a * Number(paint[1])], opacity: groupOf(shape).opacity, twoPaints: twoPaints(paintOf(shape, cs)), covers: [`${pathOf(shape)}|${name}`] }];
 }
 
 /**

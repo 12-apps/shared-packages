@@ -255,6 +255,38 @@ same("a contrast is never rounded up to the number it misses", judge([readOf(BLA
 const byStyle = readOf(BLACK, { reckoned: true });
 same("a word a picture shows on one side only is unread, one no picture shows is read by its styles on both", [judge([readOf(BLACK)], [byStyle], HELD).unread.map(({ why }) => why), judge([byStyle], [byStyle], HELD).unread.length], [["A: read; B: no pixel shows it"], 0]);
 
+// ── A strong side hides no lost one ─────────────────────────────────────────
+/** A fill flush with three sides of its track, as a button's progress is, on a white page. */
+const FULL = ["Top", "Right", "Bottom", "Left"];
+const [NAVY, BLUE, STEEL] = [[17, 82, 147], [25, 118, 210], [13, 60, 110]];
+const flush = (fillAs, trackAs, more = {}) => only("mark", { rect: [10, 10, 10, 10], sides: FULL, paint: fillAs, covers: ["0|background"], ...more }, { noIcons: picture(40, 30, (x, y) => (!inside(x, y) ? WHITE : x < 20 ? fillAs : trackAs)) });
+const toldSides = (a, b) => judge([a], [b], HELD).judged.map(({ verdict: found, where }) => [found, where ?? "whole"]);
+same("a fill whose track takes its colour is told by the side that was lost", toldSides(flush(NAVY, BLUE), flush(NAVY, NAVY)), [["below-min", "Right"]]);
+same("so is one that rose everywhere else", toldSides(flush(BLUE, STEEL), flush(NAVY, STEEL)), [["below-min", "Right"]]);
+same("one that darkens on every side passes", toldSides(flush(BLUE, WHITE), flush(NAVY, WHITE)), [["ok", "whole"]]);
+same("one that was as close to its track before is no finding", toldSides(flush(NAVY, NAVY), flush(NAVY, NAVY)), []);
+same("a side that falls and still holds its number is not lost", toldSides(flush(NAVY, WHITE), flush(NAVY, [235, 235, 235])), []);
+const ringed = (right) => only("ring", { rect: BOX, width: 2, offset: 2, sides: FULL }, { noIcons: picture(40, 30, (x, y) => (inside(x, y) || x < 8 || x >= 32 || y < 8 || y >= 22 ? WHITE : x >= 30 ? right : NAVY)) });
+same("a ring that pales on one side is told by it", toldSides(ringed(NAVY), ringed([235, 235, 235])), [["below-min", "Right"]]);
+
+// ── A shape on another is not read against it ───────────────────────────────
+const drawing = (inkOf, rect, more) => ({ ...plainWord, at: "0", kind: "shape", ink: [...inkOf, 1], rect, covers: ["0|fill"], ...more });
+const LINE_ON = drawing(NAVY, [0, 14, 40, 0], { at: "1", tag: "path", covers: ["1|stroke"] });
+const PALEST = [224, 224, 224];
+const shapesJudged = (...sides) => {
+  const [a, b] = sides.map((shapes) => ({ rows: [paintRow("fill", `rgb(${shapes[0].ink.slice(0, 3)})`)], read: readItems(shapes, onWhite) }));
+  const { painted, unread } = compareScene(a, b, HELD);
+  return [painted.map(({ covered }) => covered), unread.length];
+};
+same("a bar that takes the colour of the line over it is unread, and not covered", shapesJudged([drawing(PALEST, BOX), LINE_ON], [drawing(NAVY, BOX), LINE_ON]), [[false], 1]);
+same("a bar alone that darkens is covered", shapesJudged([drawing(PALEST, BOX)], [drawing(NAVY, BOX)]), [[true], 0]);
+const nextTo = (rect) => shapesJudged(...[PALEST, NAVY].map((inkOf) => [drawing(inkOf, BOX), drawing(NAVY, rect, { at: "1", tag: "path" })]));
+const aroundBy = (gap) => [[30 + gap, 10, 5, 10], [5 - gap, 10, 5, 10], [10, 20 + gap, 20, 5], [10, 5 - gap, 20, 5]].map(nextTo);
+same("one that touches it on any side counts, one that stands apart does not", [aroundBy(0), aroundBy(3)], [Array(4).fill([[false], 1]), Array(4).fill([[true], 0])]);
+same("nor does one that cannot be seen", shapesJudged(...[PALEST, NAVY].map((inkOf) => [drawing(inkOf, BOX), { ...LINE_ON, opacity: 0 }])), [[true], 0]);
+same("nor is a fill inside its own line covered", shapesJudged([drawing(PALEST, BOX, { twoPaints: true })], [drawing(NAVY, BOX, { twoPaints: true })]), [[false], 1]);
+same("shapes that kept their colour are not told", shapesJudged([drawing(NAVY, BOX), LINE_ON], [drawing(NAVY, BOX), LINE_ON]), [[], 0]);
+
 // ── Pairs and reasons ───────────────────────────────────────────────────────
 same("a word B raises, or lowers from under the number, is no failure", [verdict(3, 3.5, 4.5), verdict(4.6, 4.59, 4.5)], ["ok", "ok"]);
 same("another alpha of an ink or of a border is a colour: the reading covers it", ["ink", "borderTop"].map((property) => onlyColour(property, "rgba(1, 2, 3, 0.1)", "rgba(1, 2, 3, 0.2)")), [true, true]);
@@ -289,6 +321,7 @@ same("the most frequent comes first, by its folder", lineOf([other, opacity, opa
 same("a known entry is told with how many it covered", lineOf([opacity, opacity], "known entry", [{ what: "*opacity*", reason: "dimmed" }]), ['known entry, 2 findings covered: {"what":"*opacity*","reason":"dimmed"}']);
 same("palettes nobody read are not told as none moved", report({ findings: [], moved: null, known: [], count }).lines[0], "Default colours: not read");
 same("a finding of no theme is of every theme", lineOf([{ ...threw, theme: undefined }], "1x"), ["1x · rest · every theme · e.g. Button › Solid"]);
+same("a lost side is named", lineOf([{ ...fell, where: "Right" }], ", right side ").length, 1);
 same("a disabled word is said to be", lineOf([{ ...fell, off: true }], "(disabled)").length, 1);
 same("the run counts what it judged, and names a known entry nothing met", [lineOf([fell, contrast(GREY, DARK)], "2 contrasts judged").length, lineOf([], "known entry not met", [{ story: "*Ghost", reason: "gone" }])], [1, ['known entry not met: {"story":"*Ghost","reason":"gone"}']]);
 const palettes = [{ "primary.contrastText": "rgba(255, 255, 255, 0.5)" }, { "primary.contrastText": "#fff" }].map((text) => ({ "background.default": "#fff", "primary.main": "#000", ...text }));

@@ -28,3 +28,8 @@ export function ringOf(shadow) {
   }
   return null;
 }
+
+export const KEPT_ASIDE = "defs,clipPath,mask,pattern,marker,symbol";
+
+/** A shape filled and lined at once: its fill meets its own line, not the page. */
+export const twoPaints = (paint) => ["fill", "fillServer", "stroke"].filter((name) => name in paint).length > 1;

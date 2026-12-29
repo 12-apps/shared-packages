@@ -128,6 +128,9 @@ same("the width of its line is no paint of its own", coversOf(drawnLine("2px"), 
 same("a photo and a gradient are followed by what is around them, a gradient word is not", [read("<img>"), read(`<div css="backgroundImage:${GRADIENT};backgroundClip:border-box"></div>`), read(clipped("text"))].map((all) => all.filter(({ kind }) => kind === "picture").length), [1, 1, 0]);
 const shape = '<svg box="0 0 200 200"><path css="fill:rgb(170, 20, 40);fillOpacity:0.5"></path></svg>';
 same("a large drawing is read shape by shape, as faded as it is", read(shape).map(({ kind, ink, covers }) => [kind, ink, covers]), [["shape", [170, 20, 40, 0.5], ["0.0|fill"]]]);
+const large = (css, wrap = ["", ""]) => read(`<svg box="0 0 200 200">${wrap[0]}<path css="${css}"></path>${wrap[1]}</svg>`).filter(({ kind }) => kind === "shape").map(({ twoPaints }) => twoPaints);
+same("a shape both filled and lined says so, one with a line of no width does not", [large(`fill:${RED};stroke:${INK}`), large(`fill:${RED};stroke:${INK};strokeWidth:0px`), large(`stroke:${INK}`)], [[true], [false], [false]]);
+same("what a clip or a pattern is made of is no shape of the drawing", [large(`fill:${RED}`, ["<defs>", "</defs>"]), large(`fill:${RED}`, ["<clipPath>", "</clipPath>"])], [[], []]);
 const ring = (shadow) => read(`<div css="boxShadow:${shadow}"></div>`).map(({ kind, width, covers }) => [kind, width, covers]);
 same("a hard ring is read, and speaks for a shadow that is nothing else", [ring(`${RED} 0px 0px 0px 2px`), ring(`${RED} 0px 0px 0px 2px, ${INK} 0px 2px 6px 0px`), ring(`${INK} 0px 2px 6px 0px`)], [[["ring", 2, ["0|shadow"]]], [["ring", 2, []]], []]);
 same("a soft, a flat or an inner shadow is no ring", [`${RED} 0px 0px 4px 2px`, `${RED} 0px 2px 0px 0px`, `${RED} 0px 0px 0px 2px inset`].map(ring), [[], [], []]);
