@@ -6,9 +6,10 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { composeStories } from "@storybook/react-vite";
 
+import { resolveContrast } from "@tree/tokens/contrast.core";
 import { createUiTheme } from "@tree/tokens/theme";
 import { digest, extent, hide, items, looks, prepare, rows } from "./reader.js";
-import { act, controls, mark } from "./states.js";
+import { act, controls, faces, mark } from "./states.js";
 
 const live = { root: null, host: null, Story: null, theme: null, errors: [] };
 
@@ -37,9 +38,12 @@ document.addEventListener("click", (event) => event.target.closest?.("a[href]") 
 // On the way down: the browser stops the submit of a form inside a form before it comes back up.
 document.addEventListener("submit", (event) => event.preventDefault(), true);
 
-function themeOf({ mode, primary, secondary, text }) {
-  const palette = { ...(primary && { primary }), ...(secondary && { secondary }) };
-  return createUiTheme({ mode, palette, ...(text && { contrast: { text } }) });
+const declaredBy = ({ text }) => (text ? { text } : undefined);
+
+/** The theme a host states, with the contrast it declares in it. */
+function themeOf({ mode, primary, secondary, background, text }) {
+  const palette = { ...(primary && { primary }), ...(secondary && { secondary }), ...(background && { background }) };
+  return createUiTheme({ mode, palette, ...(text && { contrast: declaredBy({ text }) }) });
 }
 
 /** First what the browser answers in its own time: an animation can start from there. */
@@ -51,6 +55,22 @@ async function arrive(ms) {
 async function settle(ms) {
   await tick(ms);
   await quiet(prepare);
+}
+
+function unmount() {
+  try {
+    live.root?.unmount();
+  } catch (error) {
+    note(error);
+  }
+  live.host?.remove();
+  // What a story left behind (a portal's shell, a scroll lock) is not the next one's.
+  for (const child of [...document.body.children]) if (child.tagName !== "SCRIPT") child.remove();
+  document.body.removeAttribute("style");
+  document.documentElement.scrollTop = 0;
+  clearQueue();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
 }
 
 export function boot(Frame, files) {
@@ -67,22 +87,6 @@ export function boot(Frame, files) {
     );
   };
 
-  function unmount() {
-    try {
-      live.root?.unmount();
-    } catch (error) {
-      note(error);
-    }
-    live.host?.remove();
-    // What a story left behind (a portal's shell, a scroll lock) is not the next one's.
-    for (const child of [...document.body.children]) if (child.tagName !== "SCRIPT") child.remove();
-    document.body.removeAttribute("style");
-    document.documentElement.scrollTop = 0;
-    clearQueue();
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-  }
-
   window.contrastPage = {
     names: async (file) => Object.keys(composeStories(await files[file]())),
     async mount(file, name, theme) {
@@ -90,7 +94,8 @@ export function boot(Frame, files) {
       live.errors = [];
       reseed();
       const Story = composeStories(await files[file]())[name];
-      Object.assign(live, { Story, theme: themeOf(theme), host: document.createElement("div") });
+      Object.assign(live, { Story, host: document.createElement("div") });
+      live.theme = themeOf(theme);
       document.body.append(live.host);
       live.root = createRoot(live.host);
       try {
@@ -110,21 +115,27 @@ export function boot(Frame, files) {
     },
     async sweep(themes) {
       const reads = [];
+      const seen = new Map();
       for (const theme of themes) {
-        const errors = await window.contrastPage.theme(theme);
-        reads.push({ ...digest(), errors });
+        // A theme with nothing another one has not (its declared number is dropped) paints the same.
+        const made = JSON.stringify(themeOf(theme));
+        if (!seen.has(made)) seen.set(made, { errors: await window.contrastPage.theme(theme), ...digest() });
+        reads.push(seen.get(made));
       }
       return reads;
     },
+    /** For each theme, the first of the list that paints as it does. */
+    twins: (themes) => themes.map((theme) => themes.findIndex((one) => JSON.stringify(themeOf(one)) === JSON.stringify(themeOf(theme)))),
     palette: (theme) => JSON.parse(JSON.stringify(themeOf(theme).palette)),
-    /** The numbers the theme declares, where the tree has them. */
-    minimum: () => live.theme.contrast ?? null,
+    /** The numbers the theme declares, resolved by the library. A theme that drops what its host declared is held to it all the same. */
+    minimum: (theme) => resolveContrast(themeOf(theme).contrast ?? declaredBy(theme)),
     rows,
     items,
     extent,
     hide,
     mark,
     controls: () => controls(looks),
+    faces: () => faces(looks),
     act: async (kind, at) => {
       const done = act(kind, at);
       await (kind === "click" ? arrive(2000) : settle(600));

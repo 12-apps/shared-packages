@@ -42,8 +42,9 @@ export function decode(png) {
   return { ...head, data: unfilter(inflateSync(Buffer.concat(parts)), head.width, head.height, head.size) };
 }
 
-function pixel({ width, height, size, data }, x, y) {
-  const [px, py] = [Math.floor(x), Math.floor(y)];
+/** A pixel of the page; a picture of a part of it says where that part starts. */
+function pixel({ width, height, size, data, left = 0, top = 0 }, x, y) {
+  const [px, py] = [Math.floor(x) - left, Math.floor(y) - top];
   if (px < 0 || py < 0 || px >= width || py >= height) return null;
   const at = (py * width + px) * size;
   return [data[at], data[at + 1], data[at + 2]];
@@ -61,6 +62,14 @@ function drawnPixels(shown, hidden, [x, y, width, height]) {
     if (Math.abs(one[0] - other[0]) + Math.abs(one[1] - other[1]) + Math.abs(one[2] - other[2]) > 5) out.push([one, other]);
   }
   return out;
+}
+
+/** The part of the page that holds every item, or null where there is none of it. */
+export function frameOf(items, width, height) {
+  const edge = (pick, of, limit) => Math.min(limit, Math.max(0, pick(...items.map(({ rect }) => of(rect)))));
+  const [left, top] = [edge(Math.min, ([x]) => Math.floor(x), width), edge(Math.min, ([, y]) => Math.floor(y), height)];
+  const [right, bottom] = [edge(Math.max, ([x, , w]) => Math.ceil(x + w), width), edge(Math.max, ([, y, , h]) => Math.ceil(y + h), height)];
+  return right > left && bottom > top ? [left, top, right - left, bottom - top] : null;
 }
 
 const over = (top, alpha, ground) => ground.map((part, i) => alpha * top[i] + (1 - alpha) * part);
@@ -154,5 +163,5 @@ const READERS = {
 export const readItems = (items, shots) =>
   items.map((item) => {
     const read = READERS[item.kind]?.(item, shots) ?? readLine(item, shots.noIcons);
-    return { at: item.at, tag: item.tag, name: item.name, kind: item.kind, large: item.large, off: item.off, ...read };
+    return { at: item.at, tag: item.tag, name: item.name, kind: item.kind, large: item.large, off: item.off, hidden: item.hidden, ...read };
   });

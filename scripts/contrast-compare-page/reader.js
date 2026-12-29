@@ -13,6 +13,7 @@ const ICON = 64;
 const HIDE = `
 *,*::before,*::after,::placeholder{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;caret-color:transparent!important;scroll-behavior:auto!important}
 .MuiTouchRipple-root{visibility:hidden!important}
+.cc-hit *{pointer-events:auto!important}
 .cc-words *,.cc-words *::before,.cc-words *::after,.cc-words ::placeholder{-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}
 .cc-words svg text,.cc-words svg tspan{fill:transparent!important;stroke:transparent!important}
 .cc-icons svg,.cc-icons svg *{visibility:hidden!important}
@@ -171,11 +172,14 @@ function hash(text) {
 
 export function digest() {
   const paints = [];
+  const boxes = [];
   for (const { el, cs, visible } of drawn()) {
     if (!visible) continue;
+    const { x, y, width, height } = el.getBoundingClientRect();
+    boxes.push(x, y, width, height);
     paints.push(el.localName, JSON.stringify(paintOf(el, cs)), ...pseudosOf(el).map((which) => JSON.stringify(pseudoPaint(el, which))));
   }
-  return { hash: hash(paints.join("|")), painted: paints.length };
+  return { hash: hash(paints.join("|")), boxes: hash(boxes.map(Math.round).join("|")), painted: paints.length };
 }
 
 /** How a control and what it holds is painted, words aside. */
@@ -207,6 +211,30 @@ function covered(el, rect) {
   return Boolean(top) && !el.contains(top) && !top.contains(el);
 }
 
+/** Whether a scroller or a clip above an element leaves this point of the page out. */
+function clipped(el, x, y) {
+  for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) {
+    const cs = getComputedStyle(at);
+    if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+    const box = at.getBoundingClientRect();
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a reader cannot see the middle of an element: it is clipped away, or
+ * something filled lies on it, as a backdrop does. Off the screen only the clip can be asked.
+ */
+function behind(el, { left, top, width, height }) {
+  const [x, y] = [left + width / 2, top + height / 2];
+  if (clipped(el, x, y)) return true;
+  if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return false;
+  const stack = document.elementsFromPoint(x, y);
+  const mine = stack.findIndex((one) => el.contains(one));
+  return mine < 0 || stack.slice(0, mine).some((one) => !one.contains(el) && seen(getComputedStyle(one).backgroundColor));
+}
+
 const off = (el) => Boolean(el.closest("[disabled],[aria-disabled=true],.Mui-disabled"));
 
 /** The ground a word would have by its ancestors' colours alone, when no pixel shows it. */
@@ -234,7 +262,7 @@ function textItem(el, cs) {
   const texts = [...el.childNodes].filter((node) => node.nodeType === 3 && node.nodeValue.trim());
   range.setStartBefore(texts[0]);
   range.setEndAfter(texts.at(-1));
-  return wordItem(el, range.getBoundingClientRect(), cs);
+  return wordItem(el, range.getBoundingClientRect(), cs, { hidden: behind(el, range.getClientRects()[0] ?? el.getBoundingClientRect()) });
 }
 
 function fieldItem(el) {
@@ -244,7 +272,7 @@ function fieldItem(el) {
   const own = getComputedStyle(el);
   const left = box.left + parseFloat(own.paddingLeft);
   const width = box.right - parseFloat(own.paddingRight) - left;
-  const item = wordItem(el, new DOMRect(left, box.top, Math.max(0, width), box.height), cs);
+  const item = wordItem(el, new DOMRect(left, box.top, Math.max(0, width), box.height), cs, { hidden: behind(el, box) });
   if (!empty) return item;
   const [r, g, b, a] = item.ink;
   return { ...item, ink: [r, g, b, a * Number(cs.opacity)] };
@@ -255,7 +283,7 @@ function shapeItem(shape) {
   const rect = shape.getBoundingClientRect();
   if (cs.visibility !== "visible" || cs.display === "none") return [];
   if (shape.localName === "text" || shape.localName === "tspan") {
-    return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null }) }] : [];
+    return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null, hidden: behind(shape, rect) }) }] : [];
   }
   const paint = seen(cs.fill) ? [cs.fill, cs.fillOpacity] : [cs.stroke, cs.strokeOpacity];
   if (!seen(paint[0])) return [];
@@ -265,7 +293,7 @@ function shapeItem(shape) {
 
 function svgItems(svg) {
   const box = svg.getBoundingClientRect();
-  if (box.width <= ICON && box.height <= ICON) return [{ el: svg, kind: "icon", rect: rectOf(box) }];
+  if (box.width <= ICON && box.height <= ICON) return [{ el: svg, kind: "icon", rect: rectOf(box), hidden: behind(svg, box) }];
   return [...svg.querySelectorAll([...SHAPE].join(","))].flatMap(shapeItem);
 }
 
@@ -312,11 +340,13 @@ function itemsOf(el, cs) {
 
 export function items() {
   const out = [];
+  document.documentElement.classList.add("cc-hit");
   for (const { el, cs, visible } of drawn()) {
     if (!visible || cs.opacity === "0") continue;
     const seenItems = itemsOf(el, cs).filter(({ rect }) => rect[2] >= 1 || rect[3] >= 1);
     out.push(...seenItems.map(({ el: owner, ...item }) => ({ at: pathOf(owner), tag: owner.localName, name: nameOf(owner), off: off(owner), ...item })));
   }
+  document.documentElement.classList.remove("cc-hit");
   return out;
 }
 

@@ -1,7 +1,7 @@
 // The two source trees of `scripts/contrast-compare.mjs`, and each one's stories
 // as one browser bundle a platform. Nothing is written in either tree.
 import { execFileSync } from "node:child_process";
-import { existsSync, globSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 
@@ -104,11 +104,17 @@ function spellGlobs(path, source) {
   return imports.join("") + body;
 }
 
+const NUMBERS = "tokens/contrast.core";
+
 function treePlugin(tree, platform, pageDir) {
   const ui = join(tree.dir, UI);
   return {
     name: "contrast-compare-tree",
     setup(build) {
+      // A tree older than this file is held to the numbers of this checkout.
+      if (!existsSync(join(ui, `src/${NUMBERS}.ts`))) {
+        build.onResolve({ filter: new RegExp(`^@tree/${NUMBERS}$`) }, () => ({ path: join(pageDir, "../..", UI, `src/${NUMBERS}.ts`) }));
+      }
       build.onResolve({ filter: /^@tree\// }, ({ path, kind }) => build.resolve(`./${path.slice("@tree/".length)}`, { resolveDir: join(ui, "src"), kind }));
       build.onResolve({ filter: /^@12-apps\/(ui|forms-core|i18n)(\/|$)/ }, ({ path }) => {
         const file = sourceEntry(tree, platform, path);
@@ -131,6 +137,12 @@ function loadEsbuild(root) {
   return createRequire(fromUi.resolve("tsup"))("esbuild");
 }
 
+/** Which file imports which, as paths from the root of the tree. */
+function importsOf(metafile, tree) {
+  const path = (one) => (one === "<stdin>" ? one : relative(tree.dir, resolve(tree.dir, UI, one)));
+  return Object.fromEntries(Object.entries(metafile.inputs).map(([file, { imports }]) => [path(file), imports.filter(({ external }) => !external).map((one) => path(one.path))]));
+}
+
 /** One bundle: the page's program and, loaded on demand, each story file. */
 export async function bundle(tree, platform, files, { root, out }) {
   const pageDir = join(root, "scripts/contrast-compare-page");
@@ -143,7 +155,8 @@ export async function bundle(tree, platform, files, { root, out }) {
     `boot(Frame, {${loaders.join(",\n")}});`,
   ].join("\n");
   mkdirSync(out, { recursive: true });
-  await loadEsbuild(root).build({
+  const { metafile } = await loadEsbuild(root).build({
+    metafile: true,
     stdin: { contents, resolveDir: join(tree.dir, UI), loader: "js" },
     // An alias is looked up from here.
     absWorkingDir: join(tree.dir, UI),
@@ -162,5 +175,5 @@ export async function bundle(tree, platform, files, { root, out }) {
     plugins: [treePlugin(tree, platform, pageDir)],
     ...platformOptions(platform),
   });
-  return { size: statSync(join(out, "stories.js")).size };
+  return { inputs: importsOf(metafile, tree) };
 }

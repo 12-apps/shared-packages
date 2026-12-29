@@ -29,16 +29,15 @@
  * a tap's ripple,
  * what a story's `play` does, typed text, drag, right click, a real device.
  */
-import { fork } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { flatPalette, movedColours, report } from "./lib/contrast-compare-report.mjs";
-import { bundle, openTree, storyFiles } from "./lib/contrast-compare-trees.mjs";
+import { build, readAll, serve } from "./lib/contrast-compare-run.mjs";
+import { openTree } from "./lib/contrast-compare-trees.mjs";
 import { STATES } from "./lib/contrast-compare-visit.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -73,75 +72,6 @@ function themesOf(texts, seeds) {
   return [...plain, ...branded];
 }
 
-/** Serves each side's bundle, and nothing else, on this machine. */
-async function serve(out) {
-  const server = createServer((request, response) => {
-    const path = new URL(request.url, "http://local").pathname;
-    if (path.endsWith("/")) {
-      response.setHeader("content-type", "text/html; charset=utf-8");
-      const css = existsSync(join(out, path, "stories.css")) ? '<link rel="stylesheet" href="stories.css">' : "";
-      return response.end(`<!doctype html><html lang="en"><head>${css}</head><body><script src="stories.js"></script></body></html>`);
-    }
-    const file = /^\/[AB]\/(web|native)\/stories\.(js|css)$/.test(path) && join(out, path);
-    if (!file) return response.writeHead(404).end();
-    response.setHeader("content-type", path.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css");
-    response.setHeader("cache-control", "max-age=86400");
-    return response.end(readFileSync(file));
-  });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
-}
-
-const unopened = (platform, file, why) => ({ list: "unread", platform, story: `${file.replace(/\.stories\.tsx$/, "")} › *`, state: "all", why });
-
-/** Bundles both trees and lists the files to read, and those only one tree has. */
-async function build(options, trees, onFinding) {
-  const jobs = [];
-  for (const platform of options.platforms) {
-    const lists = trees.map((tree) => storyFiles(tree, platform, options.only));
-    await Promise.all(trees.map((tree, i) => bundle(tree, platform, lists[i], { root: ROOT, out: join(options.out, "AB"[i], platform) })));
-    const [a, b] = lists.map((list) => new Set(list));
-    jobs.push(...[...a.intersection(b)].map((file) => ({ platform, file })));
-    [...a.symmetricDifference(b)].forEach((file) => onFinding(unopened(platform, file, `the file is on ${a.has(file) ? "A" : "B"} only`)));
-  }
-  if (jobs.length === 0) throw new Error("no story file matches");
-  jobs[0].first = true;
-  return jobs;
-}
-
-/** Hands the files to the browsers; a browser that dies names the file it held. */
-function readAll(jobs, options, url, onFinding) {
-  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0 };
-  const queue = [...jobs];
-  const palettes = [];
-  const one = () =>
-    new Promise((done) => {
-      const { themes, states, browser } = options;
-      const child = fork(join(HERE, "contrast-compare-worker.mjs"), [JSON.stringify({ root: ROOT, url, themes, states, browser })]);
-      let holding = null;
-      const next = () => {
-        holding = queue.shift() ?? null;
-        child.send(holding);
-      };
-      child.on("message", ({ kind, value }) => {
-        if (kind === "finding") return onFinding(value);
-        if (kind === "palettes") return palettes.push(...value);
-        if (kind === "done") {
-          for (const key of Object.keys(count)) count[key] += value[key];
-          process.stderr.write(`\r${jobs.length - queue.length}/${jobs.length} files, ${count.scenes} scenes `);
-        }
-        return next();
-      });
-      child.on("exit", (code) => {
-        if (!holding) return done();
-        const { platform, file } = holding;
-        onFinding(unopened(platform, file, `the browser stopped (${code})`));
-        return done(one());
-      });
-    });
-  return Promise.all(Array.from({ length: Math.min(options.workers, jobs.length) }, one)).then(() => ({ count, palettes }));
-}
-
 async function main() {
   const started = Date.now();
   const options = readOptions();
@@ -154,9 +84,9 @@ async function main() {
     findings.push(finding);
     log.write(`${JSON.stringify(finding)}\n`);
   };
-  const jobs = await build(options, trees, onFinding);
+  const { jobs } = await build({ ...options, root: ROOT }, trees, onFinding);
   const server = await serve(options.out);
-  const { count, palettes } = await readAll(jobs, options, server.url, onFinding);
+  const { count, palettes } = await readAll(jobs, { ...options, root: ROOT }, server.url, onFinding);
   server.close();
   log.end();
   const moved = palettes.flatMap(({ theme, a, b }) => movedColours(flatPalette(a), flatPalette(b), theme));

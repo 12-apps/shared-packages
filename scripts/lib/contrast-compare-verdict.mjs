@@ -3,9 +3,7 @@
 // rule against fixtures.
 
 /** Two readings this close are the same reading: a pixel rounds to 1/255. */
-const TOLERANCE = 0.02;
-
-const DEFAULT_MINIMUM = { text: 4.5, large: 3, nonText: 3 };
+export const TOLERANCE = 0.02;
 
 const channel = (value) => {
   const part = value / 255;
@@ -26,11 +24,10 @@ export const hex = (colour) =>
     .map((part) => Math.max(0, Math.min(255, Math.round(part))).toString(16).padStart(2, "0"))
     .join("")}`;
 
-/** The number an item has to hold in a theme. */
-export function minimumFor(item, declared = {}) {
-  const minimum = { ...DEFAULT_MINIMUM, ...declared };
-  if (item.kind !== "text") return minimum.nonText;
-  return item.large ? minimum.large : minimum.text;
+/** The number an item has to hold in a theme, of those the theme declares. */
+export function minimumFor(item, declared) {
+  if (item.kind !== "text") return declared.nonText;
+  return item.large ? declared.large : declared.text;
 }
 
 /**

@@ -17,6 +17,8 @@ name: Release watchdog
 #
 # Cheap by construction: a checkout, `git tag --list` and one `npm view` per
 # package. No install, no build, nothing published, nothing written to the repo.
+# The `contrast` job below is the other daily check, with nothing in common but
+# the hour and the channel.
 
 on:
   schedule:
@@ -93,3 +95,70 @@ jobs:
           # resort — so it is the one that must never be the silent one.
           RELEASE_ALERT_WEBHOOK: ${{ secrets.RELEASE_ALERT_WEBHOOK || secrets.SLACK_WEBHOOK_URL || secrets.SLACK_DEPLOY_WEBHOOK_URL }}
         run: node scripts/release-alert.mjs
+
+  # Every story of the design system held to the contrast its themes declare
+  # (FUT-8226). A pull request reads only what its change reaches, and at most a
+  # part of that, so this is the run nothing is left out of. It lives here
+  # because this is the repository's one scheduled workflow, and its alert goes
+  # to the same Slack webhook.
+  contrast:
+    name: Contrast of every story
+    # The scheduled run and a manual one read main: the list is held against it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        working-directory: packages/ui
+        timeout-minutes: 10
+        run: pnpm exec playwright install chromium
+      # A step that runs out of time fails, and Slack is told; a job that does is
+      # cancelled, and nobody is.
+      - name: Hold the contrast the themes declare, in every story
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/contrast-gate.mjs --workers 4 --out contrast-findings 2>&1 | tee contrast.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: contrast-findings
+          path: contrast-findings/findings.ndjson
+          if-no-files-found: ignore
+          retention-days: 7
+      # The fallback chain of the job above and of cd.yml: one channel for every
+      # red run nobody opened. No webhook set is a warning; a refused post fails.
+      - name: Tell Slack the contrast run is red
+        if: failure()
+        env:
+          WEBHOOK: ${{ secrets.RELEASE_ALERT_WEBHOOK || secrets.SLACK_WEBHOOK_URL || secrets.SLACK_DEPLOY_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK" ]; then
+            echo "::warning::No webhook set (RELEASE_ALERT_WEBHOOK / SLACK_WEBHOOK_URL / SLACK_DEPLOY_WEBHOOK_URL): nothing was posted to Slack."
+            exit 0
+          fi
+          first=$(grep -m 6 -E '^(\[contrast\]|  - )' contrast.log 2>/dev/null | cut -c1-300 || true)
+          payload=$(jq -n --arg url "$RUN_URL" --arg first "${first:-The run stopped before it read a story.}" \
+            '{text: ":x: *The daily contrast run is red on main*\n\($first)\n<\($url)|View run>"}')
+          code=$(curl -sS -o /tmp/slack.out -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$payload" "$WEBHOOK")
+          if [ "$code" != "200" ]; then
+            echo "::error::Slack rejected the alert (HTTP $code): $(cat /tmp/slack.out)"
+            exit 1
+          fi

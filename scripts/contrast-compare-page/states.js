@@ -72,15 +72,43 @@ const clickable = (el) => {
 
 const ARIA = ["role", "type", "aria-haspopup", "aria-expanded", "aria-checked", "aria-selected", "aria-pressed", "aria-current"];
 
+/** The grounds a control stands on, up to the first that hides the rest. */
+function groundsOf(el) {
+  const found = [];
+  for (let at = el.parentElement; at; at = at.parentElement) {
+    const { backgroundColor, backgroundImage } = getComputedStyle(at);
+    if (backgroundColor !== "rgba(0, 0, 0, 0)" || backgroundImage !== "none") found.push(`${backgroundColor} ${backgroundImage}`);
+    if (/^rgb\(/.test(backgroundColor)) break;
+  }
+  return found.join(">");
+}
+
+const ariaOf = (el) => ARIA.map((name) => el.getAttribute(name) ?? "").join("|");
+
+/** What stands around a control, three steps up: a label floats over its field, a halo falls on its neighbour. */
+function aroundOf(near) {
+  return [...new Set([near, ...near.querySelectorAll("*")].map((one) => `${one.getAttribute("class")} ${one.getAttribute("style") ?? ""}`))].sort().join(">");
+}
+
+/** What makes a control answer a pointer as another does: its classes (each `:hover` rule hangs on one), its paint, its ground and what stands around it. */
+export function faces(looks) {
+  const around = new Map();
+  const face = (el) => {
+    const near = el.parentElement?.parentElement?.parentElement ?? document.body;
+    if (!around.has(near)) around.set(near, aroundOf(near));
+    return [el.localName, ariaOf(el), el.getAttribute("class"), el.matches(DEAD), looks(el), groundsOf(el), around.get(near)].join("|");
+  };
+  return [...new Set(all().map(face))];
+}
+
 /** The controls a click may change, each with what makes it the same control as another. */
 export function controls(looks) {
   const found = all().filter(clickable);
   return found
     .filter((el) => !found.some((other) => other !== el && other.contains(el) && el.localName === "svg"))
     .map((el) => {
-      const aria = ARIA.map((name) => el.getAttribute(name) ?? "").join("|");
       const box = el.getBoundingClientRect();
-      return { at: pathOf(el), name: (el.getAttribute("aria-label") || el.textContent.trim()).slice(0, 32), like: `${el.localName}|${aria}|${Math.round(box.height)}|${looks(el)}` };
+      return { at: pathOf(el), name: (el.getAttribute("aria-label") || el.textContent).replace(/\s+/g, " ").trim().slice(0, 32) || `an unnamed ${el.localName}`, like: `${el.localName}|${ariaOf(el)}|${Math.round(box.height)}|${looks(el)}` };
     });
 }
 

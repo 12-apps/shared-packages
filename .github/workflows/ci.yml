@@ -182,6 +182,11 @@ jobs:
           - 'scripts/lib/exception-ledger.mjs'
           - '.ui-stories-exceptions.json'
           - 'flaky-quarantine.json'
+          # The contrast gate in the same job, for the same reason.
+          - 'scripts/contrast-*.mjs'
+          - 'scripts/contrast-compare-page/**'
+          - 'scripts/lib/contrast-*.mjs'
+          - '.contrast-exceptions.json'
           # Self-verifying: narrowing these filters must re-run the lanes they
           # gate, or a filter could be quietly weakened with nothing to catch it.
           - '.github/workflows/ci.yml'
@@ -729,6 +734,50 @@ jobs:
         with:
           name: ui-stories-results
           path: packages/ui/test-results/ui-stories.json
+          retention-days: 7
+      # THE CONTRAST each theme declares, held by every word and icon in light and
+      # dark, at rest, hovered, focused, pressed and clicked (FUT-8226).
+      # `.contrast-exceptions.json` lists what fails today and only shrinks;
+      # scripts/contrast-gate.mjs has the rules. It bundles the stories by
+      # itself, so it needs this job's Chromium and no Storybook.
+      #
+      # A pull request reads the components its change reaches, at most __MOST__ of
+      # them (about __MIN__ min): the change's own first, then an even spread. What
+      # is left out is printed as a warning on the check. Every story is read once
+      # a day by release-watchdog.yml, which posts to Slack when it is red.
+      - name: Find what the pull request is compared with
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          STACK_BASE_REF: ${{ github.event.pull_request.stack.base.ref }}
+          STACK_BASE_SHA: ${{ github.event.pull_request.stack.base.sha }}
+        run: |
+          set -euo pipefail
+          # No --depth: it would graft this complete checkout shallow, and the
+          # merge base would be lost (the lint job's own step says how).
+          if [ -n "$STACK_BASE_SHA" ]; then
+            # Mid-stack the base is the stack's, not the branch below.
+            git fetch --no-tags origin "$STACK_BASE_REF"
+            base="$STACK_BASE_SHA"
+          else
+            git fetch --no-tags origin "$GITHUB_BASE_REF"
+            base=$(git rev-parse FETCH_HEAD)
+          fi
+          echo "CONTRAST_BASE=$base" >> "$GITHUB_ENV"
+      - name: Hold the contrast the themes declare
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm quality:contrast-compare 2>&1 | tee contrast.log
+          node scripts/contrast-gate.mjs --changed "$CONTRAST_BASE" --most __MOST__ --workers 4 --out contrast-findings 2>&1 | tee -a contrast.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: contrast-findings
+          path: contrast-findings/findings.ndjson
+          if-no-files-found: ignore
           retention-days: 7
 
   # THE NATIVE LANE: the same components, the other renderer.
