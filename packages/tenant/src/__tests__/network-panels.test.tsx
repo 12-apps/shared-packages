@@ -5,10 +5,11 @@
  * goes through the host's client once, and the tree changes in place.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createWebTenantNetwork } from '../network/react';
 import { PLACES, config, fakeClient, refuse, type FakeClient } from './network-screen-fixtures';
+import { Still } from './network-still-theme';
 
 afterEach(cleanup);
 
@@ -16,7 +17,11 @@ const mount = async (client: FakeClient = fakeClient()) => {
   const notify = vi.fn();
   const onError = vi.fn();
   const { NetworkScreen } = createWebTenantNetwork(config(client, { notify, onError }));
-  render(<NetworkScreen />);
+  render(
+    <Still>
+      <NetworkScreen />
+    </Still>,
+  );
   await screen.findByTestId('tenant-network-tree');
   return { client, notify, onError };
 };
@@ -40,6 +45,17 @@ const openEdit = (name: string): HTMLElement => {
   fireEvent.click(screen.getByRole('button', { name: `«edit ${name}»` }));
   return screen.getByTestId(name === 'Net' ? 'tenant-network-edit-network' : 'tenant-network-edit-group');
 };
+
+// The first mount of a worker, and the first open of a panel and of the
+// parent picker, pay for compiling the screen and its MUI parts: paid here,
+// under the hook's own limit, not inside the first case that opens them.
+beforeAll(async () => {
+  await mount();
+  fireEvent.click(screen.getByTestId('tenant-network-new-group-open'));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: '«parent»' }));
+  await screen.findByRole('option', { name: 'North' });
+  cleanup();
+});
 
 describe('new group', () => {
   const open = (): HTMLElement => {

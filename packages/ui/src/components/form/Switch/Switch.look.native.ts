@@ -1,4 +1,4 @@
-import type { TextStyle, ViewStyle } from 'react-native';
+import type { Insets, TextStyle, ViewStyle } from 'react-native';
 
 import type { SwitchBaseProps } from './Switch.base';
 import {
@@ -23,6 +23,7 @@ import {
   type SwitchGeometry,
   type SwitchLook,
 } from './Switch.metrics';
+import { tapReach } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
 import { inkOver } from '../../../tokens/theme';
 import type { UiTheme } from '../../../tokens/theme';
@@ -64,6 +65,14 @@ export function switchPalette(theme: UiTheme, color: ColorValue): SwitchPalette 
     light: palette.light,
     contrastText: palette.contrastText || NEUTRAL_CONTRAST,
   };
+}
+
+/** `tapSize` on native: the press area reaches it round a smaller control, on each side; the control is drawn as is. */
+export function switchTapSlop({ width, height }: SwitchGeometry, tapSize: number | undefined): Insets | undefined {
+  if (tapSize === undefined) return undefined;
+  const beside = tapReach(width, tapSize);
+  const above = tapReach(height, tapSize);
+  return { top: above, bottom: above, left: beside, right: beside };
 }
 
 /** Which of the switch's own flags change how it paints. */

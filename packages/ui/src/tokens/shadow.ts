@@ -38,15 +38,7 @@ export const shadowCss = (shadow: UiShadow): string =>
 export const shadowListCss = (shadows: readonly UiShadow[]): string =>
   shadows.map(shadowCss).join(', ');
 
-/**
- * MUI's `palette.common`, which `UiTheme` has no slot for.
- *
- * Here rather than beside each caller because the neumorphic, glass and scrim
- * arithmetic in more than one component mixes from exactly these two, and a
- * per-component copy is a per-component chance to write `#000000`.
- */
-export const BLACK = '#000';
-export const WHITE = '#fff';
+export { BLACK, WHITE } from './absolutes';
 
 /** A shadow with no offset — a halo all round, which is how `glow` reads. */
 export const halo = (blurRadius: number, color: string): UiShadow[] => [

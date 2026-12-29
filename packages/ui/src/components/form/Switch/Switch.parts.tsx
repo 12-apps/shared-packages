@@ -8,6 +8,7 @@ import React from 'react';
 import { LABEL_GAP_UNITS, SWITCH_ICON_SIZES, TAP_TARGET_MIN } from './Switch.metrics';
 import { onTrackInk, switchSx } from './Switch.styles';
 import type { SwitchFlags } from './Switch.styles';
+import { SwitchTapArea } from './Switch.tap';
 import type { SwitchProps } from './Switch.types';
 import { sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -28,6 +29,7 @@ const StyledSwitch = styled(MuiSwitch, {
       'loading',
       'ripple',
       'pulse',
+      'tapSize',
     ].includes(prop as string),
 })<SwitchFlags>(({ theme, ...flags }) => ({ ...switchSx(theme, flags) }));
 
@@ -152,6 +154,7 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
 
   return (
     <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+      <SwitchTapArea flags={flags} inputId={inputId} disabled={props.disabled} dataTestId={dataTestId} />
       <StyledSwitch
         ref={switchRef}
         {...flags}

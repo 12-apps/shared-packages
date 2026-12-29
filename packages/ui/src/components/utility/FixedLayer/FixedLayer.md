@@ -27,9 +27,10 @@ import { FixedLayer, fixedLayerRoom } from '@12-apps/ui/utility/FixedLayer';
 | `surface` | `'default' \| 'paper' \| 'raised' \| 'sunken'` | | The colour it paints edge to edge, the safe-area strip included; the colour `Box`'s `bg` gives. None: see-through, for a lone floating button. |
 | `edge` | `'bottom' \| 'top'` | `'bottom'` | The edge it is held to; that edge's safe-area inset pads it. |
 | `width` | `'column' \| 'screen'` | `'column'` | `column`: the content box of the element it is written in. `screen`: the whole viewport, padded by the side insets. |
+| `margin` | `number` | | Room kept outside the box, at the held edge and both sides, in spacing units: a card floating off the edge. The page shows there and takes the taps. |
 | `layer` | `'appBar' \| 'modal'` | `'appBar'` | How high it is drawn. `appBar`: under every Drawer, Dialog and toast. `modal`: level with a Dialog. |
 | `disablePortal` | `boolean` | `false` | Web: drawn where it is written, from the first render, not in `document.body`. An ancestor's `transform`, `filter` or container query then holds it instead of the screen. Changes nothing on a device. |
-| `onHeightChange` | `(height: number) => void` | | Its height in px whenever it changes, and `0` when it unmounts. |
+| `onHeightChange` | `(height: number) => void` | | Its height in px, the held edge's `margin` included, whenever it changes, and `0` when it unmounts. |
 | `label` | `string` | | Makes it a named `region`. |
 | `dataTestId` | `string` | | On the layer. |
 
@@ -41,6 +42,18 @@ it. Give a bar a `surface` and do not paint a background on the children: the
 children's own background would stop at the strip and leave the page showing
 through it. Without a `surface` the strip is see-through, which is only right
 for a lone floating button.
+
+## A card off the edge
+
+`margin` keeps room between the box and the screen, at the held edge and at both
+sides, in spacing units (`margin={1.5}` is 12px). It is OUTSIDE the box: a tap
+there reaches the page, which a padded child would swallow. The safe-area insets
+are kept outside with it, so `surface` paints the card alone. The reported height
+and `fixedLayerRoom()` include the held edge's room, so no row hides under the card.
+
+```tsx
+<FixedLayer width="screen" margin={1.5} dataTestId="install-card">{card}</FixedLayer>
+```
 
 ## Over the app's shell
 
@@ -61,7 +74,7 @@ none.
 ## The room it reports
 
 `fixedLayerRoom(edge = 'bottom')` is a CSS length, `var(--ui-fixed-layer-bottom, 0px)`:
-the height of the tallest layer showing on that edge, `0px` with none. Pad the
+the height of the tallest layer showing on that edge, its `margin` there included, `0px` with none. Pad the
 scroller's end with it (`padding-bottom`, or `scroll-padding-bottom` too where
 a row is scrolled into view). The variable is set on `<html>`, so any element
 reads it. Where a number is needed in JavaScript, use `onHeightChange`.
@@ -94,7 +107,10 @@ the anchor's first laid-out ancestor, skipping `display: contents`. It reads it
 again when the window or that element resizes. Until the first measurement,
 it spans the screen.
 
-Its height is measured after each render and on every resize of the layer.
+Its height is measured after each render, on every resize of the layer, and when
+the edge's safe-area inset changes while it shows (a hidden `<span>` as tall as
+the inset is watched for that). The same `<span>` makes a bottom layer read
+`--app-bottom-inset` again, so it stays on a docked bar that the inset moves.
 
 ## React Native
 

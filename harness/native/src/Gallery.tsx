@@ -39,6 +39,7 @@ import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { PullRefreshSection } from './PullRefreshSection';
+import { PwaSection } from './PwaSection';
 import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
@@ -329,6 +330,7 @@ export function Gallery(): React.JSX.Element {
       <SectionNavSection />
       <VirtualListSection />
       <PullRefreshSection />
+      <PwaSection />
       <GridAndMenuSections />
       <CardKitSection />
       <MapPreviewSection />

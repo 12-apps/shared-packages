@@ -424,7 +424,16 @@
     "packages/pwa": {
       "entry": [
         "src/index.ts",
-        "src/react/*.{ts,tsx}"
+        "src/react/*.{ts,tsx}",
+        "// The native twin of `src/default-refresh.ts`, read only by Metro and by",
+        "// the extensions of vitest.native.config.ts.",
+        "src/default-refresh.native.ts",
+        "vitest.native.config.ts"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import.",
+        "react-native-web"
       ]
     },
     "packages/report-builder": {

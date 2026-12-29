@@ -5,7 +5,8 @@ import React, { useEffect,useState } from 'react';
 
 import {
   badgeStyles,
-  getAnchorOrigin } from './Badge.styles';
+  getAnchorOrigin,
+  type BadgeLook } from './Badge.styles';
 import {
   badgeContentOf,
   definedAria,
@@ -14,56 +15,14 @@ import {
 import type { ResolvedBadgeProps } from './Badge.helpers';
 import { buildBadgeContent } from './BadgeContent';
 import { CLOSE_DELAY_MS, MOUNT_ANIMATION_MS } from './Badge.metrics';
-import type { BadgeProps, BadgeSize, BadgeVariant } from './Badge.types';
+import type { BadgeProps } from './Badge.types';
 import { resolveTestId } from '../../../platform/test-id';
 export type { BadgeProps } from './Badge.types';
 
-// Define pulse animation
-const StyledBadge = styled(MuiBadge, {
-  shouldForwardProp: (prop) =>
-    ![
-      'customVariant',
-      'customSize',
-      'customColor',
-      'glow',
-      'pulse',
-      'animate',
-      'shimmer',
-      'bounce',
-      'hasIcon',
-    ].includes(prop as string) })<{
-  customVariant?: BadgeVariant;
-  customSize?: BadgeSize;
-  customColor?: string;
-  glow?: boolean;
-  pulse?: boolean;
-  animate?: boolean;
-  shimmer?: boolean;
-  bounce?: boolean;
-  hasIcon?: boolean;
-}>(({
-  theme,
-  customVariant,
-  customSize = 'md',
-  customColor = 'primary',
-  glow,
-  pulse,
-  animate,
-  shimmer,
-  bounce,
-  hasIcon }) => {
-  return badgeStyles({
-    theme,
-    customVariant,
-    customSize,
-    customColor,
-    glow,
-    pulse,
-    animate,
-    shimmer,
-    bounce,
-    hasIcon });
-});
+// What the styles read travels in one prop: one name to keep off the element.
+const StyledBadge = styled(MuiBadge, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: BadgeLook }>(({ theme, look }) =>
+  badgeStyles(theme, look),
+);
 
 
 // A one-shot flag so bounce/animate run on mount and then stop.
@@ -101,15 +60,7 @@ const BadgeSurface: React.FC<
       <StyledBadge
         ref={innerRef}
         className={p.className}
-        customVariant={p.variant}
-        customSize={p.size}
-        customColor={p.color}
-        glow={p.glow}
-        pulse={p.pulse}
-        animate={p.animate}
-        shimmer={p.shimmer}
-        bounce={p.bounce && isAnimating}
-        hasIcon={Boolean(p.icon)}
+        look={{ ...p, bounce: p.bounce && isAnimating, hasIcon: Boolean(p.icon) }}
         badgeContent={finalBadgeContent}
         variant={p.variant === 'dot' ? 'dot' : 'standard'}
         anchorOrigin={getAnchorOrigin(p.position)}
