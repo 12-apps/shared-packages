@@ -134,6 +134,19 @@ describe('for any two colours, at any declared contrast', () => {
     expect({ count: faults.length, first: faults.slice(0, 3) }).toEqual({ count: 0, first: [] });
   }, 60_000);
 
+  it('still hovers a fill no ink reaches its number on, never under what the fill itself reads', () => {
+    const { primary } = solveBrandPalette({ primary: '#808080', mode: 'light', contrast: { text: 7 } });
+    const own = exactSeen(primary.contrastText, primary.main);
+    expect(own).toBeLessThan(7);
+    expect(primary.light).not.toBe(primary.main);
+    expect(exactSeen(primary.contrastText, primary.light)).toBeGreaterThanOrEqual(own);
+  });
+
+  it.each([['light', 16], ['dark', 14]] as const)('raises the body ink with a `text` over its own 7 in %s mode', (mode, asked) => {
+    const { text, action } = solveBrandPalette({ mode, contrast: { text: asked } });
+    expect(exactSeen(text.primary, action.hover)).toBeGreaterThanOrEqual(asked);
+  });
+
   it('asks 4.5 and 3 where no contrast is declared, and `brand` as `text`', () => {
     const { contrast } = solveBrandPalette({ mode: 'light' });
     expect(contrast).toMatchObject({ text: 4.5, nonText: 3, brand: 4.5 });
