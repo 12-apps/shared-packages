@@ -13,11 +13,12 @@ export const tableRowHeight = (rowHeight: number | undefined): number => rowHeig
 /**
  * The window's height when the body is virtualised: only a numeric
  * `containerHeight` above 0, with a row height above 0, virtualises; a string
- * sizes the scroller alone.
+ * sizes the scroller alone, and so does a table of `sections`, whose headings
+ * do not share the rows' one height.
  */
 export const virtualHeight = (
-  p: Pick<TableBaseProps, 'virtualScrolling' | 'containerHeight' | 'rowHeight'>,
+  p: Pick<TableBaseProps, 'virtualScrolling' | 'containerHeight' | 'rowHeight' | 'sections'>,
 ): number | undefined =>
-  p.virtualScrolling && typeof p.containerHeight === 'number' && p.containerHeight > 0 && tableRowHeight(p.rowHeight) > 0
+  p.virtualScrolling && !p.sections && typeof p.containerHeight === 'number' && p.containerHeight > 0 && tableRowHeight(p.rowHeight) > 0
     ? p.containerHeight
     : undefined;
