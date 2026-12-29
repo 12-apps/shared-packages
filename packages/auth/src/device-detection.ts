@@ -50,7 +50,8 @@ export function detectAppleDevice(userAgent?: string): DeviceInfo {
     return SSR_DEFAULTS;
   }
 
-  const ua = userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  // React Native has a `navigator` with no `userAgent` on it.
+  const ua = userAgent ?? (globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent ?? "";
   const uaLower = ua.toLowerCase();
 
   const isIOS = detectIOS(uaLower);

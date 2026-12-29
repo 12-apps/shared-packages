@@ -43,6 +43,8 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // What a sign-in that did not finish rejects with: the session was bundled (FUT-7308).
+  ['@12-apps/auth/react/session', 'The sign-in did not complete'],
   // One sentence of the English packs, and the key a parked order is kept under:
   // the two native-safe entries of payments-frontend were bundled (FUT-7155).
   ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
