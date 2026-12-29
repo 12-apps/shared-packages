@@ -16,6 +16,8 @@ export interface BoxBelowChanges {
   rows?: BoxBaseProps['rows'];
   /** A `sticky` box takes no room in the flow there (or takes it back): the box's own `takesNoRoom`. Web only. */
   takesNoRoom?: boolean;
+  /** The box's right padding there: spacing units, or a CSS length expression (web), as the box's own `pr`. */
+  pr?: BoxBaseProps['pr'];
   /**
    * The least height and width of every button and link inside the box
    * there: a touch floor under controls the box is handed and does not draw.

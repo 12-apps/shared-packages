@@ -12,6 +12,7 @@ import {
 
 import type { CredentialFieldSpec } from '@12-apps/payments-backend';
 
+import { DIALOG_ELEVATION, raisedPaperSx } from './panel-tokens';
 import { usePaymentsSettingsCopy } from './settings-copy-context';
 
 /**
@@ -54,6 +55,7 @@ export function ConfirmCredentialSave({
       onClose={onCancel}
       maxWidth="xs"
       fullWidth
+      PaperProps={{ sx: raisedPaperSx(DIALOG_ELEVATION) }}
       data-testid="payments-confirm-credential"
       aria-labelledby="payments-confirm-credential-title"
     >

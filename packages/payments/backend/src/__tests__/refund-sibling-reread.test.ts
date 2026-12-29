@@ -257,6 +257,13 @@ async function ranOutAsked(w: World, key: RefundSeriesKey) {
 
 const ANSWERS: readonly Answer[] = ['OK', 'LOST', 'DOWN'];
 const PAIRS = ANSWERS.flatMap((a) => ANSWERS.map((b) => [a, b] as const));
+/**
+ * Every pair of answers in each order, one case apiece: an order alone tries 324 pairs of pauses, and both orders in one
+ * case ran past vitest's 5 s on a slow CI machine.
+ */
+const PAIRS_IN_EACH_ORDER = PAIRS.flatMap(([a, b]) => [[a, b, 'as listed'] as const, [a, b, 'swapped'] as const]);
+/** The two acts in the order a case asks for. */
+const ordered = (order: 'as listed' | 'swapped', one: Act, two: Act): [Act, Act] => (order === 'swapped' ? [two, one] : [one, two]);
 
 describe('1. two parts of one charge at the same time, at every step, each answer taken, lost or never sent', () => {
   const opened = async (w: World) => void (await w.live.openDue(B));
@@ -273,8 +280,9 @@ describe('1. two parts of one charge at the same time, at every step, each answe
   ];
 
   describe.each(races)('%s', (_name, given, one, two) => {
-    it.each(PAIRS)('A answers %s, B answers %s: 1700 back, each part once, in both orders', async (answerA, answerB) => {
-      const run = (first: Act, second: Act) => async (i: number, j: number) => {
+    it.each(PAIRS_IN_EACH_ORDER)('A answers %s, B answers %s, acts %s: 1700 back, each part once', async (answerA, answerB, order) => {
+      const [first, second] = ordered(order, one, two);
+      const run = async (i: number, j: number) => {
         const charge = world();
         await given(charge);
         charge.sent.length = 0;
@@ -284,8 +292,7 @@ describe('1. two parts of one charge at the same time, at every step, each answe
         await charge.dayGoesOn(A, B);
         return wrong(charge, [1_000, 700]);
       };
-      expect(await everyPause(run(one, two))).toEqual(NONE_WRONG);
-      expect(await everyPause(run(two, one))).toEqual(NONE_WRONG);
+      expect(await everyPause(run)).toEqual(NONE_WRONG);
     });
   });
 });
@@ -545,8 +552,9 @@ describe('5. a refused part', () => {
 });
 
 describe('6. a whole refund beside a part', () => {
-  it.each(PAIRS)('6a. the part answers %s, the whole answers %s: the capture goes back, never more', async (answerPart, answerWhole) => {
-    const run = (first: Act, second: Act) => async (i: number, j: number) => {
+  it.each(PAIRS_IN_EACH_ORDER)('6a. the part answers %s, the whole answers %s, acts %s: the capture goes back, never more', async (answerPart, answerWhole, order) => {
+    const [first, second] = ordered(order, sweep, press(A));
+    const run = async (i: number, j: number) => {
       const charge = world();
       await charge.live.openDue(WHOLE);
       charge.script(A, answerPart);
@@ -556,8 +564,7 @@ describe('6. a whole refund beside a part', () => {
       const out = charge.landed.reduce((sum, cents) => sum + cents, 0);
       return out === CAPTURE ? null : `${out} back of ${CAPTURE}`;
     };
-    expect(await everyPause(run(sweep, press(A)))).toEqual(NONE_WRONG);
-    expect(await everyPause(run(press(A), sweep))).toEqual(NONE_WRONG);
+    expect(await everyPause(run)).toEqual(NONE_WRONG);
   });
 });
 

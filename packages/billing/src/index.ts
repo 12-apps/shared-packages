@@ -28,8 +28,8 @@ export {
 } from "./errors";
 export { checkBreakdown } from "./breakdown";
 export { createUsagePricing } from "./usage";
-export { createUnitPricing, cycleChargeKey, proratedChargeKey } from "./units";
-export { prorateYear, prorationDaysLeft } from "./proration";
+export { createUnitPricing, cycleChargeKey, proratedChargeKey, upgradeChargeKey } from "./units";
+export { prorateMonth, prorateYear, prorationDaysLeft } from "./proration";
 export {
   nextCharge,
   scheduleChange,
@@ -48,6 +48,7 @@ export type {
   UnitPricing,
   UnitPricingPolicy,
   UnitProrationInput,
+  UnitUpgradeInput,
   UnitPromotion,
 } from "./unit-types";
 export type {
@@ -62,6 +63,7 @@ export type {
   OverageLine,
   PromotedUnitLine,
   ProratedLine,
+  UpgradeDifferenceLine,
   UnitLine,
   UnitsLine,
   UsagePeriod,

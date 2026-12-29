@@ -135,7 +135,7 @@ the segment to the next param.
 | `to` | the target, as the host's router spells it; a path unless `external` |
 | `external` | `to` is an address outside the app; see below |
 | `replace`, `state` | passed to `navigate` |
-| `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`) |
+| `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`, `fullWidth`) |
 | `minTapHeight` | the least height a finger can press, in design px (`40`). On a text link only the anchor's box grows, above and below the words; the text, its line and its neighbours stay put, so leave room where another control is near |
 | `disabled` | muted, no `href`, goes nowhere |
 | `onClick` | runs before the move; on the web, `preventDefault()` in it cancels the move |
@@ -143,7 +143,8 @@ the segment to the next param.
 
 On the web it is a real anchor with the bound `href`: a plain click is the
 router's move, and a modified or middle click (new tab, new window) stays the
-browser's. On native a press calls the bound `navigate`.
+browser's. On native a press calls the bound `navigate`, and a `data-*` mark is
+not forwarded: a phone has no attribute to carry it.
 
 ### With no provider
 

@@ -10,6 +10,7 @@ import { useId, useState, type ElementType, type ReactNode } from 'react';
 import type { SectionNavCopy } from '../../../copy';
 import { rem } from '../../../tokens/scales';
 import { onPage } from '../../../platform/on-page';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 import { quietNamer } from './SectionNav.helpers';
 import { CountedIcon } from './SectionNav.parts';
@@ -151,6 +152,7 @@ export function RailCreateMenu({
         {compact ? menu.icon : menu.label}
       </Button>
       {onPage(<Menu
+        sx={RAISED_POPUP}
         id={menuId}
         anchorEl={anchor}
         open={open}

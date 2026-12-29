@@ -7,7 +7,7 @@
 - Focus returns to what had it, or to the trigger, only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor.
 - A touch screen has no hover: the wash is drawn while the row is pressed. Arrow keys do not move between rows; Tab does.
 - `variant="glass"` draws a translucent bordered paper, not the web's blur and sheen.
-- `variant="dark"` draws every row in white at every size. The web does at `md` only: its `sm` and `lg` rules replace the one that whitens the rows, so a coloured row keeps its colour there. In dark mode the web's paper is also lighter (MUI lays an elevation wash over it).
+- `variant="dark"` draws every row in white at every size. The web does at `md` only: its `sm` and `lg` rules replace the one that whitens the rows, so a coloured row keeps its colour there.
 - A label longer than the window wraps; the web cuts it off at the menu's edge.
 - At the default size a row takes 42 px, its 2 px gap included, where the web's takes 50, and the paper leaves no 8 px above its first row and below its last.
 - The shortcut of a disabled row keeps its ink; the web fades it with the row.
