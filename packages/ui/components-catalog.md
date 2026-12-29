@@ -33,6 +33,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/Alert`
 **Docs**: `src/components/data-display/Alert/Alert.md`
 
+### CompactAlert
+**Purpose**: An `Alert` for a tight place (web AND React Native)
+**Use Cases**: A refusal over a sticky foot, a warning in a narrow panel
+**Features**: Every `Alert` prop; less padding, and a close button whose target is the theme's `fieldHeight` both ways
+**Native**: yes
+**Location**: `src/components/data-display/CompactAlert`
+**Docs**: `src/components/data-display/CompactAlert/CompactAlert.md`
+
 ### AlertDialog
 **Purpose**: Display critical alerts requiring user acknowledgment
 **Use Cases**: Confirmation dialogs, critical warnings, blocking notifications
@@ -782,6 +790,30 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/useCompact`
 **Docs**: `src/components/layout/useCompact/useCompact.md`
 
+### usePageVisible
+**Purpose**: Is the page, or the app, on screen? (web AND React Native)
+**Use Cases**: Stopping a poll, a clock or a camera nobody sees
+**Features**: `usePageVisible()`; web `visibilitychange` and a `pageshow` from the back-forward cache, `true` with no `document`; native `AppState`, `false` in the background
+**Native**: yes
+**Location**: `src/components/layout/usePageVisible`
+**Docs**: `src/components/layout/usePageVisible/usePageVisible.md`
+
+### useReveal
+**Purpose**: `revealBlock` and `followBlock` for a screen drawn on both renderers
+**Use Cases**: Bringing an opened step or an answer into view, clear of a pinned bar
+**Features**: `useReveal()` answers both; insets, `gap`, `watch`, `settleMs`; reduced motion; native moves the library's scrollers around the caller and keeps clear of the keyboard
+**Native**: yes
+**Location**: `src/components/layout/useReveal`
+**Docs**: `src/components/layout/useReveal/useReveal.md`
+
+### useScrolledSinceTap
+**Purpose**: Has the reader scrolled since their last tap or key press? (web AND React Native)
+**Use Cases**: Not pulling back a reader who moved on before an answer arrived
+**Features**: `useScrolledSinceTap()` returns a stable function to ask at the moment of the reveal; `false` before the first tap; scrollers inside the page count too
+**Native**: yes
+**Location**: `src/components/layout/useScrolledSinceTap`
+**Docs**: `src/components/layout/useScrolledSinceTap/useScrolledSinceTap.md`
+
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
@@ -1157,9 +1189,9 @@ Components for site and app navigation.
 ### SectionNav
 **Purpose**: A section's own navigation — the few screens one kind of work moves between
 **Use Cases**: A phone bottom bar for a work area (a shift, a till, a field app); the same destinations as a rail on a wide screen
-**Features**: `bar` (destinations with counts — a `badge` for what waits on the viewer and a neutral `quietBadge` beside it for what only queues — a `more` sheet, a raised `primary` action in the middle opening its own sheet) and `rail` (a way back, destinations, every menu listed); router-agnostic links via `linkComponent`; copy as a required prop; also a bar of VERBS pinned at a screen's foot — action slots (`onSelect`, `disabled`, `dimmed` — looks disabled but still answers a tap, `loading` — focusable and busy, `active` as a pressed toggle), a raised `primary` that acts on tap with its label under it, disabled menu entries, host-owned `dataTestId`s; `compact` — both layouts as icons only, a size down (48px bar, 40px raised button, a rail for a 64px column), every label kept as the control's name, for a host that folds its chrome
+**Features**: `bar` (destinations with counts — a `badge` for what waits on the viewer and a neutral `quietBadge` beside it for what only queues — a `more` sheet, a raised `primary` action in the middle opening its own sheet) and `rail` (a way back, destinations, every menu listed); router-agnostic links via `linkComponent`; copy as a required prop; also a bar of VERBS pinned at a screen's foot — action slots (`onSelect`, `disabled`, `dimmed` — looks disabled but still answers a tap, `loading` — focusable and busy, `active` as a pressed toggle), a raised `primary` that acts on tap with its label under it, disabled menu entries, host-owned `dataTestId`s, an `accessibleName` and a `trackingName` apart from the label, `opens` for a slot that opens the host's own dialog or menu; `compact` — both layouts as icons only, a size down (48px bar, 40px raised button, a rail for a 64px column), every label kept as the control's name, for a host that folds its chrome
 **Also exports**: `RaisedActionButton` — the raised round action alone, for a bar the host already draws
-**Types**: `SectionNavProps`, `SectionNavDestination`, `SectionNavAction`, `SectionNavMenu`, `SectionNavGroup`, `SectionNavEntry`, `SectionNavCopy`
+**Types**: `SectionNavProps`, `SectionNavDestination`, `SectionNavAction`, `SectionNavMenu`, `SectionNavGroup`, `SectionNavEntry`, `SectionNavNames`, `SectionNavPopup`, `SectionNavCopy`
 **Native**: yes (the `bar` layout only, with an action as its `primary`: no rail, no `more` slot, no menus, no `RaisedActionButton`)
 **Location**: `src/components/navigation/SectionNav`
 **Docs**: `src/components/navigation/SectionNav/SectionNav.md`

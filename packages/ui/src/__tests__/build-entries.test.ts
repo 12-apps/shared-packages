@@ -133,7 +133,9 @@ describe("the build emits one module per component", () => {
     // 194 → 195 adds `button-extras`, what a Button takes as a value, so an app that uses neither does not ship it (FUT-7256).
     // 195 → 196 adds `icons/GlyphIcon`, an imported glyph without the table of names (FUT-7299).
     // 196 → 197 adds `feedback/ToastLayer`, the pieces a toast host is composed of, web and native.
-    expect(Object.keys(entries).length - internal.length).toBe(197);
+    // 197 → 201 adds `data-display/CompactAlert`, `layout/usePageVisible`, `layout/useReveal` and
+    // `layout/useScrolledSinceTap`, web and native (FUT-7245).
+    expect(Object.keys(entries).length - internal.length).toBe(201);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

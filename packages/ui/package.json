@@ -180,6 +180,14 @@
       "types": "./dist/types/components/data-display/Alert/index.d.ts",
       "default": "./dist/data-display/Alert.js"
     },
+    "./data-display/CompactAlert": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/CompactAlert/index.native.d.ts",
+        "default": "./dist/native/data-display/CompactAlert.js"
+      },
+      "types": "./dist/types/components/data-display/CompactAlert/index.d.ts",
+      "default": "./dist/data-display/CompactAlert.js"
+    },
     "./data-display/AlertDialog": {
       "react-native": {
         "types": "./dist/types-native/components/data-display/AlertDialog/index.native.d.ts",
@@ -1423,6 +1431,30 @@
       },
       "types": "./dist/types/components/layout/useCompact/index.d.ts",
       "default": "./dist/layout/useCompact.js"
+    },
+    "./layout/usePageVisible": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/usePageVisible/index.native.d.ts",
+        "default": "./dist/native/layout/usePageVisible.js"
+      },
+      "types": "./dist/types/components/layout/usePageVisible/index.d.ts",
+      "default": "./dist/layout/usePageVisible.js"
+    },
+    "./layout/useReveal": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/useReveal/index.native.d.ts",
+        "default": "./dist/native/layout/useReveal.js"
+      },
+      "types": "./dist/types/components/layout/useReveal/index.d.ts",
+      "default": "./dist/layout/useReveal.js"
+    },
+    "./layout/useScrolledSinceTap": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/useScrolledSinceTap/index.native.d.ts",
+        "default": "./dist/native/layout/useScrolledSinceTap.js"
+      },
+      "types": "./dist/types/components/layout/useScrolledSinceTap/index.d.ts",
+      "default": "./dist/layout/useScrolledSinceTap.js"
     },
     "./utility/Storage": {
       "react-native": {
