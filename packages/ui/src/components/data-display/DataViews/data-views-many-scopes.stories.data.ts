@@ -81,7 +81,7 @@ export const PERSISTENCE: DataViewPersistence = { create: done, update: done, re
 
 export const EMPTY_QUERY: DataViewQuery = { search: "", pills: {}, ranges: {}, sortBy: [], page: 1, pageSize: 25 };
 
-export interface OrdersAnswer {
+interface OrdersAnswer {
   rows: OrderRow[];
   scopeCounts: Record<string, number>;
 }
