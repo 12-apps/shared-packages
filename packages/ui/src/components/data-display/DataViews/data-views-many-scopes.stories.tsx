@@ -15,6 +15,7 @@ import {
 import { DataViewsTableBase } from "./DataViewsTableBase";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../pt-BR";
 import { Box } from "../../layout/Box";
+import { settled } from "../../layout/ContentToolbar/MultiSelectDropdown.stories.data";
 
 /**
  * A filter pill BOUND to the scopes (`bindsScopes`, FUT-8568): one selection, two
@@ -97,5 +98,20 @@ export const TabReplacesThePicks: Story = {
     await expect(canvas.getByTestId("pedidos-scope-count-prep")).toHaveTextContent("3");
     await userEvent.click(canvas.getByTestId("pedidos-scope-all"));
     await waitFor(() => expect(litTabs(canvas)).toEqual(["pedidos-scope-tab-all"]));
+  },
+};
+
+/** Four picked: the pill sheds into "Mais", and its long name stays inside that panel. */
+export const FourScopesInTheMorePanel: Story = {
+  args: { picked: ["wait", "prep", "done", "cancelled"] },
+  parameters: { realWindow: { width: 768, height: 1024 } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByTestId("pedidos-more-filters"));
+    const pill = await page.findByTestId("pedidos-more-situacao");
+    await expect(pill).toHaveTextContent("Situação: Aguardando pgto, Em preparo (+2)");
+    const right = (element: Element | null): number => element?.getBoundingClientRect().right ?? 0;
+    await settled(pill);
+    await expect(right(pill)).toBeLessThanOrEqual(right(pill.parentElement) + 0.5);
   },
 };
