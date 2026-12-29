@@ -1,0 +1,9 @@
+- `offset` is a number of dp: a device has no CSS length or custom property to follow.
+- `ToastSurface` takes no `sx`, and `TOAST_VIEWPORT_SX`, `toastSurfaceSx`, `inverseTheme` and `inverseColors` are not exported: each is a CSS or MUI object.
+- The nearest `PortalHost` draws the layer. An open React Native `Modal` is a window above that host, so toasts of the root layer stand behind it; mount a layer inside the modal to have them over it.
+- With no `PortalHost` the layer is drawn where it is written: write it last in the root view. The web always draws it over the page.
+- What is drawn through `ToastSlotContent` reads the theme of where it is written, and every other context of the slot. A React portal on the web keeps them all.
+- Each `ToastFrame` is its own live region, and iOS, which has none, is told by an announcement when a card or a note mounts. The web announces through the lane.
+- The room of a long sentence is the web's own sum, on the window's height. The keyboard the layer already clears is out of it too; the web counts no on-screen keyboard.
+- The spinner is the platform's `ActivityIndicator`, in the platform's own size on iOS, and it keeps turning under reduced motion.
+- The keyboard focus ring of the card's buttons is the native `Button`'s, not the card's.

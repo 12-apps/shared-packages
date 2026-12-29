@@ -27,8 +27,6 @@
  * logger a failure is filed under. The package imports no RBAC, flag or plan
  * package: all of them reach it through this config.
  */
-import type { WireRequest, WireResponse, WireRoute } from '@12-apps/wiring';
-
 import type { TenantNetworkAccess } from './access';
 import { TENANT_NETWORK_MANAGE, TENANT_NETWORK_READ, type TenantNetworkPermission } from './permissions';
 import { createTenantPlaces } from './places';
@@ -42,6 +40,11 @@ import {
 import { bulkRefusalResponse } from './server-errors';
 import { checkAddress, deletePlace, type PlaceRouteContext } from './server-places';
 import { readTree, type TenantNetworkTree } from './server-tree';
+import type {
+  TenantNetworkRequest as WireRequest,
+  TenantNetworkResponse as WireResponse,
+  TenantNetworkRoute as WireRoute,
+} from './wire';
 
 export interface TenantNetworkApi<TActor = unknown> {
   routes: WireRoute<TActor>[];
