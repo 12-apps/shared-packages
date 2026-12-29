@@ -12,7 +12,7 @@ import { isWhole } from "./whole";
  * point ever touches a cent. An exact half cannot occur (`2 * price * days`
  * is even, 365 is odd); half-up is stated for the record.
  */
-const DAYS_IN_YEAR = 365;
+export const DAYS_IN_YEAR = 365;
 const DAY_MS = 86_400_000;
 
 export function prorateYear(yearPriceCents: number, daysLeft: number): number {

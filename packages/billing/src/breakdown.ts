@@ -1,5 +1,5 @@
 import { BillingBreakdownError } from "./errors";
-import { prorateYear, upgradeShare } from "./proration";
+import { DAYS_IN_YEAR, prorateYear, upgradeShare } from "./proration";
 import type { CycleCharge, CycleChargeLine, OverageLine, ProratedLine, UnitLine, UpgradeDifferenceLine } from "./usage-types";
 import { isWhole } from "./whole";
 
@@ -73,7 +73,7 @@ function checkUpgradeArithmetic(line: UpgradeDifferenceLine): void {
   if (!numbers.every(isWhole) || line.quantity === 0 || line.toPriceCents <= line.fromPriceCents) {
     throw new BillingBreakdownError("the upgrade line carries a number that is not whole, no unit, or no price rise");
   }
-  if (line.interval === "YEAR" ? line.periodDays !== 365 : line.periodDays === 0) {
+  if (line.interval === "YEAR" ? line.periodDays !== DAYS_IN_YEAR : line.periodDays === 0) {
     throw new BillingBreakdownError(`an upgrade of a ${line.interval} cannot divide by ${line.periodDays} days`);
   }
   const share = upgradeShare(line.interval, line.toPriceCents - line.fromPriceCents, line.daysLeft, line.periodDays);

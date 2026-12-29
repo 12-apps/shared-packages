@@ -1,6 +1,6 @@
 import { checkBreakdown } from "./breakdown";
 import { BillingConfigError, BillingUnitError } from "./errors";
-import { prorateYear, prorationDaysLeft, upgradeShare } from "./proration";
+import { DAYS_IN_YEAR, prorateYear, prorationDaysLeft, upgradeShare } from "./proration";
 import type {
   UnitCharge,
   UnitCycleInput,
@@ -122,8 +122,6 @@ function proratedLine(input: UnitProrationInput): CycleChargeLine | null {
     amountCents,
   };
 }
-
-const DAYS_IN_YEAR = 365;
 
 function upgradeLine(input: UnitUpgradeInput): UpgradeDifferenceLine | null {
   assertWhole(input.units, "a unit count");
