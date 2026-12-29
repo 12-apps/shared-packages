@@ -1,6 +1,6 @@
 import { rowIdWithFallback } from '../../../utils/row-identity';
 
-import type { SortConfig, TableRowKeyExtractor, TableSortDirection } from './Table.base';
+import type { SortConfig, TableBaseProps, TableRowKeyExtractor, TableSection, TableSortDirection } from './Table.base';
 
 /**
  * The table's rules, shared by the web and the native build. Imports no MUI
@@ -42,3 +42,24 @@ export const selectAllState = (selectedCount: number, rowCount: number) => ({
   checked: selectedCount === rowCount && rowCount > 0,
   indeterminate: selectedCount > 0 && selectedCount < rowCount,
 });
+
+/** Every row the table holds, in order: its sections' rows, else its `data`. */
+export const tableRows = ({ sections, data }: Pick<TableBaseProps, 'sections' | 'data'>): TableBaseProps['data'] =>
+  sections ? sections.flatMap(section => section.data) : data;
+
+/** A section as it is drawn: whether a heading shows, and the index of its first row among the table's rows. */
+export interface DrawnSection extends TableSection {
+  headed: boolean;
+  start: number;
+}
+
+/** The sections that have rows; one with none draws nothing. */
+export const drawnSections = (sections: readonly TableSection[]): DrawnSection[] => {
+  let start = 0;
+  return sections.flatMap(section => {
+    const first = start;
+    start += section.data.length;
+    const headed = section.title !== undefined && section.title !== null && section.title !== '' && typeof section.title !== 'boolean';
+    return section.data.length === 0 ? [] : [{ ...section, headed, start: first }];
+  });
+};

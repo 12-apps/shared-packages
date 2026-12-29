@@ -116,6 +116,12 @@ export const fitColumns = <C extends FitColumn, R>(
     return needed > floor ? { ...column, minWidth: needed } : column;
   });
 
+/** The text a drawn cell shows, or null when it draws something else. */
+export const cellText = (content: React.ReactNode): string | null =>
+  React.isValidElement<{ children?: React.ReactNode }>(content)
+    ? plainText(content.props.children)
+    : plainText(content);
+
 /**
  * A body cell's name on a device: `"<column>, <text>"` when the cell is plain
  * text. The web's grid and table roles already pair a cell with its header,
@@ -124,11 +130,18 @@ export const fitColumns = <C extends FitColumn, R>(
  */
 export const cellName = (column: string | null | undefined, content: React.ReactNode): string | undefined => {
   if (Platform.OS === 'web' || !column) return undefined;
-  const text = React.isValidElement<{ children?: React.ReactNode }>(content)
-    ? plainText(content.props.children)
-    : plainText(content);
+  const text = cellText(content);
   return text === null ? undefined : `${column}, ${text}`;
 };
+
+/**
+ * A comparison's cell name (FUT-9402): `"<row>, <column>, <value>"` on a
+ * device, each left out when it has no words; an empty cell so says its row
+ * and column. `value` is `null` for a cell that draws no text and was given no
+ * words: it keeps no name, so what it holds stays reachable.
+ */
+export const comparedCellName = (row: string | undefined, column: string, value: string | null): string | undefined =>
+  value === null ? undefined : [row, column, value].filter(Boolean).join(', ') || undefined;
 
 /** The props that give a cell its device name: read as one element, under that name. */
 export const cellNameProps = (name: string | undefined): { accessible?: boolean; 'aria-label'?: string } =>

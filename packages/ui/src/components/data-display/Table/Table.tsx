@@ -26,9 +26,11 @@ import {
   tableRowHeight,
   virtualHeight,
 } from './Table.helpers';
+import { tableRows } from './Table.model';
 import { useTableSelection, useVirtualScrolling } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
+import { bodyCellStyle } from './TableCellLook';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { tableStyles } from './Table.styles';
 import { rem } from '../../../tokens/relative';
@@ -86,7 +88,7 @@ const TableShell: React.FC<{
   // The loading and empty shells are not scrollers (no `containerHeight`), so
   // they get only the rounded clip `stickyHeader` moves off the `<table>`,
   // never a height (FUT-2677).
-  <TableContainer style={scrollerRadiusStyle(useTheme(), stickyHeader)}>
+  <TableContainer style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
     <StyledTable
       ref={innerRef}
       customVariant={variant}
@@ -113,7 +115,7 @@ const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[] }> = ({ columns }
       {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
         <TableRow key={index}>
           {columns?.map((column) => (
-            <TableCell key={column.key}>
+            <TableCell key={column.key} style={bodyCellStyle(theme, column)}>
               <Skeleton height={rem(theme, TABLE_SKELETON_HEIGHT)} />
             </TableCell>
           ))}
@@ -237,6 +239,8 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
           />
           <EnhancedTableBody
             data={p.data ?? []}
+            sections={p.sections}
+            rowTestId={p.rowTestId}
             columns={finalColumns}
             selectedRows={p.selectedRows}
             onRowClick={p.onRowClick}
@@ -332,6 +336,9 @@ export const Table = React.forwardRef<globalThis.HTMLTableElement, TableProps>(
     const resolved = { ...TABLE_DEFAULTS, ...definedProps(tableProps) } as TableProps;
     // Never from the theme (FUT-2886) — see `resolveTableDensity`.
     resolved.density = resolveTableDensity(resolved.density);
+    // Sections are read as one run of rows everywhere but in the body, which draws them apart.
+    const { sections } = resolved;
+    resolved.data = React.useMemo(() => tableRows({ sections, data: tableProps.data }), [sections, tableProps.data]);
     const {
       columns,
       data,

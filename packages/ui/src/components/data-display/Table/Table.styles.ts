@@ -89,7 +89,15 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
       '& .MuiTableHead-root': {
         background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)}, ${alpha(theme.palette.secondary.main, 0.15)})` },
       '& .MuiTableCell-root': {
-        borderBottom: `1px solid ${alpha(theme.palette.divider, 0.15)}` } }) };
+        borderBottom: `1px solid ${alpha(theme.palette.divider, 0.15)}` } }),
+  // Keyed off the cell's own slots: `& .MuiTableCell-root` here would replace the density's rule.
+  plain: ({ theme }) => ({
+      borderRadius: 0,
+      overflow: 'visible',
+      '& .MuiTableCell-body': {
+        borderBottom: `1px solid ${theme.palette.divider}` },
+      '& .MuiTableCell-head': {
+        borderBottom: `${rem(theme, 2)} solid ${theme.palette.divider}` } }) };
 
 type VariantArgs = {
   theme: Theme;

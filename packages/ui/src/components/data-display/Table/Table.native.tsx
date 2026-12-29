@@ -11,12 +11,13 @@ import { sortWordsOf } from '../DataGrid/DataGrid.sort-words';
 import { stripeInk, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { layoutColumns } from './Table.layout';
 import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metrics';
-import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
+import { allRowKeys, drawnSections, rowKeyOf, tableRows, toggleSelection } from './Table.model';
 import { hasHideableColumns } from './Table.responsive';
-import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
+import type { ColumnConfig, TableDensity, TableLabels, TableProps, TableSection } from './Table.types.native';
 import { BodyRow, callerContent, cellScaleCap, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { fitColumns } from './TableFit.native';
+import { SectionHeading } from './TableSection.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
@@ -60,7 +61,14 @@ const useColumnLayout = (columns: ColumnConfig[], selectable: boolean, factor: n
 };
 
 /** One body row: the caller's `renderRow`, else a `BodyRow`. */
-const rowAt = (props: TableProps, drawn: Drawn, rowData: Record<string, unknown>, index: number): React.ReactNode => {
+const rowAt = (
+  props: TableProps,
+  drawn: Drawn,
+  rowData: Record<string, unknown>,
+  index: number,
+  /** Its place among the rows the stripe counts. */
+  stripeAt = index,
+): React.ReactNode => {
   const { selectedRows = [], rowKeyExtractor, onSelectionChange, renderRow } = props;
   const key = rowKeyOf(rowData, index, rowKeyExtractor);
   const selected = selectedRows.includes(key);
@@ -75,9 +83,9 @@ const rowAt = (props: TableProps, drawn: Drawn, rowData: Record<string, unknown>
       onSelect={next => onSelectionChange?.(toggleSelection(selectedRows, key, next))}
       onRowClick={props.onRowClick}
       renderCell={props.renderCell}
-      stripeFill={index % 2 === 1 ? drawn.stripeFill : undefined}
+      stripeFill={stripeAt % 2 === 1 ? drawn.stripeFill : undefined}
       height={drawn.rowHeight}
-      testID={`${drawn.testID}-row-${index}`}
+      testID={props.rowTestId?.(rowData, index) ?? `${drawn.testID}-row-${index}`}
     />
   );
 };
@@ -95,12 +103,28 @@ const rowsState = (props: TableProps, drawn: Drawn): React.ReactNode => {
   return undefined;
 };
 
+/** A run of rows, the first at `start` among the table's rows and `lead` rows into the stripe's count. */
+const rowRun = (props: TableProps, drawn: Drawn, rows: Record<string, unknown>[], start = 0, lead = 0): React.ReactNode =>
+  rows.map((rowData, at) => (
+    <React.Fragment key={rowReactKey(rowKeyOf(rowData, start + at, props.rowKeyExtractor))}>
+      {rowAt(props, drawn, rowData, start + at, lead + at)}
+    </React.Fragment>
+  ));
+
+/** The rows under their sections' headings; each section's stripe starts again, its heading counted, as on the web. */
+const sectionRows = (props: TableProps, sections: TableSection[], drawn: Drawn): React.ReactNode =>
+  drawnSections(sections).map(({ key, title, data, headed, start }) => (
+    <React.Fragment key={key}>
+      {headed && (
+        <SectionHeading theme={drawn.theme} density={drawn.density} title={title} testID={`${drawn.testID}-section-${key}`} />
+      )}
+      {rowRun(props, drawn, data, start, headed ? 1 : 0)}
+    </React.Fragment>
+  ));
+
 /** The body rows, or the loading or empty state in their place. */
 const TableRows: React.FC<{ props: TableProps; drawn: Drawn }> = ({ props, drawn }) =>
-  rowsState(props, drawn) ??
-  (props.data ?? []).map((rowData, index) => (
-    <React.Fragment key={rowReactKey(rowKeyOf(rowData, index, props.rowKeyExtractor))}>{rowAt(props, drawn, rowData, index)}</React.Fragment>
-  ));
+  rowsState(props, drawn) ?? (props.sections ? sectionRows(props, props.sections, drawn) : rowRun(props, drawn, props.data ?? []));
 
 /** The header and rows: a plain column, or with `containerHeight` a scroller whose header can stay put. */
 const TableGrid: React.FC<{
@@ -271,7 +295,11 @@ const TableBody: React.FC<{
  * header, which stays put when `stickyHeader` is set. With `virtualScrolling`
  * and a numeric `containerHeight` only a window of rows is mounted.
  */
-export const Table: React.FC<TableProps> = props => {
+export const Table: React.FC<TableProps> = own => {
+  // Sections are read as one run of rows everywhere but in the body, which draws them apart.
+  const { sections, data } = own;
+  const rows = useMemo(() => tableRows({ sections, data }), [sections, data]);
+  const props = sections ? { ...own, data: rows } : own;
   const { drawn, responsive, layout, windowHeight, pitch, factor } = useDrawn(props);
   const { testID, labels } = drawn;
   const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];

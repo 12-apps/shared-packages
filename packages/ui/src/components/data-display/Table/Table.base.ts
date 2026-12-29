@@ -27,9 +27,38 @@ export interface FilterConfig {
   };
 }
 
+/** Where a cell's content sits in the height of its row. */
+export type TableVerticalAlign = 'top' | 'middle' | 'bottom';
+
 export interface ColumnConfig {
   key: string;
+  /** The column's words: the header's text, the column menu's entry and what a screen reader calls the column. */
   label: string;
+  /**
+   * Drawn in the header in place of `label`, which stays the column's words.
+   * In a sortable column it sits inside the sort button, so it holds no
+   * control of its own.
+   */
+  header?: ReactNode;
+  /**
+   * The column's cells name their rows: `<th scope="row">` on the web and
+   * `role="rowheader"` on native, where a device says the name before every
+   * other cell of the row. Give it to a column `responsive` never hides.
+   */
+  rowHeader?: boolean;
+  /** Grounds the column, header and body, in the theme's hover fill, the whole height of each row. */
+  shaded?: boolean;
+  /**
+   * The words of a cell that is not text (a mark, a bar): a screen reader says
+   * them in place of what the cell draws. Return `undefined` for a cell whose
+   * text already says it. Never for a cell holding a control, which the words
+   * would hide.
+   */
+  cellLabel?: (value: unknown, rowData: Record<string, unknown>) => string | undefined;
+  /** Where the column's cells sit in their rows, the header's included; the middle by default. */
+  verticalAlign?: TableVerticalAlign;
+  /** Where the header cell sits in the header row, when not as `verticalAlign` says. */
+  headerVerticalAlign?: TableVerticalAlign;
   sortable?: boolean;
   filterable?: boolean;
   /** A number is design px, scaled with the theme's type scale; a string is used as given. */
@@ -46,7 +75,16 @@ export interface ColumnConfig {
 /** The full house vocabulary — a stripe can take any accent, or none. */
 export type TableStripeColor = ColorValue;
 
-export type TableVariant = 'default' | 'striped' | 'glass' | 'minimal' | 'gradient';
+export type TableVariant = 'default' | 'striped' | 'glass' | 'minimal' | 'gradient' | 'plain';
+
+/** A group of rows under one heading. */
+export interface TableSection {
+  /** The section's identity among the table's sections. */
+  key: string;
+  /** The heading over its rows, the width of the table; without one the rows follow with no heading. */
+  title?: ReactNode;
+  data: Record<string, unknown>[];
+}
 
 /** A row's identity: the caller's extractor, else its `id`, else its position. */
 export type TableRowKeyExtractor = (rowData: Record<string, unknown>, index: number) => string | number;
@@ -67,7 +105,8 @@ export interface TableBaseProps {
    */
   emptyText: string;
   /**
-   * The variant of the table
+   * The variant of the table. `plain` has no header tint, no rounded corners
+   * and a stronger rule under the header, for a table inside a frame of its own.
    */
   variant?: TableVariant;
   /**
@@ -140,6 +179,19 @@ export interface TableBaseProps {
    * Table data for advanced features
    */
   data?: Record<string, unknown>[];
+  /**
+   * The rows in groups, in place of `data` (which it wins over). A section
+   * with no rows draws nothing, its heading included, and when none has rows
+   * the table is empty. A row's index, wherever the table gives one, counts
+   * the rows of the sections before it. Every row is drawn: `virtualScrolling`
+   * only sizes the scroller.
+   */
+  sections?: TableSection[];
+  /**
+   * A row's test id: `data-testid` on the web, `testID` on native in place of
+   * `<table id>-row-<index>`. A row `renderRow` draws carries its own.
+   */
+  rowTestId?: (rowData: Record<string, unknown>, index: number) => string | undefined;
   /**
    * Whether to enable virtual scrolling for large datasets
    */

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
@@ -17,11 +17,13 @@ import { Text } from '../../typography/Text/Text.native';
 import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { nextSortDirection, selectAllState } from './Table.model';
-import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
+import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps, TableVerticalAlign } from './Table.types.native';
 import {
   CELL_CLIP,
   cellName,
   cellNameProps,
+  cellText,
+  comparedCellName,
   fontScaleCap,
   keepsWhole,
   linesThatFit,
@@ -31,6 +33,21 @@ import {
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
+const PLACE = { top: 'flex-start', middle: 'center', bottom: 'flex-end' } as const;
+
+/** A shaded or vertically placed column's cell: as tall as its row, on the hover ground, its content where it was put. */
+const columnLook = (
+  theme: UiTheme,
+  shaded: boolean | undefined,
+  verticalAlign: TableVerticalAlign | undefined,
+): ViewStyle | undefined =>
+  shaded || verticalAlign
+    ? {
+        alignSelf: 'stretch',
+        alignItems: PLACE[verticalAlign ?? 'middle'],
+        ...(shaded ? { backgroundColor: theme.palette.action.hover } : {}),
+      }
+    : undefined;
 
 /** One cell's box: its column's width and the density's padding. */
 const cellStyle = (
@@ -77,6 +94,21 @@ interface HeaderProps {
   testID: string;
 }
 
+/** What a header cell shows: the column's `header`, its bare text drawn as a label, else the `label`. */
+const headerContent = (column: ColumnConfig, theme: UiTheme, density: TableDensity): React.ReactNode => {
+  const drawn = column.header ?? column.label;
+  const text = plainText(drawn);
+  if (text === null) return <View style={HEADER_NODE}>{callerContent(drawn, theme, density)}</View>;
+  return (
+    <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
+      {text}
+    </Text>
+  );
+};
+
+/** A caller's header node wraps inside its column instead of running past it. */
+const HEADER_NODE: ViewStyle = { flexShrink: 1, minWidth: 0 };
+
 /** A header label; a sortable column's is a button that names its column and shows its direction. */
 const HeaderCell: React.FC<{
   theme: UiTheme;
@@ -90,15 +122,13 @@ const HeaderCell: React.FC<{
   testID: string;
 }> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, testID }) => {
   const padding = TABLE_DENSITY_METRICS[density].headerPadding;
-  const style: ViewStyle = cellStyle(theme, width, padding, column.align);
-  const label = (
-    <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
-      {column.label}
-    </Text>
-  );
+  const look = columnLook(theme, column.shaded, column.headerVerticalAlign ?? column.verticalAlign);
+  const style: ViewStyle = { ...cellStyle(theme, width, padding, column.align), ...look };
+  const label = headerContent(column, theme, density);
+  const name = column.header ? { 'aria-label': column.label } : undefined;
   if (!sortable || column.sortable === false) {
     return (
-      <View testID={testID} role="columnheader" style={style}>
+      <View testID={testID} role="columnheader" {...name} style={style}>
         {label}
       </View>
     );
@@ -108,7 +138,7 @@ const HeaderCell: React.FC<{
   // The header box is the column's width and a row, so the button stretches to the row's height
   // and centres its label as a plain header does.
   return (
-    <View role="columnheader" style={{ width, flexDirection: 'row' }} {...webAria({ 'aria-sort': ariaSortOf(sorted) })}>
+    <View role="columnheader" {...name} style={{ width, flexDirection: 'row' }} {...webAria({ 'aria-sort': ariaSortOf(sorted) })}>
       <Pressable
         testID={testID}
         role="button"
@@ -142,6 +172,7 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
       tint={ink.headerTint}
       bordered="bottom"
       borderColor={TABLE_INK.rule}
+      borderWidth={ink.headerRule}
     >
       {selectable && (
         <CheckCell width={leading} role="columnheader">
@@ -291,11 +322,39 @@ const rowSize = (props: RowProps): { overflow?: 'hidden'; style: ViewStyle } =>
     ? { style: { minHeight: dp(props.theme, TABLE_DENSITY_METRICS[props.density].rowHeight) } }
     : { overflow: 'hidden', style: { height: props.height } };
 
+/** The words a cell is known by: its column's `cellLabel`, else the text it shows; null when it has neither. */
+const cellWords = (props: RowProps, column: ColumnConfig, content: React.ReactNode): string | null =>
+  column.cellLabel?.(props.rowData[column.key], props.rowData) || cellText(content);
+
+/** The row's own name: the words of its `rowHeader` cells. */
+const rowName = (props: RowProps, contents: React.ReactNode[]): string | undefined =>
+  props.columns
+    .map((column, at) => (column.rowHeader ? cellWords(props, column, contents[at]) : null))
+    .filter(Boolean)
+    .join(', ') || undefined;
+
+/**
+ * How a screen reader names one cell. A device hears the row, the column and
+ * the value; react-native-web's grid roles pair the first two themselves, so
+ * there a cell carries only its `cellLabel`. A table with neither a
+ * `rowHeader` nor a `cellLabel` keeps the name it always had.
+ */
+const spokenProps = (props: RowProps, column: ColumnConfig, content: React.ReactNode, row: string | undefined) => {
+  if (Platform.OS === 'web') {
+    const words = column.cellLabel?.(props.rowData[column.key], props.rowData);
+    return words ? { 'aria-label': words } : {};
+  }
+  if (!column.cellLabel && !props.columns.some(other => other.rowHeader)) return cellNameProps(cellName(column.label, content));
+  return cellNameProps(comparedCellName(column.rowHeader ? undefined : row, column.label, cellWords(props, column, content)));
+};
+
 export const BodyRow: React.FC<RowProps> = props => {
   const { theme, columns, widths, leading, selectable, selected, index, testID } = props;
   const { fontScale } = useWindowDimensions();
   const fill = rowFill(props);
   const size = rowSize(props);
+  const contents = columns.map(column => cellContent(props, column, fontScale));
+  const row = rowName(props, contents);
   const cells = (
     <Box
       direction="row"
@@ -321,15 +380,19 @@ export const BodyRow: React.FC<RowProps> = props => {
         </CheckCell>
       )}
       {columns.map((column, at) => {
-        const content = cellContent(props, column, fontScale);
+        const content = contents[at];
         return (
           // The cell clips (FUT-8543): whatever it holds never paints over the next column.
-          // On a device it says its column (FUT-8553).
+          // On a device it says its column (FUT-8553), and its row when one is named (FUT-9402).
           <View
             key={column.key}
-            role="cell"
-            {...cellNameProps(cellName(column.label, content))}
-            style={[cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align), CELL_CLIP]}
+            role={column.rowHeader ? 'rowheader' : 'cell'}
+            {...spokenProps(props, column, content, row)}
+            style={[
+              cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align),
+              columnLook(theme, column.shaded, column.verticalAlign),
+              CELL_CLIP,
+            ]}
           >
             {content}
           </View>
