@@ -35,6 +35,9 @@ function heldFile() {
   };
   return { load: () => landed.then(real), arrive };
 }
+/** A pointer held down, as the page tells it: jsdom has no pointer state, so only the root answers, only to `:active`. */
+const pointerIsDown = () =>
+  vi.spyOn(document.documentElement, 'matches').mockImplementation((query) => query === ':active');
 /** Past the task a release waits for, so that its click is delivered first. */
 const afterTheClick = (): void => act(() => void vi.runAllTimers());
 /** Lets a file that was asked for settle, and React with it. */
@@ -190,6 +193,42 @@ describe('the touch area of Switch', () => {
     render(<Switch dataTestId="a" tapSize={44} />);
     fireEvent.pointerDown(control('a'));
     render(<Switch dataTestId="b" tapSize={44} />);
+    await arrive();
+    expect(areas()).toHaveLength(0);
+    fireEvent.pointerUp(control('a'));
+    afterTheClick();
+    expect(areas()).toHaveLength(2);
+  });
+
+  it('waits for a press that began on the server-drawn page, before it was asked for', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    const down = pointerIsDown();
+    const page = <Switch dataTestId="s" tapSize={44} />;
+    const host = document.createElement('div');
+    host.innerHTML = renderToString(page);
+    document.body.append(host);
+    const root = await act(async () => hydrateRoot(host, page));
+    down.mockRestore();
+    await arrive();
+    expect(areas()).toHaveLength(0);
+    fireEvent.pointerUp(control());
+    afterTheClick();
+    expect(areas()).toHaveLength(1);
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it('waits for a press that outlived a failed load, when another mount asks again during it', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(offline);
+    render(<Switch dataTestId="a" tapSize={44} />);
+    fireEvent.pointerDown(control('a'));
+    await settle();
+    vi.doMock(TAP, load);
+    const down = pointerIsDown();
+    render(<Switch dataTestId="b" tapSize={44} />);
+    down.mockRestore();
     await arrive();
     expect(areas()).toHaveLength(0);
     fireEvent.pointerUp(control('a'));

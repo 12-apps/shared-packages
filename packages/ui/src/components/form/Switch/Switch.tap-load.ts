@@ -41,7 +41,8 @@ const stopWatching = (): void =>
 function ask(): void {
   if (asked) return;
   asked = true;
-  pressed = false;
+  // The root is active while a pointer is down anywhere, also one that began before this script ran.
+  pressed = document.documentElement.matches(':active');
   PRESS_EVENTS.forEach((type) => document.addEventListener(type, onPress, true));
   import('./Switch.tap').then(
     ({ SwitchTapArea }) => {
