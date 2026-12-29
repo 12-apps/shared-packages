@@ -17,6 +17,7 @@ import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { pageGrounds } from '../../../tokens/page-grounds';
 import { rem } from '../../../tokens/relative';
 import { inkOver } from '../../../tokens/theme';
+import { RAISED_EDGE_VAR } from '../../../utils/raised-paper';
 
 export interface ColorPalette {
   main: string;
@@ -154,7 +155,12 @@ const VARIANT_STYLES: Record<
       },
     };
   },
-  ghost: quiet,
+  // On a raised surface by night the soft box MUI's shadow draws around it is lost
+  // in the plain paper, so it takes the surface's own edge (FUT-7379).
+  ghost: (theme, palette) => ({
+    ...quiet(theme, palette),
+    ...(theme.palette.mode === 'dark' ? { outline: `1px solid var(${RAISED_EDGE_VAR}, transparent)` } : {}),
+  }),
   text: (theme, palette) => ({
     ...quiet(theme, palette),
     border: `none`,

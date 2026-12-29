@@ -13,5 +13,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The safe area is built in, and needs `react-native-safe-area-context`; with no `SafeAreaProvider` above, the insets are 0. The footer stands above the soft keyboard, and a focused field that the keyboard hid is scrolled back into view, as in `Drawer`.
 - Content scrolls by itself between the header and the footer. When the room is too short for all three, the whole sheet scrolls as well. A list of your own that scrolls would be a scroller inside this one.
 - The veil's test id is `<dataTestId>-backdrop`, where the web's catcher is `<dataTestId>-click-catcher`.
-- The dark paper is the plain `background.paper`, without the white overlay MUI mixes into an elevated dark paper.
 - In a browser (react-native-web) opening puts the keyboard on the first control, or on the sheet itself when the whole sheet scrolls, and closing gives it back to what had it, or, when that is gone (a menu's item, a button in an overlay that closed), to what opened that menu or that overlay; a caller that moves it on close keeps it there. On a device opening focuses nothing.
