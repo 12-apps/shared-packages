@@ -198,19 +198,6 @@ export const Placement: Story = {
   ),
 };
 
-/** Two ceilings across: the first follows the type scale, `px(280)` stays that px whatever the text size. */
-export const MaxWidthInPx: Story = {
-  render: () => (
-    <Box gap={1}>
-      {([280, 'px(280)'] as const).map((maxWidth) => (
-        <Box key={maxWidth} maxWidth={maxWidth} bordered p={1} dataTestId={`ceiling-${maxWidth}`}>
-          <Text>{String(maxWidth)}</Text>
-        </Box>
-      ))}
-    </Box>
-  ),
-};
-
 /** One edge only, in a palette role: the line between a card's body and its footer. */
 export const SingleEdge: Story = {
   render: () => (
@@ -835,3 +822,19 @@ function TransitionDemo() {
  * padding; none for a person who asked for less motion, and native draws the end state at once (FUT-9157).
  */
 export const Transition: Story = { render: () => <TransitionDemo /> };
+
+/** `px(N)` sizes: the first mark keeps its 24 px at any text size, the second is a design length and grows with the text. */
+export const PxSizes: Story = {
+  render: () => (
+    <Box gap={1.5} maxWidth={320}>
+      <Box direction="row" align="center" gap={1}>
+        <Box width="px(24)" height="px(24)" shrink={0} radius="full" bg="success" dataTestId="px-size" />
+        <Text>Etapa enviada</Text>
+      </Box>
+      <Box direction="row" align="center" gap={1}>
+        <Box width={24} height={24} shrink={0} radius="full" bg="success" dataTestId="design-size" />
+        <Text>Etapa conferida</Text>
+      </Box>
+    </Box>
+  ),
+};

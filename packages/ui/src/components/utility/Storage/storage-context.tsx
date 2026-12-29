@@ -1,13 +1,13 @@
 import * as React from 'react';
 
-import { guardStorage, type UiStorage } from './Storage.base';
+import { guardStorage, type FollowedStorage, type UiStorage } from './Storage.base';
 
 /**
  * The binding a host mounted, shared by the web and the native build: it is
  * plain React, so both compile this one file. Each build passes its own
  * default for a tree with no provider.
  */
-const StorageContext = React.createContext<UiStorage | null>(null);
+const StorageContext = React.createContext<FollowedStorage | null>(null);
 
 export interface StorageProviderProps {
   /** The host's store. Every call is guarded: one that throws reads `null` and writes nothing. */
@@ -22,6 +22,6 @@ export function StorageProvider({ binding, children }: StorageProviderProps): Re
 }
 
 /** The bound store, or `fallback` when no provider is mounted. */
-export function useBoundStorage(fallback: UiStorage): UiStorage {
+export function useBoundStorage(fallback: FollowedStorage): FollowedStorage {
   return React.useContext(StorageContext) ?? fallback;
 }

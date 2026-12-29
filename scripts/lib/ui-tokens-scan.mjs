@@ -9,6 +9,8 @@
 // a name (`height: metrics.height`) is where most of the package's sizes live.
 import ts from "typescript";
 
+import { colourChecks, isStoryFile } from "./ui-tokens-colour.mjs";
+import { COLOUR_RULES } from "./ui-tokens-colour-words.mjs";
 import {
   NAMED_COLORS,
   COLOR_KEY,
@@ -32,10 +34,14 @@ import {
 } from "./ui-tokens-keys.mjs";
 import { isHairlineName, isPxSafe, isRelative, unwrap } from "./ui-tokens-relative.mjs";
 
+/** The folders whose web files hold lengths the theme scales (FUT-2585). */
+const STYLED_WEB = /^packages\/ui\/src\/(components|button|user-avatar|social-login-button|icons)\//;
+export const isStyledWeb = (path) => STYLED_WEB.test(path);
 
 export const RULES = [
   "raw-color", "palette-ramp", "raw-font-size", "raw-length",
   "raw-number-length", "raw-jsx-size", "px-helper", "layout-constant",
+  ...COLOUR_RULES,
 ];
 
 function propName(node) {
@@ -341,20 +347,29 @@ const CHECKS = [
   checkJsxSize, checkPxHelper, checkConstant, checkLengthDefault,
 ];
 
+/**
+ * Files whose lengths are not web lengths, or are another package's: only their
+ * colours are read. A metrics table and a `.native.` file hold dp.
+ */
+const isColoursOnly = (path) => /\.metrics\.tsx?$|\.native\./.test(path) || (path.startsWith("packages/") && !isStyledWeb(path));
+
 /** Every finding in one file, as `{ rule, line, snippet }`. Pass a checker to also catch number-typed names. */
 export function scanSource(path, text, checker = null, sourceFile = null) {
   const kind = path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sf = sourceFile ?? ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, kind);
   const out = [];
   const ctx = {
-    sf, checker, isMetrics: /\.metrics\.ts$/.test(path),
+    sf, checker, isMetrics: isColoursOnly(path),
     add(rule, node) {
       const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
       out.push({ rule, line, snippet: node.getText(sf).split("\n")[0].slice(0, 100) });
     },
   };
+  const sizeChecks = isStoryFile(path) ? [] : CHECKS;
+  const colour = colourChecks(path, sf, ctx.add);
   const visit = (node) => {
-    for (const check of CHECKS) check(node, ctx);
+    for (const check of sizeChecks) check(node, ctx);
+    for (const check of colour.checks) check(node, colour.ctx);
     ts.forEachChild(node, visit);
   };
   visit(sf);
