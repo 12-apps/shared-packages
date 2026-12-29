@@ -69,8 +69,8 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
   return typed;
 };
 
-/** Grounds that let what lies around show through: they put nothing of their own behind a word. */
-const SEE_THROUGH: readonly string[] = ['transparent', 'selected', 'hover'];
+/** Grounds that let what lies around show through: the theme's washes, as a `tint` is one of any colour. */
+const WASHES: readonly string[] = ['selected', 'hover'];
 
 /**
  * Whether an opaque `bg` is no page: the body ink (dark by day, light by night), a role's fill, and the white of a
@@ -81,11 +81,12 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 
 /**
  * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
- * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. `painted` is the
- * colour the Box draws under them.
+ * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. A wash is the page's
+ * where it lies on the page, and part of the fill where one lies around. `painted` is the colour the Box draws under them.
  */
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>, painted?: string): T {
-  if (bg === undefined || tint !== undefined || SEE_THROUGH.includes(bg)) return theme;
+  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return fillAround(theme) ? wordsAsTyped(theme, painted) : theme;
+  if (bg === undefined || bg === 'transparent') return theme;
   if (leavesThePage(bg, theme)) return wordsAsTyped(theme, painted);
   return isAsTyped(theme) ? backOnPage(theme) : theme;
 }

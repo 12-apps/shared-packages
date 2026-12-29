@@ -7,8 +7,15 @@ import { inkBandCases } from './ink-band.cases';
 import { onGroundCases } from './on-ground.cases';
 import { ThemeScope } from '../../../provider/ThemeScope';
 import { AlertDialog } from '../../data-display/AlertDialog/AlertDialog';
+import { HoverCard } from '../../data-display/HoverCard/HoverCard';
+import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip';
+import { Popover } from '../../data-display/Popover/Popover';
+import { Sheet } from '../../data-display/Sheet/Sheet';
+import { Tooltip } from '../../data-display/Tooltip/Tooltip';
 import { Dialog } from '../../feedback/Dialog/Dialog';
+import { Modal } from '../../feedback/Modal/Modal';
 import { StackedModal } from '../../feedback/StackedModal/StackedModal';
+import { UsableModal } from '../../feedback/UsableModal/UsableModal';
 import { Box } from '../../layout/Box/Box';
 import { Drawer } from '../../layout/Drawer/Drawer';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu';
@@ -37,7 +44,7 @@ const renderer: Renderer = {
     ThemeProvider: (theme, children) => <ThemeProvider theme={theme as Theme}>{children}</ThemeProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as Theme}>{children}</ThemeScope>,
   },
-  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu },
+  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
   nested: (mode, stated, children) => (
     <ThemeProvider theme={themeOf(mode, stated)}>
       <ThemeProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</ThemeProvider>

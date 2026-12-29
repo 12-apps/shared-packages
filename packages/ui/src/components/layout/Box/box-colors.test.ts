@@ -54,8 +54,15 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
   const page = createUiTheme({ mode: 'light' });
   const typed = wordsAsTyped(page);
 
-  it.each(['transparent', 'selected', 'hover'] as const)('is the one around where %s lets the ground show', (bg) => {
-    for (const theme of [page, typed]) expect(contentTheme(theme, { bg })).toBe(theme);
+  it.each([{ bg: 'transparent' }, { bg: 'selected' }, { bg: 'hover' }, { tint: { color: 'primary', alpha: 0.1 } }] as const)('is the one around where %o lets the page show', (layer) => {
+    for (const theme of [page, typed]) expect(contentTheme(theme, layer, 'rgba(0, 0, 0, 0.5)')).toBe(theme);
+  });
+
+  it('is that of the wash laid over a fill, and the one around on nothing at all', () => {
+    const [fill, wash] = [wordsAsTyped(page, '#204060'), 'rgba(0, 0, 0, 0.5)'];
+    for (const layer of [{ bg: 'selected' }, { bg: 'hover' }, { tint: { color: 'primary', alpha: 0.1 } }] as const) expect(contentTheme(fill, layer, wash)).toBe(wordsAsTyped(fill, wash));
+    expect(contentTheme(fill, { bg: 'transparent' }, 'transparent')).toBe(fill);
+    expect(contentTheme(fill, {})).toBe(fill);
   });
 
   it('is one theme per theme received and fill, states no ground, and is no longer as typed on a Card\'s', () => {

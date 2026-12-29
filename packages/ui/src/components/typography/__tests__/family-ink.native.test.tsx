@@ -10,8 +10,15 @@ import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { AlertDialog } from '../../data-display/AlertDialog/AlertDialog.native';
+import { HoverCard } from '../../data-display/HoverCard/HoverCard.native';
+import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip.native';
+import { Popover } from '../../data-display/Popover/Popover.native';
+import { Sheet } from '../../data-display/Sheet/Sheet.native';
+import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { Modal } from '../../feedback/Modal/Modal.native';
 import { StackedModal } from '../../feedback/StackedModal/StackedModal.native';
+import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Drawer } from '../../layout/Drawer/Drawer.native';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu.native';
@@ -43,7 +50,7 @@ const renderer: Renderer = {
     UiProvider: (theme, children) => <UiProvider theme={theme as UiTheme}>{children}</UiProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as UiTheme}>{children}</ThemeScope>,
   },
-  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu },
+  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
   nested: (mode, stated, children) => (
     <UiProvider theme={themeOf(mode, stated)}>
       <UiProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</UiProvider>

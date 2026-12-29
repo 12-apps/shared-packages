@@ -13,6 +13,7 @@ import React from 'react';
 import { sizeStyles } from './Menubar.styles';
 import type { MenubarItem, MenubarProps } from './Menubar.types';
 import { sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 
 export interface MenubarItemViewProps {
   item: MenubarItem;
@@ -102,7 +103,7 @@ export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
         {item.label}
       </Button>
 
-      {hasChildren && (
+      {hasChildren && onPage(
         <Menu
           anchorEl={anchorEl}
           open={isOpen}
@@ -113,7 +114,7 @@ export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
           {item.children?.map((child) => (
             <DropdownItem key={child.id} child={child} onActivate={onActivate} />
           ))}
-        </Menu>
+        </Menu>,
       )}
     </Box>
   );

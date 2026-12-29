@@ -5,6 +5,7 @@ import { FloatingList, InlineList } from './FieldList.native';
 import type { FieldWithListProps } from './FieldWithList.types.native';
 import { useListDismiss } from './use-list-dismiss.native';
 import { useAnnouncement } from '../../../platform/announce.native';
+import { OnPage } from '../../../platform/on-page.native';
 import { PortalContext } from '../../utility/Portal/portal-store.native';
 import { Portal } from '../../utility/Portal/Portal.native';
 
@@ -43,11 +44,9 @@ export function FieldWithList({ children, open, onDismiss, spoken, ...list }: Fi
       <Spoken text={open ? spoken : ''} />
       {open ? (
         <Portal>
-          {hosted ? (
-            <FloatingList {...list} field={field} {...ways} />
-          ) : (
-            <InlineList {...list} {...ways} />
-          )}
+          <OnPage>
+            {hosted ? <FloatingList {...list} field={field} {...ways} /> : <InlineList {...list} {...ways} />}
+          </OnPage>
         </Portal>
       ) : null}
     </View>

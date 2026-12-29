@@ -4,20 +4,30 @@ import { describe, expect, it } from 'vitest';
 
 import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, type Renderer } from './family-ink.cases';
 import { holdContrast } from '../../form/Button/Button.hover';
+import { washGrounds } from '../Text/Text.ink';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { quieter } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 
 const MODES = ['light', 'dark'] as const;
 const ROLES = ['primary', 'success', 'warning', 'danger', 'info'] as const;
 const NAMED = ['onFill', 'onSolid'] as const;
+const LAYERS = [{ bg: 'transparent' }, { bg: 'selected' }, { bg: 'hover' }, { tint: { color: 'primary', alpha: 0.18 } }, { tint: { color: 'text', alpha: 0.3 } }, { bg: 'paper', tint: { color: 'warning', alpha: 0.12 } }];
 const PALE = { primary: '#9fd8c4', secondary: '#f0c987' };
 const DARK = { primary: '#1c2b4a', secondary: '#40210f' };
 const AT = MODES.flatMap((mode) => [4.5, 7].map((asked) => [mode, asked] as const));
 
+/** The first opaque ground above a word: a bubble's, whose test id each platform names its own way. */
+const paintedUnder = (word: string): string => {
+  let at: HTMLElement | null = screen.getByText(word);
+  while (at && /^$|transparent|rgba\(.*, 0\)/.test(getComputedStyle(at).backgroundColor)) at = at.parentElement;
+  return getComputedStyle(at ?? document.body).backgroundColor;
+};
+
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
 export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Renderer): void {
   const { Text, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
-  const { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
+  const { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
   const opened: [string, (words: React.ReactNode) => React.ReactElement][] = [
     ['Dialog', (words) => <Dialog open>{words}</Dialog>],
     ['Dialog at the side', (words) => <Dialog open variant="drawer">{words}</Dialog>],
@@ -26,6 +36,12 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
     ['Drawer', (words) => <Drawer open onClose={() => undefined}>{words}</Drawer>],
     ['DropdownMenu', (words) => <DropdownMenu open anchorEl={document.body} items={[{ id: 'a', label: 'a', icon: words }]} />],
     ['ContextMenu', (words) => <ContextMenu items={[{ id: 'a', label: 'a', icon: words }]}><Text>press</Text></ContextMenu>],
+    ['Popover', (words) => <Popover open anchorEl={document.body}>{words}</Popover>],
+    ['HoverCard', (words) => <HoverCard trigger={<button type="button">press</button>}>{words}</HoverCard>],
+    ['Sheet', (words) => <Sheet open>{words}</Sheet>],
+    ['Modal', (words) => <Modal open onClose={() => undefined}>{words}</Modal>],
+    ['UsableModal', (words) => <UsableModal open title="t" layout="sheet" closeLabel="c" backLabel="b" onClose={() => undefined}>{words}</UsableModal>],
+    ['Tooltip of glass', (words) => <InteractiveTooltip clickable variant="glass" pinnedContent={words} hoverContent="h"><button type="button">press</button></InteractiveTooltip>],
   ];
   const flat = (mode: Mode): string[] => [SCHEMES[mode].page, SCHEMES[mode].paper];
 
@@ -48,14 +64,17 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
       expect(lowest(inkOfText('word'), seen)).toBeGreaterThanOrEqual(4.5);
     });
 
-    it.each(MODES.flatMap((mode) => [PALE, DARK].flatMap((brand) => (['onPage', 'onWash'] as const).flatMap((ink) => (['white', 'inverse-opaque', 'primary', 'danger'] as const).map((bg) => [mode, ink, bg, brand] as const)))))(
-      'reads an ink named for the page no lower on a fill than the typed one held there, and on the page still: %s, %s on %s, %o',
-      (mode, ink, bg, brand) => {
+    it.each(MODES.flatMap((mode) => [PALE, DARK].flatMap((brand) => (['onPage', 'onWash'] as const).flatMap((ink) => (['white', 'inverse-opaque', 'primary', 'danger'] as const).flatMap((bg) => (['body', 'caption'] as const).map((variant) => [mode, ink, bg, brand, variant] as const))))))(
+      'reads an ink named for the page no lower on a fill than the typed one held there, and on the page still: %s, %s on %s, %o, %s',
+      (mode, ink, bg, brand, variant) => {
         const { theme, wrap } = themed(mode, { contrast: { text: 7 } }, brand);
-        render(wrap(<><Text color="primary" ink={ink}>outside</Text><Box bg={bg} dataTestId="fill"><Text color="primary" ink={ink}>on it</Text></Box></>));
+        render(wrap(<><Text variant={variant} color="primary" ink={ink}>outside</Text><Box bg={bg} dataTestId="fill"><Text variant={variant} color="primary" ink={ink}>on it</Text></Box></>));
         const [fill, drawn, page] = [[style('fill').backgroundColor], inkOfText('on it'), inkOfText('outside')];
-        const plain = holdContrast(hexOf(theme.palette.primary.main), flat(mode), 4.5, ABSOLUTE_INK);
-        if (ink === 'onPage') expect(lowest(drawn, fill)).toBeGreaterThanOrEqual(Math.min(7, lowest(plain, fill)) - 0.01);
+        const { text, action, background } = theme.palette;
+        const washes = washGrounds({ mode, text, page: background.default, paper: background.paper, washes: [action.hover, action.selected] });
+        const typed = holdContrast(hexOf(theme.palette.primary.main), ink === 'onWash' ? washes : flat(mode), 4.5, ABSOLUTE_INK);
+        const plain = variant === 'caption' ? quieter(typed) : typed;
+        expect(lowest(drawn, fill)).toBeGreaterThanOrEqual(Math.min(7, lowest(plain, fill)) - 0.01);
         if (lowest(page, fill) >= 7.1) expect(drawn).toBe(page);
         // A dialog opened from the fill reads the same theme, and stands on the page.
         expect(lowest(drawn, flat(mode))).toBeGreaterThanOrEqual(4.5);
@@ -82,6 +101,30 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
         const typed = variant === 'caption' ? quieter(near) : near;
         const page = inkOfText('outside');
         expect(inkOfText('on it') === page || lowest(page, fill) < Math.min(asked, lowest(typed, fill))).toBe(true);
+      },
+    );
+
+    it.each(MODES.flatMap((mode) => LAYERS.flatMap((layer) => [undefined, PALE, DARK].map((brand) => [mode, layer, brand] as const))))(
+      'reads the ink named for a fill on the layer laid over it, no lower than the typed one, and leaves a plain word as typed: %s, %o, %o',
+      (mode, layer, brand) => {
+        const { theme, wrap } = themed(mode, {}, brand);
+        const fills = theme.palette as unknown as Record<string, { contrastText: string }>;
+        const under = (role: string) => (['main', ...NAMED] as const).map((ink) => <Text key={ink} color={role} ink={ink}>{`${role} ${ink}`}</Text>);
+        render(wrap(<>
+          {ROLES.map((bg) => (
+            <Box key={bg} bg={bg} dataTestId={bg}>
+              <Text color={bg}>{`${bg} straight`}</Text>
+              <Box {...layer} dataTestId={`${bg} layer`}>{under(bg)}<Box bg="paper"><Text color={bg} ink="onFill">{`${bg} paper`}</Text></Box></Box>
+            </Box>
+          ))}
+          {ROLES.map((bg) => <Text key={bg} color={bg} ink="onFill">{`${bg} outside`}</Text>)}
+        </>));
+        for (const bg of ROLES) {
+          const seen = [inkOn(style(`${bg} layer`).backgroundColor, style(bg).backgroundColor)];
+          for (const ink of NAMED) expect(lowest(inkOfText(`${bg} ${ink}`), seen), `${bg} ${ink}`).toBeGreaterThanOrEqual(Math.max(4.5, lowest((fills[bg] ?? fills.error)?.contrastText ?? '', seen)));
+          expect(inkOfText(`${bg} main`)).toBe(inkOfText(`${bg} straight`));
+          expect(inkOfText(`${bg} paper`)).toBe(inkOfText(`${bg} outside`));
+        }
       },
     );
 
@@ -170,14 +213,30 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
 
     it.each(opened.flatMap(([name, open]) => MODES.flatMap((mode) => ['the theme around', ...Object.keys(fresh)].map((way) => [name, mode, way, open] as const))))(
       'reads the page in a %s opened from a filled Box: %s, under %s',
-      (_name, mode, way, open) => {
+      async (_name, mode, way, open) => {
         const { theme, wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
         const words = (at: string) => <>{(['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>)}</>;
         const inside = open(words('opened'));
         render(wrap(<>{words('outside')}<Box bg="primary">{fresh[way]?.(theme, inside) ?? inside}</Box></>));
         const pressed = screen.queryByText('press');
-        if (pressed) fireEvent.contextMenu(pressed);
+        if (pressed) for (const event of ['mouseEnter', 'contextMenu', 'click'] as const) fireEvent[event](pressed);
+        await screen.findByText('main opened');
         for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} opened`), ink).toBe(inkOfText(`${ink} outside`));
+      },
+    );
+
+    it.each(MODES.flatMap((mode) => (['page', 'fill'] as const).flatMap((from) => (['Tooltip', 'InteractiveTooltip'] as const).flatMap((name) => (['default', 'light', 'dark'] as const).map((variant) => [name, variant, mode, from] as const)))))(
+      'reads onFill and onSolid on the bubble of a %s, %s, %s, opened from the %s',
+      (name, variant, mode, from) => {
+        const { wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
+        const words = <>{ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink}`}</Text>))}</>;
+        const trigger = <button type="button">press</button>;
+        const tip = name === 'Tooltip'
+          ? <Tooltip open variant={variant} title={words}>{trigger}</Tooltip>
+          : <InteractiveTooltip clickable variant={variant} pinnedContent={words} hoverContent="h">{trigger}</InteractiveTooltip>;
+        render(wrap(from === 'fill' ? <Box bg="primary">{tip}</Box> : tip));
+        fireEvent.click(screen.getByText('press'));
+        for (const role of ROLES) for (const ink of NAMED) expect(lowest(inkOfText(`${role} ${ink}`), [paintedUnder(`${role} ${ink}`)]), `${role} ${ink}`).toBeGreaterThanOrEqual(4.5);
       },
     );
   });

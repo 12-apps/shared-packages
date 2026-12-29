@@ -4,6 +4,7 @@ import MuiModal from '@mui/material/Modal/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { onPage } from '../../../platform/on-page';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
@@ -34,7 +35,7 @@ export const Modal: React.FC<ModalProps> = (props) => {
 
   const TransitionComponent = transitionFor(variant);
 
-  return (
+  return onPage(
     <MuiModal
       open={open}
       onClose={handleClose}
@@ -56,7 +57,7 @@ export const Modal: React.FC<ModalProps> = (props) => {
           {children}
         </Box>
       </TransitionComponent>
-    </MuiModal>
+    </MuiModal>,
   );
 };
 
