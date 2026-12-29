@@ -25,7 +25,9 @@ function phone(online: { signout: boolean } = { signout: true }) {
     await Promise.resolve();
     kept.credential = null;
   };
-  return { calls, fetchImpl, forget };
+  /** What happened after the read on mount. */
+  const asked = () => calls.slice(1);
+  return { asked, fetchImpl, forget };
 }
 
 /** Mount a signed-in app and hand back its live session value. */
@@ -56,13 +58,13 @@ const status = () => screen.getByRole("status").textContent;
 
 describe("signing out of an app that keeps its own credential", () => {
   it("ends the session at the backend, forgets the credential, then reads the session", async () => {
-    const { calls, fetchImpl, forget } = phone();
+    const { asked, fetchImpl, forget } = phone();
     const signOut = await signedIn({ fetchImpl, forgetSignIn: forget });
 
     await act(signOut);
 
     expect(status()).toBe("unauthenticated");
-    expect(calls.slice(1)).toEqual(["/csrf with credential", "/signout with credential", "forget", "/session"]);
+    expect(asked()).toEqual(["/csrf with credential", "/signout with credential", "forget", "/session"]);
   });
 
   it("forgets the credential when the backend cannot be reached", async () => {
@@ -75,7 +77,7 @@ describe("signing out of an app that keeps its own credential", () => {
   });
 
   it("rejects and stays signed in when the credential could not be forgotten", async () => {
-    const { calls, fetchImpl } = phone();
+    const { asked, fetchImpl } = phone();
     const forgetSignIn = vi.fn(async () => Promise.reject(new Error("the store is locked")));
     const signOut = await signedIn({ fetchImpl, forgetSignIn });
 
@@ -83,7 +85,7 @@ describe("signing out of an app that keeps its own credential", () => {
 
     expect(status()).toBe("authenticated");
     // No re-read: offline it would answer "nobody" with the credential still there.
-    expect(calls[calls.length - 1]).toBe("/signout with credential");
+    expect(asked().pop()).toBe("/signout with credential");
   });
 
   it("rejects when a session is still read after the credential was forgotten", async () => {
@@ -130,21 +132,21 @@ describe("a session read from before the sign-out that answers after it", () => 
 
 describe("signing out with no forgetSignIn, as a browser does", () => {
   it("posts the sign-out and reads the session", async () => {
-    const { calls, fetchImpl } = phone();
+    const { asked, fetchImpl } = phone();
     const signOut = await signedIn({ fetchImpl });
 
     await act(signOut);
 
-    expect(calls.slice(1)).toEqual(["/csrf with credential", "/signout with credential", "/session with credential"]);
+    expect(asked()).toEqual(["/csrf with credential", "/signout with credential", "/session with credential"]);
   });
 
   it("rejects a failed request and reads nothing", async () => {
-    const { calls, fetchImpl } = phone({ signout: false });
+    const { asked, fetchImpl } = phone({ signout: false });
     const signOut = await signedIn({ fetchImpl });
 
     await act(() => expect(signOut()).rejects.toThrow("Network request failed"));
 
     expect(status()).toBe("authenticated");
-    expect(calls[calls.length - 1]).toBe("/signout with credential");
+    expect(asked().pop()).toBe("/signout with credential");
   });
 });

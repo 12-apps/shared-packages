@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { detectAppleDevice } from "../../device-detection";
@@ -176,34 +176,31 @@ describe("the browser's own sign-in", () => {
 
 describe("two session reads at once", () => {
   it("does not let a slow read from before a sign-in undo it", async () => {
+    const state = { signedIn: false };
+    const fetchImpl = backend(state);
+    const openSignIn = async () => {
+      state.signedIn = true;
+      return "signed-in" as const;
+    };
+    const session = await mount({ fetchImpl, openSignIn });
     const slow: ((response: Response) => void)[] = [];
-    const fetchImpl = vi
-      .fn<typeof fetch>(async () => Response.json({ user: { id: "u1" } }))
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            slow.push(resolve);
-          }),
-      );
-    const auth = createSessionAuth({ basePath: API, fetchImpl });
-    function Probe() {
-      const { status, refresh } = auth.useSession();
-      return <button onClick={() => void refresh()}>{status}</button>;
-    }
-    render(
-      <auth.SessionProvider>
-        <Probe />
-      </auth.SessionProvider>,
+    fetchImpl.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          slow.push(resolve);
+        }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "loading" }));
-    await screen.findByRole("button", { name: "authenticated" });
 
+    const early = session().refresh();
+    await act(() => session().signIn("google"));
+    expect(screen.getByRole("status").textContent).toBe("authenticated");
     await act(async () => {
       slow[0]?.(Response.json({}));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await early;
     });
 
-    expect(screen.getByRole("button").textContent).toBe("authenticated");
+    expect(slow).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toBe("authenticated");
   });
 });
 
