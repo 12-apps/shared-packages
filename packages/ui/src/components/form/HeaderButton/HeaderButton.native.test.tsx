@@ -379,12 +379,26 @@ describe('HeaderButton (native): a word for a glyph', () => {
     for (const icon of Object.values(words)) expect(exactSeen(inkIn({ color: 'error', icon }, pale), pale.palette.danger.main)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(LOOKS.filter(([, variant]) => variant === 'contained'))('reads on the button at rest and pressed, in every role: %s %s %s', (mode, _, color) => {
-    const theme = createUiTheme({ mode });
+  it.each(LOOKS.filter(([, variant]) => variant === 'contained'))('reads on what the button paints at rest, pressed, and at rest again: %s %s %s', (mode, _, color) => {
+    const theme = createUiTheme({ mode, palette: { danger: '#b3261e' } });
     const house = ({ error: 'danger', inherit: 'neutral' } as Partial<Record<string, ColorValue>>)[color] ?? (color as ColorValue);
-    for (const pressed of [false, true]) {
-      const { backgroundColor } = paintFor(theme, 'solid', house, buttonPalette(theme, house), pressed).container;
-      expect(exactSeen(inkIn({ color }, theme), String(backgroundColor)), String(pressed)).toBeGreaterThanOrEqual(4.5);
-    }
+    const { container, pressed } = paintFor(theme, 'solid', house, buttonPalette(theme, house), false);
+    const glyph = <UiText color="danger" ink="onFill" dataTestId="plus">+</UiText>;
+    const drawn = (disabled = false) => <UiProvider theme={theme}><HeaderButton text="Voltar" icon={glyph} color={color} disabled={disabled} /></UiProvider>;
+    const { rerender } = render(drawn());
+    const ink = () => styleOf(screen.getByTestId('plus')).color;
+    const seen = ({ backgroundColor }: typeof container) => exactSeen(ink(), String(backgroundColor));
+    const button = screen.getByRole('button');
+    const rest = ink();
+    expect(seen(container)).toBeGreaterThanOrEqual(4.5);
+    fireEvent.keyDown(button, { key: 'Enter' });
+    expect(seen(pressed)).toBeGreaterThanOrEqual(4.5);
+    fireEvent.keyUp(button, { key: 'Enter' });
+    expect(ink()).toBe(rest);
+    // Switched off while held, it never hears the finger leave.
+    fireEvent.keyDown(button, { key: 'Enter' });
+    rerender(drawn(true));
+    rerender(drawn());
+    expect(ink()).toBe(rest);
   });
 });

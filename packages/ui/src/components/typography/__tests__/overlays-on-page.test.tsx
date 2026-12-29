@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 import { inkOfText } from './family-ink.cases';
 import { PT_BR_AUTOCOMPLETE_COPY, PT_BR_COMMAND_PALETTE_COPY } from '../../../pt-BR';
 import { PT_BR_SECTION_NAV_COPY } from '../../../pt-BR.navigation';
+import { Popover } from '../../data-display/Popover/Popover';
 import { Autocomplete } from '../../form/Autocomplete/Autocomplete';
 import { Command } from '../../form/Command/Command';
 import { HeaderActions } from '../../form/HeaderActions/HeaderActions';
@@ -25,6 +26,7 @@ const noop = () => undefined;
 
 /** The library's own menus and lists that draw a node of the host's: each stands on the page's paper (FUT-8230). */
 const OVERLAYS: [string, React.ReactElement, (() => void)?][] = [
+  ['Popover that lets the page through', <Popover key="o" nonModal open anchorEl={document.body}>{icon}</Popover>],
   ['CommandPalette', <CommandPalette key="o" copy={PT_BR_COMMAND_PALETTE_COPY} open onClose={noop} commands={[{ id: 'a', label: 'a', icon, action: noop }]} />],
   ['Command', <Command key="o" open items={[{ id: 'a', label: 'a', icon }]} />],
   ['Menubar', <Menubar key="o" ariaLabel="bar" items={[{ id: 'a', label: 'open', children: [{ id: 'b', label: 'b', icon }] }]} />, press('open')],
