@@ -80,7 +80,7 @@ Components for displaying data, visualizations, and information to users.
 ### Chip
 **Purpose**: Display compact elements representing attributes, tags, or selections
 **Use Cases**: Tags, filters, selected items, categories
-**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"`/`"extrabold"` label, `labelSize` in px, `inline` (a pill set in a running line of text: 10px gap, raised 4px, an outlined one ringed 2px in the label's ink, a status inside a sentence), `dashed` outlined border (the colour's `main`, `neutral` in `text.secondary`, 3:1) (web AND React Native)
+**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"`/`"extrabold"` label, `labelSize` in px, `inline` (a pill set in a running line of text: 10px gap, raised 4px, an outlined one ringed 2px in the label's ink, a status inside a sentence), `dashed` outlined border (the colour's `main`, `neutral` in `text.secondary`, 3:1), `tapFloor` (an acting chip 40px tall below `sm`) (web AND React Native); a clickable chip's keyboard focus is a two-tone ring, 3:1 on any ground (web)
 **Location**: `src/components/data-display/Chip`
 **Docs**: `src/components/data-display/Chip/Chip.md`
 

@@ -2,7 +2,7 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import MuiChip from '@mui/material/Chip/index.js';
 import { forwardRef } from 'react';
 
-import { chipRole, isClickable, makeTestId } from './Chip.helpers';
+import { chipRole, deletesFromRoot, isClickable, makeTestId } from './Chip.helpers';
 import { chipMuiSize } from './Chip.metrics';
 import {
   avatarFor,
@@ -121,7 +121,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
-      sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, labelSize, inline, dashed })}
+      sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, labelSize, inline, dashed, deletes: deletesFromRoot(deletable, onDelete) })}
       {...props}
     />
   );
