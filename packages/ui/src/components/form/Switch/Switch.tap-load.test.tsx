@@ -40,6 +40,8 @@ const pointerIsDown = () =>
   vi.spyOn(document.documentElement, 'matches').mockImplementation((query) => query === ':active');
 /** Past the task a release waits for, so that its click is delivered first. */
 const afterTheClick = (): void => act(() => void vi.runAllTimers());
+/** Time passing on that clock, with no event from the page. */
+const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));
 /** Lets a file that was asked for settle, and React with it. */
 const settle = async (): Promise<void> => {
   await act(async () => {
@@ -209,9 +211,10 @@ describe('the touch area of Switch', () => {
     host.innerHTML = renderToString(page);
     document.body.append(host);
     const root = await act(async () => hydrateRoot(host, page));
-    down.mockRestore();
     await arrive();
+    pass(500);
     expect(areas()).toHaveLength(0);
+    down.mockRestore();
     fireEvent.pointerUp(control());
     afterTheClick();
     expect(areas()).toHaveLength(1);
@@ -228,12 +231,76 @@ describe('the touch area of Switch', () => {
     vi.doMock(TAP, load);
     const down = pointerIsDown();
     render(<Switch dataTestId="b" tapSize={44} />);
-    down.mockRestore();
     await arrive();
+    pass(500);
     expect(areas()).toHaveLength(0);
+    down.mockRestore();
     fireEvent.pointerUp(control('a'));
     afterTheClick();
     expect(areas()).toHaveLength(2);
+  });
+
+  it("arrives for a switch that a tap opened, though the tap's release was over before it mounted", async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    const down = pointerIsDown();
+    render(<Switch dataTestId="s" tapSize={44} />);
+    await arrive();
+    pass(100);
+    expect(areas()).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(1);
+    down.mockRestore();
+    pass(50);
+    expect(areas()).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('waits for the release of a press that begins while the tap that opened the switch fades', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    const down = pointerIsDown();
+    render(<Switch dataTestId="s" tapSize={44} />);
+    await arrive();
+    fireEvent.pointerDown(control());
+    down.mockRestore();
+    pass(500);
+    expect(areas()).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+    fireEvent.pointerUp(control());
+    expect(vi.getTimerCount()).toBe(1);
+    expect(areas()).toHaveLength(0);
+    afterTheClick();
+    expect(areas()).toHaveLength(1);
+  });
+
+  it('waits for the click of a release that comes just before the page is asked again', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    const down = pointerIsDown();
+    render(<Switch dataTestId="s" tapSize={44} />);
+    await arrive();
+    pass(49);
+    down.mockRestore();
+    fireEvent.pointerDown(control());
+    fireEvent.pointerUp(control());
+    expect(vi.getTimerCount()).toBe(1);
+    afterTheClick();
+    expect(areas()).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('leaves no clock running after a file that failed during a press', async () => {
+    const { Switch } = await withFile(offline);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const down = pointerIsDown();
+    render(<Switch dataTestId="s" tapSize={44} />);
+    fireEvent.pointerDown(control());
+    fireEvent.pointerUp(control());
+    expect(vi.getTimerCount()).toBe(1);
+    await settle();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(areas()).toHaveLength(0);
+    down.mockRestore();
   });
 
   it('still arrives for the next mount when the pressed switch left', async () => {
