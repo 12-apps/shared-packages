@@ -13,6 +13,8 @@ import type {
 import { shadowInk } from '../../../tokens/ink';
 import { OnPage } from '../../../platform/on-page';
 import { rem, rems } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * A width prop as CSS. `sx` reads a number of 1 or less as a fraction of the
@@ -39,6 +41,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const currentWidth = sidebarWidth(variant, open, width, collapsedWidth);
 
+  const glass = alpha(theme.palette.background.paper, SIDEBAR_GLASS.backgroundAlpha);
+
   const getVariantStyles = () => {
     switch (variant) {
       case 'floating':
@@ -53,7 +57,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         };
       case 'glass':
         return {
-          backgroundColor: alpha(theme.palette.background.paper, SIDEBAR_GLASS.backgroundAlpha),
+          backgroundColor: glass,
+          color: wordHere(theme, 'primary', glass),
           backdropFilter: `blur(${rem(theme, SIDEBAR_GLASS.blur)})`,
           border: `1px solid ${alpha(theme.palette.primary.main, SIDEBAR_GLASS.borderAlpha)}`,
           boxShadow: `${rems(theme, 0, SIDEBAR_GLASS.shadow.offsetY, SIDEBAR_GLASS.shadow.blurRadius)} ${shadowInk(theme, SIDEBAR_GLASS.shadow.alpha)}`,
@@ -67,7 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         };
       default:
         return {
-          backgroundColor: theme.palette.background.paper,
+          ...ownPaper(theme),
           borderRight: `1px solid ${theme.palette.divider}`,
         };
     }

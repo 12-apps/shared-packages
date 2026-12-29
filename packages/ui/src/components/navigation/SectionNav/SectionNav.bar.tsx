@@ -7,7 +7,6 @@ import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
 import { asPage } from '../../../platform/as-page';
-
 import { barSlots, destinationState, isMenu, menuActive, menuCount, menuQuietCount, quietNamer, type BarSlot } from './SectionNav.helpers';
 import {
   Box,
@@ -28,6 +27,7 @@ import { LABEL_GAP_UNITS, NOT_LIVE_ICON_OPACITY, SLOT_ICON_SIZE, SLOT_PILL, sect
 import { raisedLift, RaisedActionButton } from './SectionNav.primary';
 import { SectionNavSheet } from './SectionNav.sheet';
 import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu, SectionNavProps } from './SectionNav.types';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /** Which of the bar's two menus is open, if any. */
 type OpenMenu = 'primary' | 'more' | null;
@@ -324,7 +324,7 @@ function barSx(theme: Theme, sheetOpen: boolean, compact: boolean, animate: bool
     '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
     paddingBottom: 'env(safe-area-inset-bottom)',
     borderTop: `1px solid ${theme.palette.divider}`,
-    bgcolor: 'background.paper',
+    ...ownPaper(theme),
     // Above the backdrop ONLY while one of its own sheets is open, so the
     // primary button can close what it opened. Raised all the time it
     // would sit over every dialog the page opens, and on a small phone a

@@ -4,6 +4,7 @@ import { Text as RNText, View } from 'react-native';
 
 import { ownGroundCases } from './__tests__/Box.own-ground.cases';
 import { Box } from './Box.native';
+import { EN_US_SETTING_CARD_COPY } from '../../../en-US.layout';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { AlertDialog } from '../../data-display/AlertDialog/AlertDialog.native';
@@ -33,6 +34,10 @@ import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { WorkflowStep } from '../../utility/WorkflowStep/WorkflowStep.native';
 import { Card } from '../Card/Card.native';
 import { Drawer } from '../Drawer/Drawer.native';
+import { Panel } from '../Panel/Panel.native';
+import { SettingCard } from '../SettingCard/SettingCard.native';
+import { SettingGroup } from '../SettingCard/SettingGroup.native';
+import { TargetCard } from '../TargetCard/TargetCard.native';
 
 const noop = () => undefined;
 const OPTIONS = [{ value: 'a', label: 'First', description: 'One' }, { value: 'b', label: 'Second', description: 'Two' }];
@@ -65,6 +70,10 @@ ownGroundCases({
   ),
   parts: {
     "a host's own paper": { part: <HostPaper /> },
+    TargetCard: { part: <TargetCard heading="Heading" onClick={noop}>{words}</TargetCard> },
+    Panel: { part: <Panel title={<Text>Title</Text>}>{words}</Panel> },
+    SettingCard: { part: <SettingCard copy={EN_US_SETTING_CARD_COPY} title="Title" summary="Summary" defaultOpen onSave={noop}>{words}</SettingCard> },
+    SettingGroup: { part: <SettingGroup copy={EN_US_SETTING_CARD_COPY} title="Title" inactiveHint="Hint" checked onChange={noop}>{words}</SettingGroup> },
     'the opaque Menubar': { part: <Menubar logo={<Text color="secondary">Logo</Text>} items={[{ id: 'a', label: 'File' }]} ariaLabel="Menu" /> },
     'the transparent Menubar': { part: <Menubar transparent logo="Logo" items={[]} ariaLabel="Menu" /> },
     'Input with a floating label': { part: <Input label="Name" floating value="Typed" onChange={noop} /> },

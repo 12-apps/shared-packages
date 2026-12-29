@@ -28,10 +28,17 @@ const groundUnder = (element: Element): string => {
   return layers.reduceRight((under, layer) => (shareOf(layer) >= 1 ? layer : blend(under, alpha(layer, 1), shareOf(layer))), '#ffffff');
 };
 
-/** The ink `element` is written in: one that only says `inherit` has its parent's. */
+/** The variable a `var()` names, as `style` states it. */
+const named = (style: CSSStyleDeclaration, color: string): string => {
+  const [, name] = /^var\((--[\w-]+)\)$/u.exec(color) ?? [];
+  return name === undefined ? color : style.getPropertyValue(name);
+};
+
+/** The ink `element` is written in: one that only says `inherit` has its parent's, and so has a button reset by `all: unset`, which jsdom does not read. */
 const inkOf = (element: Element): string => {
-  const { color } = getComputedStyle(element);
-  return color === 'inherit' && element.parentElement ? inkOf(element.parentElement) : color;
+  const style = getComputedStyle(element);
+  const color = named(style, style.color);
+  return ['inherit', 'buttontext'].includes(color) && element.parentElement ? inkOf(element.parentElement) : color;
 };
 
 /** Every word drawn inside `root`, a field's own value among them; the bubble over a slider's thumb is a ground of its own. */

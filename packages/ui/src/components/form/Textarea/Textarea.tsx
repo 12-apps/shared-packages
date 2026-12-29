@@ -37,6 +37,7 @@ import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
+import { helperInkSx } from '../../../tokens/helper-ink';
 
 // Interface for styled component props
 interface StyledTextareaProps {
@@ -193,7 +194,7 @@ const TextareaShell: React.FC<{
     {children}
 
     {helperText && (
-      <FormHelperText error={error} sx={{ mt: 1 }}>
+      <FormHelperText error={error} sx={[{ mt: 1 }, helperInkSx]}>
         {helperText}
       </FormHelperText>
     )}

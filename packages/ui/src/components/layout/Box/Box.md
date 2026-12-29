@@ -303,9 +303,16 @@ does where it does not.
 Paper inside a filled `Box` is a `Card` or a `Box` with `bg="paper"`. Those two,
 a part with an opaque paper of its own (a `Menubar`), and anything opened over the
 page (a dialog, a menu, a popover) are on the page again; a `glass` card is held
-on the mix of its paper and the fill. A paper you paint yourself (a `sx`, a raw
-`Paper`) keeps the page's inks for the words that read `palette.text`, but no one
-knows of it: a `Text` or a label on it is still written for the fill.
+on the mix of its paper and the fill.
+A see-through wash a part of the package lays on the fill (a `section` `Card`, a
+`Banner`, a chosen card of a `RadioGroup`) is counted with it.
+
+**Do not paint a paper yourself inside a filled `Box`.** No one knows of a ground
+drawn with `sx`, a `style`, a raw `Paper` or a raw `View`. A `Text`, a label or a
+helper on it is still written for the fill, and on the web so is a word of yours that
+states no `color` (a raw `Paper` states one): they may be unreadable, white on a white
+paper. Use `Card` or `Box bg="paper"`, which put their words back on the page.
+
 A host theme inside the `Box` keeps the fill.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.

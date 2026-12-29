@@ -30,6 +30,7 @@ import type {
   SectionNavProps,
 } from './SectionNav.types';
 import type { SectionNavBadge } from './SectionNav.types';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /** The row's words, stacked: the label over its description. */
 const ROW_WORDS_SX = { display: 'flex', flexDirection: 'column', minWidth: 0 } as const;
@@ -346,7 +347,7 @@ export const SectionNavRail = asPage(function SectionNavRail({
       component="nav"
       aria-label={label}
       data-testid={dataTestId}
-      sx={{
+      sx={(theme) => ({
         display: 'flex',
         flexDirection: 'column',
         gap: 0.25,
@@ -354,8 +355,8 @@ export const SectionNavRail = asPage(function SectionNavRail({
         overflowY: 'auto',
         px: 1,
         py: 1.5,
-        bgcolor: 'background.paper',
-      }}
+        ...ownPaper(theme),
+      })}
     >
       {back ? (
         <RailBack back={back} linkComponent={linkComponent} testId={`${dataTestId}-back`} compact={compact} />

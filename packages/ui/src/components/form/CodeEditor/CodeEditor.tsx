@@ -17,6 +17,7 @@ import { uiInk } from '../../../tokens/ink';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem, remPx } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
 
 // Styled components
 const EditorContainer = styled(Paper)(({ theme }) => ({
@@ -41,7 +42,7 @@ const EditorWrapper = styled(Box, {
     right: 0,
     bottom: 0,
     zIndex: theme.zIndex.modal,
-    background: theme.palette.background.paper }) }));
+    ...ownPaper(theme) }) }));
 
 const PlaceholderOverlay = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'scheme' })<{ scheme: 'light' | 'dark' }>(({ theme, scheme }) => ({
