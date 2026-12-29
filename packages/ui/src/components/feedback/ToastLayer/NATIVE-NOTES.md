@@ -1,5 +1,4 @@
 - `offset` is a number of dp: a device has no CSS length or custom property to follow.
-- `ToastSurface` takes no `sx`, and `TOAST_VIEWPORT_SX`, `toastSurfaceSx`, `inverseTheme` and `inverseColors` are not exported: each is a CSS or MUI object.
 - The nearest `PortalHost` draws the layer. An open React Native `Modal` is a window above that host, so toasts of the root layer stand behind it; mount a layer inside the modal to have them over it.
 - With no `PortalHost` the layer is drawn where it is written: write it last in the root view. The web always draws it over the page.
 - What is drawn through `ToastSlotContent` reads the theme of where it is written, and every other context of the slot. A React portal on the web keeps them all.

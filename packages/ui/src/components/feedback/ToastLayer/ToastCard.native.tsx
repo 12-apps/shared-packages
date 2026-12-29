@@ -33,6 +33,7 @@ import { alpha } from '../../../tokens/color';
 import { BLACK, drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
+import { flexAlign } from '../../layout/Box/box-align';
 import { Text } from '../../typography/Text/Text.native';
 
 const ICONS = {
@@ -72,7 +73,7 @@ function SeverityMark({ severity }: { severity: ToastCardSeverity }): React.JSX.
 }
 
 /** The inverse card: its ground, corner, shadow and entrance. `style` places it and pads it, never paints it. */
-function Surface({ children, testId, style }: ToastSurfaceProps & { style?: StyleProp<ViewStyle> }): React.JSX.Element {
+function Surface({ children, testId, style }: Omit<ToastSurfaceProps, 'alignSelf'> & { style?: StyleProp<ViewStyle> }): React.JSX.Element {
   const theme = useUiTheme();
   const { radius, shadow, enterMs, enterFromY } = TOAST_SURFACE;
   const entered = useEntrance(true, { durationMs: enterMs, easing: CSS_EASINGS['ease-out'] });
@@ -102,8 +103,8 @@ function Surface({ children, testId, style }: ToastSurfaceProps & { style?: Styl
  * ground, corner and shadow as the packaged card; the subtree reads the inverse
  * palette, unfilled buttons included.
  */
-export function ToastSurface(props: ToastSurfaceProps): React.JSX.Element {
-  return <Surface {...props} />;
+export function ToastSurface({ alignSelf, ...props }: ToastSurfaceProps): React.JSX.Element {
+  return <Surface {...props} style={alignSelf && { alignSelf: flexAlign(alignSelf) }} />;
 }
 
 (ToastSurface as InlineLevel).inlineLevel = false;

@@ -4,7 +4,9 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { signalOnInverse, ToastCard, ToastSurface } from './ToastCard';
-import { inverseColors, inverseTheme } from './toast-inverse';
+import * as entry from './index';
+import { inverseTheme } from './toast-inverse';
+import { inverseColors } from './toast-inverse.core';
 import { ToastFrame } from './ToastLayer';
 import { rgbValues } from '../../../tokens/color';
 import { densityThemeOptions } from '../../../tokens/density';
@@ -61,6 +63,44 @@ describe('ToastFrame', () => {
     expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 0]);
     fireEvent[leave](screen.getByRole('status'));
     expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 1]);
+  });
+});
+
+describe('what a host can reach', () => {
+  it.each(['TOAST_VIEWPORT_SX', 'inverseColors', 'inverseTheme', 'toastSurfaceSx'])('hands out no %s', (handle) => {
+    expect(Object.keys(entry)).not.toContain(handle);
+  });
+
+  it('takes no style on a surface', () => {
+    render(
+      <>
+        <ToastSurface testId="plain">Receipt</ToastSurface>
+        {/* @ts-expect-error a surface has no `sx` */}
+        <ToastSurface testId="styled" sx={{ alignSelf: 'flex-start', padding: '7px' }}>Receipt</ToastSurface>
+      </>,
+    );
+
+    expect(screen.getByTestId('styled').className).toBe(screen.getByTestId('plain').className);
+  });
+});
+
+describe('where a surface stands in its column', () => {
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+    ['stretch', 'stretch'],
+    ['baseline', 'baseline'],
+  ] as const)('puts one that asks for %s at %s', (alignSelf, drawn) => {
+    render(<ToastSurface testId="surface" alignSelf={alignSelf}>Receipt</ToastSurface>);
+
+    expect(getComputedStyle(screen.getByTestId('surface')).alignSelf).toBe(drawn);
+  });
+
+  it('writes nothing for one that asks for no place', () => {
+    render(<ToastSurface testId="surface">Receipt</ToastSurface>);
+
+    expect(getComputedStyle(screen.getByTestId('surface')).alignSelf).toBe('');
   });
 });
 

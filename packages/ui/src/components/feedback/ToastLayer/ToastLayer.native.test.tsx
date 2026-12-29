@@ -18,6 +18,7 @@ import {
   type ToastCardProps,
   type ToastSlotHandle,
 } from './index.native';
+import * as entry from './index.native';
 import { inverseUiTheme } from './toast-inverse.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -352,6 +353,34 @@ describe('the inverse surface (native)', () => {
     expect(styleOf(byId('surface')).backgroundColor).toBe(inks(ground));
     const drawn = [...LABEL_VARIANTS.flatMap((variant) => COLORS.map((color) => `${variant}-${color}`)), 'Recibo'];
     drawn.forEach((label) => expect(getContrastRatio(styleOf(screen.getByText(label)).color, ground)).toBeGreaterThanOrEqual(4.5));
+  });
+
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+    ['stretch', 'stretch'],
+    ['baseline', 'baseline'],
+  ] as const)('puts a surface that asks for %s at %s', (alignSelf, drawn) => {
+    render(<ToastSurface testId="surface" alignSelf={alignSelf}><Text>Recibo</Text></ToastSurface>);
+    expect(styleOf(byId('surface')).alignSelf).toBe(drawn);
+  });
+
+  it('hands a host no style to spread, and takes none', () => {
+    ['TOAST_VIEWPORT_SX', 'inverseColors', 'inverseTheme', 'toastSurfaceSx'].forEach((handle) => expect(Object.keys(entry)).not.toContain(handle));
+    render(
+      <>
+        <ToastSurface testId="plain"><Text>Recibo</Text></ToastSurface>
+        {/* @ts-expect-error a surface has no `style` */}
+        <ToastSurface testId="styled" style={{ padding: 7 }}><Text>Recibo</Text></ToastSurface>
+      </>,
+    );
+    expect(styleOf(byId('styled')).padding).toBe(styleOf(byId('plain')).padding);
+  });
+
+  it('writes nothing for a surface that asks for no place', () => {
+    render(<ToastSurface testId="surface"><Text>Recibo</Text></ToastSurface>);
+    expect(styleOf(byId('surface')).alignSelf).toBe('');
   });
 
   it('leaves a button outside the card in its own colour', () => {

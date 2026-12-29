@@ -11,7 +11,7 @@ import { keyframes, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { ToastGlyph, type ToastGlyphName } from './toast-glyphs';
-import { InverseTheme, toastSurfaceSx } from './toast-inverse';
+import { InverseTheme, moving, toastSurfaceSx } from './toast-inverse';
 import { signalMark } from './toast-inverse.core';
 import {
   TOAST_BUTTON_MIN,
@@ -34,6 +34,7 @@ import type {
 } from './ToastLayer.types';
 import { rem, sxRem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
+import { flexAlign } from '../../layout/Box/box-align';
 import { Text } from '../../typography/Text/Text';
 
 const ICONS: Partial<Record<ToastCardSeverity, ToastGlyphName>> = {
@@ -68,8 +69,7 @@ function SeverityMark({ severity }: { severity: ToastCardSeverity }): React.JSX.
           border: (t) => `${rem(t, TOAST_SPINNER.stroke)} solid`,
           borderColor: 'currentColor',
           borderTopColor: 'transparent',
-          animation: `${spin} 0.8s linear infinite`,
-          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+          ...moving(`${spin} 0.8s linear infinite`),
         }}
       />
     );
@@ -83,48 +83,45 @@ function SeverityMark({ severity }: { severity: ToastCardSeverity }): React.JSX.
   );
 }
 
-const enter = (theme: Theme) =>
-  keyframes({
-    from: { opacity: 0, transform: `translateY(${rem(theme, TOAST_SURFACE.enterFromY)})` },
-    to: { opacity: 1, transform: 'none' },
-  });
-
-/**
- * The inverse frame alone, for a host that draws its own body inside it (a
- * receipt with its own buttons, a notice with a scroller). Same ground, ink,
- * corner and shadow as the packaged card; the subtree reads the inverse palette.
- */
-export function ToastSurface({
+/** The inverse card: its ground, corner, shadow and entrance. `sx` places it and pads it, never paints it. */
+function Surface({
   children,
   testId,
   sx,
-}: ToastSurfaceProps): React.JSX.Element {
-  const theme = useTheme();
+}: Omit<ToastSurfaceProps, 'alignSelf'> & { sx: { alignSelf?: string; px?: number; py?: number } }): React.JSX.Element {
   return (
     <Box
       data-testid={testId}
       // An overlay: it covers the page by design and takes no room in it.
       data-ui-overlay=""
-      sx={{
-        ...toastSurfaceSx(theme),
-        animation: `${enter(theme)} ${TOAST_SURFACE.enterMs}ms ease-out`,
-        '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-        ...sx,
-      }}
+      sx={[toastSurfaceSx, sx]}
     >
       <InverseTheme>{children}</InverseTheme>
     </Box>
   );
 }
 
+/**
+ * The inverse frame alone, for a host that draws its own body inside it (a
+ * receipt with its own buttons, a notice with a scroller). Same ground, ink,
+ * corner and shadow as the packaged card; the subtree reads the inverse palette.
+ */
+export function ToastSurface({ alignSelf, children, testId }: ToastSurfaceProps): React.JSX.Element {
+  return (
+    <Surface testId={testId} sx={{ alignSelf: alignSelf && flexAlign(alignSelf) }}>
+      {children}
+    </Surface>
+  );
+}
+
 /** The quiet line under a queue, on the same surface. */
 export function ToastNote({ children, testId }: ToastNoteProps): React.JSX.Element {
   return (
-    <ToastSurface testId={testId} sx={{ alignSelf: 'center', px: 1.5, py: 0.25 }}>
+    <Surface testId={testId} sx={{ alignSelf: 'center', px: 1.5, py: 0.25 }}>
       <Text variant="caption" as="p">
         {children}
       </Text>
-    </ToastSurface>
+    </Surface>
   );
 }
 
@@ -179,7 +176,7 @@ export function ToastCard<A extends ToastCardAction>({
   const scrolls = useScrolls(words);
   const buttons = actions.length + Number(dismissible);
   return (
-    <ToastSurface testId={testId} sx={{ px: 1.5, py: 1 }}>
+    <Surface testId={testId} sx={{ px: 1.5, py: 1 }}>
       <Box
         data-severity={severity}
         sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5 }}
@@ -233,6 +230,6 @@ export function ToastCard<A extends ToastCardAction>({
           </Box>
         )}
       </Box>
-    </ToastSurface>
+    </Surface>
   );
 }

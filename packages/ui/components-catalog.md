@@ -440,8 +440,8 @@ Components for providing feedback to users about system state and actions.
 ### ToastLayer
 **Purpose**: The pieces a toast queue is drawn with: a layer over the page that lets clicks through, the inverse card and its frame. It has no queue, timer or words of its own
 **Use Cases**: A toast host built on a queue (`@12-apps/notifications/toast/react`), a card body of your own on the toasts' surface, an undo line above a bottom bar. For a ready toast use `Toast` or `Sonner`
-**Features**: `ToastLayer` (top column or bottom lane, `offset` over a bottom bar, safe area), `ToastSlot`/`ToastSlotContent` (others draw into the column), `ToastLane`, `ToastFrame` (role, live region, pauses), `ToastCard` (severity glyph or spinner, lead, actions, close), `ToastNote`, `ToastSurface`, `InverseTheme`, `signalOnInverse`
-**Native**: yes. `offset` is a number of dp and `ToastSurface` takes no `sx`; more gaps in `NATIVE-NOTES.md`.
+**Features**: `ToastLayer` (top column or bottom lane, `offset` over a bottom bar, safe area), `ToastSlot`/`ToastSlotContent` (others draw into the column), `ToastLane`, `ToastFrame` (role, live region, pauses), `ToastCard` (severity glyph or spinner, lead, actions, close), `ToastNote`, `ToastSurface` (`alignSelf` places it across the column), `InverseTheme`, `signalOnInverse`
+**Native**: yes. `offset` is a number of dp; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/ToastLayer`
 **Docs**: `src/components/feedback/ToastLayer/ToastLayer.md`
 
