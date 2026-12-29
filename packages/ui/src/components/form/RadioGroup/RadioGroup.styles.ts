@@ -247,6 +247,8 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     '&:hover': {
       borderColor: palette.main,
       backgroundColor: selected ? (palette.hover ?? palette.dark) : alpha(palette.main, 0.1),
+      // The hovered ground is not the resting one, which may be glass: its ink goes with it.
+      color: selected ? onFill : wordHere(theme, 'primary', alpha(palette.main, 0.1)),
       transform: `translateY(${rem(theme, -1)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(palette.main, 0.2)}`,
     },

@@ -7,26 +7,44 @@ import { Box } from './Box';
 import { ThemeProvider, createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { Chart } from '../../data-display/Chart/Chart';
+import { EmptyState } from '../../data-display/EmptyState/EmptyState';
+import { Progress } from '../../data-display/Progress/Progress';
+import { FormLabel, FormMessage } from '../../form/Form/Form';
 import { Input } from '../../form/Input/Input';
 import { Menubar } from '../../form/Menubar/Menubar';
 import { RadioGroup } from '../../form/RadioGroup/RadioGroup';
 import { Textarea } from '../../form/Textarea/Textarea';
+import { Breadcrumbs } from '../../navigation/Breadcrumbs/Breadcrumbs';
+import { Tabs } from '../../navigation/Tabs/Tabs';
+import { Code } from '../../typography/Code/Code';
 import { Text } from '../../typography/Text/Text';
 import { WorkflowStep } from '../../utility/WorkflowStep/WorkflowStep';
+import { Card } from '../Card/Card';
 
 const OPTIONS = [{ value: 'a', label: 'First', description: 'One' }, { value: 'b', label: 'Second', description: 'Two' }];
 const STEPS = [{ id: 'a', title: 'Placed', description: 'By phone' }, { id: 'b', title: 'Paid', description: 'By card' }];
+
+const TABS = [{ id: 'a', label: 'First', content: 'One' }, { id: 'b', label: 'Second', content: 'Two' }];
 
 ownGroundCases({
   name: 'web',
   boxed: (theme, children, fill) => (
     <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
-      <Box {...fill} dataTestId="box">{children}</Box>
+      {/* The page's body ink, which MUI's baseline gives the document. */}
+      <div style={{ color: theme.palette.text.primary }}>
+        <Box {...fill} dataTestId="box">{children}</Box>
+      </div>
     </ThemeProvider>
   ),
   parts: {
     "a host's own Paper": { part: <Paper><Typography color="text.primary">Host</Typography><Typography color="text.secondary">Quiet</Typography></Paper> },
+    'words with no ink of their own on a Paper': { part: <Paper>Plain</Paper> },
+    'words with no ink of their own in a Card': { part: <Card>Plain</Card> },
+    'words with no ink of their own on a Box of paper': { part: <Box bg="paper">Plain</Box> },
     'the opaque Menubar': { part: <Menubar logo={<Text color="secondary">Logo</Text>} endContent="End" items={[{ id: 'a', label: 'File' }]} ariaLabel="Menu" /> },
+    'the minimal Menubar': { part: <Menubar variant="minimal" logo="Logo" items={[{ id: 'a', label: 'File' }]} ariaLabel="Menu" /> },
+    'the elevated Menubar': { part: <Menubar variant="elevated" logo="Logo" items={[{ id: 'a', label: 'File' }]} ariaLabel="Menu" /> },
+    'the bordered Menubar': { part: <Menubar variant="bordered" logo="Logo" items={[{ id: 'a', label: 'File' }]} ariaLabel="Menu" /> },
     'the glass Menubar': { part: <Menubar variant="glass" glass orientation="vertical" logo="Logo" items={[]} ariaLabel="Menu" /> },
     'the transparent Menubar': { part: <Menubar transparent logo="Logo" items={[]} ariaLabel="Menu" /> },
     'Input with a floating label': { part: <Input label="Name" floating value="Typed" onChange={() => undefined} /> },
@@ -39,5 +57,21 @@ ownGroundCases({
     'RadioGroup, segments,': { part: <RadioGroup variant="segments" value="a" options={OPTIONS} /> },
     'RadioGroup, glass segments,': { part: <RadioGroup variant="segments" glass value="a" options={OPTIONS} /> },
     'RadioGroup, glass cards,': { part: <RadioGroup variant="cards" glass value="a" options={OPTIONS} /> },
+  },
+  onTheFill: {
+    'words with no ink of their own': <p>Plain</p>,
+    'Input, label and helper,': <Input label="Name" helperText="As on the card" />,
+    'Form label and message': <><FormLabel>Name</FormLabel><FormMessage>As on the card</FormMessage></>,
+    Tabs: <Tabs items={TABS} value="a" onChange={() => undefined} />,
+    'underlined Tabs': <Tabs variant="underline" items={TABS} value="a" onChange={() => undefined} />,
+    'pill Tabs': <Tabs variant="pills" items={TABS} value="a" onChange={() => undefined} />,
+    Breadcrumbs: <Breadcrumbs items={[{ label: 'Home', href: '#' }, { label: 'Orders', href: '#' }, { label: 'Late', active: true }]} />,
+    'a Progress label': <><Progress value={40} showLabel /><Progress variant="circular" value={40} showLabel /></>,
+    EmptyState: <EmptyState title="Nothing yet" description="Come back later" />,
+    'inline Code': <Code>const</Code>,
+    'the glass Chart': <Chart variant="glass" glass title="Sales" subtitle="By day" data={[]} />,
+    'RadioGroup, pills,': <RadioGroup variant="buttons" value="a" options={OPTIONS} />,
+    'RadioGroup, segments,': <RadioGroup variant="segments" value="a" options={OPTIONS} />,
+    'RadioGroup, glass segments,': <RadioGroup variant="segments" glass value="a" options={OPTIONS} />,
   },
 });

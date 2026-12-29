@@ -12,6 +12,7 @@ import { parseCorner } from './box-corner';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { parsePx } from './box-px';
+import { inheritedInkSx } from './box-words';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -258,6 +259,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
       resolved,
+      ...(props.color === undefined ? inheritedInkSx(muiTheme, inside) : []),
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme, gapsOf),
       ...containerSx(layout.container),
