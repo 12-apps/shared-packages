@@ -20,7 +20,7 @@ import {
   scrollerRadiusStyle,
   tableDomProps,
 } from './Table.helpers';
-import { useResolvedTable, useTableSelection, useTableWindow } from './Table.hooks';
+import { useResolvedTable, useShownWidth, useTableSelection, useTableWindow } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
 import { bodyCellStyle } from './TableCellLook';
@@ -193,13 +193,11 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
   const showToggle = showsColumnToggle(p, selection);
   const headRef = React.useRef<globalThis.HTMLTableSectionElement>(null);
   const { virtualWindow, onScroll } = useTableWindow(p, headRef);
+  const scroller = useShownWidth(Boolean(p.sections));
 
   return (
     <Box position="relative">
-      <TableContainer
-        style={containerStyle(theme, p)}
-        onScroll={onScroll}
-      >
+      <TableContainer ref={scroller} style={containerStyle(theme, p)} onScroll={onScroll}>
         <StyledTable
           ref={innerRef}
           customVariant={p.variant}

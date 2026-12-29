@@ -315,6 +315,21 @@ describe('native Table sections in a scroller', () => {
     expect(place()).toEqual([shown, 'translateX(210px)']);
   });
 
+  it('keeps the heading in the width on screen when the screen turns and sends no scroll', () => {
+    draw({ data: undefined, sections, columns: wide });
+    measure(390);
+    scrollTo(210);
+    measure(500);
+    expect(place()[1]).toBe('translateX(100px)');
+    // Back again, the rows stay where the wider screen left them.
+    measure(390);
+    expect(place()).toEqual([shown, 'translateX(100px)']);
+    measure(900);
+    expect(place()).toEqual(['', '']);
+    measure(390);
+    expect(place()).toEqual([shown, 'translateX(0px)']);
+  });
+
   it('leaves the heading as it is in a table that fits', () => {
     draw({ data: undefined, sections });
     measure(900);

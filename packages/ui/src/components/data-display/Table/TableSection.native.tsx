@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { plainText } from '../../../platform/text-children';
@@ -25,13 +25,22 @@ export const useSideways = (
   { scrolls, total, available }: { scrolls: boolean; total: number; available: number },
 ) => {
   const [x] = useState(() => new Animated.Value(0));
-  const furthest = total - available;
-  const onScroll = useCallback(
-    // A bounce past either end moves the rows, never the heading off its own.
-    (event: NativeSyntheticEvent<NativeScrollEvent>) =>
-      x.setValue(Math.min(Math.max(event.nativeEvent.contentOffset.x, 0), furthest)),
+  const offset = useRef(0);
+  const furthest = Math.max(total - available, 0);
+  const follow = useCallback(
+    (to: number) => {
+      // A bounce past either end moves the rows, never the heading off its own.
+      offset.current = Math.min(Math.max(to, 0), furthest);
+      x.setValue(offset.current);
+    },
     [x, furthest],
   );
+  const onScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => follow(event.nativeEvent.contentOffset.x),
+    [follow],
+  );
+  // A rotation or a resize may pull the scroller back to its new end and send no scroll.
+  useLayoutEffect(() => follow(offset.current), [follow]);
   return {
     sideways: { x, shown: scrolls ? available : 0 },
     follow: sectioned ? { onScroll, scrollEventThrottle: 16 } : undefined,

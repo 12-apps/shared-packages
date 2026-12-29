@@ -5,7 +5,7 @@
  */
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Table, type ColumnConfig, type TableProps, type TableSection } from '../index';
 
@@ -40,6 +40,11 @@ const asColour = (value: string): string => {
   probe.style.color = value;
   return probe.style.color;
 };
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('Table header, on the web', () => {
   it.each([false, true, '', null])('draws the label for a header of %j, and names nothing twice', (header) => {
@@ -111,10 +116,42 @@ describe('Table looks, on the web', () => {
     const words = screen.getByText('Inside');
     expect(heading().contains(words)).toBe(true);
     expect([words.style.position, words.style.insetInlineStart]).toEqual(['sticky', '0.75rem']);
-    // No wider than its words, or it would have no room to stick in; no wider than the window, so it wraps.
+    // No wider than its words, or it would have no room to stick in; no wider than the scroller, so it wraps.
     expect(words.style.width).toBe('fit-content');
-    expect(words.style.maxWidth).toContain('100vw');
+    expect(words.style.maxWidth).toBe('min(100%, calc(var(--table-shown-width, 100vw) - 2 * 1.5rem))');
     expect(window.getComputedStyle(screen.getByRole('table')).overflow).toBe('clip');
+  });
+
+  /** The width the headings are told their scroller shows. */
+  const shownWidth = () =>
+    (screen.getByRole('table').parentElement as HTMLElement).style.getPropertyValue('--table-shown-width');
+
+  it('tells the headings the width their scroller shows, again when it changes, in no table but theirs', () => {
+    const observer = { resized: () => undefined as void, disconnect: vi.fn() };
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(resized: () => void) { observer.resized = resized; }
+      observe = vi.fn();
+      disconnect = observer.disconnect;
+    });
+    const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    const { again, unmount } = draw({ data: undefined, sections });
+    expect(shownWidth()).toBe('300px');
+    width.mockReturnValue(640);
+    observer.resized();
+    expect(shownWidth()).toBe('640px');
+    again({});
+    expect([shownWidth(), observer.disconnect.mock.calls.length]).toEqual(['', 1]);
+    again({ data: undefined, sections });
+    expect(shownWidth()).toBe('640px');
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalledTimes(2);
+  });
+
+  it('measures the width once where nothing tells of a resize', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    draw({ data: undefined, sections });
+    expect(shownWidth()).toBe('300px');
   });
 
   it.each<[TableProps['variant'], string]>([['default', 'hidden'], ['plain', 'visible']])(

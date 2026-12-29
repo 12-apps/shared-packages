@@ -39,10 +39,14 @@ export const sectionCellStyle = (theme: Theme): React.CSSProperties => ({
   backgroundColor: theme.palette.action.hover,
 });
 
+/** The width a sectioned table's scroller shows, which `useShownWidth` keeps on it. */
+export const SHOWN_WIDTH = '--table-shown-width';
+
 /**
  * The heading's words, which stay at the scroller's left edge while the rows
  * scroll sideways: the cell spans the table, so it is the words that stick, a
- * compact cell's padding in, and wrap within the window whatever the padding.
+ * compact cell's padding in, and wrap within the scroller whatever the padding
+ * (within the window until it is measured, as in a server's first draw).
  */
 export const sectionTitleStyle = (theme: Theme): React.CSSProperties => {
   const inset = rem(theme, TABLE_DENSITY_METRICS.compact.cellPadding[1]);
@@ -51,7 +55,7 @@ export const sectionTitleStyle = (theme: Theme): React.CSSProperties => {
     position: 'sticky',
     insetInlineStart: inset,
     width: 'fit-content',
-    maxWidth: `min(100%, calc(100vw - 2 * ${widestPadding}))`,
+    maxWidth: `min(100%, calc(var(${SHOWN_WIDTH}, 100vw) - 2 * ${widestPadding}))`,
   };
 };
 

@@ -1,6 +1,6 @@
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 // A server render has no layout to measure, and React warns about
 // `useLayoutEffect` there; the effect below only measures, so on the server
@@ -20,6 +20,7 @@ import {
 } from './Table.helpers';
 import { allRowKeys, tableRows, toggleSelection } from './Table.model';
 import { priorityHidden, widthClassOf } from './Table.responsive';
+import { SHOWN_WIDTH } from './TableCellLook';
 
 /**
  * The virtual window. `rowHeight` and `containerHeight` are design px: the
@@ -225,4 +226,29 @@ export const useTableWindow = (table: TableProps, headRef: RefObject<globalThis.
     headerRefFor(windowHeight, headRef),
   );
   return windowHeight ? { virtualWindow: visibleItems, onScroll: handleScroll } : {};
+};
+
+/**
+ * Keeps the width the scroller shows (its scrollbar left out) in `SHOWN_WIDTH`,
+ * for a section's heading to wrap in: the window's width is not it, in a panel
+ * or a column narrower than the window. A variable, so a resize draws nothing
+ * again; not a container query, whose containment would give a table in a
+ * parent that fits its content no width at all. Only a table with `sections`
+ * is measured.
+ */
+export const useShownWidth = (sectioned: boolean): RefObject<HTMLDivElement | null> => {
+  const scroller = useRef<HTMLDivElement>(null);
+  useIsomorphicLayoutEffect(() => {
+    const element = scroller.current;
+    if (!sectioned || !element) return undefined;
+    const measure = (): void => element.style.setProperty(SHOWN_WIDTH, `${element.clientWidth}px`);
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      element.style.removeProperty(SHOWN_WIDTH);
+    };
+  }, [sectioned]);
+  return scroller;
 };
