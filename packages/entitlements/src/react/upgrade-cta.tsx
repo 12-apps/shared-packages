@@ -41,8 +41,11 @@ export function useUpgradeAsk(): UpgradeAskState {
 
 /**
  * The ref of an answer to a press, a refusal with the button to try again: it
- * comes into view as it appears, where the button scrolls with the rows. A device's view has no such call,
- * and nothing there moves the page off the answer: it takes the button's place.
+ * comes into view as it appears, where the button scrolls with the rows. It goes
+ * on a box around the `Alert`, never on the `Alert`: that one enters smaller and
+ * lifted, and the scroll would measure it there and stop short of its last line.
+ * A device's view has no such call, and nothing there moves the page off the
+ * answer: it takes the button's place.
  */
 function showAnswer(node: object | null): void {
   if (node !== null && 'scrollIntoView' in node) {
@@ -84,9 +87,11 @@ export function UpgradeCta({
     // Never the raw plan key, not even here: while the commercial name is
     // still loading, `requestReceived` gets null and drops the clause.
     return (
-      <Alert ref={showAnswer} variant="info" data-testid="upsell-request-sent">
-        {copy.requestReceived({ planName })}
-      </Alert>
+      <Box ref={showAnswer}>
+        <Alert variant="info" data-testid="upsell-request-sent">
+          {copy.requestReceived({ planName })}
+        </Alert>
+      </Box>
     );
   }
   const ask = (): void => {

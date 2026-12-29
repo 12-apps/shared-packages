@@ -358,6 +358,8 @@ describe("the dialog's actions", () => {
     expect(shown.mock.calls).toEqual([[{ block: 'nearest' }]]);
     const [seen] = shown.mock.contexts;
     expect(seen?.contains(answer)).toBe(true);
+    // The box around the alert: the alert itself is still entering, lifted and small.
+    expect(seen).not.toBe(answer);
     for (const again of screen.queryAllByTestId('upsell-cta')) {
       expect(seen?.contains(again)).toBe(true);
     }
