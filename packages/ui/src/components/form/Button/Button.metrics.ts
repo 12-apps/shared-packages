@@ -1,6 +1,7 @@
 import { darken, lighten } from '../../../tokens/color';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import { pxAsDp, type BoxPx } from '../../layout/Box/box-px';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -83,8 +84,20 @@ export const BUTTON_LINE_HEIGHT = 1.75;
 
 /** The wash behind an outline, ghost or text button while it is hovered or pressed. */
 export const BUTTON_WASH_ALPHA = 0.1;
-/** The ring a held `outline`, `text`, `ghost` or `glass` button draws inside its edge, in its label's ink (FUT-8231). */
+/** The mark a held `outline`, `text`, `ghost` or `glass` button draws inside its edge, in its label's ink (FUT-8231). */
 export const PRESS_RING_WIDTH = 2;
+
+/**
+ * Whether that mark is a line along the bottom edge in place of a ring: an
+ * `inline` button, or one with no `paddingX` to speak of, has its first and
+ * last letters at the sides, and a ring would run through them.
+ */
+export const pressesOnALine = ({ inline, tapSize, sides }: { inline?: boolean; tapSize?: number | BoxPx; sides?: number | BoxPx }): boolean =>
+  inline === true || (tapSize === undefined && sides !== undefined && Number(pxAsDp(sides)) < 2 * PRESS_RING_WIDTH);
+
+/** The mark as a shadow, which takes no room and leaves the outline to the keyboard focus; `width` as each renderer writes a length. */
+export const pressMark = (line: boolean, width: string, ink: string): string =>
+  line ? `inset 0 -${width} 0 0 ${ink}` : `inset 0 0 0 ${width} ${ink}`;
 export const GLASS_BACKGROUND_ALPHA = 0.1;
 export const GLASS_BACKGROUND_ALPHA_PRESSED = 0.2;
 export const GLASS_BORDER_ALPHA = 0.2;

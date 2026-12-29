@@ -22,6 +22,7 @@ import {
   GLASS_BORDER_ALPHA,
   buttonPalette,
   gradientStops,
+  pressesOnALine,
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
@@ -286,7 +287,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       ...shape,
       paint.container,
       waiting?.container,
-      state.pressed && !inactive ? pressedLook(paint, own, variant) : null,
+      state.pressed && !inactive ? pressedLook(paint, own, variant, pressesOnALine({ ...props, sides: paddingX })) : null,
       glowing,
       roomStyle(props),
       labelAlign === 'start' ? styles.start : null,

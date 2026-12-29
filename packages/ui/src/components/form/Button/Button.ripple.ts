@@ -3,7 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { getLuminance } from '../../../tokens/color';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { PRESS_RING_WIDTH } from './Button.metrics';
+import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
 
 /**
  * THE PRESS RIPPLE OF A FILLED BUTTON IS PAINTED ON THE SIDE THAT NEVER LOWERS THE LABEL (FUT-4861).
@@ -57,15 +57,16 @@ export const QUIET_PRESS = '&:has(.MuiTouchRipple-ripple:not(.MuiTouchRipple-rip
  * the button cannot know any wash lowers some word. So nothing is laid under
  * the word: the button wears its rest fill and ink, and the press is a ring
  * inside its edge in that same ink, as visible on any ground as the word is.
+ * With no room beside the word (`line`, see `pressesOnALine`) it is a line under it.
  */
-export const quietPressStyles = (theme: Theme, variant: string | undefined, { backgroundColor, color }: CSSObject): CSSObject =>
+export const quietPressStyles = (theme: Theme, variant: string | undefined, { backgroundColor, color }: CSSObject, line = false): CSSObject =>
   color === undefined || FILLED_VARIANTS.has(variant ?? '')
     ? {}
     : {
         [QUIET_PRESS]: {
           backgroundColor,
           color,
-          '& .MuiTouchRipple-root': { boxShadow: `inset 0 0 0 ${rem(theme, PRESS_RING_WIDTH)} currentColor` },
+          '& .MuiTouchRipple-root': { boxShadow: pressMark(line, rem(theme, PRESS_RING_WIDTH), 'currentColor') },
           '& .MuiTouchRipple-ripple': { color: 'transparent' },
         },
       };

@@ -9,7 +9,7 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonContent, LOADING_LABEL_STYLE } from './Button.content';
 import { buttonProgressStyles, useButtonPress, type ButtonPressState } from './Button.progress';
-import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
+import { BUTTON_ICON_GLYPH_SIZE, pressesOnALine } from './Button.metrics';
 import { OnPage } from '../../../platform/on-page';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -36,6 +36,8 @@ interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 
   variant: string;
   color: string;
   progressing: boolean;
+  /** The press is a line under the label, not a ring: see `pressesOnALine`. */
+  line: boolean;
   held: boolean;
   busy: boolean;
   ground?: (own: CSSObject, over: CSSObject) => CSSObject;
@@ -43,7 +45,7 @@ interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 
 
 const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ButtonLook }>(({
   theme,
-  look: { variant, color, glow, pulse, progressing, held, busy, underline, labelAlign, ground },
+  look: { variant, color, glow, pulse, progressing, line, held, busy, underline, labelAlign, ground },
 }) => {
   const palette = getColorFromTheme(theme, color);
 
@@ -61,7 +63,7 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
     ...iconAlignmentStyles(theme),
     ...look,
     // A button held by its form keeps its own look, whatever is pressed.
-    ...(held ? {} : quietPressStyles(theme, variant, look)),
+    ...(held ? {} : quietPressStyles(theme, variant, look, line)),
     ...buttonEmphasisStyles(theme, palette, glow, pulse, variant, color),
   };
   /** What is drawn over the variant's look, on a soft ground too. */
@@ -284,7 +286,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         size={muiSizeFor(size)}
         look={{
           variant, color, glow, pulse, underline, labelAlign,
-          progressing: progress != null, held: press.held, busy: press.busy, ground: onGround?.styles,
+          line: pressesOnALine(shape), progressing: progress != null, held: press.held, busy: press.busy, ground: onGround?.styles,
         }}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the

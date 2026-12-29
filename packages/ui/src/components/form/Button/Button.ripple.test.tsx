@@ -106,6 +106,12 @@ describe('Button press ripple colour (FUT-4861)', () => {
     }
   });
 
+  it.each([{ inline: true }, { paddingX: 0 }, { paddingX: 'px(2)' }] as const)('%o: with no room beside the word a press is a line under it, not a ring through its letters (FUT-8231)', (shape) => {
+    const { cls } = renderButton('light', { variant: 'text', ...shape });
+    expect(heldRule(cls, ' .MuiTouchRipple-root')?.getPropertyValue('box-shadow')).toMatch(/^inset 0 -\S+ 0 0 currentcolor$/iu);
+    cleanup();
+  });
+
   it('a filled button and one told its ground draw no ring', () => {
     const cases: ButtonProps[] = [
       { variant: 'solid' },
