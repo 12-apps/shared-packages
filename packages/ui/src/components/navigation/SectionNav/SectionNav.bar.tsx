@@ -251,12 +251,7 @@ function MoreSlot({ more, context }: { more: SectionNavMenu; context: SlotContex
       testId={more.dataTestId ?? `${context.dataTestId}-more`}
       compact={context.compact}
       control={{
-        ...controlProps({
-          href: undefined,
-          linkComponent: context.linkComponent,
-          inert: more.disabled === true,
-          onClick: () => context.toggle('more'),
-        }),
+        ...controlProps({ href: undefined, linkComponent: context.linkComponent, inert: more.disabled === true, onClick: () => context.toggle('more') }),
         'aria-expanded': open === 'more',
         ...slotAttributes({ accessibleName: more.accessibleName, trackingName: more.trackingName }),
       }}

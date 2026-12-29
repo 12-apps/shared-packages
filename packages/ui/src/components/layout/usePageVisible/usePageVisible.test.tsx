@@ -7,7 +7,7 @@ import { usePageVisible } from './usePageVisible';
 const stand = (state: DocumentVisibilityState): void => {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
 };
-const change = (state: DocumentVisibilityState): void => {
+const go = (state: DocumentVisibilityState): void => {
   stand(state);
   act(() => void document.dispatchEvent(new Event('visibilitychange')));
 };
@@ -28,9 +28,9 @@ describe('usePageVisible (web)', () => {
   it('follows the page off the screen and back', () => {
     const { result } = renderHook(() => usePageVisible());
     expect(result.current).toBe(true);
-    change('hidden');
+    go('hidden');
     expect(result.current).toBe(false);
-    change('visible');
+    go('visible');
     expect(result.current).toBe(true);
   });
 

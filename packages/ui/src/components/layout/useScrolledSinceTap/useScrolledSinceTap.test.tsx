@@ -12,13 +12,13 @@ async function fresh(): Promise<() => boolean> {
   return renderHook(() => useScrolledSinceTap()).result.current;
 }
 
-function drawer(): { box: HTMLElement; button: HTMLElement } {
+function drawer(): { panel: HTMLElement; control: HTMLElement } {
   const box = document.createElement('div');
   box.style.overflowY = 'auto';
   const button = document.createElement('button');
   box.append(button);
   document.body.append(box);
-  return { box, button };
+  return { panel: box, control: button };
 }
 
 afterEach(() => {
@@ -52,18 +52,18 @@ describe('useScrolledSinceTap (web)', () => {
 
   it('sees a scroller around what was tapped move, where the window stands still', async () => {
     const scrolled = await fresh();
-    const { box, button } = drawer();
-    fireEvent.click(button);
+    const { panel, control } = drawer();
+    fireEvent.click(control);
     expect(scrolled()).toBe(false);
-    box.scrollTop = 80;
+    fireEvent.scroll(panel, { target: { scrollTop: 80 } });
     expect(scrolled()).toBe(true);
   });
 
   it('hears a tap on a control that stops the event', async () => {
     const scrolled = await fresh();
-    const { button } = drawer();
-    button.addEventListener('click', (event) => event.stopPropagation());
-    fireEvent.click(button);
+    const { control } = drawer();
+    control.addEventListener('click', (event) => event.stopPropagation());
+    fireEvent.click(control);
     scrollTo(50);
     expect(scrolled()).toBe(true);
   });

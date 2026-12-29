@@ -27,7 +27,9 @@ function Block(): React.JSX.Element {
 }
 
 /** Lets the frame waited for, the measures and any `ms` of following run. */
-const settle = (ms = 40): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+const settle = async (ms = 40): Promise<void> => {
+  await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+};
 
 interface Stood {
   sent: { y: number; animated: boolean }[];
@@ -35,24 +37,24 @@ interface Stood {
   height: number;
 }
 
-function stand(scroller: HTMLElement, height = 100): Stood {
-  const stood: Stood = { sent: [], at: 0, height };
+function stand(scroller: HTMLElement, { height = 100, at = 0 } = {}): Stood {
+  const page: Stood = { sent: [], at, height };
   place(scroller, () => 0, () => 300);
-  place(scroller.firstElementChild as Element, () => -stood.at, () => 1000);
-  place(screen.getByTestId('block'), () => 600 - stood.at, () => stood.height);
+  place(scroller.firstElementChild as Element, () => -page.at, () => 1000);
+  place(screen.getByTestId('block'), () => 600 - page.at, () => page.height);
   Object.assign(scroller, {
     scrollTo: (to: { y: number; animated: boolean }) => {
-      stood.sent.push(to);
-      stood.at = to.y;
+      page.sent.push(to);
+      page.at = to.y;
     },
   });
-  return stood;
+  return page;
 }
 
-async function draw(height?: number): Promise<Stood> {
+async function draw(from?: { height?: number; at?: number }): Promise<Stood> {
   render(<FieldScrollView testID="scroller"><Block /></FieldScrollView>);
   await settle();
-  return stand(screen.getByTestId('scroller'), height);
+  return stand(screen.getByTestId('scroller'), from);
 }
 
 const reveal = (...args: Parameters<UseReveal['revealBlock']>): void => seen.acts?.revealBlock(...args);
@@ -77,15 +79,14 @@ describe('revealBlock (native)', () => {
   });
 
   it('leaves a block that is whole in view where it is', async () => {
-    const stood = await draw();
-    stood.at = 450;
+    const stood = await draw({ at: 450 });
     reveal(seen.block);
     await settle();
     expect(stood.sent).toEqual([]);
   });
 
   it('shows the top of a block taller than the room', async () => {
-    const stood = await draw(350);
+    const stood = await draw({ height: 350 });
     reveal(seen.block, { topInset: 20 });
     await settle();
     expect(stood.sent.map(({ y }) => y)).toEqual([568]);

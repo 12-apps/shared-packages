@@ -6,8 +6,6 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { Alert } from '../Alert/Alert.native';
 
-const theme = createUiTheme();
-
 describe('CompactAlert (native)', () => {
   it('gives the close button the field height both ways', () => {
     render(<CompactAlert closable closeLabel="Close" description="x" />);
@@ -21,6 +19,7 @@ describe('CompactAlert (native)', () => {
 
   it('has less room around its words than an Alert, whose close button stays as it is', () => {
     render(<><CompactAlert closable closeLabel="Close" description="x" dataTestId="tight" /><Alert closable closeLabel="Close" description="x" dataTestId="usual" /></>);
+    const theme = createUiTheme();
     const room = { paddingTop: `${theme.spacing(1)}px`, paddingLeft: `${theme.spacing(1.5)}px` };
     expect(screen.getByTestId('tight')).toHaveStyle(room);
     expect(screen.getByTestId('usual')).not.toHaveStyle(room);
