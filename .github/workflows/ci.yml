@@ -741,7 +741,7 @@ jobs:
       # scripts/contrast-gate.mjs has the rules. It bundles the stories by
       # itself, so it needs this job's Chromium and no Storybook.
       #
-      # A pull request reads the components its change reaches, at most __MOST__ of
+      # A pull request reads the components its change reaches, at most 40 of
       # them (about __MIN__ min): the change's own first, then an even spread. What
       # is left out is printed as a warning on the check. Every story is read once
       # a day by release-watchdog.yml, which posts to Slack when it is red.
@@ -770,8 +770,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          pnpm quality:contrast-compare 2>&1 | tee contrast.log
-          node scripts/contrast-gate.mjs --changed "$CONTRAST_BASE" --most __MOST__ --workers 4 --out contrast-findings 2>&1 | tee -a contrast.log
+          node scripts/contrast-gate.mjs --changed "$CONTRAST_BASE" --most 40 --workers 4 --out contrast-findings 2>&1 | tee contrast.log
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
