@@ -1,5 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { densityFontSize } from './density.core';
+
 /**
  * THE ONE WAY A COMPONENT WRITES A SIZE (FUT-2585).
  *
@@ -46,6 +48,15 @@ export function rem(theme: Theme, px: number): string {
  */
 export function sxRem(px: number): (theme: Theme) => string {
   return (theme) => rem(theme, px);
+}
+
+/**
+ * {@link rem} for a TOUCH TARGET: a compact density draws smaller, but a finger
+ * stays the size it is, so the length never goes under the `px` asked for. A
+ * roomier density still grows it, and so does the reader's own base font.
+ */
+export function tapRem(theme: Theme, px: number): string {
+  return rem(theme, px * Math.max(1, densityFontSize(1) / theme.typography.fontSize));
 }
 
 /** A length list (`'0 8px 32px'`-shaped) with every entry through {@link rem}. */
