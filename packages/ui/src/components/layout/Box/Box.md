@@ -363,9 +363,16 @@ a `container`: a `below` inside measures the one around it.
 ```
 
 `hover` takes the values `bg` and `borderColor` take, and holds while a mouse or
-a pen is over the box. The words inside change ink with the ground, so a palette
-ground stays readable. What `hover` leaves out stays as the box has it, and a
-`hover.bg` replaces a `tint`. `borderColor` colours the border the box already
+a pen is over the box. Over a palette ground, name the words' ink as on any
+[fill](#words-on-a-fill): `onFill` reads on the page at rest and on the fill
+under the pointer.
+
+```tsx
+<Box bg="paper" hover={{ bg: 'primary' }}><Text color="primary" ink="onFill">…</Text></Box>
+```
+
+What `hover` leaves out stays as the box has it, and a `hover.bg` replaces a
+`tint`. `borderColor` colours the border the box already
 has: with no `bordered` it draws nothing. Add `transition="colors"` to ease it.
 
 A touch never turns it on, so a tap leaves no colour behind. On native it needs a

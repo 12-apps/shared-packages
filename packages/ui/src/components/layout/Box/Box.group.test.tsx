@@ -47,15 +47,17 @@ describe.each(THEMES)('Box (web): hover, %s', (_mode, theme) => {
   it('is the ground, the edge and the ink of a box that has them for good', () => {
     render(
       <ThemeProvider theme={theme}>
-        <Box tint={{ color: 'primary' }} bordered hover={{ bg: 'primary', borderColor: 'primary' }} dataTestId="box"><Text testID="a">One</Text></Box>
-        <Box bordered bg="primary" borderColor="primary" dataTestId="lit"><Text testID="b">One</Text></Box>
+        <Box tint={{ color: 'primary', alpha: 0.1 }} bordered hover={{ bg: 'primary', borderColor: 'primary' }} dataTestId="box"><Text testID="a" color="primary" ink="onFill">One</Text></Box>
+        <Box bordered bg="primary" borderColor="primary" dataTestId="lit"><Text testID="b" color="primary" ink="onFill">One</Text></Box>
       </ThemeProvider>,
     );
     const before = styleOf('box').backgroundColor;
+    const word = styleOf('a').color;
     point('pointerover', 'mouse');
     expect(styleOf('box').backgroundColor).toBe(styleOf('lit').backgroundColor);
     expect(styleOf('box').borderTopColor).toBe(styleOf('lit').borderTopColor);
     expect(styleOf('a').color).toBe(styleOf('b').color);
+    expect(styleOf('a').color).not.toBe(word);
     point('pointerout', 'mouse');
     expect(styleOf('box').backgroundColor).toBe(before);
   });

@@ -2,7 +2,7 @@ import type { BoxBackground, BoxBorderColor } from './Box.base';
 
 /** What a box changes under the pointer, in the values `bg` and `borderColor` take. */
 export interface BoxHover {
-  /** The ground, in place of `bg` and `tint`. The ink of the words inside follows it. */
+  /** The ground, in place of `bg` and `tint`. Words inside with `ink="onFill"` are calculated on it. */
   bg?: BoxBackground;
   /** The colour of the border the box has; it adds none. */
   borderColor?: BoxBorderColor;
