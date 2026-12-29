@@ -12,7 +12,7 @@
 import type { JSX } from 'react';
 
 import { Badge } from '@12-apps/ui/data-display/Badge';
-import { Box } from '@12-apps/ui/mui/Box';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
 
 import type { NotificationMessages } from '../messages';
 
@@ -23,25 +23,8 @@ import type { LiveActivitiesConfig } from './live-config';
 import type { LiveSeenStore } from './live-seen';
 import type { InboxStore } from './inbox-state';
 
-const triggerSx = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  p: 0.5,
-  border: 'none',
-  background: 'none',
-  cursor: 'pointer',
-  color: 'text.primary',
-  lineHeight: 0,
-  '& *': { cursor: 'pointer' },
-  '&:hover': { color: 'primary.main' },
-  '&:focus-visible': {
-    outline: '2px solid',
-    outlineColor: 'primary.main',
-    outlineOffset: '2px',
-    borderRadius: '50%',
-  },
-} as const;
+/** The keyboard ring round the bell. */
+const FOCUS_RING = { width: 2, color: 'primary', offset: 2 } as const;
 
 export interface BellButtonProps {
   onClick: () => void;
@@ -76,9 +59,16 @@ function BellTrigger({
   messages: NotificationMessages;
 }): JSX.Element {
   return (
-    <Box
-      component="button"
-      type="button"
+    <RowButton
+      plain
+      hover="ink"
+      width="auto"
+      direction="row"
+      align="center"
+      justify="center"
+      p={0.5}
+      radius="full"
+      focusRing={FOCUS_RING}
       onClick={onClick}
       // `openBellWithUnread` rather than a new message, and not for want of
       // precision: `NotificationMessages` is REQUIRED of every host, so adding
@@ -86,7 +76,6 @@ function BellTrigger({
       // The sentence a host wrote for "you have N" is the sentence this wants.
       aria-label={count > 0 ? messages.openBellWithUnread(count) : messages.openBell}
       data-testid="notifications-bell"
-      sx={triggerSx}
     >
       <Badge
         content={count > 0 ? count : undefined}
@@ -101,7 +90,7 @@ function BellTrigger({
       >
         <BellIcon size={28} />
       </Badge>
-    </Box>
+    </RowButton>
   );
 }
 

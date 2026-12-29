@@ -753,8 +753,9 @@ createWebNotifications({
   from your handler if it should.
 - Layout is ours: the controls start from the left, side by side when they fit
   and each across the row when the row is narrower than 15rem (a container
-  query, never the viewport), and a control is held to a 40 px floor below 600 px
-  of row width. Pass the controls as direct children of one fragment (or an
+  query, never the viewport). The controls' height is yours, on the web and on a
+  device: give each at least 40 px (`tapSize` or `minTapHeight` on ui's
+  `Button`). Pass the controls as direct children of one fragment (or an
   array) so each is one flex item.
 - Called during the row's render, once per row per render: return an element,
   keep hooks in the component it names, and do not throw. The words on the
@@ -794,6 +795,40 @@ attentionView<SeatRequest>({
   render for the head to ask this, so keep it pure.
 - Optional `messages.pendingTitle` words the list's heading while it holds the
   head ("Waiting" rather than "Also waiting"); omitted, `othersTitle` is used.
+
+## On React Native
+
+`@12-apps/notifications/react` and `/manifest/web` declare a `react-native`
+condition: the bell, the panel, the live cards and the preferences screen are one
+source, drawn by the native pieces of `@12-apps/ui`. What a device host adds:
+
+```tsx
+export const notifications = createWebNotifications({
+  apiBase: 'https://api.example.com/account', // absolute: a device has no origin
+  transport,                                  // or its own, with the session it holds
+  messages,
+  webPush: { devicePermission },              // optional, below
+});
+
+<UiProvider>
+  <StorageProvider binding={storage}>
+    <PortalHost>{app}</PortalHost>
+  </StorageProvider>
+</UiProvider>
+```
+
+- `StorageProvider` (`@12-apps/ui/utility/Storage`) keeps which live activities
+  were seen. Without it they are remembered until the app closes.
+- `PortalHost` (`@12-apps/ui/utility/Portal`) is where the panel opens.
+- `webPush.devicePermission({ ask })` answers `granted`, `denied` or
+  `undetermined` for the device's own push. It is called with `ask: false` when
+  the preferences screen mounts, and must then only read; with `ask: true` when
+  the reader presses the button, and may then prompt. Register the push token
+  with your server yourself: this package sends to browsers only. Without the
+  function the card is not drawn.
+- A device ties no description to a link, so the body of `renderCard` stays in
+  the screen reader's order there, after the card's link.
+- `@12-apps/notifications/attention/react` has no native build yet.
 
 ## What does NOT come with it
 

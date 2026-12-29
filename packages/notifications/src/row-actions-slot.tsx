@@ -1,10 +1,10 @@
 /**
  * The host's controls on a row, drawn BESIDE the row's own target.
  *
- * Shared by the inbox rows and the attention list so both slots keep one
- * layout: every width decision is a CONTAINER query on the slot, never the
- * viewport, so a 400 px drawer and a 286 px popover are each judged by the room
- * they actually have.
+ * The attention list's slot: every width decision is a CONTAINER query on the
+ * slot, never the viewport, so a 400 px drawer and a 286 px popover are each
+ * judged by the room they actually have. The inbox rows' own is
+ * `react/row-actions-slot.tsx`, which draws on a device too.
  */
 import type { JSX, ReactNode } from 'react';
 
@@ -37,11 +37,6 @@ const rowSx = {
   },
 } as const;
 
-/** `null`, `undefined` and booleans draw nothing: the row stays as it was. */
-export function hasActions(actions: ReactNode): boolean {
-  return actions !== null && actions !== undefined && typeof actions !== 'boolean';
-}
-
 /**
  * A sibling of the row's target, after it in tab order: a control here is never
  * nested in the target and a click here never reaches it.
@@ -63,3 +58,5 @@ export function RowActionsSlot({
     </Box>
   );
 }
+
+export { hasActions } from './has-actions';

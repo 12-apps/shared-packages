@@ -11,7 +11,8 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Switch } from '@12-apps/ui/form/Switch';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { NotificationMessages } from '../messages';
@@ -19,6 +20,11 @@ import { NOTIFICATION_CHANNELS, type NotificationChannel } from '../types';
 
 import type { NotificationsApiClient, PreferencesPayload } from './api';
 import { WebPushDeviceSetup, type WebPushSetupConfig } from './web-push-setup';
+
+/** Under this window width a category's channels sit two to a row. */
+const TWO_COLUMNS_BELOW = 600;
+const TWO_COLUMNS = ['1fr', '1fr'] as const;
+const FOUR_COLUMNS = ['1fr', '1fr', '1fr', '1fr'] as const;
 
 type Availability = Record<NotificationChannel, boolean>;
 
@@ -37,26 +43,27 @@ function CategoryCard({
   onToggle: (channel: NotificationChannel, enabled: boolean) => void;
 }): JSX.Element {
   const labels = messages.categoryLabels[category];
+  const compact = useCompact(TWO_COLUMNS_BELOW);
   return (
     <Box
-      sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}
+      direction="column"
+      p={2}
+      bordered
+      radius="2x"
       data-testid={`prefs-${category}`}
     >
-      <Text variant="body" size="sm" weight="semibold" as="p">
+      <Text variant="body" size="sm" weight="semibold">
         {labels?.title ?? messages.categoryFallbackTitle(category)}
       </Text>
       {labels?.description ? (
-        <Text variant="caption" size="xs" color="secondary" as="p">
+        <Text variant="caption" size="xs" color="secondary">
           {labels.description}
         </Text>
       ) : null}
       <Box
-        sx={{
-          mt: 1.5,
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' },
-          gap: 1,
-        }}
+        mt={1.5}
+        columns={compact ? TWO_COLUMNS : FOUR_COLUMNS}
+        gap={1}
       >
         {NOTIFICATION_CHANNELS.map((channel) => (
           <Switch
@@ -92,14 +99,13 @@ function UnavailableHints({
   const unavailable = NOTIFICATION_CHANNELS.filter((channel) => !availability[channel]);
   if (unavailable.length === 0) return null;
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+    <Box direction="column" gap={0.5}>
       {unavailable.map((channel) => (
         <Text
           key={channel}
           variant="caption"
           size="xs"
           color="secondary"
-          as="p"
           data-testid={`prefs-hint-${channel}`}
         >
           {messages.channelLabels[channel] ?? channel}:{' '}
@@ -196,22 +202,21 @@ export function PreferencesScreen({
     <Box
       component="section"
       data-testid="notification-prefs-view"
-      sx={{
-        maxWidth: 640,
-        mx: 'auto',
-        width: '100%',
-        px: 2,
-        py: 4,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-      }}
+      maxWidth={640}
+      mx="auto"
+      width="100%"
+      px={2}
+      py={4}
+      direction="column"
+      gap={2}
     >
-      <Box>
-        <Text variant="heading" size="lg" as="h1">
-          {messages.preferencesTitle}
-        </Text>
-        <Text variant="caption" size="sm" color="secondary" as="p">
+      <Box direction="column">
+        <Box component="h1" m={0} direction="column">
+          <Text variant="heading" size="lg">
+            {messages.preferencesTitle}
+          </Text>
+        </Box>
+        <Text variant="caption" size="sm" color="secondary">
           {messages.preferencesLead} {footer}
         </Text>
       </Box>

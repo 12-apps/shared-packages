@@ -2,40 +2,21 @@
 import type { JSX } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { alpha, type Theme } from '@12-apps/ui/mui/styles';
+import { Box } from '@12-apps/ui/layout/Box';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { NotificationMessages } from '../messages';
 import type { InboxNotification } from '../wire';
 
-import { hasActions, RowActionsSlot } from '../row-actions-slot';
+import { hasActions } from '../has-actions';
 
 import { relativeTime } from './relative-time';
 import type { NotificationActionsRenderer } from './row-actions';
+import { RowActionsSlot } from './row-actions-slot';
 
-const contentButtonSx = {
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 0.25,
-  textAlign: 'left',
-  border: 'none',
-  background: 'none',
-  p: 0,
-  cursor: 'pointer',
-  color: 'text.primary',
-  fontFamily: 'inherit',
-} as const;
-
-const unreadDotSx = {
-  width: 8,
-  height: 8,
-  borderRadius: '50%',
-  bgcolor: 'primary.main',
-  flex: '0 0 auto',
-} as const;
+/** The wash an unread row sits on. */
+const UNREAD_TINT = { color: 'primary', alpha: 0.06 } as const;
 
 export function NotificationRow({
   notification,
@@ -56,40 +37,39 @@ export function NotificationRow({
   return (
     <Box
       data-testid={`notification-${notification.id}`}
-      sx={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 1,
-        ...(withActions ? { flexWrap: 'wrap' } : {}),
-        py: 1.5,
-        px: 1,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        bgcolor: unread ? (t: Theme) => alpha(t.palette.primary.main, 0.06) : 'transparent',
-      }}
+      direction="row"
+      align="start"
+      gap={1}
+      {...(withActions ? { wrap: true } : {})}
+      py={1.5}
+      px={1}
+      bordered="bottom"
+      {...(unread ? { tint: UNREAD_TINT } : {})}
     >
-      <Box
-        component="button"
-        type="button"
+      <RowButton
+        plain
+        flex={1}
+        minWidth={0}
+        direction="column"
+        gap={0.25}
         onClick={() => onOpen(notification)}
         aria-label={
           unread ? `${notification.title} (${messages.unreadSuffix})` : notification.title
         }
-        sx={contentButtonSx}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-          {unread ? <Box aria-hidden sx={unreadDotSx} /> : null}
-          <Text variant="body" size="sm" weight={unread ? 'bold' : 'medium'} as="span">
+        <Box direction="row" align="center" gap={0.75}>
+          {unread ? <Box aria-hidden width={8} height={8} radius="full" bg="primary" shrink={0} /> : null}
+          <Text variant="body" size="sm" weight={unread ? 'bold' : 'medium'}>
             {notification.title}
           </Text>
         </Box>
-        <Text variant="caption" size="xs" color="secondary" as="span">
+        <Text variant="caption" size="xs" color="secondary">
           {notification.body}
         </Text>
-        <Text variant="caption" size="xs" color="secondary" as="span" italic>
+        <Text variant="caption" size="xs" color="secondary" italic>
           {relativeTime(notification.createdAt, messages)}
         </Text>
-      </Box>
+      </RowButton>
 
       <Button
         variant="ghost"

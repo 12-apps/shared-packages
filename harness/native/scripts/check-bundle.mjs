@@ -56,6 +56,8 @@ const MUST_CONTAIN = [
   // The column a toast stands in when no host is mounted. The host is one source
   // for both platforms, so the lines below say it drew the native pieces (FUT-7304).
   ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],
+  // The preferences screen, which the entry loads on demand (FUT-7316).
+  ['the preferences screen of @12-apps/notifications/react', 'notification-prefs-view'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
@@ -89,7 +91,9 @@ const MUST_NOT_CONTAIN = [
   // by their plain name, so only the platform extension picks the device's. Each
   // name is an API the web service calls, and shows up if Metro picks that one.
   ['the web install prompt of @12-apps/pwa', 'beforeinstallprompt'],
-  ['the web reload of @12-apps/pwa', 'getRegistration'],
+  // The reload has no line of its own: what it calls, `getRegistration`, is also
+  // in the push client of `@12-apps/notifications/react`, one source for both
+  // platforms. pwa's `device-services.test.ts` holds the device's reload.
   ['the web pull gesture of @12-apps/pwa', 'scrollingElement'],
 ];
 

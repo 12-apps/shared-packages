@@ -15,6 +15,7 @@ import { DataViewsSection } from './DataViewsSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
+import { NotificationsSection } from './NotificationsSection';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
@@ -27,7 +28,7 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications']);
 
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
@@ -39,6 +40,7 @@ const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
   'toast-host': () => <ToastHostSection />,
+  notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
 };
 
@@ -84,7 +86,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
- * mounted at the root. The toast container and the
+ * mounted at the root. `?view=notifications` is the bell, the panel and the
+ * preferences screen of `@12-apps/notifications/react`, the same way. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */
