@@ -15,6 +15,7 @@ import { DataViewsSection } from './DataViewsSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
+import { IntegrationLogView } from './IntegrationLogView';
 import { NotificationsSection } from './NotificationsSection';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
@@ -38,6 +39,7 @@ const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
   'creatable-select': () => <CreatableSelectSections />,
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
+  'integration-log': () => <IntegrationLogView />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
   route: () => <RouteSections />,
@@ -87,6 +89,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=choice-edge` is the ChoiceRow pairs that `choice-row.spec.ts` resizes
  * about 74 times a test: each resize lays out only them, not the whole gallery.
+ * `?view=integration-log` renders the diagnostics screen of
+ * `@12-apps/integration-log-ui` alone.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
