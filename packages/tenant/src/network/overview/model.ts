@@ -2,11 +2,22 @@
  * The overview frame's pure half: which place is open and the path to it,
  * the rows of its table with each figure summed over the units under a group row,
  * and the notices grouped by unit in order of urgency. No React here, so each
- * rule is tested on its own. The tree is the network screen's (`buildTree`),
- * never a second one.
+ * rule is tested on its own. The tree, its subtrees and which units a row
+ * covers are the network's one model (`../tree-model`), never a second one.
  */
 import type { TenantNetworkTreePlace } from '../client-types';
-import { buildTree, findNode, opensRow, walk, type TenantNetworkNode } from '../screen/model';
+import {
+  buildTree,
+  findNode,
+  isContainer,
+  opensRow,
+  pathTo,
+  rowUnits,
+  unitsUnder,
+  type TenantNetworkNode,
+} from '../tree-model';
+
+export { unitsUnder } from '../tree-model';
 
 /** The numbers a unit has, by figure key, as the host gives them. */
 export type TenantOverviewValues = Readonly<Record<string, Readonly<Record<string, number>>>>;
@@ -46,16 +57,6 @@ function opened(node: TenantNetworkNode, path: readonly TenantNetworkNode[], top
   return { node, scope: [node], rows: node.children, path, root: path.length === 1 && tops === 1, underEveryTop: tops > 1 };
 }
 
-/** The path from a top down to a node, or `undefined` when it is not in the tree. */
-function pathTo(nodes: readonly TenantNetworkNode[], id: string): TenantNetworkNode[] | undefined {
-  for (const node of nodes) {
-    if (node.place.id === id) return [node];
-    const below = pathTo(node.children, id);
-    if (below) return [node, ...below];
-  }
-  return undefined;
-}
-
 /**
  * What the frame shows: the place asked for when it is a network or a group
  * in the tree; else the one top when it is a network or a group; else every
@@ -66,17 +67,17 @@ export function openPlace(places: readonly TenantNetworkTreePlace[], placeId?: s
   const tree = buildTree(places);
   const asked = placeId === undefined ? undefined : pathTo(tree, placeId);
   const askedNode = asked?.[asked.length - 1];
-  if (asked && askedNode && askedNode.place.kind !== 'unit') return opened(askedNode, asked, tree.length);
+  if (asked && askedNode && isContainer(askedNode)) return opened(askedNode, asked, tree.length);
   const [only] = tree;
-  if (tree.length === 1 && only && only.place.kind !== 'unit') return opened(only, [only], 1);
+  if (tree.length === 1 && only && isContainer(only)) return opened(only, [only], 1);
   return tree.length === 0 ? undefined : { scope: tree, rows: tree, path: [], root: true, underEveryTop: false };
 }
 
-/** The ids of the units under some nodes, in the tree's order (a unit is under itself). */
-export function unitsUnder(nodes: readonly TenantNetworkNode[]): string[] {
-  return walk(nodes)
-    .filter(({ node: each }) => each.place.kind === 'unit')
-    .map(({ node: each }) => each.place.id);
+/** A figure summed over some units: its total, how many units, and whether any unit had a value. */
+interface FigureSum {
+  readonly total: number;
+  readonly units: number;
+  readonly given: boolean;
 }
 
 /**
@@ -87,8 +88,11 @@ export function sumUnder(
   nodes: readonly TenantNetworkNode[],
   values: TenantOverviewValues,
   key: string,
-): { readonly total: number; readonly units: number; readonly given: boolean } {
-  const ids = unitsUnder(nodes);
+): FigureSum {
+  return sumOver(unitsUnder(nodes), values, key);
+}
+
+function sumOver(ids: readonly string[], values: TenantOverviewValues, key: string): FigureSum {
   let total = 0;
   let given = false;
   for (const id of ids) {
@@ -110,8 +114,8 @@ export function rowFigure(
   node: TenantNetworkNode,
   values: TenantOverviewValues,
   key: string,
-): ReturnType<typeof sumUnder> {
-  return sumUnder([node.place.kind === 'unit' ? { ...node, children: [] } : node], values, key);
+): FigureSum {
+  return sumOver(rowUnits(node), values, key);
 }
 
 /** The places that start open: the first row among the table's rows that opens. */

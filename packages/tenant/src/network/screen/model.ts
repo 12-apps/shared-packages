@@ -1,86 +1,23 @@
 /**
- * The network screen's pure half: the tree it draws from the flat list the
- * server serves, the counts it shows, the places "where it sits" may offer,
- * and where each refusal is drawn. No React here, so each rule is tested on
- * its own.
+ * The network screen's pure half: the places "where it sits" may offer, and
+ * where each refusal is drawn. The tree and its counts are `../tree-model`.
+ * No React here, so each rule is tested on its own.
  */
 import type {
   TenantNetworkProblem,
   TenantNetworkTreePlace,
 } from '../client-types';
+import { findNode, walk, type TenantNetworkNode } from '../tree-model';
 
-/** A place with the places directly under it, in the server's order. */
-export interface TenantNetworkNode {
-  readonly place: TenantNetworkTreePlace;
-  readonly children: readonly TenantNetworkNode[];
-  /** How many units sit anywhere under it (a unit counts itself). */
-  readonly units: number;
-  /** How many groups sit anywhere under it. */
-  readonly groups: number;
-}
-
-/**
- * Whether a row opens onto rows of its own: a network or a group, or a unit
- * with units under it (FUT-9154), at any depth. The overview's rule.
- */
-export function opensRow(node: TenantNetworkNode): boolean {
-  return node.place.kind !== 'unit' || node.children.length > 0;
-}
-
-/**
- * Whether a row folds in the switcher's tree (FUT-9270): it holds rows,
- * whatever its kind, and it is not the network, which always stays open.
- * Narrower than `opensRow`, which also opens an empty group: in the switcher
- * an empty group has nothing to fold.
- */
-export function foldsRow(node: TenantNetworkNode): boolean {
-  return node.place.kind !== 'network' && node.children.length > 0;
-}
-
-/**
- * The tree. A place whose parent is not in the list (a network, or a place
- * the server's cap cut its parent from) is a top row of its own.
- */
-export function buildTree(places: readonly TenantNetworkTreePlace[]): TenantNetworkNode[] {
-  const ids = new Set(places.map((place) => place.id));
-  const childrenOf = new Map<string, TenantNetworkTreePlace[]>();
-  const tops: TenantNetworkTreePlace[] = [];
-  for (const place of places) {
-    if (place.parentId === null || !ids.has(place.parentId)) {
-      tops.push(place);
-      continue;
-    }
-    const siblings = childrenOf.get(place.parentId) ?? [];
-    siblings.push(place);
-    childrenOf.set(place.parentId, siblings);
-  }
-  const seen = new Set<string>();
-  const grow = (place: TenantNetworkTreePlace): TenantNetworkNode => {
-    seen.add(place.id);
-    const children = (childrenOf.get(place.id) ?? [])
-      .filter((child) => !seen.has(child.id))
-      .map(grow);
-    const units = (place.kind === 'unit' ? 1 : 0) + children.reduce((sum, child) => sum + child.units, 0);
-    const groups = children.reduce((sum, child) => sum + child.groups + (child.place.kind === 'group' ? 1 : 0), 0);
-    return { place, children, units, groups };
-  };
-  return tops.map(grow);
-}
-
-/** Every node, depth first, each with its depth. */
-export function walk(nodes: readonly TenantNetworkNode[], depth = 0): { node: TenantNetworkNode; depth: number }[] {
-  return nodes.flatMap((node) => [{ node, depth }, ...walk(node.children, depth + 1)]);
-}
-
-/** The node of an id, anywhere in the tree. */
-export function findNode(nodes: readonly TenantNetworkNode[], id: string): TenantNetworkNode | undefined {
-  for (const node of nodes) {
-    if (node.place.id === id) return node;
-    const below = findNode(node.children, id);
-    if (below) return below;
-  }
-  return undefined;
-}
+/** The tree itself is the network's one model (FUT-9271); kept here for the panels and the live updates. */
+export {
+  buildTree,
+  findNode,
+  foldsRow,
+  opensRow,
+  walk,
+  type TenantNetworkNode,
+} from '../tree-model';
 
 /** The ids of a node and everything under it. */
 function subtreeIds(node: TenantNetworkNode): Set<string> {
