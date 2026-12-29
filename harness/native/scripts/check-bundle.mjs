@@ -58,6 +58,8 @@ const MUST_CONTAIN = [
   // The column a toast stands in when no host is mounted. The host is one source
   // for both platforms, so the lines below say it drew the native pieces (FUT-7304).
   ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],
+  // The preferences screen, which the entry loads on demand (FUT-7316).
+  ['the preferences screen of @12-apps/notifications/react', 'notification-prefs-view'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],

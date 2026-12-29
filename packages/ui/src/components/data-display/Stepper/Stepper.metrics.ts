@@ -14,6 +14,10 @@ export const STEP_ICON_SIZE: Record<SizeValue, number> = { xs: 14, sm: 18, md: 2
 export const CIRCLE_SIZE: Record<SizeValue, number> = { xs: 24, sm: 32, md: 48, lg: 60, xl: 72 };
 /** A horizontal connector's shortest dash; its 8px margins either side add 16. */
 export const CONNECTOR_MIN = 8;
+/** `dense`: the type every label is set in, and the connector's shortest dash and its side margins. */
+export const DENSE_FONT_SIZE = 11;
+export const DENSE_LINE_HEIGHT = 1.25;
+export const DENSE_CONNECTOR = 6;
 /** A connector's thickness, its margins, and a vertical connector's length. */
 export const CONNECTOR_THICKNESS = 2;
 export const CONNECTOR_MARGIN = 8;

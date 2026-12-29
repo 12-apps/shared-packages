@@ -11,6 +11,7 @@ import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
+import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -92,15 +93,28 @@ function gridSx(props: BoxBaseProps, theme: Theme, gapsOf: GapsOf): SxProps<Them
 const containerSx = (name: string | undefined): SxProps<Theme>[] =>
   name === undefined ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
 
+/** `columns` or `rows` makes the box a grid, in a `below` entry too. */
+const gridsBox = (entry: BoxBelow): boolean => entry.columns !== undefined || entry.rows !== undefined;
+
+/** The floor under every button and link inside: design px through `rem`, a `px(N)` that very px. */
+function tapFloorSx(size: BoxBelow['minTapSize'], theme: Theme): Record<string, Record<string, string>> {
+  if (size === undefined) return {};
+  const px = parsePx(size);
+  const least = px === null ? rem(theme, Number(size)) : rawPx(px);
+  return { '& button, & a, & [role="button"]': { minHeight: least, minWidth: least } };
+}
+
 /** What one `below` entry writes, as CSS. */
-function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Record<string, string> {
+function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid: boolean): Record<string, string | Record<string, string>> {
   const props = belowOverrides(entry);
   return {
+    ...(!isGrid && gridsBox(entry) ? { display: 'grid', alignContent: 'start' } : {}),
     ...(props.wrap === undefined ? {} : { flexWrap: props.wrap ? 'wrap' : 'nowrap' }),
     ...(props.direction === undefined ? {} : { flexDirection: props.direction }),
     ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
+    ...tapFloorSx(entry.minTapSize, theme),
   };
 }
 
@@ -109,11 +123,15 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Recor
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
-function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf): SxProps<Theme>[] {
-  return belowList(below).map((entry) => {
-    if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme, gapsOf) };
-    return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme, gapsOf) };
-  });
+function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, isGrid: boolean): SxProps<Theme>[] {
+  const entries = belowList(below);
+  const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(theme) : belowQuery(theme, entry));
+  // A later entry that makes the box a grid never brings back one that is hidden there.
+  const hides = !isGrid && entries.some(gridsBox) ? entries.filter((entry) => entry.hidden) : [];
+  return [
+    ...entries.map((entry) => ({ [queryOf(entry)]: belowDeclarations(entry, theme, gapsOf, isGrid) })),
+    ...hides.map((entry) => ({ [queryOf(entry)]: { display: 'none' } })),
+  ];
 }
 
 /**
@@ -253,7 +271,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
-      ...belowSx(layout.below, muiTheme, gapsOf),
+      ...belowSx(layout.below, muiTheme, gapsOf, resolveBoxGrid(layout) !== null),
       ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;

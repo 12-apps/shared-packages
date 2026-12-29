@@ -71,3 +71,23 @@ from the chosen one's:
   ))}
 </Box>
 ```
+
+`cover` makes a whole card one target while the button holds only its heading:
+the press reaches every edge of the positioned box around the row, and what
+comes after the row stays its sibling (a stepper, whose steps are buttons,
+cannot sit inside one). `aria-describedby` gives back the sentence that an
+`aria-label` replaces:
+
+```tsx
+<Box position="relative" bordered radius="md" p={1.25}>
+  <RowButton cover plain aria-label="Open parcel 12" aria-describedby="note" onClick={open}>
+    <Text weight="semibold">Parcel 12</Text>
+    <Text id="note">Leaves the warehouse today</Text>
+  </RowButton>
+  <Box inert opacity={1} aria-hidden><Stepper dense size="xs" clickable={false} steps={steps} activeId="packing" /></Box>
+</Box>
+```
+
+`hover="ink"` is for a row that is a lone icon: the icon (`color="inherit"`)
+turns primary under the pointer, with no wash. `inline` keeps it on the line of
+the words around it (web; give it `width="auto"`).
