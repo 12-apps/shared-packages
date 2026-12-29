@@ -49,12 +49,12 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * `onPage` is a role's `main` on the plain surfaces, by the name that says so.
  *
  * `onWash` is `onPage` solved on more grounds (FUT-9056): the raised paper a
- * popover draws (`background.paper` lifted by {@link POPOVER_DARK_LIFT} of
+ * host's own MUI popover may still draw (`background.paper` lifted by {@link POPOVER_DARK_LIFT} of
  * white by night), and the theme's hover and selected washes and a neutral
  * outline button's pressed wash, each flattened over every plain surface and
- * that raised paper. A checked chip in the "Mais"
- * panel sits on the selected wash over the raised paper, which by night is
- * rgb(79,79,79), not the paper's rgb(56,56,56) the wash makes alone.
+ * that raised paper. Our popovers draw the plain paper (FUT-7379), where the
+ * ink reads higher: a checked chip there sits on rgb(56,56,56) by night, and
+ * on rgb(79,79,79) over the raised one.
  *
  * This file imports no MUI and no react-native: each renderer hands it the
  * colours it reads, so the web and native cannot pick different inks.

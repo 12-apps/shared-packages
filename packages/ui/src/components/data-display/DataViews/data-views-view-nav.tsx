@@ -268,6 +268,7 @@ function ViewToggle({
         borderRadius: 1,
         font: "inherit",
         fontSize: sxRem(12),
+        color: "text.primary",
         bgcolor: open ? "action.selected" : "transparent",
         ...affordanceSx,
       }}
