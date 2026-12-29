@@ -212,3 +212,95 @@ describe("followBlock", () => {
     tall.remove();
   });
 });
+
+describe("revealBlock with align: start", () => {
+  let scrollBy: ReturnType<typeof vi.spyOn>;
+  let box: HTMLElement;
+
+  beforeEach(() => {
+    scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: 1000, configurable: true });
+    setMotion(false);
+    box = document.createElement("div");
+    document.body.append(box);
+  });
+
+  afterEach(() => {
+    box.remove();
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function place(top: number): void {
+    box.getBoundingClientRect = () => rect(top, top + 100);
+  }
+
+  it("moves a block already in view up to the top inset, a gap under it", () => {
+    place(300);
+    revealBlock(box, { align: "start", topInset: 57 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 300 - 57 - 12, behavior: "smooth" });
+  });
+
+  it("scrolls back up to a block above the view, and takes a gap of 0", () => {
+    place(-200);
+    revealBlock(box, { align: "start", gap: 0 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: -200, behavior: "smooth" });
+  });
+
+  it("does not move when the block's top is already there", () => {
+    place(57);
+    revealBlock(box, { align: "start", topInset: 57, gap: 0 });
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("jumps under reduced motion", () => {
+    setMotion(true);
+    place(300);
+    revealBlock(box, { align: "start", gap: 0 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 300, behavior: "auto" });
+  });
+
+  it("asks a function top inset with the block's top in the page's content", () => {
+    place(300);
+    const topInset = vi.fn((blockTop: number) => (blockTop > 1200 ? 57 : 0));
+    revealBlock(box, { align: "start", topInset, gap: 0 });
+    expect(topInset).toHaveBeenCalledWith(1300);
+    expect(scrollBy).toHaveBeenCalledWith({ top: 243, behavior: "smooth" });
+  });
+
+  it("asks it with the block's top in a scrolling pane's content", () => {
+    const pane = document.createElement("div");
+    pane.style.overflowY = "auto";
+    Object.defineProperty(pane, "scrollHeight", { value: 2000 });
+    Object.defineProperty(pane, "clientHeight", { value: 400 });
+    Object.defineProperty(pane, "scrollTop", { value: 250 });
+    pane.getBoundingClientRect = () => rect(100, 500);
+    const paneScroll = vi.fn();
+    pane.scrollBy = paneScroll as unknown as typeof pane.scrollBy;
+    document.body.append(pane);
+    pane.append(box);
+    place(400);
+    const topInset = vi.fn(() => 40);
+    revealBlock(box, { align: "start", topInset, gap: 0 });
+    expect(topInset).toHaveBeenCalledWith(550);
+    expect(paneScroll).toHaveBeenCalledWith({ top: 260, behavior: "smooth" });
+    pane.remove();
+  });
+
+  it("leaves the page behind a fixed layer where it is, when nothing inside it scrolls", () => {
+    const dialog = document.createElement("div");
+    dialog.style.position = "fixed";
+    document.body.append(dialog);
+    dialog.append(box);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(scrollBy).not.toHaveBeenCalled();
+    // Without `start` the call is left as it was.
+    place(900);
+    revealBlock(box);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    dialog.remove();
+  });
+});

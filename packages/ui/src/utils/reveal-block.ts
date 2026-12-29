@@ -12,6 +12,9 @@
  * first line into view and leaves its body, and the action under it, behind a
  * pinned bar.
  *
+ * `align: 'start'` instead lands the block's top under the top inset, in view
+ * or not.
+ *
  * The insets are the CALLER's: this module knows no bar and no CSS variable. A
  * host that publishes its bar's height reads it in a function it passes as
  * `bottomInset`, so every reveal measures the bar as it is now. The scroller is
@@ -22,10 +25,11 @@
  */
 
 import {
+  REVEAL_GAP,
   REVEAL_SETTLE_MS,
   revealDelta,
-  type RevealInset,
   type RevealOptions,
+  type RevealTopInset,
 } from './reveal-block.core';
 
 export {
@@ -35,6 +39,7 @@ export {
   type RevealBox,
   type RevealInset,
   type RevealOptions,
+  type RevealTopInset,
 } from './reveal-block.core';
 
 /** What {@link followBlock} adds. */
@@ -48,8 +53,8 @@ export interface FollowOptions extends RevealOptions {
   watch?: readonly (Element | null)[];
 }
 
-function inset(value: RevealInset | undefined): number {
-  const px = typeof value === 'function' ? value() : (value ?? 0);
+function inset(value: RevealTopInset | undefined, blockTop = 0): number {
+  const px = typeof value === 'function' ? value(blockTop) : (value ?? 0);
   return Number.isFinite(px) && px > 0 ? px : 0;
 }
 
@@ -64,12 +69,30 @@ function scroller(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** Whether `el` is in a fixed layer (a dialog), which no scroll of the page moves. */
+function fixedInPlace(el: HTMLElement): boolean {
+  for (let node: HTMLElement | null = el; node !== null; node = node.parentElement) {
+    if (window.getComputedStyle(node).position === 'fixed') return true;
+  }
+  return false;
+}
+
 /** Whether the visitor asked the system for less motion. */
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
-/** Scroll the nearest scroller just enough for `el` to read whole. */
+/** How far to scroll for `el`'s box, within the scroller `own` (`null`, the page). */
+function scrollNeeded(rect: DOMRect, own: HTMLElement | null, options: RevealOptions): number {
+  const frame = own?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+  const blockTop = rect.top - frame.top + (own ? own.scrollTop : window.scrollY);
+  const top = frame.top + inset(options.topInset, blockTop);
+  if (options.align === 'start') return rect.top - top - (options.gap ?? REVEAL_GAP);
+  const view = { top, bottom: frame.bottom - inset(options.bottomInset) };
+  return revealDelta({ top: rect.top, bottom: rect.bottom }, view, options.gap);
+}
+
+/** Scroll the nearest scroller just enough for `el` to read whole, or, with `align: 'start'`, up to its top. */
 export function revealBlock(el: HTMLElement | null, options: RevealOptions = {}): void {
   if (el === null) return;
   const rect = el.getBoundingClientRect();
@@ -78,9 +101,10 @@ export function revealBlock(el: HTMLElement | null, options: RevealOptions = {})
   // and the insets are a computed-style lookup each.
   if (rect.width === 0 && rect.height === 0) return;
   const own = scroller(el);
-  const frame = own?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
-  const view = { top: frame.top + inset(options.topInset), bottom: frame.bottom - inset(options.bottomInset) };
-  const delta = revealDelta({ top: rect.top, bottom: rect.bottom }, view, options.gap);
+  // `start` moves even a block in view: from a dialog whose pane has no overflow
+  // that would be the page behind it, for nothing.
+  if (own === null && options.align === 'start' && fixedInPlace(el)) return;
+  const delta = scrollNeeded(rect, own, options);
   if (delta === 0) return;
   (own ?? window).scrollBy({ top: delta, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
