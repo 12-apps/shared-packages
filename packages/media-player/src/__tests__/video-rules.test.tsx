@@ -138,13 +138,14 @@ describe.each([
   });
 
   it.each([
-    ['NotAllowedError', [['play-rejected']]],
-    ['NotSupportedError', [['error']]],
-    ['AbortError', []],
-  ])('a play() refused with %s', async (name, heard) => {
-    const { onFail } = start({ play: rejection(name) });
+    ['NotAllowedError', [['play-rejected']], null],
+    ['NotSupportedError', [['error']], null],
+    ['AbortError', [], 'clip.mp4'],
+  ])('a play() refused with %s', async (name, heard, src) => {
+    const { video, onFail } = start({ play: rejection(name) });
     await settle();
     expect(onFail.mock.calls).toEqual(heard);
+    expect(video.getAttribute('src')).toBe(src);
   });
 
   it('fires once when two signals arrive together: the first one wins', async () => {
