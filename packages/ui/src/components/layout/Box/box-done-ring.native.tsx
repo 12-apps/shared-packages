@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { ViewStyle } from 'react-native';
 
+import type { BoxHalo } from './box-halo';
 import { BOX_DONE_RING } from './Box.metrics';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
@@ -40,6 +41,14 @@ const ringRadius = (corner: ViewStyle | null, resolved: Rounded): number | strin
   return typeof radius === 'number' || typeof radius === 'string' ? radius : 0;
 };
 
-/** The ring of a box whose `doneRing` is on: mounted only then, so each `false` to `true` plays it once more. */
-export const doneRingOf = (on: boolean | undefined, corner: ViewStyle | null, resolved: Rounded, testID: string | undefined): React.JSX.Element | null =>
-  on ? <DoneRing radius={ringRadius(corner, resolved)} testID={testID ? `${testID}-done-ring` : 'box-done-ring'} /> : null;
+/** The rings a box can ask for; `halo` draws itself and wins. */
+type Rings = { doneRing?: boolean; halo?: BoxHalo };
+
+/**
+ * The ring around the box: its `halo`, or its `doneRing`. A `doneRing` is
+ * mounted only while on, so each `false` to `true` plays it once more.
+ */
+export const ringOf = ({ doneRing, halo }: Rings, corner: ViewStyle | null, resolved: Rounded, testID = 'box'): React.JSX.Element | null => {
+  if (halo?.ring) return halo.ring({ style: { ...resolved, ...corner }, testID: `${testID}-halo` });
+  return doneRing ? <DoneRing radius={ringRadius(corner, resolved)} testID={`${testID}-done-ring`} /> : null;
+};

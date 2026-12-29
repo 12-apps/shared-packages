@@ -64,7 +64,11 @@ export const TableFilterKeyword = ({
         value={draft}
         onChangeText={setDraft}
         onBlur={commit}
-        onSubmitEditing={commit}
+        onSubmitEditing={(event) => {
+          // It filters the table, and sends no form around it.
+          event.preventDefault();
+          commit();
+        }}
         returnKeyType="search"
         startAdornment={<Icon name="Search" size={TABLE_FILTER.iconSize} color={theme.palette.text.secondary} />}
         endAdornment={

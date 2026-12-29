@@ -813,8 +813,14 @@ describe("what the react-native build of the root reaches", () => {
     ]);
   });
 
-  it("leaves the web-only entries without one", () => {
-    expect(pkg.exports["./react"]).toBe("./src/react/index.ts");
+  it("declares one on ./react, first, and the web build as the default", () => {
+    expect(Object.entries(pkg.exports["./react"] ?? {})).toEqual([
+      ["react-native", "./src/react/index.native.ts"],
+      ["default", "./src/react/index.ts"],
+    ]);
+  });
+
+  it("leaves the self-check page, which is web-only, without one", () => {
     expect(pkg.exports["./self-check"]).toBe("./src/react/self-check.tsx");
   });
 

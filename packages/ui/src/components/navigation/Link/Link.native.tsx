@@ -8,6 +8,7 @@ import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { LinkSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { inkFor } from '../../../tokens/ink-for';
@@ -32,6 +33,12 @@ export function linkTapStyle(theme: UiTheme, minTapHeight: number | undefined): 
   if (minTapHeight === undefined) return null;
   const spare = Math.max(0, (minTapHeight - (muiTypeStyle(theme, 'body1').lineHeight ?? 0)) / 2);
   return { paddingVertical: spare, marginVertical: -spare };
+}
+
+/** Tells an `InlineText` inside the size it is in; it takes the link's colour from React Native's own nesting. */
+function LinkWords({ look, children }: { look: TextStyle; children: React.ReactNode }): React.JSX.Element {
+  const drawn = useTextDrawnSize(look.fontSize ?? 0, undefined, undefined);
+  return <LinkSizeContext.Provider value={drawn}>{children}</LinkSizeContext.Provider>;
 }
 
 /** react-native-web renders a `Text` with an `href` as an anchor; a device has no address to show. */
@@ -80,6 +87,7 @@ export function Link({
   iconPosition,
   weight,
   minTapHeight,
+  fullWidth,
   disabled = false,
   onClick,
   children,
@@ -93,6 +101,7 @@ export function Link({
   const press = usePress(to, { inert, external, needsRouter, replace, state, onClick });
   const { onPressIn, onLongPress } = ids as TooltipHold;
   const hint = tooltipHint(ids);
+  const look = linkTextStyle(theme, disabled);
 
   if (appearance === 'button') {
     return (
@@ -104,6 +113,7 @@ export function Link({
         iconPosition={iconPosition}
         weight={weight}
         minTapHeight={minTapHeight}
+        fullWidth={fullWidth}
         disabled={disabled}
         role="link"
         accessibilityHint={hint}
@@ -128,10 +138,10 @@ export function Link({
       onPressIn={onPressIn}
       onLongPress={onLongPress}
       testID={testID}
-      style={[linkTextStyle(theme, disabled), linkTapStyle(theme, minTapHeight)]}
+      style={[look, linkTapStyle(theme, minTapHeight)]}
       {...anchorProps(href)}
     >
-      {children}
+      <LinkWords look={look}>{children}</LinkWords>
     </RNText>
   );
 }

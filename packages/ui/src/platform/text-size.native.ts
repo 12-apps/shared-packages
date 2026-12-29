@@ -19,6 +19,12 @@ const BODY: TextDrawnSize = { fontSize: textStepOf('md').fontSize, maxFontScale:
  */
 export const TextSizeContext = React.createContext<TextDrawnSize | null>(null);
 
+/**
+ * The size a text `Link` draws at, for `InlineText` alone: an icon or a `Text`
+ * in a link that stands outside any `Text` keeps the size of its own.
+ */
+export const LinkSizeContext = React.createContext<TextDrawnSize | null>(null);
+
 /** What `Text` puts in the context, from its resolved size and React Native's two scaling props. */
 export function useTextDrawnSize(
   fontSize: number,
