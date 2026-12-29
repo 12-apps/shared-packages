@@ -14,9 +14,12 @@ function scrolls(element: HTMLElement): boolean {
   return SCROLLING.test(overflowY) && element.scrollHeight > element.clientHeight;
 }
 
-/** The nearest ancestor of `node` that scrolls vertically, or the window. */
-export function scrollParentOf(node: Element | null): ScrollTarget {
-  let current = node?.parentElement ?? null;
+/**
+ * The nearest ancestor of `node` that scrolls vertically, or the window. The
+ * node comes untyped, as in `./platform`: a ref of the screen carries ui's type.
+ */
+export function scrollParentOf(node: unknown): ScrollTarget {
+  let current = (node as Element | null)?.parentElement ?? null;
   while (current && current !== document.body && current !== document.documentElement) {
     if (scrolls(current)) return current;
     current = current.parentElement;

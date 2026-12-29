@@ -32,6 +32,12 @@ import type { UiTheme } from '../../../tokens/theme';
 export type BoxMinWidth = BoxSize | 'min-content';
 
 /**
+ * Where a flex item starts before it grows or gives way: px, a percentage,
+ * `auto` (the box's own size) or `min-content` (its longest word, for text).
+ */
+export type BoxBasis = BoxDimension | 'min-content';
+
+/**
  * The resolved style, in React Native's property names.
  *
  * They are also valid CSS-in-JS names, and every number is px on the web and
@@ -48,12 +54,13 @@ export interface BoxLayout {
   flex?: number;
   flexGrow?: number;
   flexShrink?: number;
-  flexBasis?: BoxDimension;
+  /** `min-content` is web only: native starts at 0 (`nativeBoxLayout`). */
+  flexBasis?: BoxBasis;
   gap?: number;
   rowGap?: number;
   columnGap?: number;
   paddingTop?: number;
-  paddingRight?: number;
+  paddingRight?: number | BoxLengthExpression;
   paddingBottom?: number;
   paddingLeft?: number;
   /** Spacing units resolved to px, or `auto` (the free room on that side). */
@@ -86,7 +93,7 @@ export interface BoxLayout {
   outlineStyle?: 'solid';
   outlineColor?: string;
   outlineOffset?: number;
-  /** `default` is native's `auto`, which has no `zoom-in` (`nativeBoxLayout`). */
+  /** `default` is native's `auto`, which has no `zoom-in` nor `not-allowed` (`nativeBoxLayout`). */
   cursor?: BoxBaseProps['cursor'];
   /** `shadow` in the absolute black; the web draws the host's own black over it (`box-roles.ts`). */
   boxShadow?: string;
@@ -135,12 +142,12 @@ const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProp
 ];
 
 function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  const layout: Partial<Record<SpacingKey, number | 'auto'>> = {};
+  const layout: Partial<Record<SpacingKey, unknown>> = {};
   for (const [key, sources] of SIDES) {
     const units = sources.map((source) => props[source]).find((value) => value !== undefined);
     if (typeof units === 'number') layout[key] = theme.spacing(units);
-    // `auto` is a margin's only: padding props are numbers by type.
-    else if (units === 'auto') layout[key] = 'auto';
+    // By type: a margin's `auto`, or a `pr` expression, which native's `applyBelow` has taken out.
+    else if (units) layout[key] = units;
   }
   return layout as BoxLayout;
 }
@@ -299,20 +306,22 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'top'>> {
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'flexBasis' | 'top' | 'paddingRight'>> {
+  paddingRight?: number;
   cursor?: 'pointer' | 'auto';
   minWidth?: BoxDimension;
+  flexBasis?: BoxDimension;
   top?: number | `${number}%`;
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
   transform?: [{ scale: number }];
 }
 
-/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, and `default` is its `auto`. */
+/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in` or `not-allowed`, and `default` is its `auto`. */
 function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
   return {
     ...(filter === BOX_GREYS.faded ? { opacity: opacity * BOX_FADED_OPACITY } : {}),
-    ...(cursor === undefined || cursor === 'zoom-in' ? {} : { cursor: cursor === 'default' ? 'auto' : cursor }),
+    ...(cursor === 'pointer' ? { cursor } : cursor === 'default' ? { cursor: 'auto' } : {}),
   };
 }
 
@@ -324,7 +333,8 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
  * axis clips both; its pointer has no `default`, which is its `auto`. It has no
  * `sticky`: such a box is drawn in place, so its offsets must not shift it, and
  * CSS gives a `static` one none.
- * Yoga sizes no floor from content: a `min-content` floor is not drawn.
+ * Yoga sizes nothing from its longest word: a `min-content` floor is not
+ * drawn, and a `min-content` basis starts at 0, so the box still gives way.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
@@ -335,6 +345,7 @@ export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
   Object.assign(native, nativeLook(layout));
   if (rest.minWidth === 'min-content') delete native.minWidth;
+  if (rest.flexBasis === 'min-content') native.flexBasis = 0;
   return native;
 }
 

@@ -5,6 +5,7 @@ import { Box } from './Box';
 import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
+import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
 
 const meta: Meta<typeof Box> = {
@@ -176,6 +177,33 @@ export const MinContentFloor: Story = {
             <Text>Varanda extraordinariamente grande</Text>
           </Box>
           <Box shrink={1} width={200} height={72} bg="primary" radius="md" dataTestId={`sibling-${floor}`} />
+        </Box>
+      ))}
+    </Stack>
+  ),
+};
+
+const NAMES = ['Suco de laranja com gengibre', 'Bolo de chocolate extraordinariamente recheado', 'Supercalifragilisticoexpialidosamente'];
+
+/**
+ * `basis="min-content"` with `wrapAnywhere="break-word"`: the name folds beside
+ * its amount, the amount goes below only when the longest word does not fit
+ * beside it, and a word is cut only when it is wider than the whole line. On
+ * native the name starts at 0, so the amount stays beside it.
+ */
+export const NameBesideAmount: Story = {
+  render: () => (
+    <Stack gap={2}>
+      {[160, 232, 358].map((width) => (
+        <Box key={width} width={width} maxWidth="100%" p={1} gap={1} bordered dataTestId={`sheet-${width}`}>
+          {NAMES.map((name) => (
+            <Box key={name} direction="row" wrap columnGap={1}>
+              <Box grow={1} shrink={1} basis="min-content" minWidth={0} dataTestId="name">
+                <Text wrapAnywhere="break-word">{name}</Text>
+              </Box>
+              <Box ml="auto" dataTestId="amount"><Text noWrap weight="semibold">R$ 128,90</Text></Box>
+            </Box>
+          ))}
         </Box>
       ))}
     </Stack>
@@ -576,6 +604,18 @@ export const ZoomInCursor: Story = {
   ),
 };
 
+/** `cursor="not-allowed"`: a choice that is drawn, says why it is taken, and cannot be chosen. */
+export const NotAllowedCursor: Story = {
+  render: () => (
+    <Box gap={1} width={240} maxWidth="100%">
+      <RowButton onClick={() => undefined} bordered radius="md" p={2}><Text>Turma da manhã</Text></RowButton>
+      <RowButton onClick={() => undefined} disabled cursor="not-allowed" opacity={0.6} bordered radius="md" p={2} gap={1} dataTestId="not-allowed">
+        <Text>Turma da tarde</Text>
+        <Text variant="caption">Sem vagas</Text>
+      </RowButton>
+    </Box>
+  ),
+};
 
 /** `bg="selected"` and `bg="hover"`: the theme's own `action.selected` and `action.hover` grounds; `role="status"` on an offline band. */
 export const ActionGrounds: Story = {
