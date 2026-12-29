@@ -16,12 +16,12 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 
-/** MUI's `Link` on `body1`: the primary ink, no underline (a device has no hover to show one on). */
-export function linkTextStyle(theme: UiTheme, disabled: boolean): TextStyle {
+/** MUI's `Link` on `body1`: the primary ink, a line only when asked (a device has no hover to show one on). */
+export function linkTextStyle(theme: UiTheme, disabled: boolean, underline = false): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body1'),
     color: disabled ? theme.palette.text.disabled : inkFor(theme, { ink: theme.palette.primary.main }),
-    textDecorationLine: 'none',
+    textDecorationLine: underline ? 'underline' : 'none',
   };
 }
 
@@ -88,6 +88,7 @@ export function Link({
   weight,
   minTapHeight,
   fullWidth,
+  underline,
   disabled = false,
   onClick,
   children,
@@ -101,7 +102,7 @@ export function Link({
   const press = usePress(to, { inert, external, needsRouter, replace, state, onClick });
   const { onPressIn, onLongPress } = ids as TooltipHold;
   const hint = tooltipHint(ids);
-  const look = linkTextStyle(theme, disabled);
+  const look = linkTextStyle(theme, disabled, underline);
 
   if (appearance === 'button') {
     return (

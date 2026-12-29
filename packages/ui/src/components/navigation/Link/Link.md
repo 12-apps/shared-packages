@@ -12,6 +12,7 @@ const navigate = useNavigate();
 
 <Link to={`/loja/${tenantSlug}/impressoras`}>Impressoras</Link>
 <Link to="/loja/a/produtos" appearance="button" variant="solid">Ir para Produtos</Link>
+<Link to="/loja/a/pedidos/12" underline>Pedido 12</Link>
 <Link to="/loja/a/config/caixa" appearance="button" weight="bold" minTapHeight={40}>Ativar o caixa</Link>
 navigate('/loja/a', { replace: true });
 ```
@@ -135,8 +136,9 @@ the segment to the next param.
 | `to` | the target, as the host's router spells it; a path unless `external` |
 | `external` | `to` is an address outside the app; see below |
 | `replace`, `state` | passed to `navigate` |
-| `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`, `fullWidth`) |
+| `appearance` | `text` (default), an inline link; `button`, the house `Button`, a label that wraps centred on every line (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`, `fullWidth`) |
 | `minTapHeight` | the least height a finger can press, in design px (`40`). On a text link only the anchor's box grows, above and below the words; the text, its line and its neighbours stay put, so leave room where another control is near |
+| `underline` | a text link is underlined at rest too, not only under the pointer: for a word that no sentence tells apart as a link (a table's cell) |
 | `disabled` | muted, no `href`, goes nowhere |
 | `onClick` | runs before the move; on the web, `preventDefault()` in it cancels the move |
 | `aria-label`, `dataTestId` | default test id `link` |

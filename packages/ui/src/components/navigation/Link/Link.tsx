@@ -50,6 +50,9 @@ const dataMarks = (rest: object): Record<string, unknown> =>
 
 type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'fullWidth' | 'children' | 'aria-label'>;
 
+/** A label that wraps is centred on every line: a `<button>` does it by itself, an anchor has to be told. */
+const LABEL_LINES: React.CSSProperties = { textAlign: 'center' };
+
 /** `appearance="button"`: the house `Button`, still an anchor with a real `href`. */
 function LinkButton({
   href,
@@ -83,6 +86,7 @@ function LinkButton({
       icon={icon}
       iconPosition={iconPosition}
       weight={weight}
+      style={LABEL_LINES}
       fullWidth={fullWidth}
       minTapHeight={tapFloor}
       disabled={disabled}
@@ -107,6 +111,15 @@ export const linkTapStyles =
     const spare = `max(0px, (${rem(theme, minTapHeight)} - 1em) / 2)`;
     return { paddingBlock: spare, marginBlock: `calc(-1 * ${spare})` };
   };
+
+/** `underline`: the line in the words' own ink; MUI's is that ink at 0.4, too faint to be seen as a line. */
+const RESTING_LINE: CSSObject = { textDecorationColor: 'currentcolor' };
+
+/** How a text link is drawn: its line, and the room `minTapHeight` gives it. */
+const textLook = (underline: boolean | undefined, tapFloor: LinkProps['minTapHeight']) => ({
+  underline: underline ? ('always' as const) : ('hover' as const),
+  sx: [underline ? RESTING_LINE : {}, tapFloor === undefined ? {} : linkTapStyles(tapFloor)],
+});
 
 /**
  * A link to a screen of the host, on the host's router (`NavigationProvider`).
@@ -136,7 +149,7 @@ export function Link({
   'aria-label': ariaLabel,
   ...rest
 }: LinkProps): React.JSX.Element {
-  const { variant, color, size, icon, iconPosition, weight, fullWidth, minTapHeight: tapFloor, ...ids } = rest;
+  const { variant, color, size, icon, iconPosition, weight, fullWidth, underline, minTapHeight: tapFloor, ...ids } = rest;
   const { inert, href: target } = useLinkAddress(to, { external, disabled, needsRouter: false });
   const testId = resolveTestId(ids, LINK_TEST_ID);
   const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
@@ -153,13 +166,12 @@ export function Link({
       {...dataMarks(ids)}
       href={target}
       {...newTab}
-      underline="hover"
+      {...textLook(underline, tapFloor)}
       color={disabled ? 'text.disabled' : inkFor(theme, { ink: theme.palette.primary.main })}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       onClick={handleClick}
       data-testid={testId}
-      sx={tapFloor === undefined ? undefined : linkTapStyles(tapFloor)}
     >
       {children}
     </MuiLink>
