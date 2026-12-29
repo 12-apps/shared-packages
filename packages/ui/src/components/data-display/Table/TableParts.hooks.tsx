@@ -48,6 +48,7 @@ type RowRendererProps = Pick<
   | 'renderCell'
   | 'rowHeight'
   | 'labels'
+  | 'rowTestId'
 > & {
   selectedRows: Array<string | number>;
   /** Whether the rows are a virtual window's, drawn at exactly `rowHeight`. */
@@ -68,6 +69,7 @@ export const useTableRowRenderer = ({
   virtualised,
   rowHeight,
   labels: labelOverrides,
+  rowTestId,
 }: RowRendererProps) => {
   const labels = useMemo(() => resolveLabels(EN_US_UI_LABELS.table, labelOverrides), [labelOverrides]);
   const getRowKey = useRowKey(rowKeyExtractor);
@@ -101,6 +103,7 @@ export const useTableRowRenderer = ({
           virtualised={virtualised}
           renderCell={renderCell}
           labels={labels}
+          testId={rowTestId?.(rowData, index)}
         />
       );
     },
@@ -118,6 +121,7 @@ export const useTableRowRenderer = ({
       selectable,
       virtualised,
       labels,
+      rowTestId,
     ],
   );
 

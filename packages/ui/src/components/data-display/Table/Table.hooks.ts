@@ -1,6 +1,6 @@
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 // A server render has no layout to measure, and React warns about
 // `useLayoutEffect` there; the effect below only measures, so on the server
@@ -10,8 +10,17 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 import { remPx } from '../../../tokens/relative';
 
 import type { ColumnConfig, TableProps, VirtualWindow } from './Table.types';
-import { allRowKeys, toggleSelection } from './Table.model';
+import {
+  TABLE_DEFAULTS,
+  definedProps,
+  headerRefFor,
+  resolveTableDensity,
+  tableRowHeight,
+  virtualHeight,
+} from './Table.helpers';
+import { allRowKeys, tableRows, toggleSelection } from './Table.model';
 import { priorityHidden, widthClassOf } from './Table.responsive';
+import { SHOWN_WIDTH } from './TableCellLook';
 
 /**
  * The virtual window. `rowHeight` and `containerHeight` are design px: the
@@ -192,4 +201,54 @@ export const useTableSelection = ({
     handleSelectionChange,
     handleSelectAll,
   };
+};
+
+/**
+ * The caller's props over the defaults, with the density resolved. Sections are
+ * read as one run of rows everywhere but in the body, which draws them apart.
+ */
+export const useResolvedTable = (props: TableProps): TableProps => {
+  const { sections, data } = props;
+  const rows = useMemo(() => tableRows({ sections, data }), [sections, data]);
+  const resolved = { ...TABLE_DEFAULTS, ...definedProps(props) } as TableProps;
+  // Never from the theme (FUT-2886) — see `resolveTableDensity`.
+  return { ...resolved, density: resolveTableDensity(resolved.density), data: rows };
+};
+
+/** The resolved table's virtual window and the scroll that moves it; neither when the table has none. */
+export const useTableWindow = (table: TableProps, headRef: RefObject<globalThis.HTMLTableSectionElement | null>) => {
+  const windowHeight = virtualHeight(table);
+  const { visibleItems, handleScroll } = useVirtualScrolling(
+    table.data ?? [],
+    tableRowHeight(table.rowHeight) || 40,
+    windowHeight ?? 400,
+    table.overscan,
+    headerRefFor(windowHeight, headRef),
+  );
+  return windowHeight ? { virtualWindow: visibleItems, onScroll: handleScroll } : {};
+};
+
+/**
+ * Keeps the width the scroller shows (its scrollbar left out) in `SHOWN_WIDTH`,
+ * for a section's heading to wrap in: the window's width is not it, in a panel
+ * or a column narrower than the window. A variable, so a resize draws nothing
+ * again; not a container query, whose containment would give a table in a
+ * parent that fits its content no width at all. Only a table with `sections`
+ * is measured.
+ */
+export const useShownWidth = (sectioned: boolean): RefObject<HTMLDivElement | null> => {
+  const scroller = useRef<HTMLDivElement>(null);
+  useIsomorphicLayoutEffect(() => {
+    const element = scroller.current;
+    if (!sectioned || !element) return undefined;
+    const measure = (): void => element.style.setProperty(SHOWN_WIDTH, `${element.clientWidth}px`);
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      element.style.removeProperty(SHOWN_WIDTH);
+    };
+  }, [sectioned]);
+  return scroller;
 };

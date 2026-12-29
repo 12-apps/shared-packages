@@ -1,2 +1,2 @@
 export { Table } from './Table';
-export type { ColumnConfig, TableProps, TableStripeColor } from './Table.types';
+export type { ColumnConfig, TableProps, TableSection, TableStripeColor, TableVerticalAlign } from './Table.types';
