@@ -58,10 +58,10 @@ describe("ShareIcon", () => {
     expect(svg && getComputedStyle(svg).color).toBe("rgb(1, 2, 3)");
   });
 
-  it("is one line, so a translucent colour is painted once where two strokes cross", () => {
+  it("is one filled path, so a translucent colour is painted once where two parts overlap", () => {
     const { container } = render(<ShareIcon />);
-    const lines = [...container.querySelectorAll("path")];
-    expect(lines.map((line) => [line.getAttribute("fill"), line.getAttribute("stroke-width")])).toEqual([["none", "1.8"]]);
+    const parts = [...container.querySelectorAll("path")];
+    expect(parts.map((part) => part.getAttribute("stroke"))).toEqual([null]);
   });
 
   it("is decorative: the sentence names the action", () => {

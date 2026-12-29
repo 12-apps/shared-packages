@@ -31,13 +31,16 @@ export interface ShareIconProps {
 }
 
 /**
- * The box, then the arrow leaving it. One path, not three: where two strokes
- * overlap, a translucent text colour is painted once.
+ * The outline of eight strokes 1.8 wide with round ends, FILLED. One path, every
+ * part wound the same way: where two parts overlap, a translucent text colour is
+ * painted once.
  */
 const SHARE_GLYPH = {
   name: "IosShare",
-  paths: ["M8 11.5H5.5v8h13v-8H16M12 3.5v11M8.5 7 12 3.5 15.5 7"],
-  strokeWidth: 1.8,
+  paths: [
+    // the box, from its left lip round to its right one, then the arrow leaving it
+    "M8 12.4H5.5a.9.9 0 0 1 0-1.8H8a.9.9 0 0 1 0 1.8ZM6.4 11.5v8a.9.9 0 0 1-1.8 0v-8a.9.9 0 0 1 1.8 0ZM5.5 18.6h13a.9.9 0 0 1 0 1.8h-13a.9.9 0 0 1 0-1.8ZM17.6 19.5v-8a.9.9 0 0 1 1.8 0v8a.9.9 0 0 1-1.8 0ZM18.5 12.4H16a.9.9 0 0 1 0-1.8h2.5a.9.9 0 0 1 0 1.8ZM11.1 14.5v-11a.9.9 0 0 1 1.8 0v11a.9.9 0 0 1-1.8 0ZM7.864 6.364l3.5-3.5a.9.9 0 0 1 1.272 1.272l-3.5 3.5a.9.9 0 0 1-1.272-1.272ZM12.636 2.864l3.5 3.5a.9.9 0 0 1-1.272 1.272l-3.5-3.5a.9.9 0 0 1 1.272-1.272Z",
+  ],
 };
 
 type IconSize = ComponentProps<typeof GlyphIcon>["size"];
