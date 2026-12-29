@@ -78,7 +78,7 @@ test('a fixed first column stays in sight, at half the width or less, while the 
   await table.scrollIntoViewIfNeeded();
   const header = table.getByTestId('table-fixed-header');
   const label = header.getByRole('columnheader', { name: 'Pedido' });
-  const cell = table.getByTestId('table-fixed-row-1').getByRole('cell').first();
+  const cell = table.getByTestId('table-fixed-row-1').getByRole('cell', { name: /com um nome longo/ });
   const last = header.getByRole('columnheader', { name: 'Observação' });
   const [scroller, before] = [await boxOf(table.getByTestId('table-fixed-scroll')), await boxOf(label)];
   expect(before.width).toBeLessThanOrEqual(scroller.width / 2 + 1);
