@@ -7,12 +7,19 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Switch } from './Switch';
 import { nearestTapArea } from '../../../platform/tap-nearest';
 
 const area = (id = 's'): HTMLLabelElement => screen.getByTestId(`${id}-tap-area`);
+
+// The area arrives after the first mount; from here on every mount has it at once.
+beforeAll(async () => {
+  const { unmount } = render(<Switch dataTestId="s" tapSize={44} />);
+  await screen.findByTestId('s-tap-area');
+  unmount();
+});
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'elementsFromPoint');

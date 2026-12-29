@@ -8,7 +8,7 @@ import React from 'react';
 import { LABEL_GAP_UNITS, SWITCH_ICON_SIZES, TAP_TARGET_MIN } from './Switch.metrics';
 import { onTrackInk, switchSx } from './Switch.styles';
 import type { SwitchFlags } from './Switch.styles';
-import { SwitchTapArea } from './Switch.tap';
+import { useTapArea } from './Switch.tap-load';
 import type { SwitchProps } from './Switch.types';
 import { sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -146,18 +146,23 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
   inputProps,
   describedBy,
   rest,
+  tapSize,
   ...flags
 }) => {
   const props = rest as Record<string, unknown> & { disabled?: boolean };
   const theme = useTheme();
   const onInk = onTrackInk(theme, flags);
+  const TapArea = useTapArea(tapSize !== undefined);
 
   return (
     <Box sx={{ position: 'relative', display: 'inline-flex' }}>
-      <SwitchTapArea flags={flags} inputId={inputId} disabled={props.disabled} dataTestId={dataTestId} />
+      {TapArea && tapSize !== undefined ? (
+        <TapArea tapSize={tapSize} inputId={inputId} inert={Boolean(flags.loading || props.disabled)} dataTestId={dataTestId} />
+      ) : null}
       <StyledSwitch
         ref={switchRef}
         {...flags}
+        tapSize={TapArea ? tapSize : undefined}
         checked={checked}
         onChange={onChange}
         disabled={Boolean(flags.loading) || props.disabled}

@@ -306,6 +306,10 @@ import Close from '@mui/icons-material/Close';
   touch between them goes to the nearer switch, as long as BOTH set `tapSize`:
   beside a switch without it, or any other control, the area simply lies over
   what it reaches, so set it on every row of a list or on none.
+- **On the web the larger area starts when its file arrives,** asked for when a
+  switch with `tapSize` mounts. Until then, or if it fails to load, the switch
+  works at its own size, and the next mount asks again (a browser may remember
+  the failure until the page is loaded again).
 - **A switch out of sight does not answer through its `tapSize` area.** While
   the middle of the control is covered (a dialog, a sticky header) or cut off by
   the edge of a scroller, or the whole control is past the edge of the window, a
