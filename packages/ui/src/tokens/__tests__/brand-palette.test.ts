@@ -14,6 +14,9 @@ import { exactSeen } from './measure';
 /** Each test here holds the thread for seconds: the runner's worker answers its host only between turns, and gives up after a minute without one. */
 afterEach(() => nextTurn());
 
+/** What a test that solves the thousand pairs is given: 12 to 31 seconds on a busy runner. */
+const A_THOUSAND_PAIRS = 60_000;
+
 const [primary, secondary] = ['#1B263B', '#F8D7A8'];
 
 /** The lightness of a page the solver painted, against the mode's own. */
@@ -29,7 +32,7 @@ describe('a palette solved from two colours (FUT-9367)', () => {
     expect(DIGESTS[mode]).toHaveLength(PAIRS.length * 8);
     expect(differ).toEqual(moved);
     expect(moved.filter((i) => i >= PAIRS.length - GENERATED.length)).toHaveLength(moves);
-  });
+  }, A_THOUSAND_PAIRS);
 
   it('takes the package\'s own colour for one left out, each on its own', () => {
     const { primary: own, secondary: other } = DEFAULT_BRAND.light;
@@ -137,7 +140,7 @@ describe('for any two colours, at any declared contrast', () => {
       ].flatMap((fault) => (fault ? [`${one} ${other}: ${fault}`] : []));
     });
     expect({ count: faults.length, first: faults.slice(0, 3) }).toEqual({ count: 0, first: [] });
-  }, 60_000);
+  }, A_THOUSAND_PAIRS);
 
   it('still hovers a fill no ink reaches its number on, never under what the fill itself reads', () => {
     const { primary } = solveBrandPalette({ primary: '#808080', mode: 'light', contrast: { text: 7 } });
