@@ -12,6 +12,8 @@ describe('hoverTitle (web)', () => {
     const icon = screen.getByRole('img', { name: 'Pago' });
     expect(icon).toHaveAttribute('aria-label', 'Pago');
     expect(icon.querySelector('title')).toHaveTextContent('Pago');
+    // Without it Chromium describes the glyph by its <title>: the `NameIsNotRepeated` story reads that.
+    expect(icon).toHaveAttribute('aria-description', '');
   });
 
   it.each([
@@ -21,6 +23,7 @@ describe('hoverTitle (web)', () => {
     const { container } = render(icon);
     expect(screen.getByRole('img', { name: 'Pago' })).toBeInTheDocument();
     expect(container.querySelectorAll('title')).toHaveLength(0);
+    expect(screen.getByRole('img', { name: 'Pago' })).not.toHaveAttribute('aria-description');
   });
 
   it.each([true, false])('a glyph with no label is hidden and unnamed, hoverTitle %s', (hoverTitle) => {
@@ -28,6 +31,7 @@ describe('hoverTitle (web)', () => {
     const icon = screen.getByTestId('glyph');
     expect(icon).toHaveAttribute('aria-hidden', 'true');
     expect(icon).not.toHaveAttribute('aria-label');
+    expect(icon).not.toHaveAttribute('aria-description');
     expect(icon).not.toHaveAttribute('role');
     expect(icon.querySelectorAll('title')).toHaveLength(0);
   });

@@ -39,6 +39,8 @@ export const GlyphIcon = React.forwardRef<SVGSVGElement, IconGlyphProps>(
     const fill = iconFill(theme, color, 'currentColor', ink);
     const { name, paths } = glyph;
     const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);
+    // With a name of its own, the browser would read the <title> as a description: the same words twice.
+    const description = label && hoverTitle ? '' : undefined;
     const testId = resolveTestId(rest, `icon-${name}`);
 
     return (
@@ -51,6 +53,7 @@ export const GlyphIcon = React.forwardRef<SVGSVGElement, IconGlyphProps>(
         titleAccess={hoverTitle ? label : undefined}
         role={label ? 'img' : undefined}
         aria-label={label || undefined}
+        aria-description={description}
         aria-hidden={label ? undefined : true}
         data-testid={testId}
         data-icon={name}

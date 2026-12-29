@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { expect, within } from 'storybook/test';
 
+import { GlyphIcon } from './GlyphIcon';
 import LockOpenOutlined from './glyphs/LockOpenOutlined';
 import { Icon } from './Icon';
 import { ICON_PATHS } from './paths.generated';
@@ -198,5 +199,26 @@ export const NamedWithNoHoverTitle: Story = {
   play: async ({ canvasElement }) => {
     const icon = within(canvasElement).getByRole('img', { name: 'Atenção' });
     await expect(icon.querySelectorAll('title')).toHaveLength(0);
+  },
+};
+
+/**
+ * The label is read once: it is the name, and never the description too, with
+ * the `<title>` or without it. The play function cannot see the accessibility
+ * tree; `accessibleNames` has the test runner read it from the browser.
+ */
+export const NameIsNotRepeated: Story = {
+  parameters: {
+    accessibleNames: ['icon', 'glyph', 'no-title'].map((testId) => ({ testId, name: 'Atenção', description: '' })),
+  },
+  render: () => (
+    <Box direction="row" gap={1}>
+      <Icon name="Warning" label="Atenção" dataTestId="icon" />
+      <GlyphIcon glyph={LockOpenOutlined} label="Atenção" dataTestId="glyph" />
+      <Icon name="Warning" label="Atenção" hoverTitle={false} dataTestId="no-title" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByRole('img', { name: 'Atenção' })).toHaveLength(3);
   },
 };

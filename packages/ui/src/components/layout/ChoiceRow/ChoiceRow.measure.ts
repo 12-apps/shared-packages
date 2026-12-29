@@ -58,10 +58,10 @@ function watch(row: HTMLElement, measure: () => void): () => void {
 }
 
 /**
- * Whether a row sits in `columns` or stacks; 1 is a row that only stacks, and is
- * never measured (`null`). Read in a layout effect of
- * every render, so the first paint, and the paint of a new label, are already
- * right; then again when the row's size, its text or the page's fonts change.
+ * Whether a row sits in `columns` or stacks; 1 is a row that only stacks, and
+ * is never measured (`null`). Read in a layout effect of every render, so the
+ * first paint, and the paint of a new label, are already right; then again when
+ * the row's size, its text or the page's fonts change.
  */
 export function useChoiceLayout(row: React.RefObject<HTMLElement | null>, columns: number): ChoiceLayout {
   const [layout, setLayout] = React.useState<ChoiceLayout>(null);

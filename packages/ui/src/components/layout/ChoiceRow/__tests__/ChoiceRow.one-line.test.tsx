@@ -13,15 +13,29 @@ import { choiceRowMaxWidth, fitsSideBySide } from '../ChoiceRow.metrics';
  * width, and each option's one-line width by its own text. The painted proof
  * is the `Layout/ChoiceRow/Tests` story.
  */
-const browser = { room: 0, widths: {} as Record<string, number>, resize: () => {} };
+const browser = { room: 0, widths: {} as Record<string, number>, resize: () => {}, live: new Set<object>() };
 
 class RowObserver {
   constructor(notify: () => void) {
     browser.resize = notify;
   }
-  observe(): void {}
+  observe(): void {
+    browser.live.add(this);
+  }
   unobserve(): void {}
-  disconnect(): void {}
+  disconnect(): void {
+    browser.live.delete(this);
+  }
+}
+
+/** Mutations are not delivered here: only who still listens for them counts. */
+class TextObserver extends RowObserver {
+  constructor() {
+    super(browser.resize);
+  }
+  takeRecords(): MutationRecord[] {
+    return [];
+  }
 }
 
 function supplyLayout(): void {
@@ -75,6 +89,7 @@ describe('ChoiceRow oneLineWhenAllFit (web), measured', () => {
   beforeEach(() => {
     browser.room = 1000;
     browser.widths = { wide: 180 };
+    browser.live = new Set();
     supplyLayout();
   });
   afterEach(() => {
@@ -107,6 +122,45 @@ describe('ChoiceRow oneLineWhenAllFit (web), measured', () => {
     expect(columns()).toBe(EQUAL_COLUMNS);
     rerender(choices(['A']));
     expect(columns()).toBe(ONE_COLUMN);
+  });
+
+  it('follows a resize by the columns it has now, not the ones it was first drawn with', () => {
+    const { rerender } = renderIn(1000, choices(['A', 'B']));
+    rerender(choices(LABELS));
+    expect(columns()).toBe(equalColumns(6));
+    // Room for two, not for six.
+    resizeTo(500);
+    expect(columns()).toBe(ONE_COLUMN);
+    resizeTo(1000);
+    expect(columns()).toBe(equalColumns(6));
+  });
+
+  it('leaves nothing listening for a count it no longer has, nor once it is gone', () => {
+    vi.stubGlobal('MutationObserver', TextObserver);
+    const { rerender, unmount } = render(choices(['A', 'B']));
+    const first = [...browser.live];
+    // The row's size and its text.
+    expect(first).toHaveLength(2);
+    rerender(choices(['A', 'B', 'C']));
+    expect(browser.live.size).toBe(2);
+    expect(first.filter((observer) => browser.live.has(observer))).toEqual([]);
+    rerender(choices(['A']));
+    expect(browser.live.size).toBe(0);
+    rerender(choices(['A', 'B']));
+    expect(browser.live.size).toBe(2);
+    unmount();
+    expect(browser.live.size).toBe(0);
+  });
+
+  it.each([
+    ['three without the prop', ['A', 'B', 'C'], {}],
+    ['one', ['A'], { oneLineWhenAllFit: true }],
+  ])('never measures or watches %s, which only stacks', (_case, labels, props) => {
+    vi.stubGlobal('MutationObserver', TextObserver);
+    const { rerender } = render(choices(labels, props));
+    rerender(choices(labels, props));
+    expect(vi.mocked(window.getComputedStyle).mock.calls.filter(([element]) => element === row())).toEqual([]);
+    expect(browser.live.size).toBe(0);
   });
 
   it('stacks three without the prop, whatever the room', () => {

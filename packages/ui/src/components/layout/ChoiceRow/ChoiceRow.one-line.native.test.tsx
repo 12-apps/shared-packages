@@ -93,6 +93,24 @@ describe('ChoiceRow oneLineWhenAllFit (native)', () => {
     expect(clipOf('A')).toBeNull();
   });
 
+  it.each([
+    ['three without the prop', ['A', 'B', 'C'], {}],
+    ['one', ['A'], { oneLineWhenAllFit: true }],
+  ])('draws no copy of %s, which only stacks, once its width is known', async (_case, labels, props) => {
+    render(
+      <>
+        {choices(labels, props)}
+        {choices(['Y', 'Z'], { dataTestId: 'pair' })}
+      </>,
+    );
+    layOut(row(), 500);
+    layOut(screen.getByTestId('pair'), 500);
+    // The pair was laid out last: once its copies are drawn, the row has heard its own width too.
+    await waitFor(() => expect(clipOf('Z')).not.toBeNull());
+    expect(labels.map(clipOf)).toEqual(labels.map(() => null));
+    expect(drawn()).toBe(true);
+  });
+
   it('is capped at maxWidth like two, since it can be a line', () => {
     render(choices(['A', 'B', 'C'], { oneLineWhenAllFit: true, maxWidth: 900 }));
     expect(row()).toHaveStyle({ maxWidth: '900px' });

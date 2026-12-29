@@ -4,6 +4,7 @@ import { getStoryContext } from '@storybook/test-runner';
 import type { TestRunnerConfig } from '@storybook/test-runner';
 import type { Page } from 'playwright';
 
+import { runAccessibleNames } from './accessible-names';
 import { applyRealWindow } from './real-window';
 import { runSafeAreaChange } from './safe-area-change';
 import { runTrustedStepHover, runTrustedStepLabel, runTrustedStepPress } from './step-contrast';
@@ -290,6 +291,11 @@ const config: TestRunnerConfig = {
     const { parameters = {} } = await getStoryContext(page, context);
     if (parameters.trustedPointerRegression) {
       await runTrustedPointerNestedSelectRegression(page);
+      return;
+    }
+
+    if (parameters.accessibleNames) {
+      await runAccessibleNames(page, parameters.accessibleNames);
       return;
     }
 
