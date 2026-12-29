@@ -3,7 +3,7 @@ import { Text as RNText, type TextStyle } from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
-import { TextSizeContext, useTextDrawnSize, type TextDrawnSize } from '../../../platform/text-size.native';
+import { LinkSizeContext, TextSizeContext, useTextDrawnSize, type TextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text, textStyle } from '../Text/Text.native';
 import type { InlineTextProps } from './InlineText.types.native';
@@ -40,11 +40,12 @@ function Nested({ around, ...props }: InlineTextProps & { around: TextDrawnSize 
 
 /**
  * Words that look like the text around them, but for what is given. Outside
- * any `Text` nothing is handed down, so they are drawn as a `Text` of their
- * own rather than in React Native's bare default.
+ * any `Text` and any text `Link` nothing is handed down, so they are drawn as
+ * a `Text` of their own rather than in React Native's bare default.
  */
 export function InlineText(props: InlineTextProps): React.JSX.Element {
-  const around = React.useContext(TextSizeContext);
+  const link = React.useContext(LinkSizeContext);
+  const around = React.useContext(TextSizeContext) ?? link;
   return around === null ? <Text {...props} /> : <Nested around={around} {...props} />;
 }
 

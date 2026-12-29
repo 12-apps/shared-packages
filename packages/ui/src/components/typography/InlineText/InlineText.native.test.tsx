@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { InlineText } from './index.native';
 import { useTextIconSize } from '../../../platform/text-size.native';
+import { Link } from '../../navigation/Link/Link.native';
 import { Text } from '../Text/index.native';
 
 const styleOf = (id: string): CSSStyleDeclaration => window.getComputedStyle(screen.getByTestId(id));
@@ -30,6 +31,17 @@ describe('InlineText (native)', () => {
   it('writes nothing it was not given, so the text around decides', () => {
     render(<Text weight="bold">Out <InlineText dataTestId="text">in</InlineText></Text>);
     expect(writtenOn('text')).toEqual(['', '', '', '', '']);
+  });
+
+  it('writes nothing of its own in a link that stands alone, so the whole link has one look', () => {
+    render(
+      <Link to="https://example.com" external>
+        Back to <InlineText weight="semibold" dataTestId="text">sign in</InlineText> <Text dataTestId="own">now</Text>
+      </Link>,
+    );
+    expect(writtenOn('text')).toEqual(['', '', '', '600', '']);
+    // A `Text` there keeps its own look, as it did.
+    expect(writtenOn('own')[0]).not.toBe('');
   });
 
   it('keeps its own look outside any text, never the bare default', () => {
