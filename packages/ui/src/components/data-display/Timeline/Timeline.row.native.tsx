@@ -31,6 +31,7 @@ import { webAria } from '../../../platform/aria';
 import { asPage } from '../../../platform/as-page.native';
 import { CSS_EASE, easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { OnPage } from '../../../platform/on-page.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -72,10 +73,12 @@ function Dot({ item, pulsing, scale }: { item: TimelineItem; pulsing: boolean; s
     <Animated.View testID="timeline-dot" style={[dotStyle(theme, scale, item.color || undefined), beat]}>
       {item.icon ? (
         <View testID="item-icon">
-          {renderTextChildren(dotGlyph(item.icon, scale(M.dot.iconSize), paper), {
-            ...muiTypeStyle(theme, 'body1'),
-            color: theme.palette.text.primary,
-          })}
+          <OnPage veil>
+            {renderTextChildren(dotGlyph(item.icon, scale(M.dot.iconSize), paper), {
+              ...muiTypeStyle(theme, 'body1'),
+              color: theme.palette.text.primary,
+            })}
+          </OnPage>
         </View>
       ) : (
         <View testID="item-icon-default" style={plainDiscStyle(theme, scale)} />

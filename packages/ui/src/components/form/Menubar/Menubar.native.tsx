@@ -2,6 +2,7 @@ import * as React from 'react';
 import { ActivityIndicator, Animated, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { BarButton, BarMenu, pickItem, type BarButtonProps } from './Menubar.item.native';
+import { underSlots } from './Menubar.ink';
 import { barLook, barPadding } from './Menubar.look.native';
 import { GROUP_SIZE, MENUBAR_SIZES, PULSE, SPINNER_SIZE } from './Menubar.metrics';
 import { MenubarSeparator } from './Menubar.separator.native';
@@ -10,6 +11,7 @@ import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { asPage } from '../../../platform/as-page.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPage } from '../../../platform/on-page.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -78,11 +80,12 @@ function BarContent({ ink, ...props }: MenubarProps & { ink: string }): React.JS
   const { logo, endContent, onClick, onFocus, onBlur } = props;
   const theme = useUiTheme();
   const metrics = MENUBAR_SIZES[size];
+  const under = underSlots(theme, props.variant);
   const text = { color: ink, fontSize: metrics.fontSize };
   return (
     <>
       {logo ? (
-        <View style={[styles.logo, { marginRight: theme.spacing(2) }]}>{renderTextChildren(inkedIcon(logo, ink), text)}</View>
+        <View style={[styles.logo, { marginRight: theme.spacing(2) }]}><OnPage {...under}>{renderTextChildren(inkedIcon(logo, ink), text)}</OnPage></View>
       ) : null}
       {loading ? (
         <ActivityIndicator size={SPINNER_SIZE} color={ink} />
@@ -98,7 +101,7 @@ function BarContent({ ink, ...props }: MenubarProps & { ink: string }): React.JS
           onBlur={onBlur}
         />
       )}
-      {endContent ? <View style={styles.end}>{renderTextChildren(inkedIcon(endContent, ink), text)}</View> : null}
+      {endContent ? <View style={styles.end}><OnPage {...under}>{renderTextChildren(inkedIcon(endContent, ink), text)}</OnPage></View> : null}
     </>
   );
 }

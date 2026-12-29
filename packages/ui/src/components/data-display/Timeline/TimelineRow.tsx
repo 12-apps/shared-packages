@@ -345,7 +345,7 @@ export const TimelineRow: React.FC<{
           data-testid="timeline-dot"
         >
           {item.icon ? (
-            <Box data-testid="item-icon">{item.icon}</Box>
+            <Box data-testid="item-icon"><OnPage veil>{item.icon}</OnPage></Box>
           ) : (
             <DotIcon data-testid="item-icon-default" />
           )}

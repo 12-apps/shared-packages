@@ -69,6 +69,7 @@ export const Menubar: React.FC<MenubarProps> = asPage((props: MenubarProps) => {
   const content = (
     <MenubarToolbar
       ariaLabel={ariaLabel}
+      variant={variant}
       barSx={barSx}
       items={items}
       size={size}

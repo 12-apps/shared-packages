@@ -4,13 +4,16 @@ import Toolbar from '@mui/material/Toolbar/index.js';
 import { useTheme, type CSSObject } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { underSlots } from './Menubar.ink';
 import { MenubarItemView } from './Menubar.item';
 import { MenubarSeparator } from './Menubar.separator';
 import type { MenubarItem, MenubarProps } from './Menubar.types';
+import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
 
 export interface MenubarToolbarProps {
   ariaLabel: string;
+  variant: MenubarProps['variant'];
   barSx: CSSObject;
   items: MenubarItem[];
   size: NonNullable<MenubarProps['size']>;
@@ -36,6 +39,7 @@ export interface MenubarToolbarProps {
  */
 export const MenubarToolbar: React.FC<MenubarToolbarProps> = ({
   ariaLabel,
+  variant,
   barSx,
   items,
   size,
@@ -54,6 +58,7 @@ export const MenubarToolbar: React.FC<MenubarToolbarProps> = ({
   onBlur,
 }) => {
   const theme = useTheme();
+  const under = underSlots(theme, variant);
   const isVertical = orientation === 'vertical';
 
   return (
@@ -68,7 +73,7 @@ export const MenubarToolbar: React.FC<MenubarToolbarProps> = ({
         gap: 1,
       }}
     >
-      {logo && <Box sx={{ mr: 2, display: 'flex', alignItems: 'center' }}>{logo}</Box>}
+      {logo && <Box sx={{ mr: 2, display: 'flex', alignItems: 'center' }}><OnPage {...under}>{logo}</OnPage></Box>}
 
       {loading ? (
         <CircularProgress size={rem(theme, 20)} color="inherit" />
@@ -103,7 +108,7 @@ export const MenubarToolbar: React.FC<MenubarToolbarProps> = ({
         </Box>
       )}
 
-      {endContent && <Box sx={{ ml: 'auto' }}>{endContent}</Box>}
+      {endContent && <Box sx={{ ml: 'auto' }}><OnPage {...under}>{endContent}</OnPage></Box>}
     </Toolbar>
   );
 };
