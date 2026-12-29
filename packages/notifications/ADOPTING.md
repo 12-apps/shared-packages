@@ -753,9 +753,8 @@ createWebNotifications({
   from your handler if it should.
 - Layout is ours: the controls start from the left, side by side when they fit
   and each across the row when the row is narrower than 15rem (a container
-  query, never the viewport). The controls' height is yours, on the web and on a
-  device: the list no longer holds them to a 40 px floor, so give each at least
-  40 px yourself (`tapSize` or `minTapHeight` on ui's `Button`). Pass the controls as direct children of one fragment (or an
+  query, never the viewport), and a control is held to a 40 px floor below 600 px
+  of row width. Pass the controls as direct children of one fragment (or an
   array) so each is one flex item.
 - Called during the row's render, once per row per render: return an element,
   keep hooks in the component it names, and do not throw. The words on the
@@ -830,6 +829,9 @@ export const notifications = createWebNotifications({
   exported there, and the client behind them is not bundled.
 - A device ties no description to a link, so the body of `renderCard` stays in
   the screen reader's order there, after the card's link.
+- The 40 px floor of `renderActions` is a web rule: nothing on a device can
+  restyle your control, so give each its size (`tapSize` or `minTapHeight` on
+  ui's `Button`).
 - `@12-apps/notifications/attention/react` has no native build yet.
 
 ## What does NOT come with it

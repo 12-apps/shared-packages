@@ -3,14 +3,18 @@
  *
  * Its width decision is a CONTAINER query on the slot, never the viewport, so
  * a 400 px drawer is judged by the room it actually has. The controls are the
- * host's: this lays them out and never restyles one, which no device could do.
+ * host's: on the web a narrow slot holds each to the touch floor, and on a
+ * device, where nothing can restyle a child, each brings its own size.
  */
 import type { JSX, ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/layout/Box';
 
-/** The container width under which each action takes the whole row. */
-const STACK_BELOW = { width: 240, columns: 1 } as const;
+/** Up to 600 px of slot a control is held to the 40 px touch floor; under 240 each takes the whole row. */
+const NARROW = [
+  { width: 'px(601)', minTapSize: 40 },
+  { width: 240, columns: 1 },
+] as const;
 
 /**
  * A sibling of the row's target, after it in tab order: a control here is never
@@ -36,7 +40,7 @@ export function RowActionsSlot({
         align="center"
         gap={1}
         minWidth={0}
-        below={STACK_BELOW}
+        below={NARROW}
       >
         {children}
       </Box>

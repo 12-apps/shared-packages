@@ -58,7 +58,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
+| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows?, minTapSize? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is), or hold every button and link inside to a [touch floor](#a-touch-floor-under-controls-the-box-is-handed) (`minTapSize`, web only). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
@@ -150,6 +150,19 @@ hides the box. A box with no such container around it is drawn.
 <Box below={{ container: 'sheet', width: 'px(360)', hidden: true }}><CloseButton /></Box>
 <Box below={{ container: 'sheet', width: 'px(360)', show: true }}><BackButton /></Box>
 ```
+
+## A touch floor under controls the box is handed
+
+`minTapSize` holds every button and link inside the box to at least that many px
+in height and width while the entry holds, for a slot a host fills with its own
+controls:
+
+```tsx
+<Box direction="row" gap={1} below={{ width: 'px(600)', minTapSize: 40 }}>{actions}</Box>
+```
+
+Web only. A device cannot restyle a child's control, so there each control brings
+its own size. For a `Button` you draw yourself, use its `minTapHeight` or `tapSize`.
 
 ## Under a bar that sticks
 

@@ -93,7 +93,7 @@ const containerSx = (name: string | undefined): SxProps<Theme>[] =>
   name === undefined ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
 
 /** What one `below` entry writes, as CSS. */
-function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Record<string, string> {
+function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Record<string, string | Record<string, string>> {
   const props = belowOverrides(entry);
   return {
     ...(props.wrap === undefined ? {} : { flexWrap: props.wrap ? 'wrap' : 'nowrap' }),
@@ -101,6 +101,9 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Recor
     ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
+    ...(entry.minTapSize === undefined
+      ? {}
+      : { '& button, & a, & [role="button"]': { minHeight: `${entry.minTapSize}px`, minWidth: `${entry.minTapSize}px` } }),
   };
 }
 

@@ -77,6 +77,15 @@ describe('Box below, going up (web)', () => {
   });
 });
 
+describe('Box below minTapSize (web)', () => {
+  it('holds every button and link inside to the floor while the entry holds, in px whatever the text size', () => {
+    render(<Box below={{ container: 'slot', width: 'px(600)', minTapSize: 40 }} />);
+    const controls = String.raw`\.[\w-]+ button,\s*\.[\w-]+ a,\s*\.[\w-]+ \[role="button"\]`;
+    const floor = new RegExp(String.raw`@container box-slot \(width < 600px\)\{${controls}\{min-height:40px;min-width:40px;\}\}`, 'u');
+    expect(allCss()).toMatch(floor);
+  });
+});
+
 describe('Box below show (web)', () => {
   it('leaves outside the entry and keeps the display it has inside', () => {
     render(<Box component="span" direction="row" below={{ container: 'body', width: 'px(361)', show: true }} dataTestId="narrow" />);

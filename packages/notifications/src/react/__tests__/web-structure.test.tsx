@@ -19,12 +19,13 @@ const PAGES: Record<string, unknown> = {
   },
 };
 
-const surface = () =>
+const surface = (pages: Record<string, unknown> = PAGES, extra: Pick<Parameters<typeof createWebNotifications>[0], 'renderActions'> = {}) =>
   createWebNotifications({
+    ...extra,
     apiBase: '/api/account',
     messages: CLINIC_MESSAGES,
     transport: {
-      get: <T,>(path: string) => (path in PAGES ? Promise.resolve(PAGES[path] as T) : Promise.reject(new Error(`no stub for ${path}`))),
+      get: <T,>(path: string) => (path in pages ? Promise.resolve(pages[path] as T) : Promise.reject(new Error(`no stub for ${path}`))),
       send: <T,>() => Promise.resolve({ ok: true as const, data: {} as T }),
     },
   });
@@ -45,6 +46,17 @@ describe('what the web surface keeps for a page', () => {
     const around = window.getComputedStyle(glyph?.parentElement as Element);
     expect(around.opacity).toBe('0.4');
     expect(around.display).not.toBe('flex');
+  });
+
+  it('holds the controls a host puts on a row to the 40 px floor while their slot is 600 px or less', async () => {
+    const item = { id: 'n2', category: 'consultas', title: 'Consulta', body: '', link: null, data: {}, readAt: null, createdAt: '2026-08-13T09:00:00.000Z' };
+    const pages = { ...PAGES, '/api/account/notifications?limit=20': { items: [item], nextCursor: null } };
+    const { Panel } = surface(pages, { renderActions: () => <button type="button">Confirmar</button> });
+    render(<Panel open onClose={vi.fn()} />);
+    const slot = await screen.findByTestId('notification-actions-n2');
+    const css = [...document.head.querySelectorAll('style')].flatMap((tag) => [tag.textContent ?? '', ...[...(tag.sheet?.cssRules ?? [])].map((rule) => rule.cssText)]).join('');
+    const floors = css.split('@container').filter((rule) => [...slot.classList].some((name) => rule.includes(`.${name} button`)));
+    expect(floors.join('')).toMatch(/\(width < 601px\)\s*\{[^{]*\{\s*min-height:\s*40px;\s*min-width:\s*40px;/u);
   });
 
   it('gives a screen reader the preferences texts as paragraphs', async () => {
