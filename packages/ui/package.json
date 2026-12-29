@@ -82,7 +82,7 @@
     },
     "./tokens/brand-palette": {
       "react-native": {
-        "types": "./dist/types-native/tokens/brand-palette.d.ts",
+        "types": "./dist/types-native/tokens/brand-palette.native.d.ts",
         "default": "./dist/native/tokens/brand-palette.js"
       },
       "types": "./dist/types/tokens/brand-palette.d.ts",

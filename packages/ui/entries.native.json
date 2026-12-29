@@ -148,7 +148,7 @@
   "provider": "src/provider/index.native.ts",
   "social-login-button": "src/social-login-button/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
-  "tokens/brand-palette": "src/tokens/brand-palette.ts",
+  "tokens/brand-palette": "src/tokens/brand-palette.native.ts",
   "tokens/layers": "src/tokens/layers.native.ts",
   "typography/Blockquote": "src/components/typography/Blockquote/index.native.ts",
   "typography/BreakAfter": "src/components/typography/BreakAfter/index.native.ts",
