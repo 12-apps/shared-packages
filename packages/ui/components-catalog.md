@@ -845,12 +845,12 @@ Components for structuring and organizing page layouts.
 **Native**: yes — `@12-apps/ui/layout/Columns` resolves to `Columns.native.tsx` under Metro; the first frame is one column until it has measured itself.
 
 ### ChoiceRow
-**Purpose**: The options of one question: two equal columns when both fit, stacked whole when they do not (web AND React Native)
+**Purpose**: The options of one question: two (or more, with `oneLineWhenAllFit`) equal columns when all fit, stacked whole when they do not (web AND React Native)
 **Use Cases**: "Charge now / Charge later", yes or no, a payment method — any two to a few `Button`s or `RowButton`s that answer one question
-**Features**: two options measured against the row's OWN width (never the window's), three or more always stacked, one as wide as a column of two; `label` names the group; `maxWidth` caps two; `gap`; options fill their cell with no `fullWidth`; a label longer than the row wraps in its stacked button; measured again on a resize, a changed label and a late font
+**Features**: two options measured against the row's OWN width (never the window's), three or more stacked, or with `oneLineWhenAllFit` on one line of equal columns while every one of them fits (all or none), one as wide as a column of two; `label` names the group; `maxWidth` caps a row that can be a line; `gap`; options fill their cell with no `fullWidth`; a label longer than the row wraps in its stacked button; measured again on a resize, a changed label and a late font
 **Location**: `src/components/layout/ChoiceRow`
 **Docs**: `src/components/layout/ChoiceRow/ChoiceRow.md`
-**Native**: yes — `@12-apps/ui/layout/ChoiceRow` resolves to `ChoiceRow.native.tsx` under Metro; a row of two is transparent until it has measured itself, the gaps are in `NATIVE-NOTES.md`.
+**Native**: yes — `@12-apps/ui/layout/ChoiceRow` resolves to `ChoiceRow.native.tsx` under Metro; a row that can be a line is transparent until it has measured itself, the gaps are in `NATIVE-NOTES.md`.
 
 ### Accordion
 **Purpose**: Collapsible content sections
