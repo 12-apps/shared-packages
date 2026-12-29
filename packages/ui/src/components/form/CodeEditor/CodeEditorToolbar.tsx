@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { actionInk, badgeGround, badgeInk, captionInk, toolbarGround } from './CodeEditor.inks';
+import { actionInk, badgeGround, badgeInk, captionInk, pressedActionInk, toolbarGround } from './CodeEditor.inks';
 import type { CodeEditorCopy } from '../../../copy';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -25,6 +25,9 @@ const Toolbar = styled(Box)(({ theme }) => ({
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
+  // In a narrow frame the actions take a line of their own; the frame clips what passes its edge.
+  flexWrap: 'wrap',
+  rowGap: theme.spacing(1),
   padding: theme.spacing(1, 2),
   borderBottom: `1px solid ${alpha(theme.palette.divider, 0.12)}`,
   background: toolbarGround(theme),
@@ -45,9 +48,15 @@ const LanguageBadge = styled(Box)(({ theme }) => ({
 }));
 
 /** The glyph's ink is held on the toolbar (FUT-8230); MUI's `color` still gives the hover its hue. */
-const ToolButton = styled(IconButton)(({ theme, color }) => ({
-  color: actionInk(theme, color === 'primary' || color === 'success' ? color : 'default'),
-}));
+const ToolButton = styled(IconButton)(({ theme, color }) => {
+  const tone = color === 'primary' || color === 'success' ? color : 'default';
+  return {
+    color: actionInk(theme, tone),
+    // Over the ripple, which would otherwise be laid on the glyph and wash it back.
+    '& svg': { position: 'relative', zIndex: 1 },
+    '&:active svg, &.Mui-focusVisible svg': { color: pressedActionInk(theme, tone) },
+  };
+});
 
 const EditorActions: React.FC<{
   copy: CodeEditorCopy;
@@ -75,7 +84,7 @@ const EditorActions: React.FC<{
   const testId = makeTestId(dataTestId);
 
   return (
-    <Stack direction="row" spacing={1}>
+    <Stack direction="row" spacing={1} sx={{ marginInlineStart: 'auto' }}>
     {!readOnly && (
       <Tooltip title={copy.formatCode}>
         <ToolButton
@@ -158,7 +167,8 @@ export const EditorToolbar: React.FC<{
 
   return (
   <Toolbar data-testid={testId('toolbar')}>
-    <Stack direction="row" spacing={2} alignItems="center">
+    {/* Its smallest width decides whether the two sides share a line, so the caption breaks before the actions move. */}
+    <Stack direction="row" spacing={2} alignItems="center" sx={{ width: 'min-content', flexGrow: 1 }}>
       <LanguageBadge data-testid={testId('language-badge')}>
         <CodeIcon sx={{ fontSize: sxRem(14) }} />
         {language}

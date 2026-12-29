@@ -62,7 +62,6 @@ export const useCodeEditor = ({
     editorRef.current = mountedEditor;
     monacoRef.current = monaco;
 
-    registerEditorThemes(monaco, theme);
     configureTypeScriptDefaults(monaco);
     scheduleAutoFormat(mountedEditor, autoFormat && !readOnly);
     registerSaveShortcut(mountedEditor, monaco, onSave);
@@ -95,6 +94,7 @@ export const useCodeEditor = ({
     isFullscreen,
     isWrapped,
     isCopied,
+    handleEditorWillMount: (monaco: Monaco) => registerEditorThemes(monaco, theme),
     handleEditorDidMount,
     handleCopy,
     handleFullscreenToggle: toggleFullscreen,

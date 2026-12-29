@@ -97,7 +97,11 @@ const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   overflow: 'hidden',
   '@supports (overflow: clip)': { overflow: 'clip' },
   // The toolbar sizes its buttons by the editor's own width, not the viewport's.
+  // Its own content no longer gives it a width, so it asks for its parent's: in a
+  // flex parent that centres, it would be zero wide.
   containerType: 'inline-size',
+  width: '100%',
+  boxSizing: 'border-box',
   // The sticky toolbar's z-index stays inside the editor, so it never draws
   // over a host's own overlays (FUT-6451).
   isolation: 'isolate',

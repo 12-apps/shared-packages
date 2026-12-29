@@ -71,6 +71,32 @@ export const CODE_EDITOR_SYNTAX = {
 } as const;
 
 /**
+ * Monaco's OWN colours for what `CodeEditor` does not name, as its two base themes give them: the
+ * words that do not read there, the brackets by depth, and the one that closes nothing. Stated so
+ * they can be held like the rest; a theme that leaves them out inherits them as they are.
+ */
+export const MONACO_INKS = {
+  light: {
+    words: {
+      annotation: '#808080', type: '#008080', 'tag.id.pug': '#4F76AC', 'tag.class.pug': '#4F76AC',
+      'metatag.content.html': '#FF0000', 'metatag.html': '#808080', 'metatag.xml': '#808080',
+      'attribute.name': '#FF0000', 'attribute.value.number': '#098658', 'attribute.value.unit': '#098658',
+      'string.sql': '#FF0000', 'operator.sql': '#778899',
+    },
+    brackets: { foreground1: '#0431FA', foreground2: '#319331', foreground3: '#7B3814', 'unexpectedBracket.foreground': '#FF1212' },
+  },
+  dark: {
+    words: {
+      'variable.predefined': '#4864AA', regexp: '#B46695', 'delimiter.html': '#808080', 'delimiter.xml': '#808080',
+      'tag.id.pug': '#4F76AC', 'tag.class.pug': '#4F76AC', 'string.sql': '#FF0000',
+    },
+    brackets: { foreground1: '#FFD700', foreground2: '#DA70D6', foreground3: '#179FFF', 'unexpectedBracket.foreground': '#FF1212' },
+  },
+  /** The box Monaco draws behind a bracket and its pair while the caret touches one. */
+  matchWash: 'rgba(0, 100, 0, 0.1)',
+} as const;
+
+/**
  * The social-login providers' OWN colours. Brand rules fix these — a host may
  * not "theme" Google's button — so the override exists only for a provider that
  * changes its guideline.
