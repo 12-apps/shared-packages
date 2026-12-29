@@ -98,6 +98,8 @@ export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }
 /** What `bgStep="solid"` paints for a role: `Text`'s `ink="onSolid"` is calculated on it. */
 export const solidFill = (role: Pick<UiTheme['palette']['primary'], 'main' | 'contrastText'>): string => solidLook(role).ground;
 
+const isOwnGround = (bg: string): bg is 'selected' | 'hover' | 'divider' => bg === 'selected' || bg === 'hover' || bg === 'divider';
+
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
   // White by day and by night, from the tokens: the tile behind a QR code, which a scanner reads dark on light.
@@ -107,9 +109,8 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The same ink flattened onto the paper, so nothing shows through a floating layer.
   if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
-  if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
-  // The colour the theme draws its lines in, as a ground: what a gap shows of it reads as a line.
-  if (bg === 'divider') return theme.palette.divider;
+  // Or the colour it draws its lines in, as a ground: what a gap shows of it reads as a line.
+  if (isOwnGround(bg)) return bg === 'divider' ? theme.palette.divider : theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
   return step === 'solid' ? solidFill(theme.palette[bg]) : theme.palette[bg].main;
 }

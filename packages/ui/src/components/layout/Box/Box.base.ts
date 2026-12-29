@@ -308,7 +308,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   /**
    * A `sticky` box that takes no room in the flow: what follows starts where
    * the box does and scrolls under it, so a bar that comes and goes moves
-   * nothing. It is pulled up by its own `height`, a number or `px(N)`, which it
+   * nothing. It is pulled up by its own numeric `height`, which it
    * needs; it wins over `mb`. Web only: native draws a sticky box in place, and
    * there it keeps its room (see NATIVE-NOTES). A `below` entry takes it too.
    */

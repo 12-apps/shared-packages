@@ -25,7 +25,6 @@ describe('Box takesNoRoom (web)', () => {
 
   it('pulls a sticky box up by its height, over mb', () => {
     expect(marginOf({ position: 'sticky', height: 57, takesNoRoom: true, mb: 2 })).toBe(`calc(-${theme.typography.pxToRem(57)})`);
-    expect(marginOf({ position: 'sticky', height: 'px(40)', takesNoRoom: true })).toBe('calc(-40px)');
   });
 
   it.each([
@@ -38,9 +37,9 @@ describe('Box takesNoRoom (web)', () => {
   });
 
   it('turns on in a below entry, and off again, keeping the box’s own margin', () => {
-    draw({ position: 'sticky', height: 'px(41)', mb: 1, below: [{ from: 'px(360)', takesNoRoom: true }, { from: 'px(900)', takesNoRoom: false }] });
+    draw({ position: 'sticky', height: 41, mb: 1, below: [{ from: 'px(360)', takesNoRoom: true }, { from: 'px(900)', takesNoRoom: false }] });
     const css = allCss().replace(/\s/gu, '');
-    expect(css).toMatch(/@container\(width>=360px\)\{\.[\w-]+\{margin-bottom:calc\(-1\*41px\);\}\}/u);
+    expect(css).toMatch(/@container\(width>=360px\)\{\.[\w-]+\{margin-bottom:calc\(-1\*2\.5625rem\);\}\}/u);
     expect(css).toMatch(/@container\(width>=900px\)\{\.[\w-]+\{margin-bottom:8px;\}\}/u);
     expect(getComputedStyle(screen.getByTestId('bar')).marginBottom).toBe('8px');
   });

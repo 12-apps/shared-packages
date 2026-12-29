@@ -56,7 +56,7 @@ const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
 const rawPx = (value: number): string => `${value}px`;
 
 /** A string as it is, unless it is a padding's `rem(N)`, which follows the type scale. */
-function textOf(theme: Theme, key: string, value: unknown): unknown {
+function textOf<T>(theme: Theme, key: string, value: T): T | string {
   const designPx = key.startsWith('padding') ? parseRem(value) : null;
   return designPx === null ? value : rem(theme, designPx);
 }
@@ -121,13 +121,18 @@ interface NoRoom {
  * follows starts where it does. Off, the margin is the box's own again.
  */
 function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['marginBottom'], theme: Theme): NoRoom | null {
-  if (position !== 'sticky') return null;
-  const px = parsePx(height);
-  if (px === null && typeof height !== 'number') return null;
-  const length = px === null ? rem(theme, Number(height)) : rawPx(px);
+  if (position !== 'sticky' || typeof height !== 'number') return null;
+  const length = rem(theme, height);
   const own = typeof marginBottom === 'number' ? rawPx(marginBottom) : (marginBottom ?? '0px');
   return { on: { marginBottom: `calc(-1 * ${length})` }, off: { marginBottom: own } };
 }
+
+/** A `below` entry's say on {@link noRoomOf}: nothing when it says nothing. */
+const noRoomIn = (takes: boolean | undefined, noRoom: NoRoom | null): Partial<NoRoom['on']> =>
+  takes === undefined || noRoom === null ? {} : noRoom[takes ? 'on' : 'off'];
+
+/** The box's own `takesNoRoom`. */
+const noRoomSx = (takes: boolean | undefined, noRoom: NoRoom | null): SxProps<Theme>[] => (takes === true ? [noRoomIn(takes, noRoom)] : []);
 
 /** What one `below` entry writes, as CSS. */
 function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid: boolean, noRoom: NoRoom | null): Record<string, string | Record<string, string>> {
@@ -139,7 +144,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid
     ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
-    ...(entry.takesNoRoom === undefined ? {} : noRoom?.[entry.takesNoRoom ? 'on' : 'off']),
+    ...noRoomIn(entry.takesNoRoom, noRoom),
     ...tapFloorSx(entry.minTapSize, theme),
   };
 }
@@ -298,7 +303,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
-      ...(layout.takesNoRoom && noRoom !== null ? [noRoom.on] : []),
+      ...noRoomSx(layout.takesNoRoom, noRoom),
       ...belowSx(layout.below, muiTheme, gapsOf, resolveBoxGrid(layout) !== null, noRoom),
       ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),

@@ -142,7 +142,7 @@ function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     const units = sources.map((source) => props[source]).find((value) => value !== undefined);
     if (typeof units === 'number') layout[key] = theme.spacing(units);
     // `auto` is a margin's only, and `rem(N)` a padding's only: the props' types hold both.
-    else if (units === 'auto' || parseRem(units) !== null) layout[key] = units;
+    else if (typeof units === 'string' && (units === 'auto' || parseRem(units) !== null)) layout[key] = units as BoxPadding | 'auto';
   }
   return layout as BoxLayout;
 }

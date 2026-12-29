@@ -23,6 +23,7 @@ import {
   buttonPalette,
   gradientStops,
   quietInk,
+  BUTTON_PILL_RADIUS,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
@@ -175,8 +176,11 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
 
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
 
-/** Past half of any button's height, so each end is a half circle. */
-const PILL_RADIUS = 999;
+/** The corner and, when asked, the border line: `shape` and `borderStyle`. */
+const edgesOf = (theme: UiTheme, shape: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']) => ({
+  radius: shape === 'pill' ? BUTTON_PILL_RADIUS : theme.radius.field,
+  line: borderStyle ? { borderStyle } : null,
+});
 
 interface ButtonLook {
   inactive: boolean;
@@ -264,7 +268,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const paint = greyed ? disabledPaint(theme, variant) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree; `pill` rounds the ends whole.
-  const radius = shape === 'pill' ? PILL_RADIUS : theme.radius.field;
+  const { radius, line } = edgesOf(theme, shape, borderStyle);
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
@@ -289,7 +293,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       paint.container,
       waiting?.container,
       state.pressed && !inactive ? paint.pressed : null,
-      borderStyle ? { borderStyle } : null,
+      line,
       glowing,
       roomStyle(props),
       labelAlign === 'start' ? styles.start : null,

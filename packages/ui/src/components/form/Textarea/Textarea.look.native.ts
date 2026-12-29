@@ -135,7 +135,7 @@ export function textareaLabelStyle(theme: UiTheme, error: boolean, weight?: Text
     color: error ? theme.palette.danger.main : theme.palette.text.primary,
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE,
-    fontWeight: weight ? TEXT_WEIGHTS[weight] : TEXTAREA_LABEL.fontWeight,
+    fontWeight: weight ? (String(TEXT_WEIGHTS[weight]) as TextStyle['fontWeight']) : TEXTAREA_LABEL.fontWeight,
     lineHeight: INPUT_LINE_HEIGHT,
     marginBottom: theme.spacing(TEXTAREA_LABEL.gap),
   };

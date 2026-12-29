@@ -9,7 +9,7 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonContent, LOADING_LABEL_STYLE } from './Button.content';
 import { buttonProgressStyles, useButtonPress, type ButtonPressState } from './Button.progress';
-import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
+import { BUTTON_ICON_GLYPH_SIZE, BUTTON_PILL_RADIUS } from './Button.metrics';
 import { OnPage } from '../../../platform/on-page';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -76,7 +76,7 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
 
 /** `shape` and `borderStyle`, over the variant's own corner and line; MUI's disabled rule redraws the line. */
 const edgeSx = (ends: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']): CSSObject => ({
-  ...(ends ? { borderRadius: '999px' } : {}),
+  ...(ends ? { borderRadius: `${BUTTON_PILL_RADIUS}px` } : {}),
   ...(borderStyle ? { borderStyle, '&:hover, &.Mui-disabled': { borderStyle } } : {}),
 });
 

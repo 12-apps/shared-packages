@@ -243,7 +243,7 @@ export const KeepFocus: Story = {
 /** `shape="pill"` rounds the ends whole; `borderStyle="dashed"` draws an outline's line dashed. */
 export const PillAndDashed: Story = {
   render: () => (
-    <Box gap={1} align="flex-start">
+    <Box gap={1} align="start">
       <Button variant="outline" shape="pill" borderStyle="dashed" dataTestId="pill-dashed">
         Montar outro
       </Button>

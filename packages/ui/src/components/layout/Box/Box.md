@@ -189,7 +189,7 @@ them. Native draws nothing for either.
 ## A pinned box that takes no room
 
 A bar that comes into view over the content, without moving what is under it,
-is a sticky box with `takesNoRoom`. It needs a `height` (a number or `px(N)`),
+is a sticky box with `takesNoRoom`. It needs a numeric `height`,
 which is what it is pulled up by; `mb` yields to it. A `below` entry can turn
 it on or off per container width:
 
