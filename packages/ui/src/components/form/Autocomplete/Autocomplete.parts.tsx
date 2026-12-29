@@ -19,8 +19,10 @@ import type { SuggestionItemState, SuggestionType } from './Autocomplete.types';
 import type { AutocompleteCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleMark } from '../../../tokens/role-paint';
 import { onPage } from '../../../platform/on-page';
 import { FIELD_LIST } from '../field-list/field-list.metrics';
+import { placeholderStyles } from '../Input/Input.styles';
 
 const StyledPopper = styled(Popper)(({ theme }) => ({
   zIndex: theme.zIndex.tooltip,
@@ -56,7 +58,6 @@ const UserTextTwin = styled('span')({
 
 const GhostText = styled('span')(({ theme }) => ({
   color: theme.palette.text.secondary,
-  opacity: GHOST_TEXT.opacity,
 }));
 
 const ChipContainer = styled(Box)(({ theme }) => ({
@@ -119,7 +120,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
       <TextField
         ref={props.inputRef}
         fullWidth
-        sx={fieldTextFieldStyles}
+        sx={[fieldTextFieldStyles, placeholderStyles]}
         value={props.inputValue}
         onChange={props.onChange}
         onKeyDown={props.onKeyDown}
@@ -133,7 +134,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
         className={props.inputClassName}
         InputProps={{
           startAdornment: props.startAdornment,
-          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER)} /> : undefined,
+          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER)} sx={{ color: roleMark(theme, theme.palette.primary) }} /> : undefined,
         }}
         inputProps={{
           role: 'combobox',
@@ -238,7 +239,7 @@ export function LoadingRow({ label }: { label: string }): React.JSX.Element {
   return (
     <ListItem>
       <Box display="flex" alignItems="center" gap={FIELD_LIST.gapUnits}>
-        <CircularProgress size={rem(theme, FIELD_LIST.spinner)} />
+        <CircularProgress size={rem(theme, FIELD_LIST.spinner)} sx={{ color: roleMark(theme, theme.palette.primary) }} />
         <Typography variant="body2" color="text.secondary">
           {label}
         </Typography>

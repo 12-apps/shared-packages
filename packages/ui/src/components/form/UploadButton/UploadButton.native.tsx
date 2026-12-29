@@ -14,7 +14,7 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { roleMark, roleWash } from '../../../tokens/role-paint';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
@@ -170,13 +170,13 @@ const dropzoneStyle = (theme: UiTheme, state: { pressed: boolean; focused: boole
   alignItems: 'center',
   borderWidth: UPLOAD_DROPZONE.borderWidth,
   borderStyle: 'dashed',
-  borderColor: state.pressed ? theme.palette.primary.main : theme.palette.divider,
+  borderColor: state.pressed ? roleMark(theme, theme.palette.primary) : theme.palette.divider,
   borderRadius: theme.radius.md * UPLOAD_DROPZONE.radiusFactor,
   padding: theme.spacing(UPLOAD_DROPZONE.paddingUnits),
-  backgroundColor: state.pressed ? alpha(theme.palette.primary.main, UPLOAD_TINT.hover) : 'transparent',
+  backgroundColor: state.pressed ? roleWash(theme.palette.primary, UPLOAD_TINT.hover) : 'transparent',
   outlineStyle: 'solid',
   outlineWidth: state.focused ? 2 : 0,
-  outlineColor: theme.palette.primary.main,
+  outlineColor: roleMark(theme, theme.palette.primary),
 });
 
 const styles = StyleSheet.create({

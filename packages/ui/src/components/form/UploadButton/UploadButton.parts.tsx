@@ -3,13 +3,15 @@ import CloudUploadOutlined from '@mui/icons-material/CloudUploadOutlined';
 import Box from '@mui/material/Box/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import type { DragHandlers } from './UploadButton.hooks';
 import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonCopy } from '../../../copy';
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 import { Button } from '../Button/Button';
 
 /** Shared shape for the two trigger variants. */
@@ -44,17 +46,17 @@ export function UploadDropzone({
       {...drag}
       onClick={onOpen}
       sx={{
-        border: `${rem(theme, UPLOAD_DROPZONE.borderWidth)} dashed ${isDragOver ? theme.palette.primary.main : theme.palette.divider}`,
+        border: `${rem(theme, UPLOAD_DROPZONE.borderWidth)} dashed ${isDragOver ? roleMark(theme, theme.palette.primary) : theme.palette.divider}`,
         borderRadius: UPLOAD_DROPZONE.radiusFactor,
         padding: UPLOAD_DROPZONE.paddingUnits,
         textAlign: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        backgroundColor: isDragOver ? alpha(theme.palette.primary.main, UPLOAD_TINT.dragOver) : 'transparent',
+        backgroundColor: isDragOver ? roleWash(theme.palette.primary, UPLOAD_TINT.dragOver) : 'transparent',
         transition: 'all 0.2s ease-in-out',
         ...(!disabled && {
           '&:hover': {
-            borderColor: theme.palette.primary.main,
-            backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.hover),
+            borderColor: roleMark(theme, theme.palette.primary),
+            backgroundColor: roleWash(theme.palette.primary, UPLOAD_TINT.hover),
           },
         }),
       }}
@@ -173,6 +175,7 @@ export function UploadFeedback({
   errorId?: string;
   announceDragOver: boolean;
 }): React.ReactElement {
+  const theme = useTheme();
   return (
     <>
       {isUploading && progress > 0 && (
@@ -199,8 +202,7 @@ export function UploadFeedback({
         <Typography
           id={errorId}
           variant="caption"
-          color="error"
-          sx={{ display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
+          sx={{ color: heldOnFill(theme, roleWord(theme.palette.error)), display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
           role="alert"
         >
           {error}

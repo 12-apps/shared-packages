@@ -1,16 +1,17 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
+import { glassOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { type PaintedRole, roleGradient, roleMark, roleWash } from '../../../tokens/role-paint';
+import { INPUT_GRADIENT } from '../Input/Input.metrics';
 
 import { OTP_FIT_MIN_HEIGHT_PX, OTP_FIT_MIN_WIDTH_PX, OTP_FONT_PX } from './InputOTP.metrics';
 
-interface ColorPalette {
-  main: string;
+interface ColorPalette extends PaintedRole {
   dark?: string;
   light?: string;
   contrastText?: string;
@@ -42,6 +43,8 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
   const { primary } = theme.palette;
 
   return {
+    // The solved mark and wash, where the theme states them.
+    ...palette,
     main: palette.main || primary.main,
     dark: palette.dark || palette.main || primary.dark,
     light: palette.light || palette.main || primary.light,
@@ -102,20 +105,23 @@ export const otpSlotSx = (theme: Theme, flags: OtpSlotFlags): CSSObject => {
       textAlign: 'center',
       borderRadius: fieldRadius(theme),
       ...(glass && {
-        backgroundColor: alpha(theme.palette.background.paper, 0.1),
+        backgroundColor: glassOf({ color: theme.palette.background.paper, share: 0.1 }),
         backdropFilter: `blur(${rem(theme, 20)})`,
         '& fieldset': { border: `1px solid ${fieldEdge(theme)}` },
       }),
       ...(gradient && {
+        // The outline is laid over the digit: filled, it hid it. Behind it, and in a tint, the digit reads.
+        isolation: 'isolate',
         '&.Mui-focused fieldset': {
-          background: `linear-gradient(135deg, ${palette.main}, ${palette.light})`,
+          background: roleGradient(INPUT_GRADIENT.angleDeg, roleWash(palette, INPUT_GRADIENT.fill.focused), theme.palette.background.paper),
+          zIndex: -1,
           borderWidth: rem(theme, 2),
         },
       }),
       '& input': { textAlign: 'center', padding: 0, fontWeight: 'inherit' },
       ...(!glass && { '& fieldset': { borderColor: fieldEdge(theme) } }),
-      '&:hover fieldset': { borderColor: palette.main },
-      '&.Mui-focused fieldset': { borderColor: palette.main, borderWidth: rem(theme, 2) },
+      '&:hover fieldset': { borderColor: roleMark(theme, palette) },
+      '&.Mui-focused fieldset': { borderColor: roleMark(theme, palette), borderWidth: rem(theme, 2) },
     },
   };
 };

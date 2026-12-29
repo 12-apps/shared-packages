@@ -9,6 +9,7 @@ import {
 } from './Textarea.metrics';
 import { fadedInk, HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT, placeholderInk } from '../Input/Input.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { controlNeutral } from '../../../tokens/field-paint.native';
 import { type PaintedRole, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
@@ -35,7 +36,7 @@ export interface TextareaRows {
 
 /** The web's `getColorFromTheme`: `neutral` is the controls' own grey, not a badge's. */
 function accentOf(theme: UiTheme, color: ColorValue): PaintedRole {
-  return color === 'neutral' ? { main: theme.palette.grey[700] } : theme.palette[color];
+  return color === 'neutral' ? controlNeutral(theme) : theme.palette[color];
 }
 
 /**

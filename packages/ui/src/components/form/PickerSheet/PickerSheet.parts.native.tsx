@@ -31,6 +31,7 @@ import { webAria, webKeepsFocus, webRole } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { roleSelectedMark } from '../../../tokens/role-paint';
 import { placeholderInk } from '../Input/Input.metrics';
 
 type HeadProps = Pick<PickerSheetProps, 'kicker' | 'title' | 'closeLabel' | 'onClose'> & { dataTestId: string };
@@ -217,7 +218,7 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
             </View>
             {item.selected ? (
               <View testID={`${dataTestId}-check-${item.id}`}>
-                <Icon name="Check" size={checkGlyphSize(theme)} color={theme.palette.primary.main} />
+                <Icon name="Check" size={checkGlyphSize(theme)} color={roleSelectedMark(theme, theme.palette.primary)} />
               </View>
             ) : null}
           </Row>

@@ -56,7 +56,6 @@ export const TINT_ALPHA = {
   headRule: 0.66,
   hoverWash: 0.5,
   selectedRow: 0.1,
-  cursorRing: 0.3,
   focusRing: 0.15,
 } as const;
 

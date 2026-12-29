@@ -16,13 +16,15 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { roleMark } from '../../../tokens/role-paint';
 import { helperStyle } from '../Input/Input.look.native';
 import { Input, Line, fieldCovered } from '../Input/Input.native';
 
 /** The trailing icon, which turns green once the number validates; none for a caller that passes `null`. */
 function ValidityIcon({ icon, isValid }: { icon: React.ReactNode; isValid: boolean }): React.JSX.Element {
-  const { success, text } = useUiTheme().palette;
-  const ink = isValid ? success.main : text.secondary;
+  const theme = useUiTheme();
+  const { success, text } = theme.palette;
+  const ink = isValid ? roleMark(theme, success) : text.secondary;
   return <View testID="phone-input-icon">{renderTextChildren(inkedIcon(icon, ink), { color: ink })}</View>;
 }
 

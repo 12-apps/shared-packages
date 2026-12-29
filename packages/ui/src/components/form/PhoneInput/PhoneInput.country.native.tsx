@@ -8,7 +8,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { roleWash } from '../../../tokens/role-paint';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.types.native';
 import { selectedWashAlpha } from '../Select/Select.metrics';
@@ -98,7 +98,7 @@ export function CountrySelector({
             paddingHorizontal: theme.spacing(SELECTOR.paddingX),
             paddingVertical: theme.spacing(SELECTOR.paddingY),
             borderRadius: theme.radius.field,
-            backgroundColor: pressed ? alpha(palette.primary.main, selectedWashAlpha(theme)) : undefined,
+            backgroundColor: pressed ? roleWash(palette.primary, selectedWashAlpha(theme)) : undefined,
           })}
         >
           <RNText testID="country-flag" style={{ fontSize: SELECTOR.flagSize, marginRight: gap, color: palette.text.primary }}>
