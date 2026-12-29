@@ -199,7 +199,15 @@ function flexItemLayout(props: BoxBaseProps): BoxLayout {
   return { ...self, flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
 }
 
-const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth', 'maxWidth'] as const;
+/**
+ * What the style takes under the prop's own name, as it was given. The sizes
+ * are design px on both sides: `Box.tsx` writes them through `rem`, native
+ * reads them as dp. `overflow` stays ahead of its two axes, which win over it.
+ */
+const SAME_NAME_KEYS = [
+  'width', 'height', 'minHeight', 'minWidth', 'maxWidth',
+  'position', 'aspectRatio', 'overflow', 'overflowX', 'overflowY', 'cursor', 'transformOrigin',
+] as const;
 
 const BORDER_SIDE_WIDTH = {
   top: 'borderTopWidth',
@@ -242,43 +250,27 @@ function layerOf(theme: UiTheme, layer: BoxLayer): number {
 
 const OFFSET_KEYS = ['top', 'right', 'bottom', 'left'] as const;
 
-/** Where the box sits and what it clips: position, offsets (a side over `inset`), layer, overflow. */
+/** Where the box sits and how it looks there: offsets (a side over `inset`), layer, the ring outside it. */
 function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
-  if (props.position !== undefined) layout.position = props.position;
   for (const side of OFFSET_KEYS) {
     const own = props[side];
     const offset = (isLengthExpression(own) && props.position !== 'sticky' ? undefined : own) ?? props.inset;
     if (offset !== undefined) Object.assign(layout, { [side]: offset });
   }
   if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
-  if (props.aspectRatio !== undefined) layout.aspectRatio = props.aspectRatio;
-  return { ...layout, ...clipLayout(props), ...pointerLayout(props, theme), ...lookLayout(props) };
+  if (props.outline !== undefined) Object.assign(layout, ringLayout(props.outline, theme));
+  return { ...layout, ...lookLayout(props) };
 }
 
-/** How see-through, how grey and how lifted the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
-function lookLayout({ opacity, grayscale, shadow, scale, transformOrigin }: BoxBaseProps): BoxLayout {
+/** How see-through, how grey and how lifted the box is and how large it is drawn: `opacity` within 0-1 and a finite `scale` above 0. */
+function lookLayout({ opacity, grayscale, shadow, scale }: BoxBaseProps): BoxLayout {
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
     ...(grayscale ? { filter: BOX_GREYS[grayscale === 'faded' ? 'faded' : 'greys'] } : {}),
     ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, (strength) => alpha(BLACK, strength)) }),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
-    ...(transformOrigin === undefined ? {} : { transformOrigin }),
   };
-}
-
-/** What the box clips: both axes, or one. */
-function clipLayout({ overflow, overflowX, overflowY }: BoxBaseProps): BoxLayout {
-  return {
-    ...(overflow === undefined ? {} : { overflow }),
-    ...(overflowX === undefined ? {} : { overflowX }),
-    ...(overflowY === undefined ? {} : { overflowY }),
-  };
-}
-
-/** How the box answers a pointer and shows it is chosen: the cursor, and the ring outside it. */
-function pointerLayout({ cursor, outline }: BoxBaseProps, theme: UiTheme): BoxLayout {
-  return { ...(cursor === undefined ? {} : { cursor }), ...(outline === undefined ? {} : ringLayout(outline, theme)) };
 }
 
 /** A px corner or a step of the scale. A {@link BoxCorner} spelling is not one: each renderer writes it (`box-corner.ts`). */
@@ -292,10 +284,9 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, borderLayout(props, theme));
-  // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
-  for (const key of SIZE_KEYS) {
-    const size = props[key];
-    if (size !== undefined) Object.assign(layout, { [key]: size });
+  for (const key of SAME_NAME_KEYS) {
+    const given = props[key];
+    if (given !== undefined) Object.assign(layout, { [key]: given });
   }
   if (props.area !== undefined) layout.gridArea = props.area;
   return { ...layout, ...placementLayout(props, theme) };
