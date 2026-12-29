@@ -17,7 +17,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const page = (children: string, held = true, width = 320): JSX.Element => (
-  <Box width={`${width}px`} dataTestId="page">
+  <Box width={`px(${width})`} dataTestId="page">
     <Text>
       Delivered by Ana Beatriz{' '}
       <KeepTogether held={held}>{children}</KeepTogether>
@@ -72,7 +72,7 @@ export const WiderThanTheLine: Story = {
 };
 
 const column = (held: boolean, id: string): JSX.Element => (
-  <Box width="120px" dataTestId={id}>
+  <Box width="px(120)" dataTestId={id}>
     <table>
       <tbody>
         <tr>
