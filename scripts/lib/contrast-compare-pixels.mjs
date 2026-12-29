@@ -89,15 +89,19 @@ function fadedOn(item, ground) {
   return over(over(item.ink, alpha, over(under, under[3], behind)), opacity, behind);
 }
 
-export const VARIED = "varied";
-
-/** The one ground nearly all of these pixels have, or that it varies: a pixel's place on a gradient is the font's. */
-function groundOf(pixels) {
+/** The ground most of these pixels have, and what share of them has it. */
+function commonest(pixels) {
   const counts = new Map();
-  for (const [, ground] of pixels) counts.set(hex(ground), (counts.get(hex(ground)) ?? 0) + 1);
-  const [most, count] = [...counts].reduce((high, one) => (one[1] > high[1] ? one : high));
-  return count >= pixels.length * 0.9 ? most : VARIED;
+  for (const [, ground] of pixels) {
+    const known = counts.get(hex(ground)) ?? { ground, count: 0 };
+    counts.set(hex(ground), { ground, count: known.count + 1 });
+  }
+  const { ground, count } = [...counts.values()].reduce((high, one) => (one.count > high.count ? one : high));
+  return { ground, share: count / pixels.length };
 }
+
+/** Two roundings of one colour. */
+const alike = (a, b) => a.every((part, i) => Math.abs(part - b[i]) <= 1);
 
 const reading = (ink, ground) => ({ ink: hex(ink), ground: hex(ground), ratio: ratio(ink, ground) });
 
@@ -108,15 +112,16 @@ function strongest(pixels) {
   return reading(ink, ground);
 }
 
+/** All but the few worst grounds of a word are better than this one. */
+function lowestOf(item, pixels) {
+  const read = pixels.map(([, ground]) => reading(inkOn(item, ground), ground)).sort((a, b) => a.ratio - b.ratio);
+  return read[Math.floor(read.length * 0.05)];
+}
+
 function readWord(item, shots) {
   const pixels = drawnPixels(shots.full, shots.noWords, item.rect);
-  if (pixels.length >= 3 && item.measured) return { ...strongest(pixels), on: groundOf(pixels) };
-  if (pixels.length >= 3) {
-    const on = groundOf(pixels);
-    const read = pixels.map(([, ground]) => reading(inkOn(item, ground), ground)).sort((a, b) => a.ratio - b.ratio);
-    // `steady`: a few pixels of another colour are not what the word is read on.
-    return { ...((item.steady && read.find(({ ground }) => ground === on)) || read[Math.floor(read.length * 0.05)]), on };
-  }
+  if (pixels.length >= 3 && item.measured) return strongest(pixels);
+  if (pixels.length >= 3) return lowestOf(item, pixels);
   // Clipped, scrolled away or the very colour of its ground.
   if (item.reckoned) return reading(inkOn(item, item.reckoned), item.reckoned);
   return { problem: "no pixel shows it", same: JSON.stringify([item.ink, item.opacity]) };
@@ -124,7 +129,7 @@ function readWord(item, shots) {
 
 function readDrawn(item, shown, hidden) {
   const pixels = drawnPixels(shown, hidden, item.rect);
-  return pixels.length >= 3 ? { ...strongest(pixels), on: groundOf(pixels) } : { problem: "no pixel shows it", same: "" };
+  return pixels.length >= 3 ? strongest(pixels) : { problem: "no pixel shows it", same: "" };
 }
 
 function readShape(item, shots) {
@@ -169,6 +174,36 @@ function readLine(item, shot) {
   return reads[Math.floor(reads.length / 2)] ?? { problem: "outside the picture", same: "" };
 }
 
+/** The strongest of an item's inks on a ground: an icon is told by the part that is seen best. */
+const inked = (item, ground) => item.inks.map((ink) => reading(inkOn({ ...ink, veil: item.veil }, ground), ground)).reduce((high, one) => (one.ratio > high.ratio ? one : high));
+
+/**
+ * The same on every machine: the ink is the one the style states, since the
+ * strongest pixel of a glyph is another one with another font, and the ground is
+ * the one the styles make wherever the picture agrees. Only then is it `stated`.
+ */
+function readSteady(item, shots) {
+  const { flat, on } = item.stand;
+  const pixels = item.kind === "icon" ? drawnPixels(shots.noWords, shots.noIcons, item.rect) : drawnPixels(shots.full, shots.noWords, item.rect);
+  const inks = item.inks !== null && !item.measured;
+  if (pixels.length < 3) return { ...(inks ? unseen(item, flat) : NO_PIXEL), on };
+  if (!inks) return { ...strongest(pixels), on };
+  const { ground, share } = commonest(pixels);
+  if (flat && alike(ground, flat)) return { ...stated(item, flat), on };
+  if (share >= 0.9) return { ...inked(item, ground), on };
+  const read = pixels.map(([, one]) => inked(item, one)).sort((a, b) => a.ratio - b.ratio);
+  return { ...read[Math.floor(read.length * 0.05)], on };
+}
+
+const NO_PIXEL = { problem: "no pixel shows it", same: "" };
+
+const unseen = (item, flat) => (item.kind === "text" && flat ? stated(item, flat) : NO_PIXEL);
+
+function stated(item, flat) {
+  const read = inked(item, flat);
+  return { ...read, stated: read.ratio };
+}
+
 const READERS = {
   text: readWord,
   icon: (item, shots) => readDrawn(item, shots.noWords, shots.noIcons),
@@ -179,6 +214,6 @@ const READERS = {
 /** Each item of a scene with its ink, its ground and its contrast, or why it has none. */
 export const readItems = (items, shots) =>
   items.map((item) => {
-    const read = READERS[item.kind]?.(item, shots) ?? readLine(item, shots.noIcons);
+    const read = (item.steady ? readSteady : READERS[item.kind])?.(item, shots) ?? readLine(item, shots.noIcons);
     return { at: item.at, tag: item.tag, name: item.name, kind: item.kind, large: item.large, off: item.off, look: item.look ?? JSON.stringify([item.ink, item.opacity]), ...read };
   });

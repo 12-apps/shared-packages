@@ -83,12 +83,12 @@ async function readScene(side) {
 /** The words and icons of a scene a reader can see, read from a picture no larger than they are. */
 export async function readSeen(side) {
   const [all, height] = [await side.call("items"), await side.call("extent")];
-  // The ink is the one the style states: the strongest pixel of a glyph is another one with another font.
-  const steady = (item) => ({ ...item, steady: true, rect: item.seenRect ?? item.rect, veil: item.cover.veil, measured: item.odd || item.cover.drawn });
-  const items = all.filter(({ kind, cover }) => (kind === "text" || kind === "icon") && !cover.hidden).map(steady);
+  const steady = (item) => ({ ...item, steady: true, inks: item.kind === "icon" ? item.inks : [item], rect: item.seenRect ?? item.rect, veil: item.cover.veil, measured: item.odd || item.cover.drawn });
+  const shown = all.filter(({ kind, cover }) => (kind === "text" || kind === "icon") && !cover.hidden);
+  const items = shown.filter(({ stand }) => !stand.photo).map(steady);
   const frame = frameOf(items, side.page.viewportSize().width, height);
   const covered = all.filter(({ cover }) => cover?.hidden).length;
-  return { covered, read: frame ? readItems(items, await shootLayers(side, items, frame)) : [] };
+  return { covered, photo: shown.length - items.length, read: frame ? readItems(items, await shootLayers(side, items, frame)) : [] };
 }
 
 /** Visits one story on both sides and hands each finding to `sink`. */

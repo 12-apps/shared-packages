@@ -48,9 +48,10 @@ export class Hold extends Visit {
     const scene = `${themes[0].name}|${hash}|${boxes}`;
     if (this.shown.has(`rest|${scene}`) || this.shown.has(`${kind}|${scene}`)) return scene;
     this.shown.add(`${kind}|${scene}`);
-    const { covered, read } = await readSeen(side);
+    const { covered, photo, read } = await readSeen(side);
     this.sink.pictured();
     this.sink.covered(covered);
+    this.sink.photo(photo);
     const readings = themes.flatMap((theme) => hold(read, this.minimums.get(theme.name)).map((one) => ({ ...this.scene, state, theme: theme.name, ...one })));
     for (const one of readings) this.sink.held(one);
     return scene;

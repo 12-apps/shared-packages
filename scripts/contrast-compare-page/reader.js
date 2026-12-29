@@ -1,9 +1,9 @@
 // What a mounted story paints: `digest` for every element, `items` for the
 // words, icons, edges and marks whose contrast the pictures are read for.
 import { rgba, seen } from "./colour.js";
+import { groupOf, placeOf, reckonedGround, SHAPE } from "./ground.js";
 
 const SKIP = "script,style,noscript,template,.MuiTouchRipple-root";
-const SHAPE = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"]);
 const SIDES = ["Top", "Right", "Bottom", "Left"];
 const FIELD = /^(INPUT|TEXTAREA)$/;
 const NO_WORDS = /^(checkbox|radio|range|hidden|color|file)$/;
@@ -185,41 +185,11 @@ export function digest() {
 /** How a control and what it holds is painted, words aside. */
 export const looks = (el) => hash([el, ...el.querySelectorAll("*")].map((one) => JSON.stringify(paintOf(one, getComputedStyle(one)))).join("|"));
 
-/** The opacity and the ground a word shares with the group it fades in. */
-function groupOf(el) {
-  const chain = [];
-  let opacity = 1;
-  let last = -1;
-  let odd = false;
-  for (let at = el; at; at = at.parentElement) {
-    const cs = getComputedStyle(at);
-    if (Number(cs.opacity) < 1) {
-      opacity *= Number(cs.opacity);
-      last = chain.length;
-    }
-    odd ||= cs.filter !== "none" || cs.mixBlendMode !== "normal";
-    chain.push(cs);
-  }
-  const ground = chain.slice(0, last + 1).find((cs) => seen(cs.backgroundColor));
-  return { opacity, under: ground ? rgba(ground.backgroundColor) : [0, 0, 0, 0], odd };
-}
-
 const rectOf = (rect) => [rect.left + window.scrollX, rect.top + window.scrollY, rect.width, rect.height];
 
 function covered(el, rect) {
   const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
   return Boolean(top) && !el.contains(top) && !top.contains(el);
-}
-
-/** Whether a scroller or a clip above an element leaves this point of the page out. */
-function clipped(el, x, y) {
-  for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) {
-    const cs = getComputedStyle(at);
-    if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
-    const box = at.getBoundingClientRect();
-    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return true;
-  }
-  return false;
 }
 
 /** The part of an element's box that its own clip and those above it leave: past it, the words are a neighbour's. */
@@ -234,54 +204,7 @@ function leftOf(el, rect) {
   return rectOf(right > left && bottom > top ? new DOMRect(left, top, right - left, bottom - top) : rect);
 }
 
-/** Where along its first line an element is asked what lies on it. */
-const ACROSS = [0.5, 0.02, 0.25, 0.75, 0.98];
-
-/** What is painted over an element at a point of the screen; null when the element is not there at all. */
-function above(el, x, y) {
-  const stack = document.elementsFromPoint(x, y);
-  const mine = stack.findIndex((one) => el.contains(one));
-  if (mine < 0) return null;
-  return stack.slice(0, mine).filter((one) => !one.contains(el)).map((one) => {
-    const cs = getComputedStyle(one);
-    const [r, g, b, a] = rgba(cs.backgroundColor);
-    return { fill: [r, g, b, a * groupOf(one).opacity], drawn: cs.backgroundImage !== "none" };
-  });
-}
-
-/**
- * What stands between an element and a reader. `hidden`: its middle is clipped
- * away, or a fill that hides more than it shows lies on a part of its first
- * line, as a backdrop or a tip does. `veil`: a thinner fill on its middle.
- * `drawn`: a gradient or a picture lies there. Off the screen only the clip can be asked.
- */
-function coverOf(el, { left, top, width, height }) {
-  const [middle, y] = [left + width / 2, top + height / 2];
-  if (clipped(el, middle, y)) return { hidden: true };
-  const points = ACROSS.map((share) => left + width * share).filter((x) => x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight);
-  const layers = points.map((x) => above(el, x, y));
-  // Its ends may stand past a clip; its middle is its own.
-  if (points[0] === middle && layers[0] === null) return { hidden: true };
-  const all = layers.flatMap((one) => one ?? []);
-  if (all.some(({ fill }) => fill[3] >= 0.5)) return { hidden: true };
-  const veil = points[0] === middle ? layers[0].map(({ fill }) => fill).find((fill) => fill[3] > 0) : undefined;
-  return { hidden: false, veil, drawn: all.some((one) => one.drawn) };
-}
-
 const off = (el) => Boolean(el.closest("[disabled],[aria-disabled=true],.Mui-disabled"));
-
-/** The ground a word would have by its ancestors' colours alone, when no pixel shows it. */
-function reckonedGround(el) {
-  const layers = [];
-  for (let at = el; at; at = at.parentElement) {
-    const cs = getComputedStyle(at);
-    if (cs.backgroundImage !== "none") return null;
-    const layer = rgba(cs.backgroundColor);
-    if (layer[3] > 0) layers.push(layer);
-    if (layer[3] === 1) break;
-  }
-  return layers.reverse().reduce((g, [r, gg, b, a]) => [r * a + g[0] * (1 - a), gg * a + g[1] * (1 - a), b * a + g[2] * (1 - a)], [255, 255, 255]);
-}
 
 function wordItem(el, rect, cs, extra) {
   const size = parseFloat(cs.fontSize);
@@ -295,7 +218,7 @@ function textItem(el, cs) {
   const texts = [...el.childNodes].filter((node) => node.nodeType === 3 && node.nodeValue.trim());
   range.setStartBefore(texts[0]);
   range.setEndAfter(texts.at(-1));
-  return wordItem(el, range.getBoundingClientRect(), cs, { cover: coverOf(el, range.getClientRects()[0] ?? el.getBoundingClientRect()) });
+  return wordItem(el, range.getBoundingClientRect(), cs, placeOf(el, range.getClientRects()[0] ?? el.getBoundingClientRect()));
 }
 
 function fieldItem(el) {
@@ -305,7 +228,7 @@ function fieldItem(el) {
   const own = getComputedStyle(el);
   const left = box.left + parseFloat(own.paddingLeft);
   const width = box.right - parseFloat(own.paddingRight) - left;
-  const item = wordItem(el, new DOMRect(left, box.top, Math.max(0, width), box.height), cs, { cover: coverOf(el, box) });
+  const item = wordItem(el, new DOMRect(left, box.top, Math.max(0, width), box.height), cs, placeOf(el, box));
   if (!empty) return item;
   const [r, g, b, a] = item.ink;
   return { ...item, ink: [r, g, b, a * Number(cs.opacity)] };
@@ -316,7 +239,7 @@ function shapeItem(shape) {
   const rect = shape.getBoundingClientRect();
   if (cs.visibility !== "visible" || cs.display === "none") return [];
   if (shape.localName === "text" || shape.localName === "tspan") {
-    return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null, cover: coverOf(shape, rect) }) }] : [];
+    return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null, ...placeOf(shape, rect) }) }] : [];
   }
   const paint = seen(cs.fill) ? [cs.fill, cs.fillOpacity] : [cs.stroke, cs.strokeOpacity];
   if (!seen(paint[0])) return [];
@@ -330,9 +253,25 @@ function iconLook(svg) {
   return [...new Set(paints)].sort().concat(groupOf(svg).opacity.toFixed(2)).join(" ");
 }
 
+/** Each colour an icon is drawn with, as a word's ink is told; null where one of them is a gradient. */
+function iconInks(svg) {
+  const shapes = [...svg.querySelectorAll([...SHAPE].join(","))].filter((shape) => !shape.closest("defs,clipPath,mask") && getComputedStyle(shape).visibility === "visible");
+  const inks = shapes.flatMap((shape) => {
+    const cs = getComputedStyle(shape);
+    const { opacity, under, odd } = groupOf(shape);
+    const paints = [[cs.fill, cs.fillOpacity], [parseFloat(cs.strokeWidth) > 0 ? cs.stroke : "none", cs.strokeOpacity]];
+    return paints.filter(([paint]) => paint.startsWith("url(") || seen(paint)).map(([paint, share]) => {
+      if (odd || paint.startsWith("url(")) return null;
+      const [r, g, b, a] = rgba(paint);
+      return { ink: [r, g, b, a * Number(share)], opacity, under };
+    });
+  });
+  return inks.length > 0 && inks.every(Boolean) ? inks : null;
+}
+
 function svgItems(svg) {
   const box = svg.getBoundingClientRect();
-  if (box.width <= ICON && box.height <= ICON) return [{ el: svg, kind: "icon", rect: rectOf(box), look: iconLook(svg), cover: coverOf(svg, box) }];
+  if (box.width <= ICON && box.height <= ICON) return [{ el: svg, kind: "icon", rect: rectOf(box), look: iconLook(svg), inks: iconInks(svg), ...placeOf(svg, box) }];
   return [...svg.querySelectorAll([...SHAPE].join(","))].flatMap(shapeItem);
 }
 

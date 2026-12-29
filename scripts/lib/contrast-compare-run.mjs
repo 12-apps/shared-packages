@@ -1,7 +1,7 @@
 // The run `scripts/contrast-compare.mjs` (two trees) and `scripts/contrast-gate.mjs`
 // (one tree) share: the bundles, the server that hands them out and the browsers.
 import { fork } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
@@ -28,6 +28,15 @@ export async function serve(out) {
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
+/** The repo's own font for every family, so a word is as wide and as bold on one Linux as on another. */
+export function pinFonts({ root, out }) {
+  const file = join(out, "fonts.conf");
+  const fonts = join(root, "packages/pdf/src/fonts");
+  if (!existsSync(join(fonts, "NotoSans-Regular.ttf"))) throw new Error(`no font to draw the words with in ${fonts}`);
+  writeFileSync(file, `<?xml version="1.0"?><fontconfig><dir>${fonts}</dir><cachedir>${join(out, "fonts")}</cachedir></fontconfig>`);
+  return { ...process.env, FONTCONFIG_FILE: file };
+}
+
 const unopened = (platform, file, why) => ({ list: "unread", platform, story: `${file.replace(/\.stories\.tsx$/, "")} › *`, state: "all", why });
 
 /** Bundles each tree and lists the files to read; a file only one of two trees has is a finding. */
@@ -49,14 +58,15 @@ export async function build(options, trees, onFinding) {
 
 /** Hands the files to the browsers; a browser that dies names the file it held. */
 export function readAll(jobs, options, url, onFinding, onRead = () => {}) {
-  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0, held: 0, covered: 0, repeated: 0 };
+  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0, held: 0, covered: 0, photo: 0, repeated: 0 };
   const queue = [...jobs];
   let finished = 0;
   const palettes = [];
+  const env = pinFonts(options);
   const one = () =>
     new Promise((done) => {
       const { root, themes, states, browser, hold } = options;
-      const child = fork(join(root, "scripts/contrast-compare-worker.mjs"), [JSON.stringify({ root, url, themes, states, browser, hold })]);
+      const child = fork(join(root, "scripts/contrast-compare-worker.mjs"), [JSON.stringify({ root, url, themes, states, browser, hold })], { env });
       let holding = null;
       let since = 0;
       const next = () => {

@@ -10,14 +10,18 @@
 // is another one, and the run fails. It does not say which pair is new: the run
 // prints the pairs it read, with their stories.
 //
-// WHAT IT DOES NOT. A word on a gradient, or half on one fill and half on
-// another, is on a `varied` ground: which pixel is its lowest is up to the fonts
-// of the machine, so its contrast is held to the number and not kept in the line.
-// One that already fails there may read lower and the line stays as it is.
+// WHAT IT DOES NOT. The ink and the ground of a pair are the ones the styles
+// state. Where the ground is no one colour (a gradient, a blur, a shadow, a word
+// over the edge of its fill or crossed by a neighbour's ring) the contrast is
+// read from the pixels, and which pixel is the lowest is up to where the glyphs
+// fall: it is held to the number and the line says `varied`. One that already
+// fails there may read lower and the line stays as it is; one that reads within a
+// hair of the number could pass with one font and fail with another. So the run
+// draws every word in the repo's own font, on Linux; on another system these few
+// lines can differ.
 import { createHash } from "node:crypto";
 
 import { checkLedger } from "./exception-ledger.mjs";
-import { VARIED } from "./contrast-compare-pixels.mjs";
 import { TOLERANCE } from "./contrast-compare-verdict.mjs";
 
 const STATES = ["rest", "hover", "focus", "pressed", "click", "all"];
@@ -38,18 +42,18 @@ const parsed = (findings) => [...findings].map(parse).filter(Boolean);
 
 /**
  * Two words of one ink on one ground are one failure, whatever they say. The ink
- * is what the style states and the ground is `varied` where it is not one colour:
- * a pixel read off a glyph or a gradient is another one on a machine with other
- * fonts. What could not be read is its story's.
+ * and the ground are what the styles state: a pixel read off a glyph or a
+ * gradient is another one on a machine with other fonts. So is whether any pixel
+ * shows a word of its ground's own colour. A story that did not open is its own.
  */
-const pairOf = ({ kind, look, on, why, story }) => (why ? [story, kind, why] : [kind, look, on]).join("|");
+const pairOf = ({ kind, look, on, why, story }) => (look === undefined ? [story, kind, why] : [kind, look, on]).join("|");
 
 const textOf = ({ kind, tag, name, ink, ground, ratio, minimum, why, story, state }) =>
   `${kind ? `${kind} <${tag}> "${name}": ` : ""}${why ?? `${ink} on ${ground} reads ${ratio}, the theme declares ${minimum}`} (${story.split("/").at(-1)}, ${state})`;
 
 function lineOf(place, pairs) {
-  const ratios = [...pairs.values()].filter(({ ratio, on }) => ratio !== undefined && on !== VARIED).map(({ ratio }) => ratio);
-  const unmeasured = [...pairs.values()].some(({ on }) => on === VARIED) ? "varied" : "unread";
+  const ratios = [...pairs.values()].flatMap(({ stated }) => stated ?? []);
+  const unmeasured = [...pairs.values()].some(({ look }) => look !== undefined) ? "varied" : "unread";
   const set = createHash("sha256").update([...pairs.keys()].sort().join("\n")).digest("hex").slice(0, 8);
   return `${place} ×${pairs.size}, lowest ${ratios.length > 0 ? Math.min(...ratios).toFixed(2) : unmeasured}, set ${set}`;
 }

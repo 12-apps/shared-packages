@@ -37,6 +37,15 @@ window.cancelAnimationFrame = drop;
 window.cancelIdleCallback = drop;
 window.performance.now = () => now;
 
+// A smooth scroll runs on the browser's own clock, not this one: it would move between two pictures.
+const atOnce = (to) => (to?.behavior === "smooth" ? { ...to, behavior: "instant" } : to);
+for (const [target, name] of [window, Element.prototype].flatMap((one) => ["scroll", "scrollTo", "scrollBy", "scrollIntoView"].map((name) => [one, name]))) {
+  const scroll = target[name];
+  if (scroll) target[name] = function (to, ...rest) {
+    return scroll.call(this, atOnce(to), ...rest);
+  };
+}
+
 class StoppedDate extends real.Date {
   constructor(...args) {
     if (args.length === 0) super(START + now);

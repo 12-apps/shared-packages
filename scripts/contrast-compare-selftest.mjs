@@ -5,14 +5,16 @@
  * from a picture, which stories a tree gives, what the report may never leave
  * out, and that the list of what fails today can only shrink.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { deflateSync } from "node:zlib";
 
+import { groundOf, lit, mostOf, plainOf } from "./contrast-compare-page/layers.mjs";
 import { decode, frameOf, readItems } from "./lib/contrast-compare-pixels.mjs";
 import { flatPalette, movedColours, report } from "./lib/contrast-compare-report.mjs";
-import { openTree, storyFiles } from "./lib/contrast-compare-trees.mjs";
+import { pinFonts } from "./lib/contrast-compare-run.mjs";
+import { inPart, openTree, storyFiles } from "./lib/contrast-compare-trees.mjs";
 import { judge, minimumFor, onlyColour, paintedDifferences, ratio, statedReasons, verdict } from "./lib/contrast-compare-verdict.mjs";
 import { hold } from "./lib/contrast-gate-judge.mjs";
 import { componentOf, editedComponents, evaluate, failuresOf, inReach, inThemes, lower, reached, shardOf, spread, swapped } from "./lib/contrast-gate-ledger.mjs";
@@ -105,21 +107,29 @@ function scene(ink, fill, more = {}) {
 const [readable, chip] = scene(WHITE, [70, 70, 70]);
 same("a word is read on the fill it stands on, not on the page", [readable.ground, readable.ratio.toFixed(1)], ["#464646", "9.4"]);
 same("a fill is read against what is around it", [chip.ink, chip.ground], ["#464646", "#ffffff"]);
-/** The same word on a ground whose first columns are another colour. */
-const groundUnder = (columns, more = {}) => {
-  const ground = (x) => (x < 10 + columns ? WHITE : [70, 70, 70]);
+/** A word that is held to a number: grey on `flat` by its styles, with its first columns over white in the picture. */
+const UNDER = [70, 70, 70];
+const steady = (columns, more = {}) => {
+  const ground = (x) => (x < 10 + columns ? WHITE : UNDER);
   const bare = picture(40, 30, ground);
-  const item = { at: "0", kind: "text", rect: BOX, ink: [...BLACK, 1], opacity: 1, under: [0, 0, 0, 0], ...more };
-  return readItems([item], { full: picture(40, 30, (x, y) => (inside(x, y) ? BLACK : ground(x))), noWords: bare, noIcons: picture(40, 30, () => GREY) })[0].on;
+  const drawn = picture(40, 30, (x, y) => (inside(x, y) ? GREY : ground(x)));
+  const ink = { ink: [...WHITE, 1], opacity: 1, under: [0, 0, 0, 0] };
+  const item = { at: "0", kind: "text", rect: BOX, ...ink, inks: [ink], steady: true, stand: { flat: UNDER, on: "styles" }, ...more };
+  const { ground: read, stated, on, ink: seenInk, problem } = readItems([item], { full: drawn, noWords: item.kind === "icon" ? drawn : bare, noIcons: bare })[0];
+  return { read, stated: stated?.toFixed(1), on, ink: seenInk, problem };
 };
-same("a ground that is one colour under nine tenths of a word is that colour; under less, it varies", [groundUnder(0), groundUnder(2), groundUnder(3), groundUnder(18), groundUnder(20)], ["#464646", "#464646", "varied", "#ffffff", "#ffffff"]);
-same("so it is for a word read off its pixels, and for an icon", [groundUnder(2, { measured: true }), groundUnder(3, { measured: true }), groundUnder(3, { kind: "icon", look: "fill" })], ["#464646", "varied", "#767676"]);
-const mixed = (columns, steady) => {
-  const ground = (x) => (x < 10 + columns ? WHITE : [70, 70, 70]);
-  const bare = picture(40, 30, ground);
-  return readItems([{ at: "0", kind: "text", rect: BOX, ink: [...WHITE, 1], opacity: 1, under: [0, 0, 0, 0], steady }], { full: picture(40, 30, (x, y) => (inside(x, y) ? GREY : ground(x))), noWords: bare })[0].ground;
-};
-same("held to a number, a word is read on the ground nearly all of it has; where that varies, on the worst", [mixed(2, true), mixed(3, true), mixed(2, false)], ["#464646", "#ffffff", "#ffffff"]);
+const GRADIENT = { stand: { flat: null, on: "gradient" } };
+same("a word is read on the ground its styles make, where most of the picture agrees", [steady(0), steady(9)].map(({ read, stated, on }) => [read, stated, on]), [["#464646", "9.4", "styles"], ["#464646", "9.4", "styles"]]);
+same("two roundings of a colour are one", ["70, 71, 69", "72, 70, 70"].map((flat) => steady(0, { stand: { flat: flat.split(", ").map(Number), on: "" } }).stated !== undefined), [true, false]);
+same("where the picture shows another ground, that one is held and nothing is stated", [steady(20), steady(11)].map(({ read, stated, on }) => [read, stated, on]), [["#ffffff", undefined, "styles"], ["#ffffff", undefined, "styles"]]);
+same("on a gradient it is read on what nearly all of it has, else on the worst", [steady(2, GRADIENT), steady(3, GRADIENT)].map(({ read, stated, on }) => [read, stated, on]), [["#464646", undefined, "gradient"], ["#ffffff", undefined, "gradient"]]);
+const SOFT = { ink: [...UNDER, 1], opacity: 1, under: [0, 0, 0, 0] };
+const STRONG = { ...SOFT, ink: [...WHITE, 1] };
+same("an icon is read by the strongest of its paints, whatever its edges were drawn as", [[SOFT, STRONG], [STRONG, SOFT]].map((inks) => steady(0, { kind: "icon", look: "fill", inks }).ink), ["#ffffff", "#ffffff"]);
+same("an ink that no style states is read off the pixels", [steady(0, { measured: true }), steady(0, { kind: "icon", look: "fill", inks: null })].map(({ ink, stated, on }) => [ink, stated, on]), [["#767676", undefined, "styles"], ["#767676", undefined, "styles"]]);
+const NOWHERE = { rect: [0, 0, 2, 1] };
+same("a word no pixel shows is read by its styles; a gradient, an icon or an unstated ink cannot be", [NOWHERE, { ...NOWHERE, ...GRADIENT }, { ...NOWHERE, kind: "icon", look: "fill" }, { ...NOWHERE, measured: true }].map((more) => steady(0, more)).map(({ stated, problem }) => stated ?? problem), ["9.4", "no pixel shows it", "no pixel shows it", "no pixel shows it"]);
+same("and both say what they stand on", [NOWHERE, { ...NOWHERE, ...GRADIENT }].map((more) => steady(0, more).on), ["styles", "gradient"]);
 same("an icon is told by its paint, a word by its ink and its fading", [scene(WHITE, GREY, { look: "fill" })[0].look, scene(BLACK, WHITE, { opacity: 0.5 })[0].look], ["fill", "[[0,0,0,1],0.5]"]);
 const veiled = scene(BLACK, WHITE, { veil: [255, 255, 255, 0.2] })[0];
 same("a thin fill on a word thins its ink", veiled.ink, "#333333");
@@ -188,16 +198,20 @@ same("a large word is held to the number for large ones", heldTo(DECLARED, WHITE
 same("a word within the tolerance of a pixel passes", heldTo({ ...DECLARED, text: 4.55 }, WHITE, GREY), ["ok"]);
 same("a disabled word under the number is said to be off, not failing", heldTo(DECLARED, WHITE, [130, 130, 130], { off: true }), ["off"]);
 same("a disabled word that reads is simply read", heldTo(DECLARED, WHITE, [70, 70, 70], { off: true }), ["ok"]);
-same("a word no pixel shows is unread, never passed", hold([{ kind: "text", tag: "p", name: "New", problem: "no pixel shows it" }], DECLARED), [{ kind: "text", tag: "p", name: "New", verdict: "unread", why: "no pixel shows it" }]);
+same("a word no pixel shows is unread, never passed", hold([{ kind: "text", tag: "p", name: "New", look: "ink", on: "a gradient", problem: "no pixel shows it" }], DECLARED), [{ kind: "text", tag: "p", name: "New", look: "ink", on: "a gradient", verdict: "unread", why: "no pixel shows it" }]);
 same("a reading says its colours, its contrast and its number", hold(scene(WHITE, GREY).slice(0, 1), DECLARED_7), [{ kind: "text", tag: "span", name: "New", look: "[[255,255,255,1],1]", on: "#767676", ink: "#ffffff", ground: "#767676", ratio: 4.54, minimum: 7, verdict: "fails" }]);
+same("a contrast the styles state is said apart, to two places", hold([{ ...scene(WHITE, GREY)[0], stated: 4.5423 }], DECLARED)[0].stated, 4.54);
 
-const held = (state, ink, more = {}) => ({ list: "held", verdict: "fails", platform: "web", story: "components/form/Pill/Pill › Soft", theme: "light", state, kind: "text", tag: "span", name: "New", look: ink, on: "#ffffff", ink, ground: "#ffffff", ratio: 3.2, minimum: 4.5, ...more });
+const ghost = steady(0, { rect: [0, 0, 2, 1], inks: [SOFT] });
+same("a word the very colour of its ground reads 1 on it", [ghost.read, ghost.stated], ["#464646", "1.0"]);
+
+const held = (state, ink, more = {}) => ({ list: "held", verdict: "fails", platform: "web", story: "components/form/Pill/Pill › Soft", theme: "light", state, kind: "text", tag: "span", name: "New", look: ink, on: "#ffffff", ink, ground: "#ffffff", ratio: 3.2, stated: 3.2, minimum: 4.5, ...more });
 const linesOf = (...findings) => [...failuresOf(findings).keys()];
 /** The lines with no hash: it is held by itself below. */
 const plain = (...findings) => linesOf(...findings).map((line) => line.replace(/, set \w{8}$/, ""));
 const PILL = "form/Pill web — light, rest";
 same("a story file is of its component, on its platform", [componentOf({ platform: "web", file: "components/form/Pill/Pill.test" }), componentOf({ platform: "native", file: "form/Pill/Pill" })], ["form/Pill web", "form/Pill native"]);
-same("a line names the component, the platform, the theme and the state, how many and the lowest", plain(held("rest", "#909090"), held("rest", "#808080", { ratio: 2 })), [`${PILL} ×2, lowest 2.00`]);
+same("a line names the component, the platform, the theme and the state, how many and the lowest", plain(held("rest", "#909090"), held("rest", "#808080", { stated: 2 })), [`${PILL} ×2, lowest 2.00`]);
 same("two words of one ink on one ground are one failure, whatever they say and whichever story shows them", plain(held("rest", "#909090"), held("rest", "#909090", { name: "Old", story: "components/form/Pill/Pill.test › Solid" })), [`${PILL} ×1, lowest 3.20`]);
 same("another ink, another ground and an icon are others", plain(held("rest", "#909090"), held("rest", "#919191"), held("rest", "#909090", { on: "#fefefe" }), held("rest", "#909090", { kind: "icon" })), [`${PILL} ×4, lowest 3.20`]);
 same("the pixel that was read, which another font moves, makes no other failure", plain(held("rest", "#909090"), held("rest", "#909090", { ink: "#919293", ground: "#fdfdfd" })), [`${PILL} ×1, lowest 3.20`]);
@@ -209,11 +223,13 @@ same("a disabled word is no failure", linesOf(held("rest", "#909090", { verdict:
 const threwHere = { list: "unread", platform: "web", story: "components/form/Pill/Pill › Soft", state: "rest", why: "threw on A: no" };
 same("a story that threw is a failure, once", plain(threwHere, threwHere), ["form/Pill web — every theme, rest ×1, lowest unread"]);
 same("a story that did not open is one too, in no state", plain({ ...threwHere, state: "all" }, { ...threwHere, state: "unheard of", why: "another" }), ["form/Pill web — every theme, all ×2, lowest unread"]);
+same("and it is said last, however the readings come", plain({ ...threwHere, state: "all", why: "another" }, threwHere).map((line) => line.split(", ")[1]), ["rest ×1", "all ×1"]);
 same("two reasons, and two stories, are failures of their own", plain(threwHere, { ...threwHere, why: "painted nothing" }, { ...threwHere, story: "components/form/Pill/Pill › Solid" }), ["form/Pill web — every theme, rest ×3, lowest unread"]);
-same("a word that could not be read is a failure, and does not hide the lowest", plain(held("rest", undefined, { verdict: "unread", why: "no pixel shows it", ratio: undefined }), held("rest", "#909090")), [`${PILL} ×2, lowest 3.20`]);
+same("a word that could not be read is a failure, and does not hide the lowest", plain(held("rest", undefined, { verdict: "unread", why: "no pixel shows it", stated: undefined }), held("rest", "#909090")), [`${PILL} ×2, lowest 3.20`]);
 same("the run says what was read, and in which story", [...failuresOf([held("hover", "#909090"), { ...threwHere, state: "hover" }]).values()].flat(), ['text <span> "New": #909090 on #ffffff reads 3.2, the theme declares 4.5 (Pill › Soft, hover)', "threw on A: no (Pill › Soft, hover)"]);
 
-same("a word on a ground that varies has no lowest of its own: its pixel is the font's", [plain(held("rest", "#909090", { on: "varied", ratio: 2 })), plain(held("rest", "#909090", { on: "varied", ratio: 2 }), held("rest", "#909090"))], [[`${PILL} ×1, lowest varied`], [`${PILL} ×2, lowest 3.20`]]);
+same("a contrast read off the pixels is not the lowest of the line: its pixel is the font's", [plain(held("rest", "#909090", { stated: undefined, ratio: 2 })), plain(held("rest", "#909090", { stated: undefined, ratio: 2 }), held("rest", "#919191"))], [[`${PILL} ×1, lowest varied`], [`${PILL} ×2, lowest 3.20`]]);
+same("nor is a story that threw beside it", plain(held("rest", "#909090", { stated: undefined }), { ...threwHere, theme: "light" })[0].split(", ").at(-1), "lowest varied");
 
 const setOf = (...findings) => linesOf(...findings).map((line) => line.split("set ")[1]).join();
 const [one, two, three] = ["#909090", "#919191", "#929292"].map((ink) => held("rest", ink));
@@ -289,6 +305,18 @@ same("what the page itself stands on reaches every story", [reach("theme"), reac
 same("files that import each other end", reach("loop"), ["B"]);
 same("a file no story imports reaches none", [reach("README.md"), reach()], [[], []]);
 
+// ── What the styles say a word stands on ────────────────────────────────────
+const layer = (fill, ...more) => ({ fill, more });
+const OPAQUE = layer([20, 40, 60, 1]);
+same("a thin fill lies on the one under it, the nearest first", groundOf([layer([255, 255, 255, 0.5]), OPAQUE]), { flat: [138, 148, 158], on: "rgb(138, 148, 158)" });
+same("a word on no fill stands on the white of the page", groundOf([]).flat, [255, 255, 255]);
+same("a gradient anywhere under it is no one colour, and is told by its layers", [groundOf([OPAQUE, layer([0, 0, 0, 0], "a gradient")]).flat, groundOf([layer([0, 0, 0, 0], "a gradient")]).on], [null, '[{"fill":[0,0,0,0],"more":["a gradient"]}]']);
+same("a gradient of one colour is that colour", ["rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05)", "rgb(0, 0, 0), rgb(9, 9, 9)", "90deg, rgb(0, 0, 0), rgb(0, 0, 0)"].map((stops) => plainOf(`linear-gradient(${stops})`) ?? null), ["rgba(255, 255, 255, 0.05)", null, null]);
+same("a picture over it is not", plainOf("url(a.png), linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0))"), undefined);
+same("a fill over another is one fill, and two of nothing are nothing", [lit([0, 0, 0, 1], [200, 100, 50, 0.5]), lit([100, 100, 100, 0.5], [200, 100, 50, 0.5]).map((part) => part.toFixed(2)), lit([0, 0, 0, 0], [0, 0, 0, 0])], [[100, 50, 25, 1], ["166.67", "100.00", "66.67", "0.75"], [0, 0, 0, 0]]);
+const [ONE, TWO, PHOTO] = [{ on: "one" }, { on: "two" }, { photo: true }];
+same("a word stands on what most of it stands on, or on a photo if any of it does", [[TWO, ONE, ONE], [ONE, TWO], [ONE, ONE, PHOTO]].map(mostOf), [ONE, ONE, PHOTO]);
+
 // ── The trees ───────────────────────────────────────────────────────────────
 const dir = mkdtempSync(join(tmpdir(), "contrast-compare-"));
 const put = (path, text = "") => {
@@ -302,6 +330,21 @@ const files = (platform, only = []) => storyFiles(tree, platform, only).map((fil
 same("the web reads every story but the native ones", files("web"), ["Button", "ButtonGroup", "Box"]);
 same("native reads its own stories and those of a folder with a native entry", files("native"), ["Button.native", "Button"]);
 same("one folder is not its longer-named neighbour", files("web", ["form/Button"]), ["Button"]);
+same("a part is a folder or a file's own name", ["form/Button", "Button", "Butt", "ton"].map((part) => inPart("components/form/Button/Button.stories.tsx", part)), [true, true, false, false]);
+same("a file is named by itself where its folder has another name", inPart("components/form/inputs/Switch.stories.tsx", "Switch"), true);
+
+// ── The fonts ───────────────────────────────────────────────────────────────
+const fontless = (() => {
+  try {
+    return pinFonts({ root: dir, out: dir });
+  } catch (error) {
+    return error.message.split(" in ")[0];
+  }
+})();
+same("a run with no font to draw with does not start", fontless, "no font to draw the words with");
+const repo = dirname(import.meta.dirname);
+const { FONTCONFIG_FILE: pinned, PATH } = pinFonts({ root: repo, out: dir });
+same("every word is drawn in the repo's own font, whatever the machine has", [readFileSync(pinned, "utf8").match(/<dir>(.*?)<\/dir>/g), PATH], [[`<dir>${repo}/packages/pdf/src/fonts</dir>`], process.env.PATH]);
 rmSync(dir, { recursive: true });
 
 if (failures > 0) process.exit(1);

@@ -14,8 +14,8 @@ const send = (kind, value) => process.send({ kind, value });
 
 const browser = await chromium.launch({
   executablePath: options.browser || undefined,
-  // Nothing a story asks the network for is there on either side.
-  args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "--force-color-profile=srgb", "--disable-lcd-text"],
+  // Nothing a story asks the network for is there on either side, nor through a proxy of the machine.
+  args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "--force-color-profile=srgb", "--disable-lcd-text"],
 });
 
 /** The palette of every theme on both sides, read once a run. */
@@ -30,7 +30,7 @@ const palettes = (sides) =>
 async function readJob(job) {
   const { platform } = job;
   let { file } = job;
-  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0, held: 0, covered: 0, repeated: 0 };
+  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0, held: 0, covered: 0, photo: 0, repeated: 0 };
   const label = ({ scene, ...finding }) => send("finding", { platform, story: `${file.replace(/\.stories\.tsx$/, "")} › ${scene}`, ...finding });
   const sink = {
     scene: (_, painted) => {
@@ -45,6 +45,7 @@ async function readJob(job) {
     contrast: (finding) => label({ list: "contrast", ...finding }),
     repeated: () => void (count.repeated += 1),
     covered: (words) => void (count.covered += words),
+    photo: (words) => void (count.photo += words),
     held: (finding) => {
       count.held += 1;
       if (finding.verdict !== "ok") label({ list: "held", ...finding });

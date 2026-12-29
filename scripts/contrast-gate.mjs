@@ -5,8 +5,10 @@
  *
  * Every story, web and native (through react-native-web), is mounted in a light
  * and a dark theme, each at the library's default and at a declared 7, at rest,
- * hovered, focused, pressed and after a click on each control. The ground is
- * read from the pixels. The numbers are the theme's: none is written here.
+ * hovered, focused, pressed and after a click on each control. The ink and the
+ * ground are the ones the styles state, checked against the pixels, and every
+ * word is drawn in the repo's own font. The numbers are the theme's: none is
+ * written here.
  *
  *   node scripts/contrast-gate.mjs                     every story
  *   node scripts/contrast-gate.mjs --only form/Button  only these story folders
@@ -32,7 +34,7 @@
  *
  * Not held: edges, fills, focus rings and large drawings, photos and canvas, a
  * tap's ripple, what a story's `play` does. A word that a backdrop covers, or
- * that is clipped away, is not read.
+ * that is clipped away, is not read, nor one on a photo: how many is printed.
  *
  * Exits 1 when the gate fails, 2 when the run itself could not be made.
  */
@@ -45,7 +47,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { build, readAll, serve } from "./lib/contrast-compare-run.mjs";
-import { openTree } from "./lib/contrast-compare-trees.mjs";
+import { inPart, openTree } from "./lib/contrast-compare-trees.mjs";
 import { STATES } from "./lib/contrast-compare-visit.mjs";
 import { componentOf, editedComponents, evaluate, failuresOf, inReach, inThemes, lower, reached, shardOf, spread, swapped } from "./lib/contrast-gate-ledger.mjs";
 import { readLedger, summarize } from "./lib/exception-ledger.mjs";
@@ -55,7 +57,7 @@ const LABEL = "[contrast]";
 const LEDGER_PATH = ".contrast-exceptions.json";
 const REASON = "read before the gate (FUT-8226)";
 /** A change to one of these can change what any story reads. */
-const THE_GATE = /^(scripts\/(contrast-|lib\/contrast-)|packages\/ui\/(package|entries\.native)\.json$)/;
+const THE_GATE = /^(packages\/pdf\/src\/fonts\/|scripts\/(contrast-|lib\/contrast-)|packages\/ui\/(package|entries\.native)\.json$)/;
 
 /** A palette of the kind a host states for the night. The library's own dark one hides what a raised surface does. */
 const NIGHT = { background: { default: "#0b1020", paper: "#141a2e" }, primary: "#7c9cf5", secondary: "#e58fb4" };
@@ -163,7 +165,7 @@ async function read(jobs, options) {
 /** The counts of every component, and the minutes a worker spent on each platform. */
 function totals(done) {
   const sum = (key, of = done) => of.reduce((total, { count }) => total + count[key], 0);
-  const count = Object.fromEntries(["stories", "scenes", "pictured", "repeated", "held", "covered"].map((key) => [key, sum(key)]));
+  const count = Object.fromEntries(["stories", "scenes", "pictured", "repeated", "held", "covered", "photo"].map((key) => [key, sum(key)]));
   const spent = [...Map.groupBy(done, ({ platform }) => platform)].map(([platform, of]) => `${platform} ${sum("stories", of)} stories in ${(of.reduce((total, { seconds }) => total + seconds, 0) / 60).toFixed(1)} min of one worker`);
   return { count, spent: spent.join(", ") };
 }
@@ -200,6 +202,8 @@ async function main() {
   const base = readBase();
   const { jobs: all, graphs } = await build(options, [openTree(ROOT, {})]);
   const components = byComponent(all);
+  const unknown = options.only.filter((part) => !all.some(({ file }) => inPart(file, part)));
+  if (unknown.length > 0) throw new Error(`--only names no story: ${unknown.join(", ")}`);
   const chosen = options.changed ? changedJobs(components, graphs, options, ledger, base) : { taken: components, left: [] };
   const jobs = shardOf(chosen.taken, options.shard);
   sayLeft(chosen);
@@ -211,7 +215,7 @@ async function main() {
   const known = options.only.length > 0 || options.platforms.length < 2 ? null : new Set(components.map(({ name }) => name));
   const mine = inThemes(inReach(ledger, new Set(jobs.map(({ name }) => name)), known), options.themes.map(({ name }) => name));
   const off = findings.filter(({ verdict }) => verdict === "off").length;
-  console.log(`\n${LABEL} ${jobs.length} of ${components.length} components, ${count.stories} stories, ${count.scenes} scenes, ${count.pictured} pictured, ${count.repeated} stories whose controls another had shown (not hovered, focused and pressed again), ${off} disabled under the number, ${count.covered} covered or clipped away, ${Math.round((Date.now() - started) / 1000)} s (${spent}). Every reading that does not hold: ${join(options.out, "findings.ndjson")}`);
+  console.log(`\n${LABEL} ${jobs.length} of ${components.length} components, ${count.stories} stories, ${count.scenes} scenes, ${count.pictured} pictured, ${count.repeated} stories whose controls another had shown (not hovered, focused and pressed again), ${off} disabled under the number, ${count.covered} covered or clipped away, ${count.photo} on a photo, ${Math.round((Date.now() - started) / 1000)} s (${spent}). Every reading that does not hold: ${join(options.out, "findings.ndjson")}`);
   const failing = failuresOf(findings);
   return options.update ? update(failing, ledger, mine, base) : check(failing, mine, base, count);
 }
