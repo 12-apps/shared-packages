@@ -27,7 +27,7 @@ const LABEL: LabelStyleFlags = {
 
 /** The colours written in a CSS value: a gradient's stops, a shorthand's line. */
 const coloursOf = (css: unknown): string[] => String(css).match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi) ?? [];
-const at = (style: unknown, ...path: string[]): unknown => path.reduce<unknown>((part, key) => (part as Record<string, unknown> | undefined)?.[key], style);
+const at = (style: unknown, ...keys: string[]): unknown => keys.reduce<unknown>((part, key) => (part as Record<string, unknown> | undefined)?.[key], style);
 
 describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed) => [mode, text, seed] as const))))(
   'the fields on a solved theme, %s at %s, brand %s',

@@ -37,7 +37,7 @@ const placeholderRule = (): CSSStyleDeclaration => {
   const rules = Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
     .filter((rule): rule is CSSStyleRule => 'selectorText' in rule);
-  const found = rules.find(({ selectorText }) => /:not\(\.Mui-disabled\)::placeholder/.test(selectorText) && document.querySelector(selectorText.split(' ')[0] ?? '') !== null);
+  const found = rules.find(({ selectorText }) => /:not\(\.Mui-disabled\)::placeholder/.test(selectorText) && document.querySelectorAll(selectorText.split(' ')[0] ?? '').length > 0);
   if (!found) throw new Error('no rule inks the placeholder');
   return found.style;
 };

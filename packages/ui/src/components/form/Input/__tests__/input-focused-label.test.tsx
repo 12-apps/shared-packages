@@ -25,7 +25,7 @@ function labelInk(Field: typeof Input, theme: ReturnType<typeof createUiTheme>, 
       <Field data-testid="f" label="Street" {...props} />
     </ThemeProvider>,
   );
-  if (focus) fireEvent.focus(screen.getByTestId('f'));
+  if (focus) fireEvent.focusIn(screen.getByTestId('f'));
   const label = container.querySelector('label') as HTMLElement;
   expect(label.classList.contains('Mui-focused')).toBe(focus);
   return drawnColor(label);
@@ -58,6 +58,6 @@ it('keeps the host primary where a bare MUI theme states no ink', () => {
       <Input data-testid="f" label="Street" />
     </ThemeProvider>,
   );
-  fireEvent.focus(screen.getByTestId('f'));
+  fireEvent.focusIn(screen.getByTestId('f'));
   expect(drawnColor(screen.getByText('Street', { selector: 'label' }))).toBe('#123456');
 });

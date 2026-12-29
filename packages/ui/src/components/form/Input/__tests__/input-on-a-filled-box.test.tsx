@@ -4,7 +4,7 @@
  * were the page's.
  */
 import { createTheme, ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
@@ -62,15 +62,10 @@ describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as cons
 });
 
 /** The theme a part finds inside the filled `Box`. */
-const onFill = (theme: Theme): Theme => {
-  let found = theme;
-  const Reads = () => {
-    found = useTheme();
-    return null;
-  };
-  render(<ThemeProvider theme={theme}><Box bg="primary"><Reads /></Box></ThemeProvider>);
-  return found;
-};
+const onFill = (theme: Theme): Theme =>
+  renderHook(() => useTheme(), {
+    wrapper: ({ children }) => <ThemeProvider theme={theme}><Box bg="primary">{children}</Box></ThemeProvider>,
+  }).result.current;
 
 it('leaves a disabled field to MUI, and lets the tones win', () => {
   const theme = themeOf('dark', 4.5);

@@ -276,6 +276,12 @@ export function fieldLook(
   };
 }
 
+/** The words beside the value, in the quiet ink. A disabled field keeps the ink they had. */
+export const adornmentStyle = (theme: UiTheme, variant: InputVariant, disabled: boolean): TextStyle => ({
+  color: disabled ? theme.palette.text.secondary : wordHere(theme, 'secondary', fieldWash(theme, variant)),
+  fontFamily: theme.typography.fontFamily,
+});
+
 /**
  * The label's ink. MUI's `FormLabel` is `text.secondary`, the focus colour is
  * the primary as a word, and error and disabled are declared after it and win.
