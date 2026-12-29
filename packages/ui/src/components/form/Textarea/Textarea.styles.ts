@@ -1,9 +1,14 @@
-import { alpha, keyframes } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { fieldEdge } from '../../../tokens/field-edge';
+import { resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
+import { glassOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 const glowAnimation = (theme: Theme) => keyframes`
   0% {
@@ -42,14 +47,13 @@ export const floatAnimation = (theme: Theme) => keyframes`
   }
 `;
 
-type ResolvedPalette = {
-  main: string;
+type ResolvedPalette = PaintedRole & {
   dark: string;
   light: string;
   contrastText: string;
 };
 
-type PartialPalette = { main: string; dark?: string; light?: string; contrastText?: string };
+type PartialPalette = PaintedRole & { dark?: string; light?: string; contrastText?: string };
 
 // `neutral` is not a MUI palette entry, so it is the controls' neutral tone.
 const neutralPalette = (theme: Theme): ResolvedPalette => controlNeutral(theme);
@@ -60,6 +64,7 @@ const pick = (...candidates: Array<string | undefined>): string =>
   candidates.find(Boolean) ?? '';
 
 const withFallbacks = (theme: Theme, palette: PartialPalette): ResolvedPalette => ({
+  ...palette,
   main: pick(palette?.main, theme.palette.primary.main),
   dark: pick(palette?.dark, palette?.main, theme.palette.primary.dark),
   light: pick(palette?.light, palette?.main, theme.palette.primary.light),
@@ -81,6 +86,37 @@ export const getColorFromTheme = (theme: Theme, color: string): ResolvedPalette 
   return withFallbacks(theme, colorMap[color] || theme.palette.primary);
 };
 
+/** The pane a glass box or label is painted on, at the share of the paper that shows. */
+export const paperGlass = (theme: Theme, share: number): string => glassOf({ color: theme.palette.background.paper, share });
+
+/** An error's words, held on the fill the field stands on. */
+export const errorWord = (theme: Theme): string => heldOnFill(theme, roleWord(theme.palette.error));
+
+/** The placeholder is a word in the quiet ink at full strength. `wash` is the pane it stands on, if any. */
+export const placeholderWord = (theme: Theme, wash?: string): CSSObject => ({ color: wordHere(theme, 'secondary', wash), opacity: 1 });
+
+/** The edge of an engaged field: the error's line, else the accent as a mark. */
+export const engagedLine = (theme: Theme, accent: PaintedRole, error?: boolean): string =>
+  error ? roleLine(theme, theme.palette.error) : roleMark(theme, accent);
+
+/** The hovered edge of a field in error: the role's darker shade, walked until it clears 3:1 on the paper. */
+export const hoveredErrorLine = (theme: Theme): string => resolveFieldEdgeOnAll(theme.palette.error.dark, [theme.palette.background.paper]);
+
+/** A focused field: its 1px edge doubled inside the box, so nothing moves, under a halo that is decoration. */
+export const focusRingStyles = (theme: Theme, accent: PaintedRole, error?: boolean): CSSObject => {
+  const line = engagedLine(theme, accent, error);
+  return {
+    borderColor: line,
+    boxShadow: `inset 0 0 0 ${FIELD_BORDER_WIDTH}px ${line}, 0 0 0 ${rem(theme, 3)} ${roleHalo(error ? theme.palette.error : accent, 0.1)}`,
+  };
+};
+
+/** The paper inside, and a ring of the accent's own shades where the border is. No word stands on it. */
+const gradientRing = (theme: Theme, from: string, to: string): string => {
+  const { paper } = theme.palette.background;
+  return `${roleGradient(180, paper, paper)} padding-box, ${roleGradient(135, from, to)} border-box`;
+};
+
 // glass, gradient and glow are independent flags that each layer styles onto the
 // base. Spelled out here rather than inline so the styled() callback keeps one
 // branch instead of three.
@@ -90,24 +126,29 @@ export const textareaEmphasisStyles = ({
   glass,
   gradient,
   glow,
+  error,
 }: {
   theme: Theme;
-  colorPalette: { main: string; light?: string; dark?: string };
+  colorPalette: ResolvedPalette;
   glass?: boolean;
   gradient?: boolean;
   glow?: boolean;
+  error?: boolean;
 }): CSSObject => {
+// Each `:focus` below replaces the box's own, so it carries the focus line too.
+const focusRing = focusRingStyles(theme, colorPalette, error);
 const glassStyles = glass
   ? {
-      backgroundColor: alpha(theme.palette.background.paper, 0.1),
+      backgroundColor: paperGlass(theme, 0.1),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${fieldEdge(theme)}`,
       '&:hover': {
-        backgroundColor: alpha(theme.palette.background.paper, 0.15),
+        backgroundColor: paperGlass(theme, 0.15),
         backdropFilter: `blur(${rem(theme, 25)})`,
       },
       '&:focus': {
-        backgroundColor: alpha(theme.palette.background.paper, 0.2),
+        ...focusRing,
+        backgroundColor: paperGlass(theme, 0.2),
         backdropFilter: `blur(${rem(theme, 30)})`,
       },
     }
@@ -116,12 +157,11 @@ const glassStyles = glass
 // Gradient border effect
 const gradientStyles = gradient
   ? {
-      background: `linear-gradient(${theme.palette.background.paper}, ${theme.palette.background.paper}) padding-box,
-               linear-gradient(135deg, ${colorPalette.main}, ${colorPalette.light}) border-box`,
+      background: gradientRing(theme, colorPalette.main, colorPalette.light),
       border: `${rem(theme, 2)} solid transparent`,
       '&:focus': {
-        background: `linear-gradient(${theme.palette.background.paper}, ${theme.palette.background.paper}) padding-box,
-                 linear-gradient(135deg, ${colorPalette.main}, ${colorPalette.dark}) border-box`,
+        boxShadow: focusRing.boxShadow,
+        background: gradientRing(theme, colorPalette.main, colorPalette.dark),
       },
     }
   : {};
@@ -130,7 +170,7 @@ const gradientStyles = gradient
 const glowStyles = glow
   ? {
       animation: `${glowAnimation(theme)} 2s ease-in-out infinite`,
-      boxShadow: `0 0 ${rem(theme, 10)} ${alpha(colorPalette.main, 0.3)}`,
+      boxShadow: `0 0 ${rem(theme, 10)} ${roleHalo(colorPalette, 0.3)}`,
     }
   : {};
 

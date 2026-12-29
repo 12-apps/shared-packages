@@ -14,6 +14,7 @@ import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { roleMark } from '../../../tokens/role-paint';
 
 const PLACEHOLDER = '00000-000';
 
@@ -147,7 +148,7 @@ export function CepField({
         accessibilityHint={fieldHint(error, words, accessibilityHint)}
         {...webAria({ 'aria-describedby': describedBy(error, testId) })}
         endAdornment={
-          loading ? <Spinner color={theme.palette.primary.main} testID={`${testId}-spinner`} label={copy.loading} /> : undefined
+          loading ? <Spinner color={roleMark(theme, theme.palette.primary)} testID={`${testId}-spinner`} label={copy.loading} /> : undefined
         }
       />
       {error ? (

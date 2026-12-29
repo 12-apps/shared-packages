@@ -10,46 +10,59 @@ import {
   LABEL_SIZES,
   LABEL_WEIGHTS,
 } from './Label.metrics';
-import { alpha } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { type PaintedRole, roleBannerLine, roleHalo, roleWash, roleWashWord, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 export type LabelLook = Required<
   Pick<LabelBaseProps, 'variant' | 'size' | 'color' | 'weight' | 'transform' | 'align' | 'error' | 'disabled' | 'glow'>
 >;
 
+/** The role the label speaks in, as the web's `roleOf`. */
+function roleOf({ palette }: UiTheme, { error, disabled, color }: LabelLook): PaintedRole | undefined {
+  if (error) return palette.danger;
+  return disabled || color === 'neutral' ? undefined : palette[color];
+}
+
 /** The colour `error` and `disabled` override before the palette is read, as the web's `textColor`. */
-export function labelInk(theme: UiTheme, { error, disabled, color }: LabelLook): string {
-  const { palette } = theme;
-  if (error) return palette.danger.main;
-  if (disabled) return palette.text.disabled;
-  return color === 'neutral' ? wordHere(theme, 'primary') : palette[color].main;
+export function labelInk(theme: UiTheme, look: LabelLook): string {
+  const role = roleOf(theme, look);
+  if (!role) return look.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary');
+  // A `filled` label's word stands on the role's own tint, any other on what lies around it.
+  return look.variant === 'filled'
+    ? heldOnFill(theme, roleWashWord(role), roleWash(role, LABEL_ALPHA.filled))
+    : heldOnFill(theme, roleWord(role));
 }
 
 /** The first stop of the web's gradient, which paints every glyph of the label, its mark included. */
-function gradientInk({ palette }: UiTheme, { variant, color }: LabelLook): string | undefined {
+function gradientInk(theme: UiTheme, { variant, color }: LabelLook): string | undefined {
   if (variant !== 'gradient') return undefined;
-  return palette[color === 'neutral' ? 'primary' : color].light;
+  return heldOnFill(theme, roleWord(theme.palette[color === 'neutral' ? 'primary' : color]));
 }
 
+/** The required mark: red, but in the ink of the words where the label paints them on its own tint or gradient. */
 export function labelMarkInk(theme: UiTheme, look: LabelLook): string {
-  return gradientInk(theme, look) ?? theme.palette.danger.main;
+  if (look.variant === 'filled') return labelInk(theme, look);
+  return gradientInk(theme, look) ?? heldOnFill(theme, roleWord(theme.palette.danger));
 }
 
 function surfaceStyle(theme: UiTheme, look: LabelLook): ViewStyle | null {
   const borderRadius = theme.spacing(LABEL_GAP_UNITS);
+  const role = roleOf(theme, look);
+  const tint = (share: number): string => (role ? roleWash(role, share) : glassOf({ color: labelInk(theme, look), share }));
   switch (look.variant) {
     case 'filled':
-      return { borderRadius, backgroundColor: alpha(labelInk(theme, look), LABEL_ALPHA.filled) };
+      return { borderRadius, backgroundColor: tint(LABEL_ALPHA.filled) };
     case 'outlined':
-      return { borderRadius, borderWidth: 1, borderColor: alpha(labelInk(theme, look), LABEL_ALPHA.outline) };
+      return { borderRadius, borderWidth: 1, borderColor: role ? roleBannerLine(role, LABEL_ALPHA.outline) : tint(LABEL_ALPHA.outline) };
     case 'glass':
       return {
         borderRadius,
         borderWidth: 1,
-        borderColor: alpha(theme.palette.divider, LABEL_ALPHA.glassBorder),
-        backgroundColor: alpha(theme.palette.background.paper, LABEL_ALPHA.glass),
+        borderColor: glassOf({ color: theme.palette.divider, share: LABEL_ALPHA.glassBorder }),
+        backgroundColor: glassOf({ color: theme.palette.background.paper, share: LABEL_ALPHA.glass }),
       };
     case 'minimal':
       return { paddingVertical: 0, paddingHorizontal: 0 };
@@ -76,6 +89,7 @@ export type LabelTextStyle = TextStyle & { color: string; fontSize: number; line
 export function labelTextStyle(theme: UiTheme, look: LabelLook): LabelTextStyle {
   const { fontSize, lineHeight } = LABEL_SIZES[look.size] ?? LABEL_SIZES[LABEL_DEFAULTS.size];
   const ink = labelInk(theme, look);
+  const role = roleOf(theme, look);
   return {
     // Words wrap inside the label's row instead of running out of it, one long word included.
     flexShrink: 1,
@@ -89,7 +103,7 @@ export function labelTextStyle(theme: UiTheme, look: LabelLook): LabelTextStyle 
     textTransform: look.transform,
     ...(look.glow
       ? {
-          textShadowColor: alpha(ink, LABEL_ALPHA.glow),
+          textShadowColor: role ? roleHalo(role, LABEL_ALPHA.glow) : glassOf({ color: ink, share: LABEL_ALPHA.glow }),
           textShadowOffset: { width: 0, height: 0 },
           textShadowRadius: LABEL_GLOW_BLUR,
         }
@@ -100,7 +114,7 @@ export function labelTextStyle(theme: UiTheme, look: LabelLook): LabelTextStyle 
 export function labelHelperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
     ...muiTypeStyle(theme, 'caption', LABEL_HELPER.fontSize),
-    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
+    color: error ? heldOnFill(theme, roleWord(theme.palette.danger)) : wordHere(theme, 'secondary'),
     marginTop: theme.spacing(LABEL_HELPER.marginTopUnits),
   };
 }

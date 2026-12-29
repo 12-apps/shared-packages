@@ -1,9 +1,11 @@
 import type { InputVariant } from './Input.base';
-import { alpha, decomposeColor, recomposeColor } from '../../../tokens/color';
+import { decomposeColor, recomposeColor } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import { SIZE_VALUES, type SizeValue } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * THE NUMBERS BOTH `Input` RENDERERS DRAW WITH.
@@ -158,8 +160,9 @@ export function fadedInk(ink: string, opacity: number): string {
   });
 }
 
-/** The placeholder's colour: the field's ink faded by MUI's opacity. */
-export function placeholderInk(theme: UiTheme): string {
+/** The placeholder's colour: the quiet ink of a word, and on a disabled field the field's ink faded by MUI's opacity. */
+export function placeholderInk(theme: UiTheme, disabled = false): string {
+  if (!disabled) return wordHere(theme, 'secondary');
   return fadedInk(
     theme.palette.text.primary,
     theme.mode === 'dark' ? PLACEHOLDER_OPACITY.dark : PLACEHOLDER_OPACITY.light,
@@ -171,8 +174,8 @@ export const INPUT_BORDER = { rest: 1, focused: 2 } as const;
 
 /** `FilledInput`'s and `Input`'s resting underline, MUI's own two greys. */
 export const UNDERLINE_COLOR = {
-  light: alpha(ABSOLUTE_INK.black, 0.42),
-  dark: alpha(ABSOLUTE_INK.white, 0.7),
+  light: glassOf({ color: ABSOLUTE_INK.black, share: 0.42 }),
+  dark: glassOf({ color: ABSOLUTE_INK.white, share: 0.7 }),
 } as const;
 
 /**

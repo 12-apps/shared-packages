@@ -12,7 +12,8 @@ import { labelStyles, sizeStyles, SR_ONLY_SX, textColor } from './Label.styles';
 import type { LabelStyleFlags } from './Label.styles';
 import type { LabelProps } from './Label.types';
 import { rem } from '../../../tokens/relative';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { roleWord } from '../../../tokens/role-paint';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 const DEFAULTS = { ...LABEL_DEFAULTS, ripple: false } satisfies Partial<LabelProps>;
 
@@ -50,6 +51,7 @@ export const Label = forwardRef<globalThis.HTMLLabelElement, LabelProps>((props,
     >
       <LabelBody
         required={required}
+        tinted={variant === 'filled'}
         asteriskPlacement={asteriskPlacement}
         icon={icon}
         iconPosition={iconPosition}
@@ -87,7 +89,7 @@ export const Label = forwardRef<globalThis.HTMLLabelElement, LabelProps>((props,
           variant="caption"
           sx={{
             display: 'block',
-            color: error ? theme.palette.error.main : wordHere(theme, 'secondary'),
+            color: error ? heldOnFill(theme, roleWord(theme.palette.error)) : wordHere(theme, 'secondary'),
             marginTop: theme.spacing(LABEL_HELPER.marginTopUnits),
             fontSize: rem(theme, LABEL_HELPER.fontSize),
           }}

@@ -13,11 +13,13 @@ import {
   filledStyles,
   floatingLabelStyles,
   focusedLabelStyles,
+  errorWordStyles,
   glowStyles,
   inputBaseStyles,
   inputRadiusStyles,
   muiVariantFor,
   outlinedStyles,
+  placeholderStyles,
   pulseStyles,
   SIZE_MAP,
   valueTypeStyles,
@@ -29,6 +31,7 @@ import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
 import { rem } from '../../../tokens/relative';
+import { roleMark } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -69,6 +72,8 @@ function styledField(TextField: TextFieldSlimComponent) {
     ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
+    ...placeholderStyles(theme),
+    ...errorWordStyles(theme),
     ...(warning ? warningStyles(theme) : focusedLabelStyles(theme)),
     ...valueTypeStyles(valueType),
   }));
@@ -83,7 +88,7 @@ const EndAdornment: React.FC<{ loading: boolean; endAdornment?: React.ReactNode 
   if (loading) {
     return (
       <InputAdornment position="end">
-        <CircularProgress size={rem(theme, INPUT_LOADING.spinnerSize)} />
+        <CircularProgress size={rem(theme, INPUT_LOADING.spinnerSize)} sx={{ color: roleMark(theme, theme.palette.primary) }} />
       </InputAdornment>
     );
   }

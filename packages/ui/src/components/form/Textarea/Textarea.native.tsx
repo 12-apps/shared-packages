@@ -14,10 +14,10 @@ import {
   textareaHelperStyle,
   textareaLabelStyle,
   type TextareaState,
+  textareaPlaceholderInk,
 } from './Textarea.look.native';
-import { TEXTAREA_MIN_ROWS, TEXTAREA_PLACEHOLDER_OPACITY } from './Textarea.metrics';
+import { TEXTAREA_MIN_ROWS } from './Textarea.metrics';
 import type { TextareaProps } from './Textarea.types.native';
-import { fadedInk } from '../Input/Input.metrics';
 import { Line, fieldValueRead, useFocusState, useLabelledField } from '../Input/Input.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';
@@ -99,7 +99,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
         multiline
         scrollEnabled={atCap}
         style={[boxStyle(theme, color, size, state), heights]}
-        placeholderTextColor={fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY)}
+        placeholderTextColor={textareaPlaceholderInk(theme, state.disabled)}
         editable={!disabled && !readOnly}
         aria-label={name}
         accessibilityHint={hint}

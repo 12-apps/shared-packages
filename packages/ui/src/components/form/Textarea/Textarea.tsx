@@ -2,13 +2,19 @@ import Box from '@mui/material/Box/index.js';
 import FormHelperText from '@mui/material/FormHelperText/index.js';
 import InputLabel from '@mui/material/InputLabel/index.js';
 import TextareaAutosize from '@mui/material/TextareaAutosize/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { lazy, Suspense, useState } from 'react';
 
-import { TEXTAREA_MIN_ROWS, TEXTAREA_SIZES } from './Textarea.metrics';
+import { TEXTAREA_MIN_ROWS, TEXTAREA_PLACEHOLDER_OPACITY, TEXTAREA_SIZES } from './Textarea.metrics';
 import {
+  engagedLine,
+  errorWord,
+  focusRingStyles,
   getColorFromTheme,
+  hoveredErrorLine,
+  paperGlass,
+  placeholderWord,
   textareaEmphasisStyles } from './Textarea.styles';
 
 /**
@@ -74,7 +80,7 @@ const StyledTextarea = styled(TextareaAutosize, {
   error }) => {
   if (!theme) return {};
   const colorPalette = getColorFromTheme(theme, customColor);
-  const errorColor = theme.palette.error;
+  const pane = glass ? paperGlass(theme, 0.1) : undefined;
 
   // No min-height here: the box's height is counted in LINES of its own text
   // (`minRows`). A pixel floor broke that twice over — it ignored the font, and
@@ -85,42 +91,42 @@ const StyledTextarea = styled(TextareaAutosize, {
     width: '100%',
     fontFamily: theme.typography.fontFamily,
     borderRadius: fieldRadius(theme),
-    border: error ? `${FIELD_BORDER_WIDTH}px solid ${errorColor.main}` : fieldBorder(theme),
+    border: error ? `${FIELD_BORDER_WIDTH}px solid ${engagedLine(theme, colorPalette, true)}` : fieldBorder(theme),
     backgroundColor: theme.palette.background.paper,
-    color: glass ? wordHere(theme, 'primary', alpha(theme.palette.background.paper, 0.1)) : theme.palette.text.primary,
+    color: glass ? wordHere(theme, 'primary', pane) : theme.palette.text.primary,
     transition: 'all 0.3s ease',
     resize: customVariant === 'resizable' ? 'vertical' : 'none',
     outline: 'none',
     ...sizeStyles(theme, customSize),
 
-    '&::placeholder': {
+    '&::placeholder': placeholderWord(theme, pane),
+    '&:disabled::placeholder': {
       color: theme.palette.text.secondary,
-      opacity: 0.7 },
+      opacity: TEXTAREA_PLACEHOLDER_OPACITY },
 
     '&:hover': {
-      borderColor: error ? errorColor.dark : colorPalette.main,
-      backgroundColor: alpha(theme.palette.background.paper, 0.8) },
+      borderColor: error ? hoveredErrorLine(theme) : engagedLine(theme, colorPalette),
+      backgroundColor: paperGlass(theme, 0.8) },
 
     // Focus is two pixels, like every other field's: the second is an inset
     // shadow, so the 1px resting border can thicken without the box moving.
     '&:focus': {
-      borderColor: error ? errorColor.main : colorPalette.main,
-      backgroundColor: theme.palette.background.paper,
-      boxShadow: `inset 0 0 0 ${FIELD_BORDER_WIDTH}px ${error ? errorColor.main : colorPalette.main}, 0 0 0 ${rem(theme, 3)} ${alpha(error ? errorColor.main : colorPalette.main, 0.1)}` } };
+      ...focusRingStyles(theme, colorPalette, error),
+      backgroundColor: theme.palette.background.paper } };
 
   // Glass morphism effect
   return {
     ...baseStyles,
-    ...textareaEmphasisStyles({ theme, colorPalette, glass, gradient, glow }) };
+    ...textareaEmphasisStyles({ theme, colorPalette, glass, gradient, glow, error }) };
 });
 
 const StyledLabel = styled(InputLabel, {
   shouldForwardProp: (prop) => !['glass', 'error'].includes(prop as string) })<{ glass?: boolean; error?: boolean }>(({ theme, glass, error }) => ({
   marginBottom: theme.spacing(1),
   fontWeight: 500,
-  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? alpha(theme.palette.background.paper, 0.1) : undefined),
+  color: error ? errorWord(theme) : wordHere(theme, 'primary', glass ? paperGlass(theme, 0.1) : undefined),
   ...(glass && {
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
+    backgroundColor: paperGlass(theme, 0.1),
     backdropFilter: `blur(${rem(theme, 10)})`,
     padding: rems(theme, 4, 8),
     borderRadius: rem(theme, 4),
@@ -186,7 +192,7 @@ const TextareaShell: React.FC<{
     {children}
 
     {helperText && (
-      <FormHelperText error={error} sx={{ mt: 1 }}>
+      <FormHelperText error={error} sx={{ mt: 1, '&.Mui-error': { color: errorWord } }}>
         {helperText}
       </FormHelperText>
     )}

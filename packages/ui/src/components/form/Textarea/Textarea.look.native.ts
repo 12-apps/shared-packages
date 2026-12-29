@@ -4,14 +4,15 @@ import {
   TEXTAREA_FOCUS_RING,
   TEXTAREA_LABEL,
   TEXTAREA_LINE_HEIGHT,
+  TEXTAREA_PLACEHOLDER_OPACITY,
   TEXTAREA_SIZES,
 } from './Textarea.metrics';
-import { HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
-import { alpha } from '../../../tokens/color';
+import { fadedInk, HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT, placeholderInk } from '../Input/Input.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { type PaintedRole, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 /** WHAT A NATIVE `Textarea` PAINTS, AND HOW TALL IT IS, AS ARITHMETIC. */
 export interface TextareaState {
@@ -33,8 +34,8 @@ export interface TextareaRows {
 }
 
 /** The web's `getColorFromTheme`: `neutral` is the controls' own grey, not a badge's. */
-function accentOf(theme: UiTheme, color: ColorValue): string {
-  return color === 'neutral' ? theme.palette.grey[700] : theme.palette[color].main;
+function accentOf(theme: UiTheme, color: ColorValue): PaintedRole {
+  return color === 'neutral' ? { main: theme.palette.grey[700] } : theme.palette[color];
 }
 
 /**
@@ -70,8 +71,8 @@ export function boxHeights(
 /** Disabled outranks error and error outranks focus, as in every native field. */
 function edgeOf(theme: UiTheme, color: ColorValue, state: TextareaState): string {
   if (state.disabled) return theme.palette.action.disabled;
-  if (state.error) return theme.palette.danger.main;
-  if (state.focused) return accentOf(theme, color);
+  if (state.error) return roleLine(theme, theme.palette.danger);
+  if (state.focused) return roleMark(theme, accentOf(theme, color));
   return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
 }
 
@@ -101,7 +102,7 @@ export function boxStyle(
     borderStyle: 'solid',
     borderWidth,
     ...(state.focused
-      ? { boxShadow: `0 0 0 ${TEXTAREA_FOCUS_RING.width}px ${alpha(edge, TEXTAREA_FOCUS_RING.alpha)}` }
+      ? { boxShadow: `0 0 0 ${TEXTAREA_FOCUS_RING.width}px ${roleHalo(state.error ? theme.palette.danger : accentOf(theme, color), TEXTAREA_FOCUS_RING.alpha)}` }
       : {}),
     // The border marks the focus. A browser's own ring is `outline-style: auto`,
     // which ignores a width of 0: naming a style is what turns it off.
@@ -128,10 +129,15 @@ export function boxStyle(
 const GROWS_IN_A_BROWSER: TextStyle =
   Platform.OS === 'web' ? ({ fieldSizing: 'content' } as TextStyle) : {};
 
+/** The quiet ink at full strength; a disabled box keeps its fade. */
+export function textareaPlaceholderInk(theme: UiTheme, disabled: boolean): string {
+  return disabled ? fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY) : placeholderInk(theme);
+}
+
 /** The web's static label: body type at a medium weight, in the text's own ink. */
 export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
+    color: error ? heldOnFill(theme, roleWord(theme.palette.danger)) : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE,
     fontWeight: TEXTAREA_LABEL.fontWeight,
@@ -143,7 +149,7 @@ export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
 /** The web's `FormHelperText` outside a `FormControl`: caption type, no inset. */
 export function textareaHelperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
+    color: error ? heldOnFill(theme, roleWord(theme.palette.danger)) : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,
     lineHeight: HELPER_TEXT.fontSize * HELPER_TEXT.lineHeight,

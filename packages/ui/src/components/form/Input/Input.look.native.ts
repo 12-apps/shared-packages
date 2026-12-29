@@ -16,9 +16,10 @@ import {
   placeholderInk,
 } from './Input.metrics';
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
-import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
-import { roleWord } from '../../../tokens/role-paint';
+import { glassOf } from '../../../tokens/glass';
+import { paintedOver } from '../../../tokens/hold-contrast';
+import { roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { heldOnFill } from '../../../tokens/words-on-fill';
@@ -107,16 +108,16 @@ const SHADES_ON_FOCUS: ReadonlySet<InputVariant> = new Set<InputVariant>(['glass
  * `glass` and `gradient` draw the tone's `.dark` shade while focused, error and
  * warning included: in a tone their edge kept the `.main` shade, so focus
  * showed nothing at all (FUT-8116). In a tone that shade is walked until it
- * clears 3:1 on both sides of the edge ({@link focusedToneEdge}).
+ * clears 3:1 on both sides of the edge ({@link focusedShadedEdge}).
  */
 function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
   if (state.disabled) return theme.palette.action.disabled;
   const shadesOnFocus = state.focused && SHADES_ON_FOCUS.has(variant);
-  const shade = shadesOnFocus ? 'dark' : 'main';
   const tone = toneOf(theme, state);
-  if (tone) return shadesOnFocus ? focusedToneEdge(theme, variant, tone.dark) : tone.main;
-  if (variant === 'gradient') return theme.palette.primary[shade];
-  if (state.focused) return theme.palette.primary.main;
+  if (tone) return shadesOnFocus ? focusedShadedEdge(theme, variant, tone.dark) : roleLine(theme, tone);
+  const { primary } = theme.palette;
+  if (variant === 'gradient' && state.focused) return focusedShadedEdge(theme, variant, primary.dark);
+  if (variant === 'gradient' || state.focused) return roleMark(theme, primary);
   if (variant === 'filled') {
     return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
   }
@@ -131,36 +132,33 @@ function toneOf(theme: UiTheme, state: FieldState): UiTheme['palette']['danger']
 }
 
 /**
- * A focused toned `glass` or `gradient` edge: the tone's `.dark` shade, walked
+ * A focused toned `glass` edge, or a focused `gradient` one: the role's `.dark` shade, walked
  * to the nearest tone that clears 3:1 against BOTH sides of the edge, the
  * focused fill inside (flattened on the paper) and the paper outside. Light
  * warning's `.dark` was 2.93:1 on the gradient's focused wash and dark danger's
  * 2.81:1 (FUT-8116); the other pairs already clear and are returned unchanged.
  */
-function focusedToneEdge(theme: UiTheme, variant: InputVariant, shade: string): string {
+function focusedShadedEdge(theme: UiTheme, variant: InputVariant, shade: string): string {
   const paper = theme.palette.background.paper;
   // `glass` washes the paper with itself, so its inside IS the paper.
-  const inside =
-    variant === 'gradient' ? blend(paper, theme.palette.primary.main, INPUT_GRADIENT.fill.focused) : paper;
-  return resolveFieldEdgeOnAll(shade, [inside, paper]);
+  const inside = variant === 'gradient' ? paintedOver([roleWash(theme.palette.primary, INPUT_GRADIENT.fill.focused)], [paper]) : [];
+  const [own = paper, ...others] = [...inside, paper];
+  return resolveFieldEdgeOnAll(shade, [own, ...others]);
 }
 
 /** The fill behind the value. `outlined` and `underline` have none. */
 function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState): string | undefined {
   switch (variant) {
     case 'filled':
-      return alpha(theme.palette.action.hover, state.focused ? FILLED_WASH.focused : FILLED_WASH.rest);
+      return glassOf({ color: theme.palette.action.hover, share: state.focused ? FILLED_WASH.focused : FILLED_WASH.rest });
     case 'glass':
-      return alpha(
-        theme.palette.background.paper,
-        state.focused ? INPUT_GLASS.background.focused : INPUT_GLASS.background.rest,
-      );
+      return glassOf({
+        color: theme.palette.background.paper,
+        share: state.focused ? INPUT_GLASS.background.focused : INPUT_GLASS.background.rest,
+      });
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient.
-      return alpha(
-        theme.palette.primary.main,
-        state.focused ? INPUT_GRADIENT.fill.focused : INPUT_GRADIENT.fill.rest,
-      );
+      return roleWash(theme.palette.primary, state.focused ? INPUT_GRADIENT.fill.focused : INPUT_GRADIENT.fill.rest);
     default:
       return undefined;
   }
@@ -268,7 +266,7 @@ export function fieldLook(
       paddingHorizontal: 0,
       ...NO_BROWSER_OUTLINE,
     },
-    placeholder: placeholderInk(theme),
+    placeholder: placeholderInk(theme, state.disabled),
   };
 }
 
@@ -280,9 +278,9 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
   const ink = state.disabled
     ? theme.palette.text.disabled
     : state.error
-      ? theme.palette.danger.main
+      ? heldOnFill(theme, roleWord(theme.palette.danger))
       : state.warning
-        ? theme.palette.warning.main
+        ? heldOnFill(theme, roleWord(theme.palette.warning))
         : state.focused
           ? heldOnFill(theme, roleWord(theme.palette.primary))
           : theme.palette.text.secondary;
@@ -314,9 +312,9 @@ export function helperStyle(
     color: state.disabled
       ? theme.palette.text.disabled
       : state.error
-        ? theme.palette.danger.main
+        ? heldOnFill(theme, roleWord(theme.palette.danger))
         : state.warning
-          ? theme.palette.warning.main
+          ? heldOnFill(theme, roleWord(theme.palette.warning))
           : theme.palette.text.secondary,
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,

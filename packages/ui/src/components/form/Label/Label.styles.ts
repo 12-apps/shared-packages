@@ -1,11 +1,22 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { LABEL_ALPHA, LABEL_GAP_UNITS, LABEL_GLOW_BLUR, LABEL_PULSE, LABEL_SIZES, LABEL_WEIGHTS } from './Label.metrics';
 import type { LabelProps } from './Label.types';
+import { glassOf } from '../../../tokens/glass';
+import {
+  type PaintedRole,
+  roleBannerLine,
+  roleGradient,
+  roleHalo,
+  roleLine,
+  roleSelectedWord,
+  roleWash,
+  roleWashWord,
+  roleWord,
+} from '../../../tokens/role-paint';
 import { accentFor, rem } from '../../../tokens/scales';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 type Size = NonNullable<LabelProps['size']>;
 type Variant = NonNullable<LabelProps['variant']>;
@@ -36,22 +47,35 @@ export interface LabelStyleFlags {
   clickable: boolean;
 }
 
+/** The role the label speaks in, which error overrides. A disabled or neutral label speaks in none, and writes in the text's own inks. */
+const roleOf = (theme: Theme, { error, disabled, color }: LabelStyleFlags): PaintedRole | undefined => {
+  if (error) return theme.palette.error;
+  return disabled || color === 'neutral' ? undefined : accentFor(theme, color);
+};
+
 /**
  * The text colour, which error and disabled override before the palette is
  * consulted at all. Resolved once and threaded through — the variant styles
  * read it up to four times each.
  */
 export const textColor = (theme: Theme, flags: LabelStyleFlags): string => {
-  if (flags.error) return theme.palette.error.main;
-  if (flags.disabled) return theme.palette.text.disabled;
-  if (flags.color === 'neutral') return wordHere(theme, 'primary');
-  return accentFor(theme, flags.color).main;
+  const role = roleOf(theme, flags);
+  if (role) {
+    // A `filled` label's word stands on the role's own tint, any other on what lies around it.
+    return flags.variant === 'filled'
+      ? heldOnFill(theme, roleWashWord(role), roleWash(role, LABEL_ALPHA.filled))
+      : heldOnFill(theme, roleWord(role));
+  }
+  return flags.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary');
 };
 
 /** The ripple that expands from the centre on press, for clickable labels. */
 const rippleStyles = (theme: Theme): CSSObject => ({
   overflow: 'hidden',
+  // The ripple spreads under the words, never over them.
+  isolation: 'isolate',
   '&::after': {
+    zIndex: -1,
     content: '""',
     position: 'absolute',
     top: '50%',
@@ -59,7 +83,7 @@ const rippleStyles = (theme: Theme): CSSObject => ({
     width: 0,
     height: 0,
     borderRadius: '50%',
-    backgroundColor: alpha(theme.palette.primary.main, 0.3),
+    backgroundColor: roleWash(theme.palette.primary, 0.3),
     transform: 'translate(-50%, -50%)',
     transition: 'width 0.6s, height 0.6s',
   },
@@ -69,8 +93,12 @@ const rippleStyles = (theme: Theme): CSSObject => ({
 interface SurfaceInput {
   theme: Theme;
   flags: LabelStyleFlags;
-  /** The resolved text colour, or the primary accent when it resolves to none. */
-  accent: string;
+  /** The role the label speaks in, if any. */
+  role?: PaintedRole;
+  /** The label's faint ground: its role's tint, or its ink at `share`. */
+  tint: (share: number) => string;
+  /** The resolved text colour. */
+  ink: string;
 }
 
 /**
@@ -82,29 +110,33 @@ interface SurfaceInput {
  * the `onClick ? {…} : {}` in every arm was saying.
  */
 const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
-  filled: ({ theme, flags, accent }) => ({
-    backgroundColor: alpha(accent, LABEL_ALPHA.filled),
+  filled: ({ theme, flags, tint }) => ({
+    backgroundColor: tint(LABEL_ALPHA.filled),
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
-    '&:hover': flags.clickable ? { backgroundColor: alpha(accent, 0.15) } : {},
+    '&:hover': flags.clickable ? { backgroundColor: tint(0.15) } : {},
   }),
 
-  outlined: ({ theme, flags, accent }) => ({
-    border: `1px solid ${alpha(accent, LABEL_ALPHA.outline)}`,
+  outlined: ({ theme, flags, role, tint, ink }) => ({
+    border: `1px solid ${role ? roleBannerLine(role, LABEL_ALPHA.outline) : tint(LABEL_ALPHA.outline)}`,
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
-      ? { borderColor: accent, backgroundColor: alpha(accent, 0.05) }
+      ? {
+          color: role ? heldOnFill(theme, roleWashWord(role), roleWash(role, 0.05)) : ink,
+          borderColor: role ? roleLine(theme, role) : ink,
+          backgroundColor: tint(0.05),
+        }
       : {},
   }),
 
   glass: ({ theme, flags }) => ({
-    backgroundColor: alpha(theme.palette.background.paper, LABEL_ALPHA.glass),
+    backgroundColor: glassOf({ color: theme.palette.background.paper, share: LABEL_ALPHA.glass }),
     backdropFilter: `blur(${rem(theme, 10)})`,
-    border: `1px solid ${alpha(theme.palette.divider, LABEL_ALPHA.glassBorder)}`,
+    border: `1px solid ${glassOf({ color: theme.palette.divider, share: LABEL_ALPHA.glassBorder })}`,
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
       ? {
-          backgroundColor: alpha(theme.palette.background.paper, 0.15),
-          borderColor: alpha(theme.palette.primary.main, 0.3),
+          backgroundColor: glassOf({ color: theme.palette.background.paper, share: 0.15 }),
+          borderColor: roleBannerLine(theme.palette.primary, 0.3),
         }
       : {},
   }),
@@ -112,8 +144,9 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
   gradient: ({ theme, flags }) => {
     // `neutral` has no accent of its own in the gradient; it borrows primary,
     // which is what this branch already did before the vocabulary was named.
-    const accent = accentFor(theme, flags.color === 'neutral' ? 'primary' : flags.color);
-    // The gradient paints the glyphs themselves rather than the box behind them.
+    const role = accentFor(theme, flags.color === 'neutral' ? 'primary' : flags.color);
+    // The gradient paints the glyphs themselves rather than the box behind them, so every stop is a word.
+    const [from, to] = [roleWord(role), roleSelectedWord(role)].map((word) => heldOnFill(theme, word)) as [string, string];
     const clip = {
       WebkitBackgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
@@ -121,11 +154,11 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
     };
 
     return {
-      background: `linear-gradient(135deg, ${accent.light}, ${accent.main})`,
+      background: roleGradient(135, from, to),
       ...clip,
       '&:hover': flags.clickable
         ? {
-            background: `linear-gradient(135deg, ${accent.main}, ${accent.dark})`,
+            background: roleGradient(135, to, from),
             ...clip,
           }
         : {},
@@ -134,7 +167,7 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
 
   minimal: ({ theme, flags }) => ({
     padding: 0,
-    '&:hover': flags.clickable ? { color: theme.palette.primary.main } : {},
+    '&:hover': flags.clickable ? { color: heldOnFill(theme, roleWord(theme.palette.primary)) } : {},
   }),
 
   default: () => ({}),
@@ -165,13 +198,14 @@ const textLayout = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
 export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
   const { variant, size, clickable } = flags;
   const color = textColor(theme, flags);
-  const accent = color || theme.palette.primary.main;
+  const role = roleOf(theme, flags);
+  const tint = (share: number): string => (role ? roleWash(role, share) : glassOf({ color, share }));
 
   return {
     ...textLayout(theme, flags),
     ...sizeStyles(theme, size),
     color,
-    ...(flags.glow && { textShadow: `0 0 ${rem(theme, LABEL_GLOW_BLUR)} ${alpha(accent, LABEL_ALPHA.glow)}` }),
+    ...(flags.glow && { textShadow: `0 0 ${rem(theme, LABEL_GLOW_BLUR)} ${role ? roleHalo(role, LABEL_ALPHA.glow) : tint(LABEL_ALPHA.glow)}` }),
     ...(flags.pulse && {
       animation: `pulse ${LABEL_PULSE.durationMs / 1000}s infinite`,
       '@keyframes pulse': {
@@ -181,7 +215,7 @@ export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => 
       },
     }),
     ...(flags.ripple && clickable && rippleStyles(theme)),
-    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, accent }),
+    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, role, tint, ink: color }),
   };
 };
 

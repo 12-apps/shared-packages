@@ -37,6 +37,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { roleHalo } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
 import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
@@ -96,7 +97,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
       disabled={disabled}
       onPress={props.onToggle}
       {...props.hold}
-      style={[look.box, glow ? glowStyle(theme.palette.primary.main) : null]}
+      style={[look.box, glow ? glowStyle(roleHalo(theme.palette.primary, 1)) : null]}
       {...webAria({
         'aria-haspopup': 'listbox',
         'aria-invalid': error,
@@ -209,7 +210,7 @@ function SelectPulse({
 }): React.JSX.Element {
   return (
     <FieldPulse
-      color={theme.palette.primary.main}
+      fill={theme.palette.primary.main}
       radius={theme.radius.field}
       height={fieldHeightPx(theme.fieldHeight, size ?? 'md')}
       testID={testID}

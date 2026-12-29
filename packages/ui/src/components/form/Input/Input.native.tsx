@@ -32,6 +32,7 @@ import { useSaidOff } from '../../../platform/kept-focus.native';
 import { useTextInputFocusOnMount } from '../../../platform/text-input-focus-on-mount.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
+import { roleHalo, roleMark } from '../../../tokens/role-paint';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -294,7 +295,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
     >
       {pulse ? (
         <FieldPulse
-          color={theme.palette.primary.main}
+          fill={theme.palette.primary.main}
           radius={theme.radius.field}
           height={fieldHeightPx(theme.fieldHeight, size)}
           testID={idFor('pulse')}
@@ -305,7 +306,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
         style={labelStyle(theme, variant, size, state)}
         onPress={pressLabel}
       />
-      <View style={[look.box, glow ? glowStyle(theme.palette.primary.main, state.focused) : null]}>
+      <View style={[look.box, glow ? glowStyle(roleHalo(theme.palette.primary, 1), state.focused) : null]}>
         <Slot side="start" ink={adornmentInk}>{startAdornment}</Slot>
         <RNTextInput
           ref={field}
@@ -332,7 +333,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           {...typedAndSubmitted(onChange, { onSubmit, own: onSubmitEditing, off, field: others })}
         />
         <Slot side="end" ink={adornmentInk}>
-          {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
+          {loading ? <Spinner color={roleMark(theme, theme.palette.primary)} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
         </Slot>
       </View>
       <Line text={helperText} style={helperStyle(theme, variant, size, state)} />

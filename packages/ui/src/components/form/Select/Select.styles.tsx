@@ -1,5 +1,5 @@
 import FormControl, { type FormControlProps } from '@mui/material/FormControl/index.js';
-import { alpha, type CSSObject, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
+import { type CSSObject, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import {
@@ -16,8 +16,11 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { roleGradient, roleHalo, roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
+import { errorWordStyles, focusedLabelStyles, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -45,9 +48,9 @@ const pulseAnimation = (theme: Theme) => keyframes`
 /** Glow ring on the outlined input, keyed off the `glow` prop. */
 const glowStyles = (theme: Theme): CSSObject => ({
   '& .MuiOutlinedInput-root': {
-    boxShadow: `0 0 ${rem(theme, SELECT_GLOW.rest.blur)} ${alpha(theme.palette.primary.main, SELECT_GLOW.rest.alpha)}`,
+    boxShadow: `0 0 ${rem(theme, SELECT_GLOW.rest.blur)} ${roleHalo(theme.palette.primary, SELECT_GLOW.rest.alpha)}`,
     '&.Mui-focused': {
-      boxShadow: `0 0 ${rem(theme, SELECT_GLOW.focused.blur)} ${alpha(theme.palette.primary.main, SELECT_GLOW.focused.alpha)}`,
+      boxShadow: `0 0 ${rem(theme, SELECT_GLOW.focused.blur)} ${roleHalo(theme.palette.primary, SELECT_GLOW.focused.alpha)}`,
     },
   },
 });
@@ -73,25 +76,25 @@ const pulseStyles = (theme: Theme, size: SizeValue): CSSObject => ({
 
 /** `glass` variant: translucent, blurred background. */
 const glassVariant = (theme: Theme): CSSObject => ({
-  backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.rest),
+  backgroundColor: glassOf({ color: theme.palette.background.paper, share: SELECT_GLASS.background.rest }),
   backdropFilter: `blur(${rem(theme, SELECT_GLASS.blur)})`,
   // `SELECT_BORDER.rest` is the field hairline.
   border: `${FIELD_BORDER_WIDTH}px solid ${fieldEdge(theme)}`,
   '& fieldset': { border: 'none' },
   '&:hover': {
-    backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.hover),
-    borderColor: alpha(theme.palette.primary.main, SELECT_GLASS.hoverBorderAlpha),
+    backgroundColor: glassOf({ color: theme.palette.background.paper, share: SELECT_GLASS.background.hover }),
+    borderColor: roleHalo(theme.palette.primary, SELECT_GLASS.hoverBorderAlpha),
   },
   '&.Mui-focused': {
-    backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.focused),
-    borderColor: theme.palette.primary.main,
-    boxShadow: `0 0 0 ${rem(theme, SELECT_GLASS.focusRing.width)} ${alpha(theme.palette.primary.main, SELECT_GLASS.focusRing.alpha)}`,
+    backgroundColor: glassOf({ color: theme.palette.background.paper, share: SELECT_GLASS.background.focused }),
+    borderColor: roleMark(theme, theme.palette.primary),
+    boxShadow: `0 0 0 ${rem(theme, SELECT_GLASS.focusRing.width)} ${roleHalo(theme.palette.primary, SELECT_GLASS.focusRing.alpha)}`,
   },
 });
 
 /** `gradient` variant: gradient fill with a masked gradient border. */
 const gradientFill = (theme: Theme, strength: number): string =>
-  `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, strength)}, ${alpha(theme.palette.secondary.main, strength)})`;
+  roleGradient(SELECT_GRADIENT.angleDeg, roleWash(theme.palette.primary, strength), roleWash(theme.palette.secondary, strength));
 
 const gradientVariant = (theme: Theme): CSSObject => ({
   background: gradientFill(theme, SELECT_GRADIENT.fill.rest),
@@ -108,7 +111,7 @@ const gradientVariant = (theme: Theme): CSSObject => ({
     right: 0,
     bottom: 0,
     borderRadius: 'inherit',
-    background: `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+    background: roleGradient(SELECT_GRADIENT.angleDeg, theme.palette.primary.main, theme.palette.secondary.main),
     mask: `linear-gradient(${absoluteInk(theme).white} 0 0) content-box, linear-gradient(${absoluteInk(theme).white} 0 0)`,
     maskComposite: 'exclude',
     padding: rem(theme, SELECT_GRADIENT.borderWidth),
@@ -120,7 +123,7 @@ const gradientVariant = (theme: Theme): CSSObject => ({
   '&.Mui-focused': {
     background: gradientFill(theme, SELECT_GRADIENT.fill.focused),
     '&::before': {
-      background: `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`,
+      background: roleGradient(SELECT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
     },
   },
 });
@@ -128,9 +131,9 @@ const gradientVariant = (theme: Theme): CSSObject => ({
 /** `default` variant: standard outlined borders with hover/focus/error states. */
 const defaultVariant = (theme: Theme): CSSObject => ({
   '& fieldset': { borderColor: fieldEdge(theme) },
-  '&:hover fieldset': { borderColor: theme.palette.primary.main },
-  '&.Mui-focused fieldset': { borderColor: theme.palette.primary.main, borderWidth: rem(theme, SELECT_BORDER.focused) },
-  '&.Mui-error fieldset': { borderColor: theme.palette.error.main },
+  '&:hover fieldset': { borderColor: roleMark(theme, theme.palette.primary) },
+  '&.Mui-focused fieldset': { borderColor: roleMark(theme, theme.palette.primary), borderWidth: rem(theme, SELECT_BORDER.focused) },
+  '&.Mui-error fieldset': { borderColor: roleLine(theme, theme.palette.error) },
 });
 
 /** Pick the variant style block for the outlined input. */
@@ -152,6 +155,9 @@ const StyledFormControl = styled(FormControl, {
   position: 'relative',
   // The theme's field height for this size — the height `Input` draws for it.
   ...fieldControlStyles(theme, fieldSize),
+  ...placeholderStyles(theme),
+  ...errorWordStyles(theme),
+  ...focusedLabelStyles(theme),
   ...(glow ? glowStyles(theme) : {}),
   ...(pulse ? pulseStyles(theme, fieldSize) : {}),
   '& .MuiOutlinedInput-root': {

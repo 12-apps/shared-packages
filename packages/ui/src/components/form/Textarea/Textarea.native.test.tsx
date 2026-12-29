@@ -313,7 +313,7 @@ describe('Textarea (native): its paint', () => {
     expect(box()).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it("reads the provider's theme, with the placeholder faded from its secondary ink", () => {
+  it("reads the provider's theme, with the placeholder in its secondary ink", () => {
     const dark = createUiTheme({ mode: 'dark' });
     render(
       <UiProvider theme={dark}>
@@ -322,6 +322,6 @@ describe('Textarea (native): its paint', () => {
     );
     expect(box()).toHaveStyle({ backgroundColor: dark.palette.background.paper, color: dark.palette.text.primary });
     // rgba(255, 255, 255, 0.7) at the web's 0.7.
-    expect(handed.props.placeholderTextColor).toMatch(/^rgba\(255, 255, 255, 0\.4\d*\)$/);
+    expect(handed.props.placeholderTextColor).toMatch(/^rgba\(255, 255, 255, 0\.7\)$/);
   });
 });
