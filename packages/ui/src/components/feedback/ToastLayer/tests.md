@@ -18,7 +18,7 @@
 | Buttons on a short screen | PASS    | Pass      | 320 x 480 and 640 x 320 at 200% text, 0 to 2 actions, both edges; web only |
 | Buttons on a tiny screen  | PASS    | Pass      | 320 x 180 at 100% text, the same cases, in both Storybooks |
 | A lone card, a notice     | PASS    | Pass      | the column lowered by 150 on 320 x 300: from the lane, from the slot, and two in a pile; web only |
-| Which card is alone       | PASS    | Pass      | eight ways to nest one card or several, in the lane and in the slot; web only |
+| Which card is alone       | PASS    | Pass      | nine ways to nest one card or several, in the lane and in the slot; web only |
 | Several cards, one child  | PASS    | Pass      | ten cards in 320 x 480 at 100 and 200% text, bare and each in a wrapper: the newest stays; web only |
 | A message that fits       | PASS    | Pass      | 390 x 800: no scroll, no group, no stop of the keyboard  |
 

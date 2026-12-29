@@ -269,11 +269,12 @@ const CARD = <ToastSurface>um <b>aviso</b> <i>longo</i></ToastSurface>;
 const ALONE: Record<string, React.ReactNode> = {
   'one card': CARD,
   'one card in several wrappers': <div><div>{CARD}</div></div>,
-  'one card beside an empty region': <div><p role="status" />{CARD}</div>,
+  'one card between empty regions': <div><p role="status" />{CARD}<p role="alert" /></div>,
 };
 const PILES: Record<string, React.ReactNode> = {
   'cards side by side': <>{CARD}{CARD}</>,
   'several cards in one child': <div>{CARD}{CARD}</div>,
+  'two cards with an empty region between them': <div>{CARD}<p role="status" />{CARD}</div>,
   'cards each in a wrapper, in one child': <div><div>{CARD}</div><div>{CARD}</div></div>,
   'cards at two depths of one child': <div><div><div>{CARD}</div></div>{CARD}</div>,
   "a host's own body, no card, in one child": <div><p>um</p><p>dois</p></div>,
