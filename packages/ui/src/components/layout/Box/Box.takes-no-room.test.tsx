@@ -4,7 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
-import type { BoxBaseProps } from './Box.base';
+import { BOX_BASE_KEYS, type BoxBaseProps } from './Box.base';
 
 /** `takesNoRoom`: a sticky box pulled up by its own height (FUT-9455). */
 describe('Box takesNoRoom (web)', () => {
@@ -46,6 +46,7 @@ describe('Box takesNoRoom (web)', () => {
   });
 
   it('keeps the prop off the element', () => {
+    expect(BOX_BASE_KEYS).toContain('takesNoRoom');
     draw({ position: 'sticky', height: 57, takesNoRoom: true });
     expect(screen.getByTestId('bar').getAttributeNames().map((name) => name.toLowerCase())).not.toContain('takesnoroom');
   });
