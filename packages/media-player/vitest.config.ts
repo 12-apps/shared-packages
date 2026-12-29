@@ -13,5 +13,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // The React Native half of the slot is asked under vitest.native.config.ts.
+    exclude: ['**/node_modules/**', 'src/**/*.native.test.{ts,tsx}'],
   },
 });
