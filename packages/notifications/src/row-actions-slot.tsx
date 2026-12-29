@@ -58,5 +58,3 @@ export function RowActionsSlot({
     </Box>
   );
 }
-
-export { hasActions } from './has-actions';

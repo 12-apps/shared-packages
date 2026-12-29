@@ -23,7 +23,7 @@
  * are its siblings: valid markup, and a target that still covers everything a
  * reader would aim at.
  */
-import { useId, type JSX, type ReactNode } from 'react';
+import { isValidElement, useId, type JSX, type ReactNode } from 'react';
 
 import { Stepper } from '@12-apps/ui/data-display/Stepper';
 import { Box } from '@12-apps/ui/layout/Box';
@@ -143,7 +143,10 @@ function ActivityIcon({ icon }: { icon: ReactNode }): JSX.Element | null {
   if (icon === undefined || icon === null) return null;
   return (
     <Box aria-hidden direction="row" shrink={0}>
-      <Text color="primary">{icon}</Text>
+      {/* The ink is the text's; the drawing sits in a flex box of its own, so
+          no line of text around it adds to its height. A bare character (an
+          emoji) stays in the text, the only place a device draws one. */}
+      <Text color="primary">{isValidElement(icon) ? <Box direction="row">{icon}</Box> : icon}</Text>
     </Box>
   );
 }

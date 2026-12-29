@@ -23,7 +23,7 @@ import { httpNotificationsTransport } from './transport';
 import type { WebPushSetupConfig } from './web-push-setup';
 
 /** What every piece of one surface shares, built once per factory call. */
-export interface SurfaceParts extends BellBinding {
+interface SurfaceParts extends BellBinding {
   api: NotificationsApiClient;
   messages: NotificationMessages;
   webPush: WebPushSetupConfig;

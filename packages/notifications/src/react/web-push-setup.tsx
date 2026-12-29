@@ -6,11 +6,11 @@ import { useEffect, useMemo, useState, type JSX } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
-import { Text } from '@12-apps/ui/typography/Text';
 
 import type { NotificationMessages } from '../messages';
 
 import type { NotificationsApiClient } from './api';
+import { Paragraph } from './paragraph';
 
 /**
  * The browser's Web Push client, handed in by the web factory. This file only
@@ -70,12 +70,12 @@ const CARD = { p: 2, bordered: true, radius: '2x' } as const;
 function InstallFirstHint({ hint }: { hint: WebPushPlatformHint }): JSX.Element {
   return (
     <Box {...CARD} direction="column" data-testid="web-push-install-hint">
-      <Text variant="body" size="sm" weight="semibold">
+      <Paragraph look="label">
         {hint.title}
-      </Text>
-      <Text variant="caption" size="xs" color="secondary">
+      </Paragraph>
+      <Paragraph look="note">
         {hint.body}
-      </Text>
+      </Paragraph>
     </Box>
   );
 }
@@ -205,12 +205,12 @@ export function WebPushDeviceSetup({
       data-testid="web-push-device-setup"
     >
       <Box direction="column" minWidth={0}>
-        <Text variant="body" size="sm" weight="semibold">
+        <Paragraph look="label">
           {messages.devicePushTitle}
-        </Text>
-        <Text variant="caption" size="xs" color="secondary">
+        </Paragraph>
+        <Paragraph look="note">
           {statusText(state, messages)}
-        </Text>
+        </Paragraph>
       </Box>
       {state !== 'on' ? (
         <Button

@@ -19,7 +19,7 @@ export function BellIcon({
 }): JSX.Element {
   const icon = <GlyphIcon glyph={BELL} size={`px(${size})`} color="inherit" />;
   return dim ? (
-    <Box direction="row" opacity={0.4}>
+    <Box mx="auto" opacity={0.4}>
       {icon}
     </Box>
   ) : (

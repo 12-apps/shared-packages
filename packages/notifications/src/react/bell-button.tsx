@@ -61,6 +61,7 @@ function BellTrigger({
   return (
     <RowButton
       plain
+      inline
       hover="ink"
       width="auto"
       direction="row"
@@ -94,7 +95,7 @@ function BellTrigger({
   );
 }
 
-export function BellButton({
+function BellButton({
   onClick,
   enabled = true,
   store,
@@ -128,7 +129,7 @@ export function BellButton({
  * same hook a host with its own trigger chrome reaches through the factory's
  * `useBellBadge`, so the two bells can never disagree about the count.
  */
-export function LiveBellButton({
+function LiveBellButton({
   onClick,
   enabled = true,
   store,

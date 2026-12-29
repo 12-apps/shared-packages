@@ -19,6 +19,7 @@ import type { NotificationMessages } from '../messages';
 import { NOTIFICATION_CHANNELS, type NotificationChannel } from '../types';
 
 import type { NotificationsApiClient, PreferencesPayload } from './api';
+import { Paragraph } from './paragraph';
 import { WebPushDeviceSetup, type BrowserPush, type WebPushSetupConfig } from './web-push-setup';
 
 /** Under this window width a category's channels sit two to a row. */
@@ -52,13 +53,13 @@ function CategoryCard({
       radius="2x"
       data-testid={`prefs-${category}`}
     >
-      <Text variant="body" size="sm" weight="semibold">
+      <Paragraph look="label">
         {labels?.title ?? messages.categoryFallbackTitle(category)}
-      </Text>
+      </Paragraph>
       {labels?.description ? (
-        <Text variant="caption" size="xs" color="secondary">
+        <Paragraph look="note">
           {labels.description}
-        </Text>
+        </Paragraph>
       ) : null}
       <Box
         mt={1.5}
@@ -101,16 +102,10 @@ function UnavailableHints({
   return (
     <Box direction="column" gap={0.5}>
       {unavailable.map((channel) => (
-        <Text
-          key={channel}
-          variant="caption"
-          size="xs"
-          color="secondary"
-          data-testid={`prefs-hint-${channel}`}
-        >
+        <Paragraph key={channel} look="note" testId={`prefs-hint-${channel}`}>
           {messages.channelLabels[channel] ?? channel}:{' '}
           {messages.channelUnavailableHints[channel] ?? ''}
-        </Text>
+        </Paragraph>
       ))}
     </Box>
   );
@@ -218,9 +213,9 @@ export function PreferencesScreen({
             {messages.preferencesTitle}
           </Text>
         </Box>
-        <Text variant="caption" size="sm" color="secondary">
+        <Paragraph look="lead">
           {messages.preferencesLead} {footer}
-        </Text>
+        </Paragraph>
       </Box>
       <WebPushDeviceSetup
         available={availability.WEB_PUSH}
