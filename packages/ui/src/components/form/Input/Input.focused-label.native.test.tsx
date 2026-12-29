@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { labelStyle, type FieldState } from './Input.look.native';
-import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 
 const PRIMARIES = ['#6366F1', '#818CF8', '#F8D7A8', '#1B263B', '#00C853'];
 const FOCUSED: FieldState = { focused: true, error: false, disabled: false };
@@ -14,7 +14,7 @@ describe.each(['light', 'dark'] as const)('the focused label of a native Input, 
   it.each([4.5, 7].flatMap((text) => PRIMARIES.map((primary) => ({ text, primary }))))('reads at $text with $primary', ({ text, primary }) => {
     const theme = createUiTheme({ mode, contrast: { text }, palette: { primary } });
     expect(inkOf(theme)).toBe(theme.palette.primary.ink);
-    expect(getContrastRatio(inkOf(theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(text);
+    expect(exactSeen(inkOf(theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(text);
   });
 
   it('gives way to disabled, error and warning', () => {

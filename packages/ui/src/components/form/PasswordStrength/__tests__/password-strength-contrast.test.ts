@@ -5,9 +5,10 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { resolveContrast } from '../../../../tokens/contrast.core';
 import { glassOf } from '../../../../tokens/glass';
-import { paintedOver, worstRatio } from '../../../../tokens/hold-contrast';
+import { paintedOver } from '../../../../tokens/hold-contrast';
 import { roleMark, roleWord } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, stepPaint } from '../PasswordStrength.look';
 
 const MODES = ['light', 'dark'] as const;
@@ -29,7 +30,7 @@ describe.each(CASES)('the strength meter on %s, in %s', (_, _mode, theme) => {
   /** What the meter's own paper shows, over the page and over a card. */
   const box = paintedOver(containerPaint(theme).stops.map(glassOf), [palette.background.default, palette.background.paper]);
   /** The lowest `ink` reads on `layer` over that paper, or on the paper itself. */
-  const reads = (ink: string, layer?: string): number => worstRatio(ink, layer ? paintedOver([layer], box) : box, 0);
+  const reads = (ink: string, layer?: string): number => Math.min(...(layer ? paintedOver([layer], box) : box).map((ground) => exactSeen(ink, ground)));
 
   it.each(TONES)('names the band in an ink that reads on its tint, breathing or not: %s', (tone) => {
     const { wash, word } = pillPaint(theme, palette[tone]);

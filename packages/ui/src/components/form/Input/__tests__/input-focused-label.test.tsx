@@ -2,12 +2,13 @@
  * THE FOCUSED LABEL (FUT-8240). MUI paints it in `primary.main`, a fill: the package's own indigo reads 4.47:1 as a
  * word on white. It reads the theme's `primary.ink`, so it holds the contrast that theme declares.
  */
-import { ThemeProvider, createTheme, getContrastRatio, rgbToHex } from '@mui/material/styles';
+import { ThemeProvider, createTheme, rgbToHex } from '@mui/material/styles';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { createUiTheme } from '../../../../tokens/theme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
 import type { InputProps } from '../Input.types';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Input } from '../Input';
@@ -38,7 +39,7 @@ describe.each([
     const theme = createUiTheme({ mode, contrast: { text }, palette: { primary } });
     const ink = labelInk(Field, theme);
     expect(ink).toBe(rgbToHex(theme.palette.primary.ink ?? '').toLowerCase());
-    expect(getContrastRatio(ink, theme.palette.background.paper)).toBeGreaterThanOrEqual(text);
+    expect(exactSeen(ink, theme.palette.background.paper)).toBeGreaterThanOrEqual(text);
   });
 
   it('gives way to error and to the warning tone', () => {

@@ -22,6 +22,7 @@ import {
 import { DIALOG_LIFT, dialogPaper } from '../dialog-paper';
 import { paintedOver } from '../hold-contrast';
 import { createUiTheme } from '../theme';
+import { exactSeen } from './measure';
 
 const SEEDS = ['#6366F1', '#F8D7A8', '#1B263B', '#00C853'];
 const BRANDS = ['primary', 'secondary'] as const;
@@ -79,7 +80,7 @@ describe('what a role is painted as', () => {
         expect(roleGradient(135, ...stops)).toBe(`linear-gradient(135deg, ${stops[0]}, ${stops[1]})`);
         for (const ground of paintedOver(stops, [background.paper, background.default])) {
           const [word] = paintedOver([words.primary], [ground]);
-          expect(getContrastRatio(word as string, ground)).toBeGreaterThanOrEqual(text);
+          expect(exactSeen(word as string, ground)).toBeGreaterThanOrEqual(text);
         }
       }
     });
@@ -96,7 +97,7 @@ describe('what a role is painted as', () => {
       // What the focused control draws beside it is the line that marks focus.
       for (const theme of [solved, unsolved]) {
         for (const ground of [theme.palette.background.paper, theme.palette.background.default]) {
-          expect(getContrastRatio(roleMark(theme, theme.palette.primary), ground)).toBeGreaterThanOrEqual(3);
+          expect(exactSeen(roleMark(theme, theme.palette.primary), ground)).toBeGreaterThanOrEqual(3);
         }
       }
     });
@@ -112,7 +113,7 @@ describe('what a role is painted as', () => {
         for (const name of [...BRANDS, ...STATUSES]) {
           const role = theme.palette[name];
           const word = roleWordOver(theme, role, ground);
-          expect(getContrastRatio(word, ground)).toBeGreaterThanOrEqual(text);
+          expect(exactSeen(word, ground)).toBeGreaterThanOrEqual(text);
           if (getContrastRatio(roleWord(role), ground) >= text + 0.01) expect(word).toBe(roleWord(role));
         }
       }

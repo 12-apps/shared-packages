@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
 import { resolveContrast } from '../../../tokens/contrast.core';
-import { paintedOver, worstRatio } from '../../../tokens/hold-contrast';
+import { paintedOver } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { otpSlotSx } from '../InputOTP/InputOTP.styles';
 import { textColor, type LabelStyleFlags, labelStyles } from '../Label/Label.styles';
 import { errorWord, focusRingStyles, getColorFromTheme, paperGlass, placeholderWord } from '../Textarea/Textarea.styles';
@@ -15,9 +16,6 @@ const SEEDS = ['#6366F1', '#F8D7A8', '#C0392B', '#00C853', '#1B263B'];
 const MODES = ['light', 'dark'] as const;
 const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
 const VARIANTS = ['default', 'filled', 'outlined', 'glass', 'gradient'] as const;
-
-/** A solved `washInk` can read 6.98 on its `wash` for a declared 7. Goes with FUT-9367's rounding fix. */
-const ROUNDING = 0.02;
 
 const solved = (seed: string, mode: 'light' | 'dark', text: number): Theme =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ brandPalette: solveBrandPalette({ primary: seed, secondary: '#0F766E', mode, contrast: { text } }) })));
@@ -39,13 +37,13 @@ describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed
     const { background } = theme.palette;
     const flat = [background.default, background.paper];
     /** The lowest `ink` reads on `layer` over the page and the card, or on the two themselves. */
-    const reads = (ink: unknown, layer?: string): number => worstRatio(String(ink), layer ? paintedOver([layer], flat) : flat, 0);
+    const reads = (ink: unknown, layer?: string): number => Math.min(...(layer ? paintedOver([layer], flat) : flat).map((ground) => exactSeen(String(ink), ground)));
 
     it.each(ROLES)('writes a Label of every variant in an ink that reads: %s', (color) => {
       for (const variant of VARIANTS) {
         const flags = { ...LABEL, variant, color };
         const ground = at(labelStyles(theme, flags), 'backgroundColor');
-        expect(reads(textColor(theme, flags), typeof ground === 'string' ? ground : undefined), variant).toBeGreaterThanOrEqual(text - (variant === 'filled' ? ROUNDING : 0));
+        expect(reads(textColor(theme, flags), typeof ground === 'string' ? ground : undefined), variant).toBeGreaterThanOrEqual(text);
       }
     });
 

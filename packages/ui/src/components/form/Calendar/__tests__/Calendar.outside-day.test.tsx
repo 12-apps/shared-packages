@@ -3,15 +3,16 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
-import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
+import { blend, decomposeColor } from '../../../../tokens/color';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { bandColor, endpointFill } from '../Calendar.band';
 import { Calendar } from '../Calendar';
 import { colorFor, isFaded } from '../Calendar.look';
 import type { DayRenderArgs } from '../Calendar.types';
 
 const over = (ground: string, colour: string): string => blend(ground, colour, decomposeColor(colour).values[3] ?? 1);
-const ratio = (ink: string, ground: string): number => getContrastRatio(over(ground, ink), ground);
+const ratio = (ink: string, ground: string): number => exactSeen(over(ground, ink), ground);
 
 const outside: DayRenderArgs = {
   date: new Date(2026, 1, 28, 12),

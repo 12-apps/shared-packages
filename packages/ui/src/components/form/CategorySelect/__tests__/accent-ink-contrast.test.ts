@@ -2,12 +2,13 @@ import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
-import { blend, getContrastRatio } from '../../../../tokens/color';
+import { blend } from '../../../../tokens/color';
 import { resolveContrast } from '../../../../tokens/contrast.core';
-import { paintedOver, worstRatio } from '../../../../tokens/hold-contrast';
+import { paintedOver } from '../../../../tokens/hold-contrast';
 import { uiInk } from '../../../../tokens/ink';
 import { roleWordOver } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { accentInk, accentWash } from '../accent-ink';
 import { checkboxSx, pinnedSx, rowMetaSx, rowSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
@@ -19,7 +20,7 @@ const solved = (seed: string, mode: 'light' | 'dark', text: number): Theme =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ brandPalette: solveBrandPalette({ primary: seed, secondary: '#0F766E', mode, contrast: { text } }) })));
 
 /** The lowest an ink reads on what is drawn there over the card. */
-const reads = (theme: Theme, ink: string, ground: string): number => worstRatio(ink, paintedOver([ground], [theme.palette.background.paper]), 0);
+const reads = (theme: Theme, ink: string, ground: string): number => Math.min(...paintedOver([ground], [theme.palette.background.paper]).map((under) => exactSeen(ink, under)));
 
 describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed) => [mode, text, seed] as const))))(
   'the category picker on a solved theme, %s at %s, brand %s',
@@ -64,7 +65,7 @@ describe.each(MODES)('the selected trigger of a theme nobody solved, in %s mode'
 
   it('writes its label and × at 4.5:1 or more on its tinted ground', () => {
     const ground = blend(ui.palette.background.paper, ui.palette.primary.main, 0.08);
-    expect(getContrastRatio(accentInk(ui), ground)).toBeGreaterThanOrEqual(4.5);
+    expect(exactSeen(accentInk(ui), ground)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('writes the selected label in the accent ink, and its × in the same, not faded', () => {

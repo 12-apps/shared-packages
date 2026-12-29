@@ -8,8 +8,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
-import { getContrastRatio } from '../../../../tokens/color';
 import { createUiTheme } from '../../../../tokens/theme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { Select } from '../../Select/Select';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Input } from '../Input';
@@ -54,7 +54,7 @@ describe.each(Object.entries(FIELDS))('%s', (name, field) => {
     const { rerender } = render(show({}));
     const reads = (ink: string, role: string): void => {
       expect(ink).toBe(rgbToHex(role).toLowerCase());
-      for (const ground of [palette.background.paper, palette.background.default]) expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(text);
+      for (const ground of [palette.background.paper, palette.background.default]) expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text);
     };
     for (const word of words()) reads(drawnColor(word), palette.text.secondary);
     const placeholder = placeholderRule();
