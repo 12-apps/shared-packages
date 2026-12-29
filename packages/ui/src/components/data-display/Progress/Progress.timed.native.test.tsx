@@ -5,18 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { progressPalette } from './Progress.metrics';
 import { Progress } from './Progress.native';
+import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { createUiTheme } from '../../../tokens/theme';
 
-const motion = vi.hoisted(() => vi.fn(() => false));
-vi.mock('../../../platform/reduced-motion.native', () => ({ useReducedMotion: () => motion() }));
+vi.mock('../../../platform/reduced-motion.native', () => ({ useReducedMotion: vi.fn(() => false) }));
 
 const theme = createUiTheme();
 const track = (): HTMLElement => screen.getByTestId('progress-linear');
 const bar = (): HTMLElement => track().firstElementChild as HTMLElement;
 const width = (): number => Number.parseFloat(bar().style.width);
+/** The timings that are running, each moved on by hand. */
+const running = new Set<(ms: number) => void>();
 const after = (ms: number): void => {
   act(() => {
-    vi.advanceTimersByTime(ms);
+    for (const moveOn of running) moveOn(ms);
   });
 };
 const paint = (color: string): string => {
@@ -26,36 +28,33 @@ const paint = (color: string): string => {
 };
 
 /**
- * react-native-web ends every animation at once under test, so this one runs a
- * timing on the fake clock: from the value it finds, evenly, over `duration`.
+ * react-native-web ends every animation at once under test, so this one moves
+ * a timing only when `after` says so: evenly over `duration`, from where it is.
  */
-const runOnTheClock = (): void => {
+const runByHand = (): void => {
   vi.spyOn(Animated, 'timing').mockImplementation((animated, { toValue, duration = 0 }) => {
     const value = animated as unknown as { __getValue: () => number; setValue: (v: number) => void };
-    let ticking: ReturnType<typeof setInterval> | undefined;
-    const stop = (): void => clearInterval(ticking);
-    const start = (): void => {
-      const from = value.__getValue();
-      const since = Date.now();
-      ticking = setInterval(() => {
-        const share = Math.min(1, (Date.now() - since) / duration);
-        value.setValue(from + ((toValue as number) - from) * share);
-        if (share === 1) stop();
-      }, 10);
-    };
-    return { start, stop, reset: vi.fn() } as unknown as Animated.CompositeAnimation;
+    const from = value.__getValue();
+    const moveOn = (ms: number): void =>
+      value.setValue(
+        Math.min(toValue as number, value.__getValue() + (((toValue as number) - from) * ms) / duration),
+      );
+    return {
+      start: () => running.add(moveOn),
+      stop: () => running.delete(moveOn),
+      reset: vi.fn(),
+    } as unknown as Animated.CompositeAnimation;
   });
 };
 
 describe('Progress that fills by itself (native)', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    motion.mockReturnValue(false);
-    runOnTheClock();
+    running.clear();
+    vi.mocked(useReducedMotion).mockReturnValue(false);
+    runByHand();
   });
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.useRealTimers();
   });
 
   it('fills at an even pace over the time asked for', () => {
@@ -91,7 +90,7 @@ describe('Progress that fills by itself (native)', () => {
   });
 
   it('steps once a second for someone who asked for less motion', () => {
-    motion.mockReturnValue(true);
+    vi.mocked(useReducedMotion).mockReturnValue(true);
     render(<Progress fillMs={4000} />);
     after(900);
     expect(width()).toBe(0);
