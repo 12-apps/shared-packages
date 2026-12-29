@@ -8,14 +8,14 @@ import { useHref, useLocation, useNavigate, useParams } from './navigation-conte
 
 /** Whether a click on `link` is still the browser's once every handler ran; jsdom follows no address, so it stops there. */
 function browserFollows(link: HTMLElement, init?: MouseEventInit): boolean {
-  let follows = false;
-  const settle = (event: MouseEvent) => {
-    follows = !event.defaultPrevented;
+  const settle = vi.fn((event: MouseEvent) => {
+    const follows = !event.defaultPrevented;
     event.preventDefault();
-  };
-  window.addEventListener('click', settle, { once: true });
+    return follows;
+  });
+  link.ownerDocument.addEventListener('click', settle, { once: true });
   fireEvent.click(link, init);
-  return follows;
+  return settle.mock.results[0]?.value === true;
 }
 
 /** A page outside an app: no router, so an anchor and the browser do all of it. */

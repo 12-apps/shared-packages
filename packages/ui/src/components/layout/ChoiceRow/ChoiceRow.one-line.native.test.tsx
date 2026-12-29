@@ -27,6 +27,7 @@ function layOut(element: HTMLElement, width: number): void {
 }
 
 const row = () => screen.getByTestId('row');
+const drawn = () => window.getComputedStyle(row()).opacity === '1';
 const slotOf = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
 const clipOf = (id: string) => slotOf(id).querySelector<HTMLElement>(':scope > [aria-hidden="true"]');
 const copyOf = (id: string) => clipOf(id)?.firstElementChild?.firstElementChild as HTMLElement;
@@ -37,7 +38,7 @@ async function measured(room: number, widths: Record<string, number>): Promise<v
   layOut(row(), room);
   await waitFor(() => expect(Object.keys(widths).every((id) => clipOf(id))).toBe(true));
   for (const [id, width] of Object.entries(widths)) layOut(copyOf(id), width);
-  await waitFor(() => expect(row()).toHaveStyle({ opacity: '1' }));
+  await waitFor(() => expect(drawn()).toBe(true));
 }
 
 const choices = (labels: string[], props: Partial<React.ComponentProps<typeof ChoiceRow>> = { oneLineWhenAllFit: true }) => (
@@ -78,9 +79,10 @@ describe('ChoiceRow oneLineWhenAllFit (native)', () => {
     await waitFor(() => expect(clipOf('C')).not.toBeNull());
     layOut(copyOf('A'), 60);
     layOut(copyOf('B'), 60);
-    expect(row()).toHaveStyle({ opacity: '0' });
+    expect(drawn()).toBe(false);
     layOut(copyOf('C'), 60);
-    await waitFor(() => expect(row()).toHaveStyle({ opacity: '1', flexDirection: 'row' }));
+    await waitFor(() => expect(drawn()).toBe(true));
+    expect(row()).toHaveStyle({ flexDirection: 'row' });
   });
 
   it('without the prop stacks three at once, and measures none of them', () => {

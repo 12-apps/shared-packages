@@ -20,7 +20,7 @@ describe('hoverTitle (web)', () => {
   ])('false leaves the <title> out of %s, which keeps its name', (_component, icon) => {
     const { container } = render(icon);
     expect(screen.getByRole('img', { name: 'Pago' })).toBeInTheDocument();
-    expect(container.querySelector('title')).toBeNull();
+    expect(container.querySelectorAll('title')).toHaveLength(0);
   });
 
   it.each([true, false])('a glyph with no label is hidden and unnamed, hoverTitle %s', (hoverTitle) => {
@@ -29,6 +29,6 @@ describe('hoverTitle (web)', () => {
     expect(icon).toHaveAttribute('aria-hidden', 'true');
     expect(icon).not.toHaveAttribute('aria-label');
     expect(icon).not.toHaveAttribute('role');
-    expect(icon.querySelector('title')).toBeNull();
+    expect(icon.querySelectorAll('title')).toHaveLength(0);
   });
 });

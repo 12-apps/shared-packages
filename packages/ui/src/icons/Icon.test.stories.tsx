@@ -197,6 +197,6 @@ export const NamedWithNoHoverTitle: Story = {
   args: { name: 'Warning', label: 'Atenção', hoverTitle: false },
   play: async ({ canvasElement }) => {
     const icon = within(canvasElement).getByRole('img', { name: 'Atenção' });
-    await expect(icon.querySelector('title')).toBeNull();
+    await expect(icon.querySelectorAll('title')).toHaveLength(0);
   },
 };

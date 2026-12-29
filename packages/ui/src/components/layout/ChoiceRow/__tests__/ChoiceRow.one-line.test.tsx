@@ -51,6 +51,11 @@ function resizeTo(room: number): void {
   act(() => browser.resize());
 }
 
+function renderIn(room: number, ui: React.ReactElement): ReturnType<typeof render> {
+  browser.room = room;
+  return render(ui);
+}
+
 const row = () => screen.getByTestId('row');
 const columns = () => window.getComputedStyle(row()).gridTemplateColumns;
 const ONE_COLUMN = 'minmax(0, 1fr)';
@@ -78,25 +83,23 @@ describe('ChoiceRow oneLineWhenAllFit (web), measured', () => {
   });
 
   it.each([3, 4, 5, 6])('puts %i that all fit in as many equal columns, and stacks them all one px short', (count) => {
-    browser.room = count * 100 + (count - 1) * 8;
-    render(choices(LABELS.slice(0, count)));
+    const room = count * 100 + (count - 1) * 8;
+    renderIn(room, choices(LABELS.slice(0, count)));
     expect(columns()).toBe(equalColumns(count));
     expect(screen.getByTestId('A')).toHaveStyle({ whiteSpace: 'nowrap' });
-    resizeTo(browser.room - 1);
+    resizeTo(room - 1);
     expect(columns()).toBe(ONE_COLUMN);
     expect(screen.getByTestId('A')).not.toHaveStyle({ whiteSpace: 'nowrap' });
   });
 
   it('stacks them all for one label wider than its column, though together they would fit', () => {
-    browser.room = 500;
-    render(choices(['A', 'B', 'wide']));
+    renderIn(500, choices(['A', 'B', 'wide']));
     expect(columns()).toBe(ONE_COLUMN);
     expect(screen.getByTestId('wide')).toHaveStyle({ overflowWrap: 'anywhere' });
   });
 
   it('counts its columns again when an option comes or goes', () => {
-    browser.room = 320;
-    const { rerender } = render(choices(['A', 'B', 'C']));
+    const { rerender } = renderIn(320, choices(['A', 'B', 'C']));
     expect(columns()).toBe(equalColumns(3));
     rerender(choices(['A', 'B', 'C', 'D']));
     expect(columns()).toBe(ONE_COLUMN);

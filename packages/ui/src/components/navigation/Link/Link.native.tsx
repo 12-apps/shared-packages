@@ -56,6 +56,9 @@ function usePress(to: string, { inert, external, needsRouter, replace, state, on
   };
 }
 
+/** Only a path of the app is the navigator's: an outside address is the system's, a refused one goes nowhere. */
+const isNavigators = (to: string, external: boolean): boolean => !external && isOpenable(to);
+
 /**
  * The native `Link`. A press moves through the navigator the host bound with
  * `NavigationProvider`; under react-native-web the text is also an anchor with
@@ -83,8 +86,7 @@ export function Link({
   ...ids
 }: LinkProps): React.JSX.Element {
   const theme = useUiTheme();
-  // Only a path of the app is the navigator's: an outside address is the system's, a refused one goes nowhere.
-  const needsRouter = !external && isOpenable(to);
+  const needsRouter = isNavigators(to, external);
   const { inert, href } = useLinkAddress(to, { external, disabled, needsRouter });
   const testID = resolveTestId(ids, LINK_TEST_ID);
   const press = usePress(to, { inert, external, needsRouter, replace, state, onClick });

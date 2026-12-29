@@ -9,7 +9,7 @@ it.each([undefined, true, false])('a device names the glyph and draws no <title>
   const warned = vi.spyOn(console, 'error').mockImplementation(() => {});
   const { container } = render(<GlyphIcon glyph={CheckCircle} label="Pago" hoverTitle={hoverTitle} />);
   expect(screen.getByRole('img', { name: 'Pago' })).toBeInTheDocument();
-  expect(container.querySelector('title')).toBeNull();
+  expect(container.querySelectorAll('title')).toHaveLength(0);
   expect(container.innerHTML.toLowerCase()).not.toContain('hovertitle');
   expect(warned).not.toHaveBeenCalled();
   warned.mockRestore();
