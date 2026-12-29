@@ -38,6 +38,7 @@ const useRowSelection = ({
 type RowRendererProps = Pick<
   TableBodyProps,
   | 'columns'
+  | 'fixed'
   | 'onRowClick'
   | 'onRowFocus'
   | 'onRowBlur'
@@ -57,6 +58,7 @@ type RowRendererProps = Pick<
 
 export const useTableRowRenderer = ({
   columns,
+  fixed = false,
   selectedRows,
   onRowClick,
   onRowFocus,
@@ -93,6 +95,7 @@ export const useTableRowRenderer = ({
           rowKey={rowKey}
           index={index}
           columns={columns}
+          fixed={fixed}
           selected={selected}
           selectable={selectable}
           rowHeight={rowHeight}
@@ -109,6 +112,7 @@ export const useTableRowRenderer = ({
     },
     [
       columns,
+      fixed,
       getRowKey,
       isRowSelected,
       handleRowSelection,

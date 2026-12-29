@@ -64,3 +64,36 @@ test('a phone hides the low-priority columns, and the column menu brings one bac
   await page.keyboard.press('Escape');
   await expect(note).toHaveCount(0);
 });
+
+/** A laid-out box, or a failure. */
+const boxOf = async (part: Locator) => {
+  const box = await part.boundingBox();
+  if (!box) throw new Error('a box is not laid out');
+  return box;
+};
+
+test('a fixed first column stays in sight, at half the width or less, while the others scroll sideways under it', async ({ page }) => {
+  await page.goto('/');
+  const table = page.getByTestId('table-fixed');
+  await table.scrollIntoViewIfNeeded();
+  const header = table.getByTestId('table-fixed-header');
+  const label = header.getByRole('columnheader', { name: 'Pedido' });
+  const cell = table.getByTestId('table-fixed-row-1').getByRole('cell', { name: /com um nome longo/ });
+  const last = header.getByRole('columnheader', { name: 'Observação' });
+  const [scroller, before] = [await boxOf(table.getByTestId('table-fixed-scroll')), await boxOf(label)];
+  expect(before.width).toBeLessThanOrEqual(scroller.width / 2 + 1);
+  await expect(last).not.toBeInViewport();
+
+  await cell.hover();
+  await page.mouse.wheel(10_000, 0);
+  await expect(last).toBeInViewport({ ratio: 0.99 });
+  for (const part of [label, cell]) {
+    // The offset is applied at the scroll event, so the last one may come a frame later.
+    await expect.poll(async () => Math.abs((await boxOf(part)).x - before.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await boxOf(part)).width - before.width)).toBeLessThanOrEqual(1);
+  }
+  // What is drawn at the label's place is the label's own cell, not the column that passed under it.
+  const { x, y, width, height } = await boxOf(cell);
+  const onTop = await page.evaluate(([left, top]) => document.elementFromPoint(left, top)?.textContent ?? '', [x + width / 2, y + height / 2] as const);
+  expect(onTop).toContain('Pedido');
+});

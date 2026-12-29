@@ -10,6 +10,7 @@ import {
   resolveEditorTheme,
   scheduleAutoFormat,
 } from './CodeEditor.monaco';
+import { copyText } from '../../utility/copyText/copyText';
 
 const COPIED_FEEDBACK_MS = 2000;
 
@@ -72,16 +73,16 @@ export const useCodeEditor = ({
     registerSaveShortcut(mountedEditor, monaco, onSave);
   };
 
-  // No-ops where the clipboard API is unavailable, as in jsdom.
+  // The button says "copied" only once the text is on the clipboard.
   const handleCopy = async () => {
-    if (!editorRef.current || !navigator.clipboard?.writeText) return;
+    if (!editorRef.current) return;
 
     try {
-      await navigator.clipboard.writeText(editorRef.current.getValue());
+      if (!(await copyText(editorRef.current.getValue()))) return;
       setIsCopied(true);
       window.setTimeout(() => setIsCopied(false), COPIED_FEEDBACK_MS);
     } catch {
-      // Silently handle clipboard errors in test environments
+      // Nothing was copied, so the button stays as it was.
     }
   };
 
