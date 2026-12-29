@@ -185,7 +185,7 @@ function DrawerDialog({
 export const Dialog: React.FC<DialogProps> = (rawProps) => {
   const {
     children, variant, size, title, description, showCloseButton, closeLabel, backdrop, persistent,
-    glass, gradient, glow, pulse, borderRadius, onClose, open, ...others
+    glass, gradient, glow, pulse, borderRadius, onClose, open, placement, ...others
   } = withDialogDefaults(rawProps);
   const theme = useTheme();
   // Every spelling of the test id the shared contract allows, mapped to the one
@@ -195,8 +195,9 @@ export const Dialog: React.FC<DialogProps> = (rawProps) => {
   const testId = resolveTestId(others, 'dialog');
   const props = withoutTestIdProps(others);
   const { shape, isDrawer, rootStyle } = useDialogShape(variant, open, props.style);
+  const look = variantStylesOf(theme, { variant: shape, size, borderRadius, glass, gradient, glow, pulse });
   const looks: DialogLooks = {
-    paperSx: variantStylesOf(theme, { variant: shape, size, borderRadius, glass, gradient, glow, pulse }),
+    paperSx: (!isDrawer && placement?.(theme, look as Record<string, unknown>)) || look,
     backdropSx: backdropSxOf(theme, glass),
     testId,
   };

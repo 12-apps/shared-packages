@@ -39,6 +39,7 @@ The Dialog component provides a powerful, flexible modal dialog system with mult
 | `glow` | `boolean` | `false` | Adds glowing shadow effect |
 | `pulse` | `boolean` | `false` | Adds pulsing animation effect |
 | `borderRadius` | `'none' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'lg'` | Border radius size |
+| `placement` | `DialogPlacement` | `undefined` | Places the paper by the window's width: `placeByWidth()` of `@12-apps/ui/dialog-placement` (see [Placement by width](#placement-by-width)) |
 | `children` | `ReactNode` | (required) | Dialog content |
 | `dataTestId` | `string` | `undefined` | Custom test ID for testing |
 
@@ -669,3 +670,34 @@ and the `drawer` variant do it: the drawer opens at `zIndex.drawer`, below the
 modal, so a right panel opened from a sheet would otherwise hit the same bug.
 With no held sheet at or above its level nothing changes, and a theme that
 already puts the dialog higher is left alone (FUT-4748).
+
+## Placement by width
+
+```tsx
+import { placeByWidth } from '@12-apps/ui/dialog-placement';
+
+<Dialog open={open} onClose={onClose} showCloseButton={false}
+  placement={placeByWidth({ topOffset: 'var(--notice-height, 0px)', endWidth: 420 })}>
+  <DialogContent>{body}</DialogContent>
+  <DialogActions>{actions}</DialogActions>
+</Dialog>
+```
+
+| window width | the paper |
+|---|---|
+| under 390px | the screen, square |
+| 390 to 899px | a sheet at the foot, full width, as tall as its content up to 90% of the height, with the dialog's `borderRadius` on its top corners |
+| from 900px | a panel on the end edge, full height, square |
+
+- The paper stands on the page's ground (`background.default`), not the paper colour.
+- `topOffset` stays free above it at every width, for what the host pins there.
+  A number is px (written in rem); a string is any CSS length. Native takes dp.
+- `endWidth` is the panel's width from 900px, written the same way. Left out,
+  the panel is as wide as its content, so give the content a width.
+- A `DialogContent` scrolls and `DialogActions` stays at the foot. A body with
+  neither scrolls the whole paper.
+- It is still the modal dialog: the fade, focus, Escape, the veil, `persistent`
+  and the page's scroll lock are unchanged. It takes `scroll="paper"`, MUI's
+  default. `size` and the margins of the centred paper no longer apply.
+  `drawer` and `side-panel` place themselves and ignore it.
+- It comes from its own entry, so a `Dialog` that does not ask carries none of it.

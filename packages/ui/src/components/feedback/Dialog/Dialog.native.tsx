@@ -96,13 +96,14 @@ function hasHeaderChild(children: React.ReactNode): boolean {
 export function Dialog(rawProps: DialogProps): React.JSX.Element {
   const {
     children, open, variant, size, title, description, showCloseButton, closeLabel, backdrop: _backdrop,
-    persistent, glass, gradient: _gradient, glow, pulse, borderRadius, onClose, ...others
+    persistent, glass, gradient: _gradient, glow, pulse, borderRadius, onClose, placement, ...others
   } = withDialogDefaults(rawProps);
 
   const theme = useUiTheme();
   // `side-panel` reads the window here, inside the package, as the web reads
   // its media query: the panel from 900px, the edge-to-edge sheet below it.
-  const { width } = useWindowDimensions();
+  const viewport = useWindowDimensions();
+  const { width } = viewport;
   const shape = dialogShapeOf(variant, width >= DIALOG_SIDE_PANEL_FROM_PX);
   const phone = width < DIALOG_PHONE_BELOW_PX;
   // Null with no provider above, which is no inset.
@@ -114,10 +115,13 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // backdrop and Escape (which `Modal` routes through `onRequestClose`).
   const dismiss = persistent ? undefined : onClose;
 
+  const placed = shape === 'drawer' || shape === 'sheet' ? undefined : placement;
+
   // The keyboard's overlap already covers the home indicator: never both.
   const lookAt = (overlap: number) => {
     const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - overlap);
-    return dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
+    const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
+    return placed ? placed(theme, look, viewport) : look;
   };
   const look = lookAt(0);
   const hug = !hasOwnHeight([look.paper, style]);
@@ -128,7 +132,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
       onRequestDismiss={dismiss}
       backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(glass) }}
       layerStyle={look.overlay}
-      liftStyle={(overlap) => dialogKeyboardLift(theme, shape, overlap, phone)}
+      liftStyle={(overlap) => dialogKeyboardLift(theme, placed ? 'sheet' : shape, overlap, phone)}
       {...modalProps}
     >
       {(overlap) => (
