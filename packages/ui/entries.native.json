@@ -170,6 +170,7 @@
   "utility/VirtualList": "src/components/utility/VirtualList/index.native.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
   "utility/WorkflowStep": "src/components/utility/WorkflowStep/index.native.ts",
+  "utility/copyText": "src/components/utility/copyText/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "utils": "src/utils/index.native.ts"
 }

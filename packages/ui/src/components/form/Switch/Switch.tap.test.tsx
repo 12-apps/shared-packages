@@ -7,12 +7,19 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Switch } from './Switch';
 import { nearestTapArea } from '../../../platform/tap-nearest';
 
 const area = (id = 's'): HTMLLabelElement => screen.getByTestId(`${id}-tap-area`);
+
+// The area arrives after the first mount; from here on every mount has it at once.
+beforeAll(async () => {
+  const { unmount } = render(<Switch dataTestId="s" tapSize={44} />);
+  await screen.findByTestId('s-tap-area');
+  unmount();
+});
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'elementsFromPoint');
@@ -64,6 +71,15 @@ describe('Switch tapSize (web)', () => {
     render(<Switch dataTestId="s" tapSize={44} onChange={onChange} {...{ [flag]: true }} />);
     fireEvent.click(area());
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('shows the pointer cursor only while it can be pressed', () => {
+    const { rerender } = render(<Switch dataTestId="s" tapSize={44} />);
+    expect(area()).toHaveStyle({ cursor: 'pointer' });
+    rerender(<Switch dataTestId="s" tapSize={44} disabled />);
+    expect(area()).not.toHaveStyle({ cursor: 'pointer' });
+    rerender(<Switch dataTestId="s" tapSize={44} loading />);
+    expect(area()).not.toHaveStyle({ cursor: 'pointer' });
   });
 
   it('adds nothing to the name, and works beside a visible label', () => {

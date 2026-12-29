@@ -39,35 +39,22 @@ const TapReach = styled('svg', {
 });
 
 /**
- * For the drawn control, which lies over the area: the strip its own input
- * leaves free lets a press through, so no part of the area is dead. MUI's input
- * is three thumbs wide, and one of them is past the control, where it would be
- * pressed even while the control itself is hidden. Two of them stay: the thumb
- * and the track beside it.
- */
-export const TAP_THROUGH = {
-  pointerEvents: 'none',
-  '& .MuiSwitch-switchBase:not(.Mui-disabled)': { pointerEvents: 'auto' },
-  '& .MuiSwitch-switchBase .MuiSwitch-input': { left: 0, width: '200%' },
-  '& .MuiSwitch-switchBase.Mui-checked .MuiSwitch-input': { left: '-100%' },
-} as const;
-
-/**
  * `tapSize` on the web: an empty `<label for>` behind the control, which passes
  * a press on to the input of the switch that answers. Hidden from assistive
  * technology: it adds nothing to the name.
  */
 export const SwitchTapArea: React.FC<{
-  flags: { tapSize?: number; loading?: boolean };
+  tapSize: number;
   inputId: string;
-  disabled?: boolean;
+  /** It cannot be pressed now: `disabled`, or `loading`. */
+  inert: boolean;
   dataTestId?: string;
-}> = ({ flags, inputId, disabled, dataTestId }) => flags.tapSize === undefined ? null : (
+}> = ({ tapSize, inputId, inert, dataTestId }) => (
   <TapArea
     {...{ [TAP_AREA_ATTRIBUTE]: '' }}
     aria-hidden
     htmlFor={inputId}
-    style={flags.loading || disabled ? undefined : { cursor: 'pointer' }}
+    style={inert ? undefined : { cursor: 'pointer' }}
     data-testid={`${dataTestId ?? 'switch'}-tap-area`}
     onClick={(event) => {
       // The label's own default scrolls a partly hidden switch into view, and may be the wrong switch's.
@@ -83,7 +70,7 @@ export const SwitchTapArea: React.FC<{
       control.click();
     }}
   >
-    <TapReach tapSize={flags.tapSize} focusable="false">
+    <TapReach tapSize={tapSize} focusable="false">
       <rect />
     </TapReach>
   </TapArea>

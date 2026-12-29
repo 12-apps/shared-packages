@@ -36,7 +36,7 @@ import {
   type SwitchGeometry,
   type SwitchLook,
 } from './Switch.metrics';
-import { TAP_THROUGH } from './Switch.tap';
+import { TAP_THROUGH } from './Switch.tap-through';
 import type { SwitchVariant } from './Switch.base';
 
 import { absoluteInk, controlNeutral, inkPair, neutralTones } from '../../../tokens/ink';
@@ -100,6 +100,7 @@ export interface SwitchFlags {
   loading?: boolean;
   ripple?: boolean;
   pulse?: boolean;
+  /** Set once the touch area is behind the control. */
   tapSize?: number;
 }
 
