@@ -49,7 +49,6 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
 | `title` | `ToastCard` | string | the bold lead, `title · message` |
 | `testId` | `ToastCard` | string | `toast` by default; the parts are `<testId>-message`, `-action` and `-close`, and on a device `-words`, what scrolls |
 | `alignSelf` | `ToastSurface` | `start` `center` `end` `stretch` `baseline` | where the card stands across its column, as on `Box`. Unset, it fills the column; any value but `stretch` leaves it as wide as its content |
-| `sx` | `ToastSurface` | object | web only |
 
 - **Buttons stay 40 high** at every density: a finger does not shrink with the
   text. The glyph, the corner and the paddings do follow it.
@@ -69,5 +68,6 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
 - **Inside the card every unfilled button is written in the card's ink**, by the
   theme (`InverseTheme`), whatever its `color`.
 - **Reduced motion**: the card stands in place from its first frame.
-- Web only: `TOAST_VIEWPORT_SX`, `toastSurfaceSx`, `inverseTheme` and
-  `inverseColors`, for a host that styles its own frame.
+- **A body of your own stands in `ToastSurface`**, which takes no styles:
+  `alignSelf` places it, a `Box` inside pads it, and `InverseTheme` is the palette
+  alone. Both renderers export the same pieces.

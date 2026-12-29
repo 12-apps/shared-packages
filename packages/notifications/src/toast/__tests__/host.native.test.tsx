@@ -8,6 +8,7 @@ import { PortalHost } from '@12-apps/ui/utility/Portal';
 
 import { TOAST_DURATION_MS, createToastStore, createToaster } from '../core';
 import { Toast, ToastHost, ToastPortal, ToastSurface, type ToastHostProps } from '../react/index.native';
+import * as entry from '../react/index.native';
 
 /**
  * The same host as `host.test.tsx`, drawn by the native half of `@12-apps/ui`.
@@ -45,6 +46,10 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+it('hands a host no style to spread', () => {
+  ['TOAST_VIEWPORT_SX', 'inverseColors', 'inverseTheme', 'toastSurfaceSx'].forEach((handle) => expect(Object.keys(entry)).not.toContain(handle));
 });
 
 describe('ToastHost on a device: the queue', () => {
