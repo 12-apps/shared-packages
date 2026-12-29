@@ -16,7 +16,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import { useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import type { TenantNetworkCopy } from './copy';
-import { foldsRow, type TenantNetworkNode } from './model';
+import { foldsRow, rowUnitCount, type TenantNetworkNode } from '../tree-model';
 import type { TenantNetworkReadOutcome } from './read';
 import type { TenantNetworkSwitcherCopy } from './switcher-copy';
 import {
@@ -168,7 +168,7 @@ function TreeRow({ at, node, entry, depth, open, onToggle }: TreeRowProps): JSX.
       <PlaceRow
         at={at}
         entry={{ ...entry, path: [] }}
-        count={place.kind === 'unit' ? undefined : node.units}
+        count={rowUnitCount(node)}
         indent={depth}
         testId={`switcher-row-${place.id}`}
       />
