@@ -17,6 +17,7 @@ import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
+import { useReveal } from './use-reveal';
 import type { BoxBaseProps } from './Box.base';
 import type { BoxBelow } from './box-below-entry';
 import { BOX_DONE_RING } from './Box.metrics';
@@ -28,6 +29,7 @@ import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
 import { onOwnFill } from '../../../tokens/page-around';
 import { surfaces } from '../../../tokens/surfaces';
+import { revealBlock } from '../../../utils/reveal-block';
 
 /**
  * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
@@ -273,7 +275,9 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
     const inside = useInside(themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
-    const boxRef = useKeptEnd(layout.scroll === 'end', ref);
+    const over = layout.scrollMarginTop === undefined ? undefined : theme.spacing(layout.scrollMarginTop);
+    const shownRef = useReveal(layout.revealKey, ref, (node) => revealBlock(node, over === undefined ? {} : { gap: over }));
+    const boxRef = useKeptEnd(layout.scroll === 'end', shownRef as React.ForwardedRef<HTMLDivElement>);
     checkFlow(props);
     const merged: SxProps<Theme> = [
       layout.plain && { listStyle: 'none' },
@@ -288,12 +292,14 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.scroll === 'end' ? [KEEPS_END] : []),
       ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined || layout.grayscale === 'faded')] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
-      ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
+      ...(over === undefined ? [] : [{ scrollMarginTop: `${over}px` }]),
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...ringSx(layout, muiTheme, theme),
       ...belowSx(layout.below, muiTheme, gapsOf, gridBelow(layout)),
       ...showSx(layout.below, muiTheme),
+      // The box sets a `display` of its own, which the attribute alone would lose to.
+      ...(props.hidden ? [{ display: 'none' }] : []),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 

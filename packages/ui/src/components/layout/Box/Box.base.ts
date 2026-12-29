@@ -347,32 +347,40 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    */
   androidElevation?: number;
   /**
-   * A function kept on screen but out of reach: dimmed to the theme's disabled
-   * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
-   * nothing inside pressable or focusable, and out of the accessibility tree.
-   * The web's `inert` attribute plus `aria-disabled`; native `pointerEvents:
-   * 'none'`, `accessibilityState.disabled` and `aria-hidden` (react-native-web
-   * reads no other hiding prop). An `opacity` set on the same box wins over the
-   * dim: `opacity={0} inert` holds a row's room and draws nothing (FUT-9055).
+   * A function kept on screen but out of reach: dimmed to the theme's disabled opacity (MUI's
+   * `action.disabledOpacity`, 0.38), its text not selectable, nothing inside pressable or focusable, and
+   * out of the accessibility tree. The web's `inert` attribute plus `aria-disabled`; native
+   * `pointerEvents: 'none'`, `accessibilityState.disabled` and `aria-hidden` (react-native-web reads no
+   * other hiding prop). An `opacity` set on the same box wins over the dim: `opacity={0} inert` holds a
+   * row's room and draws nothing.
    */
   inert?: boolean;
+  /** Not drawn and out of the accessibility tree, but still mounted: what it holds keeps its state. */
+  hidden?: boolean;
   /**
-   * A box the screen moves the focus to from code (`ref.current.focus()`) —
-   * the message of a refused save, so a screen reader reads it where the
-   * person pressed. It is never a Tab stop and draws no focus ring: the box is
-   * a place to land, not a control. The web's `tabIndex={-1}` with no outline;
-   * native `tabIndex={-1}`. It is not made one screen-reader element, so the
-   * controls it holds stay reachable on their own.
+   * A box the screen moves the focus to from code (`ref.current.focus()`) — the message of a refused
+   * save, so a screen reader reads it where the person pressed. It is never a Tab stop and draws no
+   * focus ring: the box is a place to land, not a control. The web's `tabIndex={-1}` with no outline;
+   * native `tabIndex={-1}`. It is not made one screen-reader element, so the controls it holds stay
+   * reachable on their own.
    */
   focusable?: boolean;
   /**
    * How far below the scroller's top edge a box brought into view from code
-   * (`ref.current.scrollIntoView()`) stops, in spacing units like `mt`: a
-   * refused write's message keeps its edge off the dialog's. The web's
-   * `scroll-margin-top`; nothing on native, where no box is scrolled into view
-   * by the platform.
+   * (`revealKey`, or the web's `ref.current.scrollIntoView()`) stops, in
+   * spacing units like `mt`: a refused write's message keeps its edge off the
+   * dialog's. The web's `scroll-margin-top`; on native what `revealKey` keeps.
    */
   scrollMarginTop?: number;
+  /**
+   * Brings the box into view in the scroller around it each time this value
+   * changes, and when the box is first drawn with one: a message that appears
+   * with its first key shows itself. The same key moves nothing, so count the
+   * attempts instead of passing the message: a second refusal in the same words
+   * is seen too. A box fully in view, or with no scroller round it, moves
+   * nothing. It takes no focus, so the message still needs to announce itself.
+   */
+  revealKey?: string | number;
   /**
    * The room each control INSIDE the box keeps when the focus brings it into
    * view, for a list that scrolls under a bar that sticks to an edge: with it, Tab never
@@ -393,7 +401,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */
