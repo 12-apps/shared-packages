@@ -35,6 +35,9 @@
  * Not held: edges, fills, focus rings and large drawings, photos and canvas, a
  * tap's ripple, what a story's `play` does. A word that a backdrop covers, or
  * that is clipped away, is not read, nor one on a photo: how many is printed.
+ * The browser's own bubble on an empty required field is kept shut (it fades in
+ * over the story in its own time), and a story that sends the browser to another
+ * page stays where it is.
  *
  * Exits 1 when the gate fails, 2 when the run itself could not be made.
  */

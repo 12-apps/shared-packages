@@ -119,12 +119,28 @@ new MutationObserver((list) => void (changes += list.length)).observe(document, 
 const ROUNDS = 30;
 const PATIENCE = 2000;
 
-async function finish(end, prepare) {
+/**
+ * Waits for the pictures on their way. A picture answers in the browser's time:
+ * the clock stands until it has, so a retry a second after a failure falls due
+ * at the same moment however slow the answer was.
+ */
+async function arrivals(limit) {
+  while (waiting() && real.Date.now() < limit) {
+    await realFrame();
+    await turn();
+  }
+}
+
+async function finish(end, limit, prepare) {
   const before = changes;
   if (now < end) await tick(end - now);
   await turn();
   prepare();
-  if (changes !== before || waiting()) await realFrame();
+  if (changes === before && !waiting()) return;
+  await arrivals(limit);
+  await realFrame();
+  await turn();
+  prepare();
 }
 
 /**
@@ -139,10 +155,11 @@ export async function quiet(prepare) {
   while (still < 2 && (now < end || waiting()) && real.Date.now() < limit) {
     const before = changes;
     prepare();
+    await arrivals(limit);
     await realFrame();
     await turn();
-    if (now < end) await tick(FRAME);
+    if (now < end && !waiting()) await tick(FRAME);
     still = changes === before && !waiting() ? still + 1 : 0;
   }
-  await finish(end, prepare);
+  await finish(end, limit, prepare);
 }

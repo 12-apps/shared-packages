@@ -37,6 +37,12 @@ window.addEventListener("unhandledrejection", (event) => note(event.reason));
 document.addEventListener("click", (event) => event.target.closest?.("a[href]") && event.preventDefault());
 // On the way down: the browser stops the submit of a form inside a form before it comes back up.
 document.addEventListener("submit", (event) => event.preventDefault(), true);
+// The browser's own bubble on an empty required field: it fades in its own time, over the story, in no colour of the library.
+document.addEventListener("invalid", (event) => event.preventDefault(), true);
+// A story that sends the browser elsewhere would take the reader with it.
+window.navigation?.addEventListener("navigate", (event) => {
+  if (event.cancelable && !event.destination.sameDocument && event.navigationType !== "reload") event.preventDefault();
+});
 
 const declaredBy = ({ text }) => (text ? { text } : undefined);
 

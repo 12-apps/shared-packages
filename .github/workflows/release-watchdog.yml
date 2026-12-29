@@ -102,9 +102,9 @@ jobs:
   # because this is the repository's one scheduled workflow, and its alert goes
   # to the same Slack webhook.
   #
-  # One runner needs about an hour for all of it, so it is read in parts side by
-  # side. Every day the two themes at the library's numbers; on Mondays, and when
-  # run by hand, the same two at a declared 7 as well.
+  # One runner needs about an hour for all of it (light and dark, each at the
+  # library's numbers and at a declared 7), so three read a part each: about 20
+  # minutes.
   contrast:
     name: Contrast of every story (${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -138,9 +138,7 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           set -o pipefail
-          themes=light,dark
-          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ "$(date -u +%u)" = 1 ]; then themes=light,dark,light-7,dark-7; fi
-          node scripts/contrast-gate.mjs --shard "$PART" --themes "$themes" --workers 4 --out contrast-findings 2>&1 | tee "contrast-findings-${PART%/*}.log"
+          node scripts/contrast-gate.mjs --shard "$PART" --workers 4 --out contrast-findings 2>&1 | tee "contrast-findings-${PART%/*}.log"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
