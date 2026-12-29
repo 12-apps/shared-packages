@@ -18,6 +18,7 @@ import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { Modal } from '../../feedback/Modal/Modal.native';
 import { StackedModal } from '../../feedback/StackedModal/StackedModal.native';
+import { ToastSurface } from '../../feedback/ToastLayer/ToastCard.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
@@ -25,6 +26,7 @@ import { Drawer } from '../../layout/Drawer/Drawer.native';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import { Link } from '../../navigation/Link/Link.native';
+import { FixedLayer } from '../../utility/FixedLayer/FixedLayer.native';
 import { Blockquote } from '../Blockquote/Blockquote.native';
 import { Code } from '../Code/Code.native';
 import { Heading } from '../Heading/Heading.native';
@@ -51,7 +53,7 @@ const renderer: Renderer = {
     UiProvider: (theme, children) => <UiProvider theme={theme as UiTheme}>{children}</UiProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as UiTheme}>{children}</ThemeScope>,
   },
-  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
+  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface },
   nested: (mode, stated, children) => (
     <UiProvider theme={themeOf(mode, stated)}>
       <UiProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</UiProvider>

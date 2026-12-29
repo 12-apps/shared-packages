@@ -60,7 +60,7 @@ export interface Renderer {
   /** The ways a host puts a theme of its own in the place of the one around it. */
   fresh: Record<string, (theme: Built, children: React.ReactNode) => React.ReactElement>;
   /** What opens over the page from wherever it is written. */
-  overlays: Record<'Card' | 'Dialog' | 'AlertDialog' | 'StackedModal' | 'Drawer' | 'DropdownMenu' | 'ContextMenu' | 'Popover' | 'HoverCard' | 'Sheet' | 'Modal' | 'UsableModal' | 'Tooltip' | 'InteractiveTooltip', unknown>;
+  overlays: Record<'Card' | 'Dialog' | 'AlertDialog' | 'StackedModal' | 'Drawer' | 'DropdownMenu' | 'ContextMenu' | 'Popover' | 'HoverCard' | 'Sheet' | 'Modal' | 'UsableModal' | 'Tooltip' | 'InteractiveTooltip' | 'FixedLayer' | 'ToastSurface', unknown>;
   /** A scope of the other scheme inside `mode`, carrying what the host stated for `mode`. */
   nested: (mode: Mode, stated: Stated, children: React.ReactNode) => React.ReactElement;
 }

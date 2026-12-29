@@ -2,6 +2,7 @@ import * as React from 'react';
 import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
+import { OnPage } from '../../../platform/on-page.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -110,7 +111,9 @@ export function FixedLayer({
       onLayout={onLayout}
       style={[styles.layer, placement, background]}
     >
-      <OverlayScope inPage={disablePortal}>{children}</OverlayScope>
+      <OnPage off={!surface}>
+        <OverlayScope inPage={disablePortal}>{children}</OverlayScope>
+      </OnPage>
     </View>
   );
 }

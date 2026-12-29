@@ -1,6 +1,7 @@
 import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
+import { OnPage } from '../../../platform/on-page';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { surfaces } from '../../../tokens/surfaces';
@@ -335,7 +336,7 @@ export function FixedLayer({
       data-fixed-layer-edge={edge}
       style={style}
     >
-      {children}
+      <OnPage off={!surface}>{children}</OnPage>
       <span ref={ruler} aria-hidden="true" style={safeAreaRulerStyle(edge)} data-fixed-layer-ruler="" />
     </div>
   );

@@ -15,6 +15,7 @@ import { Tooltip } from '../../data-display/Tooltip/Tooltip';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Modal } from '../../feedback/Modal/Modal';
 import { StackedModal } from '../../feedback/StackedModal/StackedModal';
+import { ToastSurface } from '../../feedback/ToastLayer/ToastCard';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal';
 import { Box } from '../../layout/Box/Box';
 import { Card } from '../../layout/Card/Card';
@@ -22,6 +23,7 @@ import { Drawer } from '../../layout/Drawer/Drawer';
 import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu';
 import { Link } from '../../navigation/Link/Link';
+import { FixedLayer } from '../../utility/FixedLayer/FixedLayer';
 import { Blockquote } from '../Blockquote/Blockquote';
 import { Code } from '../Code/Code';
 import { Heading } from '../Heading/Heading';
@@ -45,7 +47,7 @@ const renderer: Renderer = {
     ThemeProvider: (theme, children) => <ThemeProvider theme={theme as Theme}>{children}</ThemeProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as Theme}>{children}</ThemeScope>,
   },
-  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip },
+  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface },
   nested: (mode, stated, children) => (
     <ThemeProvider theme={themeOf(mode, stated)}>
       <ThemeProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</ThemeProvider>

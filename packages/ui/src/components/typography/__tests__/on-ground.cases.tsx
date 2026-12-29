@@ -27,7 +27,7 @@ const paintedUnder = (word: string): string => {
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
 export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Renderer): void {
   const { Text, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
-  const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
+  const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
   const opened: [string, (words: React.ReactNode) => React.ReactElement][] = [
     ['Card', (words) => <Card>{words}</Card>],
     ['outlined Card', (words) => <Card variant="outlined">{words}</Card>],
@@ -45,6 +45,7 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
     ['Sheet', (words) => <Sheet open>{words}</Sheet>],
     ['Modal', (words) => <Modal open onClose={() => undefined}>{words}</Modal>],
     ['UsableModal', (words) => <UsableModal open title="t" layout="sheet" closeLabel="c" backLabel="b" onClose={() => undefined}>{words}</UsableModal>],
+    ['FixedLayer with a surface', (words) => <FixedLayer surface="raised">{words}</FixedLayer>],
     ['Tooltip of glass', (words) => <InteractiveTooltip clickable variant="glass" pinnedContent={words} hoverContent="h"><button type="button">press</button></InteractiveTooltip>],
   ];
   const flat = (mode: Mode): string[] => [SCHEMES[mode].page, SCHEMES[mode].paper];
@@ -228,6 +229,22 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Rend
         for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} opened`), ink).toBe(inkOfText(`${ink} outside`));
       },
     );
+
+    it.each(MODES)('reads its own ground, never the filled Box around, in a toast card and keeps the fill in a FixedLayer with no surface, %s', (mode) => {
+      const { wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
+      const words = (at: string) => ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink} ${at}`}</Text>));
+      render(wrap(
+        <>
+          <ToastSurface>{words('alone')}</ToastSurface>
+          <Box bg="primary">{words('typed')}<ToastSurface>{words('toast')}</ToastSurface><FixedLayer disablePortal>{words('layer')}</FixedLayer></Box>
+        </>,
+      ));
+      for (const role of ROLES) for (const ink of NAMED) {
+        expect(inkOfText(`${role} ${ink} toast`)).toBe(inkOfText(`${role} ${ink} alone`));
+        expect(lowest(inkOfText(`${role} ${ink} toast`), [paintedUnder(`${role} ${ink} toast`)]), `${role} ${ink}`).toBeGreaterThanOrEqual(4.5);
+        expect(inkOfText(`${role} ${ink} layer`)).toBe(inkOfText(`${role} ${ink} typed`));
+      }
+    });
 
     it.each([{ variant: 'glass' }, { variant: 'section' }, { variant: 'gradient' }, { accent: 'error', surface: 'transparent' }])(
       'reads the filled Box around still in a Card that paints no paper: %o',

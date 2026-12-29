@@ -14,7 +14,9 @@ import * as React from 'react';
 
 import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
 import { TOAST_SURFACE } from './ToastLayer.metrics';
+import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
+import { backOnPage } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 
 export { inverseColors };
@@ -39,8 +41,9 @@ export function inverseTheme(outer: Theme): Theme {
 /** Everything inside reads the inverse palette. */
 export function InverseTheme({ children }: { children: React.ReactNode }): React.JSX.Element {
   const outer = useTheme();
-  const theme = React.useMemo(() => inverseTheme(outer), [outer]);
-  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
+  const theme = React.useMemo(() => inverseTheme(backOnPage(outer)), [outer]);
+  // MUI lays a nested theme over the one around it, so the fill of a filled `Box` leaves that one too.
+  return onPage(<ThemeProvider theme={theme}>{children}</ThemeProvider>);
 }
 
 /**
