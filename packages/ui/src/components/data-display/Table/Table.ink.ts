@@ -1,4 +1,4 @@
-import type { BoxBackground, BoxBorderColor, BoxTint } from '../../layout/Box/Box.base';
+import type { BoxBackground, BoxBorderColor, BoxBorderWidth, BoxTint } from '../../layout/Box/Box.base';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 import type { TableStripeColor, TableVariant } from './Table.base';
@@ -19,6 +19,8 @@ export interface TableInk {
   sortIcon: ColorValue;
   columnShown: ColorValue;
   columnHidden: ColorValue;
+  sectionBg: BoxBackground;
+  sectionText: ColorValue;
 }
 
 export const TABLE_INK: TableInk = {
@@ -38,6 +40,9 @@ export const TABLE_INK: TableInk = {
   /** The column menu's box beside a shown column, and beside a hidden one. */
   columnShown: 'primary',
   columnHidden: 'neutral',
+  /** A section's heading: the web's hover ground under the muted ink. */
+  sectionBg: 'hover',
+  sectionText: 'secondary',
 };
 
 /** What one variant paints: the table's surface, its header row and its rules. */
@@ -51,10 +56,12 @@ export interface TableVariantInk {
   /** The header row's fill, or wash. */
   headerBg: BoxBackground;
   headerTint?: BoxTint;
+  /** The rule under the header, in px, when stronger than the rows' 1. */
+  headerRule?: BoxBorderWidth;
 }
 
 /**
- * The five variants as native draws them, after the precedent in Select's and
+ * The variants as native draws them, after the precedent in Select's and
  * Avatar's NATIVE-NOTES: `glass` is the frame without the blur, `gradient`
  * paints its first stop flat. `default` is part A's look, unchanged.
  */
@@ -69,6 +76,7 @@ export const TABLE_VARIANT_INK: Readonly<Record<TableVariant, TableVariantInk>> 
     headerBg: 'transparent',
     headerTint: { color: 'primary', alpha: 0.15 },
   },
+  plain: { framed: false, headerBg: 'transparent', headerRule: 2 },
 };
 
 /** A striped row: `neutral` is the hover ground, any accent a 0.15 wash of it (the web's `stripeRowColor`). */
