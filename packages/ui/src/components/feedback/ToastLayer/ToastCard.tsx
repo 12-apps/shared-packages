@@ -137,6 +137,19 @@ export function ToastNote({ children, testId }: ToastNoteProps): React.JSX.Eleme
 const sentenceRoom = (theme: Theme, screen: string, buttons: number): string =>
   `max(${rem(theme, TOAST_SENTENCE_FLOOR)}, calc(${screen} - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--toast-offset, 0px) - ${rem(theme, 2 * TOAST_LAYER_EDGE_GAP + TOAST_CARD_REST + buttons * TOAST_BUTTON_ROOM)}))`;
 
+/** The sentence's own scroller, in a card with that many buttons. */
+const sentenceSx = (buttons: number) => ({
+  minWidth: 0,
+  // Room for a letter that leans out of its line (a "j"), which a scroller would cut; the margin keeps the text in place.
+  px: TOAST_SENTENCE_SIDE,
+  mx: -TOAST_SENTENCE_SIDE,
+  overflowWrap: 'anywhere',
+  overflowY: 'auto',
+  maxHeight: (t: Theme) => sentenceRoom(t, '100vh', buttons),
+  '@supports (height: 1dvh)': { maxHeight: (t: Theme) => sentenceRoom(t, '100dvh', buttons) },
+  '&:focus-visible': { outline: (t: Theme) => `${rem(t, TOAST_SURFACE.focusRing.width)} solid` },
+});
+
 /** Whether `ref`'s box is too short for the text in it. */
 function useScrolls(ref: React.RefObject<HTMLDivElement | null>): boolean {
   const [scrolls, setScrolls] = React.useState(false);
@@ -177,17 +190,7 @@ export function ToastCard<A extends ToastCardAction>({
           <Box
             ref={words}
             {...(scrolls && { role: 'group', 'aria-labelledby': textId, tabIndex: 0 })}
-            sx={{
-              minWidth: 0,
-              // Room for a letter that leans out of its line (a "j"), which a scroller would cut; the margin keeps the text in place.
-              px: TOAST_SENTENCE_SIDE,
-              mx: -TOAST_SENTENCE_SIDE,
-              overflowWrap: 'anywhere',
-              overflowY: 'auto',
-              maxHeight: (t) => sentenceRoom(t, '100vh', buttons),
-              '@supports (height: 1dvh)': { maxHeight: (t: Theme) => sentenceRoom(t, '100dvh', buttons) },
-              '&:focus-visible': { outline: (t: Theme) => `${rem(t, TOAST_SURFACE.focusRing.width)} solid` },
-            }}
+            sx={sentenceSx(buttons)}
           >
             <Text id={textId} variant="body" size="sm" as="p" data-testid={`${testId}-message`}>
               {title !== undefined && (
