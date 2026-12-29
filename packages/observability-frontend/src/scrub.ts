@@ -93,7 +93,7 @@ export function scrub(value: unknown, depth = 0, seen = new WeakSet<object>()): 
 const NESTED = /^(?:[a-z][a-z\d+.-]*:)*([a-z][a-z\d+.-]*:[\\/].*)/i;
 
 /** How a runtime takes an address apart. It throws on one it refuses. */
-export type AddressReader = (address: string) => Pick<URL, "origin" | "pathname">;
+type AddressReader = (address: string) => Pick<URL, "origin" | "pathname">;
 
 /**
  * Drop the query string, the fragment and the credentials from a URL, keeping
