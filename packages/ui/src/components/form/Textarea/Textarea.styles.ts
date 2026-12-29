@@ -56,7 +56,7 @@ type ResolvedPalette = PaintedRole & {
 type PartialPalette = PaintedRole & { dark?: string; light?: string; contrastText?: string };
 
 // `neutral` is not a MUI palette entry, so it is the controls' neutral tone.
-const neutralPalette = (theme: Theme): ResolvedPalette => controlNeutral(theme);
+const neutralPalette = (theme: Theme): ResolvedPalette => ({ ...controlNeutral(theme), ink: theme.palette.text.secondary });
 
 // Each slot falls back to the palette's own main, then to primary — a custom
 // theme can define main without dark or light.

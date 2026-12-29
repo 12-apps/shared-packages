@@ -88,5 +88,11 @@ export const roleBannerLine = (role: PaintedRole, strength: number): string => {
  */
 export const roleGradient = (angle: number, ...stops: readonly string[]): string => `linear-gradient(${angle}deg, ${stops.join(', ')})`;
 
+/** A dial as a GROUND: `fill` from the top clockwise as far as `percent`, and `rest` for what is left. No word is written on it. */
+export const roleDial = (percent: number, fill: string, rest: string): string => {
+  const end = `${percent * 3.6}deg`;
+  return `conic-gradient(${fill} 0deg ${end}, ${rest} ${end} 360deg)`;
+};
+
 /** The role's glow round a control: decoration. It marks no focus on its own, so a focused control draws a {@link roleMark} line too. */
 export const roleHalo = (role: PaintedRole, strength: number): string => alpha(solvedOf(role)?.mark ?? role.main, strength);

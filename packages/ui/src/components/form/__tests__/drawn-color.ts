@@ -17,6 +17,8 @@ export function drawnColor(element: Element, property: 'color' | 'background-col
   const { value } = Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
     .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
+    // Every theme a test file drew is still in the page: only the rules that name a class of this element are worth matching.
+    .filter(({ selectorText }) => [...element.classList].some((name) => selectorText.includes(name)))
     .flatMap(({ selectorText, style }) =>
       selectorText.split(/,(?![^(]*\))/).map((selector) => ({ selector: selector.trim(), value: style.getPropertyValue(property) })),
     )

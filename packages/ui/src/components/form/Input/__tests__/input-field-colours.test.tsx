@@ -4,7 +4,7 @@
  */
 import { createTheme, rgbToHex, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
@@ -14,8 +14,13 @@ import { Select } from '../../Select/Select';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Input } from '../Input';
 
-const BRANDS = ['#6366F1', '#F8D7A8', '#1B263B'];
-const CASES = (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].flatMap((text) => BRANDS.map((primary) => ({ mode, text, primary }))));
+/** The words of a field at rest are the theme's own, whatever the brand: each mode and ratio takes another one. */
+const CASES = [
+  { mode: 'light', text: 4.5, primary: '#F8D7A8' },
+  { mode: 'light', text: 7, primary: '#6366F1' },
+  { mode: 'dark', text: 4.5, primary: '#1B263B' },
+  { mode: 'dark', text: 7, primary: '#6366F1' },
+] as const;
 
 const FIELDS = {
   'an outlined Input': (tone: object) => <Input label="Street" helperText="Hint" placeholder="Type" {...tone} />,
@@ -29,17 +34,23 @@ const words = () => [screen.getByText('Street', { selector: 'label' }), screen.g
 
 /** The rule that inks this field's placeholder. jsdom matches no pseudo-element, so its host is matched by class. */
 const placeholderRule = (): CSSStyleDeclaration => {
-  const rules = Array.from(document.styleSheets).flatMap((sheet) => Array.from(sheet.cssRules));
-  const found = rules.find((rule): rule is CSSStyleRule => 'selectorText' in rule && /:not\(\.Mui-disabled\)::placeholder/.test(rule.selectorText) && document.querySelector(rule.selectorText.split(' ')[0]) !== null);
+  const rules = Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .filter((rule): rule is CSSStyleRule => 'selectorText' in rule);
+  const found = rules.find(({ selectorText }) => /:not\(\.Mui-disabled\)::placeholder/.test(selectorText) && document.querySelector(selectorText.split(' ')[0] ?? '') !== null);
   if (!found) throw new Error('no rule inks the placeholder');
   return found.style;
 };
+
+/** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
+afterEach(() => new Promise((done) => setTimeout(done)));
 
 describe.each(Object.entries(FIELDS))('%s', (name, field) => {
   it.each(CASES)('writes its words in the solved inks: $primary, $mode, $text', ({ mode, text, primary }) => {
     const theme = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) });
     const { palette } = theme;
-    const show = (tone: object) => <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>{field(tone)}</ThemeProvider>;
+    const mui = createTheme(muiThemeOptionsFrom(theme));
+    const show = (tone: object) => <ThemeProvider theme={mui}>{field(tone)}</ThemeProvider>;
     const { rerender } = render(show({}));
     const reads = (ink: string, role: string): void => {
       expect(ink).toBe(rgbToHex(role).toLowerCase());

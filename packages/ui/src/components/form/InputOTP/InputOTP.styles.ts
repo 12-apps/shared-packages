@@ -6,8 +6,7 @@ import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { glassOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { type PaintedRole, roleGradient, roleMark, roleWash } from '../../../tokens/role-paint';
-import { INPUT_GRADIENT } from '../Input/Input.metrics';
+import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
 
 import { OTP_FIT_MIN_HEIGHT_PX, OTP_FIT_MIN_WIDTH_PX, OTP_FONT_PX } from './InputOTP.metrics';
 
@@ -17,8 +16,8 @@ interface ColorPalette extends PaintedRole {
   contrastText?: string;
 }
 
-/** `neutral` is not a MUI palette entry, so it is built from the grey ramp. */
-const neutralPalette = (theme: Theme): ColorPalette => controlNeutral(theme);
+/** `neutral` is not a MUI palette entry, so it is built from the grey ramp. Its grey is too dark a line on a dark theme, where the quiet ink draws it. */
+const neutralPalette = (theme: Theme): ColorPalette => ({ ...controlNeutral(theme), ink: theme.palette.text.secondary });
 
 /** `danger` is this component's name for the error palette. */
 const namedPalette = (theme: Theme, color: string): ColorPalette => {
@@ -58,6 +57,7 @@ export interface OtpSlotFlags {
   customColor?: string;
   customSize?: string;
   glass?: boolean;
+  /** Taken and not drawn, as on native. */
   gradient?: boolean;
   /** `fit="width"`: share the row's width instead of drawing a square (FUT-4585). */
   fitWidth?: boolean;
@@ -88,7 +88,7 @@ const slotBox = (theme: Theme, side: string, fitWidth: boolean | undefined): Slo
 };
 
 export const otpSlotSx = (theme: Theme, flags: OtpSlotFlags): CSSObject => {
-  const { customColor = 'primary', customSize = 'md', glass, gradient, fitWidth } = flags;
+  const { customColor = 'primary', customSize = 'md', glass, fitWidth } = flags;
   const palette = getColorFromTheme(theme, customColor);
   const fontPx = OTP_FONT_PX[customSize as SizeKey] ?? OTP_FONT_PX.md;
   // A slot is a field: a square of the theme's field height for its size.
@@ -108,15 +108,6 @@ export const otpSlotSx = (theme: Theme, flags: OtpSlotFlags): CSSObject => {
         backgroundColor: glassOf({ color: theme.palette.background.paper, share: 0.1 }),
         backdropFilter: `blur(${rem(theme, 20)})`,
         '& fieldset': { border: `1px solid ${fieldEdge(theme)}` },
-      }),
-      ...(gradient && {
-        // The outline is laid over the digit: filled, it hid it. Behind it, and in a tint, the digit reads.
-        isolation: 'isolate',
-        '&.Mui-focused fieldset': {
-          background: roleGradient(INPUT_GRADIENT.angleDeg, roleWash(palette, INPUT_GRADIENT.fill.focused), theme.palette.background.paper),
-          zIndex: -1,
-          borderWidth: rem(theme, 2),
-        },
       }),
       '& input': { textAlign: 'center', padding: 0, fontWeight: 'inherit' },
       ...(!glass && { '& fieldset': { borderColor: fieldEdge(theme) } }),

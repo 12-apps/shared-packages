@@ -19,7 +19,7 @@ const solved = (seed: string, mode: 'light' | 'dark', text: number): Theme =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ brandPalette: solveBrandPalette({ primary: seed, secondary: '#0F766E', mode, contrast: { text } }) })));
 
 /** The lowest an ink reads on what is drawn there over the card. */
-const reads = (theme: Theme, ink: string, ground: string): number => worstRatio(ink, paintedOver([ground], [theme.palette.background.paper]));
+const reads = (theme: Theme, ink: string, ground: string): number => worstRatio(ink, paintedOver([ground], [theme.palette.background.paper]), 0);
 
 describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed) => [mode, text, seed] as const))))(
   'the category picker on a solved theme, %s at %s, brand %s',

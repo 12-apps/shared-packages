@@ -29,7 +29,7 @@ describe.each(CASES)('the strength meter on %s, in %s', (_, _mode, theme) => {
   /** What the meter's own paper shows, over the page and over a card. */
   const box = paintedOver(containerPaint(theme).stops.map(glassOf), [palette.background.default, palette.background.paper]);
   /** The lowest `ink` reads on `layer` over that paper, or on the paper itself. */
-  const reads = (ink: string, layer?: string): number => worstRatio(ink, layer ? paintedOver([layer], box) : box);
+  const reads = (ink: string, layer?: string): number => worstRatio(ink, layer ? paintedOver([layer], box) : box, 0);
 
   it.each(TONES)('names the band in an ink that reads on its tint, breathing or not: %s', (tone) => {
     const { wash, word } = pillPaint(theme, palette[tone]);
@@ -45,10 +45,8 @@ describe.each(CASES)('the strength meter on %s, in %s', (_, _mode, theme) => {
     expect(reads(stepPaint(theme, palette[tone]).fill)).toBeGreaterThanOrEqual(nonText);
   });
 
-  it('draws the dial’s arc with a colour that stands out, as far as the score', () => {
-    const { fill, ring } = dialPaint(theme, 50);
-    expect(reads(fill)).toBeGreaterThanOrEqual(nonText);
-    expect(ring).toContain(`${fill} 0deg 180deg`);
+  it('draws the dial’s arc with a colour that stands out', () => {
+    expect(reads(dialPaint(theme, 50).fill)).toBeGreaterThanOrEqual(nonText);
   });
 
   it.each([true, false])('writes a line of the checklist, and its icon, so both read: met %s', (met) => {

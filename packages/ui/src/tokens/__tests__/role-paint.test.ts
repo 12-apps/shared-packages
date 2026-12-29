@@ -7,6 +7,7 @@ import { alpha, getContrastRatio } from '../color';
 import {
   roleBannerLine,
   roleBannerWash,
+  roleDial,
   roleGradient,
   roleHalo,
   roleLine,
@@ -81,6 +82,11 @@ describe('what a role is painted as', () => {
           expect(getContrastRatio(word as string, ground)).toBeGreaterThanOrEqual(text);
         }
       }
+    });
+
+    it('fills a dial up to its share of the turn and leaves the rest in the other colour', () => {
+      const [fill, rest] = [roleMark(solved, solved.palette.primary), solved.palette.background.paper];
+      expect(roleDial(50, fill, rest)).toBe(`conic-gradient(${fill} 0deg 180deg, ${rest} 180deg 360deg)`);
     });
 
     it('draws the halo in the mark of a solved role, and in the main of an unsolved one', () => {

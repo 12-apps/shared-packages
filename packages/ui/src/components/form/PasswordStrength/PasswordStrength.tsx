@@ -38,7 +38,7 @@ import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStre
 import type { PasswordStrengthCopy } from '../../../copy';
 import { glassOf } from '../../../tokens/glass';
 import { rem, rems, sxRem } from '../../../tokens/relative';
-import { roleGradient, roleMark } from '../../../tokens/role-paint';
+import { roleDial, roleGradient, roleMark } from '../../../tokens/role-paint';
 
 interface RequirementIconProps {
   met: boolean;
@@ -180,7 +180,7 @@ const StrengthIndicator: React.FC<{
               width: sxRem(DIAL.size),
               height: sxRem(DIAL.size),
               borderRadius: '50%',
-              background: dial.ring,
+              background: roleDial(strength, dial.fill, dial.track),
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

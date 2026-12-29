@@ -27,18 +27,11 @@ export const barPaint = (theme: StrengthTheme, tone: PaintedRole) => ({
   glow: roleHalo(tone, BAR.shadowAlpha),
 });
 
-/** The dial's arc and what is left of its ring: `ring` is the two as the web paints them, native draws two circles. */
-export const dialPaint = (theme: StrengthTheme, strength: number) => {
-  const fill = roleMark(theme, theme.palette.success);
-  const rest = track(theme, DIAL.trackAlpha);
-  const end = `${strength * 3.6}deg`;
-  return {
-    track: rest,
-    fill,
-    ring: `conic-gradient(${fill} 0deg ${end}, ${rest} ${end} 360deg)`,
-    glow: roleHalo(theme.palette.success, strength / DIAL.shadowStrengthDivisor),
-  };
-};
+export const dialPaint = (theme: StrengthTheme, strength: number) => ({
+  track: track(theme, DIAL.trackAlpha),
+  fill: roleMark(theme, theme.palette.success),
+  glow: roleHalo(theme.palette.success, strength / DIAL.shadowStrengthDivisor),
+});
 
 export const stepPaint = (theme: StrengthTheme, tone: PaintedRole) => ({
   track: track(theme, STEPS.idleAlpha),
