@@ -3,9 +3,9 @@ import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles/
 import { useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
-import { asPage } from '../../../platform/as-page';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
+import { asPage } from '../../../platform/as-page';
 
 import { barSlots, destinationState, isMenu, menuActive, menuCount, menuQuietCount, quietNamer, type BarSlot } from './SectionNav.helpers';
 import {

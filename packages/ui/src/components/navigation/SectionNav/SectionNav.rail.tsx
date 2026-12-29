@@ -4,8 +4,8 @@ import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.j
 import type { ElementType, ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
-import { asPage } from '../../../platform/as-page';
 import { rem } from '../../../tokens/scales';
+import { asPage } from '../../../platform/as-page';
 
 import { destinationState, isMenu, quietNamer } from './SectionNav.helpers';
 import {

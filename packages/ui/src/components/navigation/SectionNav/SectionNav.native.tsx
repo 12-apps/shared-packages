@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { asPage } from '../../../platform/as-page.native';
 
 import { barSlots } from './SectionNav.helpers';
 import { sectionNavBarInset } from './SectionNav.inset.native';
@@ -9,6 +8,7 @@ import { SectionNavRaised } from './SectionNav.raised.native';
 import { SectionNavSlot } from './SectionNav.slot.native';
 import type { SectionNavProps } from './SectionNav.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { asPage } from '../../../platform/as-page.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
