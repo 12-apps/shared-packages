@@ -12,18 +12,12 @@ import type { ContextMenuItem,ContextMenuProps } from './ContextMenu.types';
 import { onPage } from '../../../platform/on-page';
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
-import { PLAIN_PAPER, POPUP_ELEVATION, raisedEdge } from '../../../utils/raised-paper';
+import { popupPaper } from '../../../utils/raised-paper';
 
 const StyledMenu = styled(Menu, {
   shouldForwardProp: (prop) => prop !== 'customVariant' && prop !== 'size',
 })<{ customVariant?: string; size?: string }>(({ theme, customVariant, size }) => ({
-  // The menu's own paper only: a card inside an item keeps its lift.
-  '& > .MuiPaper-root': {
-    ...PLAIN_PAPER,
-    ...raisedEdge(theme, POPUP_ELEVATION, {
-      ground: customVariant === 'dark' ? neutralTones(theme).inverseSurface : undefined,
-    }),
-  },
+  ...popupPaper(theme, { ground: customVariant === 'dark' ? neutralTones(theme).inverseSurface : undefined }),
   '& .MuiPaper-root': {
     minWidth: rem(theme, 160),
     borderRadius: theme.spacing(1),

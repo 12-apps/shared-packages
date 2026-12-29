@@ -56,6 +56,11 @@ export function raisedEdge(theme: Theme, elevation: number, options: { inset?: b
 export const raisedPaper = (elevation: number, options?: { inset?: boolean }) =>
   [PLAIN_PAPER, (theme: Theme): CSSObject => raisedEdge(theme, elevation, options)] as const;
 
+/** The styles of a menu's own paper, the root's direct child: a card inside an item keeps its lift. */
+export const popupPaper = (theme: Theme, options?: Parameters<typeof raisedEdge>[2]): CSSObject => ({
+  '& > .MuiPaper-root': { ...PLAIN_PAPER, ...raisedEdge(theme, POPUP_ELEVATION, options) } as CSSObject,
+});
+
 /** The `sx` of a MUI `Menu` or `Popover`, whose paper is the root's direct child. */
 export const RAISED_POPUP = [
   { '& > .MuiPaper-root': PLAIN_PAPER },

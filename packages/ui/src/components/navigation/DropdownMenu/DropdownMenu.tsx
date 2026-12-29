@@ -15,7 +15,7 @@ import type { DropdownMenuItem,DropdownMenuProps } from './DropdownMenu.types';
 import { onPage } from '../../../platform/on-page';
 import { modeInk, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
-import { PLAIN_PAPER, POPUP_ELEVATION, raisedEdge } from '../../../utils/raised-paper';
+import { popupPaper } from '../../../utils/raised-paper';
 
 /**
  * A caller's `maxHeight`/`minWidth` for `sx`: a string as given, a number as
@@ -78,12 +78,8 @@ const glassMenuStyles = (theme: Theme): CSSObject => {
 const StyledMenu = styled(Menu, {
   shouldForwardProp: (prop) => prop !== 'customVariant' && prop !== 'size',
 })<{ customVariant?: string; size?: string }>(({ theme, customVariant, size }) => ({
-  // The menu's own paper only: a card inside an item keeps its lift.
-  '& > .MuiPaper-root': {
-    ...PLAIN_PAPER,
-    // The glass and the minimal menu have a border of their own.
-    ...raisedEdge(theme, POPUP_ELEVATION, { drawn: customVariant !== 'glass' && customVariant !== 'minimal' }),
-  },
+  // The glass and the minimal menu have a border of their own.
+  ...popupPaper(theme, { drawn: customVariant !== 'glass' && customVariant !== 'minimal' }),
   '& .MuiPaper-root': {
     minWidth: rem(theme, 180),
     borderRadius: theme.spacing(1),

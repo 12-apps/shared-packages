@@ -7,7 +7,7 @@
  * did washed. A contrast test of the words alone cannot see it.
  */
 import getOverlayAlpha from '@mui/material/styles/getOverlayAlpha.js';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -63,21 +63,21 @@ describe.each([['plain', plain], ['night', night]] as const)('the edge of a rais
 
 describe('the edge of a panel that holds the focus', () => {
   const PANELS = EDGED.filter(([name]) => ['StackedModal', 'UsableModal'].includes(name));
-  const focused = (theme: Theme, element: ReactElement): HTMLElement => {
+  const focused = async (theme: Theme, element: ReactElement): Promise<HTMLElement> => {
     const paper = open(theme, element);
     focusDialogInPlace(paper, { trapped: true, loading: true });
-    expect(document.activeElement).toBe(paper);
+    await waitFor(() => expect(paper).toHaveFocus());
     return paper;
   };
 
-  it.each(PANELS)('%s: keeps its edge by night', (_name, element) => {
+  it.each(PANELS)('%s: keeps its edge by night', async (_name, element) => {
     // The computed outline, which a ring taken off inline would win over.
     const edge = decomposeColor(raisedEdgeColor(night.palette.background.paper, DIALOG_ELEVATION)).values.slice(0, 3);
-    expect(getComputedStyle(focused(night, element)).outline).toMatch(new RegExp(`1px solid .*${edge.join(', ?')}`));
+    expect(getComputedStyle(await focused(night, element)).outline).toMatch(new RegExp(`1px solid .*${edge.join(', ?')}`));
   });
 
-  it.each(PANELS)('%s: has no ring by day', (_name, element) => {
-    expect(getComputedStyle(focused(day, element)).outline).toMatch(/^(none|0px|0)/);
+  it.each(PANELS)('%s: has no ring by day', async (_name, element) => {
+    expect(getComputedStyle(await focused(day, element)).outline).toMatch(/^(none|0px|0)/);
   });
 });
 

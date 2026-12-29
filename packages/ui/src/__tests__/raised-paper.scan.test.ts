@@ -64,7 +64,7 @@ function tally(source: string, styles = ''): { opened: number; plain: number } {
   // A paper on the page at MUI's own elevation 1 keeps the lift that parts it; one in a `Popper` floats.
   const raised = names.has('Popper') ? '' : '[^>]*\\selevation=\\{(?![01]\\})';
   const papers = paper === undefined ? 0 : count(code, new RegExp(`<${paper}(?=[\\s>])${raised}`, 'g'));
-  return { opened: overlays + papers, plain: count(code, /\b(?:PLAIN_PAPER|RAISED_POPUP)\b|\braisedPaper\(/g) };
+  return { opened: overlays + papers, plain: count(code, /\b(?:PLAIN_PAPER|RAISED_POPUP)\b|\b(?:raisedPaper|popupPaper)\(/g) };
 }
 
 const washed = ({ opened, plain }: { opened: number; plain: number }, exempt = 0): boolean => plain < opened - exempt;
