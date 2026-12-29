@@ -11,7 +11,7 @@ import { deflateSync } from "node:zlib";
 
 import { decode, readItems } from "./lib/contrast-compare-pixels.mjs";
 import { flatPalette, movedColours, report } from "./lib/contrast-compare-report.mjs";
-import { openTree, storyFiles } from "./lib/contrast-compare-trees.mjs";
+import { literal, openTree, storyFiles } from "./lib/contrast-compare-trees.mjs";
 import { judge, minimumFor, onlyColour, paintedDifferences, ratio, statedReasons, verdict } from "./lib/contrast-compare-verdict.mjs";
 
 const LABEL = "[contrast-compare selftest]";
@@ -275,6 +275,8 @@ same("one folder is not its longer-named neighbour", files("web", ["form/Button"
 same("nor is a folder named by the end of its name", files("web", ["ton"]), []);
 same("a folder is named from the start of the tree too", files("web", ["components/layout"]), ["Box"]);
 same("one story file can be named", files("web", ["ButtonGroup.stories"]), ["ButtonGroup"]);
+const awkward = 'a"</script>\u2028\u2029\\b';
+same("a file's name goes into the bundle as a literal nothing in it can end", [literal(awkward), JSON.parse(literal(awkward)) === awkward], ['"a\\"\\u003c/script\\u003e\\u2028\\u2029\\\\b"', true]);
 rmSync(dir, { recursive: true });
 
 if (failures > 0) process.exit(1);

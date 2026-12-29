@@ -134,15 +134,18 @@ function loadEsbuild(root) {
   return createRequire(fromUi.resolve("tsup"))("esbuild");
 }
 
+/** A text as a literal of a program: JSON, and the four signs that could end a script or a line. */
+export const literal = (text) => JSON.stringify(text).replace(/[<>\u2028\u2029]/g, (sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** One bundle: the page's program and, loaded on demand, each story file. */
 export async function bundle(tree, platform, files, { root, out }) {
   const pageDir = join(root, "scripts/contrast-compare-page");
   const src = join(tree.dir, UI, "src");
-  const loaders = files.map((file) => `${JSON.stringify(file)}: () => import(${JSON.stringify(join(src, file))})`);
+  const loaders = files.map((file) => `${literal(file)}: () => import(${literal(join(src, file))})`);
   const contents = [
     `window.contrastNative = ${platform === "native"};`,
-    `import { boot } from ${JSON.stringify(join(pageDir, "app.tsx"))};`,
-    `import { Frame } from ${JSON.stringify(join(pageDir, `${platform}.tsx`))};`,
+    `import { boot } from ${literal(join(pageDir, "app.tsx"))};`,
+    `import { Frame } from ${literal(join(pageDir, `${platform}.tsx`))};`,
     `boot(Frame, {${loaders.join(",\n")}});`,
   ].join("\n");
   mkdirSync(out, { recursive: true });
