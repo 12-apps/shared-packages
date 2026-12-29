@@ -21,6 +21,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
   removeFakeYouTube();
 });
@@ -100,6 +101,19 @@ describe('StageImage', () => {
     expect(onFail).toHaveBeenCalledTimes(2);
   });
 
+  it('hears an image that loaded, or failed, before anything listened to it', () => {
+    const onLoad = vi.fn();
+    const onFail = vi.fn();
+    vi.spyOn(window.HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+    const width = vi.spyOn(window.HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(800);
+    render(<StageImage src="/a.png" fit="contain" onLoad={onLoad} onFail={onFail} />);
+    expect([onLoad.mock.calls.length, onFail.mock.calls.length]).toEqual([1, 0]);
+    width.mockReturnValue(0);
+    render(<StageImage src="/b.png" fit="contain" onLoad={onLoad} onFail={onFail} />);
+    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(onFail.mock.calls).toEqual([['error']]);
+  });
+
   it('draws the backdrop small and scaled up, covering and never announced', () => {
     render(<StageImage src="/a.png" fit="contain" treatment="backdrop" alt="ignored" />);
     const box = screen.getByTestId('stage-image');
@@ -134,6 +148,51 @@ describe('StageVideo', () => {
     expect(screen.getByTestId('stage-video')).toHaveStyle({ visibility: 'visible' });
   });
 
+  it('counts nothing while the page is hidden, and a window under a second as one', async () => {
+    const onFail = vi.fn();
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    render(<StageVideo src="/a.webm" fit="cover" stallSeconds={0.1} onFail={onFail} />);
+    await pass(60_000);
+    expect(onFail).not.toHaveBeenCalled();
+    hidden.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    await pass(900);
+    expect(onFail).not.toHaveBeenCalled();
+    await pass(100);
+    expect(onFail.mock.calls).toEqual([['stall']]);
+  });
+
+  it('takes a moving playhead and a loop wrap for progress, and a frozen playhead for none', async () => {
+    const onFail = vi.fn();
+    render(<StageVideo src="/a.webm" fit="cover" stallSeconds={5} onFail={onFail} />);
+    const video = screen.getByTestId<HTMLVideoElement>('stage-video');
+    await pass(4000);
+    video.currentTime = 1;
+    fireEvent.timeUpdate(video);
+    await pass(4000);
+    fireEvent.seeked(video);
+    await pass(4000);
+    expect(onFail).not.toHaveBeenCalled();
+    fireEvent.timeUpdate(video);
+    await pass(1000);
+    expect(onFail.mock.calls).toEqual([['stall']]);
+  });
+
+  it('leaves a poster that does not load alone (Chrome 90), and fails its own error or an empty source', () => {
+    const onFail = vi.fn();
+    render(<StageVideo src="/a.webm" fit="cover" stallSeconds={5} onFail={onFail} />);
+    const video = screen.getByTestId<HTMLVideoElement>('stage-video');
+    const errorIs = (error: { code: number } | null) => Object.defineProperty(video, 'error', { configurable: true, value: error });
+    errorIs(null);
+    fireEvent.error(video);
+    expect(onFail).not.toHaveBeenCalled();
+    errorIs({ code: 4 });
+    fireEvent.error(video);
+    expect(onFail.mock.calls).toEqual([['error']]);
+    render(<StageVideo src="" fit="cover" stallSeconds={5} onFail={onFail} />);
+    expect(onFail).toHaveBeenCalledTimes(2);
+  });
+
   it('tells a refused start from a source it cannot play, and ignores its own release', async () => {
     const reasons: string[] = [];
     for (const name of ['NotAllowedError', 'NotSupportedError', 'AbortError']) {
@@ -161,6 +220,34 @@ describe('StageEmbed', () => {
     expect(frame).toHaveStyle({ visibility: 'visible' });
     expect(onShown.mock.calls).toEqual([[true]]);
     expect(screen.getByRole('img', { name: 'The grill' })).toBe(frame);
+  });
+
+  it('sizes the player to its box again when the box changes, and hides one that fails while it shows', async () => {
+    const watching: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly measure: () => void) {}
+      observe(): void {
+        watching.push(this.measure);
+      }
+      disconnect(): void {}
+    });
+    const width = vi.spyOn(window.HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1920);
+    vi.spyOn(window.HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(1080);
+    render(<StageEmbed provider="youtube" videoId={ID} fit="contain" stallSeconds={60} />);
+    const frame = screen.getByTestId('stage-embed');
+    expect(frame).toHaveStyle({ width: '1920px', height: '1080px' });
+    width.mockReturnValue(1280);
+    act(() => watching.forEach((measure) => measure()));
+    expect(frame).toHaveStyle({ width: '1280px', height: '720px' });
+    await pass(0);
+    act(() => {
+      FakePlayer.instances[0]?.ready();
+      FakePlayer.instances[0]?.emitState(1);
+    });
+    await pass(4600);
+    expect(frame).toHaveStyle({ visibility: 'visible' });
+    act(() => FakePlayer.instances[0]?.emitError(100));
+    expect(frame).toHaveStyle({ visibility: 'hidden' });
   });
 
   it('destroys the player on unmount and reports a refused video once', async () => {
