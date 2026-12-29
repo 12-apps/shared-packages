@@ -122,7 +122,9 @@ is `children`.
   `./react/server-data-views`: the search has no address bar to live in.
 - **The nav's memory** (`useCollapsedSections`, `useSidebarRail`) is kept in the store
   `StorageProvider` (`@12-apps/ui/utility/Storage`) binds. With none it lasts until the
-  app is closed. On the web it stays in `localStorage` whatever is bound.
+  app is closed. Load the store BEFORE rendering the shell: it is read once, and a later
+  toggle overwrites what was not read. On the web it stays in `localStorage` whatever is
+  bound.
 
 ## Two clients, and the split is by CALLER
 
@@ -259,6 +261,11 @@ avatar and cart intact — and the first thing they heard was a bare
 succeed. `GET /consent/status` is the missing half and the gate is what renders it,
 which is why both halves are in one package: the two ends agreeing on a path is the
 whole feature.
+
+The gate asks once per page load, and again when someone else signs in without one: a
+password in the browser, any sign-in in an app. A sign-out closes it. It follows the
+shell's own session, so mount `TermsConsentGate` under `Provider` or `SessionProvider`;
+outside them it asks on mount only.
 
 ## Tests
 

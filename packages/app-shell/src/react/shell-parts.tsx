@@ -6,8 +6,9 @@
  * they have (a theme, a router, how a sign-in starts) and share this, so the two
  * cannot come to disagree about what wraps what.
  */
+import type { SessionContextValue } from '@12-apps/auth/react/session';
 import { QueryClientProvider } from '@tanstack/react-query';
-import type { JSX, ReactNode } from 'react';
+import { createContext, useContext, type JSX, type ReactNode } from 'react';
 
 import { apiFetchWith, type ApiFetchOptions } from '../core/api';
 import { joinApiPath } from '../core/paths';
@@ -28,6 +29,19 @@ import type { SharedAppShell, SharedShellConfig, SharedShellProviderProps } from
  */
 const SHELL_RESET_KEY = 'app-shell';
 
+/**
+ * Who the consent gate is asking about: a key per user, `null` for nobody,
+ * `undefined` until the session has answered.
+ *
+ * An account with no id is known by its e-mail, and one with neither still
+ * differs from nobody.
+ */
+function readerOf({ status, session }: SessionContextValue): string | null | undefined {
+  if (status === 'loading') return undefined;
+  if (status === 'unauthenticated') return null;
+  return session?.user?.id ?? session?.user?.email ?? 'signed-in';
+}
+
 /** What one renderer's factory settled before it asks for the shared pieces. */
 interface ShellWiring {
   /** Where the surface is mounted, resolved. */
@@ -36,13 +50,34 @@ interface ShellWiring {
   consent: { termsHref?: string; privacyHref?: string; useSignal?: ConsentSignalHook } | false;
   /** The `fetch` the calls go through. Absent, the global one, read per call. */
   fetchImpl?: typeof fetch;
+  /** This shell's session: the consent gate follows who is signed in. */
+  auth: Pick<SharedAppShell, 'SessionProvider' | 'useSession'>;
 }
 
-/** The strings hook, the consent gate and the API client of one shell. */
+/** The strings hook, the session, the consent gate and the API client of one shell. */
 export function shellParts(
   config: SharedShellConfig,
-  { apiBase, consent, fetchImpl }: ShellWiring,
-): Pick<SharedAppShell, 'useMessages' | 'TermsConsentGate' | 'api'> {
+  { apiBase, consent, fetchImpl, auth }: ShellWiring,
+): Pick<SharedAppShell, 'useMessages' | 'SessionProvider' | 'TermsConsentGate' | 'api'> {
+  /**
+   * The reader, handed down by the session provider rather than read by the gate:
+   * `useSession` throws outside the provider, and a host may compose the gate alone.
+   * There it stays `undefined`, and the gate asks on mount only.
+   */
+  const Reader = createContext<string | null | undefined>(undefined);
+
+  function ReaderProvider({ children }: { children: ReactNode }): JSX.Element {
+    return <Reader.Provider value={readerOf(auth.useSession())}>{children}</Reader.Provider>;
+  }
+
+  function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
+    return (
+      <auth.SessionProvider>
+        <ReaderProvider>{children}</ReaderProvider>
+      </auth.SessionProvider>
+    );
+  }
+
   /**
    * The shell's strings, resolved in the CALLER's render.
    *
@@ -58,6 +93,7 @@ export function shellParts(
   }
 
   function ConsentGate(): JSX.Element | null {
+    const identity = useContext(Reader);
     // `consent: false` is the host DECLARING it has no terms flow. Mounting a gate
     // that polls an endpoint nobody implemented would be the noisier failure.
     if (!consent) return null;
@@ -68,12 +104,14 @@ export function shellParts(
         messages={config.messages}
         useLocale={config.useLocale}
         fetchImpl={fetchImpl}
+        identity={identity}
       />
     );
   }
 
   return {
     useMessages,
+    SessionProvider,
     TermsConsentGate: ConsentGate,
     api: {
       base: apiBase,

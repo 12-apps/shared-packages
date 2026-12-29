@@ -141,6 +141,8 @@ export interface TermsConsentDialogProps {
   useLocale?: AppShellLocaleHook;
   /** See {@link UseTermsConsentOptions.fetchImpl}. */
   fetchImpl?: UseTermsConsentOptions['fetchImpl'];
+  /** See {@link UseTermsConsentOptions.identity}. */
+  identity?: UseTermsConsentOptions['identity'];
 }
 
 /**
@@ -166,6 +168,7 @@ export function TermsConsentDialog({
   useSignal,
   useLocale,
   fetchImpl,
+  identity,
 }: TermsConsentDialogProps): JSX.Element | null {
   // Hooks may not be called conditionally, so an absent seam is stood in for by
   // a no-op rather than branched on at the call site — the same shape
@@ -175,7 +178,7 @@ export function TermsConsentDialog({
   // mounted app-wide and renders `null` on nearly every pass, so the language
   // is chosen at the one moment a reader is actually about to read it.
   const messages = messagesOf(source, locale);
-  const { stale, accepting, accept, refresh } = useTermsConsent({ apiBase, fetchImpl });
+  const { stale, accepting, accept, refresh } = useTermsConsent({ apiBase, fetchImpl, identity });
 
   useConsentStream(refresh, useSignal);
 

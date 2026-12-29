@@ -69,20 +69,19 @@ export function createNativeAppShell(config: NativeAppShellConfig): NativeAppShe
     messages: config.messages,
     useLocale: config.useLocale,
   });
-  const parts = shellParts(config, { apiBase, consent, fetchImpl });
+  const parts = shellParts(config, { apiBase, consent, fetchImpl, auth });
 
   return {
     ...parts,
     Provider: buildShellProvider<NativeShellProviderProps>({
       queryClient: config.queryClient,
-      SessionProvider: auth.SessionProvider,
+      SessionProvider: parts.SessionProvider,
       ConsentGate: parts.TermsConsentGate,
       RouteErrorBoundary,
       themed: (inner) => <UiProvider theme={theme}>{inner}</UiProvider>,
       routed: ({ children }) => children,
     }),
     theme,
-    SessionProvider: auth.SessionProvider,
     useSession: auth.useSession,
     emailAuth: createEmailAuth({ basePath: emailAuthBasePath, fetchImpl }),
     lazyRoute,

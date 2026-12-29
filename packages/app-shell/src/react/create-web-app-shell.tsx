@@ -119,15 +119,16 @@ export function createWebAppShell(config: WebAppShellConfig): WebAppShell {
     ...(config.useLocale === undefined ? {} : { useLocale: config.useLocale }),
   });
 
-  const { useMessages, TermsConsentGate, api } = shellParts(config, {
+  const { useMessages, SessionProvider, TermsConsentGate, api } = shellParts(config, {
     apiBase,
     consent: config.consent,
+    auth,
   });
 
   return {
     Provider: buildShellProvider<ShellProviderProps>({
       queryClient: config.queryClient,
-      SessionProvider: auth.SessionProvider,
+      SessionProvider,
       ConsentGate: TermsConsentGate,
       RouteErrorBoundary,
       themed: (inner) => (
@@ -140,7 +141,7 @@ export function createWebAppShell(config: WebAppShellConfig): WebAppShell {
         router ? <BrowserRouter basename={router.basename}>{children}</BrowserRouter> : children,
     }),
     theme,
-    SessionProvider: auth.SessionProvider,
+    SessionProvider,
     useSession: auth.useSession,
     emailAuth,
     lazyRoute,
