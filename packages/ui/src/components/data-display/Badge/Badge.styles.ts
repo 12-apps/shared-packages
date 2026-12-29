@@ -24,8 +24,10 @@ import {
   badgeAnchor,
 } from './Badge.metrics';
 import type { BadgeSizeMetrics } from './Badge.metrics';
-import { badgeVariantStyles } from './Badge.variants';
+import { badgeVariantStyles, gradientFill } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
+import { isBrand } from '../../../tokens/brand-fill';
+import { brandRamp } from '../../../tokens/brand-ramp';
 import { sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
@@ -34,11 +36,15 @@ export type BadgePalette = {
   main: string;
   light?: string;
   dark?: string;
+  hover?: string;
   contrastText?: string;
+  /** Whether this is a brand's colour, which is painted as typed under its own ink. */
+  brand?: boolean;
 };
 export type BadgeSizeStyles = ReturnType<typeof getSizeStyles>;
 
-const getColorFromTheme = (theme: Theme, color: string) => {
+const getColorFromTheme = (theme: Theme, color: string): BadgePalette => {
+  if (isBrand(color)) return { ...brandRamp(theme, color, theme.palette[color]), brand: true };
   const colorMap: Record<string, ReturnType<typeof theme.palette.augmentColor>> = {
     primary: theme.palette.primary,
     secondary: theme.palette.secondary,
@@ -148,7 +154,7 @@ const badgeAnimationStyles = ({
       ...(shimmer && {
         background:
           variant === 'gradient'
-            ? `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`
+            ? gradientFill(colorPalette)
             : colorPalette.main,
         backgroundSize: shimmer ? `${rem(theme, 1000)} 100%` : 'auto',
         position: 'relative',

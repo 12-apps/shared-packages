@@ -5,7 +5,8 @@ import type { CommandBaseProps } from './Command.base';
 import { COMMAND_GLASS, COMMAND_GLOW, COMMAND_SIZE } from './Command.metrics';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
-import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { absoluteAway } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { halo } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -41,12 +42,12 @@ export const paperInks = (theme: UiTheme): CommandInks => ({
   wash: theme.palette.primary.main,
 });
 
-/** The inks for a surface: on `gradient` every one is the colour's own `contrastText`. */
+/** The inks for a surface: on `gradient` every one is the colour's own `contrastText`, and a row's wash is the absolute away from it. */
 export function inksFor(theme: UiTheme, { variant, color }: Surface): CommandInks {
   if (variant !== 'gradient') return paperInks(theme);
   const ink = accentOf(theme, color).contrastText;
   const hairline = alpha(ink, 0.4);
-  return { text: ink, quiet: ink, accent: ink, icon: ink, hairline, chipHairline: hairline, wash: ink };
+  return { text: ink, quiet: ink, accent: ink, icon: ink, hairline, chipHairline: hairline, wash: absoluteAway(ink, ABSOLUTE_INK) };
 }
 
 /** `null` stands for the theme's own paper. */

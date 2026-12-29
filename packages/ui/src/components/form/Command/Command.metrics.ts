@@ -22,3 +22,6 @@ export const COMMAND_GRADIENT_ANGLE = 135;
 
 /** The scrolling area's height when the caller names none. */
 export const COMMAND_MAX_HEIGHT = 400;
+
+/** A hairline drawn in the gradient's own ink. */
+export const COMMAND_INK_HAIRLINE_ALPHA = 0.4;

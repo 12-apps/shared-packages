@@ -319,9 +319,9 @@ describe('Menubar (native), its paint', () => {
     expect([fill, ink]).toEqual([css(palette[color].main), css(palette[color].contrastText)]);
   });
 
-  it('is transparent when asked, and keeps its ink', () => {
+  it('is transparent when asked, in the ink of the page under it', () => {
     const { fill, ink } = paint({ color: 'primary', transparent: true });
-    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.primary.contrastText)]);
+    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.text.primary)]);
   });
 
   it.each([

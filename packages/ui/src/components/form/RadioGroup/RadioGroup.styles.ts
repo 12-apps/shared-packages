@@ -6,7 +6,10 @@ import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { inkHeldOn } from '../../../tokens/brand-ramp';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
+import { isReadable } from '../../../tokens/color';
+import { paintedOver } from '../../../tokens/hold-contrast';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem, remPx, rems } from '../../../tokens/relative';
 
@@ -257,6 +260,13 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
   };
 };
 
+/** The ink on a chosen pill of glass: what is behind it shows, so the ink is read on the mix, over the page and the paper. */
+const glassInk = (theme: Theme, { main, contrastText }: ColorPalette): string => {
+  const { default: page, paper } = theme.palette.background;
+  const absolutes = absoluteInk(theme);
+  return inkHeldOn(theme, contrastText || absolutes.white, paintedOver([alpha(main, 0.8)], [page, paper].filter(isReadable)), absolutes);
+};
+
 export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
   const { selected, customColor = 'primary', glass, gradient } = flags;
   const palette = getColorFromTheme(theme, customColor);
@@ -267,6 +277,7 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
       backgroundColor: selected
         ? alpha(palette.main, 0.8)
         : alpha(theme.palette.background.paper, 0.1),
+      ...(selected && !gradient && { color: glassInk(theme, palette) }),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
     }),
