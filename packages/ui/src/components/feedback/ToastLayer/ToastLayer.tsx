@@ -107,6 +107,14 @@ export function ToastLayer({ edge = 'top', offset = 0, testId, children }: Toast
 }
 
 /**
+ * A host may lower the column (under a notice at the top), more than a card counts on. One card alone then keeps
+ * its bottom, where its buttons are, on the screen, and stands over the notice by what is missing. In a pile the
+ * newest stays whole instead. Two places, as a lone card is in the queue's lane or in the slot after it.
+ */
+const LONE_IN_LANE = '&:has(> :only-child):has(+ :empty)';
+const LONE_IN_SLOT = '[aria-live]:empty + &:has(> :only-child)';
+
+/**
  * The part of the top column that others draw into. It fills what the queue
  * leaves of the column, so a body with its own scroller gets a definite height
  * to scroll in.
@@ -116,7 +124,15 @@ export function ToastSlot({ onReady, testId }: ToastSlotProps): React.JSX.Elemen
     <Box
       ref={onReady}
       data-testid={testId}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: '1 1 auto', minHeight: 0 }}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        flex: '1 1 auto',
+        minHeight: 0,
+        // The margin takes the room there is, and is none when the card is the taller.
+        [LONE_IN_SLOT]: { justifyContent: 'flex-end', '& > *': { marginBottom: 'auto' } },
+      }}
     />
   );
 }
@@ -136,7 +152,13 @@ export function ToastLane({ children }: ToastLaneProps): React.JSX.Element {
     <Box
       aria-live="polite"
       aria-atomic="false"
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        flexShrink: 0,
+        [LONE_IN_LANE]: { flexShrink: 1, minHeight: 0, justifyContent: 'flex-end' },
+      }}
     >
       {children}
     </Box>

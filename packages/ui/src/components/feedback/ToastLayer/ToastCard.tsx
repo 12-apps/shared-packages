@@ -20,6 +20,7 @@ import {
   TOAST_LAYER_EDGE_GAP,
   TOAST_SENTENCE_BASIS,
   TOAST_SENTENCE_FLOOR,
+  TOAST_SENTENCE_SIDE,
   TOAST_SPINNER,
   TOAST_SURFACE,
 } from './ToastLayer.metrics';
@@ -178,6 +179,9 @@ export function ToastCard<A extends ToastCardAction>({
             {...(scrolls && { role: 'group', 'aria-labelledby': textId, tabIndex: 0 })}
             sx={{
               minWidth: 0,
+              // Room for a letter that leans out of its line (a "j"), which a scroller would cut; the margin keeps the text in place.
+              px: TOAST_SENTENCE_SIDE,
+              mx: -TOAST_SENTENCE_SIDE,
               overflowWrap: 'anywhere',
               overflowY: 'auto',
               maxHeight: (t) => sentenceRoom(t, '100vh', buttons),

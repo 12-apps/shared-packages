@@ -13,7 +13,7 @@ export type {
   ToastNoteProps,
 } from './ToastLayer.base';
 
-/** A distance from the bottom: a CSS length (`'var(--bar-height, 0px)'`), or a number of px. */
+/** A distance from the bottom: a CSS length (`'var(--bar-height, 0px)'`), not a percentage, or a number of px. */
 export type ToastLayerOffset = string | number;
 
 export interface ToastLayerProps extends ToastLayerBaseProps {

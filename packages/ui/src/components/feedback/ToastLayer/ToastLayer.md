@@ -41,7 +41,7 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
 | prop | on | type | notes |
 |---|---|---|---|
 | `edge` | `ToastLayer` | `top` `bottom` | `top` by default |
-| `offset` | `ToastLayer` | number or CSS length | with `edge="bottom"`: the height of the host's bottom bar. A number is px on the web and dp on a device; a CSS length is web only |
+| `offset` | `ToastLayer` | number or CSS length | with `edge="bottom"`: the height of the host's bottom bar. A number is px on the web and dp on a device; a CSS length (not a percentage) is web only |
 | `onReady` | `ToastSlot` | function | gets the handle on mount and `null` when the slot goes. Pass a stable function |
 | `into` | `ToastSlotContent` | the handle | an `HTMLElement` on the web, opaque on a device |
 | `role` / `live` | `ToastFrame` | | without `live`, an `alert` is assertive and anything else is polite |
@@ -58,6 +58,10 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
   never less than two lines. While it scrolls, and only then, it is a named group
   and a stop of the keyboard. The limit is of one card: several toasts together
   can still be taller than the screen.
+- **A host may lower the web's top column** with a `top` of its own on
+  `[data-ui-toast-column=""]`, under a notice. A card alone that no longer fits
+  below it keeps its buttons on the screen and stands over the notice by what is
+  missing; in a pile the newest stays whole and the oldest leaves the screen.
 - **Inside the card every unfilled button is written in the card's ink**, by the
   theme (`InverseTheme`), whatever its `color`.
 - **Reduced motion**: the card stands in place from its first frame.

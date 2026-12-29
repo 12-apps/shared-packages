@@ -10,6 +10,7 @@ import {
   TOAST_GLYPH_SIZE,
   TOAST_SENTENCE_BASIS,
   TOAST_SENTENCE_FLOOR,
+  TOAST_SENTENCE_SIDE,
   TOAST_SPINNER,
   TOAST_SURFACE,
 } from './ToastLayer.metrics';
@@ -205,6 +206,8 @@ export function ToastCard<A extends ToastCardAction>({
   const maxHeight = useSentenceRoom(buttons.actions.length + Number(buttons.dismissible));
   const [textHeight, setTextHeight] = React.useState(0);
   const scrolls = textHeight > maxHeight;
+  // Room for a letter that leans out of its line, as on the web; the margin keeps the text in place.
+  const side = theme.spacing(TOAST_SENTENCE_SIDE);
   const row: ViewStyle = { columnGap: theme.spacing(1.5), rowGap: theme.spacing(0.5) };
   const sentence: ViewStyle = {
     flexBasis: dp(theme, TOAST_SENTENCE_BASIS),
@@ -223,7 +226,8 @@ export function ToastCard<A extends ToastCardAction>({
             nestedScrollEnabled
             keyboardShouldPersistTaps="always"
             onContentSizeChange={(_, height) => setTextHeight(height)}
-            style={[styles.words, { maxHeight }]}
+            style={[styles.words, { maxHeight, marginHorizontal: -side }]}
+            contentContainerStyle={{ paddingHorizontal: side }}
           >
             <Text variant="body" size="sm" dataTestId={`${testId}-message`}>
               {title !== undefined && (

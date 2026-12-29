@@ -17,11 +17,12 @@
 | A button's edge and ring  | PASS    | Pass      | in the card's ink, on a real `Button`, by keyboard; web only |
 | Buttons on a short screen | PASS    | Pass      | 320 x 480 and 640 x 320 at 200% text, 0 to 2 actions, both edges; web only |
 | Buttons on a tiny screen  | PASS    | Pass      | 320 x 180 at 100% text, the same cases, in both Storybooks |
+| A lone card, a notice     | PASS    | Pass      | the column lowered by 150 on 320 x 300: from the lane, from the slot, and two in a pile; web only |
 | A message that fits       | PASS    | Pass      | 390 x 800: no scroll, no group, no stop of the keyboard  |
 
 Legend: Pending | Running | PASS | FAIL
 
-2026-12-28: every story was played in Chromium in the web Storybook, and every
+2026-12-29: every story was played in Chromium in the web Storybook, and every
 one not marked web only in the native one (react-native-web), with no error.
 
 ## Static Stories Status

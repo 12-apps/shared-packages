@@ -69,6 +69,13 @@ describe('a card on a screen too short for it (native)', () => {
     expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ nestedScrollEnabled: true }));
   });
 
+  it('keeps room beside its text for a letter that leans out, and the text where it was', () => {
+    render(card());
+    const inside = getComputedStyle(words().firstElementChild as HTMLElement);
+    const box = getComputedStyle(words());
+    expect([inside.paddingLeft, inside.paddingRight, box.marginLeft, box.marginRight]).toEqual(['4px', '4px', '-4px', '-4px']);
+  });
+
   it('has its sentence named, scrolled and reached by a keyboard only while it does not fit', () => {
     render(card());
     textOf(380);

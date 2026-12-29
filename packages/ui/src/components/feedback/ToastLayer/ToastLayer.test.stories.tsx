@@ -3,7 +3,8 @@ import * as React from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { ToastCard, ToastSurface } from './ToastCard';
-import { ToastFrame, ToastLane, ToastLayer } from './ToastLayer';
+import { ToastFrame, ToastLane, ToastLayer, ToastSlot, ToastSlotContent } from './ToastLayer';
+import type { ToastSlotHandle } from './ToastLayer.types';
 import { Button } from '../../form/Button';
 import { Box } from '../../layout/Box';
 
@@ -157,8 +158,6 @@ const outOfReach = (card: HTMLElement, size: { width: number; height: number }):
 
 /** A screen of `width` x `height`, read at `text` percent; `scrolls`: whether the messages are too tall for it. */
 const shortScreen = (width: number, height: number, text: number, scrolls: boolean): Story => ({
-  // Only the web's text follows the page's text size.
-  tags: text === 100 ? [] : ['native-skip'],
   parameters: { realWindow: { width, height }, viewport: { options: { short: { name: 'Short', styles: { width: `${width}px`, height: `${height}px` } } } } },
   globals: { viewport: { value: 'short' } },
   render: () => <OneByOne />,
@@ -175,12 +174,14 @@ const shortScreen = (width: number, height: number, text: number, scrolls: boole
         const card = within(body).getByTestId('toast');
         await expect(within(card).getAllByRole('button')).toHaveLength(count + 1);
         await waitFor(() => expect({ ...names, out: outOfReach(card, { width, height }) }).toEqual({ ...names, out: [] }));
-        const { top, bottom } = card.getBoundingClientRect();
-        await expect({ ...names, above: Math.min(top, 0), below: Math.max(bottom - height, 0) }).toEqual({ ...names, above: 0, below: 0 });
         const element = wordsOf(within(card).getByTestId('toast-message'));
-        await expect({ ...names, scrolls: element.scrollHeight > element.clientHeight }).toEqual({ ...names, scrolls });
+        // Native hears of the screen's size after the first drawing.
+        await waitFor(() => {
+          const { top, bottom } = card.getBoundingClientRect();
+          return expect({ ...names, above: Math.min(top, 0), below: Math.max(bottom - height, 0), scrolls: element.scrollHeight > element.clientHeight }).toEqual({ ...names, above: 0, below: 0, scrolls });
+        });
         await waitFor(() => expect(element.hasAttribute('tabindex')).toBe(scrolls));
-        await expect(within(card).queryByRole('group', { name: message })).toBe(scrolls ? element : null);
+        await waitFor(() => expect(within(card).queryByRole('group', { name: message })).toBe(scrolls ? element : null));
         // Fired, not pressed: the toast stands over it.
         await fireEvent.click(canvas.getByRole('button', { name: 'Próximo' }));
         await waitFor(() => expect(card.isConnected).toBe(false));
@@ -192,16 +193,77 @@ const shortScreen = (width: number, height: number, text: number, scrolls: boole
 });
 
 /** On a screen too short for the card, at twice the text, the sentence scrolls and every button is pressed where it stands. */
-export const ButtonsStayOnAShortScreen: Story = shortScreen(320, 480, 200, true);
+export const ButtonsStayOnAShortScreen: Story = {
+  ...shortScreen(320, 480, 200, true),
+  // Only the web's text follows the page's text size. Written here: Storybook reads a tag off the export alone.
+  tags: ['native-skip'],
+};
 
 /** The same on a phone on its side. */
-export const ButtonsStayOnALowScreen: Story = shortScreen(640, 320, 200, true);
+export const ButtonsStayOnALowScreen: Story = {
+  ...shortScreen(640, 320, 200, true),
+  // As above: the page's text size is the web's alone.
+  tags: ['native-skip'],
+};
 
 /** A screen shorter still, at the ordinary text size: the native card is held to the same rule. */
 export const ButtonsStayOnATinyScreen: Story = shortScreen(320, 180, 100, true);
 
 /** With room for it, a message is drawn whole and is no stop of the keyboard. */
 export const AMessageThatFitsDoesNotScroll: Story = shortScreen(390, 800, 100, false);
+
+const NOTICE = 150;
+
+/** A card alone in the lane, then alone in the slot, then two, under a notice the host lowers the column for. */
+function UnderANotice(): React.JSX.Element {
+  const [at, setAt] = React.useState(0);
+  const [slot, setSlot] = React.useState<ToastSlotHandle | null>(null);
+  const own = (testId: string): React.JSX.Element => (
+    <ToastFrame onPause={noop} onResume={noop}>
+      <ToastCard testId={testId} message={SENTENCE} severity="error" actions={[{ label: 'Tentar novamente' }]} dismissible dismissLabel="Fechar aviso" onAction={onAction} onClose={onClose} />
+    </ToastFrame>
+  );
+  return (
+    <>
+      <style>{`body [data-ui-toast-column=""] { top: ${NOTICE + 12}px }`}</style>
+      <Button onClick={() => setAt(at + 1)}>Próximo</Button>
+      <ToastLayer>
+        <ToastLane>
+          {at !== 1 && own('first')}
+          {at === 2 && own('second')}
+        </ToastLane>
+        <ToastSlot onReady={setSlot} testId="slot" />
+      </ToastLayer>
+      {at === 1 && slot && <ToastSlotContent into={slot}>{own('own')}</ToastSlotContent>}
+    </>
+  );
+}
+
+/** A host's notice pushes the column down: a card alone still has its buttons on the screen; in a pile the newest stays whole. */
+export const ALoneCardStaysOnTheScreenUnderANotice: Story = {
+  // The host lowers the web's column by CSS; a device's has no such rule.
+  tags: ['native-skip'],
+  parameters: { realWindow: { width: 320, height: 300 }, viewport: { options: { short: { name: 'Short', styles: { width: '320px', height: '300px' } } } } },
+  globals: { viewport: { value: 'short' } },
+  render: () => <UnderANotice />,
+  play: async ({ canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const size = { width: 320, height: 300 };
+    await expect({ width: window.innerWidth, height: window.innerHeight }).toEqual(size);
+    const next = () => fireEvent.click(canvas.getByRole('button', { name: 'Próximo' }));
+    const lone = async (testId: string): Promise<void> => {
+      const card = await page.findByTestId(testId);
+      await waitFor(() => expect({ testId, out: outOfReach(card, size) }).toEqual({ testId, out: [] }));
+      await waitFor(() => expect(card.getBoundingClientRect().top).toBeLessThan(NOTICE));
+    };
+    await lone('first');
+    await next();
+    await lone('own');
+    await next();
+    await waitFor(() => expect(Math.round(page.getByTestId('first').getBoundingClientRect().top)).toBe(NOTICE + 12));
+    await expect(page.getByTestId('second')).toBeInTheDocument();
+  },
+};
 
 /** Over the button's own colour: its edge is the card's ink, and so is the ring the keyboard's focus draws. */
 export const AButtonIsEdgedAndRingedInTheInk: Story = {
