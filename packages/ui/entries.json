@@ -10,6 +10,7 @@
   "tokens/layers": "src/tokens/layers.ts",
   "provider": "src/provider/index.ts",
   "icons": "src/icons/index.ts",
+  "icons/GlyphIcon": "src/icons/GlyphIcon.tsx",
   "mui/Box": "src/mui/Box.ts",
   "mui/Link": "src/mui/Link.ts",
   "mui/Stack": "src/mui/Stack.ts",

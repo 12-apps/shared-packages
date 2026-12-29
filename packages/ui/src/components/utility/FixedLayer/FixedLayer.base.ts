@@ -45,6 +45,15 @@ export interface FixedLayerBaseProps {
   surface?: FixedLayerSurface;
   /** `column` follows the page's column; `screen` spans the screen. Defaults to `column`. */
   width?: FixedLayerWidth;
+  /**
+   * Room kept OUTSIDE the layer's box, at the held edge and at both sides, in
+   * spacing units (`Box`'s `m`): a card that floats off the screen's edge. The
+   * page shows through it and takes the taps in it. The safe-area insets are
+   * then kept outside the box too, so `surface` paints the card and no strip.
+   * The height the layer reports includes the held edge's room. None (and `0`):
+   * the box touches the edge.
+   */
+  margin?: number;
   /** How high it is drawn: the theme's `zIndex` of that name. Defaults to `appBar`. */
   layer?: FixedLayerLevel;
   /**
@@ -56,7 +65,7 @@ export interface FixedLayerBaseProps {
    */
   disablePortal?: boolean;
   /**
-   * The layer's height in px, every time it changes, and 0 when it goes: what
+   * The layer's height in px, its `margin` at the held edge included, every time it changes, and 0 when it goes: what
    * a scroller adds at the END of what it scrolls so its last row clears the
    * layer. The layer itself takes no room in the page.
    */

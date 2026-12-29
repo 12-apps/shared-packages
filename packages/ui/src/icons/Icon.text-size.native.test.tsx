@@ -66,3 +66,19 @@ describe('Icon size="px(N)" (native)', () => {
     expect(drawn()).toEqual({ width: 20, transform: '' });
   });
 });
+
+describe('Icon inline (native)', () => {
+  const sized = <Icon name="Home" size="px(20)" inline testID="glyph" />;
+
+  it('keeps its size and is lowered by 0.15 of the text around it', () => {
+    scaleText(1);
+    render(<Text style={{ fontSize: 40 }}>{sized}</Text>);
+    expect(drawn()).toEqual({ width: 20, transform: 'translateY(6px)' });
+  });
+
+  it('is not moved outside a Text', () => {
+    scaleText(1);
+    render(sized);
+    expect(drawn()).toEqual({ width: 20, transform: '' });
+  });
+});

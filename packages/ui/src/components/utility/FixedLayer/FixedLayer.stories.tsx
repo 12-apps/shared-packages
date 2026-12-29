@@ -143,6 +143,22 @@ export const InPlaceAtTheModalLayer: Story = {
   ),
 };
 
+/** A card off the screen's edge: `margin` is outside its box, so the page shows there and takes the taps. */
+export const CardOffTheEdge: Story = {
+  args: { children: null },
+  render: () => (
+    <Box height={screenHeight()} width="100%" maxWidth={720} mx="auto" bg="default" p={2} gap={1}>
+      <Text variant="heading">Pedidos na cozinha</Text>
+      <Text>O cartão não encosta na borda da tela.</Text>
+      <FixedLayer width="screen" margin={1.5} surface="raised" label="Instalar o app" dataTestId="fixed-layer">
+        <Box bordered p={2}>
+          <Text>Instale o app para receber os pedidos.</Text>
+        </Box>
+      </FixedLayer>
+    </Box>
+  ),
+};
+
 /** In the app's shell: the layer stands ON the column's docked bottom bar, never over it. */
 export const OnTheAppBar: Story = {
   args: { children: null },
