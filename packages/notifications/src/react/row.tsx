@@ -58,7 +58,7 @@ export function NotificationRow({
         }
       >
         <Box direction="row" align="center" gap={0.75}>
-          {unread ? <Box aria-hidden width={8} height={8} radius="full" bg="primary" shrink={0} /> : null}
+          {unread ? <Box aria-hidden p={0.5} radius="full" bg="primary" shrink={0} /> : null}
           <Text variant="body" size="sm" weight={unread ? 'bold' : 'medium'} wrapAnywhere>
             {notification.title}
           </Text>
