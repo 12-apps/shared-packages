@@ -159,3 +159,16 @@ export const InkOnHover: Story = {
     </RowButton>
   ),
 };
+
+/** `inline`: the icon stays on the line of the words around it. */
+export const InALine: Story = {
+  render: () => (
+    <Text>
+      Look it up{' '}
+      <RowButton inline plain hover="ink" width="auto" direction="row" p={0.5} radius="full" aria-label="Search" focusRing={{ width: 2, offset: 2 }} onClick={() => undefined} dataTestId="inline">
+        <Icon name="Search" color="inherit" />
+      </RowButton>{' '}
+      in the list
+    </Text>
+  ),
+};

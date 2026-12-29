@@ -40,6 +40,17 @@ describe('RowButton cover, hover and description (web)', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('stays on the line of the words around it only with inline', () => {
+    render(
+      <>
+        <RowButton aria-label="In a line" inline direction="row" onClick={() => {}} dataTestId="line" />
+        <RowButton aria-label="Row" direction="row" onClick={() => {}} dataTestId="row" />
+      </>,
+    );
+    expect(screen.getByTestId('line')).toHaveStyle({ display: 'inline-flex', flexDirection: 'row' });
+    expect(screen.getByTestId('row')).toHaveStyle({ display: 'flex' });
+  });
+
   it('turns the ink, not the ground, under the pointer with hover="ink"', () => {
     render(
       <>
@@ -50,6 +61,9 @@ describe('RowButton cover, hover and description (web)', () => {
     const hoverOf = (id: string) => rulesOf(screen.getByTestId(id)).split('\n').filter((line) => line.includes(':hover')).join('\n');
     expect(hoverOf('ink')).toMatch(/[^-]color:/u);
     expect(hoverOf('ink')).not.toContain('background-color');
+    // As the wash: never where a tap leaves the hover behind, never while disabled.
+    expect(hoverOf('ink')).toContain(':hover:not(:disabled)');
+    expect(rulesOf(screen.getByTestId('ink'))).toMatch(/@media \(hover: ?hover\)/u);
     expect(rulesOf(screen.getByTestId('wash'))).toContain('background-color: rgba(0, 0, 0, 0.04)');
   });
 });

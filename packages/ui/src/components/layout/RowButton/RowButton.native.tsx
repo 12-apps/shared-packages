@@ -49,10 +49,19 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   // What a row holds is its content, never an option of its own.
   const content = <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>;
   if (cover) {
+    const over = ({ pressed: down }: { pressed: boolean }) => [styles.cover, wash(down)];
+    if (label?.trim()) {
+      return (
+        <>
+          <View style={resolved as ViewStyle}>{content}</View>
+          <Pressable {...button} style={over} />
+        </>
+      );
+    }
     return (
       <>
-        <View style={resolved as ViewStyle}>{content}</View>
-        <Pressable {...button} style={({ pressed: down }) => [styles.cover, wash(down)]} />
+        <Pressable {...button} style={resolved as ViewStyle}>{content}</Pressable>
+        <Pressable {...HIT_AREA} disabled={disabled} onPress={onClick} onPressIn={onPressIn} onLongPress={onLongPress} style={over} />
       </>
     );
   }
@@ -65,6 +74,9 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
 
 /** Over everything the card draws, words after the row included: a device hands a touch to the view on top. */
 const styles = StyleSheet.create({ cover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1 } });
+
+/** The stretched press of a `cover` row named by its words: the row is the button, this is only where a finger lands. */
+const HIT_AREA = { accessible: false, focusable: false, tabIndex: -1, 'aria-hidden': true, importantForAccessibility: 'no-hide-descendants' } as const;
 
 /** As the row itself says it: a radio's role and state, the current row, else the toggle's state. */
 (RowButton as NoPressRuled<RowButtonProps>).readsWhenOffAs = ({ role, checked, current, pressed }) => {

@@ -34,10 +34,16 @@ const RESETS = {
 const HOVER: SxProps<Theme> = { '@media (hover: hover)': { '&:hover:not(:disabled)': { bgcolor: 'action.hover' } } };
 
 /** `hover="ink"`: what the row holds turns primary under the pointer, and no ground is washed. */
-const HOVER_INK: SxProps<Theme> = { color: 'text.primary', '&:hover': { color: 'primary.main' } };
+const HOVER_INK: SxProps<Theme> = {
+  color: 'text.primary',
+  '@media (hover: hover)': { '&:hover:not(:disabled)': { color: 'primary.main' } },
+};
 
 /** `cover`: the button's hit area, stretched over the positioned box around it. With no `content` it draws no box, and with no `inset` one of no size. */
 const COVER: SxProps<Theme> = { '&::after': { content: '""', position: 'absolute', inset: 0 } };
+
+/** `inline`: the row keeps its own flex layout, in the line of the words around it. */
+const INLINE: SxProps<Theme> = { display: 'inline-flex' };
 
 /** The row's own keyboard ring, when it is not `plain` and names none. */
 const RING: SxProps<Theme> = {
@@ -51,10 +57,11 @@ const RING: SxProps<Theme> = {
 const DISABLED: SxProps<Theme> = { '&:disabled': { cursor: 'default' } };
 
 /** The states over the row's layout: `plain` keeps the caller's look, a named `focusRing` replaces the row's own. */
-const statesFor = ({ plain, hover, cover }: Pick<RowButtonProps, 'plain' | 'hover' | 'cover'>, ownRing: boolean): SxProps<Theme>[] => [
+const statesFor = ({ plain, hover, cover, inline }: Pick<RowButtonProps, 'plain' | 'hover' | 'cover' | 'inline'>, ownRing: boolean): SxProps<Theme>[] => [
   ...(plain || hover === 'ink' ? [] : [HOVER]),
   ...(hover === 'ink' ? [HOVER_INK] : []),
   ...(cover ? [COVER] : []),
+  ...(inline ? [INLINE] : []),
   ...(plain || !ownRing ? [] : [RING]),
   DISABLED,
 ];
@@ -65,7 +72,7 @@ const statesFor = ({ plain, hover, cover }: Pick<RowButtonProps, 'plain' | 'hove
  * `aria-label` or, without one, by its content. Lays out with `Box`'s own props.
  */
 export const RowButton: React.FC<RowButtonProps> = (props) => {
-  const { onClick, disabled, current, pressed, role, checked, plain, cover, hover, children, 'aria-label': label, 'aria-describedby': describedBy, ...boxProps } = props;
+  const { onClick, disabled, current, pressed, role, checked, plain, cover, hover, inline, children, 'aria-label': label, 'aria-describedby': describedBy, ...boxProps } = props;
   const uiTheme = useUiTheme();
   const muiTheme = useTheme();
   useUnnamedRowWarning(label, children);
@@ -82,7 +89,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
       aria-current={current ? 'true' : undefined}
       {...rowState({ role, checked, pressed })}
       data-testid={resolveTestId(layout)}
-      sx={[RESETS, resolved, ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor({ plain, hover, cover }, layout.focusRing === undefined)] as SxProps<Theme>}
+      sx={[RESETS, resolved, ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor({ plain, hover, cover, inline }, layout.focusRing === undefined)] as SxProps<Theme>}
     >
       {children}
     </MuiBox>

@@ -89,4 +89,5 @@ cannot sit inside one). `aria-describedby` gives back the sentence that an
 ```
 
 `hover="ink"` is for a row that is a lone icon: the icon (`color="inherit"`)
-turns primary under the pointer, with no wash.
+turns primary under the pointer, with no wash. `inline` keeps it on the line of
+the words around it (web; give it `width="auto"`).

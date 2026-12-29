@@ -29,7 +29,7 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    * The id of the words that describe the button after its name, for a row
    * whose `aria-label` replaces what it shows. Native has no such link: a
    * `cover` row leaves its words on the screen as elements of their own, read
-   * after the button; without `cover` it is web only, so put what matters in
+   * before the button; without `cover` it is web only, so put what matters in
    * the `aria-label`.
    */
   'aria-describedby'?: string;
@@ -87,4 +87,10 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    * pointer and keeps the body ink. Unset, the wash (or nothing, when `plain`).
    */
   hover?: 'ink';
+  /**
+   * Sits in a line of text, as a lone icon in a header does: the words before
+   * and after it stay on its line. Give it `width="auto"`. Web only: native has
+   * no line for a view to sit in, and a flex parent lays both out alike.
+   */
+  inline?: boolean;
 }
