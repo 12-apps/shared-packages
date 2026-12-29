@@ -59,11 +59,11 @@ export function NotificationRow({
       >
         <Box direction="row" align="center" gap={0.75}>
           {unread ? <Box aria-hidden width={8} height={8} radius="full" bg="primary" shrink={0} /> : null}
-          <Text variant="body" size="sm" weight={unread ? 'bold' : 'medium'}>
+          <Text variant="body" size="sm" weight={unread ? 'bold' : 'medium'} wrapAnywhere>
             {notification.title}
           </Text>
         </Box>
-        <Text variant="caption" size="xs" color="secondary">
+        <Text variant="caption" size="xs" color="secondary" wrapAnywhere>
           {notification.body}
         </Text>
         <Text variant="caption" size="xs" color="secondary" italic>

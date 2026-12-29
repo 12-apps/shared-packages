@@ -48,6 +48,17 @@ describe('what the web surface keeps for a page', () => {
     expect(around.display).not.toBe('flex');
   });
 
+  it('breaks a word longer than the row in a title and in a body, so the panel never scrolls sideways', async () => {
+    const title = 'Exame-Laboratorial-Hematologico-Completo-2026-08-13-000123456789';
+    const body = 'https://clinica.example/exames/000123456789000123456789000123456789';
+    const item = { id: 'n1', category: 'consultas', title, body, link: null, data: {}, readAt: null, createdAt: '2026-08-13T09:00:00.000Z' };
+    const { Panel } = surface({ ...PAGES, '/api/account/notifications?limit=20': { items: [item], nextCursor: null } });
+    render(<Panel open onClose={vi.fn()} />);
+    const wrap = (words: Element) => window.getComputedStyle(words).getPropertyValue('overflow-wrap');
+    expect(wrap(await screen.findByText(title))).toBe('anywhere');
+    expect(wrap(screen.getByText(body))).toBe('anywhere');
+  });
+
   it('holds the controls a host puts on a row to the 40 px floor while their slot is 600 px or less', async () => {
     const item = { id: 'n2', category: 'consultas', title: 'Consulta', body: '', link: null, data: {}, readAt: null, createdAt: '2026-08-13T09:00:00.000Z' };
     const pages = { ...PAGES, '/api/account/notifications?limit=20': { items: [item], nextCursor: null } };
