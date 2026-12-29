@@ -73,7 +73,7 @@ describe('show', () => {
 
 describe('minTapSize (native)', () => {
   it('changes nothing: a device cannot restyle a child control', () => {
-    const own = { gap: 1, below: { width: 600, minTapSize: 40 } } as const;
+    const own = { gap: 1, below: { width: 600, minTapSize: 'px(40)' } } as const;
     expect(applyBelow(own, at(300))).toEqual({ props: own, hidden: false });
   });
 });

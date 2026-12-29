@@ -96,11 +96,18 @@ describe('Box below columns on a box that is no grid (web)', () => {
 });
 
 describe('Box below minTapSize (web)', () => {
-  it('holds every button and link inside to the floor while the entry holds, in px whatever the text size', () => {
-    render(<Box below={{ container: 'slot', width: 'px(600)', minTapSize: 40 }} />);
+  it('holds every button and link inside to the floor while the entry holds, a number in design px and a px(N) as that very px', () => {
+    render(
+      <>
+        <Box below={{ container: 'slot', width: 'px(600)', minTapSize: 'px(40)' }} />
+        <Box below={{ container: 'design', width: 'px(600)', minTapSize: 40 }} />
+      </>,
+    );
     const controls = String.raw`\.[\w-]+ button,\s*\.[\w-]+ a,\s*\.[\w-]+ \[role="button"\]`;
-    const floor = new RegExp(String.raw`@container box-slot \(width < 600px\)\{${controls}\{min-height:40px;min-width:40px;\}\}`, 'u');
-    expect(allCss()).toMatch(floor);
+    const floor = (name: string, least: string) =>
+      new RegExp(String.raw`@container box-${name} \(width < 600px\)\{${controls}\{min-height:${least};min-width:${least};\}\}`, 'u');
+    expect(allCss()).toMatch(floor('slot', '40px'));
+    expect(allCss()).toMatch(floor('design', String.raw`2\.5rem`));
   });
 });
 

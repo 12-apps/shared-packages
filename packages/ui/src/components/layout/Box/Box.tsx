@@ -11,6 +11,7 @@ import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
+import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -95,6 +96,14 @@ const containerSx = (name: string | undefined): SxProps<Theme>[] =>
 /** `columns` or `rows` makes the box a grid, in a `below` entry too. */
 const gridsBox = (entry: BoxBelow): boolean => entry.columns !== undefined || entry.rows !== undefined;
 
+/** The floor under every button and link inside: design px through `rem`, a `px(N)` that very px. */
+function tapFloorSx(size: BoxBelow['minTapSize'], theme: Theme): Record<string, Record<string, string>> {
+  if (size === undefined) return {};
+  const px = parsePx(size);
+  const least = px === null ? rem(theme, Number(size)) : rawPx(px);
+  return { '& button, & a, & [role="button"]': { minHeight: least, minWidth: least } };
+}
+
 /** What one `below` entry writes, as CSS. */
 function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid: boolean): Record<string, string | Record<string, string>> {
   const props = belowOverrides(entry);
@@ -105,9 +114,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, isGrid
     ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
-    ...(entry.minTapSize === undefined
-      ? {}
-      : { '& button, & a, & [role="button"]': { minHeight: `${entry.minTapSize}px`, minWidth: `${entry.minTapSize}px` } }),
+    ...tapFloorSx(entry.minTapSize, theme),
   };
 }
 

@@ -9,13 +9,11 @@ import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { DENSE_DASH, DENSE_WORDS } from './Stepper.dense';
 import {
   CIRCLE_SIZE,
   CONNECTOR_MARGIN,
   CONNECTOR_MIN,
-  DENSE_CONNECTOR,
-  DENSE_FONT_SIZE,
-  DENSE_LINE_HEIGHT,
   STEP_ICON_SIZE,
   STEP_MIN_WIDTH,
   stepAriaLabel,
@@ -38,11 +36,7 @@ const StepperRoot = styled(Box, {
   flexDirection: orientation === 'horizontal' ? 'row' : 'column',
   // Use flex-start to align all step circles at the same vertical position
   alignItems: 'flex-start',
-  // `dense` fits a card of a fixed width, so its sizes are px, not rem: a larger
-  // browser font would push the last step out of the card.
-  ...(dense && {
-    '& .MuiTypography-root': { fontSize: `${DENSE_FONT_SIZE}px`, lineHeight: DENSE_LINE_HEIGHT },
-  }),
+  ...(dense && DENSE_WORDS),
 }));
 
 const StepItem = styled(Box, {
@@ -126,10 +120,11 @@ const StepConnector = styled(Box, {
           height: rem(theme, 2),
           // Vertically centered on the circle (circle/2 - 1 for the 2px line).
           marginTop: rem(theme, CIRCLE_SIZE[size] / 2 - 1),
-          marginLeft: dense ? `${DENSE_CONNECTOR}px` : rem(theme, CONNECTOR_MARGIN),
-          marginRight: dense ? `${DENSE_CONNECTOR}px` : rem(theme, CONNECTOR_MARGIN),
+          marginLeft: rem(theme, CONNECTOR_MARGIN),
+          marginRight: rem(theme, CONNECTOR_MARGIN),
           // Only binds when the row is squeezed: a phone keeps a short dash.
-          minWidth: dense ? `${DENSE_CONNECTOR}px` : rem(theme, CONNECTOR_MIN),
+          minWidth: rem(theme, CONNECTOR_MIN),
+          ...(dense && DENSE_DASH),
         }
       : {
           width: rem(theme, 2),

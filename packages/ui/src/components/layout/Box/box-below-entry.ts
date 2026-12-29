@@ -15,11 +15,12 @@ export interface BoxBelowChanges {
   /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
   rows?: BoxBaseProps['rows'];
   /**
-   * The least height and width, in px, of every button and link inside the box
+   * The least height and width of every button and link inside the box
    * there: a touch floor under controls the box is handed and does not draw.
+   * Design px through the type scale, or `'px(40)'`, that very px ({@link BoxPx}).
    * Web only: a device cannot restyle a child's control (see NATIVE-NOTES).
    */
-  minTapSize?: number;
+  minTapSize?: number | BoxPx;
 }
 
 /** A container width: design px through the type scale, or `px(N)`, that very px whatever the text size ({@link BoxPx}). */

@@ -57,7 +57,7 @@ export const TouchFloorOnHandedControls: Story = {
     <Box gap={2}>
       {([320, 640] as const).map((width) => (
         <Box key={width} container="slot" width={width} bordered radius="md" p={1.5}>
-          <Box direction="row" align="center" gap={1} below={{ container: 'slot', width: 'px(600)', minTapSize: 40 }} dataTestId={`slot-${width}`}>
+          <Box direction="row" align="center" gap={1} below={{ container: 'slot', width: 'px(600)', minTapSize: 'px(40)' }} dataTestId={`slot-${width}`}>
             <Button size="xs" variant="outline">Aceitar</Button>
             <Button size="xs" variant="ghost">Recusar</Button>
           </Box>

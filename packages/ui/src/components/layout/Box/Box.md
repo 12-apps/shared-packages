@@ -153,12 +153,13 @@ hides the box. A box with no such container around it is drawn.
 
 ## A touch floor under controls the box is handed
 
-`minTapSize` holds every button and link inside the box to at least that many px
-in height and width while the entry holds, for a slot a host fills with its own
-controls:
+`minTapSize` holds every button and link inside the box to at least that height
+and width while the entry holds, for a slot a host fills with its own controls.
+A number is design px and follows the text size, as `width` does; `'px(40)'` is
+40 px at every text size:
 
 ```tsx
-<Box direction="row" gap={1} below={{ width: 'px(600)', minTapSize: 40 }}>{actions}</Box>
+<Box direction="row" gap={1} below={{ width: 'px(600)', minTapSize: 'px(40)' }}>{actions}</Box>
 ```
 
 Web only. A device cannot restyle a child's control, so there each control brings
