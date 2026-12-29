@@ -1,13 +1,15 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Text } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box.native';
 import type { BoxProps } from './Box.types.native';
 import { ContainerScope } from './box-container.native';
 import { sharesLine } from './box-inline';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { BoxButton } from '../BoxButton/BoxButton.native';
+import { BoxForm } from '../BoxForm/BoxForm.native';
 import { Button } from '../../form/Button/Button.native';
 import { Stack } from '../Stack/Stack.native';
 
@@ -25,6 +27,7 @@ describe('Box (native): flow', () => {
 
   it('block and no flow draw the same view', () => {
     render(<><Box flow="block" p={1} dataTestId="box" /><Box p={1} dataTestId="unset" /></>);
+    expect(styleOf('box').alignSelf).not.toBe('flex-start');
     expect(screen.getByTestId('box').className).toBe(screen.getByTestId('unset').className);
     expect(screen.getByTestId('box').getAttribute('style')).toBe(screen.getByTestId('unset').getAttribute('style'));
   });
@@ -45,6 +48,27 @@ describe('Box (native): flow', () => {
     const cells = ['a', 'b', 'c'].map((id) => screen.getByTestId(id).parentElement);
     expect(new Set(cells).size).toBe(3);
     for (const cell of cells) expect(cell?.parentElement).toBe(cells[0]?.parentElement);
+  });
+
+  it('a grid keeps closed what would lose something: another component, a below, a divider', () => {
+    const Own = ({ children }: { flow: 'none'; children: React.ReactNode }): React.ReactElement => <Text testID="own">{children}</Text>;
+    render(
+      <Box columns={2}>
+        <Own flow="none">Own</Own>
+        <Box flow="none" below={{ width: 600, hidden: true }}><Text testID="a">A</Text><Text testID="b">B</Text></Box>
+        <Stack flow="none" divider={<Text testID="line">-</Text>}><Text>C</Text><Text>D</Text></Stack>
+      </Box>,
+    );
+    expect(screen.getByTestId('own').textContent).toBe('Own');
+    expect(screen.getByTestId('a').parentElement).toBe(screen.getByTestId('b').parentElement);
+    expect(screen.getAllByTestId('line')).toHaveLength(1);
+  });
+
+  it('a form with no box in a grid still submits', () => {
+    const onSubmit = vi.fn();
+    render(<Box columns={2}><BoxForm flow="none" onSubmit={onSubmit}><BoxButton type="submit"><Text>Send</Text></BoxButton></BoxForm></Box>);
+    fireEvent.click(screen.getByRole('button'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('none in a row leaves a full-width button the free room, as with no box round it', () => {

@@ -7,16 +7,17 @@ interface MaybeUnboxed {
   flow?: BoxBaseProps['flow'];
   below?: BoxBaseProps['below'];
   divider?: React.ReactNode;
+  onSubmit?: unknown;
 }
 
 /** A `Box` or a `Stack` that draws no box, so what it holds are items of the parent, as a Fragment's children are. */
 export const isUnboxed = (node: React.ReactElement): boolean =>
   (node.type as { rowReadable?: boolean }).rowReadable === true && (node.props as MaybeUnboxed).flow === 'none';
 
-/** One a grid may open to give each child a cell: not one that may hide them, nor one that draws dividers between them. */
+/** One a grid may open to give each child a cell: not one that may hide them, that draws dividers between them, or whose `onSubmit` a button inside runs. */
 export const opensInGrid = (node: React.ReactElement): boolean => {
-  const { below, divider } = node.props as MaybeUnboxed;
-  return isUnboxed(node) && below === undefined && !divider;
+  const { below, divider, onSubmit } = node.props as MaybeUnboxed;
+  return isUnboxed(node) && below === undefined && !divider && onSubmit === undefined;
 };
 
 /** `inline`: at the start of its line, never stretched over it, unless the box says where it sits. */
