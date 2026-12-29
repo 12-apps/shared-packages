@@ -33,16 +33,15 @@ const recordingMonaco = (log: (call: string) => void) => {
 };
 
 /** The loader keeps the first Monaco it was given, so every case here asks the same one. */
-let calls: string[];
-loader.config({ monaco: recordingMonaco((call) => void calls.push(call)) });
-beforeEach(() => {
-  calls = [];
-});
+const log = vi.fn<(call: string) => void>();
+const calls = () => log.mock.calls.flat();
+loader.config({ monaco: recordingMonaco(log) });
+beforeEach(() => void log.mockClear());
 
 it('gives Monaco its themes before the first editor is drawn', async () => {
   render(<CodeEditor copy={{} as CodeEditorCopy} language="sql" value="" placeholder="select 1" />);
-  await waitFor(() => expect(calls).toContain('create'));
-  expect(calls.slice(0, 3)).toEqual(['define custom-light', 'define custom-dark', 'create']);
+  await waitFor(() => expect(calls()).toContain('create'));
+  expect(calls().slice(0, 3)).toEqual(['define custom-light', 'define custom-dark', 'create']);
 });
 
 it('gives an open editor the inks of a theme that changes under it', async () => {
@@ -52,10 +51,10 @@ it('gives an open editor the inks of a theme that changes under it', async () =>
     </ThemeProvider>
   );
   const { rerender } = render(at(4.5));
-  await waitFor(() => expect(calls).toContain('create'));
-  const before = calls.length;
+  await waitFor(() => expect(calls()).toContain('create'));
+  const before = calls().length;
   rerender(at(7));
-  await waitFor(() => expect(calls.slice(before)).toEqual(['define custom-light', 'define custom-dark']));
+  await waitFor(() => expect(calls().slice(before)).toEqual(['define custom-light', 'define custom-dark']));
 });
 
 describe.each([['light', vs], ['dark', vs_dark]] as const)('the %s editor theme', (scheme, base: EditorThemeData) => {
