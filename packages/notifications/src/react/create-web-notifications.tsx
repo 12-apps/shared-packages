@@ -1,24 +1,19 @@
-import { useState, type ComponentType, type JSX } from 'react';
+import type { ComponentType } from 'react';
 
-import { messagesOf, type NotificationMessages } from '../messages';
+import type { NotificationMessages } from '../messages';
 
-import { createNotificationsApiClient, type NotificationsApiClient } from './api';
-import { useInboxBellBadge, useLiveBellBadge, type BellBadge } from './bell-badge';
-import { BellButton, LiveBellButton, type BellButtonProps } from './bell-button';
-import {
-  useUnreadCount,
-  type NotificationsSignalHook,
-  type NotificationsSubscribe,
-} from './hooks';
-import { createInboxStore, type InboxStore } from './inbox-state';
+import type { NotificationsApiClient } from './api';
+import type { BellBadge } from './bell-badge';
+import { bindBell, type BellButtonProps } from './bell-button';
+import type { NotificationsSignalHook, NotificationsSubscribe } from './hooks';
+import type { InboxStore } from './inbox-state';
 import type { LiveActivitiesConfig } from './live-config';
-import { createLiveSeenStore, type LiveSeenStore } from './live-seen';
-import { lazyNotificationsPanel } from './panel-lazy';
-import type { NotificationsPanelProps } from './panel';
 import { lazyPreferencesPage } from './page-lazy';
+import type { NotificationsPanelProps } from './panel';
 import type { PreferencesScreenProps } from './preferences-screen';
 import type { NotificationActionsRenderer } from './row-actions';
-import { httpNotificationsTransport, type NotificationsTransport } from './transport';
+import { composeSurface, surfaceParts } from './surface';
+import type { NotificationsTransport } from './transport';
 import type { WebPushSetupConfig } from './web-push-setup';
 
 /**
@@ -148,107 +143,16 @@ export interface BadgeHookOptions {
   live?: boolean;
 }
 
-/** What the factory passes both badge hooks: whatever realtime wiring it has. */
-type SubscribeOption = {
-  subscribe?: NotificationsSubscribe;
-  useSignal?: NotificationsSignalHook;
-};
-
 /**
- * The two badge hooks, bound to this factory's store.
- *
- * `useBellBadge` is chosen ONCE here, the same way `Bell` is below and for the
- * same reason: `live.useActivities` is a hook, so which implementation runs
- * must not be a per-render decision.
+ * The browser's factory: the page brings the browser's Web Push client, loaded
+ * with it. `device.ts` is the entry of a React Native app, which has none.
  */
-function bindBadgeHooks(
-  store: InboxStore,
-  subscribeOption: SubscribeOption,
-  liveSeen: LiveSeenStore,
-  live: LiveActivitiesConfig | undefined,
-): Pick<WebNotifications, 'useUnreadCount' | 'useBellBadge'> {
-  return {
-    useUnreadCount: (options = {}) => useUnreadCount(store, { ...options, ...subscribeOption }),
-    useBellBadge: live
-      ? (options = {}) => useLiveBellBadge(store, live, liveSeen, { ...options, ...subscribeOption })
-      : (options = {}) => useInboxBellBadge(store, { ...options, ...subscribeOption }),
-  };
-}
-
 export function createWebNotifications(config: NotificationsWebConfig): WebNotifications {
-  const messages = messagesOf(config);
-  const api = createNotificationsApiClient(
-    config.apiBase,
-    config.transport ?? httpNotificationsTransport(messages.operationFailed),
+  const parts = surfaceParts(config);
+  return composeSurface(
+    config,
+    parts,
+    bindBell(parts),
+    lazyPreferencesPage(parts, () => import('./web-push-client')),
   );
-  const store = createInboxStore(api);
-  const webPush = config.webPush ?? {};
-  const subscribe = config.subscribe;
-  const subscribeOption = {
-    ...(subscribe ? { subscribe } : {}),
-    ...(config.useSignal ? { useSignal: config.useSignal } : {}),
-  };
-
-  // One store per factory, shared by the bell that READS it and the panel that
-  // WRITES it — the same arrangement as the inbox store above, and for the same
-  // reason: two independent copies would disagree about what the reader saw.
-  const liveSeen = createLiveSeenStore();
-
-  // Chosen ONCE, here, because `useActivities` is a hook and the choice must
-  // not be made per render: a bell that read an optional config inside itself
-  // would be calling a hook conditionally.
-  const live = config.liveActivities;
-  const Bell: ComponentType<BellButtonProps> = live
-    ? (props) => (
-        <LiveBellButton
-          {...props}
-          store={store}
-          messages={messages}
-          live={live}
-          seen={liveSeen}
-          {...subscribeOption}
-        />
-      )
-    : (props) => (
-        <BellButton {...props} store={store} messages={messages} {...subscribeOption} />
-      );
-  const Panel = lazyNotificationsPanel({
-    store,
-    messages,
-    ...(live ? { live, liveSeen } : {}),
-    ...(config.renderActions ? { renderActions: config.renderActions } : {}),
-  });
-
-  const badgeHooks = bindBadgeHooks(store, subscribeOption, liveSeen, live);
-
-  function BellWithPanel({
-    enabled = true,
-    onNavigate,
-  }: {
-    enabled?: boolean;
-    onNavigate?: (link: string) => void;
-  }): JSX.Element {
-    const [open, setOpen] = useState(false);
-    return (
-      <>
-        <Bell enabled={enabled} onClick={() => setOpen(true)} />
-        <Panel
-          open={open}
-          onClose={() => setOpen(false)}
-          {...(onNavigate ? { onNavigate } : {})}
-        />
-      </>
-    );
-  }
-
-  return {
-    page: lazyPreferencesPage({ api, messages, webPush }),
-    BellButton: Bell,
-    Panel,
-    BellWithPanel,
-    ...badgeHooks,
-    store,
-    api,
-    messages,
-  };
 }

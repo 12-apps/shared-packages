@@ -71,6 +71,13 @@ describe('show', () => {
   });
 });
 
+describe('minTapSize (native)', () => {
+  it('changes nothing: a device cannot restyle a child control', () => {
+    const own = { gap: 1, below: { width: 600, minTapSize: 'px(40)' } } as const;
+    expect(applyBelow(own, at(300))).toEqual({ props: own, hidden: false });
+  });
+});
+
 describe('a twin on each side of one line (native)', () => {
   it('draws one of the two at every width, on Stack too', async () => {
     render(

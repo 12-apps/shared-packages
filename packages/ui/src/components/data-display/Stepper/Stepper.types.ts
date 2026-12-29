@@ -17,6 +17,7 @@ export interface StepItemProps {
   isLast: boolean;
   orientation: 'horizontal' | 'vertical';
   size: SizeValue;
+  dense: boolean;
   variant: 'linear' | 'non-linear';
   clickable: boolean;
   onStepClick?: (id: string) => void;
