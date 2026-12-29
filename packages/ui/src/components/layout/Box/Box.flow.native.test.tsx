@@ -33,8 +33,7 @@ describe('Box (native): flow', () => {
   });
 
   it('none draws the children and no view', () => {
-    render(<Box dataTestId="parent"><Box flow="none" p={2} bg="paper" dataTestId="box">{child}</Box></Box>);
-    expect(screen.queryAllByTestId('box')).toHaveLength(0);
+    render(<Box dataTestId="parent"><Box flow="none" p={2} bg="paper">{child}</Box></Box>);
     expect(screen.getByTestId('child').parentElement).toBe(screen.getByTestId('parent'));
   });
 
@@ -103,6 +102,15 @@ describe('Box (native): flow', () => {
     act(() => rerender(at(700)));
     expect(holder()).toBe('contents');
     expect(mounts).toEqual(['mounted']);
+  });
+
+  it('none is no container, so a `below` inside measures the one around', () => {
+    render(
+      <ContainerScope name="panel" width={500}>
+        <Box flow="none" container="pane"><Box below={{ width: 600, hidden: true }} dataTestId="inner" /></Box>
+      </ContainerScope>,
+    );
+    expect(getComputedStyle(screen.getByTestId('inner')).display).toBe('none');
   });
 });
 

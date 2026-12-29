@@ -4,19 +4,20 @@ import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } fr
 import { contentTheme } from './box-colors';
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
-import { BOX_INERT_OPACITY } from './Box.base';
 import { useFrameWidth, useViewWidth } from './box-arranged-width.native';
 import { QueryProbe } from './box-query-probe.native';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { flowSelf, opensInGrid, Unboxed } from './box-flow.native';
+import { warnOfNativeFlow, type FlowUse } from './box-flow.warning';
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
 import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
+import { boxStates, HIDDEN } from './box-states.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { useKeptEnd } from './use-kept-end.native';
@@ -40,36 +41,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   // The measured View places nothing: an absolute child stays placed against the content container.
   unpositioned: { position: 'static' },
-  // `inert`: no text selection and no touch inside; dimmed to MUI's disabled opacity unless the box sets its own.
-  inert: { userSelect: 'none', pointerEvents: 'none' },
-  inertDim: { opacity: BOX_INERT_OPACITY },
 });
-
-/**
- * What an `inert` box tells assistive technology: it is disabled, and what it
- * holds is out of the screen reader's reach, as the web's `inert` takes it out
- * of the accessibility tree: `importantForAccessibility` on Android
- * (TalkBack), `accessibilityElementsHidden` on iOS (VoiceOver).
- */
-const INERT_A11Y = {
-  accessibilityState: { disabled: true },
-  'aria-disabled': true,
-  'aria-hidden': true, // react-native-web reads neither prop below
-  importantForAccessibility: 'no-hide-descendants',
-  accessibilityElementsHidden: true,
-} as const;
-
-/**
- * What a `focusable` box carries: `tabIndex={-1}`, focusable from code and
- * never a Tab stop (react-native-web writes it to the DOM; React Native reads
- * it on Android). Not `accessible`: on iOS that makes the box one VoiceOver
- * element and hides the controls inside it (a "Ver planos" button under the
- * message). A `View` draws no focus ring, so there is none to drop.
- */
-const FOCUS_TARGET = { tabIndex: -1 } as const;
-
-/** `below`'s `hidden`: out of the layout, as the web's `display: none`. */
-const HIDDEN = { display: 'none' } as const;
 
 /**
  * A grid box on native: a wrapping row of cells once measured (`Columns`'
@@ -340,13 +312,9 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
-/** The accessibility, focus and look an `inert` or `focusable` box carries (its own `opacity` wins over the dim), and a box `below` hides. */
-function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean, resolved: NativeBoxLayout) {
-  const dimmed = layout.inert === true && resolved.opacity === undefined;
-  return {
-    a11y: { ...(layout.inert ? INERT_A11Y : {}), ...(layout.focusable ? FOCUS_TARGET : {}) },
-    extraStyle: [layout.inert ? styles.inert : null, dimmed ? styles.inertDim : null, hidden ? HIDDEN : null],
-  };
+/** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
+function checkFlow(use: FlowUse): void {
+  if (process.env.NODE_ENV !== 'production') warnOfNativeFlow(use);
 }
 
 /** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
@@ -354,6 +322,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
+  checkFlow({ ...props, component, onLayout });
   const { a11y, extraStyle } = boxStates(layout, hidden, resolved);
   const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
@@ -366,7 +335,9 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
       </UiThemeContext.Provider>
     </ContainerScope>
   );
-  if (layout.flow === 'none') return <Unboxed below={layout.below} hidden={hidden}>{children}</Unboxed>;
+  if (layout.flow === 'none') {
+    return <Unboxed {...heading} {...a11y} {...onLayoutProp(onLayout)} {...rest} ref={ref} box={{ ...props, component, onLayout, style }} testID={testID} hidden={hidden} style={style}>{children}</Unboxed>;
+  }
   const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
   if (!layout.scroll) {
     return (

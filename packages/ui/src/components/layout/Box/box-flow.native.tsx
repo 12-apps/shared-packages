@@ -1,37 +1,71 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
 
 import type { BoxBaseProps } from './Box.base';
-
-interface MaybeUnboxed {
-  flow?: BoxBaseProps['flow'];
-  below?: BoxBaseProps['below'];
-  divider?: React.ReactNode;
-  onSubmit?: unknown;
-}
+import { acts } from './box-flow-acts';
+import { inertState } from './box-states.native';
+import type { BoxProps } from './Box.types.native';
+import { flatChildren } from '../../../platform/flat-children';
 
 /** A `Box` or a `Stack` that draws no box, so what it holds are items of the parent, as a Fragment's children are. */
-export const isUnboxed = (node: React.ReactElement): boolean =>
-  (node.type as { rowReadable?: boolean }).rowReadable === true && (node.props as MaybeUnboxed).flow === 'none';
+const isUnboxed = (node: React.ReactElement): boolean =>
+  (node.type as { rowReadable?: boolean }).rowReadable === true && (node.props as BoxBaseProps).flow === 'none';
 
-/** One a grid may open to give each child a cell: not one that may hide them, that draws dividers between them, or whose `onSubmit` a button inside runs. */
-export const opensInGrid = (node: React.ReactElement): boolean => {
-  const { below, divider, onSubmit } = node.props as MaybeUnboxed;
-  return isUnboxed(node) && below === undefined && !divider && onSubmit === undefined;
-};
+/** One a grid may open to give each child a cell: not one that does anything besides look, nor one that draws dividers between them. */
+export const opensInGrid = (node: React.ReactElement): boolean => isUnboxed(node) && !acts(node.props as object) && !(node.props as { divider?: unknown }).divider;
+
+/** One a row reads through: not one that puts a view round each child to shut it off. */
+export const opensInRow = (node: React.ReactElement): boolean => isUnboxed(node) && shutOf(node.props as BoxProps) === null;
 
 /** `inline`: at the start of its line, never stretched over it, unless the box says where it sits. */
 export const flowSelf = ({ flow, alignSelf }: BoxBaseProps): { alignSelf?: 'flex-start' } =>
   flow === 'inline' && alignSelf === undefined ? { alignSelf: 'flex-start' } : {};
 
-const styles = StyleSheet.create({ unboxed: { display: 'contents' }, hidden: { display: 'none' } });
+const styles = StyleSheet.create({
+  unboxed: { display: 'contents' },
+  hidden: { display: 'none' },
+  // The view that shuts a child off places nothing: an absolute child stays placed against the parent.
+  shut: { position: 'static' },
+});
+
+/** The props of a `View` that shut off all it holds. */
+const SHUTS = ['aria-hidden', 'accessibilityElementsHidden', 'importantForAccessibility', 'pointerEvents'] as const;
 
 /**
- * `flow="none"`: the children and nothing round them. A box that `below` may
- * hide keeps a view that lays nothing out, so crossing the width never
- * remounts them.
+ * What the box takes from its children, as props of the view each one is put
+ * in, or `null` for a box that names none. The answer goes by the props
+ * WRITTEN, not by their values: `inert={busy}` keeps its views while it is
+ * `false`, so turning it never mounts the children again.
  */
-export function Unboxed({ below, hidden, children }: Pick<BoxBaseProps, 'below'> & { hidden: boolean; children?: React.ReactNode }): React.ReactElement {
-  if (below === undefined) return <>{children}</>;
-  return <View style={hidden ? styles.hidden : styles.unboxed}>{children}</View>;
+function shutOf(box: BoxProps): ViewProps | null {
+  const named = SHUTS.filter((key) => box[key] !== undefined);
+  const touches = StyleSheet.flatten(box.style)?.pointerEvents;
+  if (box.inert === undefined && named.length === 0 && touches === undefined) return null;
+  const { a11y, style } = inertState(box.inert);
+  const styled: ViewStyle | null = touches === undefined ? null : { pointerEvents: touches };
+  return { ...a11y, ...Object.fromEntries(named.map((key) => [key, box[key]])), style: [styles.shut, style, styled] };
 }
+
+interface UnboxedProps extends ViewProps {
+  /** The box's props as written. */
+  box: BoxProps;
+  hidden: boolean;
+}
+
+/**
+ * `flow="none"`: the children, and nothing round them that lays out or draws.
+ *
+ * A box that does anything besides look keeps a view at `display: 'contents'`
+ * with all of it: its handlers, its test id, its role, a `below` that may hide
+ * it. A phone draws no native view for that one, so what must reach the
+ * children there (`inert`, `aria-hidden`, `pointerEvents`) goes on a real view
+ * round each child.
+ */
+export const Unboxed = React.forwardRef<View, UnboxedProps>(({ box, hidden, style, children, ...said }, ref) => {
+  const shut = shutOf(box);
+  const held = shut === null ? children : flatChildren(children, '', opensInGrid).map(({ key, child }) => <View key={key} {...shut}>{child}</View>);
+  if (ref === null && !acts(box)) return <>{held}</>;
+  return <View ref={ref} {...said} style={[hidden ? styles.hidden : styles.unboxed, style]}>{held}</View>;
+});
+
+Unboxed.displayName = 'Unboxed';

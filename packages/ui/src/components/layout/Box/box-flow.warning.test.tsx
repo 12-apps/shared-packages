@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { flowMistake } from './box-flow.warning';
+import { flowMistake, nativeFlowLoss, type FlowUse } from './box-flow.warning';
 
 /** What development says of a `flow` that would lose a role, and of a `plain` with nothing to remove. */
 
@@ -11,6 +11,8 @@ describe('flowMistake', () => {
     ['another element', { flow: 'none', component: 'ul' }],
     ['a role', { flow: 'none', role: 'group' }],
     ['a name', { flow: 'none', 'aria-label': 'Totals' }],
+    ['a name from another element', { flow: 'none', 'aria-labelledby': 'title' }],
+    ['a place in the tab order', { flow: 'none', tabIndex: 0 }],
     ['the focus', { flow: 'none', focusable: true }],
   ])('refuses flow="none" on %s', (_name, use) => {
     expect(flowMistake(use)).toContain('flow="none"');
@@ -33,6 +35,18 @@ describe('flowMistake', () => {
   });
 });
 
+describe('nativeFlowLoss', () => {
+  it.each(['testID', 'dataTestId', 'id', 'role', 'aria-label', 'aria-labelledby', 'aria-live', 'focusable', 'tabIndex', 'onLayout', 'onAccessibilityTap'])('names %s, which needs a view', (key) => {
+    expect(nativeFlowLoss({ flow: 'none', [key]: 'given' })).toContain(`\`${key}\``);
+  });
+
+  it('says nothing of what still works, nor of a box that is drawn', () => {
+    expect(nativeFlowLoss({ flow: 'none', inert: true, below: {}, style: {}, 'aria-hidden': true, pointerEvents: 'none', onTouchStart: () => undefined, p: 2, role: undefined } as FlowUse)).toBeNull();
+    expect(nativeFlowLoss({ flow: 'inline', role: 'group' })).toBeNull();
+    expect(nativeFlowLoss({ role: 'group' })).toBeNull();
+  });
+});
+
 describe('Box: the warning', () => {
   const warn = vi.spyOn(console, 'warn');
   beforeEach(() => {
@@ -46,6 +60,16 @@ describe('Box: the warning', () => {
     render(<><Box flow="none" role="group" /><Box flow="none" role="group" /></>);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toContain('flow="none"');
+  });
+
+  it('names the prop on native, or says the mistake', async () => {
+    const { warnOfNativeFlow } = await import('./box-flow.warning');
+    warnOfNativeFlow({ flow: 'none', role: 'group' });
+    warnOfNativeFlow({ flow: 'none', role: 'group' });
+    warnOfNativeFlow({ flow: 'none', component: 'ul' });
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0]?.[0]).toContain('`role`');
+    expect(warn.mock.calls[1]?.[0]).toContain('flow="none"');
   });
 
   it('is never said for a box used as meant', async () => {
