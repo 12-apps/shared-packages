@@ -23,11 +23,5 @@ export {
 } from './toast-host';
 export { Toast, ToastPortal, type ToastProps } from './toast';
 export { ToastCard, ToastSurface, type ToastCardProps } from './toast-card';
-export {
-  InverseTheme,
-  TOAST_VIEWPORT_SX,
-  inverseColors,
-  inverseTheme,
-  toastSurfaceSx,
-} from '@12-apps/ui/feedback/ToastLayer';
+export { InverseTheme } from '@12-apps/ui/feedback/ToastLayer';
 export { useToastStore } from './use-toast-store';

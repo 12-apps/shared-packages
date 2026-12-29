@@ -8,6 +8,7 @@ import { TOAST_LAYER_EDGE_GAP } from './ToastLayer.metrics';
 import type {
   ToastFrameProps,
   ToastLaneProps,
+  ToastLayerEdge,
   ToastLayerOffset,
   ToastLayerProps,
   ToastSlotContentProps,
@@ -16,14 +17,21 @@ import type {
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem, sxRem } from '../../../tokens/relative';
 
+/** How far from the top or the bottom of the window: its safe area, `past` (a bar over it, when there is one) and the edge gap. */
+const fromEdge = (edge: ToastLayerEdge, past = '') => (theme: Theme): string =>
+  `calc(env(safe-area-inset-${edge}, 0px) + ${past}${rem(theme, TOAST_LAYER_EDGE_GAP)})`;
+
+/** Cards one under the other, a gap apart. */
+const STACKED_SX = { display: 'flex', flexDirection: 'column', gap: 1 } as const;
+
 /**
  * The column. Its height is DEFINITE (top and bottom are both set) so the slot
  * can hand its children a percentage to resolve.
  */
-export const TOAST_VIEWPORT_SX = {
+const TOAST_VIEWPORT_SX = {
   position: 'fixed',
-  top: (theme: Theme) => `calc(env(safe-area-inset-top, 0px) + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
-  bottom: (theme: Theme) => `calc(env(safe-area-inset-bottom, 0px) + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
+  top: fromEdge('top'),
+  bottom: fromEdge('bottom'),
   left: sxRem(TOAST_LAYER_EDGE_GAP),
   right: sxRem(TOAST_LAYER_EDGE_GAP),
   mx: 'auto',
@@ -31,9 +39,7 @@ export const TOAST_VIEWPORT_SX = {
   // Over every sheet: a toast raised from inside a stacked modal must not
   // land under it. The same height a menu portalled out of a sheet takes.
   zIndex: (theme: Theme) => stackedOverlayZIndex(theme) + 1,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 1,
+  ...STACKED_SX,
   pointerEvents: 'none',
 } as const;
 
@@ -49,8 +55,7 @@ function bottomLaneSx(offset: ToastLayerOffset) {
     // The card in it counts the bar out of the screen's height.
     '--toast-offset': length,
     top: undefined,
-    bottom: (theme: Theme) =>
-      `calc(env(safe-area-inset-bottom, 0px) + ${length} + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
+    bottom: fromEdge('bottom', `${length} + `),
   } as const;
 }
 
@@ -76,30 +81,29 @@ function inBody(node: React.ReactNode): React.ReactNode {
  */
 export function ToastLayer({ edge = 'top', offset = 0, testId, children }: ToastLayerProps): React.JSX.Element {
   const announced = useStaysAnnounced();
-  if (edge === 'top') {
-    return (
-      <>
-        {inBody(
-          <Box ref={announced} data-testid={testId} data-ui-toast-column="" sx={TOAST_VIEWPORT_SX}>
-            {children}
-          </Box>,
-        )}
-      </>
-    );
-  }
+  const top = edge === 'top';
   return (
     <>
       {inBody(
-        <Box ref={announced} data-testid={testId} sx={bottomLaneSx(offset)}>
+        <Box
+          ref={announced}
+          data-testid={testId}
+          data-ui-toast-column={top ? '' : undefined}
+          sx={top ? TOAST_VIEWPORT_SX : bottomLaneSx(offset)}
+        >
           {/* The marker sits INSIDE the fixed lane, never on it, on an element that draws no box
               (`display: contents`): hosts move the top column with `[data-ui-toast-column]`
               rules (a `top` under a notice, margins to a corner). On the lane a `top` would
               stretch it and draw the toast at the top; on a box, a margin would shrink the cards.
               With no box every such rule does nothing, while a probe's
               `closest('[data-ui-toast-column]')` still finds it. */}
-          <Box data-ui-toast-column="bottom" sx={{ display: 'contents' }}>
-            {children}
-          </Box>
+          {top ? (
+            children
+          ) : (
+            <Box data-ui-toast-column="bottom" sx={{ display: 'contents' }}>
+              {children}
+            </Box>
+          )}
         </Box>,
       )}
     </>
@@ -128,9 +132,7 @@ export function ToastSlot({ onReady, testId }: ToastSlotProps): React.JSX.Elemen
       ref={onReady}
       data-testid={testId}
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
+        ...STACKED_SX,
         flex: '1 1 auto',
         minHeight: 0,
         // The margin takes the room there is, and is none when the card is the taller.
@@ -156,9 +158,7 @@ export function ToastLane({ children }: ToastLaneProps): React.JSX.Element {
       aria-live="polite"
       aria-atomic="false"
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
+        ...STACKED_SX,
         flexShrink: 0,
         [LONE_IN_LANE]: { flexShrink: 1, minHeight: 0, justifyContent: 'flex-end' },
       }}
