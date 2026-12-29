@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { act, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import type { DataViewQuery, DataViewServer } from '@12-apps/ui/data-display/DataViews';
@@ -89,6 +89,34 @@ describe('on the web', () => {
     list.emit(query({ page: 2 }));
     expect(window.location.search).toBe('?view=cards&page=2');
     expect(shown()).toBe('view=cards&page=2 (page 2)');
+  });
+
+  it('replaces the address on a filter, so Back leaves the list instead of undoing it', () => {
+    const list = makeList(web);
+    render(
+      <BrowserRouter>
+        <list.List />
+      </BrowserRouter>,
+    );
+    const entries = window.history.length;
+    list.emit(query({ pills: { role: ['caixa'] } }));
+    expect(shown()).toBe('role=caixa (page 1)');
+    expect(window.history.length).toBe(entries);
+  });
+
+  it('keeps the newer search under a memory router, where the address never moves', () => {
+    const list = makeList(web);
+    render(
+      <MemoryRouter initialEntries={['/list?q=one']}>
+        <list.List />
+      </MemoryRouter>,
+    );
+    // Held: the list has emitted nothing yet, so its search looks new.
+    list.emit(query({ search: 'one', pills: { role: ['caixa'] } }));
+    list.set(new URLSearchParams('q=two'));
+    act(() => vi.advanceTimersByTime(250));
+    expect(window.location.search).toBe('');
+    expect(shown()).toBe('q=two&role=caixa (page 1)');
   });
 });
 

@@ -820,7 +820,7 @@ describe("what the react-native build of the root reaches", () => {
     ]);
   });
 
-  it("leaves the web-only entries without one", () => {
+  it("leaves the self-check page, which is web-only, without one", () => {
     expect(pkg.exports["./self-check"]).toBe("./src/react/self-check.tsx");
   });
 

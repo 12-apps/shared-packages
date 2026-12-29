@@ -231,8 +231,8 @@ problem that did not throw, use `reportWarning`.
 
 ### Reporting from every device
 
-The root entry and `/report` both have a `react-native` build, and both report
-to the one reporter the host binds. A module that only reports a caught error
+The root entry, `/react` and `/report` each have a `react-native` build, and all
+three report to the one reporter the host binds. A module that only reports a caught error
 (a screen's data helper) imports the smaller one:
 
 ```ts
@@ -297,8 +297,7 @@ are replaced.
 Until a reporter is bound a report is **dropped**, as one made before
 `startObservability` is on the web; bind it before the first render. The context
 is kept either way. `startObservability` fetches nothing and installs no global
-handler there: the host's native SDK owns both. `/react` and `/self-check` stay
-web-only.
+handler there: the host's native SDK owns both. Only `/self-check` stays web-only.
 
 ### A route that crashes in an app
 

@@ -102,7 +102,13 @@ class RouteErrorBoundaryImpl extends Component<BoundaryProps, BoundaryState> {
     // …and the same crash now leaves the device (FUT-717). A no-op until the app
     // is handed a DSN, or on native a reporter, so dev, CI and tests stay offline.
     const { platform, onCrash = platform.reportCrash } = this.props;
-    onCrash(error, info.componentStack);
+    try {
+      onCrash(error, info.componentStack);
+    } catch (reporterError) {
+      // Thrown out of here, it would unmount the very fallback the crash needs.
+      // eslint-disable-next-line no-console
+      console.error("[route] crash reporter failed", reporterError);
+    }
   }
 
   override componentDidUpdate(previous: BoundaryProps): void {

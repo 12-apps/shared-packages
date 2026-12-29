@@ -12,8 +12,9 @@
  * around the screen, above whatever goes away while the rows load.
  *
  * React Native's `URLSearchParams` cannot be copied with
- * `new URLSearchParams(other)`, which gives an empty one. A function handed to
- * the setter gets params of its own: change those and return them.
+ * `new URLSearchParams(other)`, which loses every param and adds a junk one. A
+ * function handed to the setter gets params of its own: change those and return
+ * them.
  */
 import {
   createContext,

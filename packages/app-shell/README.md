@@ -171,7 +171,7 @@ the provider holds the search. What that means on a device:
 - **With no provider, both hooks throw** and name what is missing. A list that kept
   no filter would look like a server that ignores them.
 - **Change the params `setSearch` hands your function, and return them.** React
-  Native's `new URLSearchParams(other)` gives an empty copy.
+  Native's `new URLSearchParams(other)` loses every param and adds a junk one.
 
 ## Three things worth knowing before you read the code
 
