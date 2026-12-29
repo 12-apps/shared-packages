@@ -5,7 +5,7 @@ import { ALERT_DIALOG_CLOSE, ALERT_DIALOG_PAPER } from './AlertDialog.metrics';
 import { blend, rgbValues } from '../../../tokens/color';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
 import { BOUNDARY_MIN_CONTRAST, exactRatio, heldText, inkOn, stepUntilHeld } from '../../form/Button/Button.hover';
-import { dialogPaper } from '../../form/Form/Form.ink';
+import { dialogPaper } from '../../../tokens/dialog-paper';
 
 type Variant = AlertDialogProps['variant'];
 

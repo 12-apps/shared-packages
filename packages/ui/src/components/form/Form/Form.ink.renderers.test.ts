@@ -13,7 +13,8 @@ function inks(mode: 'light' | 'dark', paper: string, danger: string): { web: str
     palette: {
       ...base.palette,
       background: { ...base.palette.background, paper },
-      danger: { ...base.palette.danger, main: danger },
+      // A bare MUI theme carries no `ink`, so the native one is read without it too.
+      danger: { ...base.palette.danger, main: danger, ink: undefined },
     },
   };
   const web = createTheme({ palette: { mode, background: { paper }, error: { main: danger } } });
