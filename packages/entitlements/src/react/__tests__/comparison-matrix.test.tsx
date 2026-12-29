@@ -7,7 +7,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { ComparisonTier } from '../../plan-wire';
-import { ComparisonMatrix, type MatrixDensity } from '../comparison-matrix';
+import { ComparisonMatrix } from '../comparison-matrix';
 import { buildMatrix } from '../comparison-rows';
 import { IncludedMark } from '../marks';
 import { PT_BR_ENTITLEMENTS_WEB_COPY } from '../pt-BR';
@@ -31,7 +31,7 @@ function tier(key: string, current: boolean): ComparisonTier {
   };
 }
 
-function draw(currentLabel: string | null, density: MatrixDensity = 'full'): void {
+function draw(currentLabel: string | null, density: 'full' | 'compact' = 'full'): void {
   const tiers = [tier('free', true), tier('pro', false)];
   render(
     <ComparisonMatrix
