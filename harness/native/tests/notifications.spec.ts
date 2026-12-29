@@ -30,6 +30,7 @@ for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as 
     // The press area is the whole card, its lane included.
     const [cardBox, pressBox] = [await card.boundingBox(), await page.getByTestId('live-activity-open-visit-42').boundingBox()];
     expect(pressBox?.height ?? 0).toBeGreaterThan((cardBox?.height ?? Infinity) - 4);
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: nothing overflows the width under test, which the test itself sets.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `test-results/notifications-panel-${width}-${mode}.png` });

@@ -145,6 +145,14 @@ describe('a live card on a device', () => {
     expect(screen.getByTestId('live-activity-open-visit-42')).toBeDefined();
   });
 
+  it('draws the bell over a store that already holds what was seen', async () => {
+    const { BellWithPanel } = surface(live());
+    const storage = memory();
+    storage.setItem(SEEN_KEY, JSON.stringify({ 'visit-42': VISIT.updatedAt }));
+    mount(<BellWithPanel onNavigate={vi.fn()} />, storage);
+    expect(await screen.findByTestId('notifications-bell')).toBeDefined();
+  });
+
   it('remembers what was seen in the store the host bound, not in the browser', async () => {
     const { Panel } = surface(live());
     const storage = memory();

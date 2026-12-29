@@ -754,8 +754,8 @@ createWebNotifications({
 - Layout is ours: the controls start from the left, side by side when they fit
   and each across the row when the row is narrower than 15rem (a container
   query, never the viewport). The controls' height is yours, on the web and on a
-  device: give each at least 40 px (`tapSize` or `minTapHeight` on ui's
-  `Button`). Pass the controls as direct children of one fragment (or an
+  device: the list no longer holds them to a 40 px floor, so give each at least
+  40 px yourself (`tapSize` or `minTapHeight` on ui's `Button`). Pass the controls as direct children of one fragment (or an
   array) so each is one flex item.
 - Called during the row's render, once per row per render: return an element,
   keep hooks in the component it names, and do not throw. The words on the

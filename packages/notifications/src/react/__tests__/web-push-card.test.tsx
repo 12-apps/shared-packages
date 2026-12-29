@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CLINIC_MESSAGES } from '../../__tests__/host-copy';
 import { createWebNotifications } from '../create-web-notifications';
 import type { NotificationsTransport } from '../transport';
+import type { WebPushSetupConfig } from '../web-push-setup';
 
 /** The browser's push step, through the page a web host routes to. */
 configure({ asyncUtilTimeout: 5_000 });
@@ -44,12 +45,12 @@ function browser({ holds, permission }: { holds: boolean; permission: Notificati
   return { register };
 }
 
-function mountPage(registered = false): void {
+function mountPage(registered = false, webPush: Partial<WebPushSetupConfig> = {}): void {
   const { page: Page } = createWebNotifications({
     apiBase: '/api/account',
     messages: CLINIC_MESSAGES,
     transport: transport(registered),
-    webPush: { swPath: '/host-sw.js' },
+    webPush: { swPath: '/host-sw.js', ...webPush },
   });
   render(<Page />);
 }
@@ -79,6 +80,16 @@ describe('the push step in a browser', () => {
     mountPage();
     await pressEnable();
     expect(await screen.findByText(CLINIC_MESSAGES.devicePushDenied)).toBeDefined();
+  });
+
+  it('never asks the device of a host that also has an app: the browser answers', async () => {
+    const { register } = browser({ holds: false, permission: 'granted' });
+    const devicePermission = vi.fn(() => Promise.resolve('denied' as const));
+    mountPage(false, { devicePermission });
+    await pressEnable();
+    expect(await screen.findByText(CLINIC_MESSAGES.devicePushOn)).toBeDefined();
+    expect(register).toHaveBeenCalledWith('/host-sw.js');
+    expect(devicePermission).not.toHaveBeenCalled();
   });
 
   it('is on at mount only while the server still has this subscription', async () => {
