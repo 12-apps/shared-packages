@@ -72,6 +72,14 @@
       "types": "./dist/types/tokens/scales.d.ts",
       "default": "./dist/tokens.js"
     },
+    "./tokens/color": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/color.entry.native.d.ts",
+        "default": "./dist/native/tokens/color.js"
+      },
+      "types": "./dist/types/tokens/color.entry.d.ts",
+      "default": "./dist/tokens/color.js"
+    },
     "./tokens/layers": {
       "react-native": {
         "types": "./dist/types-native/tokens/layers.native.d.ts",

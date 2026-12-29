@@ -129,8 +129,10 @@ describe('what the native root entry is allowed to reach', () => {
   const reached = closure(join(pkgRoot, 'src/index.native.ts'));
   const names = [...reached.files].map((f) => f.slice(pkgRoot.length + 1)).sort();
 
-  it('imports no package, and never the web recovery or the web index', () => {
-    expect([...reached.bare]).toEqual([]);
+  it('imports no package but the contrast formula, and never the web recovery or the web index', () => {
+    // Safe on a device and with no framework: that entry of `@12-apps/ui` imports nothing at all, which the
+    // package's own `color-entry.test.ts` holds. Any other package here still fails.
+    expect([...reached.bare]).toEqual(['@12-apps/ui/tokens/color']);
     expect(names).toContain('src/core/chunk-recovery.native.ts');
     expect(names).not.toContain('src/core/chunk-recovery.ts');
     expect(names).not.toContain('src/index.ts');

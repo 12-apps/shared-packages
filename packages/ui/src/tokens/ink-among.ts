@@ -1,0 +1,39 @@
+/**
+ * THE FIRST INK OF A LIST THAT READS ON A GROUND ONLY THE DATA KNOWS (FUT-8227).
+ *
+ * A cell of a heat map takes its ground from a value and offers a few inks for it. The formula, the laying of a
+ * see-through colour and the choice are the tokens' own; this file only says in which order they are asked. Both
+ * renderers call it: it reads only what their two themes share.
+ */
+import { blend, decomposeColor, getContrastRatio } from './color';
+import { resolveContrast } from './contrast.core';
+import { firstHeld, inkOn } from './hold-contrast';
+import { contrastText } from './ink-over';
+import type { RendererTheme } from './renderer-theme';
+
+/**
+ * `color` washed over the theme's card ground at `amount` (times its own
+ * alpha), as one opaque colour — what the reader actually sees.
+ */
+export function tintOver(theme: RendererTheme, color: string, amount: number): string {
+  const ground = inkOn(theme.palette.background.paper, theme.palette.background.default);
+  return blend(ground, color, amount * (decomposeColor(color).values[3] ?? 1));
+}
+
+/**
+ * The first ink that reads at `minimum` on `background`; when none does, the
+ * one that reads best. The palette's own contrast text is always the last
+ * candidate, so there is always an answer.
+ */
+export function readableInk(
+  theme: RendererTheme,
+  background: string,
+  candidates: readonly string[],
+  /** The contrast to reach: WCAG AA's 4.5:1 for body text, 3:1 for LARGE text (a KPI figure). */
+  minimum = resolveContrast().text,
+): string {
+  const last = theme.palette.getContrastText?.(background) ?? contrastText(background);
+  const inks = [...candidates, last];
+  const ratio = (index: number): number => getContrastRatio(inkOn(inks[index] ?? last, background), background);
+  return inks[firstHeld([...inks.keys()], ratio, minimum, 0)] ?? last;
+}

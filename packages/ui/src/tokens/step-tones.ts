@@ -1,4 +1,5 @@
-import { blend, decomposeColor, getContrastRatio } from './color';
+import { getContrastRatio } from './color';
+import { inkOn } from './hold-contrast';
 import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY, type InkChoices } from './ink-over';
 
 /** The ratio a step's digit is held to in dark mode (WCAG's for body text). */
@@ -38,7 +39,7 @@ export function stepFills({ palette }: StepTonesTheme): { idle: string; hover: s
 
 /** The contrast `ink` paints at on `fill`: a translucent ink is composited first. */
 function paintedContrast(ink: string, fill: string): number {
-  return getContrastRatio(blend(fill, ink, decomposeColor(ink).values[3] ?? 1), fill);
+  return getContrastRatio(inkOn(ink, fill), fill);
 }
 
 /**
