@@ -101,6 +101,16 @@ describe('HeaderButton: a word for a glyph', () => {
       fireEvent.mouseLeave(button);
       expect(glyph()).toBe(atRest);
     });
+
+    it('reads on the grey MUI paints for `inherit`, at rest and under a pointer', () => {
+      const { grey } = page.palette;
+      const [rest, hover] = mode === 'light' ? [grey[300], grey.A100] : [grey[800], grey[700]];
+      render(<ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
+      expect(getComputedStyle(screen.getByRole('button')).getPropertyValue('--variant-containedBg')).toBe(rest);
+      expect(exactSeen(glyph(), rest)).toBeGreaterThanOrEqual(4.5);
+      fireEvent.mouseEnter(screen.getByRole('button'));
+      expect(exactSeen(glyph(), hover)).toBeGreaterThanOrEqual(4.5);
+    });
   });
 
   it('keeps the ink of the fill at rest where the device hovers nothing, and after it was disabled under the pointer', () => {

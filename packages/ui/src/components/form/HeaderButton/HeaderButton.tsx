@@ -43,8 +43,10 @@ function useFill({ variant, color, disabled }: Required<Pick<HeaderButtonProps, 
   // A disabled button hears no pointer leave it.
   if (hovered && disabled) setHovered(false);
   const step = hovered ? 'dark' : 'main';
+  // MUI's own steps for `inherit`, which is in no role.
+  const grey = palette.mode === 'dark' ? palette.grey[hovered ? 700 : 800] : palette.grey[hovered ? 'A100' : 300];
   return {
-    fill: variant === 'contained' && color !== 'inherit' && !disabled ? palette[color][step] : undefined,
+    fill: variant === 'contained' && !disabled ? (color === 'inherit' ? grey : palette[color][step]) : undefined,
     // MUI paints its hover where the device has one, and a tap leaves it on as the browser's own events do.
     onMouseEnter: () => setHovered(window.matchMedia?.('(hover: hover)').matches ?? true),
     onMouseLeave: () => setHovered(false),
@@ -101,8 +103,7 @@ export function HeaderButton({
         textTransform: 'none',
       }}
     >
-      {/* MUI's own grey, in no palette role. */}
-      <OnFill fill={fill} own={variant === 'contained' && color === 'inherit' && !disabled}>
+      <OnFill fill={fill}>
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
           {icon}
         </Box>

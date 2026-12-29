@@ -66,7 +66,6 @@ const renderer: Renderer = {
   veils: ['glass', 'minimal', 'gradient'].map((variant) => [`${variant} Table`, (words) => <Table variant={variant as 'glass'} data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />]),
   // Its gradient stays painted over the disabled grey.
   fills: [
-    ['contained inherit HeaderButton', (words) => <HeaderButton color="inherit" text="go" icon={words} />],
     ['disabled gradient Button', (words) => <Button variant="gradient" disabled>{words}</Button>],
     ['loading gradient Button', (words) => <Button variant="gradient" loading>{words}</Button>],
   ],
