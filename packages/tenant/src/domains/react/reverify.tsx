@@ -3,7 +3,7 @@
  * remove, the answer it gets in the row, and how the row tells the TXT record
  * was found again.
  */
-import { useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX, type RefObject } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
@@ -31,6 +31,7 @@ function VerifyButton({
   disabled,
   rate,
   label,
+  buttonRef,
   onVerify,
 }: {
   reVerify: boolean;
@@ -38,10 +39,12 @@ function VerifyButton({
   disabled: boolean;
   rate: boolean;
   label: string;
+  buttonRef: RefObject<HTMLButtonElement | null>;
   onVerify: () => void;
 }): JSX.Element {
   return (
     <Button
+      ref={buttonRef}
       variant="solid"
       color="primary"
       size="sm"
@@ -53,6 +56,23 @@ function VerifyButton({
       {label}
     </Button>
   );
+}
+
+/**
+ * Where the keyboard goes after a live row's answer: to the plan chip that took
+ * the button's place, and back to the button once the rate warning is closed.
+ * (The warning itself takes the focus while it is shown: `RateAnswer`.)
+ */
+function useAnswerFocus(answer: 'plan' | 'rate' | null) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const chipRef = useRef<HTMLDivElement>(null);
+  const before = useRef(answer);
+  useEffect(() => {
+    if (answer === 'plan') chipRef.current?.focus();
+    if (answer === null && before.current === 'rate') buttonRef.current?.focus();
+    before.current = answer;
+  }, [answer]);
+  return { buttonRef, chipRef };
 }
 
 /**
@@ -77,11 +97,14 @@ export function VerifyControl({
   onVerify: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
+  const { buttonRef, chipRef } = useAnswerFocus(answer);
   const live = copy.active;
   const reVerify = !pending && live !== undefined;
   if (reVerify && answer === 'plan') {
     return (
       <Chip
+        ref={chipRef}
+        tapFloor
         label={live.planLocked}
         icon={<Icon name="LockOutlined" size="xs" />}
         variant="outlined"
@@ -99,7 +122,38 @@ export function VerifyControl({
       disabled={disabled}
       rate={answer === 'rate'}
       label={label}
+      buttonRef={buttonRef}
       onVerify={onVerify}
+    />
+  );
+}
+
+/**
+ * Too many tries: the warning takes the keyboard focus, since the button it
+ * holds can keep none, and its close is a 40px target.
+ */
+function RateAnswer({ refusal }: { refusal: RowRefusalState }): JSX.Element | null {
+  const { copy } = useDomainsScreen();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  if (copy.active === undefined) return null;
+  return (
+    <Alert
+      ref={ref}
+      variant="warning"
+      description={copy.active.verifyRate}
+      action={
+        <Button
+          variant="text"
+          size="sm"
+          tapSize="px(40)"
+          icon={<Icon name="Close" size="xs" />}
+          aria-label={copy.closeAlert}
+          onClick={refusal.onDismiss}
+          dataTestId={`${refusal.testId}-close`}
+        />
+      }
+      data-testid={refusal.testId}
     />
   );
 }
@@ -121,21 +175,10 @@ export function ReVerifyAnswer({
   const { copy } = useDomainsScreen();
   const live = copy.active;
   if (live === undefined) return null;
-  if (refusal?.reason === 'rate') {
-    return (
-      <Alert
-        variant="warning"
-        description={live.verifyRate}
-        closable
-        closeLabel={copy.closeAlert}
-        onClose={refusal.onDismiss}
-        data-testid={refusal.testId}
-      />
-    );
-  }
+  if (refusal?.reason === 'rate') return <RateAnswer refusal={refusal} />;
   if (refusal?.reason === 'plan') {
     return (
-      <Text variant="caption" size="xs" wrapAnywhere data-testid={refusal.testId}>
+      <Text variant="caption" size="xs" wrapAnywhere role="status" data-testid={refusal.testId}>
         {live.planNote}
       </Text>
     );

@@ -231,6 +231,22 @@ describe('a live domain: Verificar and its answers', () => {
     await waitFor(() => expect(dismiss).toHaveBeenCalledWith('d1'));
   });
 
+  it('too many tries: the warning takes the focus Verificar held, and gives it back once closed', () => {
+    const { rerender } = render(<Card />);
+    screen.getByTestId('domain-verify').focus();
+    rerender(<Card errors={[refusal('rate')]} />);
+    expect(document.activeElement).toBe(screen.getByTestId('domains-error'));
+    rerender(<Card />);
+    expect(document.activeElement).toBe(screen.getByTestId('domain-verify'));
+  });
+
+  it('too many tries: the close is a tap-sized button of its own', () => {
+    render(<Card errors={[refusal('rate')]} />);
+    const close = screen.getByTestId('domains-error-close');
+    expect(close.tagName).toBe('BUTTON');
+    expect(close.getAttribute('aria-label')).toBe('«close»');
+  });
+
   it('not in the plan: the locked chip in the button\'s place, opening the plans, and the line under it', () => {
     const onShowPlans = vi.fn();
     render(<Card errors={[refusal('plan')]} onShowPlans={onShowPlans} />);
@@ -241,6 +257,14 @@ describe('a live domain: Verificar and its answers', () => {
     expect(onShowPlans).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('domains-error').textContent).toBe('«planNote»');
     expect(screen.getByTestId('domain-remove')).toBeTruthy();
+  });
+
+  it('not in the plan: the line is announced, and the focus lands on the locked chip', () => {
+    const { rerender } = render(<Card />);
+    screen.getByTestId('domain-verify').focus();
+    rerender(<Card errors={[refusal('plan')]} onShowPlans={vi.fn()} />);
+    expect(screen.getByTestId('domains-error').getAttribute('role')).toBe('status');
+    expect(document.activeElement).toBe(screen.getByTestId('domain-verify-plan'));
   });
 
   it('a refusal with no reason is told by its own message', () => {
