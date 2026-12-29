@@ -134,6 +134,8 @@ function watchMotion(element: HTMLElement, repaint: () => void): () => void {
   };
   owner.addEventListener('transitionrun', started, true);
   for (const type of SETTLED) owner.addEventListener(type, settled, true);
+  // A watch that starts mid-transition has missed its `transitionrun`.
+  if (isMoving()) frame = requestAnimationFrame(follow);
   return () => {
     owner.removeEventListener('transitionrun', started, true);
     for (const type of SETTLED) owner.removeEventListener(type, settled, true);

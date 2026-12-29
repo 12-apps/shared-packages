@@ -498,6 +498,59 @@ describe('TenderSplit pinned foot surface', () => {
     }
   });
 
+  /** The surface reports a background transition until the returned call ends it. */
+  const transitioning = (surface: HTMLElement): (() => void) => {
+    const running = new Set([{ transitionProperty: 'background-color', playState: 'running' }]);
+    Object.assign(surface, { getAnimations: () => [...running] });
+    return () => running.clear();
+  };
+
+  it.each([
+    ['the panel is mounted', null],
+    ['the actions are pinned', split({})],
+  ])('follows a background already transitioning when %s', (_when, before) => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    try {
+      const repaint = sheeted();
+      const { rerender } = render(dialogLike(before));
+      const surface = screen.getByTestId('surface');
+      const end = transitioning(surface);
+      rerender(dialogLike(pinned));
+      repaint(INNER);
+      act(() => void vi.advanceTimersToNextFrame());
+      expect(worn()).toBe(solid(INNER));
+      fire(surface, 'transitionrun');
+      expect(vi.getTimerCount()).toBe(1);
+      end();
+      act(() => void vi.advanceTimersToNextFrame());
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps following when the theme object is replaced while the background transitions', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    try {
+      const repaint = sheeted();
+      const themed = (): React.JSX.Element => <ThemeProvider theme={createTheme()}>{dialogLike(pinned)}</ThemeProvider>;
+      const { rerender, unmount } = render(themed());
+      const surface = screen.getByTestId('surface');
+      transitioning(surface);
+      fire(surface, 'transitionrun');
+      rerender(themed());
+      expect(vi.getTimerCount()).toBe(1);
+      repaint(INNER);
+      act(() => void vi.advanceTimersToNextFrame());
+      expect(worn()).toBe(solid(INNER));
+      expect(vi.getTimerCount()).toBe(1);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('reads the surface again when a stylesheet is added, or a linked one arrives', async () => {
     render(dialogLike(pinned));
     const style = Object.assign(document.createElement('style'), { textContent: `.sheeted { background-color: ${INNER} !important; }` });
