@@ -71,7 +71,10 @@ function BoundPill({ picked }: { picked: string[] }): React.JSX.Element {
 
 /** The tabs a screen reader hears as selected. */
 const litTabs = (canvas: ReturnType<typeof within>): string[] =>
-  canvas.getAllByRole("tab").filter((tab) => tab.getAttribute("aria-selected") === "true").map((tab) => tab.id);
+  canvas
+    .getAllByRole("tab")
+    .filter((tab: HTMLElement) => tab.getAttribute("aria-selected") === "true")
+    .map((tab: HTMLElement) => tab.id);
 
 /** Nothing picked: "Todos" is lit and the pill is bare. */
 export const NoScope: Story = { args: { picked: [] } };
