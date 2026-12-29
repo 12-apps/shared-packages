@@ -16,7 +16,7 @@ import { baseStyles, effectStyles, getColorFromTheme, variantStyles } from '../.
 import { paginationStyles } from '../../components/navigation/Pagination/Pagination.styles';
 import { createTheme, type Theme } from '../../mui/styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
-import { blend } from '../color';
+import { alpha, blend, decomposeColor } from '../color';
 import { createUiTheme } from '../theme';
 
 type Rule = Record<string, unknown>;
@@ -49,10 +49,14 @@ const BADGE = on<BadgeVariant>({ default: true, dot: true, count: true, gradient
 /** The chips that write in the colour itself, or in a signal's: no brand's ink is on them. */
 const BADGE_WITHOUT = new Set<BadgeVariant>(['dot', 'glass', 'outline', 'secondary', 'destructive', 'success', 'warning']);
 
+/** A bar's glass as a browser shows it: laid on the header, on the toolbar inside it, and once more by that toolbar's blur of the header (read from pixels). */
+const barGlass = (fill: string): string => alpha(fill, 1 - (1 - (decomposeColor(fill).values[3] ?? 1)) ** 3);
+
 const menubar = (theme: Theme): Drawn[] =>
   MENUBAR.flatMap((variant) => BRANDS.flatMap((color) => FLAGS.flatMap((flag) => FLAGS.flatMap((transparent) => {
     const rule = barStyles(theme, { variant, color, transparent, size: 'md', glow: false, pulse: false, glass: flag, gradient: flag, blur: false, elevation: 1 });
-    return drawnIn(`Menubar ${variant} ${color} ${flag} ${transparent}`, rule as Rule);
+    const seen = drawnIn(`Menubar ${variant} ${color} ${flag} ${transparent}`, rule as Rule);
+    return variant === 'glass' ? seen.map((each) => ({ ...each, fills: each.fills.map(barGlass) })) : seen;
   }))));
 
 const command = (theme: Theme): Drawn[] =>
