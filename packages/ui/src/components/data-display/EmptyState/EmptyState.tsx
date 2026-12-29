@@ -28,6 +28,7 @@ import type { EmptyStateProps, EmptyStateVariant } from './EmptyState.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { Button } from '../../form/Button/Button';
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleWord } from '../../../tokens/role-paint';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { wordHere } from '../../../tokens/words-on-fill';
 
@@ -102,7 +103,7 @@ const HelpLink: React.FC<{
       data-testid={testId}
       sx={{
         mt: theme.spacing(HELP_LINK_MARGIN_TOP_UNITS),
-        color: theme.palette.primary.main,
+        color: roleWord(theme.palette.primary),
         textDecoration: 'none',
         '&:hover': {
           textDecoration: 'underline',

@@ -12,14 +12,14 @@ import {
 
 import { resolveSkeletonProps, skeletonInstanceTestId } from './Skeleton.helpers';
 import {
-  COMMON_BLACK,
   COMMON_WHITE,
   GLASS_BACKGROUND_ALPHA_FROM,
   GLASS_BORDER_ALPHA,
   GLASS_SHADOW,
+  GLASS_SHADOW_INK,
   PULSE,
-  SHIMMER_ALPHA,
   SHIMMER_DURATION_MS,
+  SHIMMER_INK,
   SKELETON_DEFAULT_DIMENSIONS,
   SKELETON_INTENSITY_OPACITY,
   TEXT_LINE_HEIGHT_EM,
@@ -35,7 +35,7 @@ import type {
 import { useLoopedProgress } from '../../../platform/animation';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -56,10 +56,10 @@ export function dimension(value: number | string | undefined): DimensionValue | 
 
 /** The tint the web writes: the body ink at the intensity's alpha, white in dark mode. */
 export const skeletonTint = (theme: UiTheme, intensity: SkeletonIntensity): string =>
-  alpha(
-    theme.mode === 'dark' ? COMMON_WHITE : theme.palette.text.primary,
-    SKELETON_INTENSITY_OPACITY[intensity],
-  );
+  glassOf({
+    color: theme.mode === 'dark' ? COMMON_WHITE : theme.palette.text.primary,
+    share: SKELETON_INTENSITY_OPACITY[intensity],
+  });
 
 /** MUI's radius per variant: a circle, a square rectangle, the theme's 4px on text. */
 const radiusFor = (theme: UiTheme, variant: SkeletonVariant): number => {
@@ -89,10 +89,10 @@ export function textBoxHeight(
  */
 function glassStyle(theme: UiTheme): ViewStyle {
   return {
-    backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_FROM),
+    backgroundColor: glassOf({ color: theme.palette.background.paper, share: GLASS_BACKGROUND_ALPHA_FROM }),
     borderWidth: 1,
-    borderColor: alpha(theme.palette.divider, GLASS_BORDER_ALPHA),
-    boxShadow: `0 ${GLASS_SHADOW.offsetY}px ${GLASS_SHADOW.blur}px 0 ${alpha(COMMON_BLACK, GLASS_SHADOW.alpha)}`,
+    borderColor: glassOf({ color: theme.palette.divider, share: GLASS_BORDER_ALPHA }),
+    boxShadow: `0 ${GLASS_SHADOW.offsetY}px ${GLASS_SHADOW.blur}px 0 ${GLASS_SHADOW_INK}`,
   };
 }
 
@@ -200,7 +200,7 @@ function SkeletonBox({
     >
       {shimmer ? (
         <Wash
-          color={alpha(COMMON_WHITE, SHIMMER_ALPHA)}
+          color={SHIMMER_INK}
           durationMs={SHIMMER_DURATION_MS}
           delayMs={0}
           testID={washId}

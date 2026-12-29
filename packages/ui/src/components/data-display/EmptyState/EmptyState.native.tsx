@@ -35,8 +35,8 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
+import { roleBannerLine, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -69,7 +69,7 @@ export function descriptionStyle(theme: UiTheme): TextStyle {
 export function helpLinkStyle(theme: UiTheme): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body1'),
-    color: theme.palette.primary.main,
+    color: roleWord(theme.palette.primary),
     textDecorationLine: 'none',
     marginTop: theme.spacing(HELP_LINK_MARGIN_TOP_UNITS),
     textAlign: 'center',
@@ -99,9 +99,12 @@ export function actionStyle(theme: UiTheme, variant: ActionSpec['variant']): Vie
     paddingHorizontal: padding.paddingHorizontal,
     ...(variant === 'contained'
       ? { boxShadow: MUI_CONTAINED_SHADOW, overflow: 'visible' }
-      : { borderColor: alpha(theme.palette.primary.main, ACTION_BUTTON.outlinedBorderAlpha) }),
+      : { borderColor: roleBannerLine(theme.palette.primary, ACTION_BUTTON.outlinedBorderAlpha) }),
   };
 }
+
+/** The filled action as `Button` paints it: the ink its glyph shares with its label. */
+const filledAction = ({ palette: { primary } }: UiTheme): { fill: string; ink: string } => ({ fill: primary.main, ink: primary.contrastText });
 
 /** MUI's `sm` breakpoint decides the action row's axis: a row from 600px up, a column below. */
 export const actionsDirection = (windowWidth: number): 'row' | 'column' =>
@@ -120,7 +123,7 @@ function ActionButton({ spec, testID }: { spec: ActionSpec; testID: string }): R
     <Icon
       name={spec.icon}
       size={ACTION_BUTTON.iconSize}
-      color={contained ? theme.palette.primary.contrastText : 'primary'}
+      color={contained ? filledAction(theme).ink : 'primary'}
     />
   ) : undefined;
   return (

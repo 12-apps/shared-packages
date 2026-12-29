@@ -1,4 +1,5 @@
 import type { SkeletonIntensity, SkeletonVariant } from './Skeleton.base';
+import { glassOf } from '../../../tokens/glass';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 
 /**
@@ -57,8 +58,10 @@ export const SHIMMER_DURATION_MS = 2000;
  * derived — so the shared theme has no slot for them: the renderer-free
  * absolutes stand in (`src/tokens/ink.core.ts`).
  */
-export const COMMON_BLACK = ABSOLUTE_INK.black;
 export const COMMON_WHITE = ABSOLUTE_INK.white;
+/** The shadow under the glass box, and the sheen of the shimmer. */
+export const GLASS_SHADOW_INK = glassOf({ color: ABSOLUTE_INK.black, share: GLASS_SHADOW.alpha });
+export const SHIMMER_INK = glassOf({ color: ABSOLUTE_INK.white, share: SHIMMER_ALPHA });
 
 /* ── MUI's own `Skeleton`, restated for the renderer that has no MUI ──────── */
 

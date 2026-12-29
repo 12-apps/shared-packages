@@ -1,4 +1,3 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { SkeletonProps } from './Skeleton.types';
@@ -13,7 +12,9 @@ import {
   SKELETON_DEFAULT_DIMENSIONS,
   SKELETON_INTENSITY_OPACITY,
 } from './Skeleton.metrics';
+import { glassOf } from '../../../tokens/glass';
 import { modeInk, shadowInk, sheen } from '../../../tokens/ink';
+import { roleGradient } from '../../../tokens/role-paint';
 import { rem, rems } from '../../../tokens/relative';
 
 type SkeletonVariant = NonNullable<SkeletonProps['variant']>;
@@ -55,11 +56,13 @@ const intensityOpacity = (intensity: SkeletonIntensity): number =>
   SKELETON_INTENSITY_OPACITY[intensity] ?? SKELETON_INTENSITY_OPACITY.medium;
 
 const glassmorphismStyles = (theme: Theme): CSSObject => ({
-  background: `linear-gradient(135deg,
-        ${alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_FROM)} 0%,
-        ${alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_TO)} 100%)`,
+  background: roleGradient(
+    135,
+    glassOf({ color: theme.palette.background.paper, share: GLASS_BACKGROUND_ALPHA_FROM }),
+    glassOf({ color: theme.palette.background.paper, share: GLASS_BACKGROUND_ALPHA_TO }),
+  ),
   backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)})`,
-  border: `1px solid ${alpha(theme.palette.divider, GLASS_BORDER_ALPHA)}`,
+  border: `1px solid ${glassOf({ color: theme.palette.divider, share: GLASS_BORDER_ALPHA })}`,
   boxShadow: `${rems(theme, 0, GLASS_SHADOW.offsetY, GLASS_SHADOW.blur, 0)} ${shadowInk(theme, GLASS_SHADOW.alpha)}`,
 });
 
@@ -73,12 +76,7 @@ const shimmerStyles = (theme: Theme): CSSObject => ({
     right: 0,
     bottom: 0,
     left: 0,
-    background: `linear-gradient(
-          90deg,
-          transparent,
-          ${sheen(theme, SHIMMER_ALPHA)},
-          transparent
-        )`,
+    background: roleGradient(90, 'transparent', sheen(theme, SHIMMER_ALPHA), 'transparent'),
     transform: 'translateX(-100%)',
     animation: `shimmer ${SHIMMER_DURATION_MS / 1000}s infinite`,
   },
@@ -111,10 +109,10 @@ export const skeletonSx = (
   { intensity, borderRadius, glassmorphism, shimmer, style }: SkeletonStyleArgs,
 ): CSSObject => ({
   borderRadius,
-  backgroundColor: alpha(
-    theme.palette.mode === 'dark' ? modeInk(theme) : theme.palette.text.primary,
-    intensityOpacity(intensity),
-  ),
+  backgroundColor: glassOf({
+    color: theme.palette.mode === 'dark' ? modeInk(theme) : theme.palette.text.primary,
+    share: intensityOpacity(intensity),
+  }),
   ...(shimmer && {
     position: 'relative' as const,
     overflow: 'hidden' as const,

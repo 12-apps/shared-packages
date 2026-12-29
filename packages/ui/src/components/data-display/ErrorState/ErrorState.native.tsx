@@ -22,6 +22,7 @@ import { webAria } from '../../../platform/aria';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
+import { roleBannerWash, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -54,13 +55,14 @@ export function messageStyle(theme: UiTheme): TextStyle {
   };
 }
 
-/** The 80px disc behind the glyph, in the severity's `light` shade. */
+/** The 80px disc behind the glyph, the severity's solved ground, or its `light` shade where none is solved. */
 export function iconBoxStyle(theme: UiTheme, severity: ErrorStateSeverity): ViewStyle {
+  const role = errorStatePalette(theme, severity);
   return {
     width: ERROR_ICON_BOX,
     height: ERROR_ICON_BOX,
     borderRadius: ERROR_ICON_BOX / 2,
-    backgroundColor: errorStatePalette(theme, severity).light,
+    backgroundColor: roleBannerWash(role, 1, role.light),
     opacity: ERROR_ICON_BOX_OPACITY,
     alignItems: 'center',
     justifyContent: 'center',
@@ -103,7 +105,7 @@ function ErrorIcon({
   const glyph = severity === 'error' ? 'ErrorOutline' : 'WarningAmber';
   return (
     <View testID={testId} style={iconBoxStyle(theme, severity)}>
-      {icon ? renderTextChildren(icon, iconText(theme)) : <Icon name={glyph} size={ERROR_ICON_SIZE} color={errorStatePalette(theme, severity).main} />}
+      {icon ? renderTextChildren(icon, iconText(theme)) : <Icon name={glyph} size={ERROR_ICON_SIZE} color={roleMark(theme, errorStatePalette(theme, severity))} />}
     </View>
   );
 }

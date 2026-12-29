@@ -29,6 +29,7 @@ import type { LoadingStateLabels } from '../../../copy/labels';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
+import { roleMark } from '../../../tokens/role-paint';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
 interface ViewProps {
@@ -125,6 +126,7 @@ const SpinnerView: React.FC<ViewProps> = ({ message, labels, size, className, te
     >
       <CircularProgress
         size={rem(theme, SIZE_MAP[size].spinner)}
+        sx={{ color: roleMark(theme, theme.palette.primary) }}
         data-testid={testIds.named('spinner')}
       />
       <LoadingMessage message={message} size={size} testIds={testIds} />

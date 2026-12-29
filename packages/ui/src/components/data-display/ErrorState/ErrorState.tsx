@@ -26,6 +26,7 @@ import {
 import type { ErrorStateIconFrame, ErrorStateProps, ErrorStateSeverity } from './ErrorState.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleBannerWash, roleMark } from '../../../tokens/role-paint';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
 const makeTestId =
@@ -63,11 +64,11 @@ const ErrorIcon: React.FC<{
         width: rem(theme, ERROR_ICON_BOX),
         height: rem(theme, ERROR_ICON_BOX),
         borderRadius: '50%',
-        backgroundColor: color.light,
+        backgroundColor: roleBannerWash(color, 1, color.light),
         opacity: ERROR_ICON_BOX_OPACITY,
       }}
     >
-      {icon || <Fallback sx={{ fontSize: sxRem(ERROR_ICON_SIZE), color: color.main }} />}
+      {icon || <Fallback sx={{ fontSize: sxRem(ERROR_ICON_SIZE), color: roleMark(theme, color) }} />}
     </Box>
   );
 };

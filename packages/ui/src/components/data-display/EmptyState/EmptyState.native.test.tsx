@@ -14,6 +14,7 @@ import {
 } from './EmptyState.native';
 import { MUI_CONTAINED_SHADOW } from './EmptyState.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -131,7 +132,8 @@ describe('EmptyState (native)', () => {
     expect(link).toBe(screen.getByTestId('empty-state-help-link'));
     expect(link).toHaveAttribute('href', '/ajuda');
     expect(link).not.toHaveAttribute('target');
-    expect(link.style.color).toBe('rgb(99, 102, 241)');
+    // The brand as a word: #6366F1 reads 4.47 on white, a step under the 4.5 the theme declares.
+    expect(link.style.color).toBe(roleWord(createUiTheme().palette.primary));
     expect(link.style.marginTop).toBe('8px');
     expect(link.style.fontSize).toBe('16px');
     expect(link.style.textDecoration).toBe('none');
@@ -168,7 +170,7 @@ describe('EmptyState (native)', () => {
     expect(description.maxWidth).toBe('480px');
     expect(titleStyle(theme).color).toBe(theme.palette.text.primary);
     expect(descriptionStyle(theme).color).toBe(theme.palette.text.secondary);
-    expect(helpLinkStyle(theme)).toMatchObject({ fontSize: 16, lineHeight: 24, color: theme.palette.primary.main });
+    expect(helpLinkStyle(theme)).toMatchObject({ fontSize: 16, lineHeight: 24, color: roleWord(theme.palette.primary) });
   });
 
   it('lays out like the web: 48px of padding, a 200px floor, 24px between parts, 16px inside the content', () => {
@@ -187,7 +189,7 @@ describe('EmptyState (native)', () => {
         <EmptyState title="T" helpLink={{ label: 'h', href: '#' }} primaryAction={action('p')} />
       </UiProvider>,
     );
-    expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(0, 137, 123)');
+    expect(screen.getByTestId('empty-state-help-link').style.color).toBe(roleWord(createUiTheme({ palette: { primary: '#00897b' } }).palette.primary));
     expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: '#00897b' });
   });
 
