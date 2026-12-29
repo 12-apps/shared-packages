@@ -34,7 +34,8 @@ const ROUTER = { useNavigate, useLocation, useParams, useHref, useNavigationType
 
 A native host binds its navigator the same way. `useHref` is optional; without
 it a link's `href` is its `to`. `useNavigationType` is optional too; see below.
-A hook read with no provider above throws and names the provider.
+A hook read with no provider above throws and names the provider; a `Link` does
+not need one on the web (see [Link](#with-no-provider)).
 
 ### In an app's tests
 
@@ -143,6 +144,18 @@ the segment to the next param.
 On the web it is a real anchor with the bound `href`: a plain click is the
 router's move, and a modified or middle click (new tab, new window) stays the
 browser's. On native a press calls the bound `navigate`.
+
+### With no provider
+
+On the web a `Link` with no provider above it (an error page, a mail preview, a
+page outside the app's router) is a plain anchor: its `href` is `to`, as it is
+spelled, and every click is the browser's, a full page load. `onClick`,
+`disabled` and a refused address work as they do under a provider. If the app
+lives under a base path, spell it in `to`: no router is there to add it.
+
+A device has no address bar to follow a path, so there a path of the app still
+throws and names the provider. An `external` address opens through the OS, and a
+refused one is inert, with or without a provider.
 
 ## Outside addresses
 

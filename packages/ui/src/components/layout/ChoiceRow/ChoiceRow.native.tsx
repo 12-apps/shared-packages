@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { View, type ViewStyle } from 'react-native';
 
-import { CHOICE_ROW_GAP, choiceRowMaxWidth, dataAttributes } from './ChoiceRow.metrics';
+import { CHOICE_ROW_GAP, choiceColumns, choiceRowMaxWidth, dataAttributes } from './ChoiceRow.metrics';
 import type { ChoiceRowProps } from './ChoiceRow.types.native';
 import { decide } from './decide.native';
 import { OptionSlotContext, type OptionSlot } from './option-slot.native';
@@ -46,11 +46,12 @@ function Slot({ name, wrap, measure, setWidths, children }: SlotProps): React.JS
 /**
  * The native `ChoiceRow`. The row learns its width from `onLayout`, each
  * `Button` or `RowButton` in it reports what it needs on one line
- * (`option-slot.native.tsx`), and two of them sit in equal columns when both
- * fit. Until both are known they are laid out side by side and transparent,
- * in the tree, so nothing jumps and a test finds them.
+ * (`option-slot.native.tsx`), and two of them, or more under
+ * `oneLineWhenAllFit`, sit in equal columns when all fit. Until all are known
+ * they are laid out side by side and transparent, in the tree, so nothing jumps
+ * and a test finds them.
  */
-export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, maxWidth, gap = CHOICE_ROW_GAP, ...others }) => {
+export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, oneLineWhenAllFit, maxWidth, gap = CHOICE_ROW_GAP, ...others }) => {
   const theme = useUiTheme();
   const { width: room, onLayout } = useMeasure<View>();
   const [widths, setWidths] = React.useState<NaturalWidths>({});
@@ -61,7 +62,8 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, maxWidth,
   // An option the row cannot measure (neither a Button nor a RowButton) registers no width and asks for no room.
   const registered = options.flatMap(({ key }) => (key in widths ? [widths[key] ?? null] : []));
   const space = theme.spacing(gap);
-  const layout = count === 2 ? decide(room, registered, space) : 'stacked';
+  const columns = choiceColumns(count, oneLineWhenAllFit);
+  const layout = columns > 1 ? decide(room, registered, space, columns) : 'stacked';
   const stacked = layout === 'stacked';
   const data = Object.fromEntries(Object.entries(dataAttributes(others)).map(([name, value]) => [name.slice('data-'.length), value]));
 
@@ -75,7 +77,7 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, maxWidth,
       style={{
         width: '100%',
         minWidth: 0,
-        maxWidth: choiceRowMaxWidth(count, maxWidth),
+        maxWidth: choiceRowMaxWidth(count, maxWidth, columns),
         flexDirection: stacked ? 'column' : 'row',
         rowGap: space,
         columnGap: space,
@@ -83,7 +85,7 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, maxWidth,
       }}
     >
       {options.map(({ key, child }) => (
-        <Slot key={key} name={key} wrap={stacked} measure={count === 2 && Boolean(room)} setWidths={setWidths}>
+        <Slot key={key} name={key} wrap={stacked} measure={columns > 1 && Boolean(room)} setWidths={setWidths}>
           {child}
         </Slot>
       ))}
