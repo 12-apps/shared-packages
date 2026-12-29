@@ -90,4 +90,34 @@ describe('BoxForm onSend (native)', () => {
     press('Save');
     expect(onSend).not.toHaveBeenCalled();
   });
+
+  it('is run by the return key when the only button that is off is no submit button, or has left the form', () => {
+    const onSend = vi.fn();
+    const screenOf = (leaving: boolean): React.JSX.Element => (
+      <BoxForm onSend={onSend}>
+        <Input label="E-mail" />
+        <BoxButton type="button" disabled>Cancel</BoxButton>
+        {leaving ? <Button type="submit" disabled>Send</Button> : null}
+      </BoxForm>
+    );
+    const { rerender } = render(screenOf(true));
+    enter();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(screenOf(false));
+    enter();
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('of the form around is still run from inside a BoxForm that has none', () => {
+    const onSend = vi.fn();
+    render(
+      <BoxForm onSend={onSend}>
+        <BoxForm>
+          <Button type="submit">Send</Button>
+        </BoxForm>
+      </BoxForm>,
+    );
+    press('Send');
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
 });

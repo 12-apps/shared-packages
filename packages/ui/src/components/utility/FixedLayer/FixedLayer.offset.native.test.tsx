@@ -1,8 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Text } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createUiTheme } from '../../../tokens/theme';
 import { FixedLayer } from './index.native';
@@ -22,6 +22,8 @@ const draw = (props: Partial<React.ComponentProps<typeof FixedLayer>>): CSSStyle
 };
 
 describe('FixedLayer offset, maxWidth and radius (native)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('stands the offset and the safe area off its edge, with neither inside the box', () => {
     const style = draw({ offset: 2, margin: 2 });
     expect(style.top).toBe('63px');
@@ -57,5 +59,27 @@ describe('FixedLayer offset, maxWidth and radius (native)', () => {
     cleanup();
     const exact = draw({ maxWidth: 'px(300)', radius: 'px(8)' });
     expect([exact.maxWidth, exact.borderTopLeftRadius]).toEqual(['300px', '8px']);
+  });
+
+  it('reports what it covers from its edge: its height, the offset and the safe area', async () => {
+    // react-native-web reads `onLayout` from one ResizeObserver, which jsdom has not.
+    const told: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(tell: ResizeObserverCallback) {
+          told.push(tell);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    const onHeightChange = vi.fn();
+    draw({ offset: 2, onHeightChange });
+    const target = screen.getByTestId('notice');
+    Object.defineProperty(target, 'offsetHeight', { configurable: true, value: 50 });
+    act(() => told[0]?.([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+    await waitFor(() => expect(onHeightChange).toHaveBeenLastCalledWith(113));
   });
 });
