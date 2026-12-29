@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, type Renderer } from './family-ink.cases';
 import { holdContrast } from '../../form/Button/Button.hover';
+import { quieter } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 
 const MODES = ['light', 'dark'] as const;
@@ -48,6 +49,29 @@ export function onGroundCases({ parts, themed, Respread }: Renderer): void {
         if (lowest(page, fill) >= 7.1) expect(drawn).toBe(page);
         // A dialog opened from the fill reads the same theme, and stands on the page.
         expect(lowest(drawn, flat(mode))).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+
+    it.each(MODES)('draws the words of every role in the one ink a fill takes, where their own does not read on it, %s', (mode) => {
+      const { theme, wrap } = themed(mode, {}, PALE);
+      const { palette } = theme;
+      const role = (name: 'success' | 'danger') => ({ ...(palette as unknown as Record<string, object>)[name], contrastText: '#ffffff' });
+      render(wrap(<Respread change={{ palette: { ...palette, success: role('success'), danger: role('danger') } }}><Box bg="primary" dataTestId="fill">{ROLES.map((name) => <Text key={name} color={name} ink="onFill">{name}</Text>)}</Box></Respread>));
+      const [fill, drawn] = [[style('fill').backgroundColor], new Set(ROLES.map(inkOfText))];
+      expect([...drawn]).toHaveLength(1);
+      expect(lowest([...drawn][0] ?? '', fill)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(AT.flatMap(([mode, asked]) => [PALE, DARK].flatMap((brand) => (['body', 'caption'] as const).flatMap((variant) => (['white', 'inverse-opaque', 'danger', 'warning', 'success'] as const).map((bg) => [mode, asked, variant, bg, brand] as const)))))(
+      'draws on a fill the ink it draws on the page, where that reads there no lower than the typed one: %s at %s, %s on %s, %o',
+      (mode, asked, variant, bg, brand) => {
+        const { theme, wrap } = themed(mode, { contrast: { text: asked } }, brand);
+        render(wrap(<><Text variant={variant} color="primary" ink="onPage">outside</Text><Box bg={bg} dataTestId="fill"><Text variant={variant} color="primary" ink="onPage">on it</Text></Box></>));
+        const fill = [style('fill').backgroundColor];
+        const near = holdContrast(hexOf(theme.palette.primary.main), flat(mode), 4.5, ABSOLUTE_INK);
+        const typed = variant === 'caption' ? quieter(near) : near;
+        const page = inkOfText('outside');
+        expect(inkOfText('on it') === page || lowest(page, fill) < Math.min(asked, lowest(typed, fill))).toBe(true);
       },
     );
 

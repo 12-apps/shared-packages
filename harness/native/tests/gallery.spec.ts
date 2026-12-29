@@ -48,6 +48,16 @@ const paintedRatio = (locator: Locator): Promise<number> =>
     return (high + 0.05) / (low + 0.05);
   });
 
+/** The hue of a text's ink, 0 to 360: darkening a role's colour to read keeps it, and the body ink (black, translucent) has none. */
+const inkHue = (locator: Locator): Promise<number> =>
+  locator.evaluate((el) => {
+    const [r = 0, g = 0, b = 0] = (getComputedStyle(el).color.match(/[\d.]+/g) ?? []).map(Number);
+    return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * (180 / Math.PI) + 360) % 360;
+  });
+
+/** The hue of the stock `info`, rgb(2, 136, 209). */
+const INFO_HUE = 200;
+
 async function openGallery(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.getByTestId('gallery')).toBeVisible();
@@ -188,7 +198,10 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
     const muted = await paintedRatio(page.getByTestId('paragraph-muted'));
     expect(muted).toBeGreaterThanOrEqual(TEXT_CONTRAST);
     expect(muted).toBeLessThan(await paintedRatio(page.getByTestId('text-color-secondary')));
-    await expect(page.getByTestId('paragraph-color-info')).toHaveCSS('color', 'rgb(2, 136, 209)');
+    // The stock info reads under that on this page, so the paragraph draws the nearest shade that reads, still info's blue.
+    const info = page.getByTestId('paragraph-color-info');
+    expect(await paintedRatio(info)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    expect(Math.abs((await inkHue(info)) - INFO_HUE)).toBeLessThan(5);
   });
 
   test('Spacer reserves the spacing scale between marks', async ({ page }) => {
