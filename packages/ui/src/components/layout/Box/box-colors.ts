@@ -87,7 +87,7 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>, painted?: string): T {
   if (bg === undefined || tint !== undefined || SEE_THROUGH.includes(bg)) return theme;
   if (leavesThePage(bg, theme)) return wordsAsTyped(theme, painted);
-  return isAsTyped(theme) || fillAround(theme) ? backOnPage(theme) : theme;
+  return isAsTyped(theme) ? backOnPage(theme) : theme;
 }
 
 /** What `bgStep="solid"` paints for a role: `Text`'s `ink="onSolid"` is calculated on it. */

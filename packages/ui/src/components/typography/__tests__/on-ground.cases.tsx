@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -15,8 +15,18 @@ const DARK = { primary: '#1c2b4a', secondary: '#40210f' };
 const AT = MODES.flatMap((mode) => [4.5, 7].map((asked) => [mode, asked] as const));
 
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
-export function onGroundCases({ parts, themed, Respread }: Renderer): void {
+export function onGroundCases({ parts, themed, Respread, fresh, overlays }: Renderer): void {
   const { Text, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
+  const { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
+  const opened: [string, (words: React.ReactNode) => React.ReactElement][] = [
+    ['Dialog', (words) => <Dialog open>{words}</Dialog>],
+    ['Dialog at the side', (words) => <Dialog open variant="drawer">{words}</Dialog>],
+    ['AlertDialog', (words) => <AlertDialog open title="t" icon={words} />],
+    ['StackedModal', (words) => <StackedModal open backLabel="b" onClose={() => undefined}>{words}</StackedModal>],
+    ['Drawer', (words) => <Drawer open onClose={() => undefined}>{words}</Drawer>],
+    ['DropdownMenu', (words) => <DropdownMenu open anchorEl={document.body} items={[{ id: 'a', label: 'a', icon: words }]} />],
+    ['ContextMenu', (words) => <ContextMenu items={[{ id: 'a', label: 'a', icon: words }]}><Text>press</Text></ContextMenu>],
+  ];
   const flat = (mode: Mode): string[] => [SCHEMES[mode].page, SCHEMES[mode].paper];
 
   describe('an ink on the ground really under it (FUT-8230)', () => {
@@ -107,6 +117,7 @@ export function onGroundCases({ parts, themed, Respread }: Renderer): void {
         render(wrap(
           <Box bg="primary" dataTestId="fill">
             {word('straight')}
+            {word('typed', 'main')}
             <Respread change={change}>
               {word('own palette')}
               {(['main', 'onPage', 'onWash'] as const).map((named) => <React.Fragment key={named}>{word(`dialog ${named}`, named)}</React.Fragment>)}
@@ -118,9 +129,55 @@ export function onGroundCases({ parts, themed, Respread }: Renderer): void {
         expect(inkOfText('own palette')).toBe(inkOfText('straight'));
         expect(lowest(inkOfText('own palette'), [style('fill').backgroundColor])).toBeGreaterThanOrEqual(4.5);
         expect(lowest(inkOfText('nested'), [style('nested').backgroundColor])).toBeGreaterThanOrEqual(4.5);
+        // A word that names no ground stays as typed there too: moved for the page, a pale one is lost on a dark fill.
+        expect(inkOfText('dialog main')).toBe(inkOfText('typed'));
         // What a dialog opened there writes on its own paper reads the same theme as the words on the fill.
-        for (const at of ['paper', 'back', 'dialog main', 'dialog onPage', 'dialog onWash']) expect(lowest(inkOfText(at), flat(mode)), at).toBeGreaterThanOrEqual(4.5);
+        for (const at of ['paper', 'back', 'dialog onPage', 'dialog onWash']) expect(lowest(inkOfText(at), flat(mode)), at).toBeGreaterThanOrEqual(4.5);
         expect(lowest(inkOfText('deeper'), flat(mode))).toBeGreaterThanOrEqual(7);
+      },
+    );
+
+    it.each(MODES.flatMap((mode) => [PALE, DARK].flatMap((brand) => Object.keys(fresh).map((way) => [mode, way, brand] as const))))(
+      'reads the fill around under a theme put in the place of the one there, and the page on a paper or with no fill: %s, %s, %o',
+      (mode, way, brand) => {
+        const { wrap } = themed(mode, {}, brand);
+        const own = themed(mode, {}, { primary: brand.primary, secondary: '#8a5a00' }).theme;
+        const words = (at: string) => (['main', 'onPage', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>);
+        const under = (children: React.ReactNode) => fresh[way]?.(own, children);
+        render(wrap(
+          <>
+            {under(<>{words('outside')}<Box bg="primary" dataTestId="own">{words('own box')}</Box></>)}
+            <Box bg="primary" dataTestId="fill">
+              {words('typed')}
+              {under(<>{words('fresh')}<Box bg="paper">{words('paper')}</Box><Box bg="danger" dataTestId="nested">{words('nested')}</Box></>)}
+            </Box>
+            <Box bg="paper">{under(words('on paper'))}</Box>
+          </>,
+        ));
+        for (const ink of NAMED) {
+          expect(inkOfText(`${ink} fresh`)).toBe(inkOfText(`${ink} typed`));
+          expect(inkOfText(`${ink} fresh`)).toBe(inkOfText(`${ink} own box`));
+          expect(lowest(inkOfText(`${ink} fresh`), [style('fill').backgroundColor])).toBeGreaterThanOrEqual(4.5);
+          expect(lowest(inkOfText(`${ink} nested`), [style('nested').backgroundColor])).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(inkOfText('main fresh')).toBe(inkOfText('main typed'));
+        for (const ink of ['main', 'onPage', ...NAMED]) {
+          expect(lowest(inkOfText(`${ink} outside`), flat(mode)), ink).toBeGreaterThanOrEqual(4.5);
+          for (const at of ['paper', 'on paper']) expect(inkOfText(`${ink} ${at}`), `${ink} ${at}`).toBe(inkOfText(`${ink} outside`));
+        }
+      },
+    );
+
+    it.each(opened.flatMap(([name, open]) => MODES.flatMap((mode) => ['the theme around', ...Object.keys(fresh)].map((way) => [name, mode, way, open] as const))))(
+      'reads the page in a %s opened from a filled Box: %s, under %s',
+      (_name, mode, way, open) => {
+        const { theme, wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
+        const words = (at: string) => <>{(['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>)}</>;
+        const inside = open(words('opened'));
+        render(wrap(<>{words('outside')}<Box bg="primary">{fresh[way]?.(theme, inside) ?? inside}</Box></>));
+        const pressed = screen.queryByText('press');
+        if (pressed) fireEvent.contextMenu(pressed);
+        for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} opened`), ink).toBe(inkOfText(`${ink} outside`));
       },
     );
   });

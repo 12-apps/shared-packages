@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { background, borderColorOf, contentTheme, wordsAsTyped } from './box-colors';
 import { alpha, blend } from '../../../tokens/color';
 import { laidOver } from '../../../tokens/hold-contrast';
-import { isAsTyped, surfaceAround } from '../../../tokens/page-around';
+import { carryFill, isAsTyped, surfaceAround, type SurfaceKeys } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -87,5 +87,13 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     expect(contentTheme(host, { bg: 'paper' })).toBe(back);
     expect(contentTheme(typed, { bg: 'paper' })).toBe(page);
     expect(wordsAsTyped(host, '#102030').contrast).toEqual({ text: 7 });
+  });
+
+  it('goes on under a theme put in its place, and never over a theme that knows its own fill', () => {
+    const host = createUiTheme({ mode: 'dark' });
+    expect(carryFill(host, typed)).toEqual({ ...host, paintedOn: (typed as SurfaceKeys).paintedOn });
+    expect(contentTheme(carryFill(host, typed), { bg: 'paper' })).toEqual({ ...host, paintedOn: undefined });
+    expect(carryFill(typed, wordsAsTyped(page, '#102030'))).toBe(typed);
+    for (const outer of [null, page, { ...typed, grounds: ['#ffffff'] }]) expect(carryFill(host, outer)).toBe(host);
   });
 });

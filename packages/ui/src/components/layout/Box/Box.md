@@ -219,6 +219,20 @@ ink="onTint"`.
 <Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} />
 ```
 
+## Words on a fill
+
+State the fill with `bg`, never through `sx`, and name the ink with the fill's
+colour: `onFill` is then calculated on what the `Box` painted.
+
+```tsx
+<Box bg="primary" p={2}>
+  <Text color="primary" ink="onFill">Reads on the fill</Text>
+</Box>
+```
+
+A host theme inside the `Box` keeps that fill, and a `bg="paper"`, a dialog or a
+menu inside it is on the page again.
+
 ## A soft ground
 
 `bg="soft-success"`, `soft-warning`, `soft-danger` and `soft-info` paint the

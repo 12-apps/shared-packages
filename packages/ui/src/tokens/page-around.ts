@@ -55,6 +55,12 @@ export interface SurfaceKeys {
  */
 export const fillAround = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : theme.paintedOn?.fill);
 
+/**
+ * Whether `theme` was handed down by `Box`'s `wordsAsTyped`: a word there is drawn as the theme typed it, and what
+ * is judged on the page whatever lies around reads {@link backOnPage}. A palette the host writes over it is typed too.
+ */
+export const isAsTyped = (theme: Surfaced & SurfaceKeys): boolean => !theme.grounds && theme.paintedOn?.grounds.length === 0;
+
 const pagesAgain = new WeakMap<object, object>();
 
 /**
@@ -65,7 +71,7 @@ const pagesAgain = new WeakMap<object, object>();
 export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
   const page = pageAround(theme) as T | undefined;
   const handed = handedAs.get(theme.palette) as T | undefined;
-  if (page ? !handed || handed === theme : !fillAround(theme)) return page ?? theme;
+  if (page ? !handed || handed === theme : !isAsTyped(theme)) return page ?? theme;
   const known = pagesAgain.get(theme) as T | undefined;
   if (known) return known;
   const changed = (): object => Object.fromEntries(Object.entries(theme).filter(([key, value]) => value !== handed?.[key as keyof T]));
@@ -74,6 +80,13 @@ export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surf
   return again;
 };
 
+/**
+ * A `theme` that takes the place of `outer` keeps the fill `outer` carries: the words under it still stand on that fill.
+ * MUI's spread does this for a nested `ThemeProvider`; a provider that replaces the theme calls this.
+ */
+export const carryFill = <T extends Surfaced & SurfaceKeys>(theme: T, outer: (Surfaced & SurfaceKeys) | null): T =>
+  theme.paintedOn || !outer || !isAsTyped(outer) ? theme : { ...theme, paintedOn: outer.paintedOn };
+
 /** What a surface around `theme` puts behind its content; nothing where the page is what lies there. */
 export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): PaintedGrounds | undefined => {
   if (!pageAround(theme)) return undefined;
@@ -81,13 +94,6 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
   return theme.paintedOn?.grounds.length ? theme.paintedOn : undefined;
 };
 
-/**
- * Whether `theme` was handed down by `Box`'s `wordsAsTyped`: a word there is drawn as the theme typed it, and what
- * is judged on the page whatever lies around reads {@link backOnPage}.
- */
-export const isAsTyped = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): boolean =>
-  !theme.grounds && theme.paintedOn?.grounds.length === 0 && pageAround(theme) !== undefined;
-
 /** What a word is held on: the surface around, or the paper of a part back on the page inside one; nothing at all where it stays as typed. */
 export const wordGrounds = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): readonly string[] | undefined =>
-  (pageAround(theme) && (theme.grounds ?? theme.paintedOn?.grounds)) ?? theme.backOn;
+  isAsTyped(theme) ? [] : ((pageAround(theme) && (theme.grounds ?? theme.paintedOn?.grounds)) ?? theme.backOn);

@@ -5,7 +5,14 @@ import { brandInkCases } from './brand-ink.cases';
 import { familyInkCases, SCHEMES, type Brand, type Mode, type Renderer, type Stated } from './family-ink.cases';
 import { inkBandCases } from './ink-band.cases';
 import { onGroundCases } from './on-ground.cases';
+import { ThemeScope } from '../../../provider/ThemeScope';
+import { AlertDialog } from '../../data-display/AlertDialog/AlertDialog';
+import { Dialog } from '../../feedback/Dialog/Dialog';
+import { StackedModal } from '../../feedback/StackedModal/StackedModal';
 import { Box } from '../../layout/Box/Box';
+import { Drawer } from '../../layout/Drawer/Drawer';
+import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu';
+import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu';
 import { Link } from '../../navigation/Link/Link';
 import { Blockquote } from '../Blockquote/Blockquote';
 import { Code } from '../Code/Code';
@@ -26,6 +33,11 @@ const renderer: Renderer = {
     return { theme, wrap: (children) => <ThemeProvider theme={theme}>{children}</ThemeProvider> };
   },
   Respread: ({ change, children }) => <ThemeProvider theme={(outer: Theme) => ({ ...outer, ...change })}>{children}</ThemeProvider>,
+  fresh: {
+    ThemeProvider: (theme, children) => <ThemeProvider theme={theme as Theme}>{children}</ThemeProvider>,
+    ThemeScope: (theme, children) => <ThemeScope theme={theme as Theme}>{children}</ThemeScope>,
+  },
+  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu },
   nested: (mode, stated, children) => (
     <ThemeProvider theme={themeOf(mode, stated)}>
       <ThemeProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</ThemeProvider>

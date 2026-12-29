@@ -4,11 +4,18 @@ import { brandInkCases } from './brand-ink.cases';
 import { familyInkCases, SCHEMES, type Brand, type Mode, type Renderer, type Stated } from './family-ink.cases';
 import { inkBandCases } from './ink-band.cases';
 import { onGroundCases } from './on-ground.cases';
+import { ThemeScope } from '../../../provider/ThemeScope.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { createUiTheme } from '../../../tokens/theme';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { AlertDialog } from '../../data-display/AlertDialog/AlertDialog.native';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { StackedModal } from '../../feedback/StackedModal/StackedModal.native';
 import { Box } from '../../layout/Box/Box.native';
+import { Drawer } from '../../layout/Drawer/Drawer.native';
+import { ContextMenu } from '../../navigation/ContextMenu/ContextMenu.native';
+import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import { Link } from '../../navigation/Link/Link.native';
 import { Blockquote } from '../Blockquote/Blockquote.native';
 import { Code } from '../Code/Code.native';
@@ -32,6 +39,11 @@ const renderer: Renderer = {
     const outer = useUiTheme();
     return <UiThemeContext.Provider value={{ ...outer, ...change }}>{children}</UiThemeContext.Provider>;
   },
+  fresh: {
+    UiProvider: (theme, children) => <UiProvider theme={theme as UiTheme}>{children}</UiProvider>,
+    ThemeScope: (theme, children) => <ThemeScope theme={theme as UiTheme}>{children}</ThemeScope>,
+  },
+  overlays: { Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu },
   nested: (mode, stated, children) => (
     <UiProvider theme={themeOf(mode, stated)}>
       <UiProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</UiProvider>

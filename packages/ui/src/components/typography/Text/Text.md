@@ -86,8 +86,8 @@ is drawn as the theme states it; any other takes the nearest shade that does:
 - `onFill` and `onSolid` hold on the fill the `Box` around paints (its `bg`, or a
   role's step in the web's `sx`), a see-through one laid over the page. With no
   fill around they hold on the page, as any other ink.
-- `onPage` and `onWash` keep to the page inside a filled `Box` too: a dialog
-  opened from it reads the same theme and stands on the page.
+- `onPage` and `onWash` keep to the page inside a filled `Box` too: a paper
+  of your own opened from it reads the same theme and stands on the page.
 - A `caption` is drawn quieter, as far as that number allows. `fade={false}`
   keeps the full ink.
 
