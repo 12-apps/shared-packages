@@ -12,20 +12,43 @@ import { isWhole } from "./whole";
  * point ever touches a cent. An exact half cannot occur (`2 * price * days`
  * is even, 365 is odd); half-up is stated for the record.
  */
-const DAYS_IN_YEAR = 365;
+export const DAYS_IN_YEAR = 365;
 const DAY_MS = 86_400_000;
 
 export function prorateYear(yearPriceCents: number, daysLeft: number): number {
-  if (!isWhole(yearPriceCents)) throw new BillingUnitError(`a year price of ${yearPriceCents} is not whole minor units`);
+  return prorate(yearPriceCents, daysLeft, DAYS_IN_YEAR, "year");
+}
+
+/**
+ * The proration of a month already paid (FUT-9290): the share of the days
+ * left in it, over the month's own days, `min(monthPriceCents,
+ * roundHalfUp(monthPriceCents * daysLeft / periodDays))`. `periodDays` is the
+ * paid period's length in calendar days (28 to 31), which the host counts
+ * with {@link prorationDaysLeft} from the period's start to its renewal. An
+ * exact half can occur here (an even month), and rounds up.
+ */
+export function prorateMonth(monthPriceCents: number, daysLeft: number, periodDays: number): number {
+  if (!isWhole(periodDays) || periodDays === 0) throw new BillingUnitError(`a period of ${periodDays} days is not a positive whole count`);
+  return prorate(monthPriceCents, daysLeft, periodDays, "month");
+}
+
+/** One unit's share of a price difference over the days left (FUT-9290): a year's 365th, or a month's own days. */
+export function upgradeShare(interval: "MONTH" | "YEAR", differenceCents: number, daysLeft: number, periodDays: number): number {
+  return interval === "YEAR" ? prorateYear(differenceCents, daysLeft) : prorateMonth(differenceCents, daysLeft, periodDays);
+}
+
+/** `min(priceCents, roundHalfUp(priceCents * days / divisor))`, in integers, divided once. */
+function prorate(priceCents: number, daysLeft: number, divisor: number, what: string): number {
+  if (!isWhole(priceCents)) throw new BillingUnitError(`a ${what} price of ${priceCents} is not whole minor units`);
   if (!isWhole(daysLeft)) throw new BillingUnitError(`${daysLeft} days left is not a whole count`);
-  const product = yearPriceCents * daysLeft;
+  const product = priceCents * daysLeft;
   if (!Number.isSafeInteger(product)) {
-    throw new BillingUnitError(`the proration ${yearPriceCents} × ${daysLeft} leaves safe integers`);
+    throw new BillingUnitError(`the proration ${priceCents} × ${daysLeft} leaves safe integers`);
   }
-  const remainder = product % DAYS_IN_YEAR;
-  const quotient = (product - remainder) / DAYS_IN_YEAR;
-  const rounded = 2 * remainder >= DAYS_IN_YEAR ? quotient + 1 : quotient;
-  return Math.min(yearPriceCents, rounded);
+  const remainder = product % divisor;
+  const quotient = (product - remainder) / divisor;
+  const rounded = 2 * remainder >= divisor ? quotient + 1 : quotient;
+  return Math.min(priceCents, rounded);
 }
 
 /**
