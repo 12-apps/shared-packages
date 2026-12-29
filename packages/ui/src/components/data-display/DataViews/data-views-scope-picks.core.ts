@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 
-import { isDevelopment, resolveScope, type ScopeConfig } from "./data-views-scopes.core";
+import { isDevelopment, resolveScope, useScopeConfigChecks, type ScopeConfig } from "./data-views-scopes.core";
 import type { DataViewState, DataViewStatePatch, FilterFieldConfig } from "./data-views-types";
 
 /**
@@ -153,17 +153,26 @@ interface BoundScopes {
   reading: ScopeReading;
   /** The state the filter controls read. */
   shown: DataViewState;
+  /** Reads the scopes of any other state the same way. */
+  read: (state: DataViewState) => ScopeReading;
+  /** How a patch lands when a pill is bound; `undefined` keeps the plain merge. */
+  apply: ((prev: DataViewState, next: DataViewStatePatch) => DataViewState) | undefined;
 }
 
 /**
  * The scopes of a table that may have bound a pill to them. Keyed on the
- * declared ids, because hosts pass the scopes as an inline literal.
+ * declared ids, because hosts pass the scopes as an inline literal. Also runs the
+ * scopes' configuration checks, where a bound pill is the overlap guard's one
+ * exception.
  */
 export function useBoundScopes<T extends Record<string, unknown>>(
   scopes: ScopeConfig[],
   fields: FilterFieldConfig<T>[],
   state: DataViewState,
+  { scopeFieldId, hasServer }: { scopeFieldId: string | undefined; hasServer: boolean },
 ): BoundScopes {
+  const unboundIds = fields.filter((field) => !field.bindsScopes).map((field) => field.id);
+  useScopeConfigChecks(scopes, unboundIds, scopeFieldId, hasServer);
   const ids = scopes.map((scope) => scope.id).join();
   const values = fields.map((field) => (field.bindsScopes ? field.options.map(({ value }) => value).join() : "")).join("|");
   useMemo(() => assertBoundPill(scopes, fields), [ids, values]);
@@ -173,6 +182,11 @@ export function useBoundScopes<T extends Record<string, unknown>>(
       boundId,
       reading: readScopes(scopes, boundId, state),
       shown: boundId === undefined ? state : projectBoundPill(scopes, boundId, state),
+      read: (from: DataViewState) => readScopes(scopes, boundId, from),
+      apply:
+        boundId === undefined
+          ? undefined
+          : (prev: DataViewState, next: DataViewStatePatch) => patchBoundState(scopes, boundId, prev, next),
     }),
     [ids, boundId, state],
   );
@@ -186,7 +200,7 @@ export function useBoundScopes<T extends Record<string, unknown>>(
  * same reason changing any other part of the query clears it. With a bound pill
  * the tab writes that pill: its one value, or nothing for the first scope.
  */
-export function makeSetScope(
+function makeSetScope(
   scopes: ScopeConfig[],
   boundId: string | undefined,
   patch: (next: DataViewStatePatch) => void,
@@ -204,7 +218,7 @@ export function makeSetScope(
  * the rule a tab follows in {@link makeSetScope}. Never fires for a table that
  * did not opt in, whose reading carries no `scopes`.
  */
-export function useClearOnPicks(picks: string[] | undefined, clearSelection: () => void): void {
+function useClearOnPicks(picks: string[] | undefined, clearSelection: () => void): void {
   const key = picks?.join();
   const last = useRef(key);
   useEffect(() => {
@@ -213,4 +227,26 @@ export function useClearOnPicks(picks: string[] | undefined, clearSelection: () 
     clearSelection();
     // Only a change of picks clears; `clearSelection` is read when it fires.
   }, [key]);
+}
+
+/** What the scope strip reads and calls; see the same keys on `DataViewsController`. */
+interface ScopeControls {
+  scope: string | undefined;
+  scopeTab: string | null | undefined;
+  setScope: (id: string) => void;
+}
+
+/** The strip's controls, with the row selection dropped on every change of scopes. */
+export function useScopeControls(
+  scopes: ScopeConfig[],
+  { boundId, reading }: Pick<BoundScopes, "boundId" | "reading">,
+  patch: (next: DataViewStatePatch) => void,
+  clearSelection: () => void,
+): ScopeControls {
+  useClearOnPicks(reading.part.scopes, clearSelection);
+  return {
+    scope: reading.tab ?? undefined,
+    scopeTab: reading.tab,
+    setScope: makeSetScope(scopes, boundId, patch, clearSelection),
+  };
 }

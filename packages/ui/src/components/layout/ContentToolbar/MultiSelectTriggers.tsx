@@ -7,6 +7,7 @@ import Button from '@mui/material/Button/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React, { useId } from 'react';
 
+import type { PillNames } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
@@ -94,7 +95,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
 export type PillTriggerProps = TriggerProps & {
   selectedCount: number;
   /** The selection by name, in place of its count (see `pillNames`). */
-  names?: { text: string; fullName: string | undefined };
+  names?: PillNames;
   onClear?: () => void;
   /**
    * The clear affordance's accessible name — the pill's own label is already
@@ -103,6 +104,17 @@ export type PillTriggerProps = TriggerProps & {
    */
   clearLabel: string;
 };
+
+/** What the pill reads: its label, then the selection by name or by count. */
+function PillText({ label, selectedCount, names }: Pick<PillTriggerProps, 'label' | 'selectedCount' | 'names'>): React.JSX.Element {
+  if (names) return <>{names.text}</>;
+  return (
+    <>
+      {label}
+      {selectedCount > 0 ? ` (${selectedCount})` : ''}
+    </>
+  );
+}
 
 export function PillTrigger({
   label,
@@ -175,8 +187,7 @@ export function PillTrigger({
         '&:hover': { borderColor: active ? 'primary.main' : 'text.primary', bgcolor: active ? 'action.selected' : 'action.hover' },
       }}
     >
-      {names ? names.text : label}
-      {active && !names ? ` (${selectedCount})` : ''}
+      <PillText label={label} selectedCount={selectedCount} names={names} />
     </Button>
   );
 }

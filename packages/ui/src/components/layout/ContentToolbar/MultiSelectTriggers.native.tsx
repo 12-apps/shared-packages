@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { pillLook, triggerInks } from './MultiSelectDropdown.look.native';
+import type { PillNames } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
@@ -99,7 +100,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, anchorRef, t
 export type PillTriggerProps = TriggerProps & {
   selectedCount: number;
   /** The selection by name, in place of its count (see `pillNames`). */
-  names?: { text: string; fullName: string | undefined } | undefined;
+  names?: PillNames | undefined;
   onClear: () => void;
   clearLabel: string;
 };

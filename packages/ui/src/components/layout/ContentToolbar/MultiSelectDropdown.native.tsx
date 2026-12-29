@@ -2,11 +2,9 @@ import * as React from 'react';
 import type { View } from 'react-native';
 
 import {
-  buildTriggerLabel,
   filterOptions,
   isClearDisabled,
-  pillNames,
-  selectionNames,
+  triggerText,
   type MultiSelectDropdownProps,
 } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
@@ -34,7 +32,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   searchPlaceholder = EN_US_UI_LABELS.contentToolbar.search,
   noResultsLabel = EN_US_UI_LABELS.contentToolbar.noResults,
   layout = 'inline',
-  namesSelection = false,
+  namesSelection,
   'data-testid': testId,
   onOpenChange,
 }: MultiSelectDropdownProps<TValue>): React.JSX.Element {
@@ -51,10 +49,10 @@ export function MultiSelectDropdown<TValue extends string = string>({
     setQuery('');
     onOpenChange?.(false);
   };
-  const naming = namesSelection && selected.size > 0;
+  const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
   const trigger = {
     label,
-    triggerLabel: naming ? selectionNames(selected, options) : buildTriggerLabel(selected, options, allLabel),
+    triggerLabel,
     open,
     onOpen: show,
     anchorRef,
@@ -64,15 +62,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   const renderTrigger = (): React.JSX.Element => {
     if (layout === 'stacked') return <StackedTrigger {...trigger} />;
     if (layout === 'pill')
-      return (
-        <PillTrigger
-          {...trigger}
-          selectedCount={selected.size}
-          names={naming ? pillNames(label, selected, options) : undefined}
-          onClear={onClear}
-          clearLabel={clearLabel}
-        />
-      );
+      return <PillTrigger {...trigger} selectedCount={selected.size} names={names} onClear={onClear} clearLabel={clearLabel} />;
     return <InlineTrigger {...trigger} />;
   };
 

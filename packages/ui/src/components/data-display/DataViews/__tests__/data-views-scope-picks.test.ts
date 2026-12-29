@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { pillNames, selectionNames } from "../../../layout/ContentToolbar/MultiSelectDropdown.base";
+import { pillNames, triggerText } from "../../../layout/ContentToolbar/MultiSelectDropdown.base";
 import { viewStateKey } from "../data-views-dirty";
 import { pillText } from "../data-views-overflow-costs";
 import { describeViewState } from "../data-views-preview";
@@ -155,7 +155,10 @@ describe("the URL and the saved view", () => {
 
 describe("the pill's words", () => {
   it("draws two names, counts the rest, and tells a screen reader every one", () => {
-    expect(selectionNames(["wait", "cancelled"], BOUND.options)).toBe("Aguardando pgto, Cancelado");
+    const closed = { label: "Situação", options: BOUND.options, allLabel: "Todos", selected: new Set(["wait", "cancelled"]) };
+    expect(triggerText({ ...closed, namesSelection: true }).triggerLabel).toBe("Aguardando pgto, Cancelado");
+    expect(triggerText(closed)).toEqual({ triggerLabel: "Aguardando pgto (+1)", names: undefined });
+    expect(triggerText({ ...closed, selected: new Set<string>(), namesSelection: true })).toEqual({ triggerLabel: "Todos", names: undefined });
     expect(pillNames("Situação", ["wait", "prep"], BOUND.options)).toEqual({ text: "Situação: Aguardando pgto, Em preparo", fullName: undefined });
     expect(pillNames("Situação", ["wait", "prep", "cancelled"], BOUND.options)).toEqual({
       text: "Situação: Aguardando pgto, Em preparo (+1)",

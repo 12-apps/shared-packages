@@ -129,6 +129,10 @@ const lit = (): string[] =>
 const tabStops = (): string[] =>
   screen.getAllByRole("tab", { hidden: true }).filter((el) => el.tabIndex === 0).map((el) => el.id);
 
+/** What the host was sent, in order: each query's scopes, and each query as it goes on the wire. */
+const sentScopes = (sent: DataViewQuery[]): (string[] | undefined)[] => sent.map((query) => query.scopes);
+const sentBytes = (sent: DataViewQuery[]): string[] => sent.map((query) => JSON.stringify(query));
+
 /** Opens the pill once and ticks each option in turn; the menu stays open between them. */
 async function pickInPill(...labels: string[]): Promise<void> {
   fireEvent.click(pill());
@@ -169,7 +173,7 @@ describe("a pill bound to the scopes", () => {
     await waitFor(() => expect(lit()).toEqual([]));
     expect(tabStops()).toEqual(["pedidos-scope-tab-all"]);
     expect(pill()).toHaveTextContent("Situação: Aguardando pgto, Em preparo");
-    expect(queries.map((query) => query.scopes)).toEqual([["prep"], ["wait", "prep"]]);
+    expect(sentScopes(queries)).toEqual([["prep"], ["wait", "prep"]]);
     expect(queries.every((query) => !("situacao" in query.pills))).toBe(true);
     expect(screen.getByTestId("url")).toHaveTextContent("wait,prep");
     // The server's counts, whatever is picked.
@@ -186,7 +190,7 @@ describe("a pill bound to the scopes", () => {
     fireEvent.click(tab("all"));
     await waitFor(() => expect(lit()).toEqual(["pedidos-scope-tab-all"]));
     expect(pill()).toHaveTextContent(/^Situação$/);
-    expect(queries.map((query) => query.scopes)).toEqual([["prep"], []]);
+    expect(sentScopes(queries)).toEqual([["prep"], []]);
   });
 
   it.each([
@@ -197,18 +201,17 @@ describe("a pill bound to the scopes", () => {
     render(<Host queries={queries} url="wait,prep" />);
     fireEvent.click(screen.getByTestId(testId));
     await waitFor(() => expect(lit()).toEqual(["pedidos-scope-tab-all"]));
-    expect(queries.map((query) => query.scopes)).toEqual([[]]);
+    expect(sentScopes(queries)).toEqual([[]]);
   });
 
   it("the arrows still work from the tab stop when no tab is lit", async () => {
     const queries: DataViewQuery[] = [];
     render(<Host queries={queries} url="wait,prep" />);
-    tab("all").focus();
     fireEvent.keyDown(tab("all"), { key: "ArrowRight" });
     await waitFor(() => expect(lit()).toEqual(["pedidos-scope-tab-wait"]));
-    expect(tab("wait")).toHaveFocus();
+    await waitFor(() => expect(tab("wait")).toHaveFocus());
     expect(tabStops()).toEqual(["pedidos-scope-tab-wait"]);
-    expect(queries.at(-1)?.scopes).toEqual(["wait"]);
+    expect(sentScopes(queries)).toEqual([["wait"]]);
   });
 
   it("drops the row selection when the pill changes the scopes, as a tab does", async () => {
@@ -285,7 +288,7 @@ describe("a host that passes one scope", () => {
     fireEvent.click(tab("all"));
     await waitFor(() => expect(queries).toHaveLength(3));
 
-    expect(queries.map((query) => JSON.stringify(query))).toEqual([
+    expect(sentBytes(queries)).toEqual([
       '{"search":"","pills":{},"ranges":{},"sortBy":[],"scope":"prep","page":1,"pageSize":25}',
       '{"search":"","pills":{"pagamento":["pago"]},"ranges":{},"sortBy":[],"scope":"prep","page":1,"pageSize":25}',
       '{"search":"","pills":{"pagamento":["pago"]},"ranges":{},"sortBy":[],"scope":"all","page":1,"pageSize":25}',

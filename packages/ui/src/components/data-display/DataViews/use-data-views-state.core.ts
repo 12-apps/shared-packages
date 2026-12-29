@@ -12,15 +12,8 @@ import {
   type HideableColumn,
 } from "./data-views-columns.core";
 import { computeActiveFilterCount, defaultSortFields } from "./data-views-grid-helpers.core";
-import { useScopeConfigChecks, type ScopeConfig } from "./data-views-scopes.core";
-import {
-  makeSetScope,
-  mergeState,
-  patchBoundState,
-  readScopes,
-  useBoundScopes,
-  useClearOnPicks,
-} from "./data-views-scope-picks.core";
+import type { ScopeConfig } from "./data-views-scopes.core";
+import { mergeState, useBoundScopes, useScopeControls } from "./data-views-scope-picks.core";
 import { usePinnedFirst } from "./data-views-pinned";
 import { liveQuery, serverDerived, useServerQuery } from "./data-views-server-query";
 import { useSelection } from "./data-views-selection";
@@ -303,9 +296,6 @@ export function useDataViewsStateCore<T extends Record<string, unknown>>({
   scopeFieldId,
   pinnedRowId,
 }: UseDataViewsStateArgs<T>, builders: DataViewsColumnBuilders): DataViewsController<T> {
-  // A pill bound to the scopes is the overlap guard's one exception.
-  const unboundIds = fields.filter((field) => !field.bindsScopes).map((field) => field.id);
-  useScopeConfigChecks(scopes, unboundIds, scopeFieldId, server !== undefined);
   const copy = useDataViewsCopy();
   const { columnsWithActions, allColumnIds } = useColumnsWithActions(columns, {
     rowActions, rowActionsLeading, renderRowMenu, testIdPrefix, getRowId,
@@ -321,15 +311,13 @@ export function useDataViewsStateCore<T extends Record<string, unknown>>({
   // Resolved at READ time, every render: a stale deep link or a saved view naming
   // a scope that has since been removed falls back to the first declared scope
   // instead of putting an id the backend rejects on the wire.
-  const { boundId, reading, shown } = useBoundScopes(scopes, fields, state);
-  const { patch, toggleColumn } = useStateWriters(
-    setState,
-    boundId === undefined ? undefined : (prev, next) => patchBoundState(scopes, boundId, prev, next),
-  );
+  const bound = useBoundScopes(scopes, fields, state, { scopeFieldId, hasServer: server !== undefined });
+  const { reading, shown } = bound;
+  const { patch, toggleColumn } = useStateWriters(setState, bound.apply);
   const filtered = useMatchedRows(server, rows, columns, fields, rangeFields, reading.state);
   const { matched, pinnedRow } = usePinnedFirst(filtered, rows, getRowId, pinnedRowId);
   // Server mode: re-fetch on query change (page resets to 1) + drive pagination.
-  const { changePage } = useServerQuery(server, state, syncState, (from) => readScopes(scopes, boundId, from));
+  const { changePage } = useServerQuery(server, state, syncState, bound.read);
   const { gridColumns, hideableColumns } = useRenderedColumns(
     columnsWithActions,
     state.visibleColumns,
@@ -339,7 +327,6 @@ export function useDataViewsStateCore<T extends Record<string, unknown>>({
   );
   // Server mode is where `matched` is a PAGE — see `useSelection` (FUT-942).
   const selection = useSelection(matched, getRowId, { rememberOffPage: Boolean(server) });
-  useClearOnPicks(reading.part.scopes, selection.clearSelection);
   const resolvedSortFields = sortFields ?? defaultSortFields(columns, copy.grid);
 
   return {
@@ -361,9 +348,7 @@ export function useDataViewsStateCore<T extends Record<string, unknown>>({
     activeFilterCount: computeActiveFilterCount(shown, fields, rangeFields),
     ...serverDerived(server, matched.length),
     changePage,
-    scope: reading.tab ?? undefined,
-    scopeTab: reading.tab,
-    setScope: makeSetScope(scopes, boundId, patch, selection.clearSelection),
+    ...useScopeControls(scopes, bound, patch, selection.clearSelection),
     currentQuery: liveQuery(reading, server, matched.length),
     // Verbatim, or absent. See DataViewServer.scopeCounts for why there is no
     // client-side fallback.

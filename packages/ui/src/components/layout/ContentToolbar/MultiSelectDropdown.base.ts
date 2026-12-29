@@ -103,7 +103,7 @@ export function buildTriggerLabel<TValue extends string>(
 const PILL_NAMES = 2;
 
 /** The selected options' labels, comma-separated; past `limit`, the rest as `(+N)`. */
-export function selectionNames(
+function selectionNames(
   selected: Iterable<string>,
   options: MultiSelectOption[],
   limit = Number.POSITIVE_INFINITY,
@@ -115,20 +115,39 @@ export function selectionNames(
   return rest > 0 ? `${shown} (+${rest})` : shown;
 }
 
+/** A pill's drawn text, and its full accessible name when the text is cut. */
+export interface PillNames {
+  text: string;
+  fullName: string | undefined;
+}
+
 /**
  * What a `pill` that names its selection draws, and the name a screen reader
  * gets when the drawn text leaves some out.
  */
-export function pillNames(
-  label: string,
-  selected: Iterable<string>,
-  options: MultiSelectOption[],
-): { text: string; fullName: string | undefined } {
+export function pillNames(label: string, selected: Iterable<string>, options: MultiSelectOption[]): PillNames {
   const picked = [...selected];
   return {
     text: `${label}: ${selectionNames(picked, options, PILL_NAMES)}`,
     fullName: picked.length > PILL_NAMES ? `${label}: ${selectionNames(picked, options)}` : undefined,
   };
+}
+
+/** What the closed control says: `names` only for one that names a selection it has. */
+export function triggerText<TValue extends string>({
+  label,
+  options,
+  selected,
+  allLabel,
+  namesSelection,
+}: Pick<MultiSelectDropdownProps<TValue>, 'label' | 'options' | 'selected' | 'namesSelection'> & { allLabel: string }): {
+  triggerLabel: string;
+  names: PillNames | undefined;
+} {
+  if (!namesSelection || selected.size === 0) {
+    return { triggerLabel: buildTriggerLabel(selected, options, allLabel), names: undefined };
+  }
+  return { triggerLabel: selectionNames(selected, options), names: pillNames(label, selected, options) };
 }
 
 /** The options a search query leaves: its label contains it, in any case. */
