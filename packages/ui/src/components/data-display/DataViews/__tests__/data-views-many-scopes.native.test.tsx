@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { layOut, type LaidOut } from "../../../../platform/__tests__/laid-out";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { UiProvider } from "../../../../provider/UiProvider.native";
+import { MultiSelectDropdown } from "../../../layout/ContentToolbar/index.native";
 import { memoryStorage } from "../../../utility/Storage/Storage.base";
 import { StorageProvider } from "../../../utility/Storage/Storage.native";
 import { useDataViewsStateCore, type DataViewsColumnBuilders } from "../data-views-core.native";
@@ -124,6 +125,34 @@ describe("DataViewsScopeTabs (native), no tab lit", () => {
     expect(onChange).toHaveBeenLastCalledWith("prep");
     rerender(strip(undefined));
     expect(lit()).toEqual(["dv-scope-tab-all"]);
+  });
+});
+
+describe("a pill that names its selection (native)", () => {
+  beforeEach(() => {
+    layout = layOut({ width: 390, height: 844 }, { width: 390, height: 800 });
+  });
+
+  it("past two picks counts the rest, and its accessible name says them all", () => {
+    const options = ["A", "B", "C"].map((label) => ({ value: label, label }));
+    const pill = (picked: string[]) => (
+      <Providers>
+        <MultiSelectDropdown
+          label="Situação"
+          options={options}
+          selected={new Set(picked)}
+          onChange={vi.fn()}
+          layout="pill"
+          namesSelection
+          data-testid="pill"
+        />
+      </Providers>
+    );
+    const { rerender } = render(pill(["A", "B", "C"]));
+    expect(screen.getByTestId("pill")).toHaveTextContent("Situação: A, B (+1)");
+    expect(screen.getByTestId("pill")).toHaveAttribute("aria-label", "Situação: A, B, C");
+    rerender(pill(["A", "B"]));
+    expect(screen.getByTestId("pill")).not.toHaveAttribute("aria-label");
   });
 });
 

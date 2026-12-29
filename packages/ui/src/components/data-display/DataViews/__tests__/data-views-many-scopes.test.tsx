@@ -214,13 +214,21 @@ describe("a pill bound to the scopes", () => {
     expect(sentScopes(queries)).toEqual([["wait"]]);
   });
 
-  it("drops the row selection when the pill changes the scopes, as a tab does", async () => {
-    render(<Host queries={[]} />);
-    // The toolbar turns into the selection's: its clear button carries the same test id.
-    fireEvent.click(screen.getByLabelText("Selecionar todas as linhas"));
-    await waitFor(() => expect(screen.queryByTestId("pedidos-filter-situacao")).not.toBeInTheDocument());
+  it("drops the row selection when the address changes the scopes, with no tab pressed", async () => {
+    render(<Host queries={[]} url="wait,prep" />);
     fireEvent.click(tab("prep"));
     await waitFor(() => expect(pill()).toHaveTextContent("Situação: Em preparo"));
+    // With rows selected the toolbar is the selection's, and the pill is not drawn.
+    fireEvent.click(screen.getByLabelText("Selecionar todas as linhas"));
+    await waitFor(() => expect(screen.queryByTestId("pedidos-filter-situacao")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("back"));
+    await waitFor(() => expect(pill()).toHaveTextContent("Situação: Aguardando pgto, Em preparo"));
+  });
+
+  it("past two picks the pill counts the rest, and its accessible name says them all", () => {
+    render(<Host queries={[]} url="wait,prep,cancelled" />);
+    expect(pill()).toHaveTextContent("Situação: Aguardando pgto, Em preparo (+1)");
+    expect(pill()).toHaveAttribute("aria-label", "Situação: Aguardando pgto, Em preparo, Cancelado");
   });
 
   it("follows the URL back without sending it to the host again", async () => {
@@ -253,6 +261,12 @@ describe("a pill bound to the scopes", () => {
     render(<Host queries={[]} views={views} viewId="gone" seeded={false} />);
     expect(lit()).toEqual(["pedidos-scope-tab-wait"]);
     expect(pill()).toHaveTextContent("Situação: Aguardando pgto");
+  });
+
+  it("refuses a bound pill whose options are not the scopes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const short = { ...SITUACAO, options: SITUACAO.options.slice(1) };
+    expect(() => render(<Host queries={[]} fields={[short]} />)).toThrow(/on one side only: wait/);
   });
 
   it("still refuses a second pill over the scopes' field", () => {
