@@ -14,11 +14,18 @@ import { createUiTheme } from '../../../tokens/theme';
 
 /** The platform the table believes it runs on: a browser unless a test says a phone. */
 const platform = vi.hoisted(() => ({ os: 'web' }));
+/** What each `View` was given: react-native-web drops `accessible` on its way to the page. */
+const viewSpy = vi.hoisted(() => vi.fn<(props: Record<string, unknown>) => void>());
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
+  const RealView = actual.View as unknown as React.ComponentType<Record<string, unknown>>;
   return {
     ...actual,
+    View: React.forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+      viewSpy(props);
+      return <RealView {...props} ref={ref} />;
+    }),
     Platform: new Proxy(actual.Platform, {
       get: (target, key) => (key === 'OS' ? platform.os : Reflect.get(target, key)),
     }),
@@ -27,6 +34,7 @@ vi.mock('react-native', async (importOriginal) => {
 
 afterEach(() => {
   platform.os = 'web';
+  viewSpy.mockClear();
 });
 
 /** Makes the table believe it runs on a phone; `afterEach` puts it back in a browser. */
@@ -89,6 +97,8 @@ describe('native Table as a comparison', () => {
     runOnDevice();
     draw();
     expect(namesOf('table-row-0')).toEqual(['Part, Drawer', 'Small, 1', 'Large, 2']);
+    // An empty cell names its column as it always did, not as a comparison's does.
+    expect(namesOf('table-row-1')[2]).toBe('Large, ');
   });
 
   it('rowHeader makes the column\'s cells the headers of their rows', () => {
@@ -153,6 +163,8 @@ describe('native Table as a comparison', () => {
     expect(styleOf(cellsOf('table-row-0')[1]).alignItems).toBe('flex-start');
     expect(styleOf(screen.getByTestId('table-header-small')).alignItems).toBe('flex-start');
     expect(styleOf(cellsOf('table-row-0')[2]).alignItems).toBe('center');
+    // Placing a column does not shade it.
+    expect(groundOf(cellsOf('table-row-0')[1])).toBe('bare');
   });
 
   it('holds what a comparison\'s cells show to their columns, so a long word breaks inside', () => {
@@ -213,6 +225,17 @@ describe('native Table sections', () => {
     runOnDevice();
     draw({ data: undefined, sections: SECTIONS });
     expect(within(screen.getByTestId('table-section-inside')).getByRole('heading').textContent).toBe('Inside');
+  });
+
+  it('is one element on a device when it is words, and leaves what a node holds reachable', () => {
+    runOnDevice();
+    const sections = [
+      { key: 'words', title: 'Inside', data: [{ id: 'a', part: 'Drawer' }] },
+      { key: 'node', title: <button type="button">Outside</button>, data: [{ id: 'b', part: 'Shelf' }] },
+    ];
+    draw({ data: undefined, sections });
+    const headings = viewSpy.mock.calls.map(([props]) => props).filter(props => props.role === 'heading');
+    expect(headings.slice(-2).map(props => props.accessible)).toEqual([true, undefined]);
   });
 
   it('draws nothing for a section with no rows, and no heading for one with no title', () => {

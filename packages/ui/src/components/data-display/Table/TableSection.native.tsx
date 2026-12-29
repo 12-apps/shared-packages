@@ -16,7 +16,8 @@ const dp = (theme: UiTheme, design: number): number => design * theme.density.fa
 /**
  * The heading over a section's rows, the width of the table. A browser hears
  * a header cell, as the web's `<th scope="colgroup">`; a device, which has no
- * table roles, a heading it can jump to.
+ * table roles, a heading it can jump to. Words are read as one element; a node
+ * is not, which would put what it holds, a button say, out of reach.
  */
 export const SectionHeading: React.FC<{
   theme: UiTheme;
@@ -31,7 +32,7 @@ export const SectionHeading: React.FC<{
     <Box testID={testID} role="row" bg={TABLE_INK.sectionBg} bordered="bottom" borderColor={TABLE_INK.rule}>
       <View
         role={device ? 'heading' : 'columnheader'}
-        accessible={device || undefined}
+        accessible={(device && text !== null) || undefined}
         style={{ paddingVertical: dp(theme, cellPadding[0]), paddingHorizontal: dp(theme, cellPadding[1]) }}
       >
         {text === null ? (

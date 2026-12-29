@@ -318,5 +318,5 @@ screen scrolls sideways. With `containerHeight` the rows scroll, and
 Virtual rows, the column menu and the variants are there too (FUT-7904), and
 so is the comparison (FUT-9402). A device has no table roles, so there a
 cell of a comparison is named `"<row>, <column>, <value>"`, the value being its
-`cellLabel` or its text, and a section's title is a heading. The gaps are in
-[NATIVE-NOTES.md](./NATIVE-NOTES.md).
+`cellLabel` or its text, and a section's title is a heading (a node there is
+read by what it holds). The gaps are in [NATIVE-NOTES.md](./NATIVE-NOTES.md).

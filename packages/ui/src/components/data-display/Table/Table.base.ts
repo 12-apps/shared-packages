@@ -81,7 +81,11 @@ export type TableVariant = 'default' | 'striped' | 'glass' | 'minimal' | 'gradie
 export interface TableSection {
   /** The section's identity among the table's sections. */
   key: string;
-  /** The heading over its rows, the width of the table; without one the rows follow with no heading. */
+  /**
+   * The heading over its rows, the width of the table; without one the rows
+   * follow with no heading. On a device words are read as one heading, and a
+   * node by what it holds.
+   */
   title?: ReactNode;
   data: Record<string, unknown>[];
 }

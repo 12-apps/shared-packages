@@ -110,6 +110,8 @@ describe('Table as a comparison, on the web', () => {
     const { container } = draw({ columns: withColumn('small', { verticalAlign: 'top' }) });
     for (const row of container.querySelectorAll('tr')) {
       expect(Array.from(row.children, (cell) => (cell as HTMLElement).style.verticalAlign)).toEqual(['', 'top', '']);
+      // Placing a column does not shade it.
+      expect(Array.from(row.children, groundOf)).toEqual(['', '', '']);
     }
   });
 
