@@ -68,6 +68,16 @@ describe.each([
     expect([isHeld('words'), isHeld('other')]).toEqual([false, false]);
   });
 
+  // The name gives way, never the amount: neither takes the hold, so the amount keeps the width of its digits.
+  it.each([
+    ['a text', <Text key="n" testID="name">Ana Beatriz Souza</Text>],
+    ['a bare string', 'Ana Beatriz Souza'],
+  ])('leave the digits of an amount whole beside %s that holds a name', (_name, name) => {
+    draw(inCell(<>{name}<Text testID="amount">R$ 1.234,56</Text></>));
+    const shrinkable = [screen.getByText('Ana Beatriz Souza'), screen.getByTestId('amount')].filter(mayShrink);
+    expect(shrinkable).toEqual([]);
+  });
+
   it("keep the caller's own style, and a box is left as given", () => {
     const own = <RNText testID="own" style={{ flexShrink: 0 }}>{WORDS}</RNText>;
     const { unmount } = draw(inCell(own));
