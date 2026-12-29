@@ -6,12 +6,12 @@ import { tintOf } from '../../../tokens/tint';
 export const tinted: ToggleGroupTint = (paint, theme, fill) => {
   const { paper } = theme.palette.background;
   const tint = tintOf(theme, fill);
-  // Equal parts centre their labels, so there the side padding, the end line and
-  // 2 of the icon's 8 are room for a long word.
+  // Yoga has no longest-word minimum, so an equal part trades its side padding for 1dp a side:
+  // a phrase folds clear of the line, and only a word that does not fit beside the icon breaks.
   const equal = paint.part(false, false, true, false).flexBasis === 0;
   return {
     ...paint,
-    content: equal ? { alignSelf: 'stretch', justifyContent: 'center', gap: 6, marginEnd: -FIELD_BORDER_WIDTH } : { maxWidth: '100%' },
+    content: equal ? { alignSelf: 'stretch', justifyContent: 'center', gap: 4, paddingHorizontal: 1 } : { maxWidth: '100%' },
     part: (chosen, disabled, first, previousChosen) => ({
       ...paint.part(chosen, disabled, first, previousChosen),
       ...(equal ? { paddingHorizontal: 0 } : {}),

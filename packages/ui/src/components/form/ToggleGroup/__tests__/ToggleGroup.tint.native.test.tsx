@@ -43,17 +43,17 @@ describe.each(['light', 'dark'] as const)('native ToggleGroup selection={tinted}
     }
   });
 
-  it('gives a long word the side padding and the end line of an equal option, and keeps them in a row that hugs', () => {
+  it('keeps the text and icon of an equal option 1dp off the line at both ends, and the side padding in a row that hugs', () => {
     const room = (fullWidth: boolean) => {
       const { part, label } = draw(mode, { fullWidth, partPaddingX: 0.5 });
       const content = getComputedStyle(label('Demorou').parentElement!);
       const { paddingLeft, paddingRight } = getComputedStyle(screen.getByTestId('why-item-late'));
-      const held = [part('late').borderLeftWidth, paddingLeft, paddingRight, content.marginLeft, content.marginRight, content.gap, content.alignSelf, content.justifyContent, content.maxWidth];
+      const held = [part('late').borderLeftWidth, paddingLeft, paddingRight, content.paddingLeft, content.paddingRight, content.marginLeft, content.marginRight, content.gap, content.alignSelf, content.justifyContent, content.maxWidth];
       cleanup();
       return held;
     };
-    expect(room(true)).toEqual(['1px', '0px', '0px', '0px', '-1px', '6px', 'stretch', 'center', '']);
-    expect(room(false)).toEqual(['1px', '4px', '4px', '0px', '0px', '8px', '', '', '100%']);
+    expect(room(true)).toEqual(['1px', '0px', '0px', '1px', '1px', '0px', '0px', '4px', 'stretch', 'center', '']);
+    expect(room(false)).toEqual(['1px', '4px', '4px', '0px', '0px', '0px', '0px', '8px', '', '', '100%']);
   });
 
   it('draws the chosen one in a tenth of the colour, the colour\'s line and a readable dark ink', () => {

@@ -52,7 +52,7 @@ The ToggleGroup component is ideal for:
 - The line is inside the option's size, so no option moves when the choice does.
 - An unchosen option takes the `action.hover` wash only where a pointer hovers. The chosen one keeps its look under the pointer and under keyboard focus, which adds the ring.
 - `gradient` is ignored. An option that is off keeps its line; a chosen one keeps its ink too.
-- A label that does not fit folds between its words, and the option grows taller, the others with it. On the web a word never breaks: its option takes the room from the others, as a filled one does, and the row is wider than its box only when the longest words do not fit side by side. On native the options of a `fullWidth` row stay equal: a long label uses the side padding (`partPaddingX`) and a little of the gap beside the icon before it folds, and only a word wider than its whole option breaks.
+- A label that does not fit folds between its words, and the option grows taller, the others with it. On the web a word never breaks: its option takes the room from the others, as a filled one does, and the row is wider than its box only when the longest words do not fit side by side. On native the options of a `fullWidth` row stay equal: a long label uses the side padding (`partPaddingX`) before it folds, stays 1dp off the line, and sits 4dp from its icon, and only a word that does not fit its option beside the icon breaks.
 
 ```tsx
 import { tinted } from '@12-apps/ui/toggle-group-extras';
