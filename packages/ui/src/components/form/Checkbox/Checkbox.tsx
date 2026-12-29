@@ -25,6 +25,7 @@ import { EFFECT_GLOW } from '../../../tokens/effect-glow.core';
 import type { UiInk } from '../../../tokens/ui-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import { wordHere } from '../../../tokens/words-on-fill';
+import { helperInkSx } from '../../../tokens/helper-ink';
 
 /** The hue `glow` and `pulse` draw in: the host's `uiInk.effectGlow`, MUI's blue by default. */
 const glowInk = (theme: Theme): string => {
@@ -123,6 +124,7 @@ const StyledFormControlLabel = styled(FormControlLabel, {
 const StyledFormHelperText = styled(FormHelperText)(({ theme }) => ({
   marginLeft: theme.spacing(CHECKBOX_HELPER.marginLeftUnits),
   marginTop: theme.spacing(CHECKBOX_HELPER.marginTopUnits),
+  ...helperInkSx(theme),
 }));
 
 export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(

@@ -13,6 +13,7 @@ import type { SwitchProps } from './Switch.types';
 import { sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
+import { helperInkSx } from '../../../tokens/helper-ink';
 
 const StyledSwitch = styled(MuiSwitch, {
   shouldForwardProp: (prop) =>
@@ -233,7 +234,7 @@ export const SwitchHelper: React.FC<{
     <FormHelperText
       id={id}
       error={error}
-      sx={{ mt: 1 }}
+      sx={[{ mt: 1 }, helperInkSx]}
       data-testid={dataTestId ? `${dataTestId}-helper` : 'switch-helper'}
     >
       {helperText}

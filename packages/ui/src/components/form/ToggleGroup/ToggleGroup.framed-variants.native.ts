@@ -23,7 +23,7 @@ interface FramedPaint {
 export function withInverseChoice<P extends FramedPaint>(
   paint: P,
   theme: UiTheme,
-  selection: ToggleGroupBaseProps['selection'],
+  selection: unknown,
 ): P {
   if (selection !== 'inverse') return paint;
   const inverts = (chosen: boolean, disabled: boolean): boolean => chosen && !disabled;

@@ -9,7 +9,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `compact` takes effect at once, without the web's fold, and a slot has no tooltip.
 - A slot's name is its label and then its counts ("Board, 3 pending, 12 queued"), where a browser reads the counts first. The badges carry no name of their own.
 - The bar sizes and inks the house `Icon` only; any other icon is drawn as the caller made it.
-- A long caption under the raised button ends in an ellipsis at two fifths of the bar, where the web lets it push the slots narrower.
+- A long caption under the raised button ends in an ellipsis at two fifths of the bar, where the web lets it push the slots narrower. Beside a last slot with a count it gives way to that count, as on the web; the bar measures its own width for that, and starts from the window's until it has been laid out.
 - Labels grow with the reader's text size up to 1.3 times, since the bar's height is fixed; the quiet pill's number does not grow, and is in the slot's name.
 - With a `primary`, the bar's box reaches up over the page by the height the button is raised, through a negative top margin, so that Android takes a touch on the whole button. A host that wraps the bar in a view of its own exactly as tall as the bar loses those touches there.
 - The whole column of the raised button takes the press, caption included, where the web's target is the round button.

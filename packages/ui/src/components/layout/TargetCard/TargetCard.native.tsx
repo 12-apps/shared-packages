@@ -5,9 +5,11 @@ import { targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
+import { contentTheme } from '../Box/box-colors';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { TooltipHold } from '../../../platform/tooltip-press';
@@ -28,7 +30,11 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
   const theme = useUiTheme();
   const { layout } = splitBoxProps(boxProps);
   const { onPressIn, onLongPress } = props as TooltipHold;
-  const resolved = nativeBoxLayout(resolveBoxLayout(targetCardLayout(layout), theme));
+  const own = targetCardLayout(layout);
+  const box = resolveBoxLayout(own, theme);
+  const resolved = nativeBoxLayout(box);
+  // The words stand on the card's own ground, as in a `Box` of the same `bg`.
+  const inside = contentTheme(theme, own, box.backgroundColor);
   // Before the box props, so a `radius` of the caller's replaces it.
   const corner: ViewStyle = { borderRadius: theme.radius.md * TARGET_CARD_METRICS.radiusFactor };
   return (
@@ -41,19 +47,21 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
       testID={resolveTestId(layout)}
       style={({ pressed }) => [corner, resolved as ViewStyle, targetCardPressed(theme, pressed)]}
     >
-      {icon ? (
-        <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {renderTextChildren(icon, { color: theme.palette.text.primary })}
-        </View>
-      ) : null}
-      <Text variant="body" size="lg" weight="semibold">
-        {heading}
-      </Text>
-      {renderTextRuns(children, (run, key) => (
-        <Text key={key} variant="body">
-          {run}
+      <UiThemeContext.Provider value={inside}>
+        {icon ? (
+          <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {renderTextChildren(icon, { color: inside.palette.text.primary })}
+          </View>
+        ) : null}
+        <Text variant="body" size="lg" weight="semibold">
+          {heading}
         </Text>
-      ))}
+        {renderTextRuns(children, (run, key) => (
+          <Text key={key} variant="body">
+            {run}
+          </Text>
+        ))}
+      </UiThemeContext.Provider>
     </Pressable>
   );
 });

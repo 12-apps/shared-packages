@@ -112,23 +112,31 @@ export interface PartPaint {
   veil?: boolean;
   /** The see-through paper of a {@link veil}, where the part says how opaque it is (at rest, and lifted): over a fill its words are calculated on the mix. */
   paper?: readonly number[];
+  /** What it paints see-through under its words, the lowest layer first, each as every colour it may have: over a fill its words are calculated on the mix. */
+  layers?: readonly (readonly string[])[];
   /** A fill of its own, which it does not describe: the words are drawn as typed anywhere. */
   fill?: boolean;
 }
 
-const underGlass = remember<object>(4);
+const underGlass = remember<object>(32);
 
-/** `theme` for what stands on see-through paper over the `fill` around: the inks as typed, and that mix to calculate on. */
-const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], shares: readonly number[]): T =>
-  underGlass(shares.join(), () => {
-    const papers = shares.map((share) => alpha(theme.palette.background.paper, share));
-    return { ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: paintedOver(papers, fill), as: theme.paintedOn?.as } };
+/** `theme` for what stands on see-through `layers` over the `fill` around: the inks as typed, and that mix to calculate on. */
+const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: readonly (readonly string[])[]): T =>
+  underGlass(layers.map((layer) => layer.join()).join('|'), () => {
+    const mix = layers.reduce<readonly string[]>((under, layer) => paintedOver(layer, under), fill);
+    return { ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: [...new Set(mix)], as: theme.paintedOn?.as } };
   }, theme) as T;
 
+/** What a part lets a fill through: the layers it states, or its see-through paper. */
+const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
+  layers ?? (paper && [paper.map((share) => alpha(theme.palette.background.paper, share))]);
+
 /** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
-export const paintedBy = <T extends Glazed>(theme: T, { off, veil, paper, fill }: PartPaint): T => {
+export const paintedBy = <T extends Glazed>(theme: T, paint: PartPaint): T => {
+  const { off, veil, fill } = paint;
+  const layers = seeThrough(theme, paint);
   const around = fillAround(theme);
-  if (paper && around && !fill) return onGlass(theme, around, paper);
+  if (layers && around && !fill) return onGlass(theme, around, layers);
   if (fill || (veil && around)) return onOwnFill(theme);
   return off || veil ? theme : backOnPage(theme);
 };

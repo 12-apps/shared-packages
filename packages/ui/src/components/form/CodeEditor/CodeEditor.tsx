@@ -13,10 +13,12 @@ import type { CodeEditorProps } from './CodeEditor.types';
 import { EditorToolbar } from './CodeEditorToolbar';
 
 import { frameStops, loadingInk, placeholderInk } from './CodeEditor.inks';
+import { onPage } from '../../../platform/on-page';
 import { uiInk } from '../../../tokens/ui-ink';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem, remPx } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
 
 // Styled components
 const EditorContainer = styled(Paper)(({ theme }) => ({
@@ -41,7 +43,7 @@ const EditorWrapper = styled(Box, {
     right: 0,
     bottom: 0,
     zIndex: theme.zIndex.modal,
-    background: theme.palette.background.paper }) }));
+    ...ownPaper(theme) }) }));
 
 const PlaceholderOverlay = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'scheme' })<{ scheme: 'light' | 'dark' }>(({ theme, scheme }) => ({
@@ -141,7 +143,7 @@ export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
     lineNumbers,
     readOnly });
 
-  return (
+  return onPage(
     <EditorContainer elevation={2} data-testid={dataTestId || 'code-editor'}>
       {showToolbar && (
         <EditorToolbar
@@ -176,6 +178,6 @@ export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
           loading={<EditorLoading label={copy.loading} />}
         />
       </EditorWrapper>
-    </EditorContainer>
+    </EditorContainer>,
   );
 };

@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { fillWordsCases } from './__tests__/Box.fill-words.cases';
+import { fillWordsCases, inkOf } from './__tests__/Box.fill-words.cases';
+import { clearStyles, FreshStyles } from './__tests__/FreshStyles';
 import { Box } from './Box';
 import { ThemeProvider, createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
@@ -29,12 +30,16 @@ import { Card } from '../Card/Card';
 
 const OPTIONS = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }];
 
+afterEach(clearStyles);
+
 fillWordsCases({
   name: 'web',
   boxed: (theme, children, fill) => (
-    <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
-      <Box {...fill} dataTestId="box">{children}</Box>
-    </ThemeProvider>
+    <FreshStyles>
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+        <Box {...fill} dataTestId="box">{children}</Box>
+      </ThemeProvider>
+    </FreshStyles>
   ),
   labels: (
     <>
@@ -73,7 +78,7 @@ describe("a slider's bubble that paints nothing, inside a filled Box, web (FUT-8
       );
       const bubble = container.querySelector('.MuiSlider-valueLabel') as Element;
       const fill = getComputedStyle(screen.getByTestId('box')).backgroundColor;
-      expect(exactSeen(getComputedStyle(bubble).color, fill), primary).toBeGreaterThanOrEqual(4.5);
+      expect(exactSeen(inkOf(bubble), fill), primary).toBeGreaterThanOrEqual(4.5);
       unmount();
     }
   });

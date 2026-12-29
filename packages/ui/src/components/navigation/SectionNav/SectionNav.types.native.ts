@@ -26,6 +26,8 @@ export interface SectionNavProps {
   /**
    * The slots. Each one acts through its `onSelect`: a destination's `href` is
    * accepted and not followed, since a device has no address to go to.
+   * At 320 wide, at most four slots beside a `primary`: with a
+   * fifth, a long count on the last one leaves the others under 44.
    */
   destinations: SectionNavDestination[];
   /** The raised button in the middle of the bar, drawn with its label under it. */

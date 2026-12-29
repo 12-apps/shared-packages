@@ -1,8 +1,11 @@
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import * as React from 'react';
+import { afterEach } from 'vitest';
 
 import { ownGroundCases } from './__tests__/Box.own-ground.cases';
+import { clearStyles, FreshStyles } from './__tests__/FreshStyles';
+import { OWN_PAPERS } from './__tests__/own-papers';
 import { Box } from './Box';
 import { ThemeProvider, createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
@@ -26,17 +29,22 @@ const STEPS = [{ id: 'a', title: 'Placed', status: 'current' as const, descripti
 
 const TABS = [{ id: 'a', label: 'First', content: 'One' }, { id: 'b', label: 'Second', content: 'Two' }];
 
+afterEach(clearStyles);
+
 ownGroundCases({
   name: 'web',
   boxed: (theme, children, fill) => (
-    <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
-      {/* The page's body ink, which MUI's baseline gives the document. */}
-      <div style={{ color: theme.palette.text.primary }}>
-        <Box {...fill} dataTestId="box">{children}</Box>
-      </div>
-    </ThemeProvider>
+    <FreshStyles>
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+        {/* The page's body ink, which MUI's baseline gives the document. */}
+        <div style={{ color: theme.palette.text.primary }}>
+          <Box {...fill} dataTestId="box">{children}</Box>
+        </div>
+      </ThemeProvider>
+    </FreshStyles>
   ),
   parts: {
+    ...OWN_PAPERS,
     "a host's own Paper": { part: <Paper><Typography color="text.primary">Host</Typography><Typography color="text.secondary">Quiet</Typography></Paper> },
     'words with no ink of their own on a Paper': { part: <Paper>Plain</Paper> },
     'words with no ink of their own in a Card': { part: <Card>Plain</Card> },

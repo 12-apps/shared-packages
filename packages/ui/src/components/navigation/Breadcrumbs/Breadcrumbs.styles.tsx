@@ -21,6 +21,7 @@ import {
   SEPARATOR_ALPHA,
   separatorGap,
 } from './Breadcrumbs.metrics';
+import { ownPaper } from '../../../tokens/own-paper';
 
 export const slideIn = (theme: Theme) => keyframes`
   from {
@@ -60,7 +61,7 @@ const BAR_VARIANTS: Record<string, (theme: Theme, elevation: number) => CSSObjec
           ? `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.dark)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.dark)}`
           : `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.light)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.light)}` }),
   elevated: (theme, elevation) => ({
-      background: theme.palette.background.paper,
+      ...ownPaper(theme),
       boxShadow: theme.shadows[elevation] || theme.shadows[1],
       borderRadius: theme.spacing(BAR_RADIUS.elevated) }),
   outlined: (theme, _elevation) => ({

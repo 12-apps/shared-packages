@@ -2,7 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, rippleAnimation, scaleAnimation, slideAnimation } from './RadioGroup.animations';
-import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
+import { CARD_TINT, CARD_WASH, RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -48,7 +48,7 @@ const namedPalette = (theme: Theme, color: string): ColorPalette => {
  * out from `main` and then from the primary palette. Split into three so the
  * fallback chains do not all count against one function.
  */
-const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
+export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
   if (color === 'neutral') {
     return neutralPalette(theme);
   }
@@ -131,7 +131,7 @@ const cardBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSS
     cursor: 'pointer',
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     border: `${rem(theme, 2)} solid ${selected ? palette.main : fieldEdge(theme)}`,
-    backgroundColor: selected ? alpha(palette.main, 0.05) : theme.palette.background.paper,
+    backgroundColor: selected ? alpha(palette.main, CARD_TINT.roomy) : theme.palette.background.paper,
     position: 'relative' as const,
     overflow: 'hidden' as const,
     // The card is the radio (keyboard focus lands on it): a ring that shows where.
@@ -145,14 +145,14 @@ const cardBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSS
       left: '50%',
       width: selected ? '100%' : '0',
       height: selected ? '100%' : '0',
-      background: `radial-gradient(circle, ${alpha(palette.main, 0.1)} 0%, transparent 70%)`,
+      background: `radial-gradient(circle, ${alpha(palette.main, CARD_WASH)} 0%, transparent 70%)`,
       transform: 'translate(-50%, -50%)',
       transition: 'all 0.5s ease',
       borderRadius: '50%',
     },
     '&:hover': {
       borderColor: palette.main,
-      backgroundColor: alpha(palette.main, 0.02),
+      backgroundColor: alpha(palette.main, CARD_TINT.hovered),
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
       boxShadow: `${theme.shadows[4]}, 0 ${rems(theme, 10, 30, -5)} ${alpha(palette.main, 0.2)}`,
       '&::before': { width: '120%', height: '120%' },
@@ -179,7 +179,7 @@ const compactCardSx = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette)
     boxShadow: 'none',
     borderRadius: rem(theme, 10),
     border: `1px solid ${selected ? palette.main : theme.palette.divider}`,
-    backgroundColor: selected ? alpha(palette.main, 0.08) : theme.palette.background.paper,
+    backgroundColor: selected ? alpha(palette.main, CARD_TINT.compact) : theme.palette.background.paper,
     transition: 'border-color 0.2s ease, background-color 0.2s ease',
     padding: customSize === 'xs' ? rem(theme, 8) : rems(theme, 12, 14),
     '&:hover': { borderColor: palette.main },
@@ -195,15 +195,13 @@ export const radioCardSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
   return {
     ...cardBase(theme, flags, palette),
     ...(glass && {
-      backgroundColor: selected
-        ? alpha(palette.main, 0.1)
-        : alpha(theme.palette.background.paper, 0.1),
+      backgroundColor: alpha(selected ? palette.main : theme.palette.background.paper, CARD_TINT.glass),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
     }),
     ...(gradient &&
       selected && {
-        background: `linear-gradient(135deg, ${alpha(palette.main, 0.1)}, ${alpha(palette.light || palette.main, 0.05)})`,
+        background: `linear-gradient(135deg, ${alpha(palette.main, CARD_WASH)}, ${alpha(palette.light || palette.main, CARD_TINT.roomy)})`,
         borderColor: palette.main,
       }),
     ...(glow &&

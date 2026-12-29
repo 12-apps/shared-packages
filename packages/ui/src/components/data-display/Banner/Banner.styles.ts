@@ -6,6 +6,7 @@ import { pointerInkStyles } from '../Alert/Alert.ink';
 import { ACTIVE, HOVER, SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
 import { darken, lighten } from '../../../tokens/color';
 import { modeInk } from '../../../tokens/ink';
+import { fillAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 
 // Animations
@@ -132,7 +133,8 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
   '.banner-description': {
     fontSize: rem(theme, 14),
     lineHeight: 1.5,
-    opacity: 0.9,
+    // No fade on a fill: the ink is held there at the number itself, and faded it would read under it.
+    opacity: fillAround(theme) ? 1 : 0.9,
     color: 'inherit',
   },
 
