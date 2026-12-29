@@ -85,6 +85,22 @@ function fillOf(theme: UiTheme, { variant, color, disabled }: Pick<HeaderButtonP
   return String(paintFor(theme, 'solid', COLORS[color], buttonPalette(theme, COLORS[color]), false)[pressed ? 'pressed' : 'container'].backgroundColor);
 }
 
+/** {@link fillOf} now, and the handlers that tell it of a finger on the button. */
+function useFill(props: Parameters<typeof fillOf>[1], onPressIn: TooltipHold['onPressIn']): { fill: string | undefined } & Required<Pick<React.ComponentProps<typeof Button>, 'onPressIn' | 'onPressOut'>> {
+  const theme = useUiTheme();
+  const [pressed, setPressed] = React.useState(false);
+  // A button switched off under the finger never hears it leave.
+  if (props.disabled && pressed) setPressed(false);
+  return {
+    fill: fillOf(theme, props, pressed),
+    onPressIn: (event) => {
+      setPressed(true);
+      onPressIn?.(event);
+    },
+    onPressOut: () => setPressed(false),
+  };
+}
+
 /**
  * An icon in the button's ink, faded on a disabled button: a house `Icon` with no
  * colour of its own takes it, words in it (`▾`) get the `Text` React Native needs,
@@ -135,10 +151,7 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
   );
   const shown = collapsed ? undefined : label;
   const ink = headerButtonInk(theme, { variant, color, disabled });
-  const [pressed, setPressed] = React.useState(false);
-  // A button switched off under the finger never hears it leave.
-  if (disabled && pressed) setPressed(false);
-  const fill = fillOf(theme, { variant, color, disabled }, pressed);
+  const { fill, ...press } = useFill({ variant, color, disabled }, onPressIn);
   const drawIcon = (given: React.ReactNode): React.JSX.Element | undefined => {
     const drawn = iconOf(given, typeIn(theme, ink), ink, disabled);
     return drawn && <OnFill fill={fill}>{drawn}</OnFill>;
@@ -152,11 +165,7 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
       icon={drawIcon(icon)}
       disabled={disabled}
       onClick={onClick}
-      onPressIn={(event) => {
-        setPressed(true);
-        onPressIn?.(event);
-      }}
-      onPressOut={() => setPressed(false)}
+      {...press}
       onLongPress={onLongPress}
       accessibilityHint={tooltipHint(props)}
       dataTestId={dataTestId}

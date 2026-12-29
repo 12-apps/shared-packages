@@ -22,20 +22,22 @@ const themeOf = (scheme: 'light' | 'dark', text?: number): EditorThemeData => {
 };
 
 /** A Monaco that writes down what it was asked, in order. */
-const recordingMonaco = (calls: string[]) => {
+const recordingMonaco = (log: (call: string) => void) => {
   const instance = new Proxy({}, { get: (_, key) => (key === 'then' ? undefined : () => ({ dispose: vi.fn(), run: vi.fn() })) });
   const editor = {
-    defineTheme: (name: string) => void calls.push(`define ${name}`),
-    create: () => (calls.push('create'), instance),
+    defineTheme: (name: string) => log(`define ${name}`),
+    create: () => (log('create'), instance),
     setTheme: vi.fn(), getModel: () => null, createModel: () => ({}), setModelLanguage: vi.fn(), onDidChangeMarkers: vi.fn(),
   };
   return { editor, languages: { getLanguages: () => [] }, KeyMod: {}, KeyCode: {}, Uri: { parse: String } } as unknown as Monaco;
 };
 
 /** The loader keeps the first Monaco it was given, so every case here asks the same one. */
-const calls: string[] = [];
-loader.config({ monaco: recordingMonaco(calls) });
-beforeEach(() => void calls.splice(0));
+let calls: string[];
+loader.config({ monaco: recordingMonaco((call) => void calls.push(call)) });
+beforeEach(() => {
+  calls = [];
+});
 
 it('gives Monaco its themes before the first editor is drawn', async () => {
   render(<CodeEditor copy={{} as CodeEditorCopy} language="sql" value="" placeholder="select 1" />);

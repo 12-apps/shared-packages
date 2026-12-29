@@ -21,7 +21,6 @@ import type { StatedContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
-
 import type { SizeValue } from './vocabulary';
 
 // Re-exported so a caller of `@12-apps/ui/tokens` (or `./theme` directly) gets

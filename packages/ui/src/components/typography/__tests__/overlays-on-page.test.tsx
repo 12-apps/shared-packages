@@ -37,6 +37,7 @@ const OVERLAYS: [string, React.ReactElement, (() => void)?][] = [
   ['Autocomplete', <Autocomplete key="o" copy={PT_BR_AUTOCOMPLETE_COPY} suggestions={[{ value: 'ab', label: 'ab' }]} value="a" onChange={noop} onSelect={noop} renderSuggestion={() => icon} />, () => {
     // jsdom has no scrollIntoView, which the list calls on its active row.
     Element.prototype.scrollIntoView ??= noop;
+    // eslint-disable-next-line test-flakiness/no-focus-check -- opens the list, not a check of where the focus is.
     fireEvent.focus(screen.getByRole('combobox'));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ab' } });
   }],
