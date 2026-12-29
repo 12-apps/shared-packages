@@ -129,7 +129,7 @@ function CarouselSlide({ item, index, variant, clickable, onSelect }: CarouselSl
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <OnPage off={card === undefined || Boolean(item.image)}>
+      <OnPage off={card === undefined} fill={Boolean(item.image)}>
         <SlideCaption {...item} />
       </OnPage>
     </>

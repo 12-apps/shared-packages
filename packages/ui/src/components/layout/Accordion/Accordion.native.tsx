@@ -19,7 +19,7 @@ import {
   summaryLook,
   type AccordionState,
 } from './Accordion.look.native';
-import { ACCORDION_DETAILS, ACCORDION_SUMMARY, ACCORDION_TRANSITION } from './Accordion.metrics';
+import { ACCORDION_DETAILS, ACCORDION_SUMMARY, ACCORDION_TRANSITION, isSeeThrough } from './Accordion.metrics';
 import type {
   AccordionActionsProps,
   AccordionDetailsProps,
@@ -98,7 +98,7 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
 
   return (
     <AccordionContext.Provider value={{ ...state, disableGutters, toggle, setPressed }}>
-      <OnPage off={variant === 'glass'}>
+      <OnPage veil={isSeeThrough(variant, disabled)}>
         <View
           ref={ref}
           testID={resolveTestId(others, 'accordion')}

@@ -121,7 +121,7 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
       style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), widthStyle, style]}
     >
       <OverlayScope when={variant === 'floating'} inPage>
-        <OnPage off={variant === 'glass' || variant === 'collapsible'}>{inText(children)}</OnPage>
+        <OnPage off={variant === 'collapsible'} veil={variant === 'glass'}>{inText(children)}</OnPage>
       </OverlayScope>
     </Animated.View>
   );

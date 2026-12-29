@@ -217,7 +217,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   if (dismiss.gone) return null;
   return (
     <Collapse open={dismiss.open} onCollapsed={dismiss.onCollapsed}>
-      <OnPage off={variant === 'glass'} fill={variant === 'gradient'}>
+      <OnPage veil={variant === 'glass'} fill={variant === 'gradient'}>
         <Animated.View
           ref={ref}
           role={announcement.role as Role}

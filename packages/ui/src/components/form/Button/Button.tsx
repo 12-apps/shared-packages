@@ -80,9 +80,9 @@ const muiVariantFor = (variant?: string): 'outlined' | 'text' | 'contained' => {
   return variant === 'text' ? 'text' : 'contained';
 };
 
-/** What the words stand on: MUI paints its grey on a disabled or loading button it draws as `contained`. */
-const paperOf = (theme: Theme, { variant, progress }: Pick<ButtonProps, 'variant' | 'progress'>, { disabled, busy, held }: ButtonPressState): ReturnType<typeof buttonPaper> =>
-  buttonPaper(variant, (disabled || busy) && muiVariantFor(variant) === 'contained' ? theme.palette.action.disabledBackground : undefined, held || Boolean(progress));
+/** What the words stand on: the grey of a disabled or loading button lies under a gradient, which stays painted. */
+const paperOf = ({ variant, progress }: Pick<ButtonProps, 'variant' | 'progress'>, { disabled, busy, held }: ButtonPressState): ReturnType<typeof buttonPaper> =>
+  buttonPaper(variant, disabled || busy, held || Boolean(progress) || variant === 'gradient');
 
 type MuiButtonColor = 'inherit' | 'primary' | 'secondary' | 'success' | 'warning' | 'info' | 'error';
 
@@ -263,7 +263,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const { Content, styles: labelStyles } = noWrap instanceof Object ? noWrap : PLAIN_LABEL;
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
-    const paper = paperOf(theme, { variant, progress }, press);
+    const paper = paperOf({ variant, progress }, press);
     const iconWithTestId = iconSlot({ paper, icon, progress, loading, theme, testId });
 
     // Only an icon, so the button is a square rather than a 64px slab.

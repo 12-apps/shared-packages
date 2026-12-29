@@ -92,6 +92,26 @@ export const onOwnFill = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfa
   return own;
 };
 
+/** What a part paints under its words, where that is not a neutral paper of the page's. */
+export interface PartPaint {
+  /** Nothing: the words stand on what lies around. */
+  off?: boolean;
+  /**
+   * Something the part does not describe (a see-through paper, a grey, a wash under a pointer), or a place away from what lies
+   * around it (a layer held to the screen): over a fill no one can say what the words stand on, so they are drawn as typed;
+   * on the page they are calculated on the page, as around the part.
+   */
+  veil?: boolean;
+  /** A fill of its own, which it does not describe: the words are drawn as typed anywhere. */
+  fill?: boolean;
+}
+
+/** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
+export const paintedBy = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T, { off, veil, fill }: PartPaint): T => {
+  if (fill || (veil && fillAround(theme))) return onOwnFill(theme);
+  return off || veil ? theme : backOnPage(theme);
+};
+
 /** Whether `theme` stands on a fill no one describes ({@link onOwnFill}): an ink named for a fill is not calculated there. */
 export const isOnOwnFill = (theme: Surfaced & SurfaceKeys): boolean => isAsTyped(theme) && !fillAround(theme);
 

@@ -26,6 +26,7 @@ import { StackedModal } from '../../feedback/StackedModal/StackedModal.native';
 import { ToastSurface } from '../../feedback/ToastLayer/ToastCard.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
 import { Button } from '../../form/Button/Button.native';
+import { HeaderButton } from '../../form/HeaderButton/HeaderButton.native';
 import { Toggle } from '../../form/Toggle/Toggle.native';
 import { Accordion, AccordionDetails, AccordionSummary } from '../../layout/Accordion/Accordion.native';
 import { Box } from '../../layout/Box/Box.native';
@@ -66,8 +67,14 @@ const renderer: Renderer = {
     UiProvider: (theme, children) => <UiProvider theme={theme as UiTheme}>{children}</UiProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as UiTheme}>{children}</ThemeScope>,
   },
-  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle },
+  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle, HeaderButton },
   papers: [],
+  // The disabled look takes the place of the gradient there.
+  veils: [
+    ['disabled gradient Button', (words) => <Button variant="gradient" disabled>{words}</Button>],
+    ['loading gradient Button', (words) => <Button variant="gradient" loading>{words}</Button>],
+  ],
+  fills: [],
   nested: (mode, stated, children) => (
     <UiProvider theme={themeOf(mode, stated)}>
       <UiProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</UiProvider>

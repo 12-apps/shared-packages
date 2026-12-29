@@ -32,9 +32,9 @@ const PaintedTable = styled(MuiTable, {
     virtualised });
 });
 
-/** The table as its variant paints it: `default` and `striped` paint the page's paper, and the others show what lies around. */
+/** The table as its variant paints it: `default` and `striped` paint the page's paper, and the others let what lies around through. */
 export const StyledTable = React.forwardRef<HTMLTableElement, TableProps & TablePaint>((props, ref) => (
-  <OnPage off={props.customVariant !== 'default' && props.customVariant !== 'striped'}>
+  <OnPage veil={props.customVariant !== 'default' && props.customVariant !== 'striped'}>
     <PaintedTable {...props} ref={ref} />
   </OnPage>
 ));

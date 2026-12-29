@@ -74,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <OnPage off={variant !== 'fixed'}>
+    <OnPage off={variant !== 'fixed'} veil={variant === 'glass'}>
       <Box
         className={className}
         data-testid={dataTestId}

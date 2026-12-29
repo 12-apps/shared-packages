@@ -23,6 +23,7 @@ import { StackedModal } from '../../feedback/StackedModal/StackedModal';
 import { ToastSurface } from '../../feedback/ToastLayer/ToastCard';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal';
 import { Button } from '../../form/Button/Button';
+import { HeaderButton } from '../../form/HeaderButton/HeaderButton';
 import { Toggle } from '../../form/Toggle/Toggle';
 import { Accordion, AccordionDetails, AccordionSummary } from '../../layout/Accordion/Accordion';
 import { Box } from '../../layout/Box/Box';
@@ -60,8 +61,15 @@ const renderer: Renderer = {
     ThemeProvider: (theme, children) => <ThemeProvider theme={theme as Theme}>{children}</ThemeProvider>,
     ThemeScope: (theme, children) => <ThemeScope theme={theme as Theme}>{children}</ThemeScope>,
   },
-  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle },
+  overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle, HeaderButton },
   papers: [['Table', (words) => <Table data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />]],
+  veils: ['glass', 'minimal', 'gradient'].map((variant) => [`${variant} Table`, (words) => <Table variant={variant as 'glass'} data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />]),
+  // Its gradient stays painted over the disabled grey.
+  fills: [
+    ['contained inherit HeaderButton', (words) => <HeaderButton color="inherit" text="go" icon={words} />],
+    ['disabled gradient Button', (words) => <Button variant="gradient" disabled>{words}</Button>],
+    ['loading gradient Button', (words) => <Button variant="gradient" loading>{words}</Button>],
+  ],
   nested: (mode, stated, children) => (
     <ThemeProvider theme={themeOf(mode, stated)}>
       <ThemeProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</ThemeProvider>

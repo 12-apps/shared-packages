@@ -17,6 +17,7 @@ import {
   ACCORDION_RULE_ALPHA,
   ACCORDION_SUMMARY,
   ACCORDION_TRANSITION,
+  isSeeThrough,
 } from './Accordion.metrics';
 import { accordionVariantStyles } from './Accordion.styles';
 import type { 
@@ -41,7 +42,7 @@ export const Accordion: React.FC<AccordionProps> = ({
   const theme = useTheme();
 
   return (
-    <OnPage off={variant === 'glass'}>
+    <OnPage veil={isSeeThrough(variant, disabled)}>
       <MuiAccordion
         disabled={disabled}
         defaultExpanded={defaultExpanded}

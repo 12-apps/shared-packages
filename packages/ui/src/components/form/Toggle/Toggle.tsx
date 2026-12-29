@@ -78,7 +78,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
         data-testid={testIds.container}
         {...props}
       >
-        <OnPage off fill={isChosenFill(props.selected, variant)}>
+        <OnPage veil fill={isChosenFill(props.selected, variant)}>
           {icon && (
             <span
               style={{ marginRight: children ? rem(theme, TOGGLE_ICON_GAP_PX) : '0' }}

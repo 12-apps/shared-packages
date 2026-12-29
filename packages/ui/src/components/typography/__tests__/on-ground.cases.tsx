@@ -33,9 +33,9 @@ const paintedUnder = (word: string): string => {
 };
 
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
-export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers }: Renderer): void {
+export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers, veils, fills: painted }: Renderer): void {
   const { Text, Paragraph, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
-  const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
+  const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Carousel, Button, Toggle, HeaderButton } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
   const FilterPanel = (TableFilter as unknown as { Panel: React.FC<Record<string, unknown>> }).Panel;
   const opened: [string, (words: React.ReactNode) => React.ReactElement][] = [
     ['Card', (words) => <Card>{words}</Card>],
@@ -56,7 +56,7 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['UsableModal', (words) => <UsableModal open title="t" layout="sheet" closeLabel="c" backLabel="b" onClose={() => undefined}>{words}</UsableModal>],
     ['FixedLayer with a surface', (words) => <FixedLayer surface="raised">{words}</FixedLayer>],
     ['Tooltip of glass', (words) => <InteractiveTooltip clickable variant="glass" pinnedContent={words} hoverContent="h"><button type="button">press</button></InteractiveTooltip>],
-    ['Accordion', (words) => <Accordion defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
+    ['bordered Accordion', (words) => <Accordion variant="bordered" defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
     ['Panel', (words) => <Panel title="t">{words}</Panel>],
     ['SettingCard', (words) => <SettingCard title="t" copy={PT_BR_SETTING_CARD_COPY} onSave={() => undefined} closedPreview={words}>{null}</SettingCard>],
     ['Sidebar', (words) => <Sidebar variant="fixed">{words}</Sidebar>],
@@ -80,27 +80,37 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['gradient Card', (words) => <Card variant="gradient">{words}</Card>],
     ['gradient Alert', (words) => <Alert variant="gradient">{words}</Alert>],
     ['Box a host painted by style', (words) => <Box style={{ backgroundColor: '#123456' }}>{words}</Box>],
+    ['Carousel card over a photo', (words) => <Carousel variant="cards" copy={PT_BR_CAROUSEL_COPY} items={[{ id: 'a', image: 'a.png', content: words }]} />],
+    ['Carousel over a photo', (words) => <Carousel copy={PT_BR_CAROUSEL_COPY} items={[{ id: 'a', image: 'a.png', content: words }]} />],
+    ...painted,
   ];
-  /** The disabled look of a solid button: the grey it paints is a neutral paper, or lets what lies around through. */
-  const greyed: [string, (words: React.ReactNode) => React.ReactElement][] = [
+  /** A part that paints something it does not describe over what lies around: a see-through paper, a grey, a wash; or nothing, in a layer held to the screen, away from the fill. */
+  const veiled: [string, (words: React.ReactNode) => React.ReactElement][] = [
     ['disabled Button', (words) => <Button variant="solid" disabled>{words}</Button>],
-    ['loading Button', (words) => <Button variant="gradient" loading>{words}</Button>],
+    ['loading Button', (words) => <Button variant="solid" loading>{words}</Button>],
     ['disabled Button, in its icon', (words) => <Button variant="solid" disabled icon={words}>go</Button>],
-  ];
-  const noFills: [string, (words: React.ReactNode) => React.ReactElement][] = [
-    ...greyed,
+    ...['ghost', 'outline', 'text', 'glass'].map((variant): [string, (words: React.ReactNode) => React.ReactElement] => [`${variant} Button`, (words) => <Button variant={variant}>{words}</Button>]),
     ['disabled outline Button', (words) => <Button variant="outline" disabled>{words}</Button>],
-    ['ghost Button', (words) => <Button variant="ghost">{words}</Button>],
     ['Toggle not chosen', (words) => <Toggle value="a">{words}</Toggle>],
     ['soft Toggle', (words) => <Toggle value="a" variant="soft" selected>{words}</Toggle>],
+    ['outlined HeaderButton', (words) => <HeaderButton variant="outlined" text="go" icon={words} />],
+    ['text HeaderButton', (words) => <HeaderButton variant="text" text="go" icon={words} />],
+    ['disabled HeaderButton', (words) => <HeaderButton disabled text="go" icon={words} />],
     ['glass Card', (words) => <Card variant="glass">{words}</Card>],
     ['section Card', (words) => <Card variant="section">{words}</Card>],
     ['transparent Card with an accent', (words) => <Card accent="error" surface="transparent">{words}</Card>],
+    ['Accordion, see-through under a pointer', (words) => <Accordion defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
+    ['disabled Accordion', (words) => <Accordion variant="bordered" disabled defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
     ['glass Accordion', (words) => <Accordion variant="glass" defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
     ['glass Alert', (words) => <Alert variant="glass">{words}</Alert>],
     ['glass Sidebar', (words) => <Sidebar variant="glass">{words}</Sidebar>],
-    ['minimal Table', (words) => <Table variant="minimal" data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />],
-    ['Carousel card over a photo', (words) => <Carousel variant="cards" copy={PT_BR_CAROUSEL_COPY} items={[{ id: 'a', image: 'a.png', content: words }]} />],
+    ['FixedLayer with no surface', (words) => <FixedLayer disablePortal>{words}</FixedLayer>],
+    ...veils,
+  ];
+  /** A part that paints nothing at all under its words. */
+  const bare: [string, (words: React.ReactNode) => React.ReactElement][] = [
+    ['collapsible Sidebar', (words) => <Sidebar variant="collapsible" open>{words}</Sidebar>],
+    ['Carousel with no photo', (words) => <Carousel copy={PT_BR_CAROUSEL_COPY} items={[{ id: 'a', content: words }]} />],
   ];
   const flat = (mode: Mode): string[] => [SCHEMES[mode].page, SCHEMES[mode].paper];
 
@@ -284,37 +294,43 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
       },
     );
 
-    it.each(MODES)('reads its own ground, never the filled Box around, in a toast card and keeps the fill in a FixedLayer with no surface, %s', (mode) => {
+    it.each(MODES)('reads its own ground, never the filled Box around, in a toast card, %s', (mode) => {
       const { wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
       const words = (at: string) => ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink} ${at}`}</Text>));
       render(wrap(
         <>
           <ToastSurface>{words('alone')}</ToastSurface>
-          <Box bg="primary">{words('typed')}<ToastSurface>{words('toast')}</ToastSurface><FixedLayer disablePortal>{words('layer')}</FixedLayer></Box>
+          <Box bg="primary"><ToastSurface>{words('toast')}</ToastSurface></Box>
         </>,
       ));
       for (const role of ROLES) for (const ink of NAMED) {
         expect(inkOfText(`${role} ${ink} toast`)).toBe(inkOfText(`${role} ${ink} alone`));
         expect(lowest(inkOfText(`${role} ${ink} toast`), [paintedUnder(`${role} ${ink} toast`)]), `${role} ${ink}`).toBeGreaterThanOrEqual(4.5);
-        expect(inkOfText(`${role} ${ink} layer`)).toBe(inkOfText(`${role} ${ink} typed`));
       }
     });
 
-    it.each(noFills)('reads the filled Box around still in a %s, which paints nothing opaque', (_name, draw) => {
+    it.each(bare)('reads the filled Box around still in a %s, which paints nothing', (_name, draw) => {
       const { wrap } = themed('light', {}, PALE);
       const words = (at: string) => <>{(['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>)}</>;
       render(wrap(<Box bg="danger">{words('around')}{draw(words('inside'))}</Box>));
       for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} inside`), ink).toBe(inkOfText(`${ink} around`));
     });
 
-    it.each(greyed)('reads the page in a %s whose grey is opaque, on the page and in a filled Box', (_name, draw) => {
-      const { theme, wrap } = themed('light', {}, DARK);
-      const { palette } = theme;
-      const change = { palette: { ...palette, action: { ...palette.action, disabledBackground: '#e4e4e4' } } };
-      const words = (at: string) => <>{(['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>)}</>;
-      render(wrap(<Respread change={change}>{words('outside')}{draw(words('bare'))}<Box bg="primary">{draw(words('inside'))}</Box></Respread>));
-      for (const ink of ['main', ...NAMED]) for (const at of ['bare', 'inside']) expect(inkOfText(`${ink} ${at}`), `${ink} ${at}`).toBe(inkOfText(`${ink} outside`));
-    });
+    it.each(veiled.flatMap(([name, draw]) => MODES.map((mode) => [name, mode, draw] as const)))(
+      'keeps every ink as typed in a %s inside a filled Box, whose ground no one can say, and calculates it on the page outside one, %s',
+      (_name, mode, draw) => {
+        const { theme, wrap } = themed(mode, { contrast: { text: 7 } }, mode === 'light' ? PALE : DARK);
+        const words = (at: string) => <>{ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink} ${at}`}</Text>))}</>;
+        render(wrap(<>{words('outside')}{draw(words('bare'))}<Box bg="inverse">{draw(<>{words('own')}<Box bg="paper">{words('paper')}</Box></>)}</Box></>));
+        const fills = theme.palette as unknown as Record<string, InkRole>;
+        for (const role of ROLES) {
+          const fill = fills[role] ?? (fills.error as InkRole);
+          expect(hexOf(inkOfText(`${role} onFill own`))).toBe(hexOf(fill.contrastText));
+          expect(hexOf(inkOfText(`${role} onSolid own`))).toBe(hexOf(solidLook(fill).ink));
+          for (const ink of NAMED) for (const at of ['bare', 'paper']) expect(inkOfText(`${role} ${ink} ${at}`), at).toBe(inkOfText(`${role} ${ink} outside`));
+        }
+      },
+    );
 
     it.each(ownFills.flatMap(([name, draw]) => MODES.flatMap((mode) => (['page', 'fill'] as const).map((from) => [name, mode, from, draw] as const))))(
       'keeps every ink as typed on the fill of a %s, %s, on the %s',

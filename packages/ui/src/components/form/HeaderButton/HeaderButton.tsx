@@ -101,7 +101,8 @@ export function HeaderButton({
         textTransform: 'none',
       }}
     >
-      <OnFill fill={fill}>
+      {/* MUI's own grey, in no palette role. */}
+      <OnFill fill={fill} own={variant === 'contained' && color === 'inherit' && !disabled}>
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
           {icon}
         </Box>

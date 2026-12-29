@@ -111,7 +111,7 @@ export function FixedLayer({
       onLayout={onLayout}
       style={[styles.layer, placement, background]}
     >
-      <OnPage off={!surface}>
+      <OnPage veil={!surface}>
         <OverlayScope inPage={disablePortal}>{children}</OverlayScope>
       </OnPage>
     </View>

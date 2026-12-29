@@ -336,7 +336,7 @@ export function FixedLayer({
       data-fixed-layer-edge={edge}
       style={style}
     >
-      <OnPage off={!surface}>{children}</OnPage>
+      <OnPage veil={!surface}>{children}</OnPage>
       <span ref={ruler} aria-hidden="true" style={safeAreaRulerStyle(edge)} data-fixed-layer-ruler="" />
     </div>
   );

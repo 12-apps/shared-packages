@@ -325,7 +325,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
 
   return (
     <Collapse in={open && !isClosing} timeout={COLLAPSE_MS}>
-      <OnPage off={variant === 'glass'} fill={variant === 'gradient'}>
+      <OnPage veil={variant === 'glass'} fill={variant === 'gradient'}>
         <StyledAlert
           ref={ref}
           data-testid={dataTestId}

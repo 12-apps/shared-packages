@@ -49,8 +49,6 @@ interface Paint {
   container: ViewStyle;
   pressed: ViewStyle;
   label: TextStyle;
-  /** The grey of a disabled button, on the variants that are filled. */
-  grey?: string;
 }
 
 /**
@@ -163,11 +161,10 @@ export function paintFor(
 
 /** MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. */
 function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
-  const grey = variant === 'solid' || variant === 'gradient' || variant === 'glass' ? theme.palette.action.disabledBackground : undefined;
+  const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
   return {
-    grey,
-    container: grey
-      ? { backgroundColor: grey, borderWidth: 0 }
+    container: filled
+      ? { backgroundColor: theme.palette.action.disabledBackground, borderWidth: 0 }
       : variant === 'outline'
         ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
         : { backgroundColor: 'transparent' },
@@ -275,7 +272,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
 
   return {
     inactive,
-    paper: buttonPaper(variant, paint.grey, waiting !== null),
+    paper: buttonPaper(variant, greyed, waiting !== null),
     palette,
     radius,
     label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),

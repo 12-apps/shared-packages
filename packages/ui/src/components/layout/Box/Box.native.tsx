@@ -314,10 +314,10 @@ function scrollerWidth(insets: HorizontalInsets | null, outer: number | null, ar
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
  */
-/** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 /** A ground the caller's own `style` paints: `Box` does not know what it is. */
 const styledFill = (style: BoxProps['style']): boolean => ![undefined, 'transparent'].includes(StyleSheet.flatten(style)?.backgroundColor as string | undefined);
 
+/** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
   const outer = useContainerWidths();

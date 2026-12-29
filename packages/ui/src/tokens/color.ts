@@ -96,9 +96,6 @@ export function decomposeColor(color: string): DecomposedColor {
   return { type, values };
 }
 
-/** Whether `color` is one {@link decomposeColor} reads and lets nothing under it through. */
-export const isOpaque = (color: string): boolean => isReadable(color) && (decomposeColor(color).values[3] ?? 1) >= 1;
-
 /** The inverse of {@link decomposeColor}, with MUI's channel truncation. */
 export function recomposeColor({ type, values }: DecomposedColor): string {
   const parts: Array<number | string> = type.startsWith('rgb')
