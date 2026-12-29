@@ -18,6 +18,7 @@ import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPage } from '../../../platform/on-page.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -332,7 +333,7 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
               style={disableBackdrop ? null : dialogBackdrop(Boolean(glass))}
             />
             <View testID={dataTestId} style={[layout.look.paper, { width: layout.widthPx, maxWidth: '100%' }, styles.paper]}>
-              <PanelPaper props={props} panel={panel} layout={layout} />
+              <OnPage><PanelPaper props={props} panel={panel} layout={layout} /></OnPage>
             </View>
           </View>
         </PortalRoot>

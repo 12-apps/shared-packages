@@ -33,9 +33,6 @@ export const LEAD_FONT_SIZE = 18;
 export const LEAD_LINE_HEIGHT = 1.7;
 export const LEAD_LETTER_SPACING_EM = 0.01;
 
-/** The `muted` variant: the secondary ink, faded further. */
-export const MUTED_OPACITY = 0.8;
-
 /** The `small` variant: a step down at the default size, on the secondary ink. */
 export const SMALL_FONT_SIZE = 14;
 export const SMALL_LINE_HEIGHT = 1.5;

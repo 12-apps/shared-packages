@@ -14,12 +14,12 @@ import Divider from '@mui/material/Divider/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Toolbar from '@mui/material/Toolbar/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import { alpha } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 
 import { LimitCounter } from './RichTextEditor.counter';
+import { activeGround, formatInk } from './RichTextEditor.inks';
 import { limitWordsOf } from './RichTextEditor.limit';
 import type { ToolbarConfig } from './RichTextEditor.types';
 
@@ -97,10 +97,8 @@ const buttonSx = (active: boolean) => (theme: Theme) => ({
     width: rem(theme, TAP_FLOOR_PX),
     height: rem(theme, TAP_FLOOR_PX),
   },
-  ...(active && {
-    color: theme.palette.primary.main,
-    backgroundColor: alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity),
-  }),
+  color: formatInk(theme, active),
+  ...(active && { backgroundColor: activeGround(theme) }),
 });
 
 const Separator: FC = () => <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />;

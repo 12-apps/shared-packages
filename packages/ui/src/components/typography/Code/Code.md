@@ -127,7 +127,7 @@ console.log(greeting);`}
 - Copy success feedback is announced to screen readers
 
 ### Color Contrast
-- All text meets WCAG AA contrast requirements
+- All text and icons hold the contrast the theme declares (`theme.contrast`)
 - Distinct visual states for hover and focus
 - Theme-aware colors adapt to light/dark modes
 

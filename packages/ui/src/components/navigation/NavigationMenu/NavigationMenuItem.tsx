@@ -19,6 +19,7 @@ import { navItemButtonStyles, pulseGlow } from './NavigationMenu.styles';
 import type { NavigationMenuItem } from './NavigationMenu.types';
 import { onMedia, shadowInk, uiInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 
 const StyledListItem = styled(ListItem, {
   shouldForwardProp: (prop) => !['variant', 'active', 'size', 'level'].includes(prop as string) })<{ variant?: string; active?: boolean; size?: string; level?: number }>(
@@ -58,7 +59,7 @@ const MenuItemPopover: React.FC<{
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onItemClick?: (item: NavigationMenuItem) => void;
-}> = ({ anchorEl, item, size, minimal, onClose, onMouseEnter, onMouseLeave, onItemClick }) => (
+}> = ({ anchorEl, item, size, minimal, onClose, onMouseEnter, onMouseLeave, onItemClick }) => onPage(
   <Popover
     open={Boolean(anchorEl)}
     anchorEl={anchorEl}
@@ -107,7 +108,7 @@ const MenuItemPopover: React.FC<{
         );
       })}
     </List>
-  </Popover>
+  </Popover>,
 );
 
 // Label, badge/chip and the expand chevron, faded out when the rail collapses.

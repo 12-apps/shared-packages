@@ -13,7 +13,9 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { Box } from '../../layout/Box/Box.native';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
+import { Text as UiText } from '../../typography/Text/Text.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { FormField } from '../Form/index.native';
 
@@ -352,6 +354,15 @@ describe('what a row draws', () => {
     draw({ renderSuggestion: (item, { active, query }) => (active ? <Text>{`> ${item.label} (${query})`}</Text> : item.label) });
     enter('aba');
     expect(labels()).toEqual(['> Abacate (aba)', 'Abacaxi']);
+  });
+
+  it('stands on the page, opened from a filled Box too', () => {
+    const word = (at: string) => <UiText color="primary" ink="onFill">{at}</UiText>;
+    render(page(<>{word('outside')}<Box bg="primary">{word('on the fill')}<Subject suggestions={[option('Abacate')]} renderSuggestion={() => word('listed')} /></Box></>));
+    enter('aba');
+    const [outside, onFill, listed] = ['outside', 'on the fill', 'listed'].map((at) => screen.getByText(at).style.color);
+    expect(onFill).not.toBe(outside);
+    expect(listed).toBe(outside);
   });
 });
 

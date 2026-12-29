@@ -23,6 +23,7 @@ export function closeDelay(title: React.ReactNode): number {
 }
 
 export interface TooltipLook {
+  ground: string;
   bubble: ViewStyle;
   text: TextStyle;
 }
@@ -33,6 +34,7 @@ export function tooltipLook(theme: UiTheme, variant: TooltipVariant, size: strin
   const { fontSize, paddingX, paddingY } = tooltipSize(size);
   const scale = theme.density.factor;
   return {
+    ground,
     bubble: {
       backgroundColor: ground,
       borderRadius: theme.spacing(1),

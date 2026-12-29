@@ -1,8 +1,9 @@
 import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
-import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, statesInk, tintOf, tintStep } from './declared-role';
+import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, statesInk, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
+import { inkFor, plainSurfaces } from './ink-for';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
@@ -332,16 +333,15 @@ const heldText = (theme: TextTheme, role: TextRole): [TextTheme, TextRole] => {
 /** The role as text, on a theme {@link heldText} has read. */
 const textOf = (theme: TextTheme, role: TextRole): string => {
   // On a painted ground that hands its palette down the role is drawn as handed: it was judged there.
-  if (!theme.heldOn && (surfaceAround(theme) || role.main === tintOf(role))) return role.main;
-  const grounds = flatGrounds(theme);
-  return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
+  if (!theme.heldOn && surfaceAround(theme)) return role.main;
+  const grounds = plainSurfaces(theme);
+  return inkFor(theme, { ink: role.main, on: [[...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))]] });
 };
 
 /**
- * A role that moved, as text. It moved until its label read on it, which can leave it a hair
- * from the brand's own colour: on a flat gradient Card the text sank into the ground. Held on
- * the page under the hover wash as well, it clears both. A role that did not move is as typed,
- * but on `grounds` a theme states, where standing as a fill is not yet reading as text.
+ * A role as text, held at the theme's number for text by {@link inkFor}, bare and under the hover wash. A colour that
+ * stands on the page as a fill is judged as a shape (`nonText`), and may still not read there as a word. One that
+ * reads is as the role states it, byte for byte.
  */
 export const roleAsText = (theme: TextTheme, role: TextRole): string => textOf(...heldText(theme, role));
 

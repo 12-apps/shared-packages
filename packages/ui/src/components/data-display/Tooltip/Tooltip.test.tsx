@@ -3,7 +3,7 @@
  * that white: `text.primary` is white in a dark theme (FUT-7239).
  */
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Tooltip } from './Tooltip';
@@ -36,4 +36,9 @@ describe('the web light variant', () => {
     const { ink } = paintedLight(createTheme({ palette: { text: { primary } } }));
     expect(ink).toBe(primary);
   });
+});
+
+it('names its trigger with a title that is a string', () => {
+  render(<Tooltip title="Mesa sem pedidos"><button type="button">4</button></Tooltip>);
+  expect(screen.getByRole('button', { name: 'Mesa sem pedidos' })).toBeTruthy();
 });

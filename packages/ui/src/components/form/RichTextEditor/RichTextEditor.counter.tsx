@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { counterInk } from './RichTextEditor.inks';
 import { COUNTER_WARNING_RATIO } from './RichTextEditor.base';
 
 // Where the limit words are drawn: on the counter's row, left of it when that
@@ -110,7 +111,8 @@ const PLACED_SX = {
 // they come and go without moving a row, the counter or the text. The polite
 // live region in RichTextEditor speaks them; this copy is only seen, and only
 // where it fits beside the counter.
-const LimitWords: FC<{ words: string; placement: LimitWordsPlacement; wordsRef: React.Ref<HTMLSpanElement> }> = ({
+const LimitWords: FC<{ color: string; words: string; placement: LimitWordsPlacement; wordsRef: React.Ref<HTMLSpanElement> }> = ({
+  color,
   words,
   placement,
   wordsRef,
@@ -118,7 +120,7 @@ const LimitWords: FC<{ words: string; placement: LimitWordsPlacement; wordsRef: 
   <Typography
     ref={wordsRef}
     variant="caption"
-    color="error"
+    color={color}
     aria-hidden
     data-testid="editor-limit-reached"
     data-placement={placement}
@@ -138,6 +140,8 @@ export interface LimitCounterProps {
 // The n/max counter, and the limit words attached to it on its row.
 export const LimitCounter: FC<LimitCounterProps> = ({ maxLength, characterCount, limitReached, words }) => {
   const { anchorRef, wordsRef, placement } = usePlacement(limitReached, words);
+  const theme = useTheme();
+  const warningInk = counterInk(theme, theme.palette.error.main);
 
   return (
     <Box
@@ -145,11 +149,11 @@ export const LimitCounter: FC<LimitCounterProps> = ({ maxLength, characterCount,
       data-testid="editor-limit-group"
       sx={{ position: 'relative', display: 'flex', alignItems: 'center', alignSelf: 'stretch', mr: 1 }}
     >
-      {limitReached && <LimitWords words={words} placement={placement} wordsRef={wordsRef} />}
+      {limitReached && <LimitWords color={warningInk} words={words} placement={placement} wordsRef={wordsRef} />}
       <Typography
         variant="caption"
         // Turns red in the last fifth of the allowance.
-        color={characterCount > maxLength * COUNTER_WARNING_RATIO ? 'error' : 'text.secondary'}
+        color={characterCount > maxLength * COUNTER_WARNING_RATIO ? warningInk : counterInk(theme)}
         data-testid="editor-counter"
       >
         {characterCount}/{maxLength}

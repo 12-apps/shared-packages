@@ -38,6 +38,7 @@ import {
 } from './Alert.styles';
 import type { AlertColor } from '@mui/material/Alert/index.js';
 import type { AlertProps } from './Alert.types';
+import { OnPage } from '../../../platform/on-page';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -324,27 +325,29 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
 
   return (
     <Collapse in={open && !isClosing} timeout={COLLAPSE_MS}>
-      <StyledAlert
-        ref={ref}
-        data-testid={dataTestId}
-        severity={severity}
-        customVariant={variant}
-        customColor={color}
-        glow={glow}
-        pulse={pulse}
-        animate={animate}
-        icon={slot}
-        role={announcement.role}
-        aria-live={announcement['aria-live']}
-        aria-atomic={ariaAtomic}
-        tabIndex={0}
-        action={dismissButton(alertProps, dataTestId, handleClose)}
-        {...props}
-      >
-        <AlertContent title={title} description={description} titleIcon={titleIcon} dataTestId={dataTestId}>
-          {children}
-        </AlertContent>
-      </StyledAlert>
+      <OnPage veil={variant === 'glass'} fill={variant === 'gradient'}>
+        <StyledAlert
+          ref={ref}
+          data-testid={dataTestId}
+          severity={severity}
+          customVariant={variant}
+          customColor={color}
+          glow={glow}
+          pulse={pulse}
+          animate={animate}
+          icon={slot}
+          role={announcement.role}
+          aria-live={announcement['aria-live']}
+          aria-atomic={ariaAtomic}
+          tabIndex={0}
+          action={dismissButton(alertProps, dataTestId, handleClose)}
+          {...props}
+        >
+          <AlertContent title={title} description={description} titleIcon={titleIcon} dataTestId={dataTestId}>
+            {children}
+          </AlertContent>
+        </StyledAlert>
+      </OnPage>
     </Collapse>
   );
 });

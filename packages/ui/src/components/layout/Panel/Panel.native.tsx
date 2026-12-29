@@ -9,6 +9,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { inText } from '../../typography/Text/in-text.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { onPage } from '../../../platform/on-page.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 
 interface FooterProps {
@@ -99,7 +100,7 @@ export const Panel = React.forwardRef<View, PanelProps>(function Panel(
   const gutter = theme.spacing(3);
   const titleId = React.useId();
 
-  return (
+  return onPage(
     <View ref={ref} testID={dataTestId} aria-labelledby={titleId} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={[frameStyle(theme, maxWidth), style]}>
       <View style={{ paddingHorizontal: gutter, paddingTop: gutter, paddingBottom: theme.spacing(2), gap: theme.spacing(0.75) }}>
         <View nativeID={titleId}>{inText(title)}</View>
@@ -120,7 +121,7 @@ export const Panel = React.forwardRef<View, PanelProps>(function Panel(
       {actions.length > 0 || submit ? (
         <PanelFooter actions={actions} submit={submit} onSubmit={onSubmit} narrow={narrow} theme={theme} dataTestId={dataTestId} />
       ) : null}
-    </View>
+    </View>,
   );
 });
 

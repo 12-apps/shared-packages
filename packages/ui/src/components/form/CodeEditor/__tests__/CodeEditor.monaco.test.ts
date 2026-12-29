@@ -1,8 +1,28 @@
+import { createTheme } from '@mui/material/styles/index.js';
+import { render, screen } from '@testing-library/react';
 import { loader, type Monaco } from '@monaco-editor/react';
 import type { Environment } from 'monaco-editor';
+import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { configureCodeEditor } from '../CodeEditor.monaco';
+import { configureCodeEditor, registerEditorThemes } from '../CodeEditor.monaco';
+import { EditorToolbar } from '../CodeEditorToolbar';
+import type { CodeEditorCopy } from '../../../../copy';
+
+it('gives Monaco every token as six hex digits, a shade the theme\'s contrast moved too', () => {
+  const defineTheme = vi.fn();
+  registerEditorThemes({ editor: { defineTheme } } as unknown as Monaco, Object.assign(createTheme(), { contrast: { text: 12 } }));
+  const inks = defineTheme.mock.calls.flatMap(([, { rules }]) => rules.map(({ foreground }: { foreground: string }) => foreground));
+  expect(inks.length).toBeGreaterThan(7);
+  for (const ink of inks) expect(ink).toMatch(/^[\da-f]{6}$/iu);
+});
+
+it('draws the wrap button in the brand only while the lines wrap', () => {
+  const off = { readOnly: false, isCopied: false, isFullscreen: false, onFormat: vi.fn(), onCopy: vi.fn(), onWrapToggle: vi.fn(), onFullscreenToggle: vi.fn() };
+  for (const isWrapped of [true, false]) render(createElement(EditorToolbar, { ...off, copy: {} as CodeEditorCopy, language: 'sql', isWrapped, dataTestId: String(isWrapped) }));
+  const [on, idle] = ['true', 'false'].map((id) => getComputedStyle(screen.getByTestId(`${id}-wrap-btn`)).color);
+  expect(on).not.toBe(idle);
+});
 
 describe('configureCodeEditor', () => {
   afterEach(() => {

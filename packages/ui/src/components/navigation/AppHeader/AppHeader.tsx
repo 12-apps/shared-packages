@@ -5,6 +5,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem, sxRem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { BAR_MIN_HEIGHT, META_PX, META_TRACKING_EM, capShare } from './AppHeader.metrics';
@@ -200,7 +201,7 @@ export const AppHeader: React.FC<AppHeaderProps> = (props) => {
   const needsSpacer = position === 'fixed' && !disableSpacer;
   const [ref, height] = useMeasuredHeight(needsSpacer);
 
-  return (
+  return onPage(
     <>
       <Box
         ref={ref}
@@ -234,7 +235,7 @@ export const AppHeader: React.FC<AppHeaderProps> = (props) => {
         </Box>
       </Box>
       {needsSpacer && <Box aria-hidden data-testid={`${dataTestId}-spacer`} sx={{ height }} />}
-    </>
+    </>,
   );
 };
 

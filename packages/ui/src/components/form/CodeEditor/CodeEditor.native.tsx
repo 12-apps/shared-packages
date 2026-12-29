@@ -2,6 +2,7 @@ import * as React from 'react';
 import { View } from 'react-native';
 
 import { makeTestId, resolveEditorScheme } from './CodeEditor.base';
+import { heldChrome, placeholderInk } from './CodeEditor.inks';
 import { frameStyle } from './CodeEditor.look.native';
 import { CODE_EDITOR_COPIED_MS, CODE_EDITOR_MIN_HEIGHT, editorHeight } from './CodeEditor.metrics';
 import type { CodeEditorProps } from './CodeEditor.types.native';
@@ -112,7 +113,8 @@ export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
   const theme = useUiTheme();
   const rootId = resolveTestId(props, 'code-editor') ?? 'code-editor';
   const testId = makeTestId(resolveTestId(props));
-  const chrome = CODE_EDITOR_CHROME[resolveEditorScheme(props.theme, theme.mode)];
+  const scheme = resolveEditorScheme(props.theme, theme.mode);
+  const chrome = heldChrome(theme, CODE_EDITOR_CHROME[scheme]);
   const [draft, change] = useDraft(props.value, props.onChange);
   const [isWrapped, setIsWrapped] = React.useState(props.wordWrap);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
@@ -153,6 +155,7 @@ export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
         wrapped={isWrapped}
         placeholder={placeholder}
         chrome={chrome}
+        placeholderColor={placeholderInk(theme, scheme, chrome)}
         height={fullscreen ? undefined : Math.max(CODE_EDITOR_MIN_HEIGHT, editorHeight(props.height))}
         testId={testId}
       />

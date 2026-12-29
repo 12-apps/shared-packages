@@ -14,6 +14,8 @@ export const handedDown = <P extends object>(handed: P, page: object): P => {
 interface PaintedGrounds {
   grounds: readonly string[];
   typedOn: readonly string[];
+  /** What the `Box` around painted, over what lies around it: only an ink named for a fill is calculated on it. */
+  fill?: readonly string[];
 }
 
 export interface Surfaced {
@@ -29,6 +31,15 @@ export interface Surfaced {
 export const pageAround = <P extends Surfaced>(theme: Surfaced & { pageTheme?: P }): P | undefined =>
   theme.pageTheme && (theme.heldOn || handedFor.get(theme.palette) === theme.pageTheme.palette) ? theme.pageTheme : undefined;
 
+/** The theme each palette was handed down in: what a host has changed on a theme that still carries it is told apart by it. */
+const handedAs = new WeakMap<object, object>();
+
+/** `theme`, whose palette is {@link handedDown}, known as it was handed: {@link backOnPage} keeps what a host writes over it. */
+export const handedTheme = <T extends Surfaced>(theme: T): T => {
+  handedAs.set(theme.palette, theme);
+  return theme;
+};
+
 /** The keys a filled surface writes: a gradient Card's own (`grounds`, which its parts calculate on), or any other painted ground's. */
 export interface SurfaceKeys {
   grounds?: readonly string[];
@@ -38,12 +49,86 @@ export interface SurfaceKeys {
   backOn?: readonly string[];
 }
 
+/**
+ * What the filled `Box` around painted under the words. It goes with the theme the `Box` hands on, a palette the host
+ * writes over it included, until a paper takes it back ({@link backOnPage}); a gradient Card puts its own ground there.
+ */
+export const fillAround = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : theme.paintedOn?.fill);
+
+/**
+ * Whether `theme` was handed down by `Box`'s `wordsAsTyped`: a word there is drawn as the theme typed it, and what
+ * is judged on the page whatever lies around reads {@link backOnPage}. A palette the host writes over it is typed too.
+ */
+export const isAsTyped = (theme: Surfaced & SurfaceKeys): boolean => !theme.grounds && theme.paintedOn?.grounds.length === 0;
+
+const pagesAgain = new WeakMap<object, object>();
+
+/**
+ * `theme` as it is back on the page: {@link pageAround} itself, or, where a host spread the handed theme, that page with
+ * every key the host changed (its own `contrast`, say); one with a palette of its own only leaves the fill it carries.
+ * `theme` where nothing filled lies around.
+ */
+export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
+  const page = pageAround(theme) as T | undefined;
+  const handed = handedAs.get(theme.palette) as T | undefined;
+  if (page ? !handed || handed === theme : !isAsTyped(theme)) return page ?? theme;
+  const known = pagesAgain.get(theme) as T | undefined;
+  if (known) return known;
+  const changed = (): object => Object.fromEntries(Object.entries(theme).filter(([key, value]) => value !== handed?.[key as keyof T]));
+  const again = page ? { ...page, ...changed() } : { ...theme, paintedOn: undefined };
+  pagesAgain.set(theme, again);
+  return again;
+};
+
+const UNDESCRIBED: PaintedGrounds = { grounds: [], typedOn: [] };
+const ownFills = new WeakMap<object, object>();
+
+/** `theme` for what stands on a fill its part does not describe (a solid Button, a chosen Toggle): every word there is drawn as typed. */
+export const onOwnFill = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
+  const known = ownFills.get(theme) as T | undefined;
+  if (known) return known;
+  const own = { ...backOnPage(theme), paintedOn: UNDESCRIBED };
+  ownFills.set(theme, own);
+  return own;
+};
+
+/** What a part paints under its words, where that is not a neutral paper of the page's. */
+export interface PartPaint {
+  /** Nothing: the words stand on what lies around. */
+  off?: boolean;
+  /**
+   * Something the part does not describe (a see-through paper, a grey, a wash under a pointer), or a place away from what lies
+   * around it (a layer held to the screen): over a fill no one can say what the words stand on, so they are drawn as typed;
+   * on the page they are calculated on the page, as around the part.
+   */
+  veil?: boolean;
+  /** A fill of its own, which it does not describe: the words are drawn as typed anywhere. */
+  fill?: boolean;
+}
+
+/** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
+export const paintedBy = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T, { off, veil, fill }: PartPaint): T => {
+  if (fill || (veil && fillAround(theme))) return onOwnFill(theme);
+  return off || veil ? theme : backOnPage(theme);
+};
+
+/** Whether `theme` stands on a fill no one describes ({@link onOwnFill}): an ink named for a fill is not calculated there. */
+export const isOnOwnFill = (theme: Surfaced & SurfaceKeys): boolean => isAsTyped(theme) && !fillAround(theme);
+
+/**
+ * A `theme` that takes the place of `outer` keeps the fill `outer` carries: the words under it still stand on that fill.
+ * MUI's spread does this for a nested `ThemeProvider`; a provider that replaces the theme calls this.
+ */
+export const carryFill = <T extends Surfaced & SurfaceKeys>(theme: T, outer: (Surfaced & SurfaceKeys) | null): T =>
+  theme.paintedOn || !outer || !isAsTyped(outer) ? theme : { ...theme, paintedOn: outer.paintedOn };
+
 /** What a surface around `theme` puts behind its content; nothing where the page is what lies there. */
 export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): PaintedGrounds | undefined => {
   if (!pageAround(theme)) return undefined;
-  return theme.grounds ? { grounds: theme.grounds, typedOn: theme.typedOn ?? theme.grounds } : theme.paintedOn;
+  if (theme.grounds) return { grounds: theme.grounds, typedOn: theme.typedOn ?? theme.grounds };
+  return theme.paintedOn?.grounds.length ? theme.paintedOn : undefined;
 };
 
-/** What a word is held on: the surface around, or the paper of a part back on the page inside one. */
+/** What a word is held on: the surface around, or the paper of a part back on the page inside one; nothing at all where it stays as typed. */
 export const wordGrounds = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): readonly string[] | undefined =>
-  surfaceAround(theme)?.grounds ?? theme.backOn;
+  isAsTyped(theme) ? [] : ((pageAround(theme) && (theme.grounds ?? theme.paintedOn?.grounds)) ?? theme.backOn);
