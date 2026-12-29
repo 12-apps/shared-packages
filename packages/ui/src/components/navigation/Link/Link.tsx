@@ -6,7 +6,7 @@ import { useLinkAddress } from './Link.address';
 import { isRouterClick, LINK_TEST_ID } from './Link.helpers';
 import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
-import { useExternalOpener, useNavigate } from './navigation-context';
+import { openerOf, useLinkBinding } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
@@ -22,11 +22,13 @@ interface RouterClickOptions {
 /**
  * The anchor's click: a plain left click goes through the host's router (or,
  * `external`, the host's opener when it binds one); a modified one, `_blank`,
- * or an external link with no opener stays the browser's.
+ * an external link with no opener, or any link with no router above it stays
+ * the browser's.
  */
 function useRouterClick(to: LinkProps['to'], { replace, state, disabled, external, onClick }: RouterClickOptions) {
-  const navigate = useNavigate();
-  const openExternal = useExternalOpener();
+  const binding = useLinkBinding('Link', false);
+  const navigate = binding.useNavigate();
+  const openExternal = openerOf(binding);
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (disabled) {
       event.preventDefault();
@@ -34,7 +36,7 @@ function useRouterClick(to: LinkProps['to'], { replace, state, disabled, externa
     }
     onClick?.(event);
     if (!isRouterClick(event)) return;
-    const move = external ? openExternal && (() => openExternal(to)) : event.currentTarget.target === '_blank' ? undefined : () => navigate(to, { replace, state });
+    const move = external ? openExternal && (() => openExternal(to)) : event.currentTarget.target === '_blank' ? undefined : navigate && (() => navigate(to, { replace, state }));
     if (move === undefined) return;
     event.preventDefault();
     move();
@@ -105,6 +107,9 @@ export const linkTapStyles =
  * router instead of reloading the page. `appearance="button"` paints the
  * house `Button` (still an anchor), for an action that moves to a screen.
  *
+ * With no `NavigationProvider` above it (a page outside an app) it is a plain
+ * anchor: its `href` is `to`, and every click is the browser's.
+ *
  * `external` opens an address outside the app instead: a new-tab anchor whose
  * plain click goes to the host's `openExternal` when it binds one. A `to` the
  * link may not open (`isOpenable`: a scheme or `//host` in the app,
@@ -123,7 +128,7 @@ export function Link({
   ...rest
 }: LinkProps): React.JSX.Element {
   const { variant, color, size, icon, iconPosition, weight, minTapHeight: tapFloor, ...ids } = rest;
-  const { inert, href: target } = useLinkAddress(to, { external, disabled });
+  const { inert, href: target } = useLinkAddress(to, { external, disabled, needsRouter: false });
   const testId = resolveTestId(ids, LINK_TEST_ID);
   const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
   const newTab = external ? EXTERNAL_ANCHOR : {};

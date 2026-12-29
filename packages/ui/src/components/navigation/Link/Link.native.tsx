@@ -3,6 +3,7 @@ import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle } 
 
 import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
+import { isOpenable } from './Link.safe';
 import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
@@ -40,11 +41,12 @@ function anchorProps(href: string | undefined): object {
 interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> {
   inert: boolean;
   external: boolean;
+  needsRouter: boolean;
 }
 
 /** The press: `onClick`, then the move. */
-function usePress(to: string, { inert, external, replace, state, onClick }: PressOptions) {
-  const move = useMove();
+function usePress(to: string, { inert, external, needsRouter, replace, state, onClick }: PressOptions) {
+  const move = useMove(needsRouter);
   return (event: GestureResponderEvent) => {
     if (inert) return;
     onClick?.(event);
@@ -58,7 +60,8 @@ function usePress(to: string, { inert, external, replace, state, onClick }: Pres
  * The native `Link`. A press moves through the navigator the host bound with
  * `NavigationProvider`; under react-native-web the text is also an anchor with
  * the bound `href`, so a browser can still open it elsewhere. `external` and
- * a refused `to` behave as on the web (`isOpenable`).
+ * a refused `to` behave as on the web (`isOpenable`), and need no provider: a
+ * device has no address bar to follow an in-app path, so that one throws.
  */
 export function Link({
   to,
@@ -80,9 +83,11 @@ export function Link({
   ...ids
 }: LinkProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { inert, href } = useLinkAddress(to, { external, disabled });
+  // Only a path of the app is the navigator's: an outside address is the system's, a refused one goes nowhere.
+  const needsRouter = !external && isOpenable(to);
+  const { inert, href } = useLinkAddress(to, { external, disabled, needsRouter });
   const testID = resolveTestId(ids, LINK_TEST_ID);
-  const press = usePress(to, { inert, external, replace, state, onClick });
+  const press = usePress(to, { inert, external, needsRouter, replace, state, onClick });
   const { onPressIn, onLongPress } = ids as TooltipHold;
   const hint = tooltipHint(ids);
 
