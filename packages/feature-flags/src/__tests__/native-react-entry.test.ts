@@ -83,11 +83,11 @@ describe("the ./react entry on React Native", () => {
     expect(pieces.filter((piece) => !hasNativeBuild(piece))).toEqual([]);
   });
 
-  it("asks for a ui whose Input answers Enter and the return key (6.239.0)", () => {
+  it("asks for ui 6.241.0 or later, whose Input answers Enter and the return key", () => {
     const pkg = JSON.parse(read("package.json")) as { peerDependencies: Record<string, string> };
     const [major, minor] = (pkg.peerDependencies["@12-apps/ui"] ?? "").replace(/^>=/, "").split(".").map(Number);
     expect(major).toBe(6);
-    expect(minor).toBeGreaterThanOrEqual(239);
+    expect(minor).toBeGreaterThanOrEqual(241);
   });
 });
 /* eslint-enable test-flakiness/no-unmocked-fs */

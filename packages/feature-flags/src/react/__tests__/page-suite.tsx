@@ -302,9 +302,33 @@ export function describeSharedPage(platform: "web" | "native"): void {
       for (const id of ["ff-toggle-u1", "ff-add-submit"]) {
         expect(isDisabled(id), id).toBe(true);
       }
+      // Enter in a field does not pass through the disabled button.
+      for (const id of ["ff-add-email", "ff-add-note"]) {
+        fireEvent.keyDown(screen.getByTestId(id), { key: "Enter" });
+        expect(api.grantByEmail, id).not.toHaveBeenCalled();
+      }
       landing.forEach((land) => land());
       await waitFor(() => expect(isDisabled("ff-add-submit")).toBe(false));
       expect(api.revoke).toHaveBeenCalledTimes(1);
+    });
+
+    it("Enter pressed again while the add is running sends it once", async () => {
+      const landing: Array<() => void> = [];
+      const api = await openFlag({
+        grantByEmail: vi.fn(
+          () => new Promise<{ grant: GrantView }>((done) => void landing.push(() => done({ grant: GRANT }))),
+        ),
+      });
+      type("ff-add-email", "bia@example.com");
+      for (const id of ["ff-add-email", "ff-add-email", "ff-add-note"]) {
+        fireEvent.keyDown(screen.getByTestId(id), { key: "Enter" });
+        await waitFor(() => expect(screen.getByTestId("ff-add-submit").textContent).toBe(COPY.adding));
+      }
+      expect(api.grantByEmail).toHaveBeenCalledTimes(1);
+      landing.forEach((land) => land());
+      await waitFor(() => expect(fieldValue("ff-add-email")).toBe(""));
+      await waitFor(() => expect(api.listGrants).toHaveBeenCalledTimes(2));
+      expect(api.grantByEmail).toHaveBeenCalledTimes(1);
     });
   });
 
