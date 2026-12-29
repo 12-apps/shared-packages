@@ -32,6 +32,7 @@ manifest, `@12-apps/notifications` for its mail preview page
 invite, `@12-apps/auth` for its session (`./react/session`), plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `app-shell/react/server-data-views` and `observability-frontend/react`, both drawn at `?view=route`,
+`app-shell/react` (`createNativeAppShell`), drawn at `?view=shell`,
 `entitlements/react/plan-compare`, the `observability-frontend` root, `observability-frontend/report`,
 `payments-frontend/hosted-return`, `payments-frontend/locales`,
 `rbac/react/labels`; `payments-frontend/tender-split` is a screen, drawn by its

@@ -137,8 +137,9 @@ describe("the build emits one module per component", () => {
     // 198 → 199 adds `typography/InlineText`, words that take the look of the text around them (FUT-9319).
     // 199 → 200 adds `box-extras`, what a Box takes as a value, for the same reason as `button-extras` (FUT-7262).
     // 200 → 201 adds `toggle-group-extras`, what a ToggleGroup takes as a value, for the same reason (FUT-7262).
-    // 201 → 202 adds `typography/KeepTogether`, a few words held on one line (FUT-7309).
-    expect(Object.keys(entries).length - internal.length).toBe(202);
+    // 201 → 202 adds `tokens/color`, the contrast formula with no framework behind it, web and native (FUT-8227).
+    // 202 → 203 adds `typography/KeepTogether`, a few words held on one line (FUT-7309).
+    expect(Object.keys(entries).length - internal.length).toBe(203);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {
