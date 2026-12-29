@@ -1,0 +1,112 @@
+/** The native `Dashboard`'s breadcrumb, info and export, under the web's names and test ids. */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { Dashboard } from './Dashboard.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import type { NavigationBinding } from '../../navigation/Link/Link.base';
+import { NavigationProvider } from '../../navigation/Link/navigation-context';
+import { PortalHost } from '../../utility/Portal/index.native';
+
+const navigate = vi.fn();
+const HERE = { pathname: '/', search: '', hash: '' };
+const router: NavigationBinding = { useNavigate: () => navigate, useLocation: () => HERE, useParams: () => ({}) };
+
+function mount(children: React.ReactNode): void {
+  render(
+    <UiProvider>
+      <NavigationProvider binding={router}>
+        <PortalHost>
+          <Dashboard testIdPrefix="equipe">{children}</Dashboard>
+        </PortalHost>
+      </NavigationProvider>
+    </UiProvider>,
+  );
+}
+
+const TRAIL = ['Início', 'Loja', 'Pessoas', 'Equipe', 'Papéis', 'Administração'].map((label) => ({ label, href: `/${label}` }));
+
+describe('Dashboard.Breadcrumb (native)', () => {
+  it('moves through the host by a crumb, says which one is current, and stands above the header', () => {
+    mount(
+      <>
+        <Dashboard.Header title="Ana" />
+        <Dashboard.Breadcrumb ariaLabel="Trilha" items={[{ label: 'Equipe', href: '/equipe' }, { label: 'Ana' }]} />
+      </>,
+    );
+    const trail = screen.getByTestId('equipe-breadcrumb');
+    expect(screen.getByRole('navigation', { name: 'Trilha' })).toBeTruthy();
+    fireEvent.click(within(trail).getByText('Equipe'));
+    expect(navigate).toHaveBeenCalledWith('/equipe');
+    expect(within(trail).queryByRole('link', { name: 'Ana' })).toBeNull();
+    expect(within(trail).getByText('Ana')).toBeTruthy();
+  });
+
+  it('is put above the header, as on the web', () => {
+    render(
+      <UiProvider>
+        <NavigationProvider binding={router}>
+          <Dashboard testIdPrefix="equipe">
+            <Dashboard.Header title="Ana" />
+            <Dashboard.Breadcrumb items={[{ label: 'Ana' }]} />
+          </Dashboard>
+        </NavigationProvider>
+      </UiProvider>,
+    );
+    const [first, second] = [screen.getByTestId('equipe-breadcrumb'), screen.getByTestId('equipe-header')];
+    expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps every crumb of a long trail, whole', () => {
+    mount(<Dashboard.Breadcrumb items={TRAIL} />);
+    for (const { label } of TRAIL) {
+      const crumb = screen.getByText(label);
+      expect(crumb).toBeTruthy();
+      expect(getComputedStyle(crumb).textOverflow).not.toBe('ellipsis');
+    }
+  });
+});
+
+describe('Dashboard.Info (native)', () => {
+  it('opens the summary by its name', async () => {
+    mount(
+      <Dashboard.Header title="Equipe">
+        <Dashboard.Info title="Sobre a equipe" ariaLabel="Informações da página">Quem entra na loja.</Dashboard.Info>
+      </Dashboard.Header>,
+    );
+    expect(screen.queryByText('Quem entra na loja.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Informações da página' }));
+    expect(await screen.findByText('Quem entra na loja.')).toBeTruthy();
+    expect(screen.getByText('Sobre a equipe')).toBeTruthy();
+    expect(screen.getByTestId('equipe-info-popover')).toBeTruthy();
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(screen.queryByText('Quem entra na loja.')).toBeNull());
+  });
+});
+
+describe('Dashboard.Export (native)', () => {
+  const exportPart = (props: Partial<React.ComponentProps<typeof Dashboard.Export>>): React.ReactNode => (
+    <Dashboard.Header title="Equipe">
+      <Dashboard.Export label="Exportar" onExport={vi.fn()} {...props} />
+    </Dashboard.Header>
+  );
+
+  it('exports the picked format, from the web\'s three', async () => {
+    const onExport = vi.fn();
+    mount(exportPart({ onExport }));
+    fireEvent.click(screen.getByTestId('equipe-export-trigger'));
+    expect(await screen.findByTestId('equipe-export-csv')).toBeTruthy();
+    expect(screen.getByTestId('equipe-export-json')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('equipe-export-xlsx'));
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(onExport).toHaveBeenCalledWith('xlsx');
+  });
+
+  it('opens no menu while held', async () => {
+    mount(exportPart({ disabled: true }));
+    fireEvent.click(screen.getByTestId('equipe-export-trigger'));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByTestId('equipe-export-csv')).toBeNull();
+  });
+});
