@@ -58,4 +58,17 @@ describe('AppFrame (native)', () => {
     expect(screen.getByTestId('wide-viewport').firstElementChild).toHaveStyle({ paddingTop: '24px', paddingLeft: '24px' });
     expect(screen.getByTestId('narrow-viewport').firstElementChild).toHaveStyle({ paddingTop: '8px' });
   });
+
+  it('widens the scroller\'s end padding to the end room in px, never under the gutter', () => {
+    render(
+      <>
+        <AppFrame.Main p={2} endRoom={40} dataTestId="room" />
+        <AppFrame.Main p={3} endRoom="8px" dataTestId="small" />
+        <AppFrame.Main p={2} endRoom="var(--x)" dataTestId="css" />
+      </>,
+    );
+    expect(screen.getByTestId('room-viewport').firstElementChild).toHaveStyle({ paddingLeft: '16px', paddingRight: '40px' });
+    expect(screen.getByTestId('small-viewport').firstElementChild).toHaveStyle({ paddingRight: '24px' });
+    expect(screen.getByTestId('css-viewport').firstElementChild).toHaveStyle({ paddingRight: '16px' });
+  });
 });
