@@ -32,8 +32,10 @@
  */
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
+import { FixedLayer } from "@12-apps/ui/utility/FixedLayer";
 import type { JSX } from "react";
 import { useState } from "react";
 
@@ -71,57 +73,57 @@ function IosInstructions({
   onDismiss: () => void;
 }): JSX.Element {
   const anchored = placement === "anchored";
-  return (
-    <div
-      data-testid="install-invite-ios"
-      style={
-        anchored
-          ? {
-              position: "fixed",
-              // Above the browser's own bottom bar, not under it — the chevron
-              // has to point AT the control, from just above it.
-              left: 12,
-              right: 12,
-              bottom: 12,
-              zIndex: 1300,
-            }
-          : undefined
-      }
-    >
-      <Alert variant="info">
-        <Stack spacing={0.5}>
-          {/* The reason, first and largest. */}
-          <Text variant="body" size="sm" as="span">
-            {messages.iosBenefit(what)}
-          </Text>
+  const card = (
+    <Alert variant="info">
+      <Stack gap={0.5}>
+        {/* The reason, first and largest. */}
+        <Text variant="body" size="sm">
+          {messages.iosBenefit(what)}
+        </Text>
 
-          {/* Then the mechanics, with the glyph inline where the word was. */}
-          <Text variant="caption" size="xs" color="secondary" as="span">
-            {messages.iosHow} <ShareIcon /> {messages.iosWhere}
-          </Text>
+        {/* Then the mechanics, with the glyph inline where the word was. */}
+        <Text variant="caption" size="xs" color="secondary">
+          {messages.iosHow} <ShareIcon /> {messages.iosWhere}
+        </Text>
 
-          <Stack direction="row" alignItems="center" justifyContent="space-between">
-            <Button
-              variant="ghost"
-              color="primary"
-              size="sm"
-              onClick={onDismiss}
-              dataTestId="install-invite-dismiss"
-            >
-              {messages.dismiss}
-            </Button>
-            {anchored && (
-              /* Aimed at the share control below. Decorative — the sentence
-                 above already says where to go, so it is hidden from readers
-                 rather than announced as a stray character. */
-              <Text variant="body" size="sm" color="secondary" as="span" aria-hidden="true">
-                ▼
-              </Text>
-            )}
-          </Stack>
+        <Stack direction="row" align="center" justify="between">
+          <Button
+            variant="ghost"
+            color="primary"
+            size="sm"
+            onClick={onDismiss}
+            dataTestId="install-invite-dismiss"
+          >
+            {messages.dismiss}
+          </Button>
+          {anchored && (
+            /* Aimed at the share control below. Decorative — the sentence
+               above already says where to go, so it is hidden from readers
+               rather than announced as a stray character. */
+            <Text variant="body" size="sm" color="secondary" aria-hidden>
+              ▼
+            </Text>
+          )}
         </Stack>
-      </Alert>
-    </div>
+      </Stack>
+    </Alert>
+  );
+
+  if (!anchored) return <Box dataTestId="install-invite-ios">{card}</Box>;
+
+  // Above the browser's own bottom bar, not under it — the chevron has to point
+  // AT the control, from just above it. The layer publishes its height, so a
+  // page that pads its end with `fixedLayerRoom()` has no row under the card.
+  return (
+    <FixedLayer
+      width="screen"
+      layer="modal"
+      margin={1.5}
+      disablePortal
+      dataTestId="install-invite-ios"
+    >
+      {card}
+    </FixedLayer>
   );
 }
 
@@ -140,11 +142,12 @@ function PromptInvite({
   const [busy, setBusy] = useState(false);
   return (
     <Alert variant="info" data-testid="install-invite">
-      <Stack spacing={0.5}>
-        <Text variant="body" size="sm" as="span">
+      <Stack gap={0.5}>
+        <Text variant="body" size="sm">
           {isHandheld() ? messages.promptHandheld(what) : messages.promptDesktop(what)}
         </Text>
-        <Stack direction="row" spacing={1}>
+        {/* Wraps: at 320 px and a large text the two labels do not fit side by side. */}
+        <Stack direction="row" gap={1} wrap>
           <Button
             variant="solid"
             color="primary"
