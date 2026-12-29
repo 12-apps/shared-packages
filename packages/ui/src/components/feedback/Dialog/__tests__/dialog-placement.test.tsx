@@ -47,6 +47,9 @@ const dialog = (props: Partial<Parameters<typeof Dialog>[0]> = {}) => (
 
 const FOOT = '(min-width:390px) and (max-width:899.95px)';
 
+/** Every rule emotion wrote, as text: jsdom's parser keeps neither `:has()` nor `env()` reliably. */
+const written = () => Array.from(document.querySelectorAll('style'), (tag) => tag.textContent).join('');
+
 const last = (css: string, property: string): string | undefined =>
   [...css.matchAll(new RegExp(`(?:^|[;{ ])${property}: ([^;]+);`, 'g'))].at(-1)?.[1];
 
@@ -86,6 +89,36 @@ describe('Dialog placement by width (web)', () => {
   it('is as wide as its content at the end when no width is given', () => {
     draw(dialog({ placement: placeByWidth() }));
     expect(last(paperRules().media['(min-width:900px)']!, 'width')).toBe('auto');
+  });
+
+  it('takes the whole screen from the dialog’s own margin and width limit', () => {
+    draw(dialog({ placement: placeByWidth({ topOffset: 40 }) }));
+    const { base } = paperRules();
+    expect(last(base, 'margin')).toBe('0px');
+    expect(last(base, 'max-width')).toBe('none');
+    expect(last(base, 'max-height')).toBe('calc(100dvh - 2.5rem)');
+  });
+
+  it('keeps what the variant draws', () => {
+    const plain = draw(dialog({ glow: true }));
+    const glow = last(paperRules().base, 'box-shadow');
+    plain.unmount();
+    draw(dialog({ glow: true, placement: placeByWidth() }));
+    expect(glow).toBeDefined();
+    expect(last(paperRules().base, 'box-shadow')).toBe(glow);
+  });
+
+  it('leaves the scrolling to DialogContent when the Dialog has one', () => {
+    draw(dialog({ placement: placeByWidth() }));
+    expect(written()).toContain(':has(> .MuiDialogContent-root, > .MuiDialogActions-root){overflow:hidden;}');
+  });
+
+  it('keeps the end panel inside the window and clear of a side inset', () => {
+    draw(dialog({ placement: placeByWidth({ topOffset: 40, endWidth: 420 }) }));
+    const end = paperRules().media['(min-width:900px)']!;
+    expect(last(end, 'max-width')).toBe('100%');
+    expect(last(end, 'max-height')).toBe('calc(100% - 2.5rem)');
+    expect(written()).toContain('padding-right:env(safe-area-inset-right, 0px);');
   });
 
   it('lets a caller’s paper sx still win', () => {

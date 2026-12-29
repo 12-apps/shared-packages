@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { Keyboard, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { dialogKeyboardLift, dialogLook } from './Dialog.look.native';
+import { dialogLook } from './Dialog.look.native';
 import { Dialog } from './Dialog.native';
 import { placeByWidth } from './Dialog.placement.native';
 import { DialogContent } from './DialogParts.native';
@@ -54,6 +55,15 @@ describe('Dialog placeByWidth (native)', () => {
     expect(at(900).paper.width).toBeUndefined();
   });
 
+  it('keeps what the variant paints, on the page ground, and gives way to the keyboard', () => {
+    const ground = { ...theme, palette: { ...theme.palette, background: { ...theme.palette.background, default: '#fbf7f0' } } };
+    const { paper, squareFoot } = placeByWidth()(ground, look, { width: 390, height: 800 });
+    for (const key of Object.keys(look.paper)) expect(paper).toHaveProperty(key);
+    expect(paper.backgroundColor).toBe('#fbf7f0');
+    expect(paper.flexShrink).toBe(1);
+    expect(squareFoot).toBe(true);
+  });
+
   it('draws the placed paper in the Dialog, and closes as before', () => {
     setWindow(1280, 800);
     const onClose = vi.fn();
@@ -79,7 +89,40 @@ describe('Dialog placeByWidth (native)', () => {
     expect(getComputedStyle(screen.getByTestId('d')).width).toBe('400px');
   });
 
-  it('lifts a placed paper over the keyboard with no margin of its own', () => {
-    expect(dialogKeyboardLift(theme, 'sheet', 300)).toEqual({ paddingBottom: 300 });
+  it('lifts a placed paper over the keyboard with no margin of its own', async () => {
+    const listeners = new Map<string, (event: KeyboardEvent) => void>();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, listener);
+      return { remove: () => listeners.delete(name) } as unknown as EmitterSubscription;
+    });
+    const observers: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(notify: ResizeObserverCallback) {
+          observers.push(notify);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    setWindow(390, 640);
+    render(
+      <Dialog open dataTestId="d" placement={placeByWidth()}>
+        <DialogContent>body</DialogContent>
+      </Dialog>,
+    );
+    const box = screen.getByTestId('d').parentElement as HTMLElement;
+    Object.defineProperty(box, 'offsetHeight', { configurable: true, value: 640 });
+    act(() => {
+      for (const notify of observers) notify([{ target: box } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    });
+    act(() => {
+      const endCoordinates = { screenX: 0, screenY: 340, width: 390, height: 300 };
+      listeners.get('keyboardDidShow')?.({ endCoordinates } as KeyboardEvent);
+    });
+    await waitFor(() => expect(box).toHaveStyle({ paddingBottom: '300px' }));
+    vi.unstubAllGlobals();
   });
 });
