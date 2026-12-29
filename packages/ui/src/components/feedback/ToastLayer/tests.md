@@ -4,6 +4,7 @@
 
 - [x] `ToastLayer.test.stories.tsx` created
 - [x] `ToastLayer.test.tsx` (Vitest, web renderer)
+- [x] `ToastLayer.drawing.test.tsx`: where the layer stands, how wide it is, that it is over every sheet and takes no tap, its marker, each surface's frame and what moves, on the web
 - [x] `ToastLayer.native.test.tsx` (Vitest, native renderer on react-native-web)
 - [x] `ToastLayer.room.test.tsx`, `ToastLayer.room.native.test.tsx`: a long message on a short screen
 
