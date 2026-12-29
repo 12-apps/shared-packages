@@ -17,6 +17,7 @@ export type {
   BoxMinWidth,
   BoxDirection,
   BoxFlow,
+  BoxHover,
   BoxJustify,
   BoxLayer,
   BoxLengthExpression,

@@ -30,6 +30,10 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `wrap` | `boolean` | `flexWrap: wrap` |
 | `flow` | `inline` `block` `none` | how the box sits among what is around it: in the line of text, on a line of its own, or [no box at all](#in-the-line-on-its-own-line-or-no-box) |
 | `plain` | `boolean` | on `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets, margin, padding and border the browser gives it; a list is [still announced as one](#a-list-without-its-look) |
+| `hover` | `{ bg, borderColor }` | the ground and the border while [a pointer is over the box](#under-the-pointer) |
+| `divided` | `boolean` | on a flex box: the theme's divider [between the children](#the-children-as-a-group) |
+| `share` | `equal` `natural` | on a flex box: how [the children share its room](#the-children-as-a-group) |
+| `hideWhenEmpty` | `boolean` | with nothing drawn inside, the box [takes no room](#the-children-as-a-group) and no gap of its parent |
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
@@ -351,6 +355,56 @@ and a phone does. Development says so in the console, on the web and on native.
 box a grid there (an inline one with `flow="inline"`), except with
 `flow="none"`: no box is drawn at any width, so there is no grid either. Nor is it
 a `container`: a `below` inside measures the one around it.
+
+## Under the pointer
+
+```tsx
+<Box bg="paper" bordered hover={{ bg: 'hover', borderColor: 'primary' }}>…</Box>
+```
+
+`hover` takes the values `bg` and `borderColor` take, and holds while a mouse or
+a pen is over the box. The words inside change ink with the ground, so a palette
+ground stays readable. What `hover` leaves out stays as the box has it, and a
+`hover.bg` replaces a `tint`. `borderColor` colours the border the box already
+has: with no `bordered` it draws nothing. Add `transition="colors"` to ease it.
+
+A touch never turns it on, so a tap leaves no colour behind. On native it needs a
+platform with a pointer (react-native-web, a tablet with a mouse).
+
+## The children as a group
+
+```tsx
+<Stack divided>
+  <Box py={1.5}>…</Box>
+  <Box py={1.5}>…</Box>
+</Stack>
+<Stack direction="row" gap={1} share="equal">…</Stack>
+<Stack hideWhenEmpty p={2}>{notice}</Stack>
+```
+
+`divided` draws the theme's divider between the children: none before the first
+or after the last, and none for a child that draws nothing. The rule lies along
+the box's `direction` and turns with it under `below`. It touches the child after
+it, so space the children with their own padding: a `gap` falls on one side of
+the rule only. For a line of another look, or one in the middle of a gap, use
+`Stack`'s `divider`.
+
+- On the web the rule is the edge of the child, as long as the child, and takes
+  the place of the child's own border there. On native it is a line as long as
+  the box. The two look the same when the children stretch and have no border.
+- On the web a child hidden by its own `below` still counts, so the one after it
+  has a rule. Hide the last child, or leave the hidden one out.
+
+`share` is written on the parent, for its children along `direction`. `equal`
+gives every child the same size, whatever it holds, and lets it shrink under its
+content. `natural` starts from each child's own size and shares the room left
+over. Both win over a child's own `flex`, `grow`, `shrink` and `basis`. In a grid
+use `columns`.
+
+`hideWhenEmpty` takes the box out of the layout while nothing is drawn inside: no
+padding, no ground, no gap of its parent. `null`, `false` and a component that
+renders nothing all count as nothing. A box holding only another box counts it as
+a child, even when that one is hidden for being empty.
 
 ## A list without its look
 

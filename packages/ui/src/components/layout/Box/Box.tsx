@@ -13,6 +13,8 @@ import { flowSx, gridBelow, plainReset, plainRole } from './box-flow';
 import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
+import { emptyMark, groupSx } from './box-group';
+import { useHover } from './box-hover';
 import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
@@ -125,9 +127,8 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids:
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
-function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, grids: string | null): SxProps<Theme>[] {
+function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf, grids: string | null, queryOf: (entry: BoxBelow) => string): SxProps<Theme>[] {
   const entries = belowList(below);
-  const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(theme) : belowQuery(theme, entry));
   // A later entry that makes the box a grid never brings back one that is hidden there.
   const hides = grids !== null && entries.some(gridsBox) ? entries.filter((entry) => entry.hidden) : [];
   return [
@@ -259,13 +260,16 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
   ({ children, sx, maxHeight, ...props }, ref) => {
     const theme = useUiTheme();
     const muiTheme = useTheme();
-    const { layout, rest } = splitBoxProps(props);
+    const { layout: own, rest } = splitBoxProps(props);
+    const [layout, pointer] = useHover(own, props);
     const boxLayout = resolveBoxLayout(layout, theme);
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
-    const inside = useInside(themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor), muiTheme);
+    const contents = themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor);
+    const inside = useInside(contents, muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
+    const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(muiTheme) : belowQuery(muiTheme, entry));
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     checkFlow(props);
     const merged: SxProps<Theme> = [
@@ -285,13 +289,14 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
-      ...belowSx(layout.below, muiTheme, gapsOf, gridBelow(layout)),
+      ...belowSx(layout.below, muiTheme, gapsOf, gridBelow(layout), queryOf),
+      ...groupSx(layout, contents, queryOf),
       ...showSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={boxRef} sx={merged} data-testid={testId} role={plainRole(layout.plain, props.component)} {...plainReset(layout.plain)} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} role={plainRole(layout.plain, props.component)} {...plainReset(layout.plain)} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...emptyMark(layout.hideWhenEmpty)} maxHeight={cssMaxHeight(maxHeight)} {...rest} {...pointer}>
         {inTheme(inside, children)}
       </MuiBox>
     );

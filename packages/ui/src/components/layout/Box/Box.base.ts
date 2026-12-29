@@ -2,6 +2,7 @@ import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
 import type { BoxLengthExpression } from './box-expression';
+import type { BoxGroupProps } from './box-group-props';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
 import type { BoxColumns, BoxTrack } from './box-track';
@@ -19,6 +20,7 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
  *
  * Spacing props are in SPACING UNITS, exactly as MUI's own `Box` reads them.
  */
+export type { BoxHover } from './box-group-props';
 export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
 /** How a box sits among what is around it: in the line of text, on a line of its own, or with no box drawn. */
 export type BoxFlow = 'inline' | 'block' | 'none';
@@ -136,7 +138,7 @@ export interface BoxSpacingProps {
   columnGap?: number;
 }
 
-export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
@@ -371,7 +373,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
