@@ -4,7 +4,7 @@ import { createTheme, darken, getContrastRatio, getOverlayAlpha, lighten, ThemeP
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { cleanup, render, screen } from './settings-test-utils';
+import { cleanup, render, screen, stated } from './settings-test-utils';
 
 import { ConfirmCredentialSave } from '../components/ConfirmCredentialSave';
 import { DisconnectDialog } from '../components/ConnectionCard';
@@ -77,15 +77,6 @@ const show = (mode: 'dark' | 'light', element: ReactElement): HTMLElement => {
   render(<ThemeProvider theme={THEMES[mode]}>{element}</ThemeProvider>);
   return screen.getByRole('dialog');
 };
-
-/** The value of the winning declaration of `property` for `node`, whether the browser knows it or not. */
-const stated = (node: HTMLElement, property: string): string =>
-  [...document.styleSheets]
-    .flatMap((sheet) => [...sheet.cssRules])
-    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && !rule.selectorText.includes('::') && node.matches(rule.selectorText))
-    .map((rule) => rule.style.getPropertyValue(property) && `${rule.style.getPropertyValue(property)} ${rule.style.getPropertyPriority(property)}`)
-    .filter(Boolean)
-    .at(-1) ?? '';
 
 /** MUI lays a white wash over a raised paper by night, stronger the higher it stands. */
 describe('a payments dialog paints the plain paper, with an edge by night (FUT-7379)', () => {

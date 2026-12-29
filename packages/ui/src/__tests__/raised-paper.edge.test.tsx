@@ -16,6 +16,7 @@ import { anchor, day, night, noop, open, openCombobox, openContext, options, pla
 import { CarouselSlide } from '../components/data-display/Carousel/Carousel.slide';
 import { Select } from '../components/form/Select';
 import { Card } from '../components/layout/Card';
+import { Drawer } from '../components/layout/Drawer';
 import { ContextMenu } from '../components/navigation/ContextMenu';
 import { DropdownMenu } from '../components/navigation/DropdownMenu';
 import { createTheme } from '../mui/styles';
@@ -65,6 +66,11 @@ describe('the edge is for the night alone', () => {
 
   it.each([1, 8, 16, 24] as const)('reads MUI own overlay at elevation %i', (elevation) => {
     expect(overlayAlpha(elevation)).toBeCloseTo(Number(getOverlayAlpha(elevation)), 5);
+  });
+
+  it('a persistent drawer is docked by a border of its own, and has no outline', () => {
+    const element = <Drawer open variant="left" persistent onClose={noop}>x</Drawer>;
+    expect(getComputedStyle(open(night, element)).outline).not.toMatch(/#|rgb/);
   });
 
   it('gives a paper that is a CSS variable no edge, and does not throw', () => {

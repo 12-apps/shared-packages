@@ -12,6 +12,7 @@ import { isGrant, productionStored } from '../components/to-production';
 import { EN_US_PAYMENTS_SETTINGS_COPY } from '../components/settings-en-US';
 import { PT_BR_PAYMENTS_SETTINGS_COPY } from '../components/settings-pt-BR';
 import type { PaymentsSettingsCopy } from '../components/settings-copy';
+import { stated } from './settings-test-utils';
 
 /**
  * FUT-4432: a connection in its provider's SIMULATED sandbox, on a deployment
@@ -229,14 +230,14 @@ describe('a refused sandbox on an OAuth grant', () => {
     expect(client.beginOAuth).toHaveBeenCalledWith('aurora', expect.objectContaining({ environment: 'PRODUCTION' }));
   });
 
-  // FUT-7379: MUI's dark wash is a background image on the paper.
+  // FUT-7379: MUI paints its dark wash through this variable.
   it.each([['a dialog', false], ['a phone sheet', true]])('asks on %s that paints the plain paper', async (_name, phone) => {
     vi.stubGlobal('matchMedia', (media: string) => ({ matches: phone, media, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     mount(world());
     fireEvent.click(await screen.findByRole('button', { name: live().bandAction }));
     const paper = await screen.findByRole('dialog');
     expect(paper.classList.contains('MuiDrawer-paper')).toBe(phone);
-    expect(getComputedStyle(paper).backgroundImage).toBe('none');
+    expect(stated(paper, '--Paper-overlay')).toBe('none important');
   });
 
   it('closes with nothing changed on Cancelar', async () => {
