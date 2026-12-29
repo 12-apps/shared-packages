@@ -17,7 +17,7 @@ interface StepperProps {
   completed?: Set<string>; // completed step ids
   orientation?: 'horizontal' | 'vertical';
   variant?: 'linear' | 'non-linear';
-  dense?: boolean; // a narrow place: 11px labels, no column floor, short connectors
+  dense?: boolean; // a narrow place: 11px labels, no column floor, short connectors; on the web these sizes are fixed px, not rem, so a larger browser font does not push the last step out
   onStepChange?: (id: string) => void; // click/keyboard nav
   clickable?: boolean; // allow jumping (non-linear)
   renderConnector?: (

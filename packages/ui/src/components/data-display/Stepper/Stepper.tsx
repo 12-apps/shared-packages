@@ -33,13 +33,15 @@ import { rippleUnderLabelStyles } from '../../form/Button/Button.styles';
 
 const StepperRoot = styled(Box, {
   shouldForwardProp: (prop) => !['orientation', 'dense'].includes(prop as string),
-})<{ orientation: 'horizontal' | 'vertical'; dense: boolean; component?: React.ElementType }>(({ theme, orientation, dense }) => ({
+})<{ orientation: 'horizontal' | 'vertical'; dense: boolean; component?: React.ElementType }>(({ orientation, dense }) => ({
   display: 'flex',
   flexDirection: orientation === 'horizontal' ? 'row' : 'column',
   // Use flex-start to align all step circles at the same vertical position
   alignItems: 'flex-start',
+  // `dense` fits a card of a fixed width, so its sizes are px, not rem: a larger
+  // browser font would push the last step out of the card.
   ...(dense && {
-    '& .MuiTypography-root': { fontSize: rem(theme, DENSE_FONT_SIZE), lineHeight: DENSE_LINE_HEIGHT },
+    '& .MuiTypography-root': { fontSize: `${DENSE_FONT_SIZE}px`, lineHeight: DENSE_LINE_HEIGHT },
   }),
 }));
 
@@ -124,10 +126,10 @@ const StepConnector = styled(Box, {
           height: rem(theme, 2),
           // Vertically centered on the circle (circle/2 - 1 for the 2px line).
           marginTop: rem(theme, CIRCLE_SIZE[size] / 2 - 1),
-          marginLeft: rem(theme, dense ? DENSE_CONNECTOR : CONNECTOR_MARGIN),
-          marginRight: rem(theme, dense ? DENSE_CONNECTOR : CONNECTOR_MARGIN),
+          marginLeft: dense ? `${DENSE_CONNECTOR}px` : rem(theme, CONNECTOR_MARGIN),
+          marginRight: dense ? `${DENSE_CONNECTOR}px` : rem(theme, CONNECTOR_MARGIN),
           // Only binds when the row is squeezed: a phone keeps a short dash.
-          minWidth: rem(theme, dense ? DENSE_CONNECTOR : CONNECTOR_MIN),
+          minWidth: dense ? `${DENSE_CONNECTOR}px` : rem(theme, CONNECTOR_MIN),
         }
       : {
           width: rem(theme, 2),

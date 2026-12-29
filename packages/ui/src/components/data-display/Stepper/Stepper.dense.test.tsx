@@ -19,11 +19,11 @@ const wordRules = (): string[] => {
 };
 
 describe('Stepper dense (web)', () => {
-  it('sets its labels at 11px, drops the column floor and shortens the connector', () => {
+  it('sets its labels at 11px, drops the column floor and shortens the connector, none of it following the root font size', () => {
     draw(true);
-    expect(wordRules()).toEqual(['font-size: 0.6875rem; line-height: 1.25;']);
+    expect(wordRules()).toEqual(['font-size: 11px; line-height: 1.25;']);
     expect(screen.getByTestId('stepper-step-content-0')).toHaveStyle({ minWidth: '0' });
-    expect(screen.getByTestId('stepper-connector-0')).toHaveStyle({ marginLeft: '0.375rem', marginRight: '0.375rem', minWidth: '0.375rem' });
+    expect(screen.getByTestId('stepper-connector-0')).toHaveStyle({ marginLeft: '6px', marginRight: '6px', minWidth: '6px' });
   });
 
   it('is off by default', () => {
