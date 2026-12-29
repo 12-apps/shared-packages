@@ -42,9 +42,9 @@ describe('the words typed in a rich Textarea', () => {
 
   it.each(cases)('read on its own paper, with its placeholder: %s, %s', async (mode, where) => {
     const ui = createUiTheme({ mode });
-    const show = (variant: 'rich' | 'default') =>
-      render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>{inside[where](<Textarea variant={variant} richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY} placeholder="Notes" />)}</ThemeProvider>);
-    const { container, unmount } = show('rich');
+    const show = (field: React.ReactNode) =>
+      render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>{inside[where](field)}</ThemeProvider>);
+    const { container, unmount } = show(<Textarea variant="rich" richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY} placeholder="Notes" />);
     const editor = await waitFor(() => {
       const found = container.querySelector('[contenteditable="true"]');
       if (!found) throw new Error('the editor is not drawn yet');
@@ -55,7 +55,7 @@ describe('the words typed in a rich Textarea', () => {
     expect(exactSeen(placeholderOf(editor, ':empty::before'), paper)).toBeGreaterThanOrEqual(4.5);
     unmount();
 
-    show('default');
+    show(<Textarea placeholder="Notes" />);
     const plain = screen.getByPlaceholderText('Notes');
     expect(exactSeen(getComputedStyle(plain).color, paper)).toBeGreaterThanOrEqual(4.5);
     expect(exactSeen(placeholderOf(plain, '::placeholder'), paper)).toBeGreaterThanOrEqual(4.5);

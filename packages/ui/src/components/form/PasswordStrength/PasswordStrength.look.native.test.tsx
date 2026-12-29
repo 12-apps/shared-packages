@@ -94,7 +94,7 @@ describe('PasswordStrength (native): the look of the box', () => {
     const host = document.body.appendChild(document.createElement('div'));
     // React 18 writes `:r0:` and an early 19 `«r0»`; a prefix puts both in whatever this React writes.
     const root = createRoot(host, { identifierPrefix: ':«»' });
-    await act(async () => root.render(<>{ui()}{ui()}{ui()}</>));
+    await act(async () => root.render(<>{ui({})}{ui({})}{ui({})}</>));
     const ids = [...host.querySelectorAll('linearGradient')].map(({ id }) => id);
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(3);

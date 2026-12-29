@@ -155,7 +155,7 @@ const StyledFormControl = styled(FormControl, {
   position: 'relative',
   // The theme's field height for this size — the height `Input` draws for it.
   ...fieldControlStyles(theme, fieldSize),
-  ...placeholderStyles(theme, customVariant && fieldWash(theme, customVariant)),
+  ...placeholderStyles(theme, customVariant === 'default' ? undefined : fieldWash(theme, customVariant)),
   ...errorWordStyles(theme),
   ...focusedLabelStyles(theme),
   ...(glow ? glowStyles(theme) : {}),
