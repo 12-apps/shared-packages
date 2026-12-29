@@ -341,6 +341,37 @@ describe('TenderSplit pinned foot over the content', () => {
   });
 });
 
+describe('TenderSplit surface', () => {
+  const foot = (): Element => root().lastElementChild!;
+  /** The foot's own rule, or its cover's (`::after`). */
+  const rule = (suffix = ''): string =>
+    new RegExp(`(?:^|\\n| )\\.${[...foot().classList].at(-1)!}${suffix} \\{[^}]*\\}`, 'u').exec(declaredFor(foot()))?.[0] ?? '';
+
+  it.each([undefined, 'flat'] as const)('paints no image on the foot or its cover when the surface is %s', (surface) => {
+    render(split({ pinActions: true, surface }));
+    expect(rule()).toContain('background-color');
+    expect(rule('::after')).toContain('background-color: inherit');
+    expect(declaredFor(foot())).not.toContain('background-image');
+    expect(foot().getAttribute('style')).toBeNull();
+  });
+
+  it('wears the raised Paper lift on the foot and on its cover', () => {
+    render(split({ pinActions: true, surface: 'raised' }));
+    expect(rule()).toContain('background-image: var(--Paper-overlay, none)');
+    expect(rule('::after')).toContain('background-image: inherit');
+  });
+
+  it('changes nothing without pinned actions', () => {
+    const drawn = (surface: Props['surface']): string => {
+      const { container, unmount } = render(split({ surface }));
+      const html = container.innerHTML;
+      unmount();
+      return html;
+    };
+    expect(drawn('raised')).toBe(drawn(undefined));
+  });
+});
+
 describe('TenderSplit headingStacksBelow', () => {
   it('puts the glyph beside the name from 120px of card when the host names no width', () => {
     render(split({}));
