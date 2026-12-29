@@ -291,7 +291,7 @@ export const warningStyles = (theme: Theme, floating?: boolean): CSSObject => {
     '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiFormHelperText-root, & .MuiInputLabel-root:not(.Mui-disabled), & .MuiFormHelperText-root:not(.Mui-disabled)': {
       color: heldOnFill(theme, roleWord(warning)),
     },
-    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled)': { color: roleWord(warning) } } : {}),
+    ...(floating ? { '& .MuiInputLabel-root.MuiInputLabel-shrink:not(.Mui-disabled)': { color: roleWord(warning) } } : {}),
   };
 };
 
