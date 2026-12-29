@@ -41,7 +41,8 @@
  * and buys the ability to report from a scope the SDK does not support at all.
  */
 import { loadObservabilityConfig, DEFAULT_CONFIG_ENDPOINT } from "../config";
-import { scrub, scrubUrl } from "../scrub";
+import { scrub } from "../scrub";
+import { scrubUrl } from "../scrub-url";
 
 /** What the host tells us once, from inside its worker. */
 export interface WorkerReporterOptions {
