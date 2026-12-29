@@ -79,6 +79,11 @@ type DevicePermission = NonNullable<WebPushSetupConfig['devicePermission']>;
 
 const DEVICE_STATE = { granted: 'on', denied: 'denied', undetermined: 'idle' } as const;
 
+/** A device has no browser push to offer: with nothing from the host, a button there could only fail. */
+function canOffer(permission: DevicePermission | null): boolean {
+  return hasPage() || permission !== null;
+}
+
 /** The device's answer as this card's state; a refusal to answer fails only what was asked for. */
 async function deviceState(permission: DevicePermission, ask: boolean): Promise<SetupState> {
   try {
@@ -152,10 +157,7 @@ export function WebPushDeviceSetup({
     };
   }, [api, devicePermission]);
 
-  if (!available) return null;
-  // A device has no browser push to offer: with nothing from the host, a
-  // button here could only fail.
-  if (!hasPage() && !devicePermission) return null;
+  if (!available || !canOffer(devicePermission)) return null;
   if (needsInstall && config.installHint) return <InstallFirstHint hint={config.installHint} />;
 
   const enable = async (): Promise<void> => {

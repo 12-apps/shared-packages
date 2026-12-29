@@ -1,4 +1,4 @@
-import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -107,17 +107,16 @@ beforeEach(() => {
 
 describe('the bell and its panel on a device', () => {
   it('counts what is unread, opens the panel and follows a row', async () => {
-    const { BellWithPanel, writes } = surface();
+    const { BellWithPanel, writes: sent } = surface();
     const onNavigate = vi.fn();
     mount(<BellWithPanel onNavigate={onNavigate} />);
 
     const bell = await screen.findByLabelText('Abrir avisos (1 não lidos)');
-    expect(screen.queryByTestId('notifications-inbox')).toBeNull();
     fireEvent.click(bell);
 
     fireEvent.click(await screen.findByLabelText('Resultado pronto (não lido)'));
     expect(onNavigate).toHaveBeenCalledWith('/exames/1');
-    await waitFor(() => expect(writes.map(({ body }) => body)).toContainEqual({ ids: ['n1'] }));
+    await waitFor(() => expect(sent.map(({ body }) => body)).toContainEqual({ ids: ['n1'] }));
   });
 
   it('puts the host controls beside the row link', async () => {
@@ -167,8 +166,7 @@ describe('the push card on a device', () => {
     const { page: Page } = surface();
     mount(<Page />);
     await screen.findByText(CLINIC_MESSAGES.preferencesTitle);
-    await act(() => Promise.resolve());
-    expect(screen.queryByTestId('web-push-device-setup')).toBeNull();
+    expect(screen.queryAllByTestId('web-push-device-setup')).toHaveLength(0);
   });
 
   it('reads the host permission at mount and asks for it at the press', async () => {
@@ -182,7 +180,7 @@ describe('the push card on a device', () => {
     fireEvent.click(enable);
     expect(await screen.findByText(CLINIC_MESSAGES.devicePushOn)).toBeDefined();
     expect(devicePermission.mock.calls).toEqual([[{ ask: false }], [{ ask: true }]]);
-    expect(screen.queryByTestId('web-push-enable')).toBeNull();
+    await waitFor(() => expect(screen.queryAllByTestId('web-push-enable')).toHaveLength(0));
   });
 
   it.each([

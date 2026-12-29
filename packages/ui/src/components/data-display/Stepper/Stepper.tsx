@@ -31,7 +31,6 @@ import { focusRingStyles, focusRippleFor } from '../../form/Button/Button.focus'
 import { pressRippleStyles } from '../../form/Button/Button.ripple';
 import { rippleUnderLabelStyles } from '../../form/Button/Button.styles';
 
-
 const StepperRoot = styled(Box, {
   shouldForwardProp: (prop) => !['orientation', 'dense'].includes(prop as string),
 })<{ orientation: 'horizontal' | 'vertical'; dense: boolean; component?: React.ElementType }>(({ theme, orientation, dense }) => ({
@@ -365,11 +364,7 @@ export const Stepper: React.FC<StepperProps> = ({
       dense={dense}
       className={className}
       data-testid={dataTestId || 'stepper-container'}
-      sx={{
-        listStyle: 'none',
-        padding: 0,
-        margin: 0,
-      }}
+      sx={{ listStyle: 'none', padding: 0, margin: 0 }}
     >
       {steps.map((step, index) => {
         const isActive = step.id === activeId;
