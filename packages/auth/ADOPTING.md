@@ -431,6 +431,8 @@ its cookies with `@react-native-cookies/cookies` (both are yours to choose):
 ```ts
 async function forgetSignIn() {
   await SecureStore.deleteItemAsync("credential");
+  // on iOS a failed delete still resolves, so read it back
+  if (await SecureStore.getItemAsync("credential")) throw new Error("The credential is still there");
   await CookieManager.clearAll(); // every cookie of the app, HttpOnly ones too
   if (Platform.OS === "android") await CookieManager.flush(); // gone after a restart too
   const left = await CookieManager.get("https://shop.example/api/auth");
