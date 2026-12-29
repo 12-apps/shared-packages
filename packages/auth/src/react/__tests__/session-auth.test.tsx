@@ -204,6 +204,34 @@ describe("two session reads at once", () => {
   });
 });
 
+describe("a session read that fails while an older one is open", () => {
+  it.each([
+    ["the network", async () => Promise.reject(new TypeError("Network request failed"))],
+    ["a refusal", async () => new Response(null, { status: 503 })],
+  ])("still takes the older answer after %s", async (_kind, failing) => {
+    const fetchImpl = backend({ signedIn: true });
+    const session = await mount({ fetchImpl });
+    const slow: ((response: Response) => void)[] = [];
+    fetchImpl.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          slow.push(resolve);
+        }),
+    );
+    fetchImpl.mockImplementationOnce(failing);
+
+    const early = session().refresh();
+    await act(() => session().refresh());
+    expect(screen.getByRole("status").textContent).toBe("unauthenticated");
+    await act(async () => {
+      slow[0]?.(Response.json({ user: { id: "u1" } }));
+      await early;
+    });
+
+    expect(screen.getByRole("status").textContent).toBe("authenticated");
+  });
+});
+
 describe("a callback on a page whose origin is opaque", () => {
   const SANDBOXED = { href: "about:srcdoc", origin: "null" };
 

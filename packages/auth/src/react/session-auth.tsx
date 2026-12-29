@@ -92,10 +92,8 @@ export interface SessionContextValue {
    * End the session, then refresh local state. Rejects when the backend cannot
    * be reached or refuses.
    *
-   * With `forgetSignIn` it ends on this device either way: a sign-out request
-   * that fails does not reject. It rejects, and `status` stays as it was, only
-   * when the credential may still be here: `forgetSignIn` rejected, or a
-   * session is still read after it.
+   * With `forgetSignIn` a failed request does not reject. It rejects, `status`
+   * as it was, only when `forgetSignIn` did or a session is still read after.
    */
   signOut: () => Promise<void>;
 }
@@ -134,8 +132,7 @@ export interface SessionAuthConfig {
    * form POST is used, and off the browser `signIn` rejects.
    *
    * It also says that this app is not a page: a callback is then a path inside
-   * the app (`/orders`) and defaults to `/`, whatever address the runtime
-   * reports, since a development server gives a phone one of its own.
+   * the app (`/orders`) and defaults to `/`, whatever address is reported.
    */
   openSignIn?: OpenSignIn;
   /**
@@ -161,7 +158,7 @@ async function fetchSession(basePath: string, fetchImpl: typeof fetch): Promise<
     credentials: "same-origin",
     headers: { Accept: "application/json" },
   });
-  if (!response.ok) return null;
+  if (!response.ok) throw new Error(`Session request failed: ${response.status}`);
   const payload = (await response.json()) as Session | null;
   // The endpoint answers 200 `{}` when there is no session, so the presence of
   // `user` — not the status code — is what distinguishes the two.
@@ -298,7 +295,8 @@ export function perCallFetch(fetchImpl?: typeof fetch): typeof fetch {
 /**
  * Who is signed in, and how to read it again. Reads can overlap (one from
  * before a sign-in, one after), so an answer older than the one on screen is
- * dropped.
+ * dropped. A read that fails shows nobody but is no answer: an older one still
+ * counts, unless it started before a sign-out (`signedOut`), which voids it.
  */
 function useSessionReads(basePath: string, fetchImpl: typeof fetch) {
   const [session, setSession] = useState<Session | null>(null);
@@ -306,12 +304,14 @@ function useSessionReads(basePath: string, fetchImpl: typeof fetch) {
   const started = useRef(0);
   const shown = useRef(0);
 
-  const readSession = useCallback(async (): Promise<Session | null> => {
+  const readSession = useCallback(async (signedOut = false): Promise<Session | null> => {
+    if (signedOut) shown.current = started.current;
     started.current += 1;
     const read = started.current;
-    const next = await fetchSession(basePath, fetchImpl).catch(() => null);
+    const answer = await fetchSession(basePath, fetchImpl).catch(() => undefined);
+    const next = answer ?? null;
     if (read > shown.current) {
-      shown.current = read;
+      if (answer !== undefined) shown.current = read;
       setSession(next);
       setStatus(next ? "authenticated" : "unauthenticated");
     }
@@ -373,10 +373,10 @@ export function createSessionAuth(config: SessionAuthConfig = {}): SessionAuth {
 
     const signOut = useCallback(async () => {
       const post = () => postSignOut(basePath, fetchImpl);
-      if (forgetSignIn) return signOutOfDevice(post, forgetSignIn, readSession);
+      if (forgetSignIn) return signOutOfDevice(post, forgetSignIn, () => readSession(true));
       await post();
-      await refresh();
-    }, [readSession, refresh]);
+      await readSession(true);
+    }, [readSession]);
 
     const value = useMemo(
       () => ({ session, status, refresh, signIn, signInWithPassword, signInWithLink, signOut }),

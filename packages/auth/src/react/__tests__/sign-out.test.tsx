@@ -151,10 +151,15 @@ describe("signing out offline of a session that a password left in the cookies",
 });
 
 describe("a session read from before the sign-out that answers after it", () => {
-  it.each(["with forgetSignIn", "with a cookie the backend clears"])("never brings the person back, %s", async (kind) => {
+  it.each([
+    ["with forgetSignIn", "answers"],
+    ["with forgetSignIn", "fails"],
+    ["with a cookie the backend clears", "answers"],
+    ["with a cookie the backend clears", "fails"],
+  ])("never brings the person back, %s, when the sign-out's own read %s", async (kind, ownRead) => {
     const { fetchImpl, forget } = phone();
     const slow: ((response: Response) => void)[] = [];
-    const held = { next: false };
+    const held = { next: false, signedOut: false };
     const app: typeof fetch = async (input, init) => {
       if (held.next && String(input).endsWith("/session")) {
         held.next = false;
@@ -162,7 +167,9 @@ describe("a session read from before the sign-out that answers after it", () => 
           slow.push(resolve);
         });
       }
+      if (held.signedOut && ownRead === "fails") throw new TypeError("Network request failed");
       const response = await fetchImpl(input, init);
+      held.signedOut ||= String(input).endsWith("/signout");
       if (kind !== "with forgetSignIn" && String(input).endsWith("/signout")) await forget();
       return response;
     };
