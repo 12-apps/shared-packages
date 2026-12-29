@@ -47,8 +47,8 @@ function shutOf(box: BoxProps): ViewProps | null {
 }
 
 interface UnboxedProps extends ViewProps {
-  /** The box's props as written. */
-  box: BoxProps;
+  /** The box's props as written, its element included. */
+  box: BoxProps & { component?: unknown };
   hidden: boolean;
 }
 
