@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { SettingCardBaseProps } from './SettingCard.base';
 import { useSaveRunner } from './SettingCard.save';
@@ -37,13 +37,23 @@ export function useSettingCardState(props: SettingCardBaseProps) {
   const disabled = props.disabled ?? false;
   const saveDisabled = props.saveDisabled ?? false;
   const [open, setOpen] = useControllableOpen(openProp, defaultOpen, onOpenChange);
-  const { saving, error, run, reset } = useSaveRunner(formatError, copy.saveFailed);
+  const { saving, error, run, reset, dismissError } = useSaveRunner(formatError, copy.saveFailed);
 
   // However the card closed — Cancel, a save, or a controlling host — the
   // next opening starts without the last one's error.
   useEffect(() => {
     if (!open) reset();
   }, [open, reset]);
+
+  // The host says the refused value is gone (put back): the line describing
+  // that refusal goes with it. Only a change counts, never the mount.
+  const { saveErrorClearKey } = props;
+  const clearKey = useRef(saveErrorClearKey);
+  useEffect(() => {
+    if (clearKey.current === saveErrorClearKey) return;
+    clearKey.current = saveErrorClearKey;
+    dismissError();
+  }, [saveErrorClearKey, dismissError]);
 
   const openCard = useCallback(() => setOpen(true), [setOpen]);
 

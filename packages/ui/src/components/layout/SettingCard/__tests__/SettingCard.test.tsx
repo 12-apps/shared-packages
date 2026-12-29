@@ -238,6 +238,63 @@ describe('SettingCard save', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('drops a rejected save line when saveErrorClearKey changes, and keeps it while the key holds (FUT-9469)', async () => {
+    const onSave = () => Promise.reject(new Error('refused'));
+    const card = (clearKey: number, minutes: string) => (
+      <SettingCard title="Session timeout" copy={COPY} dataTestId="card" saveErrorClearKey={clearKey} onSave={onSave}>
+        <label htmlFor="minutes">Minutes</label>
+        <input id="minutes" data-testid="minutes" value={minutes} readOnly />
+      </SettingCard>
+    );
+    const { rerender } = render(card(0, '30'));
+    openCard();
+    fireEvent.click(screen.getByTestId('card-save'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed));
+
+    rerender(card(0, '31'));
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+
+    rerender(card(1, '31'));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(screen.getByTestId('card')).toHaveAttribute('data-state', 'open');
+    expect(screen.getByTestId('card-save')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('leaves a save in flight alone when saveErrorClearKey changes: it still reports its own outcome (FUT-9469)', async () => {
+    const save = deferred();
+    const card = (clearKey: number) => (
+      <SettingCard title="Session timeout" copy={COPY} dataTestId="card" saveErrorClearKey={clearKey} onSave={() => save.promise}>
+        <input data-testid="minutes" />
+      </SettingCard>
+    );
+    const { rerender } = render(card(0));
+    openCard();
+    fireEvent.click(screen.getByTestId('card-save'));
+    await waitFor(() => expect(screen.getByTestId('card-save')).toHaveTextContent(COPY.saving));
+
+    rerender(card(1));
+    expect(screen.getByTestId('card-save')).toHaveTextContent(COPY.saving);
+
+    save.reject(new Error('refused'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed));
+    expect(screen.getByTestId('card')).toHaveAttribute('data-state', 'open');
+  });
+
+  it('shows the line of a save that rejects after mounting with a key, and an unchanged key never drops it (FUT-9469)', async () => {
+    const card = (clearKey: number | undefined) => (
+      <SettingCard title="Session timeout" copy={COPY} dataTestId="card" saveErrorClearKey={clearKey} onSave={() => Promise.reject(new Error('x'))}>
+        <input data-testid="minutes" />
+      </SettingCard>
+    );
+    const { rerender } = render(card(7));
+    openCard();
+    fireEvent.click(screen.getByTestId('card-save'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed));
+
+    rerender(card(7));
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+  });
+
   it('opens clean after a failed save was cancelled', async () => {
     renderCard({ onSave: () => Promise.reject(new Error('x')) });
     openCard();
