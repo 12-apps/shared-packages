@@ -88,18 +88,24 @@ looks one tap apart.
   hair from the live ink (4.54:1 against 4.75:1 on the fechar bar): the
   `text.disabled` colour, and a lighter label (weight 400, against a live slot's
   600) over a fainter icon (opacity 0.6 on the icon only; the label text is never
-  faded, so it keeps its contrast). The raised primary does the same when
-  `disabled` or `loading`: a caption of weight 400 and a fainter icon. A live
-  caption keeps the theme's own weight, usually 400 too, so for the raised
-  primary the icon is the cue that counts.
+  faded, so it keeps its contrast). Under a `dimmed` control, which still
+  answers a tap, that colour is held at the theme's `contrast` (see below).
+  The raised primary does the same when `disabled` or `loading`: a caption of
+  weight 400 and a fainter icon. A live caption keeps the theme's own weight,
+  usually 400 too, so for the raised primary the icon is the cue that counts.
 - `dimmed` is for an act the screen cannot do now but should EXPLAIN when
-  tapped. It is drawn exactly like `disabled` (the `text.disabled` colour, a
-  lighter label and a fainter icon) and reports `aria-disabled="true"`, but it is NOT natively disabled: it stays
-  focusable, its `onSelect` still fires, and the host answers with a message
-  (why not, and what would make it possible). It is never lit. An action
-  `primary` takes `dimmed` too: the raised button is drawn as a disabled one
-  (its fill, a lighter caption, a fainter icon) and its `onSelect` still runs;
-  in the rail its row is dimmed the same way.
+  tapped. It is drawn like `disabled` (a lighter label and a fainter icon) with
+  one difference: its words are text one acts on, so the `text.disabled` colour
+  is kept only where it reads at the theme's `contrast.text` on what it is drawn
+  over, and is moved until it does where it does not (the default light theme).
+  `disabled` and `loading` keep the plain `text.disabled`. It reports
+  `aria-disabled="true"`, but it is NOT natively disabled: it stays focusable,
+  its `onSelect` still fires, and the host answers with a message (why not, and
+  what would make it possible). It is never lit. An action `primary` takes
+  `dimmed` too: the raised button is drawn as a disabled one (its fill, a
+  lighter caption in that same readable ink, a fainter icon) and its `onSelect`
+  still runs; in the rail its row is dimmed the same way, readable at rest and
+  hovered.
 - `loading` replaces the icon with a spinner and reports `aria-busy` and
   `aria-disabled="true"` until the write it started answers. It stays
   focusable, so the keyboard keeps its place, and a tap is ignored. The same
@@ -144,6 +150,14 @@ entries' `quietBadge`s, and `more.quietBadgeLabel` names it.
 
 The bar's current slot wears a tinted pill behind its icon and a bolder label;
 every label is semibold.
+
+The last slot's count is always whole inside the bar. A count hangs over its
+icon's right shoulder, and past the last slot there is no neighbour to hang
+over, so that slot is never narrower than its icon and count need (about 91px
+for "99+"). In a bar short of room the caption under the raised button gives way
+first, ending in an ellipsis; the other slots keep 50px or more while the bar
+has it. Where the count already fits, and in a bar whose last slot has none,
+every slot is as wide as the others.
 
 ## Docking the bar
 

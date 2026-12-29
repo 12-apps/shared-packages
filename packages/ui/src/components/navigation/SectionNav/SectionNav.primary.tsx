@@ -2,6 +2,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import type { ReactNode } from 'react';
 
+import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { rem } from '../../../tokens/scales';
 
 import {
@@ -14,7 +15,7 @@ import {
   RAISED_SIDE_UNITS,
   sectionNavBarMetrics,
 } from './SectionNav.metrics';
-import { Box, CONTROL_RESET, NOT_LIVE, SlotIcon } from './SectionNav.parts';
+import { Box, CONTROL_RESET, isDimmed, NOT_LIVE, SlotIcon } from './SectionNav.parts';
 
 export interface RaisedActionButtonProps {
   /**
@@ -88,10 +89,14 @@ export function RaisedActionButton({
   const theme = useTheme();
   const expanded = open === true;
   const inert = disabled || dimmed || loading;
+  const state = raisedState({ onClick, disabled, dimmed, loading });
   return (
     <Box
       sx={{
-        flex: 'none',
+        // The caption gives way in a bar short of room, down to the button's own width.
+        flex: '0 1 auto',
+        minWidth: rem(theme, sectionNavBarMetrics(compact).raisedSize),
+        boxSizing: 'content-box',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -102,7 +107,7 @@ export function RaisedActionButton({
       <Box
         component="button"
         type="button"
-        {...raisedState({ onClick, disabled, dimmed, loading })}
+        {...state}
         {...raisedNames({ label, closeLabel, expanded, compact })}
         aria-expanded={open}
         data-testid={dataTestId}
@@ -110,7 +115,7 @@ export function RaisedActionButton({
       >
         <SlotIcon icon={icon} loading={loading} />
       </Box>
-      <RaisedCaption shown={captioned && !compact} label={label} inert={inert} />
+      <RaisedCaption shown={captioned && !compact} label={label} inert={inert} dimmed={isDimmed(state, loading)} />
     </Box>
   );
 }
@@ -161,9 +166,22 @@ function raisedState({
 /**
  * The label under a captioned button — none on a compact bar. Hidden from assistive tech: the button
  * already carries the same words as its name, and reading them twice is noise.
+ * A `dimmed` button still answers a tap, so its words hold the theme's contrast on the bar's paper.
  */
-function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string; inert: boolean }): React.JSX.Element | null {
+function RaisedCaption({
+  shown,
+  label,
+  inert,
+  dimmed,
+}: {
+  shown: boolean;
+  label: string;
+  inert: boolean;
+  dimmed: boolean;
+}): React.JSX.Element | null {
+  const theme = useTheme();
   if (!shown) return null;
+  const resting = inert ? 'text.disabled' : 'text.primary';
   return (
     <Typography
       component="span"
@@ -173,8 +191,11 @@ function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string;
       sx={{
         lineHeight: LABEL_LINE_HEIGHT,
         mt: LABEL_GAP_UNITS,
+        maxWidth: '100%',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
-        color: inert ? 'text.disabled' : 'text.primary',
+        color: dimmed ? dimmedInk(theme) : resting,
         // A live caption keeps the theme's weight (400 in most), so there the icon is the cue.
         ...(inert ? { fontWeight: LABEL_WEIGHT.notLive } : {}),
       }}
