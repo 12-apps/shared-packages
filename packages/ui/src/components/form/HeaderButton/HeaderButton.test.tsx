@@ -113,6 +113,13 @@ describe('HeaderButton: a word for a glyph', () => {
     });
   });
 
+  it('follows a host grey that turns dark under the pointer', () => {
+    const page = createTheme({ palette: { primary: theme.palette.primary, grey: { 300: '#e0e0e0', A100: '#333333' } } });
+    render(<ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
+    fireEvent.mouseEnter(screen.getByRole('button'));
+    expect(exactSeen(getComputedStyle(screen.getByTestId('plus')).color, '#333333')).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('keeps the ink of the fill at rest where the device hovers nothing, and after it was disabled under the pointer', () => {
     const page = createTheme(muiThemeOptionsFrom(createUiTheme()));
     const at = (disabled = false) => <ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} disabled={disabled} /></ThemeProvider>;
