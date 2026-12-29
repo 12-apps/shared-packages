@@ -76,6 +76,14 @@ describe('a theme of a solved palette (FUT-9367)', () => {
     expect(palette).toEqual({ ...brandPalette.uiPalette, primary: own.primary, danger: own.danger });
   });
 
+  it.each(['primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const)('keeps every other colour through the web provider where the host states %s', (role) => {
+    const brandPalette = solveBrandPalette({ primary, secondary, mode: 'light' });
+    const ui = createUiTheme({ brandPalette, palette: { [role]: '#224466' } });
+    const { [role]: _native, ...native } = ui.palette;
+    const { [role]: _web, ...web } = readBack(ui).palette;
+    expect(web).toEqual(native);
+  });
+
   it('leaves a theme without one as it was: no new field, in the theme or through the web provider', () => {
     const ui = createUiTheme({ palette: { primary } });
     for (const palette of [ui.palette, readBack(ui).palette, uiThemeFromMui(createTheme()).palette]) {

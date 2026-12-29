@@ -92,8 +92,8 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       divider: palette.divider,
       action: pick(palette.action, ['active', 'hover', 'selected', 'disabled', 'disabledBackground', 'focus']),
       grey: pick(palette.grey, [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
-      // Read off a solved palette alone: every MUI theme has a `common` and grey accents, and on any other they are MUI's.
-      ...(palette.primary.outline === undefined ? {} : { ...pick(palette, EXTRAS), grey: { ...palette.grey } }),
+      // Read off a solved palette alone, told by its `band` (a host may state any role over it): every MUI theme has a `common` and grey accents, and on any other they are MUI's.
+      ...(palette.band === undefined ? {} : { ...pick(palette, EXTRAS), grey: { ...palette.grey } }),
     },
     spacing: (units: number) => units * unit,
     spacingUnit: unit,
