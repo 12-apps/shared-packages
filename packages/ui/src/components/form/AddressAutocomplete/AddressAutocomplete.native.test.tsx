@@ -13,6 +13,9 @@ import type { AddressAutocompleteProps, AddressPlace, AddressPrediction, Address
 import { EN_US_ADDRESS_AUTOCOMPLETE_COPY as EN } from '../../../en-US.form';
 import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY as COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { blend } from '../../../tokens/color';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { BoxForm } from '../../layout/BoxForm/BoxForm.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
@@ -73,10 +76,10 @@ const services = {
 };
 const onSelect = vi.fn();
 
-const page = (props: Partial<AddressAutocompleteProps> = {}, bound: AddressServices | null = services) => {
+const page = (props: Partial<AddressAutocompleteProps> = {}, bound: AddressServices | null = services, theme?: UiTheme) => {
   const field = <AddressAutocomplete copy={COPY} onSelect={onSelect} {...props} />;
   return (
-    <UiProvider>
+    <UiProvider theme={theme}>
       <PortalHost>{bound === null ? field : <AddressServicesProvider services={bound}>{field}</AddressServicesProvider>}</PortalHost>
     </UiProvider>
   );
@@ -150,6 +153,18 @@ describe('the search', () => {
     expect(services.getPredictions).not.toHaveBeenCalled();
     await settle(1);
     expect(services.getPredictions).toHaveBeenCalledExactlyOnceWith({ input: 'paul', country: ['br', 'pt'], types: ['address'] });
+  });
+
+  it('offers the suggestions on the plain paper by night, with an edge of their own (FUT-7379)', async () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    const { paper } = dark.palette.background;
+    services.getPredictions.mockResolvedValue([PAULISTA]);
+    render(page({}, services, dark));
+    await search();
+    const [drawn] = list();
+    const { backgroundColor, boxShadow } = getComputedStyle(drawn!);
+    expect(blend(paper, backgroundColor, 1)).toBe(blend(paper, paper, 1));
+    expect(boxShadow).toContain(raisedEdgeColor(paper, 8));
   });
 
   it('has no country and no types when the field restricts nothing', async () => {
