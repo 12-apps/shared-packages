@@ -138,6 +138,12 @@ and none of them change a public name: `platform.ts` holds the three predicates
 with no React, `pull-to-refresh.{pt-BR,en-US}.ts` hold the gesture's copy away
 from the invite's, and every original module re-exports what moved.
 
+On the web the listeners and the chip are not on that path either: they are a
+chunk of their own, loaded the first time the platform needs the gesture. The
+children do not mount again when it arrives. If it cannot be loaded, the app
+stays as it was and `onDiagnostic` is told `pwa: pull-to-refresh not loaded`
+with the `reason`.
+
 ### `reloadApp()` is not quite `location.reload()`
 
 The open document is controlled by whichever worker was active when it loaded,

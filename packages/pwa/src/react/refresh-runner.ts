@@ -15,8 +15,15 @@ const STUCK_REFRESH_MS = 15_000;
 export interface RefreshDeps {
   current: {
     refresh: (() => void | Promise<unknown>) | undefined;
-    onDiagnostic?: (message: string, context?: Record<string, unknown>) => void;
+    onDiagnostic?: Diagnostic;
   };
+}
+
+type Diagnostic = (message: string, context?: Record<string, unknown>) => void;
+
+/** A fault, with its `reason`: what a host's sink tells one from the mount report by. */
+export function reportFailure(onDiagnostic: Diagnostic | undefined, message: string, error: unknown): void {
+  onDiagnostic?.(message, { reason: error instanceof Error ? error.message : String(error) });
 }
 
 /** Show the spinner, run the refresh, and always give the chip back. */
@@ -36,9 +43,7 @@ export function startRefresh(latest: RefreshDeps, setRefreshing: (on: boolean) =
   const bail = setTimeout(() => setRefreshing(false), STUCK_REFRESH_MS);
   running
     .catch((error: unknown) => {
-      latest.current.onDiagnostic?.("pwa: pull-to-refresh failed", {
-        reason: error instanceof Error ? error.message : String(error),
-      });
+      reportFailure(latest.current.onDiagnostic, "pwa: pull-to-refresh failed", error);
     })
     // On the web's default the document is already being replaced and this never
     // runs, which is exactly right: the spinner must not blink off a frame

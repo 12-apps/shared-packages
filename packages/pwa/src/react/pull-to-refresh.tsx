@@ -52,7 +52,7 @@ import {
   type PullGeometry,
 } from "../pull-gesture";
 import { needsPullToRefresh } from "../reload";
-import { startRefresh } from "./refresh-runner";
+import { reportFailure, startRefresh } from "./refresh-runner";
 
 export interface PullToRefreshProps {
   children: ReactNode;
@@ -101,11 +101,11 @@ export interface PullToRefreshProps {
    */
   geometry?: PullGeometry;
   /**
-   * Told once per mount whether the gesture is live, and told again if a
-   * refresh throws or `onRefresh` arrives after a mount that needed it. A
-   * gesture that declines to exist fails SILENTLY — the app looks perfectly
-   * healthy and simply never refreshes — so the decision has to be able to
-   * reach the host's own error reporting.
+   * Told once per mount whether the gesture is live, and told again if its code
+   * cannot be loaded, a refresh throws, or `onRefresh` arrives after a mount
+   * that needed it. A gesture that declines to exist fails SILENTLY — the app
+   * looks perfectly healthy and simply never refreshes — so the decision has to
+   * be able to reach the host's own error reporting.
    */
   onDiagnostic?: (message: string, context?: Record<string, unknown>) => void;
 }
@@ -114,6 +114,9 @@ const MOUNTED = "pwa: pull-to-refresh mounted";
 
 /** A device with no `onRefresh`: a pull would have nothing to run. */
 const NOTHING_TO_RUN = "pwa: pull-to-refresh not mounted: a device needs onRefresh";
+
+/** The web's gesture is a chunk of its own, loaded only where the platform needs it. */
+const NOT_LOADED = "pwa: pull-to-refresh not loaded";
 
 /**
  * The platform decision, taken on mount and reported once.
@@ -166,6 +169,7 @@ export function PullToRefresh({
   // One function for the life of the mount: on a device a new one would reach
   // every scroller of the page.
   const start = useCallback(() => startRefresh(latest, setRefreshing), []);
+  const notLoaded = (error: unknown): void => reportFailure(onDiagnostic, NOT_LOADED, error);
 
   return (
     <PullRefresh
@@ -180,6 +184,7 @@ export function PullToRefresh({
       zIndex={zIndex}
       dataTestId="pull-to-refresh"
       indicatorTestId="pull-to-refresh-indicator"
+      onLoadError={notLoaded}
     >
       {children}
     </PullRefresh>

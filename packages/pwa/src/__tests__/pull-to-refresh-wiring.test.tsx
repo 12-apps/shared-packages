@@ -3,7 +3,7 @@
  * screen, its geometry, its latest handler, and the reload when it names none.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PT_BR_PULL_TO_REFRESH_MESSAGES } from "../pt-BR";
 import { DEFAULT_PULL_GEOMETRY } from "../pull-gesture";
@@ -45,6 +45,13 @@ async function pull(from: Element, travel: number): Promise<void> {
 
 const FAR = 400;
 const chip = (): HTMLElement => screen.getByTestId("pull-to-refresh-indicator");
+
+// The gesture's chunk loads once and stays, so every mount below has it at once.
+beforeAll(async () => {
+  const { unmount } = render(<Page onRefresh={never} />);
+  await screen.findByTestId("pull-to-refresh-indicator");
+  unmount();
+});
 
 beforeEach(() => {
   vi.mocked(reloadApp).mockClear();
