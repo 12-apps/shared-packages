@@ -16,7 +16,7 @@ import React, { useRef, useState } from 'react';
 import { TableFilterContext, useTableFilterContext } from './TableFilterContext';
 import { TABLE_FILTER } from './TableFilter.metrics';
 import { isRangeInverted, parseBound } from './TableFilter.range';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US/table-filter';
 import type {
   TableFilterCheckboxFieldProps,
   TableFilterKeywordProps,
@@ -100,7 +100,7 @@ TableFilterMain.displayName = 'TableFilter.Main';
 const TableFilterPanel = ({
   children,
   onClearAll,
-  ariaLabel = EN_US_UI_LABELS.tableFilter.filters,
+  ariaLabel = EN_US_TABLE_FILTER_LABELS.filters,
   clearTestId,
 }: TableFilterPanelProps): React.JSX.Element => {
   const { open, copy } = useTableFilterContext();
@@ -162,8 +162,8 @@ TableFilterPanel.displayName = 'TableFilter.Panel';
 const TableFilterKeyword = ({
   value,
   onChange,
-  placeholder = EN_US_UI_LABELS.tableFilter.keywordPlaceholder,
-  label = EN_US_UI_LABELS.tableFilter.keywordLabel,
+  placeholder = EN_US_TABLE_FILTER_LABELS.keywordPlaceholder,
+  label = EN_US_TABLE_FILTER_LABELS.keywordLabel,
   testId,
 }: TableFilterKeywordProps): React.JSX.Element => {
   const { copy } = useTableFilterContext();

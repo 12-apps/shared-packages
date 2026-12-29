@@ -10,7 +10,7 @@ import { Heading } from '../components/typography/Heading';
 import { Text } from '../components/typography/Text';
 import { Separator } from '../components/layout/Separator';
 import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
-import { EN_US_UI_LABELS } from '../en-US.labels';
+import { EN_US_SOCIAL_LOGIN_LABELS } from '../copy/en-US/social-login';
 import { BOUNDARY_MIN_CONTRAST, holdContrast } from '../components/form/Button/Button.hover';
 import { blend } from '../tokens/color';
 import { absoluteInk, uiInk, type UiInk } from '../tokens/ink';
@@ -273,10 +273,10 @@ function cardMaxWidth(theme: Theme, value: number | string): string {
 
 export function SocialLoginContainer({
   children,
-  title = EN_US_UI_LABELS.socialLogin.title,
+  title = EN_US_SOCIAL_LOGIN_LABELS.title,
   subtitle,
   showDivider = false,
-  dividerText = EN_US_UI_LABELS.socialLogin.divider,
+  dividerText = EN_US_SOCIAL_LOGIN_LABELS.divider,
   maxWidth,
 }: SocialLoginContainerProps): React.ReactElement {
   const theme = useTheme();

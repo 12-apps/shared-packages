@@ -1,6 +1,6 @@
 import type { WorkflowStepBaseProps, WorkflowStepItem } from './WorkflowStep.base';
 import type { WorkflowStepLabels } from '../../../copy/labels';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_WORKFLOW_STEP_LABELS } from '../../../copy/en-US/workflow-step';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
 /**
@@ -71,7 +71,7 @@ export const resolveWorkflowStepProps = <P extends WorkflowStepBaseProps>(
 
 /** The caller's labels over the English ones, key by key. */
 export const workflowLabels = (labels?: Partial<WorkflowStepLabels>): WorkflowStepLabels =>
-  resolveLabels(EN_US_UI_LABELS.workflowStep, labels);
+  resolveLabels(EN_US_WORKFLOW_STEP_LABELS, labels);
 
 /**
  * The progressbar's `aria-valuetext`: `Step N of M: <title>` while `currentStep`

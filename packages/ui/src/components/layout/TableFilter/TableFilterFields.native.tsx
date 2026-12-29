@@ -13,7 +13,7 @@ import type {
 } from './TableFilter.types.native';
 import { useTableFilterContext } from './TableFilterContext';
 import { useBlurOnClose, useDraft } from './TableFilterDraft.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US/table-filter';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';
@@ -35,8 +35,8 @@ const keywordText = (value: string): string => value;
 export const TableFilterKeyword = ({
   value,
   onChange,
-  placeholder = EN_US_UI_LABELS.tableFilter.keywordPlaceholder,
-  label = EN_US_UI_LABELS.tableFilter.keywordLabel,
+  placeholder = EN_US_TABLE_FILTER_LABELS.keywordPlaceholder,
+  label = EN_US_TABLE_FILTER_LABELS.keywordLabel,
   testId,
 }: TableFilterKeywordProps): React.JSX.Element => {
   const { copy } = useTableFilterContext();

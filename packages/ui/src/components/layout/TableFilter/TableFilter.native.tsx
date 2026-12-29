@@ -17,7 +17,7 @@ import {
   TableFilterRangeField,
   TableFilterSection,
 } from './TableFilterFields.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US/table-filter';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
@@ -100,7 +100,7 @@ function usePanelMotion(open: boolean): Animated.Value {
 }
 
 const TableFilterPanel = ({
-  children, onClearAll, ariaLabel = EN_US_UI_LABELS.tableFilter.filters, clearTestId,
+  children, onClearAll, ariaLabel = EN_US_TABLE_FILTER_LABELS.filters, clearTestId,
 }: TableFilterPanelProps): React.JSX.Element => {
   const { open, onOpenChange, copy } = useTableFilterContext();
   const theme = useUiTheme();

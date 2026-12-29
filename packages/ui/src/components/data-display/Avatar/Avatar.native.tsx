@@ -23,7 +23,7 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { TakesTooltipPress, TooltipPress } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_AVATAR_LABELS } from '../../../copy/en-US/avatar';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 interface AvatarModel {
@@ -98,7 +98,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       showSpinner: loading || imageLoading,
       imgSrc: imageError ? undefined : src,
       alt,
-      ariaLabel: alt || EN_US_UI_LABELS.avatar.name,
+      ariaLabel: alt || EN_US_AVATAR_LABELS.name,
       content: contentNode({
         pick,
         children,

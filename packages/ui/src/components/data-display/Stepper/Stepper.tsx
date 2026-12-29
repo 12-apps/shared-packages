@@ -1,4 +1,4 @@
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_STEPPER_LABELS } from '../../../copy/en-US/stepper';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import type { StepperLabels } from '../../../copy/labels';
 import CheckCircle from '@mui/icons-material/CheckCircle';
@@ -350,7 +350,7 @@ export const Stepper: React.FC<StepperProps> = ({
   testID,
 }) => {
   const dataTestId = rawTestId ?? camelTestId ?? testID;
-  const labels = resolveLabels(EN_US_UI_LABELS.stepper, labelOverrides);
+  const labels = resolveLabels(EN_US_STEPPER_LABELS, labelOverrides);
   // Determine clickable behavior
   const isClickable = clickable ?? variant === 'non-linear';
 

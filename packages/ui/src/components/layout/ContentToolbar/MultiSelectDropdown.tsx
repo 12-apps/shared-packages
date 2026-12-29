@@ -21,7 +21,7 @@ import type {
 import { filterOptions, isClearDisabled, triggerText } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_CONTENT_TOOLBAR_LABELS } from '../../../copy/en-US/content-toolbar';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
@@ -85,14 +85,14 @@ export function MultiSelectDropdown<TValue extends string = string>({
   selected,
   onToggle,
   onClear,
-  allLabel = EN_US_UI_LABELS.contentToolbar.all,
+  allLabel = EN_US_CONTENT_TOOLBAR_LABELS.all,
   clearLabel,
   clearText,
   extraOptionsHeading,
   extraOptions,
   searchable,
-  searchPlaceholder = EN_US_UI_LABELS.contentToolbar.search,
-  noResultsLabel = EN_US_UI_LABELS.contentToolbar.noResults,
+  searchPlaceholder = EN_US_CONTENT_TOOLBAR_LABELS.search,
+  noResultsLabel = EN_US_CONTENT_TOOLBAR_LABELS.noResults,
   layout = 'inline',
   namesSelection,
   'data-testid': testId,

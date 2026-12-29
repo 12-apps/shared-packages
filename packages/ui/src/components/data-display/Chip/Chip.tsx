@@ -11,7 +11,7 @@ import {
   makeKeyDownHandler,
 } from './Chip.styles';
 import type { ChipProps } from './Chip.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 
 type MuiChipColor =
   | 'primary'
@@ -57,7 +57,7 @@ const deleteControl = (
   <span
     role="button"
     tabIndex={disabled ? -1 : 0}
-    aria-label={label ?? EN_US_UI_LABELS.common.delete}
+    aria-label={label ?? EN_US_COMMON_LABELS.delete}
     data-testid={testId}
     onKeyDown={(event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;

@@ -12,7 +12,7 @@ import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
 import { asPage } from '../../../platform/as-page.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_CALENDAR_LABELS } from '../../../copy/en-US/calendar';
 import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -92,7 +92,7 @@ interface MonthsProps {
 /** The month under its selectors, or every month side by side, wrapping. */
 function Months({ props, state }: MonthsProps): React.JSX.Element {
   const { calendar, toggles, bounds, picker, dayContext } = state;
-  const labels = resolveLabels(EN_US_UI_LABELS.calendar, props.labels);
+  const labels = resolveLabels(EN_US_CALENDAR_LABELS, props.labels);
   const shared = { weekdayNames: calendar.weekdayNames, dayContext };
   const [firstMonth] = calendar.monthMatrices;
 

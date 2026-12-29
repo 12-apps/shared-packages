@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { CommandBaseProps, CommandItem } from './Command.base';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMAND_LABELS } from '../../../copy/en-US/command';
 
 /**
  * THE RULES BOTH `Command` RENDERERS FOLLOW: the defaults, the search, the
@@ -34,7 +34,7 @@ export type ResolvedCommandProps<P extends CommandBaseProps = CommandBaseProps> 
 const COMMAND_DEFAULTS: Pick<CommandBaseProps, CommandDefaultedKeys> = {
   open: false,
   items: [],
-  placeholder: EN_US_UI_LABELS.command.placeholder,
+  placeholder: EN_US_COMMAND_LABELS.placeholder,
   value: '',
   variant: 'default',
   size: 'md',
@@ -43,7 +43,7 @@ const COMMAND_DEFAULTS: Pick<CommandBaseProps, CommandDefaultedKeys> = {
   pulse: false,
   loading: false,
   disabled: false,
-  emptyMessage: EN_US_UI_LABELS.command.empty,
+  emptyMessage: EN_US_COMMAND_LABELS.empty,
   showCategories: true,
   showShortcuts: true,
   showDescriptions: true,

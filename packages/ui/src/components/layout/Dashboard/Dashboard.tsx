@@ -32,7 +32,7 @@ import type {
   DashboardMoreFiltersProps,
   DashboardProps,
 } from './Dashboard.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_DASHBOARD_LABELS } from '../../../copy/en-US/dashboard';
 import { sxRem } from '../../../tokens/relative';
 
 export { markDashboardSlot } from './Dashboard.slots';
@@ -112,7 +112,7 @@ Dashboard.displayName = 'Dashboard';
 const DashboardBreadcrumb = ({
   items,
   renderLink,
-  ariaLabel = EN_US_UI_LABELS.dashboard.breadcrumb,
+  ariaLabel = EN_US_DASHBOARD_LABELS.breadcrumb,
   className,
 }: DashboardBreadcrumbProps): React.JSX.Element => {
   const { testIdPrefix } = useDashboardContext();
@@ -214,7 +214,7 @@ DashboardFilters.displayName = 'Dashboard.Filters';
 
 const DashboardMoreFilters = ({
   children,
-  label = EN_US_UI_LABELS.dashboard.moreFilters,
+  label = EN_US_DASHBOARD_LABELS.moreFilters,
 }: DashboardMoreFiltersProps): React.JSX.Element => {
   const { moreFiltersOpen, toggleMoreFilters, testIdPrefix } = useDashboardContext();
   return (

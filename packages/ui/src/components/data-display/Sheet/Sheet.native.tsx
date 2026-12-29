@@ -12,7 +12,7 @@ import {
   SHEET_SIDE_WIDTH,
 } from './Sheet.metrics';
 import type { SheetProps, SheetStyle } from './Sheet.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { CloseButton } from '../../../platform/close-button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -154,7 +154,7 @@ function HeaderSlot({
   position,
   showHandle = true,
   showCloseButton = true,
-  closeLabel = EN_US_UI_LABELS.common.close,
+  closeLabel = EN_US_COMMON_LABELS.close,
   ...header
 }: HeaderSlotProps): React.JSX.Element | null {
   const handle = showHandle && !isSide(position);

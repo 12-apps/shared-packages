@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { LAZY_IMAGE_SPINNER } from './LazyImage.metrics';
 import { Picture, type PictureSize, pictureSize } from './LazyImage.picture.native';
 import type { ResolvedNativeProps } from './LazyImage.state.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US/lazy-image';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -62,7 +62,7 @@ export function Loading({ props, kind, onPlaceholderSize, onPlaceholderError }: 
   return (
     <Picture
       uri={props.placeholder}
-      alt={props.placeholderAlt ?? EN_US_UI_LABELS.lazyImage.loadingAlt(props.alt)}
+      alt={props.placeholderAlt ?? EN_US_LAZY_IMAGE_LABELS.loadingAlt(props.alt)}
       objectFit={props.objectFit}
       testID={`${testId}-placeholder`}
       shown
@@ -101,7 +101,7 @@ export function Fallback({ props, onSize }: { props: ResolvedNativeProps; onSize
   const testID = `${props['data-testid']}-fallback`;
   if (!fallback) return null;
   if (typeof fallback !== 'string') return <FallbackGround testID={testID}>{fallback}</FallbackGround>;
-  const alt = props.fallbackAlt ?? EN_US_UI_LABELS.lazyImage.fallbackAlt(props.alt);
+  const alt = props.fallbackAlt ?? EN_US_LAZY_IMAGE_LABELS.fallbackAlt(props.alt);
   if (broken) return <FallbackGround testID={testID}>{alt}</FallbackGround>;
   return (
     <Picture

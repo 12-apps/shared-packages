@@ -29,7 +29,7 @@ import {
 } from './LoadingState.metrics';
 import type { LoadingStateProps, LoadingStateSize } from './LoadingState.types.native';
 import type { LoadingStateLabels } from '../../../copy/labels';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US/loading-state';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -157,7 +157,7 @@ export const LoadingState: React.FC<LoadingStateProps> = React.memo(function Loa
   const { variant, message, labels, size, skeletonRows, style, ...others } = resolved;
   const args: ViewArgs = {
     message,
-    labels: resolveLabels(EN_US_UI_LABELS.loadingState, labels),
+    labels: resolveLabels(EN_US_LOADING_STATE_LABELS, labels),
     size,
     skeletonRows,
     style,

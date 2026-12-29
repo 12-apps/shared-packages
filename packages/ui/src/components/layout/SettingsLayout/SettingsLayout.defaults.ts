@@ -1,17 +1,17 @@
 import type { SettingsLayoutBaseProps } from './SettingsLayout.base';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_SETTINGS_LAYOUT_LABELS } from '../../../copy/en-US/settings-layout';
 import { withDefaults } from '../../../utils/withDefaults';
 
 const DEFAULTS = {
-  searchPlaceholder: EN_US_UI_LABELS.settingsLayout.searchPlaceholder,
+  searchPlaceholder: EN_US_SETTINGS_LAYOUT_LABELS.searchPlaceholder,
   defaultQuery: '',
-  emptySearchLabel: EN_US_UI_LABELS.settingsLayout.emptySearch,
+  emptySearchLabel: EN_US_SETTINGS_LAYOUT_LABELS.emptySearch,
   testIdPrefix: 'settings',
   railBreakpoint: 'md',
   navVariant: 'switcher',
   atIndex: false,
-  backLabel: EN_US_UI_LABELS.settingsLayout.back,
-  navigationLabel: EN_US_UI_LABELS.settingsLayout.navigation,
+  backLabel: EN_US_SETTINGS_LAYOUT_LABELS.back,
+  navigationLabel: EN_US_SETTINGS_LAYOUT_LABELS.navigation,
 } satisfies Partial<SettingsLayoutBaseProps>;
 
 /**

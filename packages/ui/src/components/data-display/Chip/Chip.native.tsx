@@ -26,7 +26,7 @@ import {
 } from './Chip.look.native';
 import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
 import type { ChipProps, ChipVariant } from './Chip.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { Icon } from '../../../icons/Icon.native';
 import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -89,7 +89,7 @@ function DeleteSlot({
   variant,
   color,
   onDelete,
-  deleteLabel = EN_US_UI_LABELS.common.delete,
+  deleteLabel = EN_US_COMMON_LABELS.delete,
   disabled,
   testID,
 }: SlotArgs & {

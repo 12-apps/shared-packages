@@ -13,7 +13,7 @@ import { ARROW_REACH, CLEAR_REACH, arrowStyle, buttonStyle, buttonsStyle } from 
 import { CREATABLE_SELECT, FIELD_BUTTONS } from './CreatableSelect.metrics';
 import type { CreatableSelectProps } from './CreatableSelect.types.native';
 import type { CreatableSelectRules } from './useCreatableSelect.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeepsFocus } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -58,14 +58,14 @@ function FieldButtons({ rules, listed, disabled, loading, testId, ...words }: Bu
           // iOS has two sizes and no number between them.
           size={Platform.OS === 'ios' ? 'small' : CREATABLE_SELECT.spinner}
           color={text.primary}
-          accessibilityLabel={words.loadingLabel ?? EN_US_UI_LABELS.common.loading}
+          accessibilityLabel={words.loadingLabel ?? EN_US_COMMON_LABELS.loading}
         />
       ) : null}
       {rules.focused && rules.selected !== null ? (
         <Pressable
           testID={`${testId}-clear`}
           role="button"
-          aria-label={words.clearLabel ?? EN_US_UI_LABELS.common.delete}
+          aria-label={words.clearLabel ?? EN_US_COMMON_LABELS.delete}
           onPress={rules.clear}
           hitSlop={CLEAR_REACH}
           tabIndex={-1}

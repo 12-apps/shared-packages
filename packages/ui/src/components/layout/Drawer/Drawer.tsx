@@ -10,7 +10,7 @@ import React from 'react';
 import { resolveDrawerAnchor, type DrawerAnchor, type DrawerPaperStyle } from './Drawer.base';
 import { DRAWER_CONTENT_PADDING_UNITS, DRAWER_GLASS, DRAWER_HEADER, DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerContentProps,DrawerHeaderProps, DrawerProps } from './Drawer.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_DRAWER_LABELS } from '../../../copy/en-US/drawer';
 import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -175,7 +175,7 @@ export const DrawerHeader: React.FC<DrawerHeaderProps> = ({
         <IconButton
           onClick={onClose}
           edge="end"
-          aria-label={closeLabel ?? EN_US_UI_LABELS.drawer.close}
+          aria-label={closeLabel ?? EN_US_DRAWER_LABELS.close}
           data-testid={dataTestId ? `${dataTestId}-close` : 'drawer-close'}
         >
           <Close />

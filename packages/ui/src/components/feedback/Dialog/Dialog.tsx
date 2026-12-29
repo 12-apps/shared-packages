@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { focusDialogOnEntered } from './Dialog.focus';
 import { hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
 import { SheetGrip, sidePanelPaperOf, useDialogShape } from './Dialog.shape';
@@ -250,7 +250,7 @@ export const DialogHeader: React.FC<DialogHeaderProps> = ({
   title,
   subtitle,
   showCloseButton = true,
-  closeLabel = EN_US_UI_LABELS.common.close,
+  closeLabel = EN_US_COMMON_LABELS.close,
   onClose,
   ...others
 }) => {

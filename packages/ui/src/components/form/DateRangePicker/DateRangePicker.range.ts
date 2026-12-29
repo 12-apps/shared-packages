@@ -8,7 +8,7 @@
  * {@link DateRangeStatus} and keeps its own confirm button shut.
  */
 import { isoToMasked } from '../../data-display/DataViews/data-views-day-text';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_DATE_RANGE_PICKER_LABELS } from '../../../copy/en-US/date-range-picker';
 
 import { dayCount, isAfterDay } from './DateRangePicker.dates';
 import type {
@@ -64,11 +64,11 @@ export function defaultMessages(): DateRangePickerMessages {
     to: 'End date',
     quickRanges: 'Quick ranges',
     incomplete: 'Choose both dates.',
-    openEnded: EN_US_UI_LABELS.dateRangePicker.openEnded,
+    openEnded: EN_US_DATE_RANGE_PICKER_LABELS.openEnded,
     reversed: 'The end date must be on or after the start date.',
     overMax: ({ maxRangeDays }) => `Choose a range of at most ${maxRangeDays} days.`,
     summary: ({ from, to }) => `${isoToMasked(from, dayMask)} – ${isoToMasked(to, dayMask)}`,
-    calendarLabel: EN_US_UI_LABELS.dateRangePicker.calendar,
+    calendarLabel: EN_US_DATE_RANGE_PICKER_LABELS.calendar,
     dayMask,
   };
 }

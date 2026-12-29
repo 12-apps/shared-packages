@@ -10,7 +10,7 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import React, { useState } from 'react';
 
 import type { ColumnVisibilityOption, ColumnsMenuProps } from './ContentToolbar.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COLUMNS_MENU_LABELS } from '../../../copy/en-US/columns-menu';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
@@ -57,8 +57,8 @@ function ColumnRow({
 export function ColumnsMenu({
   columns,
   onToggle,
-  title = EN_US_UI_LABELS.columnsMenu.title,
-  ariaLabel = EN_US_UI_LABELS.columnsMenu.toggle,
+  title = EN_US_COLUMNS_MENU_LABELS.title,
+  ariaLabel = EN_US_COLUMNS_MENU_LABELS.toggle,
   'data-testid': testId,
 }: ColumnsMenuProps): React.JSX.Element {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);

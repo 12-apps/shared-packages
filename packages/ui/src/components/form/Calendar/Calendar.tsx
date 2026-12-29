@@ -4,7 +4,7 @@ import Paper from '@mui/material/Paper/index.js';
 import React, { useCallback } from 'react';
 
 import { asPage } from '../../../platform/as-page';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_CALENDAR_LABELS } from '../../../copy/en-US/calendar';
 import { rem, sxRem } from '../../../tokens/relative';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
@@ -103,7 +103,7 @@ export const Calendar = asPage(React.forwardRef<HTMLDivElement, CalendarProps>((
   const { monthsToShow, locale, renderHeader, renderFooter, className, ariaLabel } = props;
 
   const { calendar, setRoot, bounds, picker, noteKeyTarget, dayContext } = useWebCalendar(props, ref);
-  const labels = resolveLabels(EN_US_UI_LABELS.calendar, props.labels);
+  const labels = resolveLabels(EN_US_CALENDAR_LABELS, props.labels);
   // The selectors caption always resolves to one month (see the helpers).
   const firstMonth = calendar.monthMatrices[0];
 

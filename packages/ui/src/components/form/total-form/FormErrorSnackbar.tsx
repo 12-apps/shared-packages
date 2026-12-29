@@ -5,7 +5,7 @@ import React from 'react';
 import { Toast } from '../../feedback/Toast';
 import { useFormContext } from './FormContext';
 import type { FormErrorSnackbarProps } from './total-form.base';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_FORM_ERROR_SNACKBAR_LABELS } from '../../../copy/en-US/form-error-snackbar';
 
 export type { FormErrorSnackbarProps } from './total-form.base';
 
@@ -16,7 +16,7 @@ export type { FormErrorSnackbarProps } from './total-form.base';
  * unless `show` is `false`.
  */
 export function FormErrorSnackbar({
-  message = EN_US_UI_LABELS.formErrorSnackbar.message,
+  message = EN_US_FORM_ERROR_SNACKBAR_LABELS.message,
   show,
 }: FormErrorSnackbarProps): React.ReactElement | null {
   const { errors } = useFormContext();

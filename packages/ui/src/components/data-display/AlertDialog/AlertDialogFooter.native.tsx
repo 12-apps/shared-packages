@@ -5,7 +5,7 @@ import { effectiveEmphasis, focusesCancel, inSlotOrder, type AlertDialogButton }
 import { ALERT_DIALOG_ACTIONS, ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
 import type { AlertDialogProps } from './AlertDialog.types.native';
 import { FooterButton, spinnerRoom, stackMargin } from './AlertDialogFooter.native.button';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_ALERT_DIALOG_LABELS } from '../../../copy/en-US/alert-dialog';
 import { focusOn } from '../../../platform/focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionSlotContext, type OptionSlot } from '../../layout/ChoiceRow/option-slot.native';
@@ -149,8 +149,8 @@ function FooterRow({ pair, inside, testID, children }: FooterRowProps): React.JS
  */
 export function AlertDialogFooter({
   variant,
-  cancelText = EN_US_UI_LABELS.alertDialog.cancel,
-  confirmText = EN_US_UI_LABELS.alertDialog.confirm,
+  cancelText = EN_US_ALERT_DIALOG_LABELS.cancel,
+  confirmText = EN_US_ALERT_DIALOG_LABELS.confirm,
   showCancel = true,
   loading = false,
   confirmDisabled = false,

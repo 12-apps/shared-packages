@@ -1,4 +1,4 @@
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_TABLE_LABELS } from '../../../copy/en-US/table';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Checkbox from '@mui/material/Checkbox/index.js';
 import TableBody from '@mui/material/TableBody/index.js';
@@ -94,7 +94,7 @@ export const EnhancedTableHeader: React.FC<TableHeaderProps> = React.memo(({
   labels: labelOverrides,
   fixed = false,
   headRef }) => {
-  const labels = resolveLabels(EN_US_UI_LABELS.table, labelOverrides);
+  const labels = resolveLabels(EN_US_TABLE_LABELS, labelOverrides);
   const handleSort = useCallback(
     (columnKey: string) => {
       if (!sortable || !onSortChange) return;

@@ -15,7 +15,7 @@ import {
 import type { DrawerHeaderProps, DrawerProps } from './Drawer.types.native';
 import { DrawerBody, bodyText } from './DrawerBody.native';
 import { EdgePanel, edgePanelLength, type EdgePanelBackdrop } from './EdgePanel.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_DRAWER_LABELS } from '../../../copy/en-US/drawer';
 import { CloseButton } from '../../../platform/close-button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
@@ -103,7 +103,7 @@ export function DrawerHeader({
   children,
   onClose,
   showCloseButton = true,
-  closeLabel = EN_US_UI_LABELS.drawer.close,
+  closeLabel = EN_US_DRAWER_LABELS.close,
   ...others
 }: DrawerHeaderProps): React.JSX.Element {
   const theme = useUiTheme();

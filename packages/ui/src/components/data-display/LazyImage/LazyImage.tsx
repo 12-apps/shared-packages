@@ -13,7 +13,7 @@ import {
 } from './LazyImage.base';
 import { imgPassThrough, resolveLazyImageProps, useLazyImage, type ResolvedLazyImageProps } from './LazyImage.hooks';
 import type { LazyImageProps } from './LazyImage.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US/lazy-image';
 import { sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { fieldHeight } from '../../../tokens/field-height';
@@ -182,7 +182,7 @@ const PlaceholderIndicator: React.FC<IndicatorProps & { onError: () => void }> =
   return (
     <StyledImage
       src={props.placeholder}
-      alt={props.placeholderAlt ?? EN_US_UI_LABELS.lazyImage.loadingAlt(props.alt)}
+      alt={props.placeholderAlt ?? EN_US_LAZY_IMAGE_LABELS.loadingAlt(props.alt)}
       style={metrics}
       decoding={props.decoding}
       loading={props.lazy ? 'lazy' : props.loading}
@@ -230,7 +230,7 @@ const ErrorFallback: React.FC<IndicatorProps> = ({ props, metrics }) => {
     return (
       <StyledImage
         src={fallback}
-        alt={props.fallbackAlt ?? EN_US_UI_LABELS.lazyImage.fallbackAlt(alt)}
+        alt={props.fallbackAlt ?? EN_US_LAZY_IMAGE_LABELS.fallbackAlt(alt)}
         style={metrics}
         fadeIn={false}
         isLoaded={true}

@@ -13,7 +13,7 @@ import { alertDialogLook, layerStyle, liftStyle, paperMaxWidth, type AlertDialog
 import type { AlertDialogProps } from './AlertDialog.types.native';
 import { AlertDialogBody } from './AlertDialogBody.native';
 import { AlertDialogFooter } from './AlertDialogFooter.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
@@ -219,7 +219,7 @@ export function AlertDialog({
   title,
   description,
   icon,
-  closeLabel = EN_US_UI_LABELS.common.close,
+  closeLabel = EN_US_COMMON_LABELS.close,
   showCloseButton = true,
   onCancel,
   onConfirm,

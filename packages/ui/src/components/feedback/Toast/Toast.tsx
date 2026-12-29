@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
 import React, { createContext, useCallback,useContext, useState } from 'react';
 
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { rem } from '../../../tokens/relative';
 
 import type { PromiseToastOptions, ToastItem } from './Toast.base';
@@ -124,7 +124,7 @@ export const Toast: React.FC<ToastProps> = ({
   message,
   variant = 'default',
   closable = true,
-  closeLabel = EN_US_UI_LABELS.common.close,
+  closeLabel = EN_US_COMMON_LABELS.close,
   action,
   glass = false,
   onClose,

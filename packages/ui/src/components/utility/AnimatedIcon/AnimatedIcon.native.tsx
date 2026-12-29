@@ -22,7 +22,7 @@ import {
 } from './AnimatedIcon.metrics';
 import { moves, opacityOf, radiusOf, transformOf, useKeyframeRun } from './AnimatedIcon.motion.native';
 import type { AnimatedIconProps } from './AnimatedIcon.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_ANIMATED_ICON_LABELS } from '../../../copy/en-US/animated-icon';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
@@ -218,7 +218,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);
   const shared = {
-    'aria-label': props['aria-label'] || EN_US_UI_LABELS.animatedIcon.name(flags.variant),
+    'aria-label': props['aria-label'] || EN_US_ANIMATED_ICON_LABELS.name(flags.variant),
     testID: resolveTestId(props),
     style: [{ width: ring, height: ring }, style],
   };

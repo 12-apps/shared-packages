@@ -36,7 +36,7 @@ import type {
   CommandLoadingProps,
   CommandSeparatorProps,
 } from './Command.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMAND_LABELS } from '../../../copy/en-US/command';
 import { Icon } from '../../../icons/Icon.native';
 import { webDisabled, webKeepsFocus, webRole } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';
@@ -112,7 +112,7 @@ export function CommandInput(props: CommandInputProps): React.JSX.Element {
   return <CommandField {...props} fieldRef={fieldRef} />;
 }
 
-export function CommandEmpty({ message = EN_US_UI_LABELS.command.empty, ...props }: CommandEmptyProps): React.JSX.Element {
+export function CommandEmpty({ message = EN_US_COMMAND_LABELS.empty, ...props }: CommandEmptyProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
   return (
     <View testID={resolveTestId(props)} style={[messageBoxStyle(theme), props.style]}>
@@ -121,7 +121,7 @@ export function CommandEmpty({ message = EN_US_UI_LABELS.command.empty, ...props
   );
 }
 
-export function CommandLoading({ message = EN_US_UI_LABELS.command.loading, ...props }: CommandLoadingProps): React.JSX.Element {
+export function CommandLoading({ message = EN_US_COMMAND_LABELS.loading, ...props }: CommandLoadingProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
   return (
     <View testID={resolveTestId(props)} style={[messageBoxStyle(theme), props.style]}>

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { BadgeSize, BadgeVariant } from './Badge.base';
 import { badgeMetrics, badgeTextStyle } from './Badge.look.native';
 import { BADGE_CONTENT_GAP } from './Badge.metrics';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -36,7 +36,7 @@ export function BadgeContent({
   content,
   idFor,
   onClose,
-  closeLabel = EN_US_UI_LABELS.common.close,
+  closeLabel = EN_US_COMMON_LABELS.close,
 }: BadgeContentProps): React.JSX.Element | null {
   const theme = useUiTheme();
   if (variant === 'dot') return null;

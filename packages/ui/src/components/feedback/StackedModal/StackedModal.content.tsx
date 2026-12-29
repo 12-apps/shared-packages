@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import React, { useEffect } from 'react';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_STACKED_MODAL_LABELS } from '../../../copy/en-US/stacked-modal';
 import type { StackedModalProps } from './StackedModal.types';
 
 /**
@@ -87,7 +87,7 @@ const DEFAULTS: Partial<StackedModalProps> = {
   closeOnClickOutside: true,
   closeOnEsc: true,
   loading: false,
-  loadingText: EN_US_UI_LABELS.stackedModal.loading,
+  loadingText: EN_US_STACKED_MODAL_LABELS.loading,
   maxWidth: false,
   disableBackdrop: false,
   disableFocusTrap: false,

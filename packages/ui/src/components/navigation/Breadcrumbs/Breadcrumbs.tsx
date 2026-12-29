@@ -11,7 +11,7 @@ import {
   breadcrumbsBarStyles,
   sizeIconMap } from './Breadcrumbs.styles';
 import { BreadcrumbEntry } from './BreadcrumbEntry';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US/breadcrumbs';
 import { collapseItems } from './Breadcrumbs.collapse';
 import { resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA } from './Breadcrumbs.metrics';
@@ -103,7 +103,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
         color={color}
         visualStyle={variant}
         elevation={elevation}
-        aria-label={ariaLabel || EN_US_UI_LABELS.breadcrumbs.navigation}
+        aria-label={ariaLabel || EN_US_BREADCRUMBS_LABELS.navigation}
         role="navigation"
         data-testid={dataTestId || 'breadcrumbs'}
         {...props}

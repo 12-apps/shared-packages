@@ -3,6 +3,8 @@
  * component's `labels` prop (or one entry to its `…Label` prop); see
  * `copy/labels.ts`.
  */
+import { PT_BR_APP_HEADER_LABELS } from './copy/pt-BR/app-header';
+import { PT_BR_CONTENT_TOOLBAR_LABELS } from './copy/pt-BR/content-toolbar';
 import type { UiLabels } from './copy/labels';
 
 export const PT_BR_UI_LABELS: UiLabels = {
@@ -62,16 +64,7 @@ export const PT_BR_UI_LABELS: UiLabels = {
     copy: "Copiar código",
     copied: "Copiado!",
   },
-  contentToolbar: {
-    gridView: "Grade",
-    listView: "Lista",
-    openFilters: "Abrir filtros",
-    closeFilters: "Fechar filtros",
-    filters: "Filtros",
-    all: "Todos",
-    search: "Buscar…",
-    noResults: "Nenhum resultado",
-  },
+  contentToolbar: PT_BR_CONTENT_TOOLBAR_LABELS,
   dashboard: {
     breadcrumb: "Trilha de navegação",
     moreFilters: "Mais filtros",
@@ -131,9 +124,7 @@ export const PT_BR_UI_LABELS: UiLabels = {
     keywordPlaceholder: "Pressione Enter para filtrar",
     keywordLabel: "Filtrar por palavra-chave",
   },
-  appHeader: {
-    disclose: (title) => `Detalhes de ${title}`,
-  },
+  appHeader: PT_BR_APP_HEADER_LABELS,
   breadcrumbs: {
     navigation: "Trilha de navegação",
   },

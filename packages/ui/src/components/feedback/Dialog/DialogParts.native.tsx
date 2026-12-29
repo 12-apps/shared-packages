@@ -20,7 +20,7 @@ import type {
   DialogContentProps,
   DialogHeaderProps,
 } from './Dialog.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { CloseButton } from '../../../platform/close-button.native';
 import { HUGGED_BODY, PaperHugsContext } from '../../../platform/paper-hug.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
@@ -73,7 +73,7 @@ export function DialogHeader({
   title,
   subtitle,
   showCloseButton = true,
-  closeLabel = EN_US_UI_LABELS.common.close,
+  closeLabel = EN_US_COMMON_LABELS.close,
   onClose,
   ...others
 }: DialogHeaderProps): React.JSX.Element {

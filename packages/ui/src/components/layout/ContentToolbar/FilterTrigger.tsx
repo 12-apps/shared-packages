@@ -7,7 +7,7 @@ import React from 'react';
 
 import type { FilterTriggerProps } from './ContentToolbar.types';
 import { filterToggleName } from './FilterTrigger.base';
-import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
+import { PT_BR_CONTENT_TOOLBAR_LABELS } from '../../../copy/pt-BR/content-toolbar';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
@@ -25,7 +25,7 @@ export function FilterTrigger({
   activeCount = 0,
   // Portuguese by default, as it always rendered; the pack names it so a host
   // passes `label` from its own locale's `contentToolbar.filters`.
-  label = PT_BR_UI_LABELS.contentToolbar.filters,
+  label = PT_BR_CONTENT_TOOLBAR_LABELS.filters,
   openFiltersLabel,
   closeFiltersLabel,
   'data-testid': testId = 'toggle-filters-btn',

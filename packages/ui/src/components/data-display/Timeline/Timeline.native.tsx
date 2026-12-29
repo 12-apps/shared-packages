@@ -5,7 +5,7 @@ import { withToggled } from './timeline-model';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import { TimelineRow } from './Timeline.row.native';
 import type { TimelineProps } from './Timeline.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_TIMELINE_LABELS } from '../../../copy/en-US/timeline';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -30,7 +30,7 @@ export function Timeline({
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const reduced = useReducedMotion();
-  const labels = resolveLabels(EN_US_UI_LABELS.timeline, labelOverrides);
+  const labels = resolveLabels(EN_US_TIMELINE_LABELS, labelOverrides);
   const [openIds, setOpenIds] = React.useState<ReadonlySet<string>>(new Set());
   const gap = theme.spacing(M.gapUnits);
   const testID = resolveTestId(testIdProps, 'timeline-container');

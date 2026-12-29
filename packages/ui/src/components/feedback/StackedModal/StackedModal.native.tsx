@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US/common';
 import { Icon } from '../../../icons/Icon.native';
 import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
@@ -138,7 +138,7 @@ interface HeaderProps {
 
 /** The leading control: back at depth ≥2, otherwise close — nothing with `hideClose`. */
 function Leading(props: HeaderProps): React.JSX.Element | null {
-  const { canGoBack, onBack, onClose, backLabel, closeLabel = EN_US_UI_LABELS.common.close, hideClose, rtl, dataTestId } = props;
+  const { canGoBack, onBack, onClose, backLabel, closeLabel = EN_US_COMMON_LABELS.close, hideClose, rtl, dataTestId } = props;
   if (canGoBack) {
     return (
       <GlyphButton glyph="ChevronLeft" label={backLabel} onPress={onBack} mirrored={rtl} testID={testId(dataTestId, 'back-button')} />

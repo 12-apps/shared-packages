@@ -26,7 +26,7 @@ import {
 import type { ErrorStateIconFrame, ErrorStateProps, ErrorStateSeverity } from './ErrorState.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem, sxRem } from '../../../tokens/relative';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US/error-state';
 
 const makeTestId =
   (dataTestId?: string) =>
@@ -118,7 +118,7 @@ export const ErrorState: React.FC<ErrorStateProps> = React.memo((props) => {
     message,
     title,
     onRetry,
-    retryLabel = EN_US_UI_LABELS.errorState.retry,
+    retryLabel = EN_US_ERROR_STATE_LABELS.retry,
     retrying = false,
     severity = 'error',
     icon,
