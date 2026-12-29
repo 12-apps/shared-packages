@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { collectFindings } from "./ui-tokens-collect.mjs";
-import { COLOUR_RULES, DATA_GROUNDS } from "./ui-tokens-colour-words.mjs";
+import { COLOUR_RULES } from "./ui-tokens-colour-words.mjs";
+import { DATA_GROUNDS } from "./ui-tokens-data-grounds.mjs";
 import { scanSource } from "./ui-tokens-scan.mjs";
 
 const FOLDER = "packages/ui/src/components/form/Selftest";
@@ -28,6 +29,7 @@ const CASES = {
         `const d = { minContrast: 3 };`,
         `const e = (contrast) => contrast >= 4.5;`,
         `const f = (ratio) => 3 > ratio;`,
+        `const brightness = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;`,
       ],
       native: [`const a = getContrastRatio(ink, ground);`, `const LABEL_MIN_CONTRAST = 4.5;`],
     },
@@ -69,6 +71,8 @@ const CASES = {
         `const a = { borderColor: alpha(theme.palette.primary.main, 0.2) };`,
         `const b = darken(main, 0.1); const c = lighten(main, 0.1); const d = theme.lighten(main, 0.1);`,
         `const e = blend(a, b);`,
+        `const i = theme.mix(a, b);`,
+        `import * as T from '../../../tokens'; const j = T.mix(a, b);`,
         `const f = { borderColor: 'color-mix(in srgb, currentColor 20%, transparent)' };`,
         "const g = (c) => ({ border: `1px solid color-mix(in srgb, ${c} 20%, transparent)` });",
         "const h = (w, c) => ({ border: `${w} solid color-mix(in srgb, ${c} 20%, transparent)` });",
@@ -76,7 +80,7 @@ const CASES = {
       native: [`const a = { borderColor: alpha(theme.palette.primary.main, 0.2) };`, `const b = darken(main, 0.1);`],
     },
     green: {
-      web: [`const a = { borderColor: theme.palette.primary.outline }; const alphaOf = 1;`],
+      web: [`const a = { borderColor: theme.palette.primary.outline }; const alphaOf = 1; const m = audio.mix(a);`],
       native: [`const a = { borderColor: theme.palette.primary.outline };`],
     },
   },
@@ -91,6 +95,9 @@ const CASES = {
         `const g = <Icon color="#fff" />;`,
         `const ink = theme.palette.grey[700];`,
         `const h = { color: on && '#fff' };`,
+        `const i = (t) => ({ color: () => { if (t) { return '#fff'; } return 'inherit'; } });`,
+        `let tint = 'inherit'; if (on) tint = '#fff'; const j = { color: tint };`,
+        `element.style.color = '#fff';`,
       ],
       native: [`const a = { color: '#fff' };`, `import { WHITE } from '../x'; const b = <Icon color={WHITE} />;`],
     },
@@ -100,6 +107,7 @@ const CASES = {
         `const d = <Icon color="primary" />;`,
         // A name declared twice is not followed.
         `const e = (tint) => ({ color: tint }); const f = () => { const tint = '#fff'; return tint; };`,
+        `const g = (tint) => ({ color: tint }); const h = () => { let tint; tint = '#fff'; return tint; };`,
       ],
       // A shadow is not an ink.
       native: [`const a = { color: theme.palette.text.primary }; const s = { offsetY: 2, blurRadius: 4, color: '#000' };`],
@@ -116,13 +124,51 @@ const CASES = {
         `const e = { color: theme.palette.warning.dark };`,
         `const g = <Box sx={{ color: (t) => t.palette.primary.main }} />;`,
         `const f = { color: theme.palette.primary.contrastText };`,
+        // A status role's main is a fill too: warning is 3.11 on white in the default theme.
+        `const i = { color: theme.palette.error.main };`,
+        `const j = <Box sx={{ color: 'success.main' }} />;`,
+        `const k = { color: 'warning.main' }; const l = { color: 'info.main' };`,
+        // The role is chosen, the shade is written.
+        "const m = { color: `${color}.main` };",
+        "const n = { color: `${color}.contrastText` };",
+        `const o = { color: color + '.main' };`,
+        `const p = { color: theme.palette[color]['main'] };`,
+        // MUI resolves the bare role to its main.
+        `import Typography from '@mui/material/Typography/index.js'; const q = <Typography color="primary" />;`,
+        `import { Typography as T } from '../../../mui'; const r = <T color={on ? 'error' : 'text.secondary'} />;`,
+        `import CheckIcon from '@mui/icons-material/Check'; const s = <CheckIcon color="success" />;`,
+        // A table of the same file.
+        `const INK = { brand: theme.palette.primary.main, plain: 'inherit' }; const t = { color: INK[tone] };`,
+        `const INK = { brand: theme.palette.primary.main, plain: 'inherit' }; const u = { color: INK.brand };`,
+        `const LOOK = { brand: { text: theme.palette.primary.main } }; const v = { color: LOOK[tone].text };`,
+        `const LOOK = { brand: { text: theme.palette.primary.main } }; const { text } = LOOK.brand; const w = { color: text };`,
+        `const { main: color } = accent; const x = { color };`,
       ],
-      native: [`const a = { color: theme.palette.primary.main };`, `const b = <Icon color={accent.main} />;`],
+      native: [
+        `const a = { color: theme.palette.primary.main };`,
+        `const b = <Icon color={accent.main} />;`,
+        `const c = { color: theme.palette.danger.main };`,
+        `const d = <Icon color="danger.main" />;`,
+        "const e = <Icon color={`${tone}.main`} />;",
+        `const INK = { brand: accent.main, plain: theme.palette.text.primary }; const f = { color: INK[tone] };`,
+      ],
     },
     green: {
       web: [
         `const a = { color: theme.palette.primary.ink }; const b = <Icon color={accent.mark} />;`,
-        `const c = { color: theme.palette.error.main }; const d = <Box sx={{ color: 'success.main' }} />;`,
+        `const c = { color: theme.palette.error.ink }; const d = <Box sx={{ color: 'success.ink' }} />;`,
+        // The token of a table that also holds a fill, and a component that solves its own color prop.
+        `const INK = { brand: theme.palette.primary.main, plain: theme.palette.text.primary }; const h = { color: INK.plain };`,
+        `import Typography from '@mui/material/Typography/index.js'; import { Text } from '../../typography/Text'; const i = <Typography color="text.secondary" />; const j = <Text color="primary" />;`,
+        `import { Link } from '../../navigation/Link'; const s = <Link color="primary" />;`,
+        // The fill is around the ink: a state, a spread, the element that holds it.
+        `const k = { bgcolor: 'primary.main', '&:hover': { color: 'primary.contrastText' } };`,
+        `const FILL = { bgcolor: 'primary.main' }; const l = { ...FILL, color: 'primary.contrastText' };`,
+        `const m = { bgcolor: 'primary.main', ...(on ? { color: 'primary.contrastText' } : {}) };`,
+        `const n = <Box sx={{ bgcolor: 'primary.main' }}><Box><Icon sx={{ color: 'primary.contrastText' }} /></Box></Box>;`,
+        `const o = <Box bgcolor="primary.main" color="primary.contrastText" />;`,
+        "const q = { bgcolor: `${color}.main`, color: `${color}.contrastText` };",
+        `const p = theme.palette.primary; const r = { backgroundColor: theme.palette.primary.main, color: p.contrastText };`,
         `const e = { borderColor: theme.palette.primary.main };`,
         `const f = { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.contrastText };`,
         `const g = { bgcolor: 'primary.dark', color: 'primary.contrastText' };`,
@@ -140,10 +186,24 @@ const CASES = {
         `const e = { background: sheen(theme), color: theme.palette.primary.onFill };`,
         `const f = { backgroundColor: p.main, color: p.contrastText, '&:hover': { backgroundColor: theme.palette.action.hover } };`,
         `const g = { backgroundColor: theme.palette.background.paper, color: inkOver([accent.main]) };`,
+        // The branches crossed: the brand's ink on the branch that paints no brand.
+        `const h = { bgcolor: on ? 'primary.main' : 'action.selected', color: on ? 'text.secondary' : 'primary.contrastText' };`,
+        `const i = { bgcolor: on ? 'primary.main' : 'action.selected', color: !on ? 'primary.contrastText' : 'text.secondary' };`,
+        `const j = { bgcolor: tone !== 'brand' ? 'primary.main' : 'action.selected', color: tone === 'brand' ? 'primary.contrastText' : 'inherit' };`,
+        `const h2 = { bgcolor: on ? 'primary.main' : 'action.selected', color: 'primary.contrastText' };`,
+        `const k = { bgcolor: on ? 'primary.main' : 'action.selected', color: other ? 'primary.contrastText' : 'inherit' };`,
+        `const FILL = { brand: 'action.selected', plain: 'primary.main' }; const INK = { brand: 'primary.contrastText', plain: 'inherit' }; const l = { bgcolor: FILL[tone], color: INK[tone] };`,
+        `const PAPER = { bgcolor: 'background.paper' }; const m = { bgcolor: 'primary.main', ...PAPER, color: 'primary.contrastText' };`,
+        `const n = <Box sx={{ bgcolor: 'primary.main' }}><Box sx={{ bgcolor: 'background.paper' }}><Icon sx={{ color: 'primary.contrastText' }} /></Box></Box>;`,
+        "const o = { bgcolor: `${other}.main`, color: `${color}.contrastText` };",
+        "const q = { bgcolor: 'primary.main', backgroundImage: `linear-gradient(90deg, ${a}, ${b})`, color: 'primary.contrastText' };",
+        "const r = { backgroundImage: `linear-gradient(90deg, ${a}, ${b})`, bgcolor: 'primary.main', color: 'primary.contrastText' };",
+        `const s = { bgcolor: 'background.paper', ...(on ? { bgcolor: 'primary.main' } : {}), color: 'primary.contrastText' };`,
       ],
       native: [
         `const a = { container: { backgroundColor: alpha(accent.main, 0.1) }, label: { color: accent.contrastText } };`,
         `const b = { backgroundColor: theme.palette.background.paper, color: accent.contrastText };`,
+        `const c = { container: { backgroundColor: on ? accent.main : theme.palette.background.paper }, label: { color: on ? accent.ink : accent.contrastText } };`,
       ],
     },
     green: {
@@ -151,8 +211,27 @@ const CASES = {
         `const a = { backgroundColor: p.main, color: p.contrastText, '&:hover': { backgroundColor: p.hover } };`,
         `const b = { backgroundColor: p.main, color: p.contrastText, '&:hover': { backgroundColor: theme.palette.action.hover, color: p.ink } };`,
         `const c = { backgroundColor: p.wash, color: p.washInk };`,
+        // Ink and ground chosen by one condition: each branch is its own pair.
+        `const d = { bgcolor: on ? 'primary.main' : 'action.selected', color: on ? 'primary.contrastText' : 'text.secondary' };`,
+        `const e = { bgcolor: !on ? 'action.selected' : 'primary.main', color: on ? 'primary.contrastText' : 'text.secondary' };`,
+        `const f = { bgcolor: tone === 'brand' ? 'primary.main' : 'action.selected', color: tone !== "brand" ? 'text.secondary' : 'primary.contrastText' };`,
+        `const g = { bgcolor: on && ready ? 'primary.main' : 'action.selected', color: on && ready ? 'primary.contrastText' : 'inherit' };`,
+        `const h = { bgcolor: on || ready ? 'action.selected' : 'primary.main', color: !(on || ready) ? 'primary.contrastText' : 'inherit' };`,
+        `const FILL = { brand: 'primary.main', plain: 'action.selected' }; const INK = { brand: 'primary.contrastText', plain: 'inherit' }; const i = { bgcolor: FILL[tone], color: INK[tone] };`,
+        `const j = { bgcolor: 'background.paper', ...(on ? { bgcolor: 'primary.main', color: 'primary.contrastText' } : { color: 'inherit' }) };`,
+        `const k = <Box sx={{ bgcolor: on ? 'primary.main' : 'background.paper' }}>{on ? <Icon sx={{ color: 'primary.contrastText' }} /> : null}</Box>;`,
+        `const l = <Box sx={{ bgcolor: on ? 'background.paper' : 'primary.main' }}>{on ? null : <Icon sx={{ color: 'primary.contrastText' }} />}</Box>;`,
+        `const m = <Box sx={{ bgcolor: on ? 'primary.main' : 'background.paper' }}>{on && <Icon sx={{ color: 'primary.contrastText' }} />}</Box>;`,
+        `const n = { bgcolor: 'primary.main', ...(!on && { bgcolor: 'action.selected' }), color: on ? 'primary.contrastText' : 'inherit' };`,
+        `const p = { ...(look === 'solid' && { bgcolor: 'primary.main', color: 'primary.contrastText' }), ...(look === 'quiet' && { '&:hover': { bgcolor: 'action.hover' } }) };`,
+        `const FILL = { brand: 'primary.main', plain: 'action.selected' }; const o = { bgcolor: FILL[tone], color: tone === 'brand' ? 'primary.contrastText' : 'inherit' };`,
       ],
-      native: [`const a = { backgroundColor: accent.main, color: accent.contrastText };`],
+      native: [
+        `const a = { backgroundColor: accent.main, color: accent.contrastText };`,
+        `const b = { backgroundColor: on ? accent.main : theme.palette.background.paper, color: on ? accent.contrastText : theme.palette.text.primary };`,
+        `const c = { container: { backgroundColor: on ? accent.main : theme.palette.action.selected }, label: { color: on ? accent.contrastText : accent.ink } };`,
+        `const d = { solid: { backgroundColor: accent.main, color: accent.contrastText }, plain: { backgroundColor: theme.palette.background.paper } };`,
+      ],
     },
   },
   "ground-not-token": {
@@ -164,6 +243,8 @@ const CASES = {
         "const d = { backgroundImage: `linear-gradient(90deg, ${a}, ${b})` };",
         "const e = { background: `${theme.palette.primary.main}22` };",
         `const tint = darken(paper, 0.1); const f = { backgroundColor: tint };`,
+        `const FILL = { soft: alpha(main, 0.1), plain: 'transparent' }; const g = { backgroundColor: FILL[tone] };`,
+        `const h = <Box bgcolor="grey.100" />;`,
       ],
       native: [`const a = { backgroundColor: '#fff' };`, `const b = { backgroundColor: alpha(accent.main, 0.1) };`],
     },
@@ -186,6 +267,7 @@ const CASES = {
         `const IDLE_OPACITY = 0.6; const e = <Text sx={{ opacity: IDLE_OPACITY }} />;`,
         `const f = (disabled, busy) => ({ color: 'inherit', opacity: disabled ? 0.4 : busy ? 0.7 : 1 });`,
         `const h = (disabled) => (disabled ? {} : { color: 'inherit', opacity: 0.7 });`,
+        `const WORDS = { fontSize: 'inherit' }; const i = { ...WORDS, opacity: 0.7 };`,
       ],
       native: [`const a = <Text style={{ opacity: 0.6 }}>{words}</Text>;`, `const b = { lineHeight: 20, opacity: M.idle };`],
     },
@@ -206,9 +288,22 @@ const CASES = {
         `import { Card } from '../../layout/Card'; const a = <Card sx={{ bgcolor: 'action.hover' }} />;`,
         `import { Card } from '../../layout/Card'; const LOOK = { borderColor: 'divider' }; const b = <Card sx={LOOK} />;`,
         `import { Text } from '@12-apps/ui'; const c = <Text className="text-red-500">x</Text>;`,
+        `import { Card } from '../../layout/Card'; const LOOK = { borderColor: 'divider' }; const d = <Card sx={{ ...LOOK, mt: 1 }} />;`,
+        `import { Card } from '../../layout/Card'; const LOOK = { borderColor: 'divider' }; const e = <Card sx={[LOOK, { mt: 1 }]} />;`,
+        `import { Card } from '../../layout/Card'; const LOOK = { borderColor: 'divider' }; const f = <Card sx={{ '&:hover': LOOK }} />;`,
+        `import { Card } from '../../layout/Card'; const g = <Card sx={() => { return { borderColor: 'divider' }; }} />;`,
+        `import { Card } from '../../layout/Card'; const props = { sx: { borderColor: 'divider' } }; const h = <Card {...props} />;`,
       ],
-      native: [`import { Card } from '../../layout/Card'; const a = <Card style={{ backgroundColor: theme.palette.primary.wash }} />;`],
-      story: [`import { Selftest } from './Selftest'; const a = <Selftest style={{ color: 'white' }} />;`],
+      native: [
+        `import { Card } from '../../layout/Card'; const a = <Card style={{ backgroundColor: theme.palette.primary.wash }} />;`,
+        `import { Card } from '../../layout/Card'; const LOOK = { borderColor: line }; const b = <Card style={{ ...LOOK, marginTop: 1 }} />;`,
+      ],
+      story: [
+        `import { Selftest } from './Selftest'; const a = <Selftest style={{ color: 'white' }} />;`,
+        `import { Selftest } from './Selftest'; const meta = { component: Selftest }; export const A = { args: { sx: { color: 'text.primary', bgcolor: 'action.hover' } } };`,
+        `import { Selftest } from './Selftest'; const meta = { component: Selftest }; export const B = {}; B.args = { className: 'bg-white' };`,
+        `const LOOK = { color: 'white' }; const base = { sx: { ...LOOK, mt: 1 } }; export const C = { args: { ...base, label: 'x' } };`,
+      ],
     },
     green: {
       web: [
@@ -219,7 +314,11 @@ const CASES = {
         `import { Part } from './Selftest.parts'; const b = <Part sx={{ bgcolor: 'action.hover' }} />; const c = <Box sx={{ borderColor: 'divider' }} />;`,
       ],
       native: [`import { Card } from '../../layout/Card'; const a = <Card style={{ marginTop: 2 }} />; const b = <View style={{ borderColor: line }} />;`],
-      story: [`import { Selftest } from './Selftest'; const a = <Selftest color="primary" />; const b = <div style={{ color: 'white' }} />;`],
+      story: [
+        `import { Selftest } from './Selftest'; const a = <Selftest color="primary" />; const b = <div style={{ color: 'white' }} />;`,
+        `import { Selftest } from './Selftest'; const meta = { component: Selftest }; export const A = { args: { color: 'primary', sx: { mt: 1 }, series: { color: 'data' } } };`,
+        `import { Box } from '../../../mui'; const meta = { component: Box }; export const A = { args: { sx: { color: 'divider' } } };`,
+      ],
     },
   },
 };

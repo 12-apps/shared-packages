@@ -12,9 +12,13 @@
 // directory for knip, ESLint or tsc to trip over. The colour rules' fixtures are
 // `lib/ui-tokens-selftest-colour.mjs`; its one tree is written to a temporary
 // folder and removed.
+import { existsSync, readFileSync } from "node:fs";
+
 import ts from "typescript";
 
-import { COLOUR_MESSAGES, COLOUR_RULES } from "./lib/ui-tokens-colour-words.mjs";
+import { COLOUR_RULES } from "./lib/ui-tokens-colour-words.mjs";
+import { COLOUR_MESSAGES } from "./lib/ui-tokens-messages.mjs";
+import { SCANNER_FILES, scannerChanged } from "./lib/ui-tokens-scanner-changed.mjs";
 import { colourFailures, findingsOfNewTree } from "./lib/ui-tokens-selftest-colour.mjs";
 import {
   findingOf,
@@ -236,6 +240,41 @@ for (const { what, given, fails } of RATCHET) {
   const got = decide(given);
   if (got !== fails) failures.push(`ratchet: ${what}: expected ${fails} failure(s), got ${got}`);
 }
+
+// The door above opens for the MEASURE alone.
+const SCANNER = Object.fromEntries(SCANNER_FILES.map((path) => [path, "// why\nexport const A = 1;\n"]));
+const reader = (files) => (path) => files[path] ?? null;
+const [first] = SCANNER_FILES;
+const DOOR = [
+  { what: "the same scanner", here: SCANNER, opens: false },
+  { what: "a comment", here: { ...SCANNER, [first]: "// another reason\nexport const A = 1;\n" }, opens: false },
+  { what: "a changed rule", here: { ...SCANNER, [first]: "// why\nexport const A = 2;\n" }, opens: true },
+  { what: "a removed scanner file", here: { ...SCANNER, [first]: undefined }, opens: true },
+  { what: "a new scanner file", main: { ...SCANNER, [first]: undefined }, here: SCANNER, opens: true },
+  { what: "a main that cannot be read", main: {}, here: SCANNER, opens: false },
+];
+for (const { what, main = SCANNER, here, opens } of DOOR) {
+  if (scannerChanged(reader(main), reader(here)) !== opens) failures.push(`scannerChanged: ${what} should ${opens ? "" : "not "}let a count rise`);
+}
+for (const path of SCANNER_FILES) if (!existsSync(path)) failures.push(`SCANNER_FILES names a file that is not there: ${path}`);
+for (const name of ["messages", "data-grounds"]) {
+  if (SCANNER_FILES.includes(`scripts/lib/ui-tokens-${name}.mjs`)) failures.push(`ui-tokens-${name}.mjs is not the measure, and must not let a count rise`);
+}
+// What the measure imports is the measure, unless it is one of the two above.
+const NOT_MEASURE = /ui-tokens-data-grounds\.mjs$/;
+for (const path of SCANNER_FILES) {
+  for (const [, name] of readFileSync(path, "utf8").matchAll(/from "\.\/(ui-tokens-[\w-]+\.mjs)"/g)) {
+    if (!NOT_MEASURE.test(name) && !SCANNER_FILES.includes(`scripts/lib/${name}`)) failures.push(`${path} reads ${name}, which SCANNER_FILES does not name`);
+  }
+}
+if (Object.keys(COLOUR_MESSAGES).join() !== COLOUR_RULES.join()) failures.push("a colour rule has no message, or a message no rule");
+
+// Every line of a refused bucket is printed, the last one included.
+const many = Array.from({ length: 9 }, (_, i) => `a/b.ts:${i + 1} line ${i + 1}`);
+const [refusal = ""] = verdict({
+  counts: new Map([[RATCHET_KEY, 9]]), detail: new Map([[RATCHET_KEY, many]]), ledger: new Map(), baseline: { counts: new Map([[RATCHET_KEY, 9]]) }, scannerMoved: false,
+}).failures;
+if (!many.every((line) => refusal.includes(line))) failures.push("a refusal hides some of its lines");
 
 // A new file, in no list anywhere: refused twice (unlisted, and above main's
 // zero), and told what to read instead.
