@@ -161,8 +161,8 @@ export function fadedInk(ink: string, opacity: number): string {
 }
 
 /** The placeholder's colour: the quiet ink of a word, and on a disabled field the field's ink faded by MUI's opacity. */
-export function placeholderInk(theme: UiTheme, disabled = false): string {
-  if (!disabled) return wordHere(theme, 'secondary');
+export function placeholderInk(theme: UiTheme, disabled = false, wash?: string): string {
+  if (!disabled) return wordHere(theme, 'secondary', wash);
   return fadedInk(
     theme.palette.text.primary,
     theme.mode === 'dark' ? PLACEHOLDER_OPACITY.dark : PLACEHOLDER_OPACITY.light,

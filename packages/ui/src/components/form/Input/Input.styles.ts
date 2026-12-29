@@ -229,10 +229,40 @@ export const errorWordStyles = (theme: Theme): CSSObject => ({
   },
 });
 
+/** The see-through tint a variant paints under its words, at the strength of a focused field: the farthest it moves from what lies around. */
+export const fieldWash = (theme: Theme, variant?: InputVariant): string | undefined => {
+  switch (variant) {
+    case 'filled':
+      return glassOf({ color: theme.palette.action.hover, share: FILLED_WASH.focused });
+    case 'glass':
+      return glassOf({ color: theme.palette.background.paper, share: INPUT_GLASS.background.focused });
+    case 'gradient':
+      return roleWash(theme.palette.primary, INPUT_GRADIENT.fill.focused);
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * The words of a field with no tone, held on the fill of a `Box` around: the value and what sits beside it (over the
+ * field's own `wash`), the label at rest and the helper text. Anywhere else MUI's own inks are the theme's, so nothing is
+ * written. A disabled field keeps MUI's; the rules of focus, error and warning win over these.
+ */
+const wordsOnFill = (theme: Theme, wash?: string): CSSObject => {
+  const quiet = wordHere(theme, 'secondary');
+  if (heldOnFill(theme, theme.palette.text.primary, wash) === theme.palette.text.primary && quiet === theme.palette.text.secondary) return {};
+  return {
+    '& .MuiInputBase-input:not(.Mui-disabled)': { color: wordHere(theme, 'primary', wash) },
+    '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: wordHere(theme, 'secondary', wash) },
+    '& .MuiInputLabel-root:not(.Mui-disabled), & .MuiFormHelperText-root:not(.Mui-disabled)': { color: quiet },
+  };
+};
+
 /** The placeholder is a word in the quiet ink: MUI fades the value's by an opacity that need not read. A disabled field keeps MUI's. */
-export const placeholderStyles = (theme: Theme): CSSObject => ({
+export const placeholderStyles = (theme: Theme, wash?: string): CSSObject => ({
+  ...wordsOnFill(theme, wash),
   '& .MuiInputBase-input:not(.Mui-disabled)::placeholder': {
-    color: wordHere(theme, 'secondary'),
+    color: wordHere(theme, 'secondary', wash),
     opacity: 1,
   },
 });
@@ -253,7 +283,7 @@ export const warningStyles = (theme: Theme): CSSObject => {
     '& .MuiFilledInput-root::before, & .MuiFilledInput-root::after, & .MuiInput-root::before, & .MuiInput-root::after': {
       borderBottomColor: line,
     },
-    '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiFormHelperText-root': {
+    '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiFormHelperText-root, & .MuiInputLabel-root:not(.Mui-disabled), & .MuiFormHelperText-root:not(.Mui-disabled)': {
       color: heldOnFill(theme, roleWord(warning)),
     },
   };

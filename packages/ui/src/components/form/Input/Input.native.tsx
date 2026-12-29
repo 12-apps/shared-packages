@@ -17,7 +17,7 @@ import {
 import { resolveInputProps } from './Input.helpers';
 import { FieldPulse } from '../field-pulse.native';
 import { fieldOff, InputInternalsContext } from './Input.internal.native';
-import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
+import { fieldLook, fieldWash, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { typedAndSubmitted } from './Input.return-key.native';
@@ -33,6 +33,7 @@ import { useTextInputFocusOnMount } from '../../../platform/text-input-focus-on-
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { roleHalo, roleMark } from '../../../tokens/role-paint';
+import { wordHere } from '../../../tokens/words-on-fill';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -278,7 +279,10 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const look = fieldLook(theme, variant, size, state);
 
   const idFor = (suffix: string): string => childTestId(others, suffix, 'input');
-  const adornmentInk: TextStyle = { color: theme.palette.text.secondary, fontFamily: theme.typography.fontFamily };
+  const adornmentInk: TextStyle = {
+    color: inactive ? theme.palette.text.secondary : wordHere(theme, 'secondary', fieldWash(theme, variant)),
+    fontFamily: theme.typography.fontFamily,
+  };
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);

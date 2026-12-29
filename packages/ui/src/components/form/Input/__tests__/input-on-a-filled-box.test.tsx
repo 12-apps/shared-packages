@@ -1,0 +1,92 @@
+/**
+ * Every word of a field inside a filled `Box` reads on the fill it lies on, through the tint its variant paints there
+ * (FUT-8240): the `Box` hands every ink down as the theme typed it, so on a brand's fill the value and the resting label
+ * were the page's.
+ */
+import { createTheme, ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
+import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
+import { solveBrandPalette } from '../../../../tokens/brand-palette';
+import { decomposeColor } from '../../../../tokens/color';
+import { roleWord } from '../../../../tokens/role-paint';
+import { createUiTheme } from '../../../../tokens/theme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { heldOnFill } from '../../../../tokens/words-on-fill';
+import { Box } from '../../../layout/Box/Box';
+import { drawnColor } from '../../__tests__/drawn-color';
+import { Select } from '../../Select/Select';
+import { Input } from '../Input';
+import { fieldWash } from '../Input.styles';
+
+/** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
+afterEach(() => new Promise((done) => setTimeout(done)));
+
+/** `tint` laid over an opaque `fill`, the way a browser does. */
+const laid = (tint: string, fill: string): string => {
+  const [top, under] = [decomposeColor(tint).values, decomposeColor(fill).values];
+  const share = top[3] ?? 1;
+  return `rgb(${[0, 1, 2].map((i) => (top[i] ?? 0) * share + (under[i] ?? 0) * (1 - share)).join(', ')})`;
+};
+
+const VARIANTS = ['outlined', 'filled', 'glass', 'gradient', 'underline'] as const;
+const themeOf = (mode: 'light' | 'dark', text: number) =>
+  createTheme(muiThemeOptionsFrom(createUiTheme({ brandPalette: solveBrandPalette({ primary: '#6366F1', mode, contrast: { text } }) })));
+
+/** The most any ink reaches on `ground`: a brand's fill stays as typed, and a middle one leaves no room for 7. */
+const best = (ground: string): number => Math.max(exactSeen('#000', ground), exactSeen('#fff', ground));
+
+describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as const)('in %s at %s', (mode, text) => {
+  const theme = themeOf(mode, text);
+  const fill = theme.palette.primary.main;
+  const inBox = (field: React.ReactElement) => render(<ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>);
+  const holds = (word: HTMLElement, ground: string): void => expect(exactSeen(drawnColor(word), ground)).toBeGreaterThanOrEqual(Math.min(text, best(ground)));
+
+  it.each(VARIANTS)('reads the value, prefix, label and hint of the %s field', (variant) => {
+    inBox(<Input variant={variant} label="Street" helperText="Hint" defaultValue="Elm" startAdornment="No." />);
+    const wash = fieldWash(theme, variant);
+    const ground = wash === undefined ? fill : laid(wash, fill);
+    holds(screen.getByLabelText('Street'), ground);
+    holds(screen.getByText('No.'), ground);
+    holds(screen.getByText('Street', { selector: 'label' }), fill);
+    holds(screen.getByText('Hint'), fill);
+  });
+
+  it('reads the value, label and hint of a Select', () => {
+    inBox(<Select label="Street" helperText="Hint" value="a" options={[{ value: 'a', label: 'Elm' }]} />);
+    holds(screen.getByRole('combobox'), fill);
+    holds(screen.getByText('Street', { selector: 'label' }), fill);
+    holds(screen.getByText('Hint'), fill);
+  });
+});
+
+/** The theme a part finds inside the filled `Box`. */
+const onFill = (theme: Theme): Theme => {
+  let found = theme;
+  const Reads = () => {
+    found = useTheme();
+    return null;
+  };
+  render(<ThemeProvider theme={theme}><Box bg="primary"><Reads /></Box></ThemeProvider>);
+  return found;
+};
+
+it('leaves a disabled field to MUI, and lets the tones win', () => {
+  const theme = themeOf('dark', 4.5);
+  const show = (field: React.ReactElement) => <ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>;
+  const { rerender } = render(show(<Input label="Street" defaultValue="Elm" disabled />));
+  const plain = drawnColor(screen.getByText('Street', { selector: 'label' }));
+  rerender(show(<Input label="Street" defaultValue="Elm" />));
+  const quiet = drawnColor(screen.getByText('Street', { selector: 'label' }));
+  expect(quiet).not.toBe(plain);
+  const filled = onFill(theme);
+  for (const [field, role] of [
+    [<Input key="e" label="Street" defaultValue="Elm" error />, 'error'],
+    [<Input key="w" label="Street" defaultValue="Elm" tone="warning" />, 'warning'],
+  ] as const) {
+    rerender(show(field));
+    const fill = theme.palette.primary.main;
+    expect(exactSeen(drawnColor(screen.getByText('Street', { selector: 'label' })), fill)).toBeCloseTo(exactSeen(heldOnFill(filled, roleWord(filled.palette[role])), fill), 1);
+  }
+});

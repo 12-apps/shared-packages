@@ -22,7 +22,7 @@ import { paintedOver } from '../../../tokens/hold-contrast';
 import { roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
-import { heldOnFill } from '../../../tokens/words-on-fill';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Input` PAINTS, AS ARITHMETIC.
@@ -165,6 +165,10 @@ function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState)
   }
 }
 
+/** The tint a variant paints under its words, at the strength of a focused field: the farthest it moves from what lies around. */
+export const fieldWash = (theme: UiTheme, variant: InputVariant): string | undefined =>
+  backgroundFor(theme, variant, { focused: true, error: false, disabled: false });
+
 /**
  * The theme's one field radius: `filled` rounds its top two corners with it,
  * `underline` none, the rest all four.
@@ -244,6 +248,7 @@ export function fieldLook(
   const inset = borderInset(variant, state.focused);
   const sides = BORDER_SIDES[variant];
   const horizontal = sides === 'all' ? inset : 0;
+  const wash = fieldWash(theme, variant);
 
   return {
     box: {
@@ -261,13 +266,13 @@ export function fieldLook(
       fontFamily: theme.typography.fontFamily,
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
-      color: state.disabled ? theme.palette.text.disabled : theme.palette.text.primary,
+      color: state.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary', wash),
       paddingTop: padding.top - (sides === 'all' ? inset : 0),
       paddingBottom: padding.bottom - inset,
       paddingHorizontal: 0,
       ...NO_BROWSER_OUTLINE,
     },
-    placeholder: placeholderInk(theme, state.disabled),
+    placeholder: placeholderInk(theme, state.disabled, wash),
   };
 }
 
@@ -284,7 +289,7 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
         ? heldOnFill(theme, roleWord(theme.palette.warning))
         : state.focused
           ? heldOnFill(theme, roleWord(theme.palette.primary))
-          : theme.palette.text.secondary;
+          : wordHere(theme, 'secondary');
 
   return {
     color: ink,
@@ -316,7 +321,7 @@ export function helperStyle(
         ? heldOnFill(theme, roleWord(theme.palette.danger))
         : state.warning
           ? heldOnFill(theme, roleWord(theme.palette.warning))
-          : theme.palette.text.secondary,
+          : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,
     lineHeight: HELPER_TEXT.fontSize * HELPER_TEXT.lineHeight,

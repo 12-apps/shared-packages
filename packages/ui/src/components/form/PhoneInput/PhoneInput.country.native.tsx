@@ -7,6 +7,7 @@ import type { CountryData, PhoneInputProps } from './PhoneInput.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { tapReach } from '../../../platform/tap-reach';
+import { wordHere } from '../../../tokens/words-on-fill';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { roleWash } from '../../../tokens/role-paint';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
@@ -110,7 +111,7 @@ export function CountrySelector({
               fontFamily: typography.fontFamily,
               fontSize: SELECTOR.dialSize,
               marginRight: gap,
-              color: disabled ? palette.text.disabled : palette.text.secondary,
+              color: disabled ? palette.text.disabled : wordHere(theme, 'secondary'),
             }}
           >
             {country?.dial}

@@ -22,8 +22,8 @@ const blurred = (theme: Theme, px: number): CSSObject => ({
   WebkitBackdropFilter: `blur(${rem(theme, px)})`,
 });
 
-/** The words a MUI text field draws itself: its label in focus, its label and helper text in error, its placeholder. */
-export const fieldWordStyles = (theme: Theme): CSSObject[] => [focusedLabelStyles(theme), errorWordStyles(theme), placeholderStyles(theme)];
+/** The words a MUI text field draws itself: its value and placeholder, held on the pane where it hides least, and its label and helper text. */
+export const fieldWordStyles = (theme: Theme): CSSObject[] => [placeholderStyles(theme, glassOf({ color: theme.palette.background.paper, share: PANES.rest[1] })), focusedLabelStyles(theme), errorWordStyles(theme)];
 
 export const frostedFieldStyles = (theme: Theme): CSSObject => ({
   ...fieldControlStyles(theme),

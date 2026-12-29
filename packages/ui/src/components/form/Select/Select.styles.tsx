@@ -20,7 +20,7 @@ import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { roleGradient, roleHalo, roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
-import { errorWordStyles, focusedLabelStyles, placeholderStyles } from '../Input/Input.styles';
+import { errorWordStyles, fieldWash, focusedLabelStyles, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -155,7 +155,7 @@ const StyledFormControl = styled(FormControl, {
   position: 'relative',
   // The theme's field height for this size — the height `Input` draws for it.
   ...fieldControlStyles(theme, fieldSize),
-  ...placeholderStyles(theme),
+  ...placeholderStyles(theme, customVariant && fieldWash(theme, customVariant)),
   ...errorWordStyles(theme),
   ...focusedLabelStyles(theme),
   ...(glow ? glowStyles(theme) : {}),
