@@ -18,6 +18,7 @@ const draw = (column: Partial<GridColumn<Row>>): Element[] => {
   render(
     <DataGrid<Row>
       rows={[{ id: 'a', name: 'Pastel' }]}
+      emptyText="Nothing here"
       columns={[{ id: 'name', header: 'Name', accessor: 'name', ...column }]}
       copy={PT_BR_DATA_GRID_COPY}
     />,

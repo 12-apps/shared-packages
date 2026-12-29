@@ -17,18 +17,18 @@ import { Text } from '@12-apps/ui/typography/Text';
   Delivered by Ana <KeepTogether from={800} container="list">Souza · DRIVER</KeepTogether>
 </Text>
 
-// Let go by a caller that found no room; the role still keeps the name's end.
-<KeepTogether held={!released}>
-  Rodrig<KeepTogether>uez · DRIVER</KeepTogether>
-</KeepTogether>
+// Let go by a caller that measured and found no room.
+<Text>
+  Delivered by Ana <KeepTogether held={!released}>Souza · DRIVER</KeepTogether>
+</Text>
 ```
 
 | prop | type | notes |
 |---|---|---|
-| `children` | `ReactNode` | the words to hold: strings, and another `KeepTogether` for a part that stays whole once this one lets go |
+| `children` | `ReactNode` | the words to hold: strings, and another `KeepTogether` for a part that stays whole once this one lets go (a line may end just before that part) |
 | `from` | `number \| 'px(N)'` | hold them only while the container is at least this wide: design px through the type scale, or that very px, as in `Box` `below`; unset, at every width |
 | `container` | `string` | the `Box container` that `from` measures; unset, the nearest one |
-| `held` | `boolean` | default `true`; `false` lets the words go without unmounting them |
+| `held` | `boolean` | default `true`; `false` lets the words go without unmounting them: they wrap beside the text before them, inside a word where they must |
 
 - **It has no look of its own.** The size, the colour and the weight are the
   text's round it.

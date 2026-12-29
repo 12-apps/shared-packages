@@ -46,6 +46,10 @@ describe('KeepTogether (web)', () => {
     const piece = screen.getByText('Souza · DRIVER');
     rerender(<KeepTogether held={false}>Souza · DRIVER</KeepTogether>);
     expect(screen.getByText('Souza · DRIVER')).toBe(piece);
-    expect(getComputedStyle(piece).width).not.toBe('max-content');
+    // Text as any other: not a box that would still go down whole.
+    const { display, overflowWrap, width } = getComputedStyle(piece);
+    expect(overflowWrap).toBe('anywhere');
+    expect(display).not.toBe('inline-block');
+    expect(width).not.toBe('max-content');
   });
 });
