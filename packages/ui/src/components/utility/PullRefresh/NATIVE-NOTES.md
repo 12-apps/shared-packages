@@ -2,7 +2,7 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- `PullRefresh` draws no chip: the platform's `RefreshControl` is the pull and the spinner, so `tracker`, `thresholdPx`, `canStart`, `zIndex`, `labels.pulling` and `labels.armed` are web only.
+- `PullRefresh` draws no chip: the platform's `RefreshControl` is the pull and the spinner, so `tracker`, `thresholdPx`, `canStart`, `zIndex`, `onLoadError`, `labels.pulling` and `labels.armed` are web only.
 - A page with no `ScrollArea`, `Screen`, `AppFrame.Main` or default `InfiniteScroll` has no pull. `VirtualList`, `VirtualGrid`, `Box scroll` and a `Table` with `containerHeight` or `virtualScrolling` do not take part.
 - `offsetTop` is dp; a CSS length is read as 0.
 - On Android the control wraps the scroller, so turning `enabled` off leaves it there, disabled; iOS ignores `enabled`, so there it is taken out.

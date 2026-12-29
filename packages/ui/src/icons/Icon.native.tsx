@@ -3,7 +3,8 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { iconFill } from './icon-color';
-import { ICON_LINE, iconGlyph, iconStrokeWidth } from './icon-glyph';
+import { iconGlyph } from './icon-glyph';
+import { ICON_LINE, iconStrokeWidth } from './icon-line';
 import { ICON_INLINE_DROP, ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { pxAsDp } from '../components/layout/Box/box-px';
 import type { InlineLevel } from '../platform/inline-level';

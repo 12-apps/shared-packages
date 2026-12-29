@@ -34,6 +34,7 @@ import { PullRefresh } from '@12-apps/ui/utility/PullRefresh';
 | `offsetTop` | `number \| string` | `0` | Where the chip comes down from. A CSS length is web only. |
 | `zIndex` | `number \| string` | `1250` | Web: over a `Drawer`, under a `Dialog`. |
 | `dataTestId` | `string` | | On the web's host; on a device, on the live region. |
+| `onLoadError` | `(error: unknown) => void` | | Web: the gesture is a chunk of its own, asked for the first time a mount is `enabled` with an `onRefresh`. Told when it cannot be loaded; the page stays, and the next time it is turned on asks again. |
 | `indicatorTestId` | `string` | | On the chip; on a device, on the refresh control. |
 
 `PullRefreshIndicator` takes `phase` (`idle`, `pulling`, `armed`, `refreshing`),

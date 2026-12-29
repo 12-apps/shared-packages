@@ -72,7 +72,7 @@ export const PullsAndRefreshes: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = await canvas.findByText('Refreshed 0');
-    const chip = canvas.getByTestId('chip');
+    const chip = await canvas.findByTestId('chip');
 
     await expect(getComputedStyle(chip).opacity).toBe('0');
     await expect(chip.getBoundingClientRect().bottom).toBeLessThanOrEqual(0);

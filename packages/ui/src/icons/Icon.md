@@ -30,6 +30,10 @@ import LockOpenIcon from '@mui/icons-material/LockOpenOutlined';      // <LockOp
 import LockOpenIcon from '@12-apps/ui/icons/glyphs/LockOpenOutlined'; // <Icon glyph={LockOpenIcon} />
 ```
 
+A package or a page that draws only its own glyphs imports `GlyphIcon` from
+`@12-apps/ui/icons/GlyphIcon`: `Icon` with `glyph` alone, without the table of
+built-in names in the web bundle. On a device it is `Icon` itself.
+
 There is no barrel of glyphs on purpose: on native it would load all of them.
 
 The web `Icon` is MUI's `SvgIcon` drawing a path; the native `Icon` is
