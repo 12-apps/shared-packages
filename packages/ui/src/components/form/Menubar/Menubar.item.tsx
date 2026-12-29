@@ -14,6 +14,7 @@ import { sizeStyles } from './Menubar.styles';
 import type { MenubarItem, MenubarProps } from './Menubar.types';
 import { sxRem } from '../../../tokens/relative';
 import { onPage } from '../../../platform/on-page';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 export interface MenubarItemViewProps {
   item: MenubarItem;
@@ -105,6 +106,7 @@ export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
 
       {hasChildren && onPage(
         <Menu
+          sx={RAISED_POPUP}
           anchorEl={anchorEl}
           open={isOpen}
           onClose={onClose}

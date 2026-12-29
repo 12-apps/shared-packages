@@ -24,6 +24,7 @@ import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTrigger
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 /** One checkbox menu row with an optional trailing count. */
 function CheckboxRow({
@@ -257,6 +258,7 @@ function MultiSelectMenu<TValue extends string>({
   const { anchorWidth, align } = resolveMenuPlacement(matchAnchorWidth, anchorEl);
   return (
     <Menu
+      sx={RAISED_POPUP}
       anchorEl={anchorEl}
       open={open}
       onClose={close}
