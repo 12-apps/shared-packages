@@ -351,3 +351,30 @@ export const Submit: Story = {
     await waitFor(() => expect(canvas.getByTestId('submitted')).toHaveTextContent('Buscado: Centro'));
   },
 };
+
+/** `name`: the key a web form sends the value under. */
+export const NamedInAForm: Story = {
+  render: function NamedInAFormStory(args) {
+    const [sent, setSent] = useState('');
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSent(String(new FormData(event.currentTarget).get('email')));
+        }}
+      >
+        <Input {...args} />
+        <p data-testid="sent">{sent === '' ? 'Nada enviado' : `Enviado: ${sent}`}</p>
+      </form>
+    );
+  },
+  args: {
+    label: 'E-mail',
+    name: 'email',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText('E-mail'), 'ana@exemplo.com{Enter}');
+    await waitFor(() => expect(canvas.getByTestId('sent')).toHaveTextContent('Enviado: ana@exemplo.com'));
+  },
+};
