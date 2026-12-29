@@ -1,6 +1,8 @@
 /** How the web's gesture arrives: a chunk of its own, asked for only by a mount that can be pulled. */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PullRefreshProps } from './index';
@@ -82,6 +84,26 @@ describe('the gesture of PullRefresh', () => {
     first.unmount();
     render(<PullRefresh {...props()} />);
     expect(chips()).toHaveLength(1);
+  });
+
+  it('hydrates what the server drew when it is already here, and keeps the children', async () => {
+    const { PullRefresh } = await withChunk(real);
+    const page = <PullRefresh {...props({ indicatorTestId: 'late' })} />;
+    const host = document.createElement('div');
+    host.innerHTML = renderToString(page);
+    document.body.append(host);
+    const drawn = host.querySelector('input');
+    expect(drawn).not.toBeNull();
+    render(<PullRefresh {...props({ children: null })} />);
+    await screen.findByTestId('chip');
+
+    const onRecoverableError = vi.fn();
+    const root = await act(async () => hydrateRoot(host, page, { onRecoverableError }));
+    await screen.findByTestId('late');
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(host.querySelector('input')).toBe(drawn);
+    act(() => root.unmount());
+    host.remove();
   });
 
   it('tells the latest onLoadError when its chunk fails, keeps the page, and asks again when next turned on', async () => {

@@ -10,10 +10,24 @@ type Live = typeof import('./PullRefresh.live').PullRefreshLive;
 
 /** The gesture once its chunk has arrived, kept so that a later mount has it at once. */
 let arrived: Live | null = null;
+const waitingMounts = new Set<() => void>();
+
+const onArrival = (listener: () => void): (() => void) => {
+  waitingMounts.add(listener);
+  return () => waitingMounts.delete(listener);
+};
+
+function arrive(gesture: Live): void {
+  arrived = gesture;
+  waitingMounts.forEach((listener) => listener());
+}
+
+/** The server never draws the gesture, so hydration may not either, even when the chunk is already here. */
+const nothingYet = (): null => null;
 
 /** The gesture, loaded the first time a mount is `live`: most pages never are. */
 function useLiveGesture(live: boolean, onLoadError: PullRefreshProps['onLoadError']): Live | null {
-  const [gesture, setGesture] = React.useState(() => arrived);
+  const gesture = React.useSyncExternalStore(onArrival, () => arrived, nothingYet);
   const failed = React.useRef(onLoadError);
   React.useEffect(() => {
     failed.current = onLoadError;
@@ -22,10 +36,7 @@ function useLiveGesture(live: boolean, onLoadError: PullRefreshProps['onLoadErro
     if (!live) return undefined;
     let waiting = true;
     import('./PullRefresh.live').then(
-      ({ PullRefreshLive }) => {
-        arrived = PullRefreshLive;
-        if (waiting) setGesture(() => PullRefreshLive);
-      },
+      ({ PullRefreshLive }) => arrive(PullRefreshLive),
       (error: unknown) => {
         if (waiting) failed.current?.(error);
       },

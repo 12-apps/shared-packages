@@ -64,6 +64,13 @@ describe("ShareIcon", () => {
     expect(parts.map((part) => part.getAttribute("stroke"))).toEqual([null]);
   });
 
+  it("draws the box, its two lips and the arrow leaving it", () => {
+    const { container } = render(<ShareIcon />);
+    expect(container.querySelector("path")?.getAttribute("d")).toBe(
+      "M8 12.4H5.5a.9.9 0 0 1 0-1.8H8a.9.9 0 0 1 0 1.8ZM6.4 11.5v8a.9.9 0 0 1-1.8 0v-8a.9.9 0 0 1 1.8 0ZM5.5 18.6h13a.9.9 0 0 1 0 1.8h-13a.9.9 0 0 1 0-1.8ZM17.6 19.5v-8a.9.9 0 0 1 1.8 0v8a.9.9 0 0 1-1.8 0ZM18.5 12.4H16a.9.9 0 0 1 0-1.8h2.5a.9.9 0 0 1 0 1.8ZM11.1 14.5v-11a.9.9 0 0 1 1.8 0v11a.9.9 0 0 1-1.8 0ZM7.864 6.364l3.5-3.5a.9.9 0 0 1 1.272 1.272l-3.5 3.5a.9.9 0 0 1-1.272-1.272ZM12.636 2.864l3.5 3.5a.9.9 0 0 1-1.272 1.272l-3.5-3.5a.9.9 0 0 1 1.272-1.272Z",
+    );
+  });
+
   it("is decorative: the sentence names the action", () => {
     const { container } = render(<ShareIcon />);
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");

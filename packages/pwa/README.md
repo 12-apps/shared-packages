@@ -142,7 +142,8 @@ On the web the listeners and the chip are not on that path either: they are a
 chunk of their own, loaded the first time the platform needs the gesture. The
 children do not mount again when it arrives. If it cannot be loaded, the app
 stays as it was and `onDiagnostic` is told `pwa: pull-to-refresh not loaded`
-with the `reason`.
+with the `reason`; the chunk is asked for again the next time the
+gesture is turned on.
 
 ### `reloadApp()` is not quite `location.reload()`
 
