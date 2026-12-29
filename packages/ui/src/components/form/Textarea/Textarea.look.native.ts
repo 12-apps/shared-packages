@@ -7,7 +7,7 @@ import {
   TEXTAREA_PLACEHOLDER_OPACITY,
   TEXTAREA_SIZES,
 } from './Textarea.metrics';
-import { fadedInk, HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT, placeholderInk } from '../Input/Input.metrics';
+import { fadedInk, HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { controlNeutral } from '../../../tokens/field-paint.native';
 import { type PaintedRole, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
@@ -132,7 +132,7 @@ const GROWS_IN_A_BROWSER: TextStyle =
 
 /** The quiet ink at full strength; a disabled box keeps its fade. */
 export function textareaPlaceholderInk(theme: UiTheme, disabled: boolean): string {
-  return disabled ? fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY) : placeholderInk(theme);
+  return disabled ? fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY) : theme.palette.text.secondary;
 }
 
 /** The web's static label: body type at a medium weight, in the text's own ink. */

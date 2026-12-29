@@ -92,8 +92,8 @@ export const paperGlass = (theme: Theme, share: number): string => glassOf({ col
 /** An error's words, held on the fill the field stands on. */
 export const errorWord = (theme: Theme): string => heldOnFill(theme, roleWord(theme.palette.error));
 
-/** The placeholder is a word in the quiet ink at full strength. `wash` is the pane it stands on, if any. */
-export const placeholderWord = (theme: Theme, wash?: string): CSSObject => ({ color: wordHere(theme, 'secondary', wash), opacity: 1 });
+/** The placeholder is a word in the quiet ink at full strength: the theme's on the box's own paper, held on what shows through a glass `pane`. */
+export const placeholderWord = (theme: Theme, pane?: string): CSSObject => ({ color: pane ? wordHere(theme, 'secondary', pane) : theme.palette.text.secondary, opacity: 1 });
 
 /** The edge of an engaged field: the error's line, else the accent as a mark. */
 export const engagedLine = (theme: Theme, accent: PaintedRole, error?: boolean): string =>
