@@ -8,6 +8,8 @@ import type { Theme } from "@mui/material/styles/index.js";
 
 import { rem, sxRem } from "../../../tokens/relative";
 
+import { bandEndBleed } from "./data-views-band-end-bleed";
+import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 import { activeTabIndex, arrowTarget, tabLabel, type ScopeConfig } from "./data-views-scopes.core";
 
 export {
@@ -174,8 +176,8 @@ const STRIP_SX = {
   scrollbarWidth: "thin",
   borderBottom: 1,
   borderColor: "divider",
-  mx: { xs: -2, md: -3 },
-  px: { xs: 2, md: 3 },
+  ml: { xs: -TOOLBAR_BAND_INSET.compact, md: -TOOLBAR_BAND_INSET.wide },
+  pl: { xs: TOOLBAR_BAND_INSET.compact, md: TOOLBAR_BAND_INSET.wide },
 } as const;
 
 /**
@@ -212,7 +214,7 @@ export function DataViewsScopeTabs({
   const activeIndex = activeTabIndex(scopes, value);
 
   return (
-    <Box ref={stripRef} role="tablist" aria-label={copy.filters.scopesLabel} data-testid={`${testIdPrefix}-scopes`} sx={STRIP_SX}>
+    <Box ref={stripRef} role="tablist" aria-label={copy.filters.scopesLabel} data-testid={`${testIdPrefix}-scopes`} sx={[STRIP_SX, bandEndBleed]}>
       {scopes.map((scope, index) => (
         <ScopeTab
           key={scope.id}
