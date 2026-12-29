@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Table } from './Table.native';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
+import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Box } from '../../layout/Box/Box.native';
 import { KeepTogether } from '../../typography/KeepTogether/KeepTogether.native';
@@ -52,31 +53,28 @@ describe.each([
     expect(isHeld('words')).toBe(true);
   });
 
-  it('are held each on its own, out of a fragment too, with no box added round them', () => {
-    draw(
-      inCell(
-        <>
-          {held}
-          <RNText testID="more">{WORDS}</RNText>
-        </>,
-      ),
-    );
-    expect([isHeld('words'), isHeld('more')]).toEqual([true, true]);
-    expect(screen.getByTestId('words').nextElementSibling).toBe(screen.getByTestId('more'));
+  it('are held out of a fragment too, beside a child that draws nothing', () => {
+    draw(inCell(<>{false}<>{held}</></>));
+    expect(isHeld('words')).toBe(true);
+  });
+
+  // Two texts that may both shrink share the lack of room, and a short amount would break inside its digits.
+  it.each([
+    ['a text', <RNText key="x" testID="other">{WORDS}</RNText>],
+    ['a box', <Box key="x" testID="other"><Text>{WORDS}</Text></Box>],
+    ['an icon', <Icon key="x" name="ArrowUpward" testID="other" />],
+  ])('are left as given beside %s, out of a fragment too', (_name, other) => {
+    draw(inCell(<>{held}<>{other}</></>));
+    expect([isHeld('words'), isHeld('other')]).toEqual([false, false]);
   });
 
   it("keep the caller's own style, and a box is left as given", () => {
-    draw(
-      inCell(
-        <>
-          <RNText testID="own" style={{ flexShrink: 0 }}>
-            {WORDS}
-          </RNText>
-          <Box testID="box">{held}</Box>
-        </>,
-      ),
-    );
-    expect([isHeld('own'), isHeld('box')]).toEqual([false, false]);
+    const own = <RNText testID="own" style={{ flexShrink: 0 }}>{WORDS}</RNText>;
+    const { unmount } = draw(inCell(own));
+    expect(isHeld('own')).toBe(false);
+    unmount();
+    draw(inCell(<Box testID="box">{held}</Box>));
+    expect(isHeld('box')).toBe(false);
   });
 });
 

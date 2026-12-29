@@ -46,6 +46,7 @@ describe('KeepTogether (native)', () => {
   it.each([
     ['a hyphen between spaces', 'Souza - DRIVER', 'Souza\u00A0\u2060-\u2060\u00A0DRIVER'],
     ['two hyphens', 'a -- b', 'a\u00A0\u2060-\u2060\u2060-\u2060\u00A0b'],
+    ['a typographic hyphen', 'req\u20101', 'req\u2060\u2010\u20601'],
     ['an en dash', '2026–2027', '2026\u2060–\u20602027'],
     ['an em dash', 'Ana—Lima', 'Ana\u2060—\u2060Lima'],
     ['an ellipsis', 'Ana…Lima', 'Ana\u2060…\u2060Lima'],

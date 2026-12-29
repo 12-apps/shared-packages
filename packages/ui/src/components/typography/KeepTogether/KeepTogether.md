@@ -34,8 +34,10 @@ import { Text } from '@12-apps/ui/typography/Text';
   text's round it, and so is the line under or through it.
 - **Words wider than the whole line wrap inside the piece.** They never run past
   the edge, on a 320 px screen with a large root font either. On a device that
-  covers a `Text` drawn straight in a `Table` or `DataGrid` cell; one inside a
-  `Box` in the cell needs `minWidth={0}` and `shrink` on that `Box`.
+  covers a `Text` that is all a `Table` or `DataGrid` cell draws. Beside another
+  text, an icon or a chip it is not held to the cell: put the words in one
+  `Text`, with the `KeepTogether` inside it. One inside a `Box` in the cell needs
+  `minWidth={0}` and `shrink={1}` on that `Box`.
 - **A box sized from its content is as wide as the held words**: a table's
   column, or a row's child with no `minWidth={0}`. Where that is too wide, give
   `from` a width they fit in, or measure and pass `held={false}`.

@@ -7,6 +7,7 @@ import { flatten, isText } from '../../../platform/text-runs';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Heading } from '../../typography/Heading/Heading.native';
+import { KeepTogether } from '../../typography/KeepTogether/KeepTogether.native';
 import { Paragraph } from '../../typography/Paragraph/Paragraph.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -21,9 +22,11 @@ import { Text } from '../../typography/Text/Text.native';
 type Props = Record<string, unknown> & { children?: React.ReactNode };
 
 const TEXTS: readonly unknown[] = [RNText, Text, Heading, Paragraph];
+/** What a line's words may stand in: a text, or a piece of one held together. */
+const LINES: readonly unknown[] = [...TEXTS, KeepTogether];
 const BOXES: readonly unknown[] = [View, Box, Stack];
 /** Whether an element's type is one the reader looks into. */
-const isKnown = (type: unknown): boolean => TEXTS.includes(type) || BOXES.includes(type) || type === Icon;
+const isKnown = (type: unknown): boolean => LINES.includes(type) || BOXES.includes(type) || type === Icon;
 
 /** Whether a prop is a handler that may be how the element is pressed: any but the layout's. */
 const isHandler = ([key, value]: [string, unknown]): boolean =>
@@ -75,7 +78,7 @@ const elementWords = ({ type, props }: React.ReactElement<Props>): string | null
   if (isHidden(props)) return '';
   if (mayBeUndrawn(props) || Object.entries(props).some(saysMore)) return null;
   if (type === Icon) return String(props.label ?? '');
-  const inside = wordsIn(props.children, TEXTS.includes(type));
+  const inside = wordsIn(props.children, LINES.includes(type));
   return inside === null ? null : labelled(props, inside);
 };
 
