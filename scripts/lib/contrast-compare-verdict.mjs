@@ -36,8 +36,7 @@ export function minimumFor(item, declared) {
  */
 export function verdict(a, b, minimum) {
   if (b >= a - TOLERANCE) return "ok";
-  if (b < minimum) return "below-min";
-  return a >= minimum ? "lost-headroom" : "ok";
+  return b < minimum ? "below-min" : "lost-headroom";
 }
 
 /** Properties a contrast reading covers. The rest is painted another way, not another colour. */
