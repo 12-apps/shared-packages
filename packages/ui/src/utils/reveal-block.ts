@@ -58,23 +58,19 @@ function inset(value: RevealTopInset | undefined, blockTop = 0): number {
   return Number.isFinite(px) && px > 0 ? px : 0;
 }
 
-/** The nearest ancestor that scrolls vertically, or `null` for the page itself. */
-function scroller(el: HTMLElement): HTMLElement | null {
-  for (let node = el.parentElement; node !== null; node = node.parentElement) {
-    const { overflowY } = window.getComputedStyle(node);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
-      return node;
-    }
+/**
+ * The nearest ancestor that scrolls vertically, or `null` for the page itself.
+ * With `heldByFixed`, the search ends at the first fixed element: `'held'`,
+ * since no scroll outside it moves the block.
+ */
+function scroller(el: HTMLElement, heldByFixed: boolean): HTMLElement | 'held' | null {
+  for (let node: HTMLElement | null = el; node !== null; node = node.parentElement) {
+    const { overflowY, position } = window.getComputedStyle(node);
+    const scrolls = overflowY === 'auto' || overflowY === 'scroll';
+    if (node !== el && scrolls && node.scrollHeight > node.clientHeight) return node;
+    if (heldByFixed && position === 'fixed') return 'held';
   }
   return null;
-}
-
-/** Whether `el` is in a fixed layer (a dialog), which no scroll of the page moves. */
-function fixedInPlace(el: HTMLElement): boolean {
-  for (let node: HTMLElement | null = el; node !== null; node = node.parentElement) {
-    if (window.getComputedStyle(node).position === 'fixed') return true;
-  }
-  return false;
 }
 
 /** Whether the visitor asked the system for less motion. */
@@ -100,10 +96,10 @@ export function revealBlock(el: HTMLElement | null, options: RevealOptions = {})
   // nothing on screen to reveal, so nothing is measured — the ancestor walk
   // and the insets are a computed-style lookup each.
   if (rect.width === 0 && rect.height === 0) return;
-  const own = scroller(el);
   // `start` moves even a block in view: from a dialog whose pane has no overflow
-  // that would be the page behind it, for nothing.
-  if (own === null && options.align === 'start' && fixedInPlace(el)) return;
+  // that would be what is behind it, for nothing.
+  const own = scroller(el, options.align === 'start');
+  if (own === 'held') return;
   const delta = scrollNeeded(rect, own, options);
   if (delta === 0) return;
   (own ?? window).scrollBy({ top: delta, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });

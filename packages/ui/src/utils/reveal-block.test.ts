@@ -303,4 +303,42 @@ describe("revealBlock with align: start", () => {
     expect(scrollBy).toHaveBeenCalledTimes(1);
     dialog.remove();
   });
+
+  function overflowing(height: number): { pane: HTMLElement; paneScroll: ReturnType<typeof vi.fn> } {
+    const pane = document.createElement("div");
+    pane.style.overflowY = "auto";
+    Object.defineProperty(pane, "scrollHeight", { value: 2000 });
+    Object.defineProperty(pane, "clientHeight", { value: height });
+    pane.getBoundingClientRect = () => rect(0, height);
+    const paneScroll = vi.fn();
+    pane.scrollBy = paneScroll as unknown as typeof pane.scrollBy;
+    return { pane, paneScroll };
+  }
+
+  it("does not scroll a pane around a fixed layer that was not portalled out of it", () => {
+    const { pane: shell, paneScroll } = overflowing(600);
+    const layer = document.createElement("div");
+    layer.style.position = "fixed";
+    layer.append(box);
+    shell.append(layer);
+    document.body.append(shell);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(paneScroll).not.toHaveBeenCalled();
+    expect(scrollBy).not.toHaveBeenCalled();
+    shell.remove();
+  });
+
+  it("scrolls the overflowing pane inside a fixed layer", () => {
+    const inside = overflowing(600);
+    const layer = document.createElement("div");
+    layer.style.position = "fixed";
+    inside.pane.append(box);
+    layer.append(inside.pane);
+    document.body.append(layer);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(inside.paneScroll).toHaveBeenCalledWith({ top: 288, behavior: "smooth" });
+    layer.remove();
+  });
 });
