@@ -132,14 +132,11 @@ const ContentEditableDiv = styled('div')<{
       backdropFilter: `blur(${rem(theme, 20)})` }),
 
     '&:hover': {
-      backgroundColor: glass
-        ? paperGlass(theme, 0.15)
-        : paperGlass(theme, 0.9) },
+      backgroundColor: paperGlass(theme, glass ? 0.15 : 0.9) },
 
     // Focused, the 1px edge doubles inside the box (an inset shadow, so nothing
     // moves), as every other field's does, under the halo.
-    '&:focus': {
-      ...focusRingStyles(theme, colorPalette, error) },
+    '&:focus': focusRingStyles(theme, colorPalette, error),
 
     '& > *': {
       margin: '0.5em 0' },

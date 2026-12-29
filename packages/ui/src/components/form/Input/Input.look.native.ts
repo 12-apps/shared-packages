@@ -118,11 +118,12 @@ function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState
   const { primary } = theme.palette;
   if (variant === 'gradient' && state.focused) return focusedShadedEdge(theme, variant, primary.dark);
   if (variant === 'gradient' || state.focused) return roleMark(theme, primary);
-  if (variant === 'filled') {
-    return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
-  }
-  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  return restingEdge(theme, variant);
 }
+
+/** The edge of a field nobody is in and nothing is wrong with. */
+const restingEdge = (theme: UiTheme, variant: InputVariant): string =>
+  variant === 'filled' ? UNDERLINE_COLOR[theme.mode] : resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
 
 /** The tone a field in error or warning draws its edge in; error wins. */
 function toneOf(theme: UiTheme, state: FieldState): UiTheme['palette']['danger'] | undefined {
