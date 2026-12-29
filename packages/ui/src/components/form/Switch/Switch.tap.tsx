@@ -53,9 +53,9 @@ export const TAP_THROUGH = {
 } as const;
 
 /**
- * `tapSize` on the web: an empty `<label for>` behind the control, so the
- * browser itself focuses and toggles the input, and does neither when it is
- * disabled. Hidden from assistive technology: it adds nothing to the name.
+ * `tapSize` on the web: an empty `<label for>` behind the control, which passes
+ * a press on to the input of the switch that answers. Hidden from assistive
+ * technology: it adds nothing to the name.
  */
 export const SwitchTapArea: React.FC<{
   flags: { tapSize?: number; loading?: boolean };
@@ -70,16 +70,17 @@ export const SwitchTapArea: React.FC<{
     style={flags.loading || disabled ? undefined : { cursor: 'pointer' }}
     data-testid={`${dataTestId ?? 'switch'}-tap-area`}
     onClick={(event) => {
-      // The label's own click stops here; the click it makes on the input is the one a row hears.
-      event.stopPropagation();
-      const nearest = nearestTapArea(event.currentTarget, event.clientX, event.clientY);
-      if (nearest === event.currentTarget) return;
-      // Another switch answers, or none does when this one is hidden: either way not this label's own.
+      // The label's own default scrolls a partly hidden switch into view, and may be the wrong switch's.
       event.preventDefault();
+      const control = nearestTapArea(event.currentTarget, event.clientX, event.clientY)?.control;
+      // No switch answers: what is behind, a clickable row, hears this press.
+      if (!control || control.matches(':disabled')) return;
+      // The click made on the input is the one a row hears.
+      event.stopPropagation();
       // A finger landed here, not a keyboard, so the switch takes focus with no focus ring.
       const quiet: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: false };
-      nearest?.control?.focus(quiet);
-      nearest?.control?.click();
+      control.focus(quiet);
+      control.click();
     }}
   >
     <TapReach tapSize={flags.tapSize} focusable="false">

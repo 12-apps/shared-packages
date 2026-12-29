@@ -23,23 +23,30 @@ function areaOf(element: Element): HTMLLabelElement | undefined {
 /** Part of a touch area itself, not of the control drawn over it. */
 const isInvisible = (element: Element): boolean => element.closest(`[${TAP_AREA_ATTRIBUTE}]`) !== null;
 
-/** What is under a point, topmost first: nothing outside the viewport, or without hit testing (jsdom). */
+/** What is under a point, topmost first: nothing without hit testing (jsdom). */
 function under(area: HTMLElement, x: number, y: number): Element[] {
   // Inside a shadow root the document sees only the host.
   const root = area.getRootNode() as Document | ShadowRoot;
   return root.elementsFromPoint?.(x, y) ?? [];
 }
 
+/** The nearest point a browser can look at: it finds nothing outside the viewport. */
+const within = (value: number, size: number): number => Math.min(Math.max(value, 0), size - 1);
+
 /**
- * Whether the middle of an area's control is in sight. The invisible area of a
- * neighbour covers nothing, so it is looked through; where nothing is found,
- * nothing covers it.
+ * Whether the middle of an area's control is in sight, or, past the edge of the
+ * viewport, the part of it nearest the middle. The invisible area of a neighbour
+ * covers nothing, so it is looked through.
  */
 function isInSight(area: HTMLLabelElement): boolean {
   const box = area.getBoundingClientRect();
-  const top = under(area, box.left + box.width / 2, box.top + box.height / 2).find(
-    (element) => areaOf(element) === area || !isInvisible(element),
-  );
+  const { innerWidth, innerHeight } = window;
+  const past = box.right <= 0 || box.bottom <= 0 || box.left >= innerWidth || box.top >= innerHeight;
+  // jsdom gives every box no size, and no place either.
+  if (past && box.height > 0) return false;
+  const x = within(box.left + box.width / 2, innerWidth);
+  const y = within(box.top + box.height / 2, innerHeight);
+  const top = under(area, x, y).find((element) => areaOf(element) === area || !isInvisible(element));
   return !top || areaOf(top) === area;
 }
 

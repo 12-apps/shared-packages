@@ -299,17 +299,22 @@ import Close from '@mui/icons-material/Close';
   for its own with `tapSize={44}`.
 - **`tapSize` grows the touch area, never the drawing.** The area is at least
   that wide and tall, centred on the control, takes no room in the row and is
-  invisible to assistive technology. A press on it toggles the switch once, and
-  does nothing while it is `disabled` or `loading`. It stays at the number under
-  a compact density. Where two rows sit closer than `tapSize`, a touch between
-  them goes to the nearer switch, as long as BOTH set `tapSize`: beside a switch
-  without it, or any other control, the area simply lies over what it reaches,
-  so set it on every row of a list or on none.
+  invisible to assistive technology. A press on it toggles the switch once. While
+  it is `disabled` or `loading` the switch does nothing, and a clickable row
+  behind it hears the press, as it does with no `tapSize`. It stays at the
+  number under a compact density. Where two rows sit closer than `tapSize`, a
+  touch between them goes to the nearer switch, as long as BOTH set `tapSize`:
+  beside a switch without it, or any other control, the area simply lies over
+  what it reaches, so set it on every row of a list or on none.
 - **A switch out of sight does not answer through its `tapSize` area.** While
   the middle of the control is covered (a dialog, a sticky header) or cut off by
-  the edge of a scroller, a press on the area goes to the nearest switch in
-  sight there, or to nobody. The part of the drawing still in sight keeps
-  working, as it does with no `tapSize`.
+  the edge of a scroller, or the whole control is past the edge of the window, a
+  press on the area goes to the nearest switch in sight there, else to what is
+  behind it, such as a clickable row. The part of the drawing still in sight
+  keeps working, as it does with no `tapSize`, and a switch partly past the edge
+  of the window keeps its area.
+- **A press on the area never scrolls the page or a list** to bring the switch
+  into view.
 - **The area never makes a list scroll:** at the edge of something that scrolls
   or clips it is cut instead. Measured in a scroller with no padding at `44`,
   where 22px each way is the whole area and the drawing sits 3.5px above the

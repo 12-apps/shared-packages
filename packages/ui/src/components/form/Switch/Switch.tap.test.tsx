@@ -164,6 +164,59 @@ describe('Switch tapSize (web)', () => {
     // eslint-disable-next-line test-flakiness/no-focus-check -- a press focuses synchronously, inside `fireEvent`.
     expect(screen.getByTestId('s')).not.toHaveFocus();
   });
+
+  /** Two clickable rows, `a` at 15 and `b` at 45, under a header that ends at `edge`. */
+  const clickableRows = (edge: number, flags: { disabled?: boolean } = {}) => {
+    const heard = { a: vi.fn(), b: vi.fn(), rowA: vi.fn(), rowB: vi.fn() };
+    render(
+      <>
+        <div onClick={heard.rowA}>
+          <Switch dataTestId="a" tapSize={44} onChange={heard.a} {...flags} />
+        </div>
+        <div onClick={heard.rowB}>
+          <Switch dataTestId="b" tapSize={44} onChange={heard.b} />
+        </div>
+        <div data-testid="header" />
+      </>,
+    );
+    overlap([[screen.getByTestId('header'), edge / 2, edge / 2], [area('b'), 45], [area('a'), 15]]);
+    return heard;
+  };
+
+  it('lets the row under it hear, once, a press that no switch answers', () => {
+    const heard = clickableRows(20);
+    // `false`: the label's own default, which would toggle the hidden switch, is prevented.
+    expect(fireEvent.click(area('a'), { clientX: 25, clientY: 21 })).toBe(false);
+    expect(heard.rowA).toHaveBeenCalledTimes(1);
+    expect(heard.a).not.toHaveBeenCalled();
+    expect(heard.rowB).not.toHaveBeenCalled();
+  });
+
+  it('lets the row under it hear, once, a press on a switch that cannot be used', () => {
+    const heard = clickableRows(0, { disabled: true });
+    fireEvent.click(area('a'), { clientX: 25, clientY: 15 });
+    expect(heard.rowA).toHaveBeenCalledTimes(1);
+    expect(heard.a).not.toHaveBeenCalled();
+  });
+
+  it('gives a press another switch answers to the row of that switch only', () => {
+    const heard = clickableRows(20);
+    fireEvent.click(area('a'), { clientX: 25, clientY: 24 });
+    expect(heard.b).toHaveBeenCalledTimes(1);
+    expect(heard.rowB).toHaveBeenCalledTimes(1);
+    expect(heard.rowA).not.toHaveBeenCalled();
+  });
+
+  it('focuses its own switch without scrolling to it, and toggles it once', () => {
+    const onChange = vi.fn();
+    render(<Switch dataTestId="s" tapSize={44} onChange={onChange} />);
+    const focus = vi.spyOn(screen.getByTestId('s'), 'focus');
+    fireEvent.click(area());
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
+    // eslint-disable-next-line test-flakiness/no-focus-check -- a press focuses synchronously, inside `fireEvent`.
+    expect(screen.getByTestId('s')).toHaveFocus();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('nearestTapArea', () => {
@@ -232,13 +285,37 @@ describe('nearestTapArea', () => {
     expect(nearestTapArea(area('a'), 25, 21)).toBe(area('a'));
   });
 
-  it('counts a middle outside the viewport as in sight', () => {
+  /** A switch whose middle is at `middle`, 17 each way. jsdom's window is 768 tall; a browser finds nothing outside it. */
+  const atPageEdge = (middle: number, cover?: Laid): void => {
     render(<Switch dataTestId="a" tapSize={44} />);
-    overlap([[area('a'), -5]]);
+    overlap([...(cover ? [cover] : []), [area('a'), middle, 17]]);
     const hit = document.elementsFromPoint.bind(document);
     // eslint-disable-next-line test-flakiness/no-global-state-mutation -- a browser finds nothing out there; `afterEach` removes it.
-    document.elementsFromPoint = (x, y) => (y < 0 ? [] : hit(x, y));
-    expect(nearestTapArea(area('a'), 25, 5)).toBe(area('a'));
+    document.elementsFromPoint = (x, y) => (y < 0 || y >= 768 ? [] : hit(x, y));
+  };
+
+  it.each([
+    ['above', -17, 1],
+    ['just above', -17.5, 1],
+    ['below', 785, 767],
+    ['just below', 785.5, 767],
+  ])('gives nothing to a switch out of the viewport, %s', (_name, middle, y) => {
+    atPageEdge(middle);
+    expect(nearestTapArea(area('a'), 25, y)).toBeUndefined();
+  });
+
+  it.each([
+    ['top', -10, 3],
+    ['bottom', 778, 765],
+  ])('keeps the area of a switch partly in sight at the %s of the viewport', (_name, middle, y) => {
+    atPageEdge(middle);
+    expect(nearestTapArea(area('a'), 25, y)).toBe(area('a'));
+  });
+
+  it('gives nothing to a switch partly past the top of the viewport, the rest under a header', () => {
+    const header = document.createElement('div');
+    atPageEdge(-10, [header, 4, 4]);
+    expect(nearestTapArea(area('a'), 60, 3)).toBeUndefined();
   });
 
   it('is not hidden by the invisible area of a neighbour', () => {
