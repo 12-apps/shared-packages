@@ -14,12 +14,12 @@
 import React from 'react';
 import { Platform, type ViewStyle } from 'react-native';
 
-import { plainText } from '../../../platform/text-children';
 import { estimateText } from '../HeatMap/heat-map-measure.base';
 
 import { isFixedWidth } from './Table.layout';
 import { TABLE_COLUMN_MIN_WIDTH } from './Table.metrics';
 import type { ColumnConfig } from './Table.types.native';
+import { cellText } from './TableCellWords.native';
 
 /** A cell's clip: whatever it holds stays inside its column. */
 export const CELL_CLIP: ViewStyle = { overflow: 'hidden' };
@@ -117,16 +117,10 @@ export const fitColumns = <C extends FitColumn, R>(
     return needed > floor ? { ...column, minWidth: needed } : column;
   });
 
-/** The text a drawn cell shows, or null when it draws something else. */
-export const cellText = (content: React.ReactNode): string | null =>
-  React.isValidElement<{ children?: React.ReactNode }>(content)
-    ? plainText(content.props.children)
-    : plainText(content);
-
 /**
- * A body cell's name on a device: `"<column>, <text>"` when the cell is plain
- * text. The web's grid and table roles already pair a cell with its header,
- * so it gets none there, nor does a cell whose column has no text name (an
+ * A body cell's name on a device: `"<column>, <text>"` when what the cell
+ * shows is words (`cellText`). The web's grid and table roles already pair a
+ * cell with its header, so it gets none there, nor does a cell whose column has no text name (an
  * empty one included, so no cell is named `", <text>"`).
  */
 export const cellName = (column: string | null | undefined, content: React.ReactNode): string | undefined => {

@@ -177,10 +177,10 @@ native alike:
 ```
 
 - **`rowHeader`** draws the column's cells as `<th scope="row">`, in the look of any other cell. Set it on one column, and not on one that `responsive` may hide: with it goes the name of every row.
-- **`header`** is any node. The column's `label` stays its name for a screen reader, the column menu and the sort button.
+- **`header`** is any node. The column's `label` stays its name for a screen reader, the column menu and the sort button. One that draws nothing (`false`, `''`) leaves the `label` drawn.
 - **`cellLabel`** gives the words of a cell that draws a mark. They are read in place of what the cell draws, so leave them out (`undefined`) for a cell that already shows its text, and for one that holds a control.
 - **`shaded`** lays the hover ground over the row's own, so a striped or a selected row still shows through.
-- **`sections`**: one `<tbody>` each, its `title` in a `<th scope="colgroup">`. A section with no `title` has no heading; one with no rows draws nothing, heading included; when none has a row the table shows its empty state. Stripes start again in each section, its heading counted. Sorting stays the caller's, section by section. With `virtualScrolling` every row is drawn: `containerHeight` still sizes the scroller.
+- **`sections`**: one `<tbody>` each, its `title` in a `<th scope="colgroup">`. A section with no `title` has no heading; one with no rows draws nothing, heading included; when none has a row the table shows its empty state. Stripes start again in each section, its heading counted. Sorting stays the caller's, section by section. With `virtualScrolling` every row is drawn: `containerHeight` still sizes the scroller. The title stays at the scroller's left while the rows scroll sideways.
 - **Long words**: on web a table column grows to its longest word. Draw the text with `<Text wrapAnywhere>` in `render` and `header`, and give the column a `minWidth`, and it breaks inside the column instead. Centre a header of your own with `<Text align="center">`, not with `align="center"` on a `Box` around it: under react-native-web that `Box` lets a long word run past the column.
 - **A mark beside text**: put the icon in `<Box direction="row" justify="center">`, or it sits on the text's baseline and makes its row taller.
 

@@ -16,7 +16,7 @@ import { Text } from '../../typography/Text/Text.native';
 
 import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
-import { nextSortDirection, selectAllState } from './Table.model';
+import { nextSortDirection, ownHeader, selectAllState } from './Table.model';
 import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps, TableVerticalAlign } from './Table.types.native';
 import {
   CELL_CLIP,
@@ -103,7 +103,7 @@ const HELD: ViewStyle = { flexShrink: 1, minWidth: 0 };
 
 /** What a header cell shows: the column's `header`, its bare text drawn as a label, else the `label`. */
 const headerContent = (column: ColumnConfig, theme: UiTheme, density: TableDensity): React.ReactNode => {
-  const drawn = column.header ?? column.label;
+  const drawn = ownHeader(column) ?? column.label;
   const text = plainText(drawn);
   if (text === null) return callerContent(drawn, theme, density);
   return (
@@ -132,7 +132,7 @@ const HeaderCell: React.FC<{
   const style: ViewStyle = { ...cellStyle(theme, width, padding, column.align), ...look };
   const content = headerContent(column, theme, density);
   const label = held ? <Held>{content}</Held> : content;
-  const name = column.header ? { 'aria-label': column.label } : undefined;
+  const name = ownHeader(column) === undefined ? undefined : { 'aria-label': column.label };
   if (!sortable || column.sortable === false) {
     return (
       <View testID={testID} role="columnheader" {...name} style={style}>
@@ -202,7 +202,7 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           sortable={props.sortable}
           sortConfig={props.sortConfig}
           onSortChange={props.onSortChange}
-          held={column.header !== undefined || compares(columns)}
+          held={ownHeader(column) !== undefined || compares(columns)}
           testID={`${testID}-${column.key}`}
         />
       ))}

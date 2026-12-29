@@ -13,9 +13,9 @@ import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
 import { rowReactKey } from '../../../utils/row-identity';
 
-import { bodyCellStyle, headerCellStyle, sectionCellStyle, spokenContent, VIRTUAL_ALIGN } from './TableCellLook';
+import { bodyCellStyle, headerCellStyle, sectionCellStyle, sectionTitleStyle, spokenContent, VIRTUAL_ALIGN } from './TableCellLook';
 import { tableRowHeight } from './Table.helpers';
-import { drawnSections, nextSortDirection, selectAllState } from './Table.model';
+import { drawnSections, nextSortDirection, ownHeader, selectAllState } from './Table.model';
 import { useTableRowRenderer } from './TableParts.hooks';
 import type {
   ColumnConfig,
@@ -54,7 +54,8 @@ const HeaderCell: React.FC<{
   const theme = useTheme();
   const canSort = Boolean(sortable) && column.sortable !== false;
   const isSorted = sortConfig?.key === column.key;
-  const drawn = column.header ?? column.label;
+  const own = ownHeader(column);
+  const drawn = own ?? column.label;
 
   return (
     <TableCell
@@ -64,7 +65,7 @@ const HeaderCell: React.FC<{
         width: columnLength(theme, column.width),
         ...headerCellStyle(theme, column),
       }}
-      aria-label={column.header ? column.label : undefined}
+      aria-label={own === undefined ? undefined : column.label}
       aria-sort={ariaSortFor(canSort, isSorted, sortConfig?.direction)}
     >
       {canSort ? (
@@ -351,7 +352,7 @@ const SectionedBody: React.FC<{
           {section.headed && (
             <tr>
               <TableCell component="th" scope="colgroup" colSpan={colSpan} style={sectionCellStyle(theme)}>
-                {section.title}
+                <div style={sectionTitleStyle(theme)}>{section.title}</div>
               </TableCell>
             </tr>
           )}

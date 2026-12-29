@@ -170,7 +170,7 @@ describe('Table sections, on the web', () => {
     const { container } = draw({ data: undefined, sections: SECTIONS, selectable: true });
     const bodies = container.querySelectorAll('tbody');
     expect(Array.from(bodies, (body) => body.rows.length)).toEqual([3, 1]);
-    const heading = screen.getByText('Inside');
+    const heading = screen.getByRole('columnheader', { name: 'Inside' });
     expect([heading.tagName, heading.getAttribute('scope'), heading.getAttribute('colspan')]).toEqual(['TH', 'colgroup', '4']);
     expect(groundOf(heading)).toBe(HOVER);
   });

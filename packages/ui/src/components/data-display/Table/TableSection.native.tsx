@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, View } from 'react-native';
+import { Animated, Platform, View } from 'react-native';
 
 import { plainText } from '../../../platform/text-children';
 import type { UiTheme } from '../../../tokens/theme';
@@ -13,35 +13,49 @@ import { callerContent } from './TableParts.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
+/** How far a sideways-scrolled table has moved, and the width it shows; both 0 while it fits. */
+export interface SidewaysScroll {
+  x: Animated.Value;
+  shown: number;
+}
+
 /**
  * The heading over a section's rows, the width of the table. A browser hears
  * a header cell, as the web's `<th scope="colgroup">`; a device, which has no
  * table roles, a heading it can jump to. Words are read as one element; a node
- * is not, which would put what it holds, a button say, out of reach.
+ * is not, which would put what it holds, a button say, out of reach. What it
+ * shows moves with the scroller, so it stays in sight and wraps to the width
+ * on screen while the rows scroll sideways.
  */
 export const SectionHeading: React.FC<{
   theme: UiTheme;
   density: TableDensity;
   title: React.ReactNode;
+  scroll: SidewaysScroll;
   testID: string;
-}> = ({ theme, density, title, testID }) => {
+}> = ({ theme, density, title, scroll, testID }) => {
   const { cellPadding, fontSize } = TABLE_DENSITY_METRICS[density];
   const text = plainText(title);
   const device = Platform.OS !== 'web';
+  const padding = dp(theme, cellPadding[1]);
   return (
     <Box testID={testID} role="row" bg={TABLE_INK.sectionBg} bordered="bottom" borderColor={TABLE_INK.rule}>
       <View
         role={device ? 'heading' : 'columnheader'}
         accessible={(device && text !== null) || undefined}
-        style={{ paddingVertical: dp(theme, cellPadding[0]), paddingHorizontal: dp(theme, cellPadding[1]) }}
+        style={{ paddingVertical: dp(theme, cellPadding[0]), paddingHorizontal: padding }}
       >
-        {text === null ? (
-          callerContent(title, theme, density)
-        ) : (
-          <Text weight="semibold" color={TABLE_INK.sectionText} size={fontSize}>
-            {text}
-          </Text>
-        )}
+        <Animated.View
+          style={scroll.shown > 0 && { width: scroll.shown - 2 * padding, transform: [{ translateX: scroll.x }] }}
+        >
+          {text === null ? (
+            callerContent(title, theme, density)
+          ) : (
+            <Text weight="semibold" color={TABLE_INK.sectionText} size={fontSize}>
+              {text}
+            </Text>
+          )}
+        </Animated.View>
       </View>
     </Box>
   );

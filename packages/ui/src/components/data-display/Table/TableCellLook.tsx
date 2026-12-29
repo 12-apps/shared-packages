@@ -3,7 +3,9 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
+import { rem } from '../../../tokens/relative';
 
+import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import type { ColumnConfig, TableVerticalAlign } from './Table.types';
 
 /**
@@ -36,6 +38,22 @@ export const sectionCellStyle = (theme: Theme): React.CSSProperties => ({
   color: theme.palette.text.secondary,
   backgroundColor: theme.palette.action.hover,
 });
+
+/**
+ * The heading's words, which stay at the scroller's left edge while the rows
+ * scroll sideways: the cell spans the table, so it is the words that stick, a
+ * compact cell's padding in, and wrap within the window whatever the padding.
+ */
+export const sectionTitleStyle = (theme: Theme): React.CSSProperties => {
+  const inset = rem(theme, TABLE_DENSITY_METRICS.compact.cellPadding[1]);
+  const widestPadding = rem(theme, TABLE_DENSITY_METRICS.comfortable.cellPadding[1]);
+  return {
+    position: 'sticky',
+    insetInlineStart: inset,
+    width: 'fit-content',
+    maxWidth: `min(100%, calc(100vw - 2 * ${widestPadding}))`,
+  };
+};
 
 /** `verticalAlign` for a virtual cell, whose content is placed in a flex box. */
 export const VIRTUAL_ALIGN: Record<TableVerticalAlign, React.CSSProperties['alignItems']> = {

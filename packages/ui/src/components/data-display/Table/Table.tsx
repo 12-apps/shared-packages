@@ -31,7 +31,7 @@ import { rem } from '../../../tokens/relative';
 // Helper function to get stripe color from theme
 const StyledTable = styled(MuiTable, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'glow', 'pulse', 'hoverable', 'density', 'stickyHeader', 'stripeColor', 'virtualised'].includes(prop as string) })<{
+    !['customVariant', 'glow', 'pulse', 'hoverable', 'density', 'stickyHeader', 'stripeColor', 'virtualised', 'sectioned'].includes(prop as string) })<{
   customVariant?: string;
   glow?: boolean;
   pulse?: boolean;
@@ -40,7 +40,8 @@ const StyledTable = styled(MuiTable, {
   stickyHeader?: boolean;
   stripeColor?: TableStripeColor;
   virtualised?: boolean;
-}>(({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor = 'neutral', virtualised }) => {
+  sectioned?: boolean;
+}>(({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor = 'neutral', virtualised, sectioned }) => {
   return tableStyles({
     theme,
     customVariant,
@@ -50,7 +51,8 @@ const StyledTable = styled(MuiTable, {
     density,
     stickyHeader,
     stripeColor,
-    virtualised });
+    virtualised,
+    sectioned });
 });
 
 // Virtual Scrolling Hook
@@ -101,12 +103,13 @@ const TableShell: React.FC<{
 
 const SKELETON_ROW_COUNT = TABLE_SKELETON_ROWS;
 
-const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[] }> = ({ columns }) => {
+const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[]; selectable?: boolean }> = ({ columns, selectable }) => {
   const theme = useTheme();
   return (
     <>
       {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
         <TableRow key={index}>
+          {selectable && <TableCell padding="checkbox" />}
           {columns?.map((column) => (
             <TableCell key={column.key} style={bodyCellStyle(theme, column)}>
               <Skeleton height={rem(theme, TABLE_SKELETON_HEIGHT)} />
@@ -207,6 +210,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
           density={p.density}
           stickyHeader={p.stickyHeader}
           virtualised={Boolean(virtualWindow)}
+          sectioned={Boolean(p.sections)}
           {...rest}
         >
           <EnhancedTableHeader
@@ -296,10 +300,11 @@ const TableLoadingState: React.FC<{
   shell: TableShellProps;
   loadingComponent?: React.ReactNode;
   columns?: ColumnConfig[];
-}> = ({ shell, loadingComponent, columns }) => (
+  selectable?: boolean;
+}> = ({ shell, loadingComponent, columns, selectable }) => (
   <TableShell {...shell}>
     <TableBody data-testid="table-loading">
-      {loadingComponent || <LoadingSkeletonRows columns={columns} />}
+      {loadingComponent || <LoadingSkeletonRows columns={columns} selectable={selectable} />}
     </TableBody>
   </TableShell>
 );
@@ -348,7 +353,12 @@ export const Table = React.forwardRef<globalThis.HTMLTableElement, TableProps>(
 
     if (loading) {
       return (
-        <TableLoadingState shell={shell} loadingComponent={loadingComponent} columns={columns} />
+        <TableLoadingState
+          shell={shell}
+          loadingComponent={loadingComponent}
+          columns={columns}
+          selectable={resolved.selectable}
+        />
       );
     }
 

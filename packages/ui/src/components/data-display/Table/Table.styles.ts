@@ -205,7 +205,8 @@ export const tableStyles = ({
   density,
   stickyHeader,
   stripeColor = 'neutral',
-  virtualised }: {
+  virtualised,
+  sectioned }: {
   theme: Theme;
   customVariant?: string;
   glow?: boolean;
@@ -216,6 +217,8 @@ export const tableStyles = ({
   stripeColor?: TableStripeColor;
   /** The body is a virtual window, drawn at `rowHeight`. */
   virtualised?: boolean;
+  /** The rows are in `sections`, whose headings stick to the scroller's left. */
+  sectioned?: boolean;
 }): CSSObject => {
   const densityConfig = getDensityConfig(theme, density);
 
@@ -226,7 +229,9 @@ export const tableStyles = ({
     // `stickyHeader`, the rounded clip moves to the `TableContainer` instead
     // (`containerStyle` and `scrollerRadiusStyle` in `Table.helpers.ts`), which already clips a
     // scrolling table.
-    ...(stickyHeader ? {} : { borderRadius: theme.spacing(1), overflow: 'hidden' }),
+    // `clip` cuts the corners the same and is no scroll container, so a
+    // section's heading sticks within the `TableContainer`.
+    ...(stickyHeader ? {} : { borderRadius: theme.spacing(1), overflow: sectioned ? 'clip' : 'hidden' }),
     transition: 'all 0.3s ease',
     position: 'relative',
 

@@ -12,18 +12,19 @@ import {
   TABLE_SKELETON_HEIGHT,
   TABLE_SKELETON_ROWS,
 } from './Table.metrics';
-import type { TableDensity } from './Table.types.native';
+import type { ColumnConfig, TableDensity } from './Table.types.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
-/** The loading state: five rows of one bar per column, at the columns' widths. */
+/** The loading state: five rows of one bar per column, at the columns' widths and on their ground. */
 export const LoadingRows: React.FC<{
   theme: UiTheme;
+  columns: ColumnConfig[];
   widths: number[];
   leading: number;
   density: TableDensity;
   testID: string;
-}> = ({ theme, widths, leading, density, testID }) => {
+}> = ({ theme, columns, widths, leading, density, testID }) => {
   const [py, px] = TABLE_DENSITY_METRICS[density].cellPadding;
   return (
     <View testID={`${testID}-loading`}>
@@ -33,7 +34,10 @@ export const LoadingRows: React.FC<{
           {widths.map((width, column) => (
             <View
               key={column}
-              style={{ width, paddingVertical: dp(theme, py), paddingHorizontal: dp(theme, px) }}
+              style={[
+                { width, paddingVertical: dp(theme, py), paddingHorizontal: dp(theme, px) },
+                columns[column]?.shaded ? { backgroundColor: theme.palette.action.hover } : undefined,
+              ]}
             >
               <Skeleton variant="text" height={dp(theme, TABLE_SKELETON_HEIGHT)} />
             </View>
