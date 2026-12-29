@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import type { ToggleGroupBaseProps } from './ToggleGroup.base';
+import { chosenSx } from './ToggleGroup.chosen';
 import { FRAMED_STACK_GAP } from './ToggleGroup.metrics';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
@@ -14,7 +15,7 @@ import { surfaces } from '../../../tokens/surfaces';
  */
 type Sx = Record<string, unknown>;
 
-type VariantProps = Pick<ToggleGroupBaseProps, 'look' | 'frame' | 'selection' | 'iconPosition'>;
+type VariantProps = Pick<ToggleGroupBaseProps, 'look' | 'frame' | 'iconPosition'> & { selection?: unknown };
 
 /**
  * Over `framedFrameSx`: the raised surface and its on-sunken edge
@@ -49,13 +50,9 @@ function raisedRestSx(theme: Theme): Sx {
  * out the chosen label.
  */
 function inverseChosenSx(theme: Theme): Sx {
-  const ring = rem(theme, FIELD_BORDER_WIDTH * 2);
-  const chosen = { backgroundColor: theme.palette.text.primary, color: theme.palette.background.default };
+  const { palette } = theme;
   return {
-    '&.Mui-selected': chosen,
-    '&.Mui-selected:hover': chosen,
-    '&.Mui-selected.Mui-focusVisible': chosen,
-    '&.Mui-focusVisible': { outline: `${ring} solid ${theme.palette.text.primary}`, outlineOffset: ring },
+    ...chosenSx(theme, palette.text.primary, { backgroundColor: palette.text.primary, color: palette.background.default }),
     '&.Mui-focusVisible .MuiTouchRipple-root': { display: 'none' },
   };
 }

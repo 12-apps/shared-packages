@@ -1,3 +1,4 @@
+import { storedScopes } from "./data-views-scope-picks.core";
 import type {
   DataViewColumn,
   DataViewState,
@@ -32,6 +33,16 @@ function columnLabel<T extends Record<string, unknown>>(
   return id;
 }
 
+/** A field's stored values; a pill bound to the scopes keeps its own there, not in `pills`. */
+function selectedOf<T extends Record<string, unknown>>(
+  field: FilterFieldConfig<T>,
+  state: DataViewState,
+): string[] | undefined {
+  if (!field.bindsScopes) return state.pills[field.id];
+  const stored = storedScopes(state);
+  return field.options.map((option) => option.value).filter((value) => stored.includes(value));
+}
+
 export function describeViewState<T extends Record<string, unknown>>(
   state: DataViewState,
   fields: FilterFieldConfig<T>[],
@@ -40,7 +51,7 @@ export function describeViewState<T extends Record<string, unknown>>(
   const filters: string[] = [];
   if (state.search.trim()) filters.push(`Busca: "${state.search.trim()}"`);
   for (const field of fields) {
-    const selected = state.pills[field.id];
+    const selected = selectedOf(field, state);
     if (!selected || selected.length === 0) continue;
     const labels = selected.map(
       (value) => field.options.find((option) => option.value === value)?.label ?? value,

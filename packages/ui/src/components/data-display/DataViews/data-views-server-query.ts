@@ -2,20 +2,48 @@
 
 import { useEffect, useRef } from "react";
 
-import { resolveScope } from "./data-views-scopes.core";
-import type { ScopeConfig } from "./data-views-scopes.core";
-import type { DataViewServer, DataViewState, DataViewSyncState } from "./data-views-types";
+import { mergeState, type ScopeReading } from "./data-views-scope-picks.core";
+import type { DataViewQuery, DataViewServer, DataViewState, DataViewSyncState } from "./data-views-types";
+
+/** The query a state asks for, on one page: what `onQueryChange` emits. */
+function queryOf({ state, part }: ScopeReading, page: number, pageSize: number): DataViewQuery {
+  return {
+    search: state.search,
+    pills: state.pills,
+    ranges: state.ranges ?? {},
+    sortBy: state.sortBy,
+    // Spread rather than `scope: scope`: a table declaring no scopes must emit
+    // a query with NO `scope` key at all, not one present-and-undefined that
+    // every host would then have to know to ignore.
+    ...part,
+    page,
+    pageSize,
+  };
+}
+
+/**
+ * The query the grid is currently SHOWING, kept as a value so a host control
+ * (Exportar) can re-run it against the backend rather than reading the loaded
+ * rows. Client mode has one page, and it is everything that matched.
+ */
+export function liveQuery(
+  reading: ScopeReading,
+  server: DataViewServer | undefined,
+  matchedCount: number,
+): DataViewQuery {
+  return queryOf(reading, server?.page ?? 1, server?.pageSize ?? matchedCount);
+}
 
 /** One comparable string for the effective server query (the page aside). */
-function serverQueryKey(state: DataViewState, scope: string | undefined): string {
+function serverQueryKey({ state, part }: ScopeReading): string {
   return JSON.stringify({
     q: state.search,
     pills: state.pills,
     ranges: state.ranges ?? {},
     sort: state.sortBy,
-    // The RESOLVED scope, so a deep link naming a removed scope re-fetches
-    // once for the fallback rather than looping on the stored id.
-    scope,
+    // The RESOLVED scope or scopes, so a deep link naming a removed scope
+    // re-fetches once for the fallback rather than looping on the stored id.
+    ...part,
   });
 }
 
@@ -34,16 +62,15 @@ function serverQueryKey(state: DataViewState, scope: string | undefined): string
 function useSyncedKey(
   state: DataViewState,
   syncState: DataViewSyncState | undefined,
-  scopes: ScopeConfig[],
+  read: (state: DataViewState) => ScopeReading,
 ): { current: string | null } {
   const syncedKey = useRef<string | null>(null);
   useEffect(() => {
-    const merged = { ...state, ...syncState };
-    const resolved = resolveScope(scopes, merged.scope);
+    const merged = read(mergeState(state, syncState ?? {}));
     // An unknown scope id falls back: the URL did not say the resolved one, so
     // the grid emits it and the backend gets an id it declares.
-    if (merged.scope !== undefined && resolved !== merged.scope) return;
-    syncedKey.current = serverQueryKey(merged, resolved);
+    if (merged.unknown) return;
+    syncedKey.current = serverQueryKey(merged);
     // Only a new `syncState` arms it; `state` is read as the merge sees it.
   }, [syncState]);
   return syncedKey;
@@ -60,29 +87,19 @@ function useSyncedKey(
 export function useServerQuery(
   server: DataViewServer | undefined,
   state: DataViewState,
-  scope: string | undefined,
-  syncState?: DataViewSyncState,
-  scopes: ScopeConfig[] = [],
+  syncState: DataViewSyncState | undefined,
+  /** The table's scopes read off a state (see `readScopes`). */
+  read: (state: DataViewState) => ScopeReading,
 ): {
   changePage: (page: number) => void;
 } {
+  const reading = read(state);
   const emit = (page: number): void => {
     if (!server) return;
-    server.onQueryChange({
-      search: state.search,
-      pills: state.pills,
-      ranges: state.ranges ?? {},
-      sortBy: state.sortBy,
-      // Spread rather than `scope: scope`: a table declaring no scopes must emit
-      // a query with NO `scope` key at all, not one present-and-undefined that
-      // every host would then have to know to ignore.
-      ...(scope !== undefined ? { scope } : {}),
-      page,
-      pageSize: server.pageSize,
-    });
+    server.onQueryChange(queryOf(reading, page, server.pageSize));
   };
-  const queryKey = server ? serverQueryKey(state, scope) : "";
-  const syncedKey = useSyncedKey(state, syncState, scopes);
+  const queryKey = server ? serverQueryKey(reading) : "";
+  const syncedKey = useSyncedKey(state, syncState, read);
   const firstQuery = useRef(true);
   useEffect(() => {
     if (!server) return;

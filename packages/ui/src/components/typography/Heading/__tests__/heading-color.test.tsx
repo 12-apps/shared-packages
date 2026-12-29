@@ -19,7 +19,10 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { createTheme } from "@mui/material/styles/index.js";
+
 import { Heading } from "../Heading";
+import { headingSx } from "../Heading.styles";
 import { COLOR_VALUES } from "../../../../tokens/scales";
 
 /** The painted gradient, read off the element rather than off the source map. */
@@ -49,5 +52,10 @@ describe("Heading — the gradient honours every colour in the vocabulary", () =
 
     const gradients = COLOR_VALUES.map(backgroundOf);
     expect(new Set(gradients).size).toBe(COLOR_VALUES.length);
+  });
+
+  it("holds every stop at the number the theme states (FUT-8230)", () => {
+    const inkAt = (text: number) => String(headingSx(Object.assign(createTheme(), { contrast: { text } }), { customColor: "info", gradient: true }).background);
+    expect(inkAt(9)).not.toBe(inkAt(4.5));
   });
 });

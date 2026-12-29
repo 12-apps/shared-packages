@@ -62,12 +62,12 @@ export const ACTIONS_IN_EVERY_STATE: SectionNavDestination[] = [
   { id: 'why', label: 'Equally', icon: <Icon glyph={GroupsGlyph} />, onSelect: () => undefined, dimmed: true, badge: '!' },
 ];
 
-/** Labels longer than a fifth of a 320px bar, in the language they are longest in. */
+/** Labels longer than a fifth of a 320px bar, in the language they are longest in, and the widest count on the last. */
 export const LONG_PLACES: SectionNavDestination[] = [
   { id: 'tables', label: 'Mesas e comandas', icon: <Icon glyph={TableGlyph} />, onSelect: () => undefined, active: true },
   { id: 'reservations', label: 'Reservas de hoje', icon: <Icon glyph={GroupsGlyph} />, onSelect: () => undefined, badge: 120 },
   { id: 'service', label: 'Atendimentos', icon: <Icon glyph={RoomServiceGlyph} />, onSelect: () => undefined },
-  { id: 'close', label: 'Fechamento', icon: <Icon glyph={ReceiptGlyph} />, onSelect: () => undefined, badge: '!' },
+  { id: 'close', label: 'Fechamento', icon: <Icon glyph={ReceiptGlyph} />, onSelect: () => undefined, badge: 120 },
 ];
 
 export const LONG_PRIMARY: SectionNavAction = {

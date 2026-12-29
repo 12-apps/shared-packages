@@ -1,4 +1,5 @@
 {
+  "box-extras": "src/box-extras/index.native.ts",
   "button-extras": "src/button-extras/index.native.ts",
   "charts": "src/charts/index.native.ts",
   "data-display/Alert": "src/components/data-display/Alert/index.native.ts",
@@ -55,6 +56,7 @@
   "feedback/Sonner": "src/components/feedback/Sonner/index.native.ts",
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.native.ts",
   "feedback/Toast": "src/components/feedback/Toast/index.native.ts",
+  "feedback/ToastLayer": "src/components/feedback/ToastLayer/index.native.ts",
   "feedback/TutorialOverlay": "src/components/feedback/TutorialOverlay/index.native.ts",
   "feedback/UploadProgress": "src/components/feedback/UploadProgress/index.native.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
@@ -146,12 +148,15 @@
   "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
   "provider": "src/provider/index.native.ts",
   "social-login-button": "src/social-login-button/index.native.ts",
+  "toggle-group-extras": "src/toggle-group-extras/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
+  "tokens/color": "src/tokens/color.entry.native.ts",
   "tokens/layers": "src/tokens/layers.native.ts",
   "typography/Blockquote": "src/components/typography/Blockquote/index.native.ts",
   "typography/BreakAfter": "src/components/typography/BreakAfter/index.native.ts",
   "typography/Code": "src/components/typography/Code/index.native.ts",
   "typography/Heading": "src/components/typography/Heading/index.native.ts",
+  "typography/InlineText": "src/components/typography/InlineText/index.native.ts",
   "typography/Paragraph": "src/components/typography/Paragraph/index.native.ts",
   "typography/Text": "src/components/typography/Text/index.native.ts",
   "user-avatar": "src/user-avatar/index.native.ts",
@@ -169,6 +174,7 @@
   "utility/VirtualList": "src/components/utility/VirtualList/index.native.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
   "utility/WorkflowStep": "src/components/utility/WorkflowStep/index.native.ts",
+  "utility/copyText": "src/components/utility/copyText/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "utils": "src/utils/index.native.ts"
 }

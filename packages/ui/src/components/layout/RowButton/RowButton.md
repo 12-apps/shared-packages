@@ -22,7 +22,7 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 |---|---|---|
 | `onClick` | `() => void` | the press |
 | `aria-label` | `string` | optional: the button's name when it must say more than the row shows ("Open Kitchen printer"). Unset, the row is named by its content, every word inside it in order, as any button is. A row with neither has no name: a development warning says so |
-| `disabled` | `boolean` | |
+| `disabled` | `boolean` | the pointer is the plain arrow; `cursor="not-allowed"` says a choice that is taken instead (web) |
 | `pressed` | `boolean` | makes the row a toggle: `aria-pressed` on the web; native adds `aria-selected`, the state React Native reads; unset, a plain button. Draw "on" yourself (`outline`, `bg`) |
 | `current` | `boolean` | the row whose detail is open beside the list: `aria-current="true"` on the web, the selected state (`aria-selected`) on native; not a toggle, which is `pressed`. Draw it yourself (`bg="selected"`, `borderColor`) |
 | `role`, `checked` | `'radio'`, `boolean` | the row is one choice of a group where one is chosen: `role="radio"` with `aria-checked` on both renderers (unset is not chosen). Put the rows in a named `radiogroup`. Each row is its own tab stop: the arrow keys do not move between the rows, and a roving focus is the caller's. `checked` is read only with the role, and a radio reads no `pressed`. Draw the chosen one yourself |
@@ -71,3 +71,23 @@ from the chosen one's:
   ))}
 </Box>
 ```
+
+`cover` makes a whole card one target while the button holds only its heading:
+the press reaches every edge of the positioned box around the row, and what
+comes after the row stays its sibling (a stepper, whose steps are buttons,
+cannot sit inside one). `aria-describedby` gives back the sentence that an
+`aria-label` replaces:
+
+```tsx
+<Box position="relative" bordered radius="md" p={1.25}>
+  <RowButton cover plain aria-label="Open parcel 12" aria-describedby="note" onClick={open}>
+    <Text weight="semibold">Parcel 12</Text>
+    <Text id="note">Leaves the warehouse today</Text>
+  </RowButton>
+  <Box inert opacity={1} aria-hidden><Stepper dense size="xs" clickable={false} steps={steps} activeId="packing" /></Box>
+</Box>
+```
+
+`hover="ink"` is for a row that is a lone icon: the icon (`color="inherit"`)
+turns primary under the pointer, with no wash. `inline` keeps it on the line of
+the words around it (web; give it `width="auto"`).

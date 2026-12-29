@@ -74,6 +74,7 @@ export function PillControl<T extends Record<string, unknown>>({
       searchPlaceholder={copy.filters.optionSearchPlaceholder}
       noResultsLabel={copy.filters.optionsEmpty}
       layout={layout}
+      namesSelection={pill.bindsScopes}
       onOpenChange={onOpenChange}
       data-testid={testId}
     />

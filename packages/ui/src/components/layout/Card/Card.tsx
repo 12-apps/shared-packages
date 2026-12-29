@@ -11,7 +11,7 @@ import React from 'react';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { resolveCardProps } from './Card.helpers';
+import { cardGround, resolveCardProps } from './Card.helpers';
 import {
   CARD_CONTENT_PADDING_UNITS,
   CARD_HEADER_CHILDREN_PADDING_UNITS,
@@ -19,6 +19,7 @@ import {
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
 import { cardStyles } from './Card.styles';
+import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -112,6 +113,7 @@ type CardLook = Record<string, unknown>;
 interface CardAccentArgs extends CardAccentOptions {
   accent: CardAccent | undefined;
   surface: CardSurface | undefined;
+  overflow: CardProps['overflow'];
 }
 
 /** The look the accent (or a plain dashed border) writes over the variant's. */
@@ -128,7 +130,7 @@ function overLook(theme: Theme, look: CardLook, { accent, surface, side, dashed 
  */
 function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: CardProps['sx']): SxProps<Theme> {
   const over = overLook(theme, look, accentArgs);
-  const base = over ? { ...look, ...over } : look;
+  const base = { ...look, ...over, ...(accentArgs.overflow ? { overflow: accentArgs.overflow } : null) };
   if (sx === undefined || sx === null) return base as SxProps<Theme>;
   if (typeof sx === 'function') return [base, sx] as SxProps<Theme>;
   if (Array.isArray(sx)) return [base, ...sx] as SxProps<Theme>;
@@ -161,6 +163,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     accentSide,
     dashed,
     surface,
+    overflow,
     as,
     ...restProps
   } = resolveCardProps(rawProps);
@@ -190,7 +193,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           opacity: loading ? CARD_LOADING.opacity : 1,
           pointerEvents: loading ? 'none' : 'auto',
         },
-        theme, { accent, surface, side: accentSide, dashed }, sx,
+        theme, { accent, surface, side: accentSide, dashed, overflow }, sx,
       )}
       component={as}
       {...props}
@@ -208,7 +211,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           <CircularProgress />
         </Box>
       )}
-      {children}
+      <OnPage {...cardGround({ variant, accent, surface })}>{children}</OnPage>
     </MuiCard>
   );
 };

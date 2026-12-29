@@ -25,10 +25,20 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    * (a development warning says so).
    */
   'aria-label'?: string;
+  /**
+   * The id of the words that describe the button after its name, for a row
+   * whose `aria-label` replaces what it shows. Native has no such link: a
+   * `cover` row leaves its words on the screen as elements of their own, read
+   * before the button; without `cover` it is web only, so put what matters in
+   * the `aria-label`.
+   */
+  'aria-describedby'?: string;
   disabled?: boolean;
-  position?: Exclude<BoxPosition, 'sticky'>;
+  position?: Exclude<BoxPosition, 'sticky' | 'static'>;
   /** `Box`'s, without the CSS expression: only a sticky box reads one. */
   top?: BoxOffset;
+  /** Spacing units, without `Box`'s CSS expression. */
+  pr?: number;
   /** `Box`'s shadow under the row: a card that is one button. */
   shadow?: BoxShadow;
   /**
@@ -66,4 +76,23 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    * the keyboard where it is; a `plain` row without one shows the browser's.
    */
   plain?: boolean;
+  /**
+   * Stretches the press over the whole positioned box the row sits in: a card
+   * that is one target, while what comes after the row stays its sibling, never
+   * inside a button. Give the card `position="relative"`, make the row its
+   * direct child, and `inert` what must let the press through.
+   */
+  cover?: boolean;
+  /**
+   * `ink`: under the pointer the words and icons turn primary, from the body
+   * ink, in place of the wash: for a row that is a lone icon. Native has no
+   * pointer and keeps the body ink. Unset, the wash (or nothing, when `plain`).
+   */
+  hover?: 'ink';
+  /**
+   * Sits in a line of text, as a lone icon in a header does: the words before
+   * and after it stay on its line. Give it `width="auto"`. Web only: native has
+   * no line for a view to sit in, and a flex parent lays both out alike.
+   */
+  inline?: boolean;
 }

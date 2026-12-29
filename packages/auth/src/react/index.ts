@@ -17,6 +17,9 @@ export type {
   SignUpClientData,
   VerifyEmailClientData,
 } from "./create-email-auth";
+export { createSessionAuth } from "./session-auth";
+export type { SessionAuth, SessionAuthConfig } from "./session-auth";
+export type { OpenSignIn, PageLocation, SignInOutcome, SignInRequest } from "./sign-in-handoff";
 export { useAuthAction } from "./use-auth-action";
 export type { AuthAction, AuthActionState } from "./use-auth-action";
 export { CREDENTIALS_PROVIDER_ID } from "../credentials-provider-id";

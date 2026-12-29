@@ -69,6 +69,16 @@ export interface FilterFieldConfig<T extends Record<string, unknown>> {
   accessor?: (row: T) => string | string[];
   /** Never on the bar, always behind "Mais" (beside quick chips); still counted, saved, cleared. */
   inMore?: boolean;
+  /**
+   * Binds this pill to the table's SCOPES: one selection, two controls. The pill
+   * then picks any number of scopes; with one its tab is lit, with none the first
+   * tab is, and with two or more no tab is and the pill names them. The option
+   * values must be the declared scope ids after the first (checked in
+   * development); the labels are free. The table's query then carries
+   * {@link DataViewQuery.scopes} instead of `scope`, and never this field in
+   * `pills`. One pill per table, and not with `control: "category"`.
+   */
+  bindsScopes?: true;
 }
 
 /**
@@ -140,6 +150,15 @@ export interface DataViewState {
    */
   scope?: string;
   /**
+   * The active scope ids when there are TWO OR MORE, which only a table with a
+   * bound pill ({@link FilterFieldConfig.bindsScopes}) stores. One is stored in
+   * {@link scope}, as in every view saved before this key existed, and none in
+   * neither. When both keys are set, this one is read. A host may seed it with a
+   * list of any length. Stored raw, and read as {@link scope} is: an id no longer
+   * declared is dropped at render.
+   */
+  scopes?: string[];
+  /**
    * The layout the view was saved in. Optional — absent means "whatever the user
    * is currently using", which is the pre-existing behaviour.
    *
@@ -165,7 +184,7 @@ export function emptyViewState(visibleColumns: string[]): DataViewState {
  */
 export type DataViewSyncState = Pick<
   DataViewState,
-  "search" | "pills" | "ranges" | "sortBy" | "scope"
+  "search" | "pills" | "ranges" | "sortBy" | "scope" | "scopes"
 >;
 
 /**
@@ -190,6 +209,13 @@ export interface DataViewQuery {
    * wire, where the backend would reject it and replace the page with an error.
    */
   scope?: string;
+  /**
+   * The active scopes of a table with a bound pill ({@link FilterFieldConfig.bindsScopes}),
+   * in the declared order: `[]` is the first scope, "all". Always present on such
+   * a table, INSTEAD of {@link scope}; the key is absent on every other one.
+   * Resolved, like `scope`: never an id the table does not declare.
+   */
+  scopes?: string[];
   page: number;
   pageSize: number;
 }
@@ -248,6 +274,10 @@ export function coerceViewState(raw: unknown, allColumnIds: string[]): DataViewS
     // scope at render), and one naming a since-removed scope keeps its stored id
     // here and falls back at READ time. Resolving here would rewrite the view.
     scope: typeof value.scope === "string" ? value.scope : undefined,
+    // Only when stored, so a view with no list reads exactly as before.
+    ...(Array.isArray(value.scopes)
+      ? { scopes: value.scopes.filter((id): id is string => typeof id === "string") }
+      : {}),
     layout: isLayout(value.layout) ? value.layout : undefined,
   };
 }

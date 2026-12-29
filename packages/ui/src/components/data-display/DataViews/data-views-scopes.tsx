@@ -8,7 +8,9 @@ import type { Theme } from "@mui/material/styles/index.js";
 
 import { rem, sxRem } from "../../../tokens/relative";
 
-import { arrowTarget, tabLabel, type ScopeConfig } from "./data-views-scopes.core";
+import { bandEndBleed } from "./data-views-band-end-bleed";
+import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
+import { activeTabIndex, arrowTarget, tabLabel, type ScopeConfig } from "./data-views-scopes.core";
 
 export {
   assertNoScopePillOverlap,
@@ -21,8 +23,8 @@ export {
 /** Everything the tab strip needs; `counts` is absent when the server omits it. */
 interface DataViewsScopeTabsProps {
   scopes: ScopeConfig[];
-  /** The RESOLVED active scope id (see {@link resolveScope}). */
-  value: string | undefined;
+  /** The RESOLVED active scope id (see {@link resolveScope}); `null` lights no tab. */
+  value: string | null | undefined;
   onChange: (id: string) => void;
   /** Server-supplied per-scope totals. Absent ⇒ tabs render WITHOUT numbers. */
   counts?: Record<string, number>;
@@ -30,11 +32,11 @@ interface DataViewsScopeTabsProps {
 }
 
 /** The active tab's own scroll-into-view, so a deep link to a late scope lands visible. */
-function useScrollActiveIntoView(value: string | undefined): React.RefObject<HTMLDivElement | null> {
+function useScrollActiveIntoView(value: string | null | undefined): React.RefObject<HTMLDivElement | null> {
   const stripRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const strip = stripRef.current;
-    if (!strip || value === undefined) return;
+    if (!strip || value === undefined || value === null) return;
     const active = strip.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     // jsdom implements neither, so guard rather than assume the DOM is a browser's.
     active?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
@@ -106,6 +108,8 @@ interface ScopeTabProps {
   index: number;
   total: number;
   active: boolean;
+  /** The strip's one tab stop: the lit tab, or the first when none is lit. */
+  tabStop: boolean;
   count: number | undefined;
   onChange: (id: string) => void;
   /**
@@ -122,6 +126,7 @@ function ScopeTab({
   index,
   total,
   active,
+  tabStop,
   count,
   onChange,
   moveTo,
@@ -135,7 +140,7 @@ function ScopeTab({
       id={`${testIdPrefix}-scope-tab-${scope.id}`}
       aria-selected={active}
       // Roving tabindex: one tab stop for the whole strip, arrows move within it.
-      tabIndex={active ? 0 : -1}
+      tabIndex={tabStop ? 0 : -1}
       aria-label={tabLabel(scope.label, count)}
       data-testid={`${testIdPrefix}-scope-${scope.id}`}
       onClick={() => onChange(scope.id)}
@@ -171,8 +176,8 @@ const STRIP_SX = {
   scrollbarWidth: "thin",
   borderBottom: 1,
   borderColor: "divider",
-  mx: { xs: -2, md: -3 },
-  px: { xs: 2, md: 3 },
+  ml: { xs: -TOOLBAR_BAND_INSET.compact, md: -TOOLBAR_BAND_INSET.wide },
+  pl: { xs: TOOLBAR_BAND_INSET.compact, md: TOOLBAR_BAND_INSET.wide },
 } as const;
 
 /**
@@ -206,13 +211,10 @@ export function DataViewsScopeTabs({
   // Reserve NO vertical space when there is nothing to show: a page that
   // declares no scopes must not gain an empty row.
   if (scopes.length === 0) return null;
-  const activeIndex = Math.max(
-    0,
-    scopes.findIndex((scope) => scope.id === value),
-  );
+  const activeIndex = activeTabIndex(scopes, value);
 
   return (
-    <Box ref={stripRef} role="tablist" aria-label={copy.filters.scopesLabel} data-testid={`${testIdPrefix}-scopes`} sx={STRIP_SX}>
+    <Box ref={stripRef} role="tablist" aria-label={copy.filters.scopesLabel} data-testid={`${testIdPrefix}-scopes`} sx={[STRIP_SX, bandEndBleed]}>
       {scopes.map((scope, index) => (
         <ScopeTab
           key={scope.id}
@@ -220,6 +222,7 @@ export function DataViewsScopeTabs({
           index={index}
           total={scopes.length}
           active={index === activeIndex}
+          tabStop={index === Math.max(0, activeIndex)}
           count={counts?.[scope.id]}
           onChange={onChange}
           moveTo={moveTo}

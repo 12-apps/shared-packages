@@ -262,7 +262,7 @@ function ShellStack<T extends Record<string, unknown>>({
           scopes={scopes}
           scopeFieldId={props.scopeFieldId}
           board={props.board}
-          value={c.scope}
+          value={c.scopeTab}
           onChange={c.setScope}
           counts={c.scopeCounts}
           testIdPrefix={testIdPrefix}

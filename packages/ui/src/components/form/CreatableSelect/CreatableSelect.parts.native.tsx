@@ -107,7 +107,12 @@ export function CreatableSelectField({ rules, listed, disabled, loading, testId,
         else if (rules.move(key)) event.preventDefault();
       }}
       // The return key is heard here alone: react-native-web reports it to `onKeyPress` too.
-      onSubmitEditing={() => rules.pick(rules.rows[rules.activeIndex])}
+      onSubmitEditing={(event) => {
+        const row = rules.rows[rules.activeIndex];
+        // Enter that picks a row sends no form.
+        if (row !== undefined) event.preventDefault();
+        rules.pick(row);
+      }}
       onFocus={rules.focus}
       onBlur={rules.blur}
       onPress={() => rules.setOpen(true)}

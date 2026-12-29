@@ -13,13 +13,14 @@ import {
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { resolveCardProps } from './Card.helpers';
+import { cardGround, resolveCardProps } from './Card.helpers';
 import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
 import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPage } from '../../../platform/on-page.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -152,21 +153,24 @@ interface CardAccentArgs {
   accentSide?: CardAccentSide;
   dashed?: boolean;
   surface?: CardSurface;
+  overflow?: CardProps['overflow'];
 }
 
 /** What the accent (or a plain dashed border) lays over the variant, and the dashed start edge's strip. */
-function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: CardAccentArgs): {
-  over: ViewStyle | null;
+function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface, overflow }: CardAccentArgs): {
+  over: ViewStyle;
   strip: ViewStyle | null;
 } {
-  if (!accent) return { over: dashed ? dashedCardLook(theme) : null, strip: null };
+  const open: ViewStyle | null = overflow ? { overflow } : null;
+  if (!accent) return { over: { ...(dashed ? dashedCardLook(theme) : null), ...open }, strip: null };
   const options = { side: accentSide, dashed };
-  return { over: accentCardLook(theme, accent, surface, options), strip: accentEdgeStripLook(theme, accent, options) };
+  return { over: { ...accentCardLook(theme, accent, surface, options), ...open }, strip: accentEdgeStripLook(theme, accent, options) };
 }
 
 interface CardBodyProps {
   theme: UiTheme;
   look: CardLook;
+  ground: ReturnType<typeof cardGround>;
   strip: ViewStyle | null;
   pulse: boolean;
   loading: boolean;
@@ -180,7 +184,7 @@ interface CardBodyProps {
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, ground, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
     <CardInkContext.Provider value={look.ink}>
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
@@ -196,7 +200,7 @@ function CardBody({ theme, look, strip, pulse, loading, idFor, children }: CardB
         />
       ) : null}
       {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
-      {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
+      <OnPage {...ground}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</OnPage>
     </CardInkContext.Provider>
   );
 }
@@ -224,10 +228,10 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     animationDelay: _animationDelay,
     skeleton: _skeleton,
     hoverScale: _hoverScale,
-    accent, accentSide, dashed, surface, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
+    accent, accentSide, dashed, surface, overflow, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
     ...viewProps
   } = rest;
-  const { over: accentLook, strip } = accentLooks(theme, { accent, accentSide, dashed, surface });
+  const { over: accentLook, strip } = accentLooks(theme, { accent, accentSide, dashed, surface, overflow });
 
   // A loading card is inert: no handler fires and pointer events are off, so a
   // half-rendered card cannot be pressed through. Same rule as the web.
@@ -238,7 +242,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} ground={cardGround(resolved)} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

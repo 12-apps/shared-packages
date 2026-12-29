@@ -36,3 +36,11 @@ export const resolveContrast = (options: UiContrastOptions = {}): UiContrast => 
   large: usable(options.large, DEFAULT_CONTRAST.large),
   nonText: usable(options.nonText, DEFAULT_CONTRAST.nonText),
 });
+
+/** What a theme states about contrast, both optional. */
+export interface StatedContrast {
+  /** The contrast the theme declares; the WCAG AA defaults where left out. */
+  contrast?: UiContrastOptions;
+  /** The surfaces the host states beside its page and paper; MUI's `theme.uiSurfaces` on the web. */
+  uiSurfaces?: { raised?: string; sunken?: string };
+}

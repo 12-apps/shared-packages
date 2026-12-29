@@ -5,7 +5,7 @@
  * caller's to pass, off its theme (`theme.contrast`): this file states none. A FILL and the ink on
  * it are calculated together, in `./pair`.
  */
-import { blend, decomposeColor, exactLuminance, hslToRgb, isReadable, ratioOf, recomposeColor } from './color';
+import { blend, darken, decomposeColor, exactLuminance, hslToRgb, isReadable, lighten, ratioOf, recomposeColor } from './color';
 import { resolveContrast } from './contrast.core';
 import { allShades } from './lightness';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
@@ -118,6 +118,27 @@ export const worstRatio = (color: string, against: readonly string[], min: numbe
   );
 
 export const holdsAt = (fill: string, ink: string, min: number): boolean => worstRatio(ink, [fill], min) >= min;
+
+const STEPS = Array.from({ length: MAX_STEPS }, (_, index) => index + 1);
+
+/** The first of `ladder` whose `ratio` makes `min`, else the best one seen; `best`, at `bestRatio`, is what they have to beat. */
+export function firstHeld(ladder: readonly number[], ratio: (step: number) => number, min: number, best: number, bestRatio = -1): number {
+  for (const step of ladder) {
+    const own = ratio(step);
+    if (own >= min) return step;
+    if (own > bestRatio) [best, bestRatio] = [step, own];
+  }
+  return best;
+}
+
+/** The walk of a Button's `holdContrast` and of `inkFor`: `color` by 4% steps of `lighten` or `darken`, over any measure: `worst` is the lowest ratio a colour makes where it is painted. */
+export function stepUntilHeld(color: string, worst: (candidate: string) => number, min: number, { white, black }: Absolutes): string {
+  const own = worst(color);
+  if (own >= min) return color;
+  const shift = worst(white) > worst(black) ? lighten : darken;
+  const at = (step: number): string => (step ? shift(color, step * STEP) : color);
+  return at(firstHeld(STEPS, (step) => worst(at(step)), min, 0, own));
+}
 
 /**
  * AN INK OR AN EDGE KEEPS ITS RATIO WITH EVERY COLOUR BEHIND IT (FUT-6356).

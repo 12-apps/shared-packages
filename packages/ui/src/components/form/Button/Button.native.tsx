@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import type { FillsRow } from '../../layout/Box/row-fill.native';
-import { resolveButtonProps } from './Button.helpers';
+import { buttonPaper, resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
   BUTTON_LINE_HEIGHT,
@@ -20,23 +20,22 @@ import {
   GLASS_BACKGROUND_ALPHA,
   GLASS_BACKGROUND_ALPHA_PRESSED,
   GLASS_BORDER_ALPHA,
-  GLOW_INNER_ALPHA,
-  GLOW_RADIUS,
   buttonPalette,
   gradientStops,
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
+import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
-import { Pulse } from './Button.native.pulse';
+import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { OnPage } from '../../../platform/on-page.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
@@ -66,7 +65,7 @@ const ABSOLUTES = { white: '#fff', black: '#000' };
 
 /** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
 const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
+  theme.palette.labelInk ?? holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
 function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
@@ -88,15 +87,15 @@ function solidPaint(palette: UiPaletteColor): Paint {
   };
 }
 
-/** A coloured outline: its colour for the border, its label held at AA, washed when pressed. */
+/** A coloured outline, its label held at AA, washed when pressed. Its edge is the colour itself, held at 3:1 where the surface has a `labelInk`. */
 function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
   const paper = theme.palette.background.paper;
+  // On a card with one ink (`labelInk`) the wash is of that ink, and no edge fades into it.
+  const [lit, floor] = theme.palette.labelInk === undefined ? [palette.main, BOUNDARY_MIN_CONTRAST] : [theme.palette.labelInk, EDGE_FLOOR];
+  const edge = theme.palette.labelInk === undefined ? palette.main : edgeOnSurfaces(palette.main, [paper], ABSOLUTES);
   return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
-    pressed: {
-      backgroundColor: wash,
-      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES),
-    },
+    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edge },
+    pressed: { backgroundColor: wash, borderColor: holdContrast(palette.dark, [paper, blend(paper, lit, BUTTON_WASH_ALPHA)], floor, ABSOLUTES) },
     label: { color: groundInk(palette, theme) },
   };
 }
@@ -126,7 +125,7 @@ export function paintFor(
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
-  const wash = alpha(palette.main, BUTTON_WASH_ALPHA);
+  const wash = alpha(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
       return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);
@@ -174,22 +173,11 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
   };
 }
 
-function glowStyle(palette: UiPaletteColor): ViewStyle {
-  return Platform.select<ViewStyle>({
-    android: { elevation: 8 },
-    default: {
-      shadowColor: palette.main,
-      shadowOpacity: GLOW_INNER_ALPHA,
-      shadowRadius: GLOW_RADIUS,
-      shadowOffset: { width: 0, height: 0 },
-    },
-  });
-}
-
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
 
 interface ButtonLook {
   inactive: boolean;
+  paper: ReturnType<typeof buttonPaper>;
   palette: UiPaletteColor;
   radius: number;
   label: TextStyle;
@@ -261,7 +249,7 @@ const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, paddingX, dense, style, ground } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, paddingX, paddingY, dense, style, ground } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -278,12 +266,13 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
   const floors = tapFloors(theme, size, minTapHeight, inline, iconOnly);
-  // `tapSize`, `paddingX` and `dense`, over the size and the floors (Button.native.tap.ts).
-  const shape = shapeStyles(size, { tapSize, paddingX, dense, inline, iconOnly });
+  // `tapSize`, `paddingX`, `paddingY` and `dense`, over the size and the floors (Button.native.tap.ts).
+  const shape = shapeStyles(size, { tapSize, paddingX, paddingY, dense, inline, iconOnly });
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
     inactive,
+    paper: buttonPaper(variant, greyed, waiting !== null),
     palette,
     radius,
     label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),
@@ -337,14 +326,15 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, paddingY: _py, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
     // The browser's own order: the press first, and a handler may stop the submit.
-    if (!event?.isDefaultPrevented?.()) form?.submit();
+    // The field, not `isDefaultPrevented()`: react-native-web's key press hands over the browser's own event.
+    if (!event?.defaultPrevented) form?.submit(event);
   };
 
   const content = progress ? (
@@ -369,7 +359,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {...waits.over}
     >
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
-      {content}
+      <OnPage {...look.paper}>{content}</OnPage>
       {look.notice}
       {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
     </OptionPressable>

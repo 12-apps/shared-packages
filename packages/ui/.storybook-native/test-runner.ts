@@ -1,5 +1,7 @@
+import { getStoryContext } from '@storybook/test-runner';
 import type { TestRunnerConfig } from '@storybook/test-runner';
 
+import { runAccessibleNames } from '../.storybook/accessible-names';
 import { applyRealWindow } from '../.storybook/real-window';
 
 /**
@@ -12,6 +14,10 @@ import { applyRealWindow } from '../.storybook/real-window';
 const config: TestRunnerConfig = {
   tags: { exclude: ['native-skip'] },
   preVisit: applyRealWindow,
+  async postVisit(page, context) {
+    const { parameters = {} } = await getStoryContext(page, context);
+    if (parameters.accessibleNames) await runAccessibleNames(page, parameters.accessibleNames);
+  },
 };
 
 export default config;

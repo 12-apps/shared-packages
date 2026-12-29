@@ -26,7 +26,9 @@ import {
 } from './AlertDialog.metrics';
 import { ALERT_DIALOG_CONTAINER, AlertDialogFooter, narrowDialog } from './AlertDialog.parts';
 import type { AlertDialogProps } from './AlertDialog.types';
+import { onPage } from '../../../platform/on-page';
 import { rem, rems } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 // Define pulse animation
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -72,6 +74,7 @@ const StyledDialog = styled(Dialog, {
   pulse?: boolean; 
 }>(QUERY_CONTAINER, ({ theme, customVariant, glow, pulse }) => ({
   '& .MuiDialog-paper': {
+    ...PLAIN_PAPER,
     borderRadius: theme.spacing(ALERT_DIALOG_PAPER.radiusUnits),
     transition: 'all 0.3s ease',
     position: 'relative',
@@ -111,7 +114,6 @@ const StyledDialog = styled(Dialog, {
 
     // Pulse animation
     ...(pulse && !glow && {
-      position: 'relative',
       '&::after': {
         content: '""',
         position: 'absolute',
@@ -336,7 +338,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
       onClose?.({}, 'backdropClick');
     };
 
-    return (
+    return onPage(
       <StyledDialog
         ref={ref}
         customVariant={variant}
@@ -379,7 +381,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
           onConfirm={() => onConfirm?.()}
           dataTestId={dataTestId}
         />
-      </StyledDialog>
+      </StyledDialog>,
     );
   }
 );

@@ -1,10 +1,11 @@
 import * as React from 'react';
 import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Backdrop } from './backdrop.native';
+import { Backdrop, KEEPS_ITS_CLICK } from './backdrop.native';
 import { ShownLayerScope, useModalShownLayer } from './focus-on-show.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
+import { OnPage } from './on-page.native';
 import { OverlayScope } from './overlay-scope.native';
 import { ReturnFocus } from './return-focus.native';
 import { PortalRoot, useModalPortals } from '../components/utility/Portal/PortalHost.native';
@@ -53,6 +54,8 @@ export interface ModalLayerProps
  *
  * The keyboard's focus goes back to what opened the layer (`ReturnFocus`).
  *
+ * In a browser no click in it goes on to a `Pressable` the overlay is written in.
+ *
  * It is a portal host too: a list opened in the paper is drawn over it, and
  * Back and Escape close that list before the layer.
  */
@@ -72,7 +75,15 @@ export function ModalLayer({
   // A field in here that asks for the focus as it mounts waits until the window can take it.
   const shown = useModalShownLayer(open, modalProps.onShow);
   return (
-    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps} onShow={shown.onShow}>
+    <Modal
+      visible={open}
+      transparent
+      onRequestClose={portals.onRequestClose}
+      {...modalProps}
+      onShow={shown.onShow}
+      // On the `Modal` itself, which holds what its portals draw too: the `View` below holds the paper alone.
+      {...KEEPS_ITS_CLICK}
+    >
       <ReturnFocus />
       {/* A field in here is not in whatever renders this layer, a drawer say. */}
       <OverlayScope>
@@ -80,7 +91,7 @@ export function ModalLayer({
           <PortalRoot store={portals.store} onFocus={claimFocus}>
             <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
               {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
-              {typeof children === 'function' ? children(keyboard.overlap) : children}
+              <OnPage>{typeof children === 'function' ? children(keyboard.overlap) : children}</OnPage>
             </View>
           </PortalRoot>
         </ShownLayerScope>

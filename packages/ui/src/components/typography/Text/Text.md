@@ -50,9 +50,9 @@ import { Text } from '@procurement/ui';
 | `underline`     | `boolean`                                                                     | `false`     | Apply underline decoration              |
 | `strikethrough` | `boolean`                                                                     | `false`     | Apply strikethrough decoration          |
 | `align`         | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits across the box. Web: `text-align`, and the Text becomes a block of its own; native: `textAlign` (`left`/`center`/`right`). Unset is the start side on both |
-| `ink`           | `'main' \| 'onTint' \| 'light' \| 'dark' \| 'inverse' \| 'inverseDefault' \| 'onFill' \| 'onPage' \| 'onWash' \| 'onSolid'` | `'main'`    | The step of `color` drawn. `onTint` reads on a `Box` tinted with the same colour: a role's dark step by day and light step by night; `secondary` takes 30% of the body ink (4.5:1 on a washed card). `light` and `dark` are that step of a role in both modes (`warning.dark` by day and by night), as `Box`'s `borderStep`; the text inks have no steps and draw as `main`. `inverse` is the page's surface (`background.paper`) and `inverseDefault` its ground (`background.default`) whatever the colour, for text on a `Box` with `bg="inverse"`: a `Text` cannot see the box it sits in, so the ground is named rather than guessed. `onFill` is the role's `contrastText`, for text on a `Box` filled with that colour (`<Box bg="primary"><Text color="primary" ink="onFill">`): the ink the theme solves to read on the role's `main`, dark on a yellow brand and white on a navy one; the text inks have no fill and draw as `main`. `onPage` is the role's `main` held at 4.5:1 on `background.default` and `background.paper` (stepped toward the body ink only when it falls short: the platform's indigo reads 4.47:1 on white), for an active label or a link that must read as text. `onWash` is `onPage` also held on the raised paper of a popover and under the theme's hover and selected washes and a neutral button's pressed wash over each ground, for a brand label on a row that is checked or pressed. `onSolid` is the ink for a `Box` with `bgStep="solid"` (`<Box bg="primary" bgStep="solid"><Text color="primary" ink="onSolid">`): the pair a native solid `Button` draws at rest, which holds 4.5:1 where `onFill` on `main` may not. Both draw the text inks as `main` |
+| `ink`           | `'main' \| 'onTint' \| 'light' \| 'dark' \| 'inverse' \| 'inverseDefault' \| 'onFill' \| 'onPage' \| 'onWash' \| 'onSolid'` | `'main'`    | The step of `color` drawn, held at the contrast the theme declares (see [Colors and contrast](#colors-and-contrast)). `onTint` reads on a `Box` tinted with the same colour: a role's dark step by day and light step by night; `secondary` takes 30% of the body ink. It holds on a wash of up to 18%. `light` and `dark` are that step of a role in both modes (`warning.dark` by day and by night), as `Box`'s `borderStep`; the text inks have no steps and draw as `main`. `inverse` is the page's surface (`background.paper`) and `inverseDefault` its ground (`background.default`) whatever the colour, for text on a `Box` with `bg="inverse"`: a `Text` cannot see the box it sits in, so the ground is named rather than guessed. `onFill` is the role's `contrastText`, for text on a `Box` filled with that colour (`<Box bg="primary"><Text color="primary" ink="onFill">`): the ink the theme solves to read on the role's `main`, dark on a yellow brand and white on a navy one; the text inks have no fill and draw as `main`. `onPage` is the role's `main` on the page and the surfaces, for an active label or a link that must read as text. `onWash` is `onPage` also held on the raised paper of a popover and under the theme's hover and selected washes and a neutral button's pressed wash over each ground, for a brand label on a row that is checked or pressed. `onSolid` is the ink for a `Box` with `bgStep="solid"` (`<Box bg="primary" bgStep="solid"><Text color="primary" ink="onSolid">`): the pair a native solid `Button` draws at rest. Both draw the text inks as `main` |
 | `noWrap`        | `boolean`                                                                     | `false`     | Keep the text on one line. Web: `white-space: nowrap` (a longer line runs past the box); native: `numberOfLines={1}`, clipped to the box |
-| `wrapAnywhere`  | `boolean`                                                                     | `false`     | Let a word wider than its box break at any character. Web: `overflow-wrap: anywhere` (also lowers the box's min-content width, so a long unbroken name no longer widens its flex row); native: accepted, React Native already breaks such a word |
+| `wrapAnywhere`  | `boolean \| 'break-word'` | `false`     | Let a word wider than its box break at any character. Web: `overflow-wrap: anywhere` (also lowers the box's min-content width, so a long unbroken name no longer widens its flex row); native: accepted, React Native already breaks such a word. `'break-word'` breaks a word only when it is wider than a whole line and keeps the longest word in the min-content width (`overflow-wrap: break-word`), for a box sized from its content; native: the same as `true` |
 | `preserveLines` | `boolean`                                                                     | `false`     | Keep the text's own line breaks and indentation, long lines still wrapping (`white-space: pre-wrap` on the web); native: accepted, React Native always keeps them. `noWrap` and `truncate` win |
 | `tabularNums`   | `boolean`                                                                     | `false`     | Every digit the same width, so a code or a count does not jitter as it changes. Web: `font-variant-numeric`; native: `fontVariant` |
 | `tracking`      | `number`                                                                      | -           | Letter spacing in em of the drawn size (`0.08`); replaces the variant's own tracking. Native multiplies it out against the size |
@@ -74,7 +74,30 @@ The `color` prop determines the text color using the theme palette:
 - **warning**: Orange/yellow color for warnings
 - **danger**: Red color for errors or critical messages
 
-All colors maintain WCAG AA contrast ratios for accessibility.
+### Colors and contrast
+
+The ink is calculated from the theme, never written here. `theme.contrast`
+declares the least ratio (`text`, 4.5 when it states none). A colour that reads
+is drawn as the theme states it; any other takes the nearest shade that does:
+
+- `main` holds on the page, the paper, and the raised and sunken surfaces the
+  theme states (`uiSurfaces`). A theme that states none is held on the first two.
+- `onTint` and `onWash` hold on the grounds each one names.
+- `onFill` and `onSolid` hold on the fill the `Box` around paints (its `bg`, or a
+  role's step in the web's `sx`), a see-through one laid over the page. With no
+  fill around they hold on the page, as any other ink.
+- `onPage` and `onWash` keep to the page inside a filled `Box` too: a paper
+  of your own opened from it reads the same theme and stands on the page.
+- A `caption` is drawn quieter, as far as that number allows. `fade={false}`
+  keeps the full ink.
+
+A `Text` on a `Box` that is no page (a palette fill, `inverse`,
+`inverse-opaque`, or `white` by night) keeps the ink the theme typed and is not
+held there: name the ink that reads on it (`onFill` with the fill's colour,
+`inverse`), or state the fill in the `grounds` of the theme around it.
+
+A colour whose ratio cannot be read (`var(--brand)`) is drawn as given and
+reported in development.
 
 ## Variants
 

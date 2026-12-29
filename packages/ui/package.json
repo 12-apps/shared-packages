@@ -32,6 +32,22 @@
       "types": "./dist/types/button-extras/index.d.ts",
       "default": "./dist/button-extras.js"
     },
+    "./box-extras": {
+      "react-native": {
+        "types": "./dist/types-native/box-extras/index.native.d.ts",
+        "default": "./dist/native/box-extras.js"
+      },
+      "types": "./dist/types/box-extras/index.d.ts",
+      "default": "./dist/box-extras.js"
+    },
+    "./toggle-group-extras": {
+      "react-native": {
+        "types": "./dist/types-native/toggle-group-extras/index.native.d.ts",
+        "default": "./dist/native/toggle-group-extras.js"
+      },
+      "types": "./dist/types/toggle-group-extras/index.d.ts",
+      "default": "./dist/toggle-group-extras.js"
+    },
     "./charts": {
       "react-native": {
         "types": "./dist/types-native/charts/index.native.d.ts",
@@ -71,6 +87,14 @@
       },
       "types": "./dist/types/tokens/scales.d.ts",
       "default": "./dist/tokens.js"
+    },
+    "./tokens/color": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/color.entry.native.d.ts",
+        "default": "./dist/native/tokens/color.js"
+      },
+      "types": "./dist/types/tokens/color.entry.d.ts",
+      "default": "./dist/tokens/color.js"
     },
     "./tokens/layers": {
       "react-native": {
@@ -579,6 +603,14 @@
       },
       "types": "./dist/types/components/feedback/Toast/index.d.ts",
       "default": "./dist/feedback/Toast.js"
+    },
+    "./feedback/ToastLayer": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/ToastLayer/index.native.d.ts",
+        "default": "./dist/native/feedback/ToastLayer.js"
+      },
+      "types": "./dist/types/components/feedback/ToastLayer/index.d.ts",
+      "default": "./dist/feedback/ToastLayer.js"
     },
     "./feedback/TutorialOverlay": {
       "react-native": {
@@ -1440,6 +1472,14 @@
       "types": "./dist/types/components/utility/TopLayer/index.d.ts",
       "default": "./dist/utility/TopLayer.js"
     },
+    "./utility/copyText": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/copyText/index.native.d.ts",
+        "default": "./dist/native/utility/copyText.js"
+      },
+      "types": "./dist/types/components/utility/copyText/index.d.ts",
+      "default": "./dist/utility/copyText.js"
+    },
     "./utility/lazyComponent": {
       "react-native": {
         "types": "./dist/types-native/components/utility/lazyComponent/index.native.d.ts",
@@ -1487,6 +1527,14 @@
       },
       "types": "./dist/types/components/typography/BreakAfter/index.d.ts",
       "default": "./dist/typography/BreakAfter.js"
+    },
+    "./typography/InlineText": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/InlineText/index.native.d.ts",
+        "default": "./dist/native/typography/InlineText.js"
+      },
+      "types": "./dist/types/components/typography/InlineText/index.d.ts",
+      "default": "./dist/typography/InlineText.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",

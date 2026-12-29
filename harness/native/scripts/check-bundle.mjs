@@ -43,6 +43,8 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // What a sign-in that did not finish rejects with: the session was bundled (FUT-7308).
+  ['@12-apps/auth/react/session', 'The sign-in did not complete'],
   // One sentence of the English packs, and the key a parked order is kept under:
   // the two native-safe entries of payments-frontend were bundled (FUT-7155).
   ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
@@ -55,6 +57,19 @@ const MUST_CONTAIN = [
   ['the @12-apps/notifications/email/previews/react page', 'email-preview-filter'],
   // The feature flags page, one for both platforms too.
   ['the @12-apps/feature-flags/react page', 'ff-flag-list'],
+  // The column a toast stands in when no host is mounted. The host is one source
+  // for both platforms, so the lines below say it drew the native pieces (FUT-7304).
+  ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],
+  // The preferences screen, which the entry loads on demand (FUT-7316).
+  ['the preferences screen of @12-apps/notifications/react', 'notification-prefs-view'],
+  // What a list with no provider says, which only the native build has, and the
+  // line every caught crash prints: both entries of a route were bundled (FUT-7307).
+  ['the native @12-apps/app-shell/react/server-data-views', 'no ListSearchProvider above this list'],
+  ['@12-apps/observability-frontend/react', '[route] page crashed'],
+  // What the native factory says of an address it refuses, and the consent
+  // dialog's button, which the shell loads on demand (FUT-7307).
+  ['createNativeAppShell of @12-apps/app-shell/react', 'must be an absolute http(s) address'],
+  ['the consent dialog of @12-apps/app-shell/react', 'terms-consent-accept'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],

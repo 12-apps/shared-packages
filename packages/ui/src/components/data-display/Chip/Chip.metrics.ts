@@ -111,6 +111,12 @@ export const HOVER_LIFT_PX = 1;
 export const HOVER_SHADOW = { offsetY: 4, blur: 12, alphaLight: 0.15, alphaDark: 0.3 } as const;
 export const CHIP_TRANSITION_MS = 200;
 export const CHIP_TRANSITION_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
+/**
+ * What the transition animates: the state grounds and inks, and the hover lift.
+ * Never `outline`, its offset or `box-shadow`, which carry the focus ring and its
+ * halo: a keyboard user sees the ring at once (FUT-9291).
+ */
+export const CHIP_TRANSITION_PROPERTIES = ['background-color', 'border-color', 'color', 'transform'] as const;
 
 /** A soft chip's ground: the colour at this alpha over the page. */
 export const SOFT_GROUND_ALPHA = 0.14;
@@ -136,8 +142,13 @@ export const CHIP_DELETE_TARGET_PX = TAP_FLOOR_PX;
 export { TAP_FLOOR_PX as CHIP_TAP_FLOOR_PX } from '../../../platform/tap-reach';
 
 /**
- * The ring `:focus-visible` draws round the delete control, a tab stop of its own,
- * in design px: an ink outline `width` wide, `offset` off the glyph, inside a
- * page-surface halo reaching `halo` out, the Carousel's two-tone ring.
+ * The two-tone keyboard-focus ring, in design px: an ink (`text.primary`) outline
+ * `width` wide, `offset` off the box, inside a page-surface (`background.paper`)
+ * halo reaching `halo` out, the Carousel's ring. The ink sits on the halo, so it
+ * clears 3:1 on any ground, light or dark. A clickable chip draws it round its
+ * pill (FUT-9291), the delete control round its glyph (FUT-6468).
  */
-export const CHIP_DELETE_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
+export const CHIP_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
+
+/** The ring `:focus-visible` draws round the delete control, a tab stop of its own. */
+export const CHIP_DELETE_FOCUS_RING = CHIP_FOCUS_RING;

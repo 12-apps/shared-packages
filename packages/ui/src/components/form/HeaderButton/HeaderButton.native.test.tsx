@@ -7,13 +7,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeaderButton, headerButtonInk } from './HeaderButton.native';
 import { HEADER_CONTROL } from './HeaderButton.metrics';
 import * as entry from './index.native';
-import { Button } from '../Button/Button.native';
+import { buttonPalette } from '../Button/Button.metrics';
+import { Button, paintFor } from '../Button/Button.native';
 import { Icon } from '../../../icons/Icon.native';
 import Add from '../../../icons/glyphs/Add';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { Text as UiText } from '../../typography/Text/Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import type { ColorValue } from '../../../tokens/vocabulary';
 
 const theme = createUiTheme();
 const icon = <Text testID="glyph">g</Text>;
@@ -348,5 +352,53 @@ describe('HeaderButton (native)', () => {
 
   it('shares its line', () => {
     expect((HeaderButton as InlineLevel).inlineLevel).toBe(true);
+  });
+});
+
+/** A glyph written as a word: `ink="onFill"` is calculated on what the button paints (FUT-8230). */
+describe('HeaderButton (native): a word for a glyph', () => {
+  const dark = createUiTheme({ palette: { primary: '#1c2b4a' } });
+  const plus = <UiText color="primary" ink="onFill" dataTestId="plus">+</UiText>;
+  const inkIn = (props: Partial<React.ComponentProps<typeof HeaderButton>>, on = dark): string => {
+    const view = render(<UiProvider theme={on}><HeaderButton text="Voltar" icon={plus} {...props} /></UiProvider>);
+    const { color } = styleOf(screen.getByTestId('plus'));
+    view.unmount();
+    return color;
+  };
+
+  it('keeps the ink the brand typed for its fill on a contained button, and reads on the page elsewhere', () => {
+    const typed = painted(dark.palette.primary.contrastText);
+    expect(inkIn({})).toBe(typed);
+    expect(inkIn({ icon: undefined, endIcon: plus })).toBe(typed);
+    for (const props of [{ variant: 'outlined' }, { variant: 'text' }, { disabled: true }] as const) expect(inkIn(props), JSON.stringify(props)).not.toBe(typed);
+  });
+
+  it('reads on the fill of the role the button is drawn in, not on the primary one', () => {
+    const pale = createUiTheme({ palette: { primary: '#1c2b4a', danger: '#f0c987' } });
+    const words = { primary: <UiText color="primary" ink="onFill" dataTestId="plus">+</UiText>, danger: <UiText color="danger" ink="onFill" dataTestId="plus">+</UiText> };
+    for (const icon of Object.values(words)) expect(exactSeen(inkIn({ color: 'error', icon }, pale), pale.palette.danger.main)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(LOOKS.filter(([, variant]) => variant === 'contained'))('reads on what the button paints at rest, pressed, and at rest again: %s %s %s', (mode, _, color) => {
+    const theme = createUiTheme({ mode, palette: { danger: '#b3261e' } });
+    const house = ({ error: 'danger', inherit: 'neutral' } as Partial<Record<string, ColorValue>>)[color] ?? (color as ColorValue);
+    const { container, pressed } = paintFor(theme, 'solid', house, buttonPalette(theme, house), false);
+    const glyph = <UiText color="danger" ink="onFill" dataTestId="plus">+</UiText>;
+    const drawn = (disabled = false) => <UiProvider theme={theme}><HeaderButton text="Voltar" icon={glyph} color={color} disabled={disabled} /></UiProvider>;
+    const { rerender } = render(drawn());
+    const ink = () => styleOf(screen.getByTestId('plus')).color;
+    const seen = ({ backgroundColor }: typeof container) => exactSeen(ink(), String(backgroundColor));
+    const button = screen.getByRole('button');
+    const rest = ink();
+    expect(seen(container)).toBeGreaterThanOrEqual(4.5);
+    fireEvent.keyDown(button, { key: 'Enter' });
+    expect(seen(pressed)).toBeGreaterThanOrEqual(4.5);
+    fireEvent.keyUp(button, { key: 'Enter' });
+    expect(ink()).toBe(rest);
+    // Switched off while held, it never hears the finger leave.
+    fireEvent.keyDown(button, { key: 'Enter' });
+    rerender(drawn(true));
+    rerender(drawn());
+    expect(ink()).toBe(rest);
   });
 });

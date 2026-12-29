@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@12-apps/wiring": ["./src/__tests__/peerless/absent-wiring.d.ts"],
+      "@12-apps/wiring/*": ["./src/__tests__/peerless/absent-wiring.d.ts"]
+    }
+  },
+  "include": [],
+  "files": ["src/network/index.ts"]
+}

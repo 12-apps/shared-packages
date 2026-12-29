@@ -3,12 +3,14 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { BreakAfter } from '@12-apps/ui/typography/BreakAfter';
+import { InlineText } from '@12-apps/ui/typography/InlineText';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { AlertDialogSection } from './AlertDialogSection';
 import { AppHeaderSection } from './AppHeaderSection';
+import { AuthSessionSection } from './AuthSessionSection';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
@@ -102,6 +104,9 @@ function TextSection(): React.JSX.Element {
       <Text testID="text-break-after">
         <BreakAfter text="webhook.charge.refunded" after="." />
       </Text>
+      <Text color="danger" size="lg" testID="text-around">
+        Fora <InlineText weight="semibold" testID="text-inline">dentro</InlineText>
+      </Text>
       {SIZES.map((size) => (
         <Text key={size} size={size} testID={`text-size-${size}`}>
           Tamanho {size}
@@ -192,13 +197,13 @@ function LayoutSection(): React.JSX.Element {
       </Box>
       <Stack direction="row" gap={2} align="center" testID="stack-row">
         <Box p={1} bg="primary" radius="sm" testID="stack-cell-1">
-          <Text color="primary">1</Text>
+          <Text color="primary" ink="onFill">1</Text>
         </Box>
-        <Box p={2} bg="secondary" radius="sm" testID="stack-cell-2">
-          <Text color="primary">2</Text>
+        <Box p={2} bg="success" radius="sm" testID="stack-cell-2">
+          <Text color="success" ink="onFill">2</Text>
         </Box>
         <Box p={3} bg="info" radius="sm" testID="stack-cell-3">
-          <Text color="primary">3</Text>
+          <Text color="info" ink="onFill">3</Text>
         </Box>
       </Stack>
       <Stack gap={1} divider={<Box height={1} bg="neutral" testID="stack-divider" />} testID="stack-divided">
@@ -283,6 +288,7 @@ export function Gallery(): React.JSX.Element {
       <ListPaneSection />
       <SettingsSection />
       <PortableEntriesSection />
+      <AuthSessionSection />
       <CardTerminalSection />
       <TenderSplitSection />
       <RecordSections />

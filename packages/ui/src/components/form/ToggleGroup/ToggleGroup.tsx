@@ -5,6 +5,7 @@ import { alpha, useTheme, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
+import { quietSelectedSx, selectedSx, type ChosenPalette } from './ToggleGroup.chosen';
 import { FRAMED_CONTENT_SX, FRAMED_LABEL_SX, framedDisabledSx, framedPartSx, framedRestSx } from './ToggleGroup.framed';
 import { framedVariants } from './ToggleGroup.framed-variants';
 import { useKeepFocus } from './ToggleGroup.keep-focus';
@@ -14,7 +15,7 @@ import type { ToggleGroupProps } from './ToggleGroup.types';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { controlNeutral } from '../../../tokens/ink';
-import { rem, remPx, rems } from '../../../tokens/relative';
+import { rem, remPx } from '../../../tokens/relative';
 import { cssLengthToPx } from '../../../tokens/css-units';
 
 /** The glass frame's padding (4px at the design scale); its border is the field hairline. */
@@ -26,24 +27,7 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     return { ...neutral, contrastText: theme.palette.getContrastText(neutral.main) };
   }
 
-  const colorMap = {
-    primary: theme.palette.primary,
-    secondary: theme.palette.secondary,
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    danger: theme.palette.error,
-  };
-
-  const palette = colorMap[color as keyof typeof colorMap] || theme.palette.primary;
-
-  // Ensure palette has required properties
-  return {
-    main: palette.main,
-    dark: palette.dark || palette.main,
-    light: palette.light || palette.main,
-    contrastText: palette.contrastText || theme.palette.getContrastText(palette.main),
-  };
+  return theme.palette[color === 'danger' ? 'error' : (color as 'primary')] ?? theme.palette.primary;
 };
 
 /** The glass frame's radius: the field radius plus its padding, the buttons' margin and its border. */
@@ -51,22 +35,22 @@ const glassFrameRadius = (theme: Theme): number =>
   fieldRadius(theme) + remPx(theme, 4) + cssLengthToPx(theme.spacing(0.5), 4) + FIELD_BORDER_WIDTH;
 
 const StyledToggleGroup = styled(ToggleButtonGroup, {
-  shouldForwardProp: (prop) => !['customColor', 'customSize', 'glass'].includes(prop as string),
-})<{
-  customColor?: string;
-  customSize?: string;
-  glass?: boolean;
-}>(({ theme, glass }) => {
+  shouldForwardProp: (prop) => prop !== 'glass',
+})<{ glass?: boolean }>(({ theme, glass }) => {
   // Each button is the field, so it takes the field radius. The glass frame
   // around them is inset by its padding, the buttons' margin and its border,
   // and rounds by that much more so the two corners stay concentric.
   const radius = fieldRadius(theme);
   return {
-    backgroundColor: glass ? alpha(theme.palette.background.paper, 0.1) : 'transparent',
-    backdropFilter: glass ? `blur(${rem(theme, 20)})` : 'none',
-    borderRadius: glass ? glassFrameRadius(theme) : radius,
-    padding: glass ? glassPadding(theme) : 0,
-    border: glass ? `${FIELD_BORDER_WIDTH}px solid ${alpha(theme.palette.divider, 0.2)}` : 'none',
+    ...(glass
+      ? {
+          backgroundColor: alpha(theme.palette.background.paper, 0.1),
+          backdropFilter: `blur(${rem(theme, 20)})`,
+          borderRadius: glassFrameRadius(theme),
+          padding: glassPadding(theme),
+          border: `${FIELD_BORDER_WIDTH}px solid ${alpha(theme.palette.divider, 0.2)}`,
+        }
+      : { backgroundColor: 'transparent', backdropFilter: 'none', borderRadius: radius, padding: 0, border: 'none' }),
 
     '& .MuiToggleButtonGroup-grouped': {
       margin: theme.spacing(0.5),
@@ -76,82 +60,31 @@ const StyledToggleGroup = styled(ToggleButtonGroup, {
   };
 });
 
-type Palette = ReturnType<typeof getColorFromTheme>;
-
 /**
- * The chosen option's fill, in every state. MUI's own `.Mui-selected:hover` (and
- * its focus-visible) out-rank a plain `.Mui-selected` rule and paint the chosen
- * option a translucent grey under white text: hovered — as it always is right
- * after a click — or focused, it stopped reading as chosen (FUT-3831). It keeps
- * its colour's fill, the darker step on hover, and keyboard focus adds a ring,
- * never a new fill. `steady` (the framed look) keeps the resting fill under the
- * pointer: a tap on a touch screen leaves the hover on, and the darker step of
- * a warm brand reads as red.
- */
-function selectedSx(theme: Theme, palette: Palette, gradient: boolean, steady: boolean) {
-  const ring = rem(theme, FIELD_BORDER_WIDTH * 2);
-  return {
-    '&.Mui-selected': {
-      backgroundColor: palette.main,
-      color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${palette.main}, ${palette.dark})` }),
-    },
-    '&.Mui-selected:hover': {
-      backgroundColor: steady ? palette.main : palette.dark,
-      color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${steady ? palette.main : palette.dark}, ${palette.dark})` }),
-    },
-    '&.Mui-selected.Mui-focusVisible': { backgroundColor: palette.main, color: palette.contrastText },
-    '&.Mui-focusVisible': { outline: `${ring} solid ${palette.main}`, outlineOffset: ring },
-  };
-}
-
-/**
- * The chosen option drawn NEUTRAL (`selection="quiet"`, FUT-4063): the text ink
- * on a faint wash of it, ringed by a hairline in the secondary ink (an inset
- * shadow, so the option does not grow when chosen). The ring and the ink carry
- * the choice, never a brand colour.
- */
-function quietSelectedSx(theme: Theme, steady: boolean) {
-  const ring = rem(theme, FIELD_BORDER_WIDTH * 2);
-  const hairline = `inset 0 0 0 ${rem(theme, FIELD_BORDER_WIDTH)} ${theme.palette.text.secondary}`;
-  const chosen = {
-    backgroundColor: alpha(theme.palette.text.primary, 0.08),
-    color: theme.palette.text.primary,
-    boxShadow: hairline,
-  };
-  return {
-    '&.Mui-selected': chosen,
-    '&.Mui-selected:hover': steady ? chosen : { ...chosen, backgroundColor: alpha(theme.palette.text.primary, 0.12) },
-    '&.Mui-selected.Mui-focusVisible': chosen,
-    '&.Mui-focusVisible': { outline: `${ring} solid ${theme.palette.text.primary}`, outlineOffset: ring },
-  };
-}
-
-const sizeOf = (size: string) => SIZE_MAP[size as keyof typeof SIZE_MAP] ?? SIZE_MAP.md;
-
-/**
- * A part's size: the size's padding and type, the theme's field height, and
+ * A part's size: the size's side padding and type, the theme's field height, and
  * 500, with the caller's grouped sizing over them (`segmented`/`fit` outrank it).
  */
-function partSizeSx(theme: Theme, size: string, sizing: GroupedSizing): Record<string, unknown> {
-  const { block, side, fontSize } = sizeOf(size);
+function partSizeSx(theme: Theme, size: string, sizing: GroupedSizing): { sidePadding: string; part: Record<string, unknown> } {
+  const { side, fontSize } = SIZE_MAP[size as keyof typeof SIZE_MAP] ?? SIZE_MAP.md;
+  const sidePadding = sizing.px === undefined ? rem(theme, side) : theme.spacing(sizing.px);
   return {
-    fontWeight: sizing.fontWeight,
-    padding: rems(theme, block, side),
-    fontSize: rem(theme, fontSize),
-    ...(sizing.px === undefined ? {} : { paddingLeft: theme.spacing(sizing.px), paddingRight: theme.spacing(sizing.px) }),
-    ...(sizing.fontSize === undefined ? {} : { fontSize: rem(theme, sizing.fontSize) }),
-    // The theme's field height for the size, or the caller's; the label centres in it.
-    minHeight: sizing.minHeight === undefined ? fieldHeight(theme, asFieldSize(size)) : rem(theme, sizing.minHeight),
+    sidePadding,
+    part: {
+      fontWeight: sizing.fontWeight,
+      padding: `0 ${sidePadding}`,
+      fontSize: rem(theme, sizing.fontSize ?? fontSize),
+      // The theme's field height for the size, or the caller's; the label centres in it.
+      minHeight: sizing.minHeight === undefined ? fieldHeight(theme, asFieldSize(size)) : rem(theme, sizing.minHeight),
+    },
   };
 }
 
-/** What `framed` changes on the control: no glass, and the side padding its parts' spacers take. */
-function framedSetup(theme: Theme, size: string, sizing: GroupedSizing, glass: boolean, look: ToggleGroupProps['look']) {
-  const framed = look === 'framed';
-  const sidePadding = sizing.px === undefined ? rem(theme, sizeOf(size).side) : theme.spacing(sizing.px);
-  return { framed, sidePadding, glassy: glass && !framed };
+/** The chosen option's rules under each `selection`; a tint is the grouped look's, another draws it filled. */
+function chosenPartSx(theme: Theme, palette: ChosenPalette, props: Pick<ToggleGroupProps, 'selection' | 'gradient' | 'look'>) {
+  const { selection, gradient = false, look = 'grouped' } = props;
+  if (selection === 'quiet') return quietSelectedSx(theme, look === 'framed');
+  if (typeof selection === 'function' && look === 'grouped') return selection(theme, palette);
+  return selectedSx(theme, palette, gradient, look === 'framed');
 }
 
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
@@ -162,7 +95,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
       size = 'md',
       options,
       glass = false,
-      gradient = false,
+      gradient,
       value,
       onChange,
       dataTestId = 'toggle-group',
@@ -176,15 +109,14 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     const keep = useKeepFocus(ref, { options, value, dataTestId, disabled: props.disabled === true });
     const sizing = groupedSizing(props);
     const { group, rest } = splitLook(theme, colorPalette, keep.picking(onChange), props);
-    const { framed, sidePadding, glassy } = framedSetup(theme, size, sizing, glass, props.look);
+    const framed = props.look === 'framed';
+    const { sidePadding, part } = partSizeSx(theme, size, sizing);
     const variants = framedVariants(theme, { ...props, selection });
 
     return (
       <StyledToggleGroup
         ref={keep.ref}
-        customColor={color}
-        customSize={size}
-        glass={glassy}
+        glass={glass && !framed}
         value={value}
         exclusive={variant === 'exclusive' || variant === 'single'}
         data-testid={dataTestId}
@@ -202,12 +134,10 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
             sx={{
               textTransform: 'none',
               transition: 'all 0.3s ease',
-              ...partSizeSx(theme, size, sizing),
-              paddingTop: 0,
-              paddingBottom: 0,
+              ...part,
               ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme), ...variants.rest } : {}),
 
-              ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
+              ...chosenPartSx(theme, colorPalette, { ...props, selection, gradient }),
               ...(framed ? { ...variants.chosen, ...framedDisabledSx(theme) } : {}),
             }}
           >

@@ -1259,12 +1259,16 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   cut with an ellipsis past 220 px so a long name never pushes your bar's
   other controls; `icon`, when given, comes before it. Below 640 px wide
   (`trigger="auto"`, the default) it is only the icon (yours, or a neutral
-  one) and the chevron. `trigger="named"` keeps the name at every width (a
-  phone's line under your brand); `trigger="icon"` is the icon at every
-  width. In every shape the whole name is the button's tooltip, and its
+  one) and the chevron. `trigger="named"` keeps the name at every width;
+  below 640 px it is a phone's line under your brand: bare text, with no box,
+  inline padding or `icon`, the name a caption, so the whole name shows where
+  your bar has room for it (FUT-3819, FUT-9279; needs `@12-apps/ui` 6.246.0).
+  `trigger="icon"` is the icon at every width. In every shape the whole name
+  is the button's tooltip, and its
   accessible name is `copy.open(name)`. `nameSuffix` is drawn right after
   the name (its spaces kept) and never cut: past 220 px only the name gives
-  way, so a suffix that tells two places apart stays in view. `label` names
+  way, so a suffix that tells two places apart stays in view, on a 320 px
+  phone too, where the name is cut first (the owner, 2026-12-29). `label` names
   the place for the tooltip and `copy.open(label)` when the button shows a
   shorter name; absent, it is the name followed by the suffix.
 - **Its size** is one value: `size` holds the button's height and its glyphs'

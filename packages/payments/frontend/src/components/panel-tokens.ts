@@ -1,3 +1,5 @@
+import { getOverlayAlpha, lighten, type Theme } from '@mui/material/styles';
+
 /**
  * The payments screen's own palette and geometry, taken verbatim from the
  * design prototype.
@@ -50,6 +52,43 @@ export const T = {
 
   mono: '"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace',
 } as const;
+
+/** The elevations MUI raises a dialog and a drawer to. */
+export const DIALOG_ELEVATION = 24;
+export const DRAWER_ELEVATION = 16;
+
+/** The hairline of a raised paper. None on a paper that cannot be measured (a CSS variable). */
+const edgeSx = (paper: string, elevation: number): { outline?: string } => {
+  try {
+    return { outline: `1px solid ${lighten(paper, Number(getOverlayAlpha(elevation)))}` };
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * A dialog's or a drawer's own paper by night: the theme's, without the white
+ * wash MUI lays over a raised one, and a hairline in the colour the washed
+ * paper had, so it still parts from what is behind it. As `@12-apps/ui` draws
+ * its own (FUT-7379), restated here because that package is an optional peer.
+ * MUI paints the wash through this variable, written inline: hence
+ * `!important`, and an image the host gives its papers is still drawn.
+ */
+export const raisedPaperSx =
+  (elevation: number) =>
+  ({ palette }: Theme) => ({
+    '--Paper-overlay': 'none !important',
+    ...(palette.mode === 'dark' && edgeSx(palette.background.paper, elevation)),
+  });
+
+/**
+ * An alert's edge in its own hue by night: MUI fills it with almost the plain
+ * paper's colour, so nothing else draws its box (FUT-7379).
+ */
+export const alertEdgeSx =
+  (severity: 'error' | 'warning' | 'info' | 'success') =>
+  ({ palette }: Theme) =>
+    palette.mode === 'dark' ? { outline: `1px solid ${palette[severity].main}`, outlineOffset: -1 } : {};
 
 /**
  * The card's content inset. Every block inside the provider card that is not a
@@ -121,10 +160,13 @@ export const BAR_SX = {
   flexWrap: 'wrap',
 } as const;
 
+/** The quiet ink of the action bar: its sentence, and a secondary button that is off. */
+const MUTED_INK = { color: T.ink3 } as const;
+
 /** The sentence beside the button — why it is enabled, or what just happened. */
 export const BAR_MSG_SX = {
+  ...MUTED_INK,
   fontSize: '12.5px',
-  color: T.ink3,
   flex: 1,
   minWidth: '140px',
   lineHeight: 1.4,
@@ -157,6 +199,8 @@ export const BTN_SECONDARY_SX = {
   border: `1px solid ${T.line}`,
   color: T.ink2,
   '&:hover': { borderColor: T.ink4, background: T.bg },
+  // The ground stays white by night, where the theme's own disabled ink is white too.
+  '&.Mui-disabled': MUTED_INK,
 } as const;
 
 /**

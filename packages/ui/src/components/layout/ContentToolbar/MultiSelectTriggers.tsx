@@ -7,6 +7,7 @@ import Button from '@mui/material/Button/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React, { useId } from 'react';
 
+import type { PillNames } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
@@ -93,6 +94,8 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
 /** The pill's own props, above the component so the signature stays short. */
 export type PillTriggerProps = TriggerProps & {
   selectedCount: number;
+  /** The selection by name, in place of its count (see `pillNames`). */
+  names?: PillNames;
   onClear?: () => void;
   /**
    * The clear affordance's accessible name — the pill's own label is already
@@ -102,12 +105,30 @@ export type PillTriggerProps = TriggerProps & {
   clearLabel: string;
 };
 
+/** What the pill reads: its label, then the selection by name or by count. */
+function PillText({ label, selectedCount, names }: Pick<PillTriggerProps, 'label' | 'selectedCount' | 'names'>): React.JSX.Element {
+  // Names are long, and a panel can be narrower than they are: one line, cut at its end.
+  if (names)
+    return (
+      <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {names.text}
+      </Box>
+    );
+  return (
+    <>
+      {label}
+      {selectedCount > 0 ? ` (${selectedCount})` : ''}
+    </>
+  );
+}
+
 export function PillTrigger({
   label,
   open,
   onOpen,
   testId,
   selectedCount,
+  names,
   onClear,
   clearLabel,
 }: PillTriggerProps): React.JSX.Element {
@@ -120,6 +141,7 @@ export function PillTrigger({
       data-testid={testId}
       aria-haspopup="menu"
       aria-expanded={open}
+      aria-label={names?.fullName}
       onClick={onOpen}
       // Clearing lives ON the pill: the filter and the way to remove it are one
       // control, so removing one does not mean finding it again in a second
@@ -161,6 +183,7 @@ export function PillTrigger({
       sx={{
         borderRadius: fieldRadiusPx,
         height: fieldHeight,
+        maxWidth: names ? '100%' : undefined,
         px: 1.5,
         color: 'text.primary',
         fontWeight: MULTI_SELECT.pill.fontWeight,
@@ -171,8 +194,7 @@ export function PillTrigger({
         '&:hover': { borderColor: active ? 'primary.main' : 'text.primary', bgcolor: active ? 'action.selected' : 'action.hover' },
       }}
     >
-      {label}
-      {active ? ` (${selectedCount})` : ''}
+      <PillText label={label} selectedCount={selectedCount} names={names} />
     </Button>
   );
 }

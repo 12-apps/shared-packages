@@ -8,7 +8,6 @@ import React from 'react';
 import {
   CAPTION_FONT_SIZE,
   CAPTION_LETTER_SPACING_EM,
-  CAPTION_OPACITY,
   CODE_BACKGROUND_ALPHA,
   CODE_BORDER_ALPHA,
   CODE_FONT_SIZE,
@@ -26,7 +25,7 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextBelow, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
+import type { TextBelow, TextFamily, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
@@ -47,10 +46,18 @@ const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' |
 // — rendered as ordinary body text. Typing the key means a colour added to
 // the vocabulary cannot reach here without a home. The step is `Text.ink.ts`'s,
 // which the native Text reads too.
-const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main'): string => {
+const getColorFromTheme = (theme: Theme, { color = 'neutral', ink = 'main', variant, fade }: TextLook): string => {
+  const { mode, text, background, action } = theme.palette;
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role, washes: [theme.palette.action.hover, theme.palette.action.selected] });
+  return inkOf(color, ink, {
+    mode, text, paper: background.paper, page: background.default, role, washes: [action.hover, action.selected], theme,
+    quiet: variant === 'caption' && fade !== false,
+    under: variant === 'code' ? codeGround(theme) : undefined,
+  });
 };
+
+/** The wash a `code` text paints under itself. */
+const codeGround = (theme: Theme): string => alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA);
 
 // Derived from the shared metrics, not restated: the native `Text` reads the
 // same table, so the two renderers cannot disagree on a size. A px size is
@@ -85,18 +92,16 @@ const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
   [underline && 'underline', strikethrough && 'line-through'].filter(Boolean).join(' ') || 'none';
 
 /** One line wins over the text's own lines. */
-const whiteSpaceOf = ({ noWrap, preserveLines }: TextLook): CSSObject => {
-  if (noWrap) return { whiteSpace: 'nowrap' };
-  return preserveLines ? { whiteSpace: 'pre-wrap' } : {};
-};
+const whiteSpaceOf = ({ noWrap, preserveLines }: TextLook): CSSObject | false | undefined =>
+  noWrap ? { whiteSpace: 'nowrap' } : preserveLines && { whiteSpace: 'pre-wrap' };
 
 /** A variant's styles: the font size is always the rem string, never a number. */
 type VariantStyles = CSSObject & { fontSize?: string };
 
 const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
-  color: getColorFromTheme(theme, a.color ?? 'neutral', a.ink),
+  color: getColorFromTheme(theme, a),
   ...whiteSpaceOf(a),
-  ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
+  overflowWrap: a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
   fontSize: fontSizeFor(theme, a.textStep),
   lineHeight: a.lineHeight ?? stepFor(a.textStep)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],
@@ -116,7 +121,7 @@ const sizeOverride = (
 
 /** A variant's own weight, until the caller asks for another. */
 const weightOver = (weight: string | undefined, atDefault: number): number | undefined =>
-  (weight ?? 'normal') === 'normal' ? atDefault : WEIGHT_MAP[weight ?? 'normal'];
+  !weight || weight === 'normal' ? atDefault : WEIGHT_MAP[weight];
 
 const textVariantStyles = (theme: Theme, a: TextLook, base: VariantStyles): VariantStyles => {
   switch (a.variant) {
@@ -131,7 +136,6 @@ const textVariantStyles = (theme: Theme, a: TextLook, base: VariantStyles): Vari
       return {
         ...base,
         fontSize: sizeOverride(theme, a.textStep, CAPTION_FONT_SIZE),
-        opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: `${CAPTION_LETTER_SPACING_EM}em`,
       };
     case 'overline':
@@ -155,7 +159,7 @@ const textVariantStyles = (theme: Theme, a: TextLook, base: VariantStyles): Vari
         ...base,
         fontFamily: 'Monaco, Menlo, "Ubuntu Mono", "Courier New", monospace',
         fontSize: sizeOverride(theme, a.textStep, CODE_FONT_SIZE),
-        backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
+        backgroundColor: codeGround(theme),
         padding: rems(theme, CODE_PADDING.vertical, CODE_PADDING.horizontal),
         borderRadius: theme.shape.borderRadius * CODE_RADIUS_FACTOR,
         border: `1px solid ${alpha(theme.palette.primary.main, CODE_BORDER_ALPHA)}`,
@@ -207,9 +211,9 @@ const clampOf = (lines: number): CSSObject => ({
 const lineStyles = ({ tabularNums, tracking, truncate, lines: asked }: TextLook): CSSObject => {
   const lines = truncate ? undefined : clampLinesOf(asked);
   return {
-    ...(tabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
+    ...(tabularNums && { fontVariantNumeric: 'tabular-nums' }),
     ...(tracking === undefined ? {} : { letterSpacing: `${tracking}em` }),
-    ...(truncate ? TRUNCATE : {}),
+    ...(truncate && TRUNCATE),
     ...(lines === undefined ? {} : clampOf(lines)),
   };
 };

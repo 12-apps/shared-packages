@@ -16,21 +16,38 @@ import { Text } from '../../typography/Text/Text.native';
 
 import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
-import { nextSortDirection, selectAllState } from './Table.model';
-import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
+import { nextSortDirection, ownHeader, selectAllState } from './Table.model';
+import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps, TableVerticalAlign } from './Table.types.native';
 import {
   CELL_CLIP,
-  cellName,
-  cellNameProps,
+  compares,
   fontScaleCap,
   keepsWhole,
   linesThatFit,
+  rowName,
+  spokenProps,
   textRoom,
 } from './TableCell.native';
+import { fixedAt, holdsFirst, type FixedColumn } from './TableFixed.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
+const PLACE = { top: 'flex-start', middle: 'center', bottom: 'flex-end' } as const;
+
+/** A shaded or vertically placed column's cell: as tall as its row, on the hover ground, its content where it was put. */
+const columnLook = (
+  theme: UiTheme,
+  shaded: boolean | undefined,
+  verticalAlign: TableVerticalAlign | undefined,
+): ViewStyle | undefined =>
+  shaded || verticalAlign
+    ? {
+        alignSelf: 'stretch',
+        alignItems: PLACE[verticalAlign ?? 'middle'],
+        ...(shaded ? { backgroundColor: theme.palette.action.hover } : {}),
+      }
+    : undefined;
 
 /** One cell's box: its column's width and the density's padding. */
 const cellStyle = (
@@ -74,8 +91,30 @@ interface HeaderProps {
   onSelectAll: (selected: boolean) => void;
   /** The variant's header fill; part A's when unset. */
   ink?: TableVariantInk;
+  /** What keeps the first column in sight, under `fixedColumns`. */
+  fixed?: FixedColumn;
   testID: string;
 }
+
+/**
+ * Content held to its column: a word wider than the column breaks inside it.
+ * Drawn straight in the cell's row, react-native-web gives it its longest
+ * word's width and the cell's clip cuts it.
+ */
+const Held: React.FC<{ children: React.ReactNode }> = ({ children }) => <View style={HELD}>{children}</View>;
+const HELD: ViewStyle = { flexShrink: 1, minWidth: 0 };
+
+/** What a header cell shows: the column's `header`, its bare text drawn as a label, else the `label`. */
+const headerContent = (column: ColumnConfig, theme: UiTheme, density: TableDensity): React.ReactNode => {
+  const drawn = ownHeader(column) ?? column.label;
+  const text = plainText(drawn);
+  if (text === null) return callerContent(drawn, theme, density);
+  return (
+    <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
+      {text}
+    </Text>
+  );
+};
 
 /** A header label; a sortable column's is a button that names its column and shows its direction. */
 const HeaderCell: React.FC<{
@@ -87,18 +126,19 @@ const HeaderCell: React.FC<{
   sortable: boolean;
   sortConfig?: SortConfig;
   onSortChange?: TableProps['onSortChange'];
+  /** Whether what it shows is held to the column (see {@link Held}). */
+  held: boolean;
   testID: string;
-}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, testID }) => {
+}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, held, testID }) => {
   const padding = TABLE_DENSITY_METRICS[density].headerPadding;
-  const style: ViewStyle = cellStyle(theme, width, padding, column.align);
-  const label = (
-    <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
-      {column.label}
-    </Text>
-  );
+  const look = columnLook(theme, column.shaded, column.headerVerticalAlign ?? column.verticalAlign);
+  const style: ViewStyle = { ...cellStyle(theme, width, padding, column.align), ...look };
+  const content = headerContent(column, theme, density);
+  const label = held ? <Held>{content}</Held> : content;
+  const name = ownHeader(column) === undefined ? undefined : { 'aria-label': column.label };
   if (!sortable || column.sortable === false) {
     return (
-      <View testID={testID} role="columnheader" style={style}>
+      <View testID={testID} role="columnheader" {...name} style={style}>
         {label}
       </View>
     );
@@ -108,7 +148,7 @@ const HeaderCell: React.FC<{
   // The header box is the column's width and a row, so the button stretches to the row's height
   // and centres its label as a plain header does.
   return (
-    <View role="columnheader" style={{ width, flexDirection: 'row' }} {...webAria({ 'aria-sort': ariaSortOf(sorted) })}>
+    <View role="columnheader" {...name} style={{ width, flexDirection: 'row' }} {...webAria({ 'aria-sort': ariaSortOf(sorted) })}>
       <Pressable
         testID={testID}
         role="button"
@@ -142,6 +182,7 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
       tint={ink.headerTint}
       bordered="bottom"
       borderColor={TABLE_INK.rule}
+      borderWidth={ink.headerRule}
     >
       {selectable && (
         <CheckCell width={leading} role="columnheader">
@@ -153,7 +194,8 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           />
         </CheckCell>
       )}
-      {columns.map((column, index) => (
+      {columns.map((column, index) =>
+        fixedAt(index, props.fixed, { bg: ink.headerBg, tint: ink.headerTint }, column.key, (
         <HeaderCell
           key={column.key}
           theme={theme}
@@ -164,9 +206,11 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           sortable={props.sortable}
           sortConfig={props.sortConfig}
           onSortChange={props.onSortChange}
+          held={ownHeader(column) !== undefined || compares(columns) || holdsFirst(props.fixed, index)}
           testID={`${testID}-${column.key}`}
         />
-      ))}
+        )),
+      )}
     </Box>
   );
 };
@@ -189,6 +233,8 @@ interface RowProps {
   stripeFill?: { bg?: BoxBackground; tint?: BoxTint };
   /** A virtual row's fixed height in dp, in place of the density's minimum. */
   height?: number;
+  /** What keeps the first column in sight, under `fixedColumns`. */
+  fixed?: FixedColumn;
   testID: string;
 }
 
@@ -296,6 +342,9 @@ export const BodyRow: React.FC<RowProps> = props => {
   const { fontScale } = useWindowDimensions();
   const fill = rowFill(props);
   const size = rowSize(props);
+  const contents = columns.map(column => cellContent(props, column, fontScale));
+  const row = rowName(props, contents);
+  const held = compares(columns);
   const cells = (
     <Box
       direction="row"
@@ -321,19 +370,23 @@ export const BodyRow: React.FC<RowProps> = props => {
         </CheckCell>
       )}
       {columns.map((column, at) => {
-        const content = cellContent(props, column, fontScale);
-        return (
+        const content = contents[at];
+        return fixedAt(at, props.fixed, fill, column.key, (
           // The cell clips (FUT-8543): whatever it holds never paints over the next column.
-          // On a device it says its column (FUT-8553).
+          // On a device it says its column (FUT-8553), and its row when one is named (FUT-9402).
           <View
             key={column.key}
-            role="cell"
-            {...cellNameProps(cellName(column.label, content))}
-            style={[cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align), CELL_CLIP]}
+            role={column.rowHeader ? 'rowheader' : 'cell'}
+            {...spokenProps(props, column, content, row)}
+            style={[
+              cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align),
+              columnLook(theme, column.shaded, column.verticalAlign),
+              CELL_CLIP,
+            ]}
           >
-            {content}
+            {held || holdsFirst(props.fixed, at) ? <Held>{content}</Held> : content}
           </View>
-        );
+        ));
       })}
     </Box>
   );

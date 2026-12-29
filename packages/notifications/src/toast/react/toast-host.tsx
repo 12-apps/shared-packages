@@ -5,12 +5,9 @@
  * with `toast(…)` and every `<Toast>` / `<ToastPortal>` anywhere below lands in
  * it, in the same place and the same look.
  *
- * The column takes no room in the page (it is an overlay) and no taps (only the
- * cards do), so the page under its gaps stays usable.
- *
- * It carries `data-ui-toast-column`: everything in it either leaves on its own
- * or has a close button, which is what lets a screen-review probe treat a
- * control it briefly covers differently from one a fixed bar covers for good.
+ * This file decides what is drawn and in which order; how it is drawn (the
+ * column over the page, the card, the pauses, the announcement) is
+ * `@12-apps/ui/feedback/ToastLayer`, on the web and on a device alike.
  *
  * Two lanes inside it, in this order:
  *  1. the queue (`toast(…)`): newest first, at most `max` drawn; the rest wait
@@ -24,12 +21,9 @@
  * A queued toast raised with `placement: 'bottom'` is the one exception: it is
  * drawn in a second, narrower lane docked above the screen's bottom bar, next
  * to the tap that raised it. The host says how tall that bar is
- * (`bottomOffset`, any CSS length — a variable its bar publishes follows the
- * bar as it grows or shrinks). Every other toast stays in the top column.
- * The lane's `data-ui-toast-column="bottom"` marker is on a box-less element
- * (`display: contents`) inside it, so a host rule written for the top column
- * (`[data-ui-toast-column] { top: … }`, corner margins) cannot move or shrink
- * the lane; the top column's marker stays `""`.
+ * (`bottomOffset`: px, or on the web any CSS length — a variable its bar
+ * publishes follows the bar as it grows or shrinks). Every other toast stays in
+ * the top column.
  */
 import {
   createContext,
@@ -42,81 +36,28 @@ import {
   type JSX,
   type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
 
-import { Box } from '@12-apps/ui/mui/Box';
-import { type Theme } from '@12-apps/ui/mui/styles';
-import { stackedOverlayZIndex } from '@12-apps/ui/tokens/layers';
-import { Text } from '@12-apps/ui/typography/Text';
+import {
+  ToastFrame,
+  ToastLane,
+  ToastLayer,
+  ToastNote,
+  ToastSlot,
+  type ToastLayerOffset,
+  type ToastSlotHandle,
+} from '@12-apps/ui/feedback/ToastLayer';
 
 import { defaultToastStore, type ToastAction, type ToastItem, type ToastStore } from '../core';
 
-import { useStaysAnnounced } from './stays-announced';
-import { ToastCard, ToastSurface } from './toast-card';
+import { ToastCard } from './toast-card';
 import { useToastClock } from './use-toast-clock';
-
-/** The gap between the column and the screen's edges. */
-const EDGE_GAP_PX = 12;
 
 /** How many queued toasts are drawn at once. */
 export const TOAST_MAX_VISIBLE = 3;
 
-/**
- * The column. Exported so a fallback (a `ToastPortal` with no host above it)
- * stands exactly where the host would. Its height is DEFINITE (top and bottom
- * are both set) so the slot can hand its children a percentage to resolve.
- */
-export const TOAST_VIEWPORT_SX = {
-  position: 'fixed',
-  top: `calc(env(safe-area-inset-top, 0px) + ${EDGE_GAP_PX}px)`,
-  bottom: `calc(env(safe-area-inset-bottom, 0px) + ${EDGE_GAP_PX}px)`,
-  left: EDGE_GAP_PX,
-  right: EDGE_GAP_PX,
-  mx: 'auto',
-  maxWidth: (theme: Theme) => theme.breakpoints.values.sm,
-  // Over every sheet: a toast raised from inside a stacked modal must not
-  // land under it. The same height a menu portalled out of a sheet takes.
-  zIndex: (theme: Theme) => stackedOverlayZIndex(theme) + 1,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 1,
-  pointerEvents: 'none',
-} as const;
-
-/**
- * The bottom lane, for a toast raised with `placement: 'bottom'`: as wide as
- * the column, `offset` (the bar's height) plus the edge gap above the bottom
- * safe area. Its height is its content's, so it covers nothing above it.
- */
-function toastBottomViewportSx(offset: string) {
-  return {
-    position: 'fixed',
-    bottom: `calc(env(safe-area-inset-bottom, 0px) + ${offset} + ${EDGE_GAP_PX}px)`,
-    left: EDGE_GAP_PX,
-    right: EDGE_GAP_PX,
-    mx: 'auto',
-    maxWidth: (theme: Theme) => theme.breakpoints.values.sm,
-    zIndex: (theme: Theme) => stackedOverlayZIndex(theme) + 1,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 1,
-    pointerEvents: 'none',
-  } as const;
-}
-
-/**
- * Rendered under `<body>`, not where the host mounted it: a `fixed` column
- * inside a transformed or `contain`ed ancestor is positioned against THAT box,
- * and lands wherever the app's shell happens to be. Under `<body>` it is the
- * screen's, every time.
- */
-export function inBody(node: ReactNode): ReactNode {
-  return typeof document === 'undefined' ? node : createPortal(node, document.body);
-}
-
 interface ToastViewportValue {
-  /** The element `ToastPortal` renders into — `null` until the host has mounted it. */
-  slot: HTMLElement | null;
+  /** What `ToastPortal` renders into — `null` until the host has mounted it. */
+  slot: ToastSlotHandle | null;
   dismissLabel: string;
 }
 
@@ -165,10 +106,10 @@ export interface ToastHostProps {
   max?: number;
   /**
    * How far above the bottom safe area the bottom lane sits: the height of the
-   * host's bottom bar, as a CSS length (`'64px'`, `'var(--bar-height, 0px)'`).
-   * Defaults to `'0px'`. Only toasts raised with `placement: 'bottom'` use it.
+   * host's bottom bar, in px, or on the web as a CSS length
+   * (`'var(--bar-height, 0px)'`). Defaults to 0. Only toasts raised with `placement: 'bottom'` use it.
    */
-  bottomOffset?: string;
+  bottomOffset?: ToastLayerOffset;
   children?: ReactNode;
 }
 
@@ -190,15 +131,12 @@ function QueuedToast({
     [store, item.id],
   );
   return (
-    <Box
+    <ToastFrame
       // An error is news that must interrupt; everything else waits its turn
       // in the column's polite region.
       role={item.severity === 'error' || item.assertive ? 'alert' : undefined}
-      onMouseEnter={pause}
-      onMouseLeave={resume}
-      onFocus={pause}
-      onBlur={resume}
-      sx={{ flexShrink: 0 }}
+      onPause={pause}
+      onResume={resume}
     >
       <ToastCard
         message={item.message}
@@ -211,15 +149,11 @@ function QueuedToast({
         onAction={onAction}
         onClose={() => store.dismiss(item.id, 'close')}
       />
-    </Box>
+    </ToastFrame>
   );
 }
 
-/**
- * One lane's queued toasts inside a polite live region that is always mounted:
- * a live region has to be in the tree before its content changes, or a screen
- * reader never hears what is added to it.
- */
+/** One lane's queued toasts, then how many wait their turn. */
 function QueueLane({
   items,
   store,
@@ -234,18 +168,12 @@ function QueueLane({
   waiting: number;
 }): JSX.Element {
   return (
-    <Box aria-live="polite" aria-atomic="false" sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
+    <ToastLane>
       {items.map((item) => (
         <QueuedToast key={item.id} item={item} store={store} dismissLabel={dismissLabel} />
       ))}
-      {waiting > 0 && (
-        <ToastSurface testId="toast-more" sx={{ alignSelf: 'center', px: 1.5, py: 0.25 }}>
-          <Text variant="caption" as="p">
-            {moreLabel(waiting)}
-          </Text>
-        </ToastSurface>
-      )}
-    </Box>
+      {waiting > 0 && <ToastNote testId="toast-more">{moreLabel(waiting)}</ToastNote>}
+    </ToastLane>
   );
 }
 
@@ -254,11 +182,11 @@ export function ToastHost({
   moreLabel,
   store = defaultToastStore,
   max = TOAST_MAX_VISIBLE,
-  bottomOffset = '0px',
+  bottomOffset = 0,
   children,
 }: ToastHostProps): JSX.Element {
   const items = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [slot, setSlot] = useState<ToastSlotHandle | null>(null);
   const value = useMemo(() => ({ slot, dismissLabel }), [slot, dismissLabel]);
   useEffect(() => {
     register(value);
@@ -266,8 +194,6 @@ export function ToastHost({
       if (registered === value) register(null);
     };
   }, [value]);
-  const announced = useStaysAnnounced();
-  const announcedBottom = useStaysAnnounced();
   const top = items.filter((item) => item.placement !== 'bottom');
   const bottom = items.filter((item) => item.placement === 'bottom');
   // Newest first: the toast nearest the top edge is the answer to the last tap.
@@ -278,8 +204,7 @@ export function ToastHost({
   return (
     <ToastViewportContext.Provider value={value}>
       {children}
-      {inBody(
-      <Box ref={announced} data-testid="toast-viewport" data-ui-toast-column="" sx={TOAST_VIEWPORT_SX}>
+      <ToastLayer testId="toast-viewport">
         <QueueLane
           items={visible}
           store={store}
@@ -287,36 +212,17 @@ export function ToastHost({
           moreLabel={moreLabel}
           waiting={top.length - visible.length}
         />
-        <Box
-          ref={setSlot}
-          data-testid="toast-slot"
-          sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: '1 1 auto', minHeight: 0 }}
+        <ToastSlot onReady={setSlot} testId="toast-slot" />
+      </ToastLayer>
+      <ToastLayer edge="bottom" offset={bottomOffset} testId="toast-viewport-bottom">
+        <QueueLane
+          items={visibleBottom}
+          store={store}
+          dismissLabel={dismissLabel}
+          moreLabel={moreLabel}
+          waiting={bottom.length - visibleBottom.length}
         />
-      </Box>,
-      )}
-      {inBody(
-        <Box
-          ref={announcedBottom}
-          data-testid="toast-viewport-bottom"
-          sx={toastBottomViewportSx(bottomOffset)}
-        >
-          {/* The marker sits INSIDE the fixed lane, never on it, on an element that draws no box
-              (`display: contents`): hosts move the top column with `[data-ui-toast-column]`
-              rules (a `top` under a notice, margins to a corner). On the lane a `top` would
-              stretch it and draw the toast at the top; on a box, a margin would shrink the cards.
-              With no box every such rule does nothing, while a probe's
-              `closest('[data-ui-toast-column]')` still finds it. */}
-          <Box data-ui-toast-column="bottom" sx={{ display: 'contents' }}>
-            <QueueLane
-              items={visibleBottom}
-              store={store}
-              dismissLabel={dismissLabel}
-              moreLabel={moreLabel}
-              waiting={bottom.length - visibleBottom.length}
-            />
-          </Box>
-        </Box>,
-      )}
+      </ToastLayer>
     </ToastViewportContext.Provider>
   );
 }

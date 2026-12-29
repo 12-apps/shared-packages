@@ -5,6 +5,7 @@ import { Box } from './Box';
 import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
+import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
 
 const meta: Meta<typeof Box> = {
@@ -162,6 +163,33 @@ export const MinContentFloor: Story = {
             <Text>Varanda extraordinariamente grande</Text>
           </Box>
           <Box shrink={1} width={200} height={72} bg="primary" radius="md" dataTestId={`sibling-${floor}`} />
+        </Box>
+      ))}
+    </Stack>
+  ),
+};
+
+const NAMES = ['Suco de laranja com gengibre', 'Bolo de chocolate extraordinariamente recheado', 'Supercalifragilisticoexpialidosamente'];
+
+/**
+ * `basis="min-content"` with `wrapAnywhere="break-word"`: the name folds beside
+ * its amount, the amount goes below only when the longest word does not fit
+ * beside it, and a word is cut only when it is wider than the whole line. On
+ * native the name starts at 0, so the amount stays beside it.
+ */
+export const NameBesideAmount: Story = {
+  render: () => (
+    <Stack gap={2}>
+      {[160, 232, 358].map((width) => (
+        <Box key={width} width={width} maxWidth="100%" p={1} gap={1} bordered dataTestId={`sheet-${width}`}>
+          {NAMES.map((name) => (
+            <Box key={name} direction="row" wrap columnGap={1}>
+              <Box grow={1} shrink={1} basis="min-content" minWidth={0} dataTestId="name">
+                <Text wrapAnywhere="break-word">{name}</Text>
+              </Box>
+              <Box ml="auto" dataTestId="amount"><Text noWrap weight="semibold">R$ 128,90</Text></Box>
+            </Box>
+          ))}
         </Box>
       ))}
     </Stack>
@@ -562,6 +590,18 @@ export const ZoomInCursor: Story = {
   ),
 };
 
+/** `cursor="not-allowed"`: a choice that is drawn, says why it is taken, and cannot be chosen. */
+export const NotAllowedCursor: Story = {
+  render: () => (
+    <Box gap={1} width={240} maxWidth="100%">
+      <RowButton onClick={() => undefined} bordered radius="md" p={2}><Text>Turma da manhã</Text></RowButton>
+      <RowButton onClick={() => undefined} disabled cursor="not-allowed" opacity={0.6} bordered radius="md" p={2} gap={1} dataTestId="not-allowed">
+        <Text>Turma da tarde</Text>
+        <Text variant="caption">Sem vagas</Text>
+      </RowButton>
+    </Box>
+  ),
+};
 
 /** `bg="selected"` and `bg="hover"`: the theme's own `action.selected` and `action.hover` grounds; `role="status"` on an offline band. */
 export const ActionGrounds: Story = {
@@ -748,7 +788,7 @@ const SOFT_GROUNDS = [
 /**
  * `bg="soft-<signal>"`: the host's soft ground for a signal (`softSignal`, the paper blended 8%
  * toward the signal unless the host states one) (FUT-9157). Text on it is `Text color="<signal>"
- * ink="onTint"` or `color="neutral"`; on `soft-warning`, `neutral` alone.
+ * ink="onTint"` or `color="neutral"`.
  *
  * Measured in the default theme, light / dark (4.5:1 is the floor for text):
  * - neutral: success 14.80 / 16.67, warning 14.80 / 16.41, danger 14.50 / 17.50, info 14.83 / 16.67
@@ -822,3 +862,70 @@ function TransitionDemo() {
  * padding; none for a person who asked for less motion, and native draws the end state at once (FUT-9157).
  */
 export const Transition: Story = { render: () => <TransitionDemo /> };
+
+/** `flow`: in the line of text, on a line of its own, and no box at all. */
+export const Flow: Story = {
+  render: () => (
+    <Box gap={2} width={320}>
+      <Box dataTestId="sentence">
+        <Text as="span">The total is </Text>
+        <Box component="span" flow="inline" direction="row" gap={0.5} align="center" px={1} bg="paper" bordered radius="sm" dataTestId="flow-inline">
+          <Text as="span" weight="bold">42</Text>
+          <Text as="span">items</Text>
+        </Box>
+        <Text as="span"> today.</Text>
+        <Box component="span" flow="block" pt={1} dataTestId="flow-block">
+          <Text as="span">A span on a line of its own.</Text>
+        </Box>
+      </Box>
+      <Box direction="row" gap={1} dataTestId="flow-parent">
+        <Box bg="primary" radius="sm" width={40} height={40} />
+        <Box flow="none">
+          <Box bg="secondary" radius="sm" width={40} height={40} />
+          <Box bg="info" radius="sm" width={40} height={40} />
+        </Box>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `plain`: a list with the browser's look, and the same one without it. */
+export const PlainLists: Story = {
+  render: () => (
+    <Box direction="row" gap={4} align="start" wrap>
+      {[false, true].map((plain) => (
+        <Box key={String(plain)} width={200} dataTestId={plain ? 'lists-plain' : 'lists-default'}>
+          {(['ul', 'ol'] as const).map((list) => (
+            <Box key={list} component={list} plain={plain}>
+              <Box component="li"><Text>First</Text></Box>
+              <Box component="li"><Text>Second</Text></Box>
+            </Box>
+          ))}
+          <Box component="dl" plain={plain}>
+            <Box component="dt"><Text weight="bold">Term</Text></Box>
+            <Box component="dd" m={0}><Text>Meaning</Text></Box>
+          </Box>
+          <Box component="fieldset" plain={plain} minWidth={0}>
+            <Text>Fields</Text>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `px(N)` sizes: the first mark keeps its 24 px at any text size, the second is a design length and grows with the text. */
+export const PxSizes: Story = {
+  render: () => (
+    <Box gap={1.5} maxWidth={320}>
+      <Box direction="row" align="center" gap={1}>
+        <Box width="px(24)" height="px(24)" shrink={0} radius="full" bg="success" dataTestId="px-size" />
+        <Text>Etapa enviada</Text>
+      </Box>
+      <Box direction="row" align="center" gap={1}>
+        <Box width={24} height={24} shrink={0} radius="full" bg="success" dataTestId="design-size" />
+        <Text>Etapa conferida</Text>
+      </Box>
+    </Box>
+  ),
+};

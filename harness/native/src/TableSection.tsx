@@ -22,7 +22,9 @@ const ROWS = Array.from({ length: 1000 }, (_, index) => ({
 }));
 const WIDE_ROWS = ROWS.slice(0, 3).map(row => ({ ...row, canal: 'Balcão', pagamento: 'Pix', obs: 'Sem cebola' }));
 
-/** A thousand virtual rows in a table 320 px tall, and a responsive table whose column menu brings back the columns a phone hides. */
+const FIXED_ROWS = WIDE_ROWS.map(row => ({ ...row, pedido: `Pedido ${row.pedido} com um nome longo` }));
+
+/** A thousand virtual rows in a table 320 px tall, and a responsive table whose column menu brings back the columns a phone hides, and one whose first column stays. */
 export function TableSection(): React.JSX.Element {
   return (
     <Section title='Table' testID='section-table'>
@@ -41,6 +43,13 @@ export function TableSection(): React.JSX.Element {
         data={WIDE_ROWS}
         responsive
         columnPriorities={[1, 2, 3, 4, 5, 6]}
+      />
+      <Table
+        testID='table-fixed'
+        emptyText='Nenhum pedido'
+        columns={WIDE_COLUMNS.map((column, at) => (at === 0 ? { ...column, minWidth: 400 } : column))}
+        data={FIXED_ROWS}
+        fixedColumns={{ left: 1 }}
       />
     </Section>
   );

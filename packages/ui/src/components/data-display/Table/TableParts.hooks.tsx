@@ -38,6 +38,7 @@ const useRowSelection = ({
 type RowRendererProps = Pick<
   TableBodyProps,
   | 'columns'
+  | 'fixed'
   | 'onRowClick'
   | 'onRowFocus'
   | 'onRowBlur'
@@ -48,6 +49,7 @@ type RowRendererProps = Pick<
   | 'renderCell'
   | 'rowHeight'
   | 'labels'
+  | 'rowTestId'
 > & {
   selectedRows: Array<string | number>;
   /** Whether the rows are a virtual window's, drawn at exactly `rowHeight`. */
@@ -56,6 +58,7 @@ type RowRendererProps = Pick<
 
 export const useTableRowRenderer = ({
   columns,
+  fixed = false,
   selectedRows,
   onRowClick,
   onRowFocus,
@@ -68,6 +71,7 @@ export const useTableRowRenderer = ({
   virtualised,
   rowHeight,
   labels: labelOverrides,
+  rowTestId,
 }: RowRendererProps) => {
   const labels = useMemo(() => resolveLabels(EN_US_UI_LABELS.table, labelOverrides), [labelOverrides]);
   const getRowKey = useRowKey(rowKeyExtractor);
@@ -91,6 +95,7 @@ export const useTableRowRenderer = ({
           rowKey={rowKey}
           index={index}
           columns={columns}
+          fixed={fixed}
           selected={selected}
           selectable={selectable}
           rowHeight={rowHeight}
@@ -101,11 +106,13 @@ export const useTableRowRenderer = ({
           virtualised={virtualised}
           renderCell={renderCell}
           labels={labels}
+          testId={rowTestId?.(rowData, index)}
         />
       );
     },
     [
       columns,
+      fixed,
       getRowKey,
       isRowSelected,
       handleRowSelection,
@@ -118,6 +125,7 @@ export const useTableRowRenderer = ({
       selectable,
       virtualised,
       labels,
+      rowTestId,
     ],
   );
 

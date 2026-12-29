@@ -16,7 +16,12 @@ import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FeatureFlagsSection } from './FeatureFlagsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
+import { IntegrationLogView } from './IntegrationLogView';
+import { NotificationsSection } from './NotificationsSection';
+import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
+import { ShellSection } from './ShellSection';
+import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
 
@@ -27,23 +32,28 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications']);
 
 /** The views drawn by one section with no query of their own. */
-const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
+const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element> = {
   camera: () => <CameraSection />,
   autocomplete: () => <AutocompleteSections />,
   'creatable-select': () => <CreatableSelectSections />,
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
   'feature-flags': () => <FeatureFlagsSection />,
+  'integration-log': () => <IntegrationLogView />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  route: () => <RouteSections />,
+  shell: (mode) => <ShellSection mode={mode} />,
+  'toast-host': () => <ToastHostSection />,
+  notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
 };
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
-function Sections({ view }: { view: string | null }): React.JSX.Element {
+function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' }): React.JSX.Element {
   switch (view) {
     case 'overlays':
       return (
@@ -57,7 +67,7 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       return <TotalFormSections form={queryParam('form')} />;
     default: {
       const Plain = view !== null && Object.hasOwn(PLAIN_VIEWS, view) ? PLAIN_VIEWS[view] : undefined;
-      return Plain ? <Plain /> : <Gallery />;
+      return Plain ? Plain(mode) : <Gallery />;
     }
   }
 }
@@ -79,11 +89,21 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=route` is a route that crashes and a list with no address bar
+ * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
+ * `?view=shell` is the shell of an app (`@12-apps/app-shell/react`), whose
+ * consent dialog covers the screen until it is accepted.
  * `?view=choice-edge` is the ChoiceRow pairs that `choice-row.spec.ts` resizes
  * about 74 times a test: each resize lays out only them, not the whole gallery.
+ * `?view=integration-log` renders the diagnostics screen of
+ * `@12-apps/integration-log-ui` alone.
  * `?view=email-previews` renders the mail preview page of
- * `@12-apps/notifications/email/previews/react`, and `?view=feature-flags` the
- * management screen of `@12-apps/feature-flags/react`. The toast container and the
+ * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
+ * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
+ * mounted at the root. `?view=notifications` is the bell, the panel and the
+ * preferences screen of `@12-apps/notifications/react`, the same way.
+ * `?view=feature-flags` is the management screen of
+ * `@12-apps/feature-flags/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */
@@ -103,7 +123,7 @@ export function App(): React.JSX.Element {
                 <SelectListDocument />
               ) : (
                 <Screen dataTestId="app-root" p={2} gap={3}>
-                  <Sections view={queryParam('view')} />
+                  <Sections view={queryParam('view')} mode={mode} />
                 </Screen>
               )}
             </SonnerProvider>

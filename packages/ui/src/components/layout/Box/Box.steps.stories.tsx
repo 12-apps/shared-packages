@@ -51,6 +51,22 @@ export const OneOfTwoTwins: Story = {
   ),
 };
 
+/** `minTapSize`: the same two controls, held to 40px while their slot is under 600px (web only). */
+export const TouchFloorOnHandedControls: Story = {
+  render: () => (
+    <Box gap={2}>
+      {([320, 640] as const).map((width) => (
+        <Box key={width} container="slot" width={width} bordered radius="md" p={1.5}>
+          <Box direction="row" align="center" gap={1} below={{ container: 'slot', width: 'px(600)', minTapSize: 'px(40)' }} dataTestId={`slot-${width}`}>
+            <Button size="xs" variant="outline">Aceitar</Button>
+            <Button size="xs" variant="ghost">Recusar</Button>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 /**
  * A second band that sticks right under the first (`top` as a CSS length), in a list whose buttons
  * keep clear of both when Tab, or Shift+Tab, brings one into view (`controlsScrollMargin`).
@@ -71,6 +87,29 @@ export const UnderStickyBars: Story = {
           <Button variant="outline" dataTestId={`open-${index + 1}`}>Abrir</Button>
         </Box>
       ))}
+    </Box>
+  ),
+};
+
+/** `pr` as an expression, per step of the ground: from 328 the whole strip a floating tab covers, under it only what reaches past the page's gutter. */
+export const RoomAtTheEdge: Story = {
+  render: () => (
+    <Box position="relative" px={2} py={2} bg="sunken">
+      <Box container="ground">
+        <Box
+          gap={1}
+          below={[
+            { container: 'ground', from: 'px(328)', width: 'px(568)', pr: 'var(--edge-room, 28px)' },
+            { container: 'ground', width: 'px(328)', pr: 'max(0px, calc(var(--edge-room, 28px) - 16px))' },
+          ]}
+          dataTestId="room"
+        >
+          {['Pedido 1', 'Pedido 2', 'Pedido 3'].map((name) => (
+            <Box key={name} direction="row" justify="between" gap={1} bg="paper" bordered radius="md" p={1.5}><Text>{name}</Text><Text>há 5 min</Text></Box>
+          ))}
+        </Box>
+      </Box>
+      <Box position="absolute" top={16} right={0} width="px(28)" height={72} bg="primary" dataTestId="tab" />
     </Box>
   ),
 };

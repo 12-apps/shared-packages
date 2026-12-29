@@ -20,7 +20,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 
 | prop | type | notes |
 |---|---|---|
-| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p` |
+| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p`. `pr` also takes a CSS length expression: [room at the screen's edge](#room-at-the-screens-edge) |
 | `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` `'auto'` | margin, same rules; `'auto'` takes the free room on that side, so `mt="auto"` pushes a box to the bottom of a column and `ml="auto"` to the end of a row. The parent must be a flex box on the web (`direction`, `align`, `justify` or `gap` set), or a grid: in a plain block CSS computes an auto top or bottom margin to 0 |
 | `gap` | `number` | between children; makes the box a flex container |
 | `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
@@ -28,12 +28,14 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `align` | `start` `center` `end` `stretch` `baseline` | `alignItems` |
 | `justify` | `start` `center` `end` `between` `around` `evenly` | `justifyContent` |
 | `wrap` | `boolean` | `flexWrap: wrap` |
+| `flow` | `inline` `block` `none` | how the box sits among what is around it: in the line of text, on a line of its own, or [no box at all](#in-the-line-on-its-own-line-or-no-box) |
+| `plain` | `boolean` | on `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets, margin, padding and border the browser gives it; a list is [still announced as one](#a-list-without-its-look) |
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
-| `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
+| `basis` | `number` `'auto'` `'50%'` `'min-content'` | `flexBasis`, in px like `width`; `'min-content'` starts the box at its longest word, so in a row that wraps the box beside it goes below only when that word does not fit (see below; web only: Yoga has no such basis, so native starts at `0`) |
 | `minHeight` | `number` `'auto'` `'50%'` `'px(56.5)'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
-| `minWidth` | `number` `'auto'` `'50%'` `'min-content'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content; `'min-content'` stops a wrapping label at its longest word, so it wraps between words and never inside one (web only: Yoga has no content-sized floor, so native draws the box as with no `minWidth`) |
+| `minWidth` | `number` `'auto'` `'50%'` `'px(56.5)'` `'min-content'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content; `'min-content'` stops a wrapping label at its longest word, so it wraps between words and never inside one (web only: Yoga has no content-sized floor, so native draws the box as with no `minWidth`) |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
 | `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `white` `always-light` `soft-success` `soft-warning` `soft-danger` `soft-info` or a palette slot | a surface, or the slot's `main`; `soft-<signal>` is the host's soft ground for that signal (see [below](#a-soft-ground)); `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
@@ -58,18 +60,19 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
+| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows?, pr?, minTapSize? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`columns` or `rows` makes a flex box a grid while the entry holds; `rows` is web only, as `rows` is), change its right padding (`pr`), or hold every button and link inside to a [touch floor](#a-touch-floor-under-controls-the-box-is-handed) (`minTapSize`, web only). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
+| `halo` | `breathingHalo(role)`, from `@12-apps/ui/box-extras` | a ring that stays for as long as the box has it: something on the box waits for a person. It breathes from 2px at 15% to 5px at 45% and back every 1.6 s in the palette role's `main`, outside the border, over the box's own `shadow`; it takes no room and leaves `outline`, the border and its colour alone, and is drawn instead of a `doneRing`. The px are design px, so the ring follows the density and the text size. For a person who asked for less motion it stands still at 3px and 35%. The value carries its own drawing, so an app that uses none ships none |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
-| `cursor` | `pointer` `zoom-in` `default` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges |
-| `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
-| `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
+| `cursor` | `pointer` `zoom-in` `default` `not-allowed` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges, `not-allowed` on a choice drawn but not available now (it only draws: say why in words). Native: `pointer` and `default` only |
+| `width` `height` | `number` `'auto'` `'50%'` `'px(24)'` | what both renderers accept as a size; [`px(N)`](#a-measured-length-pxn) keeps its px at any text size |
+| `maxWidth` | `number` `'auto'` `'50%'` `'px(320)'` | the ceiling a growing box stops at across |
 | `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
-| `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
+| `position` | `relative` `absolute` `sticky` `static` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored. `static` is a box in its own place on both, for one that is `sticky` only at times |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset`. On a `sticky` box `top` also takes a [CSS expression](#under-a-bar-that-sticks) |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
@@ -151,6 +154,20 @@ hides the box. A box with no such container around it is drawn.
 <Box below={{ container: 'sheet', width: 'px(360)', show: true }}><BackButton /></Box>
 ```
 
+## A touch floor under controls the box is handed
+
+`minTapSize` holds every button and link inside the box to at least that height
+and width while the entry holds, for a slot a host fills with its own controls.
+A number is design px and follows the text size, as `width` does; `'px(40)'` is
+40 px at every text size:
+
+```tsx
+<Box direction="row" gap={1} below={{ width: 'px(600)', minTapSize: 'px(40)' }}>{actions}</Box>
+```
+
+Web only. A device cannot restyle a child's control, so there each control brings
+its own size. For a `Button` you draw yourself, use its `minTapHeight` or `tapSize`.
+
 ## Under a bar that sticks
 
 A bar's height the page keeps in a custom property reaches a box in two props,
@@ -170,6 +187,54 @@ links, fields and tab stops inside, never of the box: the browser scrolls the
 focused control into view, not its row. When one such box is inside another,
 the rule written to the page later wins, not the nearer box: set it on one of
 them. Native draws nothing for either.
+
+## Room at the screen's edge
+
+Something that floats at the right edge can cover what is under it. A page that
+keeps the strip it covers in a custom property gives it to a box as `pr`, and
+the browser reads it live: with nothing there the property is unset and the
+room is the fallback.
+
+```tsx
+<Box pr="var(--edge-room, 0px)">…</Box>
+```
+
+A `below` entry takes `pr` too, for a page whose own gutter is already part of
+the strip on the narrowest screens:
+
+```tsx
+<Box container="ground">
+  <Box below={[
+    { container: 'ground', from: 'px(328)', width: 'px(568)', pr: 'var(--edge-room, 0px)' },
+    { container: 'ground', width: 'px(328)', pr: 'max(0px, calc(var(--edge-room, 0px) - 16px))' },
+  ]}>…</Box>
+</Box>
+```
+
+Inside `AppFrame.Main`, `endRoom` does this for the whole page. Native has no
+custom property: an expression draws nothing there and the side keeps what is
+under it (the box's own `pr`, `px` or `p`); spacing units in an entry are drawn.
+`RowButton`, `TargetCard` and `Screen` take spacing units only.
+
+## A name beside its value
+
+A long name and an amount on one line: the words fold beside the amount, the
+amount goes below only when the longest word no longer fits beside it, and a
+word is cut only when it is wider than the whole line.
+
+```tsx
+<Box direction="row" wrap columnGap={1}>
+  <Box grow={1} shrink={1} basis="min-content" minWidth={0}>
+    <Text wrapAnywhere="break-word">{name}</Text>
+  </Box>
+  <Box ml="auto"><Text noWrap>{amount}</Text></Box>
+</Box>
+```
+
+Both halves are needed. `wrapAnywhere` alone (`overflow-wrap: anywhere`) takes
+the longest word out of the min-content width, so the box starts at one letter
+and the amount never goes below. On native the box starts at `0`, so the amount
+stays beside the name and a word that does not fit is broken.
 
 ## A scroller that keeps its end in view
 
@@ -219,6 +284,23 @@ ink="onTint"`.
 <Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} />
 ```
 
+## Words on a fill
+
+State the fill with `bg`, never through `sx`, and name the ink with the fill's
+colour: `onFill` is then calculated on what the `Box` painted.
+
+```tsx
+<Box bg="primary" p={2}>
+  <Text color="primary" ink="onFill">Reads on the fill</Text>
+</Box>
+```
+
+A host theme inside the `Box` keeps that fill. A `bg="paper"`, a `Card` that
+paints a paper, or anything opened over the page from it (a dialog, a menu, a
+popover) is on the page again.
+A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
+`onFill` is calculated on the two together.
+
 ## A soft ground
 
 `bg="soft-success"`, `soft-warning`, `soft-danger` and `soft-info` paint the
@@ -228,20 +310,18 @@ blended 8% toward the signal's `main`; `soft-danger` reads the `error` signal.
 It is opaque, so nothing shows through it. A `tint` still wins, and `bgStep`
 does nothing.
 
-A `Text` cannot see the box it sits in, so the text states its ink:
+A `Text` is not held on the box it sits in, so the text states its ink:
 
 | ground | ink for text on it |
 |---|---|
 | `soft-success` | `Text color="success" ink="onTint"`, or `color="neutral"` |
 | `soft-danger` | `Text color="danger" ink="onTint"`, or `color="neutral"` |
 | `soft-info` | `Text color="info" ink="onTint"`, or `color="neutral"` |
-| `soft-warning` | `Text color="neutral"` alone |
+| `soft-warning` | `Text color="warning" ink="onTint"`, or `color="neutral"` |
 
-Each pair holds 4.5:1 in the default theme, light and dark
-(`Box.soft-ground.contrast.test.ts`). On `soft-warning` the `onTint` ink is
-3.47:1 by day: a warning-coloured word there needs the host's own scoped ink
-(`ThemeScope`). The signal's plain `main` ink is under 4.5:1 on three of the
-four grounds by day, so it is not the ink to use either.
+Each pair holds the contrast the theme declares (4.5:1 unless it says
+otherwise), light and dark (`Box.soft-ground.contrast.test.ts`). The signal's
+plain `main` ink is held on the page and the surfaces, not on a soft ground.
 
 ```tsx
 <Box bg="soft-success" bordered borderStyle="dashed" borderColor="success" radius="md" p={1.5}>
@@ -282,7 +362,7 @@ The typed elements (`BoxElement`) only show or group content: `div`, `span`,
 `table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `td`
 and `th`. Any other value still works as before and is deprecated in the type:
 a control has a component of its own. The element keeps the browser's default
-styles (a `p`'s or an `ul`'s margin), which `m={0}` removes.
+styles (a `p`'s or an `ul`'s margin), which `m={0}` removes. For all of a list's look, use [`plain`](#a-list-without-its-look).
 
 On native `component` picks no element and reaches no react-native prop, and
 neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
@@ -291,6 +371,51 @@ neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
 `accessibilityRole` of its own. The box is not made `accessible` (on iOS that
 would hide the controls inside it from VoiceOver), so iOS may not announce the
 role on a `View`: a heading of text alone may pass `accessible` (a native prop: web's types refuse it).
+
+## In the line, on its own line, or no box
+
+```tsx
+<Box component="span" flow="inline" direction="row" gap={0.5} align="center">…</Box>
+<Box component="span" flow="block">…</Box>
+<Box flow="none" below={{ width: 600, hidden: true }}>…</Box>
+```
+
+`flow="inline"` puts the box in the line of text. With `direction`, `gap` or
+`align` it is an inline flex box, and with `columns` an inline grid. Write
+`direction="row"`: with `align` alone a `Box` is a column. With none of them it
+takes no `width` or `height`, as any inline element.
+
+`flow="block"` gives an element that is inline by nature a line of its own. A
+box with a flex prop or a grid already has one.
+
+`flow="none"` draws no box: the children belong to the parent, as if they were
+written there. The box's own ground, padding, gap, border and size draw nothing,
+and so its `bg` never changes the colour of the words inside.
+What the box does besides look, it still does: `inert` shuts off all it holds,
+and a press or a focus inside reaches its handlers.
+Never on an element with a role, a name or the focus: a browser may drop them,
+and a phone does. Development says so in the console, on the web and on native.
+
+`below`'s `hidden` and `show` win over `flow`. Its `columns` and `rows` make the
+box a grid there (an inline one with `flow="inline"`), except with
+`flow="none"`: no box is drawn at any width, so there is no grid either. Nor is it
+a `container`: a `below` inside measures the one around it.
+
+## A list without its look
+
+```tsx
+<Stack component="ul" plain gap={1}>
+  <Box component="li">…</Box>
+</Stack>
+```
+
+`plain` removes the bullets, margin, padding and border a browser gives a `ul`,
+`ol`, `dl` or `fieldset`. Any margin, padding or border the box names still draws. A
+`ul` or an `ol` carries `role="list"`, because Safari stops announcing a list
+that has no bullets; a `role` you name wins.
+
+A `dd` keeps its own margin (`m={0}` on it), and a `fieldset` is still never
+narrower than its content (`minWidth={0}`).
 
 ## Corners
 
@@ -304,9 +429,11 @@ A number is px. Each other corner has its own spelling:
 
 ## A measured length: `px(N)`
 
-The offsets and `minHeight` also take `'px(N)'`, negative and fractional numbers
+The offsets and the sizes (`width`, `height`, `minWidth`, `minHeight`, `maxWidth`)
+also take `'px(N)'`, negative and fractional numbers
 included: `` top={`px(${headerHeight})`} ``. Use it for a value measured in px (another
-box's height) or handed over in px by the host. The web writes that very px,
+box's height), handed over in px by the host, or for a small mark that keeps its
+box at any text size (`<Box width="px(24)" height="px(24)" radius="full" />`). The web writes that very px,
 native the same number in dp. A design length stays a plain number: the web
 writes it in rem, so it follows the type scale, and at a 20 px root a measured
 56 written `top={56}` would leave a gap. The two lines of a `below` entry

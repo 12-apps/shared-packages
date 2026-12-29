@@ -24,6 +24,11 @@ describe('the MUI bridge', () => {
     expect(back.spacing(3)).toBe(ui.spacing(3));
   });
 
+  it('carries the contrast and the surfaces a host states', () => {
+    const stated = { contrast: { text: 7 }, uiSurfaces: { sunken: '#dddddd' } };
+    expect(uiThemeFromMui(Object.assign(createTheme(), stated))).toMatchObject(stated);
+  });
+
   it('reads a host theme with its own spacing and radius', () => {
     const host = createTheme({ spacing: 4, shape: { borderRadius: 12 } });
     const read = uiThemeFromMui(host);

@@ -7,6 +7,7 @@ import { Heading, headingStyle } from './Heading.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { COLOR_VALUES } from '../../../tokens/vocabulary';
+import { expectHeldFrom } from '../../../tokens/__tests__/held-from';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the
@@ -82,10 +83,10 @@ describe('Heading (native)', () => {
   it('maps colours the way the web does', () => {
     const ui = createUiTheme();
     expect(headingStyle(ui, base({ color: 'neutral' })).color).toBe(ui.palette.text.primary);
-    expect(headingStyle(ui, base({ color: 'primary' })).color).toBe(ui.palette.primary.main);
-    expect(headingStyle(ui, base({ color: 'secondary' })).color).toBe(ui.palette.secondary.main);
-    expect(headingStyle(ui, base({ color: 'danger' })).color).toBe(ui.palette.danger.main);
-    expect(headingStyle(ui, base({ color: 'info' })).color).toBe(ui.palette.info.main);
+    expectHeldFrom(headingStyle(ui, base({ color: 'primary' })).color, ui.palette.primary.main, [ui.palette.background.paper]);
+    expectHeldFrom(headingStyle(ui, base({ color: 'secondary' })).color, ui.palette.secondary.main, [ui.palette.background.paper]);
+    expectHeldFrom(headingStyle(ui, base({ color: 'danger' })).color, ui.palette.danger.main, [ui.palette.background.paper]);
+    expectHeldFrom(headingStyle(ui, base({ color: 'info' })).color, ui.palette.info.main, [ui.palette.background.paper]);
   });
 
   it('paints a gradient heading in its first stop, and every colour has its own pair', () => {
@@ -101,8 +102,8 @@ describe('Heading (native)', () => {
     const pairs = COLOR_VALUES.map((color) => headingGradientStops(ui, color).join('>'));
     expect(new Set(pairs).size).toBe(COLOR_VALUES.length);
 
-    expect(headingStyle(ui, base({ gradient: true, color: 'success' })).color).toBe(ui.palette.success.light);
-    expect(headingStyle(ui, base({ gradient: true, color: 'neutral' })).color).toBe(ui.palette.grey[500]);
+    expectHeldFrom(headingStyle(ui, base({ gradient: true, color: 'success' })).color, ui.palette.success.light, [ui.palette.background.paper]);
+    expectHeldFrom(headingStyle(ui, base({ gradient: true, color: 'neutral' })).color, ui.palette.grey[500], [ui.palette.background.paper]);
   });
 
   it('reaches the DOM with the same numbers', () => {

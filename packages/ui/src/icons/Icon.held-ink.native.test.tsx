@@ -11,7 +11,7 @@ import { createUiTheme, type UiTheme } from '../tokens/theme';
 /**
  * `Icon ink="onWash"` (FUT-9069): a brand glyph on a checked or pressed row,
  * held at the 3:1 non-text floor (WCAG 1.4.11) on every ground such a row lays:
- * the page, the paper and a popover's raised paper (lifted 11.8% toward white
+ * the page, the paper and a host popover's raised paper (lifted 11.8% toward white
  * by night), each bare and under the hover, the selected and the pressed-button
  * washes. The grounds are restated here, not read from the solver, so a solver
  * that dropped one fails.

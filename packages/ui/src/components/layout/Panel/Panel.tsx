@@ -7,6 +7,7 @@ import { panelPart, type PanelAction, type PanelSubmit } from './Panel.base';
 import { PANEL_METRICS } from './Panel.metrics';
 import type { PanelProps } from './Panel.types';
 import { rem } from '../../../tokens/relative';
+import { onPage } from '../../../platform/on-page';
 import { surfaces } from '../../../tokens/surfaces';
 import { Button } from '../../form/Button/Button';
 
@@ -110,7 +111,7 @@ export const Panel = React.forwardRef<HTMLElement, PanelProps>(function Panel(
   ref,
 ) {
   const titleId = React.useId();
-  return (
+  return onPage(
     <Box ref={ref} component="section" {...formProps(onSubmit)} aria-labelledby={titleId} data-testid={dataTestId} sx={frameSx(maxWidth)}>
       <Stack spacing={0.75} sx={{ px: 3, pt: 3, pb: 1, flexShrink: 0 }}>
         <Box id={titleId}>{title}</Box>
@@ -132,7 +133,7 @@ export const Panel = React.forwardRef<HTMLElement, PanelProps>(function Panel(
       {actions.length > 0 || submit ? (
         <PanelFooter actions={actions} submit={submit} isForm={onSubmit !== undefined} narrowBelow={narrowBelow} dataTestId={dataTestId} />
       ) : null}
-    </Box>
+    </Box>,
   );
 });
 

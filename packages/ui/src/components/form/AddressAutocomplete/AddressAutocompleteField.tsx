@@ -1,4 +1,5 @@
 import { EN_US_ADDRESS_AUTOCOMPLETE_COPY } from '../../../en-US.form';
+import { alertEdge } from '../../../utils/raised-paper';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Alert from '@mui/material/Alert/index.js';
 import Autocomplete from '@mui/material/Autocomplete/index.js';
@@ -100,7 +101,7 @@ export const AddressAutocompleteField: FC<AddressAutocompleteFieldProps> = ({
       )}
     />
     {apiError && (
-      <Alert severity="warning" sx={{ mt: 1 }}>
+      <Alert severity="warning" sx={[{ mt: 1 }, alertEdge('warning')]}>
         {apiError}
       </Alert>
     )}
