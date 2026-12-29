@@ -1,4 +1,4 @@
-import type { ChoiceLayout } from './ChoiceRow.metrics';
+import { lineWidth, type ChoiceLayout } from './ChoiceRow.metrics';
 
 /**
  * How far from the real width a layout event may be. react-native-web reports
@@ -8,17 +8,18 @@ import type { ChoiceLayout } from './ChoiceRow.metrics';
 export const REPORT_ERROR_PX = 0.5;
 
 /**
- * Where a pair goes, from the row's reported width and the one-line width each
- * option reported; `null` until all are known. Two columns only when they fit
- * whatever was lost in rounding: each option is taken as wide as it can be and
- * the row as narrow. So a label is never cut, and a pair with less than 3px to
- * spare (1.5px where the reports are exact) may stack. None of the three widths
- * depends on the answer, so the answer cannot swing.
+ * Where a row of `columns` options goes, from the row's reported width and the
+ * one-line width each option reported; `null` until all are known. Columns only
+ * when they fit whatever was lost in rounding: each option is taken as wide as
+ * it can be and the row as narrow. So a label is never cut, and a row with less
+ * than 1px to spare for each option and 1px more (half of that where the
+ * reports are exact) may stack. None of these widths depends on the answer, so
+ * the answer cannot swing.
  */
-export function decide(room: number | null, widths: readonly (number | null)[], gap: number): ChoiceLayout {
+export function decide(room: number | null, widths: readonly (number | null)[], gap: number, columns = 2): ChoiceLayout {
   const known = widths.filter((width): width is number => width !== null);
   if (!room || known.length < widths.length) return null;
   if (known.length === 0) return 'columns';
   const widest = Math.max(...known) + REPORT_ERROR_PX;
-  return widest * 2 + gap <= room - REPORT_ERROR_PX ? 'columns' : 'stacked';
+  return lineWidth(widest, gap, columns) <= room - REPORT_ERROR_PX ? 'columns' : 'stacked';
 }

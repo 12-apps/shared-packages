@@ -31,15 +31,34 @@ export function NavigationProvider({ binding, children }: NavigationProviderProp
   return <NavigationContext.Provider value={binding}>{children}</NavigationContext.Provider>;
 }
 
+/** The mounted provider's binding, else the installed default, else `null`. */
+function useFoundBinding(): NavigationBinding | null {
+  return React.useContext(NavigationContext) ?? defaultNavigationBinding();
+}
+
+function missingProvider(hook: string): never {
+  throw new Error(
+    `@12-apps/ui navigation: ${hook} needs a <NavigationProvider binding={…}> above it; the host binds its router there.`,
+  );
+}
+
 function useBinding(hook: string): NavigationBinding {
-  const mounted = React.useContext(NavigationContext);
-  const binding = mounted ?? defaultNavigationBinding();
-  if (binding === null) {
-    throw new Error(
-      `@12-apps/ui navigation: ${hook} needs a <NavigationProvider binding={…}> above it; the host binds its router there.`,
-    );
-  }
-  return binding;
+  return useFoundBinding() ?? missingProvider(hook);
+}
+
+/** The part of a binding a link reads. */
+type LinkBinding = Pick<NavigationBinding, 'useHref' | 'openExternal'> & { useNavigate(): NavigateFunction | undefined };
+
+/** Where no host binds a router: an address is its own `href`, and nothing moves but what follows that `href`. */
+const NO_ROUTER: LinkBinding = { useNavigate: () => undefined };
+
+/**
+ * The binding a link reads. With none above it, a link that `needsRouter`
+ * throws as `hook` does; one that does not gets `NO_ROUTER`. Internal to the
+ * navigation pieces: not exported from the entry.
+ */
+export function useLinkBinding(hook: string, needsRouter: boolean): LinkBinding {
+  return useFoundBinding() ?? (needsRouter ? missingProvider(hook) : NO_ROUTER);
 }
 
 /**
@@ -107,25 +126,25 @@ export function useParams<Params extends RouteParams = RouteParams>(): Readonly<
 
 /** The address `to` resolves to (the host's base path included), or `to` itself when the host binds no `useHref`. */
 export function useHref(to: string): string {
-  const binding = useBinding('useHref');
+  return useHrefOf(useBinding('useHref'), to);
+}
+
+/** `useHref` of a binding already read. Internal: not exported from the entry. */
+export function useHrefOf(binding: LinkBinding, to: string): string {
   const useHostHref = binding.useHref ?? identityHref;
   return useHostHref(to);
 }
 
+/** The bound opener, for a piece that also works where no host binds a router. Internal: not exported from the entry. */
+export function useBoundOpener(): ((url: string) => void) | undefined {
+  return openerOf(useFoundBinding());
+}
+
 /**
  * The host's `openExternal`, called on the binding (it may read `this`), or
- * `undefined` when the host binds none. Internal to `Link`: not exported.
+ * `undefined` when the host binds none. Internal, too.
  */
-export function useExternalOpener(): ((url: string) => void) | undefined {
-  return openerOf(useBinding('Link external'));
-}
-
-/** The same for a piece that also works where no host binds a router. Internal, too. */
-export function useBoundOpener(): ((url: string) => void) | undefined {
-  return openerOf(React.useContext(NavigationContext) ?? defaultNavigationBinding());
-}
-
-function openerOf(binding: NavigationBinding | null): ((url: string) => void) | undefined {
+export function openerOf(binding: LinkBinding | null): ((url: string) => void) | undefined {
   return binding?.openExternal === undefined ? undefined : (url) => binding.openExternal!(url);
 }
 
