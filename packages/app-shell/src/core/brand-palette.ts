@@ -24,14 +24,15 @@
  * published, testable number, so 'is this readable' has an answer a unit test
  * can assert instead of an opinion a reviewer has to hold.
  */
+import { exactLuminance, ratioOf, resolveContrast } from '@12-apps/ui/tokens/color';
 
 type Rgb = readonly [number, number, number];
 
 /** `#RRGGBB` only — the one form the branding API stores. */
 const HEX = /^#[0-9a-fA-F]{6}$/u;
 
-/** WCAG 2.1 AA for normal-size text. */
-export const MIN_TEXT_CONTRAST = 4.5;
+/** WCAG 2.1 AA for normal-size text: the contrast the tokens declare. */
+export const MIN_TEXT_CONTRAST = resolveContrast().text;
 
 /**
  * The page a tenant's text is read against, PER MODE.
@@ -85,18 +86,11 @@ export function toRgb(hex: string): Rgb {
   ] as const;
 }
 
+/** How light a colour is, 0 to 1 (WCAG's relative luminance). */
+const lightOf = (hex: string): number => exactLuminance(toRgb(hex));
+
 function toHex([r, g, b]: Rgb): string {
   return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** sRGB channel → linear light (the WCAG transfer function). */
-function linearize(value: number): number {
-  const c = value / 255;
-  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function luminance(rgb: Rgb): number {
-  return 0.2126 * linearize(rgb[0]) + 0.7152 * linearize(rgb[1]) + 0.0722 * linearize(rgb[2]);
 }
 
 /**
@@ -105,9 +99,7 @@ function luminance(rgb: Rgb): number {
  * that pins a hex would pass on a colour nobody can read.
  */
 export function contrastRatio(a: string, b: string): number {
-  const la = luminance(toRgb(a));
-  const lb = luminance(toRgb(b));
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  return ratioOf(lightOf(a), lightOf(b));
 }
 
 export function rgbToHsl(rgb: Rgb): { h: number; s: number; l: number } {
@@ -215,7 +207,7 @@ export function readableInk(
   if (contrastRatio(hex, surface) >= min) return hex;
 
   const { h, s, l } = rgbToHsl(toRgb(hex));
-  const darken = luminance(toRgb(surface)) > 0.5;
+  const darken = lightOf(surface) > 0.5;
   // The `??` arm is unreachable for any real surface — pure black clears 21:1 on
   // white and pure white clears it on black — but a caller must never be handed
   // an `undefined` colour.
