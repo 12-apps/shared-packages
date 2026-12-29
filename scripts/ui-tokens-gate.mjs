@@ -45,15 +45,90 @@
 // `*.metrics.ts` is scanned for colours only: its numbers are the native
 // renderer's dp, and the type-aware rule checks where the web consumes them.
 //
+// ### Colours: the theme calculates, a component reads (FUT-8228)
+//
+// `scripts/lib/ui-tokens-colour.mjs`; its names are `ui-tokens-colour-words.mjs`
+// and the line each refusal prints `ui-tokens-messages.mjs`. Only `packages/ui/src/tokens/` may
+// do these. Read in every web AND `.native.` file of `packages/ui/src`,
+// app-shell, report-builder and the payments frontend.
+//
+//   contrast-math      a ratio, a luminance, a contrast floor or threshold.
+//   contrast-call      `inkFor`, `holdContrast`, `readableInk`, `brandPaint`…
+//                      when the theme states the ground. DATA_GROUNDS
+//                      (`ui-tokens-data-grounds.mjs`) is the
+//                      closed list of files whose ground it cannot know (a
+//                      photo, a colour that is data); they may call `inkFor`.
+//   colour-mix         `alpha`, `darken`, `lighten`, `blend`, `color-mix(`…
+//   fixed-ink          black, white or a literal as an ink.
+//   role-ink           `main` / `dark` / `light` of a role as an ink, a status
+//                      role included (`warning.main` is 3.11 on white in the
+//                      default theme), written `${color}.main` or as MUI's
+//                      `<Typography color="primary">`, `<IconButton>` or an
+//                      unfilled `<Button>` too; and `contrastText` with no
+//                      fill of that role under it.
+//   brand-ink-ground   `contrastText` / `onFill` / `inkOver([main])` over
+//                      anything but that role's solid: glass, a mix, a
+//                      gradient, the paper, another role. Where one
+//                      condition chooses ink and ground, branch meets branch.
+//                      A list (`style={[a, b]}`) is one style; `{ ground, ink }`
+//                      and `{ fill, ink }` are a pair; the paint of `&::after`
+//                      or `& .part` is not under the words.
+//   ground-not-token   a background that is a literal, a mix or a gradient.
+//   text-opacity       `opacity` on words, except in the disabled state.
+//   passed-colour      a colour in `sx` / `className` / `style` handed to a
+//                      ui component by a story or by another component.
+//   no-story           an exported component that draws and no story names.
+//
+// ### WHAT THE COLOUR RULES CANNOT SEE
+//
+// They read names and shapes in ONE file, with no type checker:
+//
+//   - an ink or a ground that comes out of a function call, a prop (its default
+//     included) or another file;
+//   - a ground painted by a component around the ink, or in another file, or
+//     chosen at run time, under a brand's ink. Only the painted check sees
+//     those: the `brand-ink-grounds` test in `packages/ui/src/tokens/__tests__/`;
+//   - two conditions that mean the same and are written differently: the pair is
+//     refused, and so is one split over two separate `const` styles;
+//   - whether a ground whose VALUE has an unknown name is that brand's solid: not
+//     reported. A look object whose ground has another KEY than `ground`, `fill`,
+//     `surface`, `…Ground`, `…Fill` or `…Background` counts as having none, and
+//     its `contrastText` is refused;
+//   - a style that a call answers (`StyleSheet.compose`, `useMemo`): what it paints
+//     is not seen, so a `contrastText` over that alone is refused;
+//   - which part of a native style object holds the words: in `{ root, sheen, label }`
+//     every sibling's paint counts, so an ornament's refuses the label's ink;
+//   - a ground painted inside `@media` or a breakpoint, or under a selector built
+//     from a variable;
+//   - a ground painted under an ancestor selector (`'.Mui-selected &'`);
+//   - words laid on a part (`& .part`) by a style written elsewhere, and a MUI
+//     element that paints a role with no `color` prop, or whose `variant` comes
+//     from a prop or a spread;
+//   - a name declared twice in one file: it is not followed;
+//   - a colour in CSS text (a `styled` template, `var(--mui-palette-…)`,
+//     `filter: brightness()`), or a hex alpha added with `+`;
+//   - luminance maths with neither a known name nor the known weights;
+//   - `fill` and `stroke` of an svg as a mark (a literal there is `raw-color`);
+//   - `opacity` in CSS text (keyframes, a `styled` template), as a prop, an
+//     animated one, and one on a box whose words are in another component;
+//   - a colour inside an `sx` value that another file built, and one a story
+//     passes below the top level of `args`;
+//   - a story that names a component and does not draw its states, and a
+//     component no `index` file exports with `from`;
+//   - a package outside the four folders above.
+//
 // ## THE RATCHET
 //
 // `.ui-tokens-exceptions.json`, one entry per `file — rule ×count`, read
-// through `scripts/lib/exception-ledger.mjs`. An unlisted finding fails, a
+// through `scripts/lib/exception-ledger.mjs`. The scope is whole folders, so a
+// new file is read, and held to zero, with nobody listing it. An unlisted finding fails, a
 // stale entry fails, and every count is held against the ledger on
 // `origin/main`: a file may lose findings, never gain them. Two deliberate
 // ways through: an `exempt` entry (an argued, permanent raw value — the whole
 // `file — rule` bucket) is not held to main's count, and a PR that changes the
-// SCANNER may raise counts, since what moved is the measure, not the code.
+// SCANNER may raise counts, since what moved is the measure, not the code
+// (`ui-tokens-scanner-changed.mjs`: a comment, a message, a data ground or this
+// file does not).
 // When main cannot be read at all the gate fails rather than skipping its
 // ratchet.
 //
@@ -64,17 +139,18 @@ import { pathToFileURL } from "node:url";
 
 import { checkLedger, readLedger, summarize } from "./lib/exception-ledger.mjs";
 import { collectFindings } from "./lib/ui-tokens-collect.mjs";
+import { COLOUR_MESSAGES, SIZE_ADVICE } from "./lib/ui-tokens-messages.mjs";
+import { scannerChanged } from "./lib/ui-tokens-scanner-changed.mjs";
 
 export { collectFindings, scopeFiles } from "./lib/ui-tokens-collect.mjs";
 export { RULES, scanSource } from "./lib/ui-tokens-scan.mjs";
 
 const LABEL = "[ui-tokens]";
 export const LEDGER_PATH = ".ui-tokens-exceptions.json";
-const SCANNER_FILES = [
-  "scripts/ui-tokens-gate.mjs", "scripts/lib/ui-tokens-scan.mjs", "scripts/lib/ui-tokens-keys.mjs", "scripts/lib/ui-tokens-collect.mjs",
-  "scripts/lib/ui-tokens-relative.mjs",
-];
-const DEFAULT_REASON = "grandfathered: raw value that predates the gate (FUT-2585)";
+const SIZE_REASON = "grandfathered: raw value that predates the gate (FUT-2585)";
+const COLOUR_REASON = "grandfathered: a colour decided outside the theme before the check (FUT-8228)";
+const ruleOf = (key) => key.split(" — ").at(-1);
+const defaultReason = (key) => (ruleOf(key) in COLOUR_MESSAGES ? COLOUR_REASON : SIZE_REASON);
 
 export const findingOf = (key, count) => `${key} ×${count}`;
 export const parseFinding = (finding) => {
@@ -101,8 +177,9 @@ function readBase() {
   return { counts };
 }
 
-/** Did this branch change the scanner itself? Then a count may rise: the measure moved, not the code. */
-const scannerChanged = () => tryGit(["diff", "--quiet", "origin/main", "--", ...SCANNER_FILES]) === null;
+const readMain = (path) => tryGit(["show", `origin/main:${path}`]);
+const readHere = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+const scannerMoved = () => scannerChanged(readMain, readHere);
 
 function readRawLedger() {
   return existsSync(LEDGER_PATH) ? JSON.parse(readFileSync(LEDGER_PATH, "utf8")) : {};
@@ -119,57 +196,61 @@ function growthFailures(counts, base, exempt) {
     .map(([key, n]) => `${key}: ${n} findings, origin/main allows ${base.get(key) ?? 0} — the ledger only shrinks`);
 }
 
-function ratchetFailures(counts, baseline, exempt) {
+function ratchet(counts, baseline, exempt, scannerMoved) {
   if (baseline.unreachable) {
-    return [`origin/main could not be read (fetch failed?) — the shrink-only check cannot run, and a gate ` +
-      `that silently skips its ratchet is not a gate. Fetch main (git fetch origin main) and re-run.`];
+    return { failures: [`origin/main could not be read (fetch failed?) — the shrink-only check cannot run, and a gate ` +
+      `that silently skips its ratchet is not a gate. Fetch main (git fetch origin main) and re-run.`], notes: [] };
   }
   if (baseline.firstRun) {
-    console.log(`${LABEL} note: no ${LEDGER_PATH} on origin/main to hold the counts against (first run).`);
-    return [];
+    return { failures: [], notes: [`no ${LEDGER_PATH} on origin/main to hold the counts against (first run).`] };
   }
   const grew = growthFailures(counts, baseline.counts, exempt);
-  if (grew.length > 0 && scannerChanged()) {
-    console.log(`${LABEL} note: the scanner changed on this branch, so ${grew.length} count(s) may rise:\n  ${grew.join("\n  ")}`);
-    return [];
+  if (grew.length > 0 && scannerMoved) {
+    return { failures: [], notes: [`the scanner changed on this branch, so ${grew.length} count(s) may rise:\n  ${grew.join("\n  ")}`] };
   }
-  return grew;
+  return { failures: grew, notes: [] };
 }
 
 function unlistedMessage(detail) {
   return (finding) => {
+    // Every line, never the first few: a cut hid the one that was just added.
     const { key } = parseFinding(finding);
-    const examples = (detail.get(key) ?? []).slice(0, 5).map((d) => `      ${d}`).join("\n");
-    return `${finding} is not in ${LEDGER_PATH} — write the value through the theme (rem(theme, px) / sxRem / ` +
-      `rem(theme, theme.breakpoints.values.x) / a palette role; see packages/ui/components-guidelines.md "Density"). ` +
-      `An object meant for sx can be named \`…Sx\` or typed SxProps so its spacing units are recognised. ` +
+    const examples = (detail.get(key) ?? []).map((d) => `      ${d}`).join("\n");
+    return `${finding} is not in ${LEDGER_PATH} — ${COLOUR_MESSAGES[ruleOf(key)] ?? SIZE_ADVICE}. ` +
       `If the count only FELL, run \`node scripts/ui-tokens-gate.mjs --update\`:\n${examples}`;
   };
+}
+
+/** The whole decision, with nothing read from disk or git, so the self-test can hold it. */
+export function verdict({ counts, detail, ledger, baseline, scannerMoved }) {
+  const findings = new Set([...counts].map(([k, n]) => findingOf(k, n)));
+  const { failures, counts: kinds } = checkLedger({
+    findings, ledger, label: LABEL, ledgerPath: LEDGER_PATH, unlisted: unlistedMessage(detail),
+  });
+  const held = ratchet(counts, baseline, exemptKeys(ledger), scannerMoved);
+  return { failures: [...failures, ...held.failures], notes: held.notes, kinds };
 }
 
 function update(counts) {
   const baseline = readBase();
   const previous = readRawLedger();
   const exempt = exemptKeys(readLedger(LEDGER_PATH, { existsSync, readFileSync }));
-  const grew = baseline.counts && !scannerChanged() ? growthFailures(counts, baseline.counts, exempt) : [];
+  const grew = baseline.counts && !scannerMoved() ? growthFailures(counts, baseline.counts, exempt) : [];
   if (grew.length > 0) {
     console.error(`${LABEL} --update refuses to raise a count above origin/main:\n  ${grew.join("\n  ")}`);
     process.exit(1);
   }
   const reasons = new Map(Object.entries(previous).map(([f, v]) => [parseFinding(f)?.key, v]));
   const next = Object.fromEntries([...counts].sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, n]) => [findingOf(k, n), reasons.get(k) ?? DEFAULT_REASON]));
+    .map(([k, n]) => [findingOf(k, n), reasons.get(k) ?? defaultReason(k)]));
   writeFileSync(LEDGER_PATH, `${JSON.stringify(next, null, 2)}\n`);
   console.log(`${LABEL} wrote ${LEDGER_PATH}: ${counts.size} entries, ${[...counts.values()].reduce((a, b) => a + b, 0)} findings.`);
 }
 
 function check(counts, detail) {
   const ledger = readLedger(LEDGER_PATH, { existsSync, readFileSync });
-  const findings = new Set([...counts].map(([k, n]) => findingOf(k, n)));
-  const { failures, counts: kinds } = checkLedger({
-    findings, ledger, label: LABEL, ledgerPath: LEDGER_PATH, unlisted: unlistedMessage(detail),
-  });
-  failures.push(...ratchetFailures(counts, readBase(), exemptKeys(ledger)));
+  const { failures, notes, kinds } = verdict({ counts, detail, ledger, baseline: readBase(), scannerMoved: scannerMoved() });
+  for (const note of notes) console.log(`${LABEL} note: ${note}`);
   if (failures.length > 0) {
     console.error(`${LABEL} ${failures.length} failure(s):\n\n${failures.map((f) => `  - ${f}`).join("\n\n")}`);
     process.exit(1);
