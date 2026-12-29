@@ -7,7 +7,8 @@
  * state. Scenes painted the same in the same places are counted; the others are
  * pictured, the ground is read from the pixels and each word, icon, edge and
  * mark is judged. A change of colour is taken as judged only when that very
- * paint of that very element was read on both sides. Every other is listed.
+ * paint of that very element was read on both sides and the change was seen
+ * there. Every other is listed.
  *
  *   node scripts/contrast-compare.mjs --a origin/main --b HEAD
  *   node scripts/contrast-compare.mjs --a origin/main --b . --only form/Button
@@ -22,25 +23,30 @@
  *   --seeds <file.json>     more passes with brand colours: [{ "name", "primary", "secondary",
  *                           "night"?: { "primary", "secondary" } }]
  *   --known <file.json>     findings with a reason: [{ "story"?, "what"?, "state"?, "theme"?,
- *                           "platform"?, "reason" }], `*` matches anything. A FAIL, a crash and a
- *                           throw cannot be stated; the report says what each entry covered
+ *                           "platform"?, "reason" }], `*` matches anything. A FAIL and a crash
+ *                           cannot be stated, nor a throw, unless both trees threw the same text in
+ *                           the same story and state; the report says what each entry covered
  *   --out <dir>             bundles, `report.txt` and every finding in `findings.ndjson`
  *   --workers <n>           browsers at once, default 3
  *   --browser <path>        a Chromium other than Playwright's own (or CONTRAST_BROWSER)
  *
- * Exits 1 when a contrast fails, when a story threw or a browser stopped, or when
- * something is painted another way or was not read and no `--known` entry says
- * why; 2 when the run itself could not be made or read no story.
+ * Exits 1 when a contrast fails, when a story threw on one tree or otherwise than
+ * on the other, when a browser stopped, or when something is painted another way,
+ * was not read or threw alike and no `--known` entry says why; 2 when the run
+ * itself could not be made or read no story.
  *
  * Read at one width, 1280 px. Disabled controls are read where a story shows one.
- * Not read: photos and canvas, a tap's ripple, the browser's own list of a
- * select, what a story's `play` does, typed text, drag, right click, a real
- * device. Read with a limit: every control of a story is hovered and focused at
- * once, so a list with one hovered row shows its last; a control painted like one
- * already clicked in the same story is counted, not clicked; a shape of a drawing
- * is read against the page, not against a shape under it; a word no pixel shows
- * (scrolled away, clipped) is read on its ancestors' colours; a word under a veil
- * further down than 900 px is read by its own ink.
+ * Not read: the inside of photos and canvas, a tap's ripple, the browser's own
+ * list of a select, what a story's `play` does, typed text, drag, right click, a
+ * real device. Read with a limit: every control of a story is hovered and focused
+ * at once, so a list with one hovered row shows its last; a control with the name
+ * and the looks of one already clicked in the same story is counted, not clicked;
+ * of an icon of many tones only the strongest is judged, and of a photo or a
+ * gradient none, so each is told as not read when its ground moved; a see-through
+ * fill is told when it changes, not when only its ground does; a shape of a
+ * drawing is read against the page, not against a shape under it; a word no pixel
+ * shows (scrolled away, clipped) is read on its ancestors' colours; a word under
+ * a veil further down than 900 px is read by its own ink.
  */
 import { fork } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";

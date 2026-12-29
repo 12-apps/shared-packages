@@ -88,7 +88,11 @@ same("a word on one side only is told, and an edge too", await told({ hash: "one
 same("a declared number decides", await told({ hash: "one", ink: [80, 80, 80], items: [{ ...word, ink: [80, 80, 80, 1] }] }, { ink: GREY, items: [{ ...word, ink: [...GREY, 1] }], minimum: { text: 7, large: 4.5, nonText: 3 } }), [["contrast", "rest", "below-min"]]);
 same("a story blank on one side, or on both, is told and not counted", [await told({}, { painted: 0 }), await told({ painted: 0 }, { painted: 0 }), (await read({ painted: 0 }, { painted: 0 })).count.stories], [[["unread", "rest", "painted nothing on B"]], [["unread", "rest", "painted nothing on A and B"]], 0]);
 same("so is one on the other side, and one of a single theme", [await told({ mountErrors: ["no map"] }, {}), await told({}, { sweepErrors: ["no ink"] })], [[["unread", "rest", "threw on A: no map", "fault"]], [["unread", "rest", "threw on B: no ink", "fault"]]]);
-same("a throw is a fault, and its story is not counted as read", [await told({}, { mountErrors: ["no map\nat x"] }), (await read({}, { mountErrors: ["no map"] })).count.stories], [[["unread", "rest", "threw on B: no map", "fault"]], 0]);
+same("a throw is a fault, and its story is not counted as read", [await told({}, { mountErrors: ["no map\nat x"] }), (await read({}, { mountErrors: ["no map"] })).count.stories], [[["unread", "rest", "threw on B: no map at x", "fault"]], 0]);
+const throwing = (...texts) => ({ mountErrors: texts });
+same("two sides that threw otherwise are told with both texts, whole", [await told(throwing("old text"), throwing("new text")), await told(throwing("no"), throwing("no", "nor that"))], [[["unread", "rest", "threw on A: old text; on B: new text", "fault"]], [["unread", "rest", "threw on A: no; on B: no | nor that", "fault"]]]);
+const [likeA, likeB] = [{ ...throwing("no", "nor that"), sweepErrors: ["no", "nor that"] }, { ...throwing("nor that", "no", "no"), sweepErrors: ["nor that", "no"] }];
+same("two that threw the same are told once, no fault, and what they show is read", [await told(likeA, likeB), (await read(likeA, { ...likeB, ...pale })).sent.at(-1).verdict], [[["unread", "rest", "threw the same on A and B: no | nor that"]], "below-min"]);
 
 const ALL = { states: ["rest", "hover", "focus", "pressed", "click"] };
 const one = { controls: [button("Open")] };
@@ -98,6 +102,12 @@ const worseWhen = (kind) => ({ ...one, ...pale, hash: (calls) => (calls.some(([n
 same("a scene that is worse in one state only is told", await Promise.all(["hover", "focus", "pressed"].map(async (state) => (await told(one, worseWhen(state), { states: [state] })).at(-1))), [["contrast", "hover", "below-min"], ["contrast", "focus", "below-min"], ["contrast", "pressed", "below-min"]]);
 same("and one worse once clicked", (await told(one, worseWhen("click"), { states: ["click"] })).at(-1), ["contrast", "click Open", "below-min"]);
 same("a throw of a state is a fault", await told(one, { ...one, actErrors: ["no"] }, { states: ["hover"] }), [["unread", "hover", "threw on B: no", "fault"]]);
+const rejects = { ...one, actErrors: ["on purpose"], sweepErrors: [] };
+same("one of both sides is told in its state, and what that state shows is still judged", await told(rejects, { ...worseWhen("click"), actErrors: ["on purpose"] }, { states: ["click"] }).then((all) => [all[0], all.at(-1)]), [["unread", "click Open", "threw the same on A and B: on purpose"], ["contrast", "click Open", "below-min"]]);
+const always = { ...one, mountErrors: ["no"], actErrors: ["no"], sweepErrors: ["no"] };
+const alwaysRead = await read(always, always, ALL);
+same("the states after it are read, and each is told once", [alwaysRead.seen, alwaysRead.sent.map(({ state }) => state)], [["hover", "focus", "pressed", "click"], ["rest", "hover", "focus", "pressed", "click", "click Open"]]);
+same("a state that shows what rest showed is not pictured again", (await read(one, { ...one, hash: "moved" }, { states: ["rest", "hover"] })).count.pictured, 1);
 same("a control not reached, or one more on a side, is told", await told(one, { ...one, mark: 2, missed: 1 }, { states: ["hover"] }), [["unread", "hover", "1 controls on A, 2 on B"], ["unread", "hover", "not reached on 0 controls of A, 1 of B"]]);
 
 const three = { names: ["Plain", "Glass", "Gradient"], controls: [button("Open")] };
@@ -114,8 +124,11 @@ same("a control gone when its turn comes is told", await told(one, { ...one, gon
 same("a story one side lacks is told, whichever side", await told({ names: ["Solid", "Old"] }, { names: ["Solid", "New"] }), [["unread", "rest", "the story is on A only"], ["unread", "rest", "the story is on B only"]]);
 same("and only what both have is read", (await read({ names: ["Solid", "Old"] }, { names: ["Solid"] })).count.stories, 1);
 same("a file with no story is told", await told({ names: [] }, { names: [] }), [["unread", "all", "the file has no story"]]);
-same("a file that does not open is a fault", await told({}, {}, { open: async () => Promise.reject(new Error("refused\nx")) }), [["unread", "all", "the file did not open: refused", "fault"]]);
 const broken = { get hash() { return () => { throw new Error("lost"); }; } };
+let closed = 0;
+await readFile({ platform: "web", file: "a" }, { open: async () => ({ sides: [side(broken), side()], close: async () => void (closed += 1) }), options: { themes: [LIGHT], states: ["rest"] }, send: () => undefined });
+same("its browser is closed, whatever happened in it", closed, 1);
+same("a file that does not open is a fault", await told({}, {}, { open: async () => Promise.reject(new Error("refused\nx")) }), [["unread", "all", "the file did not open: refused", "fault"]]);
 same("a story the reader stops on is a fault, and not counted", [await told(broken, {}), (await read(broken, {})).count.stories], [[["unread", "all", "the reader stopped: lost", "fault"]], 0]);
 same("the palettes are read when they are asked for", [(await read({}, {}, { job: { palettes: true } })).sent.map(({ kind }) => kind), (await read({}, {})).sent], [["palettes"], []]);
 
@@ -211,6 +224,10 @@ const counted = { stories: 1, scenes: 1, painted: 1, pictured: 0, late: 0, sameC
 const worse = { list: "unread", platform: "web", story: "form/Button › Solid", state: "rest", why: "no pixel shows it" };
 same("the exit is 0 when nothing is found, 1 when something is, 2 when no story was read", [await exitOf(counted), await exitOf(counted, worse), await exitOf({ ...counted, stories: 0 }), await exitOf(counted, undefined, 0)], [[0, "PASS", false], [1, "FAIL", false], [2, "PASS", true], [2, "FAIL", true]]);
 same("every finding is written down", JSON.parse(readFileSync(join(out, "run/findings.ndjson"), "utf8").split("\n")[0]).why, "no browser was left to read it (1)");
+let shut = 0;
+const failing = { openTree: () => trees[0], bundle: async () => undefined, serve: async () => ({ url: "", close: () => void (shut += 1) }), start: () => { throw new Error("no fork"); }, say: () => undefined, complain: () => undefined };
+const ended = await main(["--a", "one", "--only", "form/Button", "--platform", "web", "--out", join(out, "run")], failing).catch(({ message }) => message);
+same("the server is closed when the reading fails", [shut, ended], [1, 2]);
 const command = spawnSync(process.execPath, [join(HERE, "contrast-compare.mjs")], { encoding: "utf8" });
 same("the command ends with the run's own code", [command.status, command.stderr.trim()], [2, "[contrast-compare] --a <ref|dir> is missing"]);
 rmSync(out, { recursive: true });

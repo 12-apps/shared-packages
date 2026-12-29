@@ -68,6 +68,9 @@ async function readScene(side) {
   return { rows: await side.call("rows"), read: readItems(items, shots) };
 }
 
+/** What a side threw: each text once, whole and on one line, in an order that is not the one they came in. */
+const thrownBy = (errors) => [...new Set(errors.map((text) => text.replace(/\s+/g, " ").trim()))].toSorted().join(" | ");
+
 /** Visits one story on both sides and hands each finding to `sink`. */
 export class Visit {
   constructor({ sides, themes, states, sink }) {
@@ -83,13 +86,25 @@ export class Visit {
     return false;
   }
 
+  /**
+   * Whether the scene can be read. A story that threw the very same on both
+   * sides is told, once a mount, and read on: a reason can cover it. Any other
+   * throw is a fault, with what each side threw.
+   */
   sound(state, errors) {
-    const [a, b] = errors.map((list) => list[0]);
-    if (!a && !b) return true;
-    return this.unread(state, `threw on ${[a && "A", b && "B"].filter(Boolean).join(" and ")}: ${(b ?? a).split("\n")[0].slice(0, 200)}`, { fault: true });
+    if (errors.every((list) => list.length === 0)) return true;
+    const [byA, byB] = errors.map(thrownBy);
+    if (byA !== byB) {
+      const sides = [byA && `on A: ${byA}`, byB && `on B: ${byB}`].filter(Boolean).join("; ");
+      return this.unread(state, `threw ${sides}`, { fault: true });
+    }
+    if (this.told !== byA) this.unread(state, `threw the same on A and B: ${byA}`);
+    this.told = byA;
+    return true;
   }
 
   async mount(state) {
+    this.told = null;
     // Ends what was forced. Left on, the CSS domain also reads the whole sheet again at each rule a story adds.
     await this.both((side) => side.cdp.send("CSS.disable"));
     return this.sound(state, await this.both((side) => side.call("mount", this.file, this.name, this.themes[0])));

@@ -55,7 +55,7 @@ export function movedColours(paletteA, paletteB, where) {
 const SECTIONS = [
   ["below-min", "FAIL · under the theme's number and lower than A", contrastText],
   ["lost-headroom", "FAIL · A held the theme's number and B reads lower", contrastText],
-  ["fault", "FAIL · stopped or threw, which no reason covers", unreadText],
+  ["fault", "FAIL · stopped, or threw on one side or otherwise than on the other, which no reason covers", unreadText],
   ["other", "To justify · painted another way, or a colour no reading covers", paintedText],
   ["unread", "To justify · not read", unreadText],
 ];

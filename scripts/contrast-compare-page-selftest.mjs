@@ -45,7 +45,7 @@ globalThis.DOMRect = class {
 };
 globalThis.getComputedStyle = (el, pseudo) => ({ ...PLAIN, ...stated(el, pseudo ? pseudo.replace("::", "") : "css") });
 
-const { digest, items, rows } = await import("./contrast-compare-page/reader.js");
+const { digest, items, looks, rows } = await import("./contrast-compare-page/reader.js");
 
 const show = (html, body = "") => {
   document.body.setAttribute("css", body);
@@ -77,6 +77,15 @@ const others = {
   "font weight": [BASE.replace("css=\"", 'css="fontWeight:700;')],
   stacking: [BASE.replace("css=\"", 'css="zIndex:3;')],
   "a pseudo-element's fill": [BASE.replace("<p", `<p before='content:"";backgroundColor:${RED}'`)],
+  overflow: [BASE.replace("css=\"", 'css="overflow:hidden;')],
+  "clip path": [BASE.replace("css=\"", 'css="clipPath:inset(4px);')],
+  "side its words stand on": [BASE.replace("css=\"", 'css="textAlign:end;')],
+  padding: [BASE.replace("css=\"", 'css="padding:4px;')],
+  position: [BASE.replace("css=\"", 'css="position:absolute;')],
+  mask: [BASE.replace("css=\"", 'css="maskImage:linear-gradient(black, transparent);')],
+  "line around its letters": [BASE.replace("css=\"", `css="webkitTextStrokeWidth:1px;webkitTextStrokeColor:${RED};`)],
+  corner: [BASE.replace("css=\"", 'css="borderRadius:9px;')],
+  font: [BASE.replace("css=\"", 'css="fontFamily:serif;')],
   "the page's own fill": [BASE, `backgroundColor:${RED}`],
 };
 for (const [what, page] of Object.entries(others)) same(`the ${what} changes it`, hashOf(...page) === hashOf(BASE), false);
@@ -88,6 +97,18 @@ const before = (colour) => `<div before='content:"";backgroundColor:${colour}'><
 same("and the colour alone of a pseudo-element, which shows by itself", [hashOf(before(RED)) === hashOf(before(INK)), paintedOf(before(RED))], [false, 1]);
 show(BASE, `backgroundColor:${RED}`);
 same("the page's own fill is a row of its own", rows()[0], { at: "page", tag: "page", name: "", paint: { background: RED } });
+
+const GRADIENT = "linear-gradient(red, blue)";
+const clipped = (clip) => `<p css="color:${CLEAR};backgroundImage:${GRADIENT};backgroundClip:${clip}">Save</p>`;
+const paintOfFirst = (html) => {
+  show(html);
+  return rows().map(({ paint }) => paint);
+};
+same("a gradient word that lost its clip is another scene, and is told", [hashOf(clipped("text")) === hashOf(clipped("border-box")), paintOfFirst(clipped("text")).at(-1).clip, paintOfFirst(clipped("border-box")).at(-1).clip], [false, "text", undefined]);
+const drawnLine = (width) => `<svg box="0 0 24 24"><path css="stroke:${RED};strokeWidth:${width}"></path></svg>`;
+same("so is a drawing whose line got thinner", hashOf(drawnLine("2px")) === hashOf(drawnLine("1px")), false);
+const ticked = (colour) => `<input type="checkbox" css="accentColor:${colour}">`;
+same("and a control the browser draws in another colour", hashOf(ticked(RED)) === hashOf(ticked(INK)), false);
 
 // ── What shows ──────────────────────────────────────────────────────────────
 same("a story that draws nothing shows nothing", paintedOf('<div data-cc-frame="" css="backgroundColor:rgb(1, 2, 3)"><div></div></div>'), 0);
@@ -101,6 +122,10 @@ const edges = read(`<div css="${LINE("Top")};${LINE("Left")}"></div>`).filter(({
 same("each side of a border is read by itself", edges.map(({ part, sides, covers }) => [part, sides, covers]), [["Top", ["Top"], ["0|borderTop"]], ["Left", ["Left"], ["0|borderLeft"]]]);
 const icon = (one, other) => `<svg box="0 0 24 24"><path css="fill:${one}"></path><path css="fill:${other}"></path></svg>`;
 same("an icon of one paint speaks for it, one of two for none", [coversOf(icon(RED, RED), "icon"), coversOf(icon(RED, INK), "icon")], [[["0.0|fill", "0.1|fill"]], [[]]]);
+const tonesOf = (html) => read(html).filter(({ kind }) => kind === "icon").map(({ tones }) => tones);
+same("and only the second has tones the reading passes over, or one painted with a gradient", [icon(RED, RED), icon(RED, INK), icon("url(#a)", "url(#a)")].flatMap(tonesOf), [null, true, true]);
+same("the width of its line is no paint of its own", coversOf(drawnLine("2px"), "icon"), [["0.0|stroke"]]);
+same("a photo and a gradient are followed by what is around them, a gradient word is not", [read("<img>"), read(`<div css="backgroundImage:${GRADIENT};backgroundClip:border-box"></div>`), read(clipped("text"))].map((all) => all.filter(({ kind }) => kind === "picture").length), [1, 1, 0]);
 const shape = '<svg box="0 0 200 200"><path css="fill:rgb(170, 20, 40);fillOpacity:0.5"></path></svg>';
 same("a large drawing is read shape by shape, as faded as it is", read(shape).map(({ kind, ink, covers }) => [kind, ink, covers]), [["shape", [170, 20, 40, 0.5], ["0.0|fill"]]]);
 const ring = (shadow) => read(`<div css="boxShadow:${shadow}"></div>`).map(({ kind, width, covers }) => [kind, width, covers]);
@@ -110,8 +135,20 @@ const pseudo = read(`<div before='content:"";outlineStyle:solid;outlineWidth:2px
 same("a pseudo-element's own ring is read", pseudo.map(({ kind, word, covers }) => [kind, word, covers]), [["pseudo", false, ["0::before|outline"]]]);
 same("and one that writes a word says so", read(`<div after='content:"*"'></div>`).map(({ kind, word }) => [kind, word]), [["pseudo", true]]);
 same("a solid fill is read, a see-through one is not", [coversOf(`<div css="backgroundColor:${RED}"></div>`, "mark"), coversOf('<div css="backgroundColor:rgba(1, 2, 3, 0.5)"></div>', "mark")], [[["0|background"]], []]);
+const markOf = (html) => read(html).filter(({ kind }) => kind === "mark").map(({ borders, paint }) => [borders.Top, paint]);
+same("a fill carries its borders and its paint, unless something fades it on the way", [markOf(`<div css="backgroundColor:${RED};${LINE("Top")}"></div>`), markOf(`<div css="backgroundColor:${RED};opacity:0.5"></div>`)], [[[1, [170, 20, 40]]], [[0, undefined]]]);
+same("a bar one pixel wide is read too", coversOf(`<div box="0 0 1 20" css="backgroundColor:${RED}"></div>`, "mark"), [["0|background"]]);
 same("a select shut to one line is its chosen words", read("<select><option>One</option><option selected>Two</option></select>").map(({ kind, tag, name }) => [kind, tag, name.startsWith("Two")]), [["text", "select", true]]);
 same("a word on glass is faded as its group is", read(`<div css="opacity:0.5;backgroundColor:${RED}"><p>a</p></div>`).filter(({ kind }) => kind === "text").map(({ opacity, under }) => [opacity, under]), [[0.5, [170, 20, 40, 1]]]);
 same("what is off is marked so", read('<button disabled="">a</button>').map(({ off }) => off), [true]);
+
+// ── The controls that are the same ──────────────────────────────────────────
+const { controls } = await import("./contrast-compare-page/states.js");
+const likesOf = (html) => {
+  show(html);
+  return new Set(controls(looks).map(({ like }) => like)).size;
+};
+const pressable = (name, css = "") => `<button css="${css}">${name}</button>`;
+same("two buttons are twins when they say, are and look the same", [pressable("Open"), pressable("Close"), pressable("Open", `backgroundColor:${RED}`), pressable("Open").replace("<button", '<button aria-expanded="true"')].map((other) => likesOf(pressable("Open") + other)), [1, 2, 2, 2]);
 
 end();

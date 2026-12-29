@@ -90,9 +90,11 @@ async function compare(argv, { openTree, bundle, serve, start, say }) {
   }
   const server = await serve(options.out);
   const progress = (done, { scenes }) => process.stderr.write(`\r${done}/${jobs.length} files, ${scenes} scenes `);
-  const { count, palettes } = await readAll(jobs, { workers: options.workers, start: () => start(options, server.url), onFinding, progress });
-  server.close();
-  await new Promise((written) => log.end(written));
+  const reading = readAll(jobs, { workers: options.workers, start: () => start(options, server.url), onFinding, progress });
+  const { count, palettes } = await reading.finally(() => {
+    server.close();
+    return new Promise((written) => log.end(written));
+  });
   const moved = palettes && palettes.flatMap(({ theme, a, b }) => movedColours(flatPalette(a), flatPalette(b), theme));
   const { lines, failed } = report({ findings, moved, known: options.known, count });
   const head = `A ${trees[0].name}\nB ${trees[1].name}\n${options.themes.length} themes, ${jobs.length} files, ${Math.round((Date.now() - started) / 1000)} s`;

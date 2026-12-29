@@ -87,6 +87,7 @@ const contrast = (a, b) => ({ ...place, ...judge(scene(WHITE, a), scene(WHITE, b
 const run = (findings, known = []) => report({ findings, moved: [], known, count });
 const opacity = { ...place, list: "painted", tag: "div", property: "opacity", a: "0.55", b: "0.75", covered: false };
 const threw = { ...place, list: "unread", why: "threw on B: no", fault: true };
+const alike = { ...place, list: "unread", why: "threw the same on A and B: no" };
 const unseen = { ...place, list: "unread", why: "no pixel shows it" };
 same("nothing found passes", run([]).failed, false);
 same("a contrast that rose passes", run([contrast(GREY, [70, 70, 70])]).failed, false);
@@ -94,7 +95,8 @@ same("a contrast that fell fails", run([contrast([70, 70, 70], GREY)]).failed, t
 same("a contrast that fell under the number fails", run([contrast(GREY, [130, 130, 130])]).failed, true);
 same("another way of painting fails until its reason is stated", [run([opacity]).failed, run([opacity], [{ what: "*opacity*", reason: "a dimmed row reads" }]).failed], [true, false]);
 same("what was not read fails until its reason is stated", [run([unseen]).failed, run([unseen], [{ story: "*Solid", reason: "a map" }]).failed], [true, false]);
-same("no reason covers a throw or a crash", run([threw], [{ what: "*", reason: "no" }]).failed, true);
+same("no reason covers a crash, nor a throw of one side", run([threw], [{ what: "*", reason: "no" }]).failed, true);
+same("one covers what both sides threw alike, and only once it is stated", [run([alike]).failed, run([alike], [{ story: "*Solid", what: "threw the same*", reason: "it rejects on purpose" }]).failed], [true, false]);
 same("a reason cannot excuse a contrast that fell", run([contrast([70, 70, 70], GREY)], [{ story: "*", reason: "no" }]).failed, true);
 const met = run([{ ...opacity, covered: true }]);
 same("a colour a reading covers is counted, not listed", [met.failed, met.lines.at(-2).includes("1 changes of colour covered")], [false, true]);
@@ -181,6 +183,24 @@ const outline = (...grounds) => words(only("outline", { rect: [20, 20, 20, 20], 
 same("a line is read where it is drawn, against the neighbour it differs from most", [outline(DARK, WHITE, GREY), outline(WHITE, DARK, GREY)], ["#000000 on #ffffff", "#000000 on #ffffff"]);
 const bordered = { noIcons: picture(40, 30, (x, y) => (!inside(x, y) ? WHITE : x === 10 || x === 29 || y === 10 || y === 19 ? BLACK : GREY)) };
 same("a fill is read inside its own border", words(only("mark", { sides: ["Top", "Bottom"] }, bordered)), "#767676 on #ffffff");
+/** A box whose pixels are a function of how deep they are, on a white page. */
+const deep = (rect, paint) => ({ noIcons: picture(40, 40, (x, y) => paint(Math.min(x - rect[0], y - rect[1], rect[0] + rect[2] - 1 - x, rect[1] + rect[3] - 1 - y))) });
+const fillOf = (rect, paint, more) => only("mark", { rect, sides: ["Top", "Right", "Bottom", "Left"], covers: ["0|background"], ...more }, deep(rect, (depth) => (depth < 0 ? WHITE : paint(depth))));
+const FOUR = { borders: { Top: 4, Right: 4, Bottom: 4, Left: 4 } };
+same("however thick the border is", [1, 3, 4, 8].map((line) => words(fillOf([10, 10, 20, 20], (depth) => (depth < line ? BLACK : GREY), { borders: { Top: line, Right: line, Bottom: line, Left: line } }))), Array(4).fill("#767676 on #ffffff"));
+same("and past its soft edge", words(fillOf([10, 10, 20, 20], (depth) => (depth < 2 ? PALE : GREY))), "#767676 on #ffffff");
+const lopsided = { noIcons: picture(40, 30, (x, y) => (!inside(x, y) ? WHITE : y < 11 || y > 12 ? BLACK : GREY)) };
+same("nor in the border across from it", words(only("mark", { sides: ["Top"], borders: { Top: 1, Bottom: 7 } }, lopsided)), "#767676 on #ffffff");
+const thin = [[10, 10, 20, 1], [10, 10, 20, 2], [10, 10, 20, 3], [10, 10, 1, 20], [10, 10, 2, 20]];
+same("a bar is read in itself, however thin", thin.map((rect) => words(only("mark", { rect, sides: rect[2] > rect[3] ? ["Top", "Bottom"] : ["Left", "Right"] }, deep(rect, (depth) => (depth < 0 ? WHITE : BLACK))))), Array(5).fill("#000000 on #ffffff"));
+const veiled = (paint, more) => fillOf([10, 10, 20, 20], paint, { paint: GREY, ...more }).covers;
+same("a fill under something else is read, and speaks for nothing", [veiled(() => GREY), veiled(() => BLACK), veiled((depth) => (depth < 4 ? BLACK : GREY)), veiled((depth) => (depth < 4 ? BLACK : GREY), FOUR)], [["0|background"], [], [], ["0|background"]]);
+const mostly = deep([10, 10, 20, 20], (depth) => (depth < 0 ? WHITE : BLACK)).noIcons;
+const foot = { noIcons: picture(40, 40, (x, y) => (inside(x, y - 10) && y > 25 ? GREY : [...mostly.data.subarray((y * 40 + x) * 3, (y * 40 + x) * 3 + 3)])) };
+const footed = only("mark", { rect: [10, 10, 20, 20], sides: ["Top", "Right", "Bottom", "Left"], paint: GREY, covers: ["0|background"] }, foot);
+same("one that shows on one side is read there", [words(footed), footed.covers], ["#767676 on #ffffff", ["0|background"]]);
+const lineUnder = (drawnAs) => only("edge", { rect: BOX, sides: ["Top"], width: 1, paint: BLACK, covers: ["0|borderTop"] }, { noIcons: picture(40, 30, (x, y) => (inside(x, y) && y === 10 ? drawnAs : WHITE)) }).covers;
+same("so is a line, though a soft one is still itself", [BLACK, [90, 90, 90], [240, 240, 240]].map(lineUnder), [["0|borderTop"], ["0|borderTop"], []]);
 const uneven = { noIcons: picture(40, 30, (x, y) => (!inside(x, y) ? WHITE : y === 10 ? BLACK : PALE)) };
 same("one strong side does not speak for a weak line", words(only("edge", { sides: ["Top", "Bottom", "Left"] }, uneven)), "#969696 on #ffffff");
 const { large, off, tag, part, word } = readItems([{ ...plainWord, large: true, off: true, part: "Top", word: true }], { full: drawn, noWords: drawn })[0];
@@ -200,12 +220,31 @@ const paintRow = (property, value) => ({ at: "0", tag: "span", name: "New", pain
 const readOf = (ink, more = {}) => ({ at: "0", tag: "span", name: "New", kind: "edge", part: "Top", covers: ["0|borderTop"], ink: hexOf(ink), ground: "#ffffff", ratio: ratio(ink, WHITE), ...more });
 const listed = (property, readA, readB) => compareScene({ rows: [paintRow(property, "rgb(0, 0, 0)")], read: readA }, { rows: [paintRow(property, "rgb(9, 9, 9)")], read: readB }, HELD).painted.map(({ covered }) => covered);
 const unreadable = { problem: "no pixel shows it" };
-same("a colour read on both sides is covered", listed("borderTop", [readOf(BLACK)], [readOf(BLACK)]), [true]);
-same("another side of the same box is not", listed("borderLeft", [readOf(BLACK)], [readOf(BLACK)]), [false]);
-same("nor what one side, or neither, could read", [[readOf(BLACK), readOf(BLACK, unreadable)], [readOf(BLACK, unreadable), readOf(BLACK)], [readOf(BLACK, unreadable), readOf(BLACK, unreadable)]].map(([a, b]) => listed("borderTop", [a], [b])), [[false], [false], [false]]);
-same("nor a change that is more than a colour, though its element is read", compareScene({ rows: [paintRow("background", "rgba(0, 0, 0, 0.9)")], read: [readOf(BLACK, { covers: ["0|background"] })] }, { rows: [paintRow("background", "rgba(0, 0, 0, 0.1)")], read: [readOf(BLACK, { covers: ["0|background"] })] }, HELD).painted[0].covered, false);
-same("nor what only one side has a reading of", [listed("borderTop", [readOf(BLACK)], []), listed("borderTop", [], [readOf(BLACK)])], [[false], [false]]);
-same("nor a paint two different readings speak for", listed("borderTop", [readOf(BLACK), readOf(BLACK, { part: "Left", covers: [] })], [readOf(BLACK, { covers: [] }), readOf(BLACK, { part: "Left" })]), [false]);
+same("a colour whose change was read on both sides is covered", listed("borderTop", [readOf(BLACK)], [readOf(GREY)]), [true]);
+same("one the reading saw nothing of is not, though the ground moved", [listed("borderTop", [readOf(BLACK)], [readOf(BLACK)]), listed("borderTop", [readOf(BLACK)], [readOf(BLACK, { ground: "#eeeeee" })])], [[false], [false]]);
+same("another side of the same box is not", listed("borderLeft", [readOf(BLACK)], [readOf(GREY)]), [false]);
+same("nor what one side, or neither, could read", [[readOf(BLACK), readOf(GREY, unreadable)], [readOf(BLACK, unreadable), readOf(GREY)], [readOf(BLACK, unreadable), readOf(GREY, unreadable)]].map(([a, b]) => listed("borderTop", [a], [b])), [[false], [false], [false]]);
+same("nor a change that is more than a colour, though its element is read", compareScene({ rows: [paintRow("background", "rgba(0, 0, 0, 0.9)")], read: [readOf(BLACK, { covers: ["0|background"] })] }, { rows: [paintRow("background", "rgba(0, 0, 0, 0.1)")], read: [readOf(GREY, { covers: ["0|background"] })] }, HELD).painted[0].covered, false);
+same("nor what only one side has a reading of", [listed("borderTop", [readOf(BLACK)], []), listed("borderTop", [], [readOf(GREY)])], [[false], [false]]);
+same("nor a paint two different readings speak for", listed("borderTop", [readOf(BLACK), readOf(BLACK, { part: "Left", covers: [] })], [readOf(GREY, { covers: [] }), readOf(GREY, { part: "Left" })]), [false]);
+
+// ── Many tones: the strongest hides the others ──────────────────────────────
+/** An icon half black and half white, or a photo, on a chip of one grey. */
+const onChip = (chipOf, more) => {
+  const noIcons = picture(40, 30, (x, y) => (inside(x, y) ? chipOf : BLACK));
+  const noWords = picture(40, 30, (x, y) => (inside(x, y) ? (x < 20 ? BLACK : WHITE) : BLACK));
+  return readItems([{ ...plainWord, kind: "icon", covers: [], ...more }], { noWords, noIcons });
+};
+const twoTones = [[136, 136, 136], [170, 170, 170]];
+const toneTold = (more, chips = twoTones) => judge(...chips.map((grey) => onChip(grey, more)), HELD).unread.map(({ why }) => why);
+const TONES = "its ground moved, and not every tone of it is read";
+same("an icon of many tones is told when its ground moved, not when it stayed", [toneTold({ tones: true }), toneTold({ tones: true }, [twoTones[0], twoTones[0]])], [[TONES], []]);
+same("one of a single tone is only judged", toneTold({}), []);
+same("and its strongest tone is judged all the same", judge(...twoTones.map((grey) => onChip(grey, { tones: true })), HELD).judged.map(({ verdict: found }) => found), ["ok"]);
+const veiledWord = (left, right) => wordOn((x) => (x < 20 ? left : right), () => BLACK, { measured: true });
+same("so is a word whose ink is taken from the picture, where it stands on two grounds", [[veiledWord(WHITE, PALE), veiledWord(WHITE, GREY)], [veiledWord(PALE, PALE), veiledWord(GREY, GREY)]].map(([a, b]) => judge([a], [b], HELD).unread.map(({ why }) => why)), [[TONES], []]);
+const photo = { kind: "picture", rect: [14, 12, 8, 5], sides: ["Top", "Right", "Bottom", "Left"] };
+same("a photo is told when what is around it moved, and is given no contrast", [toneTold(photo), toneTold(photo, [twoTones[0], twoTones[0]]), judge(...twoTones.map((grey) => onChip(grey, photo)), HELD).judged], [[TONES], [], []]);
 same("each side of a box is judged alone", judge([readOf(BLACK), readOf(BLACK, { part: "Left" })], [readOf(BLACK), readOf([240, 240, 240], { part: "Left" })], HELD).judged.map(({ verdict: found }) => found), ["below-min"]);
 const both = (ink, moreA, moreB) => judge([readOf(ink, moreA)], [readOf(ink, moreB)], HELD).judged.map(({ minimum, verdict: found }) => [minimum, found]);
 const MID = [140, 140, 140];

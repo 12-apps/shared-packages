@@ -94,9 +94,16 @@ function strongest(pixels) {
   return reading(ink, ground);
 }
 
+/** Every ground under a thing of many tones, as one text: when it moves, the tones the reading passed over moved with it. */
+const groundsOf = (grounds) => [...new Set(grounds.map(hex))].toSorted().join(" ");
+
 function readWord(item, shots) {
   const pixels = drawnPixels(shots.full, shots.noWords, item.rect);
-  if (pixels.length >= 3 && item.measured) return strongest(pixels);
+  if (pixels.length >= 3 && item.measured) {
+    // Its strongest stroke says nothing of the others where they stand on another ground.
+    const grounds = groundsOf(pixels.map(([, ground]) => ground));
+    return { ...strongest(pixels), ...(grounds.includes(" ") && { grounds }) };
+  }
   if (pixels.length >= 3) {
     const read = pixels.map(([, ground]) => reading(inkOn(item, ground), ground)).sort((a, b) => a.ratio - b.ratio);
     return read[Math.floor(read.length * 0.05)];
@@ -108,7 +115,8 @@ function readWord(item, shots) {
 
 function readDrawn(item, shown, hidden) {
   const pixels = drawnPixels(shown, hidden, item.rect);
-  return pixels.length >= 3 ? strongest(pixels) : { problem: "no pixel shows it" };
+  if (pixels.length < 3) return { problem: "no pixel shows it" };
+  return { ...strongest(pixels), grounds: item.tones && groundsOf(pixels.map(([, ground]) => ground)) };
 }
 
 function readShape(item, shots) {
@@ -120,11 +128,21 @@ function readShape(item, shots) {
 
 const ALONG = [0.4, 0.5, 0.6];
 
+const OPPOSITE = { Top: "Bottom", Bottom: "Top", Left: "Right", Right: "Left" };
+
+/** How deep a fill is read: past its border, past its soft edge, and never beyond the middle of a thin bar. */
+function fillDepth({ rect: [, , width, height], borders = {} }, side) {
+  const border = borders[side] ?? 0;
+  const room = (side === "Top" || side === "Bottom" ? height : width) - border - (borders[OPPOSITE[side]] ?? 0);
+  return border + Math.min(2.5, Math.max(0, room) / 2);
+}
+
 /** Three points of one side: on the line, just outside it and just inside it. */
-function sidePoints({ rect: [x, y, width, height], width: line = 0, offset = 0 }, side) {
+function sidePoints(item, side) {
+  const { rect: [x, y, width, height], width: line = 0, offset = 0 } = item;
   const on = line > 0 ? line / 2 - offset : 0.5;
   const away = line > 0 ? offset + 1.5 : 1.5;
-  const into = line > 0 ? line - offset + 1.5 : 2.5;
+  const into = line > 0 ? line - offset + 1.5 : fillDepth(item, side);
   return ALONG.map((share) => {
     const at = (depth) =>
       ({
@@ -137,20 +155,39 @@ function sidePoints({ rect: [x, y, width, height], width: line = 0, offset = 0 }
   });
 }
 
+const between = (one, other) => one.reduce((sum, part, i) => sum + Math.abs(part - other[i]), 0);
+
+/** Whether a point shows the item's own paint, where that is known: a fill whole, a line at least by half. */
+function showsPaint({ kind, paint }, ink, ground) {
+  if (!paint) return true;
+  return between(ink, paint) <= Math.max(6, kind === "mark" ? 0 : between(ink, ground));
+}
+
 /** A line is seen against whichever of its two neighbours it differs from most; a mark against what is around it. */
 function readLine(item, shot) {
-  const reads = item.sides
+  const all = item.sides
     .flatMap((side) => sidePoints(item, side))
     .map((point) => {
       const [on, out, inner] = [pixel(shot, ...point.on), pixel(shot, ...point.out), pixel(shot, ...point.in)];
-      if (item.kind === "mark") return inner && out && reading(inner, out);
-      if (!on || !(out || inner)) return null;
-      const both = [out, inner].filter(Boolean).map((ground) => reading(on, ground));
-      return both.sort((a, b) => b.ratio - a.ratio)[0];
+      const [ink, grounds] = item.kind === "mark" ? [inner, [out]] : [on, [out, inner]];
+      if (!ink || !grounds.some(Boolean)) return null;
+      const read = (ground) => ({ ...reading(ink, ground), own: showsPaint(item, ink, ground) });
+      return grounds.filter(Boolean).map(read).sort((a, b) => b.ratio - a.ratio)[0];
     })
     .filter(Boolean)
     .sort((a, b) => b.ratio - a.ratio);
-  return reads[Math.floor(reads.length / 2)] ?? { problem: "outside the picture" };
+  const shown = all.filter(({ own }) => own);
+  const reads = shown.length > 0 ? shown : all;
+  if (reads.length === 0) return { problem: "outside the picture" };
+  const { own, ...read } = reads[Math.floor(reads.length / 2)];
+  // Another thing lies over all of it: that thing was read, not this paint.
+  return own ? read : { ...read, covers: [] };
+}
+
+/** A photo or a gradient: its tones are not read, so only what is around it is, to say when that moved. */
+function readAround(item, { noIcons }) {
+  const around = item.sides.flatMap((side) => sidePoints(item, side)).map(({ out }) => pixel(noIcons, ...out));
+  return { grounds: groundsOf(around.filter(Boolean)) };
 }
 
 const READERS = {
@@ -158,6 +195,7 @@ const READERS = {
   icon: (item, shots) => readDrawn(item, shots.noWords, shots.noIcons),
   pseudo: (item, shots) => readDrawn(item, shots.noIcons, shots.noPseudo),
   shape: readShape,
+  picture: readAround,
 };
 
 /** Each item of a scene with its ink, its ground and its contrast, or why it has none. */

@@ -104,13 +104,16 @@ export function paintedDifferences(rowsA, rowsB) {
 
 /** Both sides read, and in the same manner: from the pixels, or from the styles where no pixel shows a word. */
 const readAlike = (a, b) => !a.problem && !b.problem && Boolean(a.reckoned) === Boolean(b.reckoned);
+/** A thing of many tones on a ground that moved: at most its strongest tone was read, and another can have become unreadable. */
+const tonesUnread = (a, b) => !a.problem && !b.problem && (a.grounds ?? b.grounds) !== undefined && a.grounds !== b.grounds;
 const saysOf = (item) => item.problem ?? (item.reckoned ? "no pixel shows it" : "read");
 
 /**
  * The readings of one scene on both sides: the contrast of each word, icon,
  * edge or mark whose colour or ground differs, what could not be read on both,
  * and what only one side has. `covers` says whether one pair of readings speaks
- * for a property of an element, on both sides.
+ * for a change of a property of an element: the same pair on both sides, and one
+ * that saw the change. An ink read the same on both never looked at what changed.
  */
 export function judge(readA, readB, declared) {
   const { pairs, onlyA, onlyB } = pair(readA, readB, (item) => `${item.kind}|${item.part ?? ""}|${item.tag}|${item.name}`);
@@ -119,9 +122,11 @@ export function judge(readA, readB, declared) {
   const covered = [new Map(), new Map()];
   pairs.forEach((both, index) => {
     const [a, b] = both;
-    if (readAlike(a, b)) both.forEach((item, i) => item.covers?.forEach((token) => covered[i].set(token, index)));
-    else unread.push({ kind: b.kind, name: b.name, tag: b.tag, why: `A: ${saysOf(a)}; B: ${saysOf(b)}` });
-    if (a.problem || b.problem) return;
+    const { kind, name, tag } = b;
+    if (!readAlike(a, b)) unread.push({ kind, name, tag, why: `A: ${saysOf(a)}; B: ${saysOf(b)}` });
+    else if (a.ink !== b.ink) both.forEach((item, i) => item.covers?.forEach((token) => covered[i].set(token, index)));
+    if (tonesUnread(a, b)) unread.push({ kind, name, tag, why: "its ground moved, and not every tone of it is read" });
+    if (a.problem || b.problem || kind === "picture") return;
     const minimum = minimumFor(b, declared);
     const found = verdict(a.ratio, b.ratio, minimum, minimumFor(a, declared));
     if (found === "ok" && a.ink === b.ink && a.ground === b.ground) return;

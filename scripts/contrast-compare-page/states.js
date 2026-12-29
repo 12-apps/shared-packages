@@ -72,7 +72,7 @@ const clickable = (el) => {
 
 const ARIA = ["role", "type", "aria-haspopup", "aria-expanded", "aria-checked", "aria-selected", "aria-pressed", "aria-current"];
 
-/** The controls a click may change, each with what makes it the same control as another. */
+/** The controls a click may change, each with what makes it the same control as another: what it says, is and looks like. */
 export function controls(looks) {
   const found = all().filter(clickable);
   return found
@@ -80,7 +80,8 @@ export function controls(looks) {
     .map((el) => {
       const aria = ARIA.map((name) => el.getAttribute(name) ?? "").join("|");
       const box = el.getBoundingClientRect();
-      return { at: pathOf(el), name: (el.getAttribute("aria-label") || el.textContent.trim()).slice(0, 32), like: `${el.localName}|${aria}|${Math.round(box.height)}|${looks(el)}` };
+      const name = el.getAttribute("aria-label") || el.textContent.trim();
+      return { at: pathOf(el), name: name.slice(0, 32), like: `${el.localName}|${aria}|${Math.round(box.height)}|${looks(el)}|${name}` };
     });
 }
 
