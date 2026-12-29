@@ -94,20 +94,29 @@ interface HeaderProps {
   testID: string;
 }
 
+/** Whether the table compares (FUT-9402): its cells are named by their rows or by words of their own. */
+const compares = (columns: readonly ColumnConfig[]): boolean =>
+  columns.some(column => column.rowHeader === true || column.cellLabel !== undefined);
+
+/**
+ * Content held to its column: a word wider than the column breaks inside it.
+ * Drawn straight in the cell's row, react-native-web gives it its longest
+ * word's width and the cell's clip cuts it.
+ */
+const Held: React.FC<{ children: React.ReactNode }> = ({ children }) => <View style={HELD}>{children}</View>;
+const HELD: ViewStyle = { flexShrink: 1, minWidth: 0 };
+
 /** What a header cell shows: the column's `header`, its bare text drawn as a label, else the `label`. */
 const headerContent = (column: ColumnConfig, theme: UiTheme, density: TableDensity): React.ReactNode => {
   const drawn = column.header ?? column.label;
   const text = plainText(drawn);
-  if (text === null) return <View style={HEADER_NODE}>{callerContent(drawn, theme, density)}</View>;
+  if (text === null) return callerContent(drawn, theme, density);
   return (
     <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
       {text}
     </Text>
   );
 };
-
-/** A caller's header node wraps inside its column instead of running past it. */
-const HEADER_NODE: ViewStyle = { flexShrink: 1, minWidth: 0 };
 
 /** A header label; a sortable column's is a button that names its column and shows its direction. */
 const HeaderCell: React.FC<{
@@ -119,12 +128,15 @@ const HeaderCell: React.FC<{
   sortable: boolean;
   sortConfig?: SortConfig;
   onSortChange?: TableProps['onSortChange'];
+  /** Whether what it shows is held to the column (see {@link Held}). */
+  held: boolean;
   testID: string;
-}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, testID }) => {
+}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, held, testID }) => {
   const padding = TABLE_DENSITY_METRICS[density].headerPadding;
   const look = columnLook(theme, column.shaded, column.headerVerticalAlign ?? column.verticalAlign);
   const style: ViewStyle = { ...cellStyle(theme, width, padding, column.align), ...look };
-  const label = headerContent(column, theme, density);
+  const content = headerContent(column, theme, density);
+  const label = held ? <Held>{content}</Held> : content;
   const name = column.header ? { 'aria-label': column.label } : undefined;
   if (!sortable || column.sortable === false) {
     return (
@@ -195,6 +207,7 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           sortable={props.sortable}
           sortConfig={props.sortConfig}
           onSortChange={props.onSortChange}
+          held={column.header !== undefined || compares(columns)}
           testID={`${testID}-${column.key}`}
         />
       ))}
@@ -344,7 +357,7 @@ const spokenProps = (props: RowProps, column: ColumnConfig, content: React.React
     const words = column.cellLabel?.(props.rowData[column.key], props.rowData);
     return words ? { 'aria-label': words } : {};
   }
-  if (!column.cellLabel && !props.columns.some(other => other.rowHeader)) return cellNameProps(cellName(column.label, content));
+  if (!compares(props.columns)) return cellNameProps(cellName(column.label, content));
   return cellNameProps(comparedCellName(column.rowHeader ? undefined : row, column.label, cellWords(props, column, content)));
 };
 
@@ -355,6 +368,7 @@ export const BodyRow: React.FC<RowProps> = props => {
   const size = rowSize(props);
   const contents = columns.map(column => cellContent(props, column, fontScale));
   const row = rowName(props, contents);
+  const held = compares(columns);
   const cells = (
     <Box
       direction="row"
@@ -394,7 +408,7 @@ export const BodyRow: React.FC<RowProps> = props => {
               CELL_CLIP,
             ]}
           >
-            {content}
+            {held ? <Held>{content}</Held> : content}
           </View>
         );
       })}

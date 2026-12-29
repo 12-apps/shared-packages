@@ -42,7 +42,7 @@ export const TABLE_INK: TableInk = {
   columnHidden: 'neutral',
   /** A section's heading: the web's hover ground under the muted ink. */
   sectionBg: 'hover',
-  sectionText: 'neutral',
+  sectionText: 'secondary',
 };
 
 /** What one variant paints: the table's surface, its header row and its rules. */
