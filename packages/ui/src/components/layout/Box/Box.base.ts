@@ -28,10 +28,11 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * no surfaces, so there `raised` paints `background.paper` and `sunken`
  * `background.default`, which is what the web paints when the host names none.
  * `selected` and `hover` are the theme's own `action.selected` and
- * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `soft-<signal>` is the signal's soft ground
+ * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `divider` is the theme's divider colour,
+ * so the gaps between children read as lines. `soft-<signal>` is the signal's soft ground
  * (`softSignal`): its `main` at 8% flattened on the paper, opaque; `soft-danger` is the `error` signal.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'white' | 'always-light' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'divider' | 'white' | 'always-light' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, the body ink (`text`) or the secondary ink (`text-secondary`), for {@link BoxTint}. */
@@ -185,12 +186,14 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * ink as the theme writes it, which may be translucent, for a band on the
    * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
    * with no alpha, for a layer that floats over other content (a toast).
+   * `divider` is the theme's divider colour as a ground: behind a grid or a row
+   * with a `gap`, the gaps (and an empty cell) read as lines.
    * `white`, and `always-light`, its name by role, is white by day and by night. Theme inks do not read on it at night: it holds a code or an image, not `Text`. A `soft-<signal>` ground takes the inks Box.md names.
    */
   bg?: BoxBackground;
   /**
    * The step of a palette `bg` to fill with (see {@link BoxBackgroundStep}); `main` by default. Nothing for the
-   * surfaces, the ink and soft grounds, `selected`, `hover` and `transparent`, and nothing under a `tint`.
+   * surfaces, the ink and soft grounds, `selected`, `hover`, `divider` and `transparent`, and nothing under a `tint`.
    */
   bgStep?: BoxBackgroundStep;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */

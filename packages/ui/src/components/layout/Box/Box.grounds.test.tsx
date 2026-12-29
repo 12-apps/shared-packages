@@ -126,3 +126,21 @@ describe.each(['light', 'dark'] as const)('text on a text-secondary tint (%s)', 
     expect(getContrastRatio(over(ground, palette.text.primary), ground)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+/** `bg="divider"`: the divider colour as a ground, so the gaps between children read as lines (FUT-9455). */
+describe.each(['light', 'dark'] as const)('Box divider ground (web, %s)', (mode) => {
+  const theme = createTheme({ palette: { mode } });
+
+  it('paints the theme divider colour', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <Box bg="divider" dataTestId="lines" />
+      </ThemeProvider>,
+    );
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = theme.palette.divider;
+    document.body.append(probe);
+    expect(getComputedStyle(screen.getByTestId('lines')).backgroundColor).toBe(getComputedStyle(probe).backgroundColor);
+    probe.remove();
+  });
+});

@@ -70,7 +70,7 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
 };
 
 /** Grounds that let what lies around show through: the theme's washes, as a `tint` is one of any colour. */
-const WASHES: readonly string[] = ['selected', 'hover'];
+const WASHES: readonly string[] = ['selected', 'hover', 'divider'];
 
 /**
  * Whether an opaque `bg` is no page: the body ink (dark by day, light by night), a role's fill, and the white of a
@@ -108,6 +108,8 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
+  // The colour the theme draws its lines in, as a ground: what a gap shows of it reads as a line.
+  if (bg === 'divider') return theme.palette.divider;
   if (isPaperGround(bg)) return paperGround(theme, bg);
   return step === 'solid' ? solidFill(theme.palette[bg]) : theme.palette[bg].main;
 }

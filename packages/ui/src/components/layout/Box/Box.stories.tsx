@@ -576,6 +576,19 @@ export const ActionGrounds: Story = {
   ),
 };
 
+/** `bg="divider"`: the theme's divider colour as a ground, so the gaps of a grid or a wrapping row read as lines. */
+export const DividerGround: Story = {
+  render: () => (
+    <Box columns={3} gap={0.125} bg="divider" width={320} dataTestId="ground-divider">
+      {['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis'].map((label) => (
+        <Box key={label} bg="paper" p={1.5}>
+          <Text>{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 function KeptEndLog() {
   const [lines, setLines] = React.useState(8);
   return (
