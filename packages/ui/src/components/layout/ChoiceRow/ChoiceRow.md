@@ -72,7 +72,8 @@ Each option is in the tree once and stays mounted when the layout changes.
 - **Nothing to measure** (a server render, jsdom): two options are side by
   side, and three or more under `oneLineWhenAllFit` are stacked, where no label
   is cut, until the page runs and measures them before its next paint. On
-  native both are side by side and transparent. A server-rendered row that then
+  native both are side by side and transparent, and a row that ends stacked
+  grows once it is measured and moves what is below it down. A server-rendered row that then
   becomes one line gets shorter, and what is below it moves up; the more
   options, the longer the move. It does not happen when the row stays stacked,
   nor when it is first drawn in the browser. On a page rendered by a server,

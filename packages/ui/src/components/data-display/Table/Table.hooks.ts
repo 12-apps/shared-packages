@@ -236,11 +236,11 @@ export const useTableWindow = (table: TableProps, headRef: RefObject<globalThis.
  * parent that fits its content no width at all. Only a table with `sections`
  * is measured.
  */
-export const useShownWidth = (sectioned: boolean): RefObject<HTMLDivElement | null> => {
+export const useShownWidth = (needed: boolean): RefObject<HTMLDivElement | null> => {
   const scroller = useRef<HTMLDivElement>(null);
   useIsomorphicLayoutEffect(() => {
     const element = scroller.current;
-    if (!sectioned || !element) return undefined;
+    if (!needed || !element) return undefined;
     const measure = (): void => element.style.setProperty(SHOWN_WIDTH, `${element.clientWidth}px`);
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -249,6 +249,6 @@ export const useShownWidth = (sectioned: boolean): RefObject<HTMLDivElement | nu
       observer?.disconnect();
       element.style.removeProperty(SHOWN_WIDTH);
     };
-  }, [sectioned]);
+  }, [needed]);
   return scroller;
 };

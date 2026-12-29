@@ -19,6 +19,7 @@ import {
   scrollerRadiusStyle,
   tableDomProps,
 } from './Table.helpers';
+import { fixesFirstColumn, useFixedColumnsWarning } from './Table.fixed';
 import { useResolvedTable, useShownWidth, useTableSelection, useTableWindow } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
@@ -37,6 +38,7 @@ const TableShell: React.FC<{
   hoverable?: boolean;
   density?: TableDensity;
   stickyHeader?: boolean;
+  fixed?: boolean;
   header: React.ReactNode;
   rest: Record<string, unknown>;
   children: React.ReactNode;
@@ -49,13 +51,14 @@ const TableShell: React.FC<{
   hoverable,
   density,
   stickyHeader,
+  fixed = false,
   header,
   rest,
   children }) => (
   // The loading and empty shells are not scrollers (no `containerHeight`), so
   // they get only the rounded clip `stickyHeader` moves off the `<table>`,
   // never a height (FUT-2677).
-  <TableContainer style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
+  <TableContainer ref={useShownWidth(fixed)} style={scrollerRadiusStyle(useTheme(), stickyHeader, variant)}>
     <StyledTable
       ref={innerRef}
       customVariant={variant}
@@ -65,6 +68,7 @@ const TableShell: React.FC<{
       hoverable={hoverable}
       density={density}
       stickyHeader={stickyHeader}
+      fixed={fixed}
       {...rest}
     >
       {header}
@@ -75,15 +79,19 @@ const TableShell: React.FC<{
 
 const SKELETON_ROW_COUNT = TABLE_SKELETON_ROWS;
 
-const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[]; selectable?: boolean }> = ({ columns, selectable }) => {
+const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[]; selectable?: boolean; fixed?: boolean }> = ({
+  columns,
+  selectable,
+  fixed = false,
+}) => {
   const theme = useTheme();
   return (
     <>
       {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
         <TableRow key={index}>
           {selectable && <TableCell padding="checkbox" />}
-          {columns?.map((column) => (
-            <TableCell key={column.key} style={bodyCellStyle(theme, column)}>
+          {columns?.map((column, at) => (
+            <TableCell key={column.key} style={bodyCellStyle(theme, column, fixed && at === 0)}>
               <Skeleton height={rem(theme, TABLE_SKELETON_HEIGHT)} />
             </TableCell>
           ))}
@@ -165,7 +173,8 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
   const showToggle = showsColumnToggle(p, selection);
   const headRef = React.useRef<globalThis.HTMLTableSectionElement>(null);
   const { virtualWindow, onScroll } = useTableWindow(p, headRef);
-  const scroller = useShownWidth(Boolean(p.sections));
+  const fixed = fixesFirstColumn(p.fixedColumns);
+  const scroller = useShownWidth(Boolean(p.sections) || fixed);
 
   return (
     <Box position="relative">
@@ -181,6 +190,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
           stickyHeader={p.stickyHeader}
           virtualised={Boolean(virtualWindow)}
           sectioned={Boolean(p.sections)}
+          fixed={fixed}
           {...rest}
         >
           <EnhancedTableHeader
@@ -195,6 +205,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
             labels={p.labels}
             density={p.density}
             stickyHeader={p.stickyHeader}
+            fixed={fixed}
             headRef={headRef}
           />
           <EnhancedTableBody
@@ -202,6 +213,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
             sections={p.sections}
             rowTestId={p.rowTestId}
             columns={finalColumns}
+            fixed={fixed}
             selectedRows={p.selectedRows}
             onRowClick={p.onRowClick}
             onRowFocus={p.onRowFocus}
@@ -249,6 +261,7 @@ const buildShell = ({
   hoverable: resolved.hoverable,
   density: resolved.density,
   stickyHeader: resolved.stickyHeader,
+  fixed: fixesFirstColumn(resolved.fixedColumns),
   header: resolved.columns ? (
     <EnhancedTableHeader
       columns={finalColumns ?? []}
@@ -262,6 +275,7 @@ const buildShell = ({
       labels={resolved.labels}
       density={resolved.density}
       stickyHeader={resolved.stickyHeader}
+      fixed={fixesFirstColumn(resolved.fixedColumns)}
     />
   ) : null,
   rest: rest as Record<string, unknown> });
@@ -274,7 +288,7 @@ const TableLoadingState: React.FC<{
 }> = ({ shell, loadingComponent, columns, selectable }) => (
   <TableShell {...shell}>
     <TableBody data-testid="table-loading">
-      {loadingComponent || <LoadingSkeletonRows columns={columns} selectable={selectable} />}
+      {loadingComponent || <LoadingSkeletonRows columns={columns} selectable={selectable} fixed={shell.fixed} />}
     </TableBody>
   </TableShell>
 );
@@ -295,6 +309,7 @@ const TableEmptyState: React.FC<{
 export const Table = React.forwardRef<globalThis.HTMLTableElement, TableProps>(
   (tableProps, ref) => {
     const resolved = useResolvedTable(tableProps);
+    useFixedColumnsWarning(resolved.fixedColumns);
     const {
       columns,
       data,

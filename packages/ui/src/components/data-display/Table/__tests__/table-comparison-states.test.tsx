@@ -118,7 +118,7 @@ describe('Table looks, on the web', () => {
     expect([words.style.position, words.style.insetInlineStart]).toEqual(['sticky', '0.75rem']);
     // No wider than its words, or it would have no room to stick in; no wider than the scroller, so it wraps.
     expect(words.style.width).toBe('fit-content');
-    expect(words.style.maxWidth).toBe('min(100%, calc(var(--table-shown-width, 100vw) - 2 * 1.5rem))');
+    expect(words.style.maxWidth).toBe('min(100%, calc(var(--table-shown-width, 100vw) - 2 * 1rem + 0.0625rem))');
     expect(window.getComputedStyle(screen.getByRole('table')).overflow).toBe('clip');
   });
 

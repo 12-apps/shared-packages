@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { plainText } from '../../../platform/text-children';
@@ -19,18 +19,25 @@ export interface SidewaysScroll {
   shown: number;
 }
 
-/** The sideways scroller's offset, followed only by a table with `sections`, whose headings stay in sight. */
-export const useSideways = (
-  sectioned: boolean,
-  { scrolls, total, available }: { scrolls: boolean; total: number; available: number },
-) => {
+/** The table's widths, as its layout gives them. */
+interface SidewaysLayout {
+  scrolls: boolean;
+  total: number;
+  available: number;
+  /** The checkbox column's width, which scrolls away before the first column is held. */
+  leading: number;
+}
+
+/** The sideways scroller's offset, `followed` only by a table with `sections` or a fixed column, which move with it. */
+export const useSideways = (followed: boolean, { scrolls, total, available, leading }: SidewaysLayout) => {
   const [x] = useState(() => new Animated.Value(0));
   const offset = useRef(0);
+  const drawnTotal = useRef(total);
   const furthest = total - available;
   const follow = useCallback(
     (to: number) => {
       // A bounce past either end moves the rows, never the heading off its own.
-      offset.current = Math.min(Math.max(to, 0), furthest);
+      offset.current = Math.max(0, Math.min(to, furthest));
       x.setValue(offset.current);
     },
     [x, furthest],
@@ -39,12 +46,17 @@ export const useSideways = (
     (event: NativeSyntheticEvent<NativeScrollEvent>) => follow(event.nativeEvent.contentOffset.x),
     [follow],
   );
-  // A rotation or a resize may pull the scroller back to its new end and send no scroll.
-  useLayoutEffect(() => follow(offset.current), [follow]);
-  return {
-    sideways: { x, shown: scrolls ? available : 0 },
-    follow: sectioned ? { onScroll, scrollEventThrottle: 16 } : undefined,
-  };
+  // A rotation or a resize may pull the scroller back and send no scroll: first to the end of
+  // what was drawn, in the new width, and then to the end of what is drawn for that width.
+  useLayoutEffect(() => {
+    follow(Math.min(offset.current, drawnTotal.current - available));
+    drawnTotal.current = total;
+  }, [follow, total, available]);
+  const past = useMemo(
+    () => x.interpolate({ inputRange: [leading, leading + 1], outputRange: [0, 1], extrapolateLeft: 'clamp' }),
+    [x, leading],
+  );
+  return { sideways: { x, shown: scrolls ? available : 0 }, past, follow: followed ? { onScroll, scrollEventThrottle: 16 } : undefined };
 };
 
 /**

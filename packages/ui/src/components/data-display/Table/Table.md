@@ -56,6 +56,7 @@ import { Table } from '@procurement/ui';
 - **selectedRows** `(string | number)[]` - Currently selected row IDs
 - **onSelectionChange** `(rows: (string | number)[]) => void` - Selection change handler
 - **stickyHeader** `boolean` - Keep header fixed when scrolling. Sticks inside the `containerHeight` scroller — set both together, or the header has nothing to stick within
+- **fixedColumns** `{ left: 1 }` - Keep the first shown column in sight while the others scroll sideways (see [Comparison](#comparison)); a `left` above 1 and `right` are not supported
 - **responsive** `boolean` - Enable responsive column hiding
 - **virtualScrolling** `boolean` - Enable virtual scrolling for large datasets
 - **loading** `boolean` - Show loading state
@@ -181,6 +182,7 @@ native alike:
 - **`cellLabel`** gives the words of a cell that draws a mark. They are read in place of what the cell draws, so leave them out (`undefined`) for a cell that already shows its text, and for one that holds a control.
 - **`shaded`** lays the hover ground over the row's own, so a striped or a selected row still shows through.
 - **`sections`**: one `<tbody>` each, its `title` in a `<th scope="colgroup">`. A section with no `title` has no heading; one with no rows draws nothing, heading included; when none has a row the table shows its empty state. Stripes start again in each section, its heading counted. Sorting stays the caller's, section by section. With `virtualScrolling` every row is drawn: `containerHeight` still sizes the scroller. The title stays at the scroller's left while the rows scroll sideways.
+- **`fixedColumns={{ left: 1 }}`** keeps the labels at the scroller's left while the other columns pass under them. The column is never wider than half of what the table shows: its text wraps, a long word breaks, and a `width` or `minWidth` above that stops there. It stands on the `paper` ground with the row's and the header's washes laid again, so put the table on `paper`; under `gradient` it shows each gradient's first stop. Only the first shown column is fixed: a `left` above 1 fixes that one, `right` fixes none, and both warn in development. With `selectable` the checkbox column scrolls away first. A row that `renderRow` draws is yours to fix.
 - **Long words**: on web a table column grows to its longest word. Draw the text with `<Text wrapAnywhere>` in `render` and `header`, and give the column a `minWidth`, and it breaks inside the column instead. Centre a header of your own with `<Text align="center">`, not with `align="center"` on a `Box` around it: under react-native-web that `Box` lets a long word run past the column.
 - **A mark beside text**: put the icon in `<Box direction="row" justify="center">`, or it sits on the text's baseline and makes its row taller.
 

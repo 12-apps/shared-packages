@@ -59,3 +59,17 @@ export const layoutColumns = (
   const total = leading + widths.reduce((sum, width) => sum + width, 0);
   return { widths, total, scrolls: total > available + 0.5 };
 };
+
+/**
+ * The layout with its first column, which stays in sight, held to half of
+ * `available`, or to the room the others leave when that is more. Its text
+ * wraps, so the others always have room to scroll in. A table that fits, or
+ * was not measured yet, is left as it is.
+ */
+export const holdFirstColumn = (layout: TableColumnLayout, available: number): TableColumnLayout => {
+  const [first, ...others] = layout.widths;
+  if (first === undefined || available <= 0 || !layout.scrolls) return layout;
+  const width = Math.min(first, Math.max(available / 2, available - (layout.total - first)));
+  const total = layout.total - first + width;
+  return { widths: [width, ...others], total, scrolls: total > available + 0.5 };
+};

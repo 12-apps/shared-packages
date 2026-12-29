@@ -8,8 +8,9 @@ import { resolveLabels } from '../../../utils/resolve-labels';
 import { rowReactKey } from '../../../utils/row-identity';
 import { sortWordsOf } from '../DataGrid/DataGrid.sort-words';
 
+import { fixesFirstColumn, useFixedColumnsWarning } from './Table.fixed';
 import { stripeInk, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
-import { layoutColumns } from './Table.layout';
+import { holdFirstColumn, layoutColumns } from './Table.layout';
 import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metrics';
 import { allRowKeys, drawnSections, rowKeyOf, tableRows, toggleSelection } from './Table.model';
 import { hasHideableColumns } from './Table.responsive';
@@ -17,6 +18,7 @@ import type { ColumnConfig, TableDensity, TableLabels, TableProps, TableSection 
 import { BodyRow, callerContent, cellScaleCap, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { fitColumns } from './TableFit.native';
+import type { FixedColumn } from './TableFixed.native';
 import { SectionHeading, useSideways, type SidewaysScroll } from './TableSection.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
@@ -48,18 +50,21 @@ interface Drawn {
   stripeFill?: ReturnType<typeof stripeInk>;
   /** A virtual row's fixed height in dp. */
   rowHeight?: number;
+  /** What keeps the first column in sight, under `fixedColumns`. */
+  fixed?: FixedColumn;
   /** What holds a section's heading in sight. */
   sideways: SidewaysScroll;
 }
 
 /** The table's measured width and the column layout it gives. */
-const useColumnLayout = (columns: ColumnConfig[], selectable: boolean, factor: number) => {
+const useColumnLayout = (columns: ColumnConfig[], selectable: boolean, factor: number, fixed: boolean) => {
   const [available, setAvailable] = useState(0);
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setAvailable(event.nativeEvent.layout.width);
   }, []);
   const leading = selectable ? TABLE_CHECKBOX_COLUMN_WIDTH * factor : 0;
-  return { onLayout, leading, available, ...layoutColumns(columns, available, factor, leading) };
+  const layout = layoutColumns(columns, available, factor, leading);
+  return { onLayout, leading, available, ...(fixed ? holdFirstColumn(layout, available) : layout) };
 };
 
 /** One body row: the caller's `renderRow`, else a `BodyRow`. */
@@ -238,8 +243,10 @@ const useDrawn = (props: TableProps) => {
     () => fitColumns(responsive.visibleColumns, props.data ?? [], density, fontScale, cap),
     [responsive.visibleColumns, props.data, density, fontScale, cap],
   );
-  const layout = useColumnLayout(fitted, props.selectable === true, factor);
-  const { sideways, follow } = useSideways(props.sections !== undefined, layout);
+  const fixed = fixesFirstColumn(props.fixedColumns);
+  const layout = useColumnLayout(fitted, props.selectable === true, factor, fixed);
+  const { sideways, past, follow } = useSideways(fixed || props.sections !== undefined, layout);
+  const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
   const drawn: Drawn = {
     theme,
     labels,
@@ -251,8 +258,9 @@ const useDrawn = (props: TableProps) => {
     stripeFill: stripeFor(props),
     rowHeight: windowHeight === undefined ? undefined : pitch,
     sideways,
+    fixed: fixed ? { held: layout.scrolls, past, surface: { bg: ink.surfaceBg, tint: ink.surfaceTint } } : undefined,
   };
-  return { drawn, follow, responsive, layout, windowHeight, pitch, factor };
+  return { drawn, ink, follow, responsive, layout, windowHeight, pitch, factor };
 };
 
 /** The header row, with its select-all wired to the caller's selection. */
@@ -340,9 +348,9 @@ export const Table: React.FC<TableProps> = own => {
   const { sections, data } = own;
   const rows = useMemo(() => tableRows({ sections, data }), [sections, data]);
   const props = sections ? { ...own, data: rows } : own;
-  const { drawn, follow, responsive, layout, windowHeight, pitch, factor } = useDrawn(props);
+  useFixedColumnsWarning(props.fixedColumns);
+  const { drawn, ink, follow, responsive, layout, windowHeight, pitch, factor } = useDrawn(props);
   const { testID, labels } = drawn;
-  const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
   const toggle = showsToggle(props, responsive);
   const bar = useBarHeight(toggle);
   const header = useHeader(props, drawn, ink);
