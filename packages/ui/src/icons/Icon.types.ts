@@ -84,6 +84,14 @@ export interface IconSharedProps {
    * is then hidden from assistive technology on both renderers.
    */
   label?: string;
+  /**
+   * Whether the web glyph also carries its `label` as an SVG `<title>`, which a
+   * browser shows as a tooltip while the mouse rests on it. `false` leaves the
+   * `<title>` out, and a screen reader still reads the `label`: for a glyph
+   * whose words are already beside it, or under a `Tooltip`. A device draws no
+   * `<title>`, so there it changes nothing. Defaults to `true`.
+   */
+  hoverTitle?: boolean;
   testID?: string;
   dataTestId?: string;
 }
