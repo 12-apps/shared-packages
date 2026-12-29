@@ -170,6 +170,7 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
           onClick={onOpen}
           width="auto"
           minHeight={TOGGLE_CELL}
+          direction="row"
           align="center"
           radius="sm"
           data-testid={`tenant-overview-open-${place.id}`}
@@ -193,10 +194,11 @@ function Row(props: RowProps): JSX.Element {
   const size = compact ? 'compact' : 'wide';
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-overview-row-${node.place.id}`}>
-      {/* On a phone a name too long to sit beside the figures takes the row, and the figures go under it, at their columns. */}
-      <Box direction="row" align="center" gap={1} wrap={compact} pl={depth * DEPTH_STEP[size]}>
+      {/* A table line at every width (FUT-9280): the name beside its figures, a long one wrapping in its own cell,
+          and the figures in fixed cells under the header's columns, for a group and a unit alike. */}
+      <Box direction="row" align="center" gap={1} wrap={false} pl={depth * DEPTH_STEP[size]}>
         <RowName {...props} />
-        <Box direction="row" gap={1} grow={compact ? 1 : 0} justify="end" shrink={0}>
+        <Box direction="row" gap={1} shrink={0}>
           {columns.map((figure) => (
             <Box key={figure.key} width={FIGURE_CELL[size]} shrink={0}>
               <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
