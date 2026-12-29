@@ -28,6 +28,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `align` | `start` `center` `end` `stretch` `baseline` | `alignItems` |
 | `justify` | `start` `center` `end` `between` `around` `evenly` | `justifyContent` |
 | `wrap` | `boolean` | `flexWrap: wrap` |
+| `flow` | `inline` `block` `none` | how the box sits among what is around it: in the line of text, on a line of its own, or [no box at all](#in-the-line-on-its-own-line-or-no-box) |
+| `plain` | `boolean` | on `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets, margin, padding and border the browser gives it; a list is [still announced as one](#a-list-without-its-look) |
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
@@ -311,7 +313,7 @@ The typed elements (`BoxElement`) only show or group content: `div`, `span`,
 `table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `td`
 and `th`. Any other value still works as before and is deprecated in the type:
 a control has a component of its own. The element keeps the browser's default
-styles (a `p`'s or an `ul`'s margin), which `m={0}` removes.
+styles (a `p`'s or an `ul`'s margin), which `m={0}` removes. For all of a list's look, use [`plain`](#a-list-without-its-look).
 
 On native `component` picks no element and reaches no react-native prop, and
 neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
@@ -320,6 +322,51 @@ neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
 `accessibilityRole` of its own. The box is not made `accessible` (on iOS that
 would hide the controls inside it from VoiceOver), so iOS may not announce the
 role on a `View`: a heading of text alone may pass `accessible` (a native prop: web's types refuse it).
+
+## In the line, on its own line, or no box
+
+```tsx
+<Box component="span" flow="inline" direction="row" gap={0.5} align="center">…</Box>
+<Box component="span" flow="block">…</Box>
+<Box flow="none" below={{ width: 600, hidden: true }}>…</Box>
+```
+
+`flow="inline"` puts the box in the line of text. With `direction`, `gap` or
+`align` it is an inline flex box, and with `columns` an inline grid. Write
+`direction="row"`: with `align` alone a `Box` is a column. With none of them it
+takes no `width` or `height`, as any inline element.
+
+`flow="block"` gives an element that is inline by nature a line of its own. A
+box with a flex prop or a grid already has one.
+
+`flow="none"` draws no box: the children belong to the parent, as if they were
+written there. The box's own ground, padding, gap, border and size draw nothing,
+and so its `bg` never changes the colour of the words inside.
+What the box does besides look, it still does: `inert` shuts off all it holds,
+and a press or a focus inside reaches its handlers.
+Never on an element with a role, a name or the focus: a browser may drop them,
+and a phone does. Development says so in the console, on the web and on native.
+
+`below`'s `hidden` and `show` win over `flow`. Its `columns` and `rows` make the
+box a grid there (an inline one with `flow="inline"`), except with
+`flow="none"`: no box is drawn at any width, so there is no grid either. Nor is it
+a `container`: a `below` inside measures the one around it.
+
+## A list without its look
+
+```tsx
+<Stack component="ul" plain gap={1}>
+  <Box component="li">…</Box>
+</Stack>
+```
+
+`plain` removes the bullets, margin, padding and border a browser gives a `ul`,
+`ol`, `dl` or `fieldset`. Any margin, padding or border the box names still draws. A
+`ul` or an `ol` carries `role="list"`, because Safari stops announcing a list
+that has no bullets; a `role` you name wins.
+
+A `dd` keeps its own margin (`m={0}` on it), and a `fieldset` is still never
+narrower than its content (`minWidth={0}`).
 
 ## Corners
 

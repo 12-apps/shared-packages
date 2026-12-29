@@ -194,6 +194,13 @@ describe('Box (web): grid, container, ring, border width, overflow axes, cursor'
     expect(screen.getByTestId('axis').style.overflowY).toBe('');
   });
 
+  it('writes an axis after the whole overflow, and a later entry over both', () => {
+    const both = { overflowY: 'hidden', overflowX: 'hidden', overflow: 'hidden' } as const;
+    expect(Object.keys(resolveBoxLayout(both, ui))).toEqual(['overflow', 'overflowX', 'overflowY']);
+    render(<Box {...both} scroll dataTestId="both" />);
+    expect(screen.getByTestId('both')).toHaveStyle({ overflowX: 'hidden', overflowY: 'auto' });
+  });
+
   it('writes none of it when no new prop is set', () => {
     expect(resolveBoxLayout({ p: 1, gap: 1 }, ui)).toEqual(resolveBoxLayout({ p: 1, gap: 1 }, createUiTheme()));
     expect(resolveBoxLayout({ bordered: true }, ui)).toEqual({ borderWidth: 1, borderStyle: 'solid', borderColor: ui.palette.divider });
