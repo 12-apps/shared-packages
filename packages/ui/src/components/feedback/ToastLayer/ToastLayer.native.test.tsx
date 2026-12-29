@@ -354,6 +354,22 @@ describe('the inverse surface (native)', () => {
     drawn.forEach((label) => expect(getContrastRatio(styleOf(screen.getByText(label)).color, ground)).toBeGreaterThanOrEqual(4.5));
   });
 
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+    ['stretch', 'stretch'],
+    ['baseline', 'baseline'],
+  ] as const)('puts a surface that asks for %s at %s', (alignSelf, drawn) => {
+    render(<ToastSurface testId="surface" alignSelf={alignSelf}><Text>Recibo</Text></ToastSurface>);
+    expect(styleOf(byId('surface')).alignSelf).toBe(drawn);
+  });
+
+  it('writes nothing for a surface that asks for no place', () => {
+    render(<ToastSurface testId="surface"><Text>Recibo</Text></ToastSurface>);
+    expect(styleOf(byId('surface')).alignSelf).toBe('');
+  });
+
   it('leaves a button outside the card in its own colour', () => {
     const theme = createUiTheme();
     expect(theme.palette.labelInk).toBeUndefined();

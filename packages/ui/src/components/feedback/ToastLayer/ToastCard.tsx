@@ -34,6 +34,7 @@ import type {
 } from './ToastLayer.types';
 import { rem, sxRem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
+import { flexAlign } from '../../layout/Box/box-align';
 import { Text } from '../../typography/Text/Text';
 
 const ICONS: Partial<Record<ToastCardSeverity, ToastGlyphName>> = {
@@ -97,6 +98,7 @@ const enter = (theme: Theme) =>
 export function ToastSurface({
   children,
   testId,
+  alignSelf,
   sx,
 }: ToastSurfaceProps): React.JSX.Element {
   const theme = useTheme();
@@ -109,6 +111,7 @@ export function ToastSurface({
         ...toastSurfaceSx(theme),
         animation: `${enter(theme)} ${TOAST_SURFACE.enterMs}ms ease-out`,
         '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+        alignSelf: alignSelf && flexAlign(alignSelf),
         ...sx,
       }}
     >
