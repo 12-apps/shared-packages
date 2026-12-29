@@ -38,7 +38,7 @@ export type SetListSearch = (
 ) => void;
 
 /** Where a list keeps its search, as a query string. */
-export interface ListAddress {
+interface ListAddress {
   /** The search at this moment, whoever wrote it. */
   live: () => string;
   /**
