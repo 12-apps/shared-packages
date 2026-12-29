@@ -11,9 +11,49 @@ const onArrival = (listener: () => void): (() => void) => {
   return () => waitingMounts.delete(listener);
 };
 
-function arrive(area: TapArea): void {
-  arrived = area;
+/** From the first ask on: one file for every switch. A failed load clears it. */
+let asked = false;
+/** The file's own area, held back while a press is under way. */
+let loaded: TapArea | null = null;
+let pressed = false;
+const PRESS_EVENTS = ['pointerdown', 'pointerup', 'pointercancel'];
+
+/**
+ * The area changes which element is under the pointer at the control's edge, so
+ * a press it arrived in would end on another one than it began on, and no click
+ * would come. It waits for the end of any press, and for the click after it.
+ */
+function arrive(): void {
+  if (!loaded || pressed) return;
+  stopWatching();
+  arrived = loaded;
   waitingMounts.forEach((listener) => listener());
+}
+
+function onPress({ type }: Event): void {
+  pressed = type === 'pointerdown';
+  if (!pressed) setTimeout(arrive);
+}
+
+const stopWatching = (): void =>
+  PRESS_EVENTS.forEach((type) => document.removeEventListener(type, onPress, true));
+
+function ask(): void {
+  if (asked) return;
+  asked = true;
+  pressed = false;
+  PRESS_EVENTS.forEach((type) => document.addEventListener(type, onPress, true));
+  import('./Switch.tap').then(
+    ({ SwitchTapArea }) => {
+      loaded = SwitchTapArea;
+      arrive();
+    },
+    () => {
+      // The switch goes on working at its own size, and the next mount asks again.
+      asked = false;
+      stopWatching();
+    },
+  );
 }
 
 /** The server never draws the area, so hydration may not either, even when the file is already here. */
@@ -26,13 +66,7 @@ export function useTapArea({ tapSize, ...rest }: TapAreaProps): React.ReactEleme
   const area = React.useSyncExternalStore(onArrival, () => arrived, nothingYet);
   const wanted = tapSize !== undefined;
   React.useEffect(() => {
-    if (!wanted) return;
-    import('./Switch.tap').then(
-      ({ SwitchTapArea }) => arrive(SwitchTapArea),
-      () => {
-        // The switch goes on working at its own size, and the next mount asks again.
-      },
-    );
+    if (wanted) ask();
   }, [wanted]);
   return area && tapSize !== undefined ? React.createElement(area, { tapSize, ...rest }) : null;
 }

@@ -309,7 +309,8 @@ import Close from '@mui/icons-material/Close';
 - **On the web the larger area starts when its file arrives,** asked for when a
   switch with `tapSize` mounts. Until then, or if it fails to load, the switch
   works at its own size, and the next mount asks again (a browser may remember
-  the failure until the page is loaded again).
+  the failure until the page is loaded again). A press already under way when
+  the file arrives ends as it began: the area starts after it.
 - **A switch out of sight does not answer through its `tapSize` area.** While
   the middle of the control is covered (a dialog, a sticky header) or cut off by
   the edge of a scroller, or the whole control is past the edge of the window, a

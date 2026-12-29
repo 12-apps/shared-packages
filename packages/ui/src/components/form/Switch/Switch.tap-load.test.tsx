@@ -22,6 +22,21 @@ const control = (id = 's'): HTMLElement => screen.getByTestId(id);
 /** Whether the drawn control lets a press through to an area behind it. */
 const letsThrough = (id = 's'): boolean =>
   getComputedStyle(control(id).closest('.MuiSwitch-root') as Element).pointerEvents === 'none';
+/** A file that lands when told to, under a clock that moves only in `afterTheClick`. */
+function heldFile() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const landing = new AbortController();
+  const landed = new Promise<void>((resolve) => {
+    landing.signal.addEventListener('abort', () => resolve(), { once: true });
+  });
+  const arrive = async (): Promise<void> => {
+    landing.abort();
+    await settle();
+  };
+  return { load: () => landed.then(real), arrive };
+}
+/** Past the task a release waits for, so that its click is delivered first. */
+const afterTheClick = (): void => act(() => void vi.runAllTimers());
 /** Lets a file that was asked for settle, and React with it. */
 const settle = async (): Promise<void> => {
   await act(async () => {
@@ -33,6 +48,7 @@ beforeEach(() => {
   vi.resetModules();
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.doUnmock(TAP);
 });
 
@@ -98,6 +114,129 @@ describe('the touch area of Switch', () => {
     failure.mockRestore();
   });
 
+  it('keeps the size it is given, also one changed after it arrived', async () => {
+    const { Switch } = await withFile(real);
+    const reach = (): string => {
+      const drawn = screen.getByTestId('s-tap-area').querySelector('rect') as Element;
+      return getComputedStyle(drawn).width;
+    };
+    const { rerender } = render(<Switch dataTestId="s" tapSize={60} />);
+    await screen.findByTestId('s-tap-area');
+    const at60 = reach();
+    rerender(<Switch dataTestId="s" tapSize={52} />);
+    expect([at60, reach()]).toEqual(['max(100%, 3.75rem)', 'max(100%, 3.25rem)']);
+  });
+
+  it.each([
+    ['pointerup', 'on the switch'],
+    ['pointercancel', 'on the switch'],
+    ['pointerup', 'elsewhere on the page, which keeps the event to itself'],
+  ])('that lands during a press waits for its %s (%s), and for the click after it', async (end, where) => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    render(
+      <>
+        <Switch dataTestId="s" tapSize={44} />
+        <Switch dataTestId="t" tapSize={44} />
+        <p data-testid="page" onPointerDown={(event) => event.stopPropagation()} />
+      </>,
+    );
+    const target = where === 'on the switch' ? control() : screen.getByTestId('page');
+    fireEvent(target, new Event('pointerdown', { bubbles: true }));
+    await arrive();
+    afterTheClick();
+    expect(areas()).toHaveLength(0);
+    expect(letsThrough()).toBe(false);
+
+    fireEvent(target, new Event(end, { bubbles: true }));
+    expect(areas()).toHaveLength(0);
+    afterTheClick();
+    expect(areas()).toHaveLength(2);
+  });
+
+  it('waits for a press that follows one ended before it landed', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    render(<Switch dataTestId="s" tapSize={44} />);
+    fireEvent.pointerDown(control());
+    fireEvent.pointerUp(control());
+    afterTheClick();
+    fireEvent.pointerDown(control());
+    await arrive();
+    expect(areas()).toHaveLength(0);
+    fireEvent.pointerUp(control());
+    afterTheClick();
+    expect(areas()).toHaveLength(1);
+  });
+
+  it('waits for a second press that begins before the first one is settled', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    render(<Switch dataTestId="s" tapSize={44} />);
+    fireEvent.pointerDown(control());
+    await arrive();
+    fireEvent.pointerUp(control());
+    fireEvent.pointerDown(control());
+    afterTheClick();
+    expect(areas()).toHaveLength(0);
+    fireEvent.pointerUp(control());
+    afterTheClick();
+    expect(areas()).toHaveLength(1);
+  });
+
+  it('waits for a press that a later mount came in the middle of', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    render(<Switch dataTestId="a" tapSize={44} />);
+    fireEvent.pointerDown(control('a'));
+    render(<Switch dataTestId="b" tapSize={44} />);
+    await arrive();
+    expect(areas()).toHaveLength(0);
+    fireEvent.pointerUp(control('a'));
+    afterTheClick();
+    expect(areas()).toHaveLength(2);
+  });
+
+  it('still arrives for the next mount when the pressed switch left', async () => {
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    const failure = vi.spyOn(console, 'error');
+    const first = render(<Switch dataTestId="s" tapSize={44} />);
+    fireEvent.pointerDown(control());
+    await arrive();
+    first.unmount();
+    fireEvent.pointerUp(document.body);
+    afterTheClick();
+    expect(failure).not.toHaveBeenCalled();
+    render(<Switch dataTestId="s" tapSize={44} />);
+    expect(areas()).toHaveLength(1);
+    failure.mockRestore();
+  });
+
+  it('listens to presses only while a file is on its way', async () => {
+    const listening = new Set<string>();
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const pointer = (calls: unknown[][]): string[] =>
+      calls.map(([type]) => String(type)).filter((type) => type.startsWith('pointer'));
+    const now = (): number => {
+      listening.clear();
+      pointer(added.mock.calls).forEach((type) => listening.add(type));
+      pointer(removed.mock.calls).forEach((type) => listening.delete(type));
+      return listening.size;
+    };
+    const { load, arrive } = heldFile();
+    const { Switch } = await withFile(load);
+    const { rerender } = render(<Switch dataTestId="s" />);
+    expect(now()).toBe(0);
+    rerender(<Switch dataTestId="s" tapSize={44} />);
+    expect(now()).toBe(3);
+    await arrive();
+    expect(now()).toBe(0);
+    added.mockRestore();
+    removed.mockRestore();
+  });
+
   it('is not drawn by the server, nor by hydration when it is already here', async () => {
     const { Switch } = await withFile(real);
     render(<Switch dataTestId="first" tapSize={44} />);
@@ -125,8 +264,12 @@ describe('the touch area of Switch', () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     const onChange = vi.fn();
+    const removed = vi.spyOn(document, 'removeEventListener');
     const first = render(<Switch dataTestId="s" tapSize={44} onChange={onChange} />);
+    fireEvent.pointerDown(control());
     await settle();
+    expect(removed).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+    removed.mockRestore();
     // Node reports an unhandled rejection after the microtasks, before the next macrotask.
     await new Promise((resolve) => setImmediate(resolve));
     process.off('unhandledRejection', unhandled);
