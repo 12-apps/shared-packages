@@ -45,6 +45,7 @@ function target(options: readonly RadioOption[], from: number, key: string): num
   return null;
 }
 
+/** An unchosen card paints the paper; the chosen one a tint, and glass lets what lies around through. */
 export const CardRadios: React.FC<VariantProps> = ({
   options, value, color, size, direction, showDescriptions, glass, gradient, glow, dataTestId, onSelect,
   label, rest, indicator, columns,
@@ -71,12 +72,11 @@ export const CardRadios: React.FC<VariantProps> = ({
     event.preventDefault();
     choose(next, true);
   };
-  const named = (rest?.['aria-label'] as string | undefined) ?? label;
   return (
     <Box
       ref={group}
       role="radiogroup"
-      aria-label={named}
+      aria-label={(rest?.['aria-label'] as string | undefined) ?? label}
       onKeyDown={onKeyDown}
       sx={[
         { gap: compact ? 1 : 2 },
@@ -91,36 +91,35 @@ export const CardRadios: React.FC<VariantProps> = ({
       {options.map((option, index) => {
         const isSelected = value === option.value;
         return (
-          // An unchosen card paints the paper; the chosen one a tint, and glass lets what lies around through.
           <OnPage key={option.value} off={isSelected || (glass && !compact)}>
-          <StyledRadioCard
-            role="radio"
-            aria-checked={isSelected}
-            aria-disabled={option.disabled || undefined}
-            tabIndex={index === stop ? 0 : -1}
-            data-index={index}
-            selected={isSelected}
-            customColor={color}
-            glass={glass}
-            gradient={gradient}
-            glow={glow}
-            customSize={size}
-            animated={!compact}
-            elevation={compact ? 0 : undefined}
-            data-testid={option.dataTestId ?? testId(dataTestId, `card-${index}`)}
-            onClick={() => choose(index, false)}
-          >
-            <CardBody
-              option={option}
-              index={index}
-              isSelected={isSelected}
-              color={color}
-              showDescriptions={showDescriptions}
-              dataTestId={dataTestId}
-              indicator={indicator}
-              compact={compact}
-            />
-          </StyledRadioCard>
+            <StyledRadioCard
+              role="radio"
+              aria-checked={isSelected}
+              aria-disabled={option.disabled || undefined}
+              tabIndex={index === stop ? 0 : -1}
+              data-index={index}
+              selected={isSelected}
+              customColor={color}
+              glass={glass}
+              gradient={gradient}
+              glow={glow}
+              customSize={size}
+              animated={!compact}
+              elevation={compact ? 0 : undefined}
+              data-testid={option.dataTestId ?? testId(dataTestId, `card-${index}`)}
+              onClick={() => choose(index, false)}
+            >
+              <CardBody
+                option={option}
+                index={index}
+                isSelected={isSelected}
+                color={color}
+                showDescriptions={showDescriptions}
+                dataTestId={dataTestId}
+                indicator={indicator}
+                compact={compact}
+              />
+            </StyledRadioCard>
           </OnPage>
         );
       })}

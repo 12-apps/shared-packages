@@ -96,7 +96,6 @@ export function ViewSelector({
         >
           {options.map((option) => {
             const OptionIcon = option.icon;
-            const selected = viewMode === option.value;
             return (
               <MenuItem
                 key={option.value}
@@ -110,7 +109,7 @@ export function ViewSelector({
                 <ListItemText>{option.label}</ListItemText>
                 <OptionIcon sx={{ fontSize: sxRem(16), color: 'text.secondary' }} />
                 <ListItemIcon sx={{ minWidth: 'auto !important' }}>
-                  <CheckIcon sx={{ fontSize: sxRem(16), color: selected ? 'text.primary' : 'transparent' }} />
+                  <CheckIcon sx={{ fontSize: sxRem(16), color: viewMode === option.value ? 'text.primary' : 'transparent' }} />
                 </ListItemIcon>
               </MenuItem>
             );

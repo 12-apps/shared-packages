@@ -264,7 +264,7 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
   onTogglePin,
   onToggleShare,
   onManageAll,
-  labels: labelOverrides,
+  labels,
   testIdPrefix = 'views',
 }: SavedViewsMenuProps<V>): React.JSX.Element {
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
@@ -273,8 +273,6 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
     action();
     close();
   };
-  const labels = labelOverrides;
-  const pinned = views.filter((view) => view.pinned);
   const recent = views.filter((view) => !view.pinned).slice(0, RECENT_LIMIT);
 
   const handlers: RowHandlers<V> = {
@@ -319,7 +317,7 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
         >
           <PopoverBody
             views={views}
-            pinned={pinned}
+            pinned={views.filter((view) => view.pinned)}
             recent={recent}
             activeViewName={activeViewName}
             labels={labels}

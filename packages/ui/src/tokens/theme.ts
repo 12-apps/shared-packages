@@ -320,6 +320,8 @@ export const NEUTRAL: UiPaletteColor = {
   contrastText: '#fff',
 };
 
+const statedFade = ({ captionFade }: UiThemeOptions) => (captionFade === undefined ? {} : { captionFade });
+
 /**
  * Build the theme. Every field is derived here so a host that changes one
  * seed gets every dependent shade recomputed, on both renderers, identically.
@@ -358,7 +360,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
     mode,
     palette,
     contrast,
-    ...(options.captionFade === undefined ? {} : { captionFade: options.captionFade }),
+    ...statedFade(options),
     spacing: (units: number) => units * spacingUnit,
     spacingUnit,
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },

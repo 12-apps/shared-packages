@@ -344,11 +344,7 @@ const EditorToolbar: React.FC<{
 );
 
 interface TextareaRichEditorProps {
-  /**
-   * The ten toolbar buttons' tooltips — which are also their accessible names,
-   * since every one of them is a glyph — plus the link prompt. REQUIRED: this
-   * package ships no default copy.
-   */
+  /** The ten glyph buttons' tooltips, which are also their accessible names, and the link prompt. No default copy ships. */
   copy: RichEditorToolbarCopy;
   value?: string;
   onChange?: (html: string) => void;
