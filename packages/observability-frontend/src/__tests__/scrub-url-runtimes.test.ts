@@ -87,6 +87,7 @@ const NESTED: typeof ADDRESSES = [
   ["credentials, an @ in the password", "blob:https://ana:fa@ke@shop.example/a", "https://shop.example/a"],
   ["credentials, a scheme in capitals", "BLOB:HTTPS://ana:fake@shop.example/a", "/a"],
   ["credentials after one slash", "blob:https:/ana:fake@shop.example/a", "https://shop.example/a"],
+  ["credentials after backslashes", "blob:https:\\\\ana:fake@shop.example/a", "https://shop.example/a"],
   ["credentials after a line break", "blob:ht\ntps://ana:fake@shop.example/a", "https://shop.example/a"],
   ["credentials and a query", "blob:https://ana:fake@shop.example/a?token=fake", "https://shop.example/a"],
   ["credentials and a fragment", "blob:https://ana:fake@shop.example/a#token=fake", "https://shop.example/a"],
@@ -94,6 +95,7 @@ const NESTED: typeof ADDRESSES = [
   ["credentials in another scheme's address", "view-source:app://ana:fake@shop.example/a", "/a"],
   ["an inner address that is refused", "blob:https://ana:fake@shop.example:fake/a", "[unparseable-url]"],
   ["no credentials", "blob:https://shop.example/0f8e-1c", "https://shop.example/0f8e-1c"],
+  ["an address further down a path", "https://shop.example/go/https://other.example/a", "https://shop.example/go/https://other.example/a"],
   ["no address inside", "blob:null/0f8e-1c", "null/0f8e-1c"],
   ["an @ in what is not an address", "mailto:ana@shop.example?subject=fake", "ana@shop.example"],
 ];
