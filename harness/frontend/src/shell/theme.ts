@@ -1,4 +1,8 @@
 import { createTheme } from '@12-apps/ui/mui/styles';
+import { createUiTheme } from '@12-apps/ui/tokens';
+
+/** The two brand colours, and each one as a word: MUI's own theme has only the fill. */
+const { primary, secondary } = createUiTheme({ palette: { primary: '#6366F1', secondary: '#8B5CF6' } }).palette;
 
 /**
  * The harness renders under the design system's own theme, not MUI's defaults.
@@ -17,7 +21,7 @@ import { createTheme } from '@12-apps/ui/mui/styles';
 export const harnessTheme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#6366F1' },
-    secondary: { main: '#8B5CF6' },
+    primary: { main: primary.main, ink: primary.ink },
+    secondary: { main: secondary.main, ink: secondary.ink },
   },
 });

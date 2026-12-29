@@ -18,7 +18,9 @@ import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { roleWord } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 
 type InputVariant = NonNullable<InputProps['variant']>;
 
@@ -206,6 +208,16 @@ export const outlinedStyles = (theme: Theme): CSSObject => ({
   },
   '&.Mui-error fieldset': {
     borderColor: theme.palette.error.main,
+  },
+});
+
+/**
+ * The focused label is a word: MUI paints it in the primary's fill, which need not read as one. Error and disabled
+ * are left out, for MUI's own rules to win; the warning tone has its own ({@link warningStyles}).
+ */
+export const focusedLabelStyles = (theme: Theme): CSSObject => ({
+  '& .MuiInputLabel-root.Mui-focused:not(.Mui-error):not(.Mui-disabled)': {
+    color: heldOnFill(theme, roleWord(theme.palette.primary)),
   },
 });
 

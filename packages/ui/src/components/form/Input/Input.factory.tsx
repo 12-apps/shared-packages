@@ -12,6 +12,7 @@ import {
   browserControlSchemeStyles,
   filledStyles,
   floatingLabelStyles,
+  focusedLabelStyles,
   glowStyles,
   inputBaseStyles,
   inputRadiusStyles,
@@ -68,7 +69,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
-    ...(warning ? warningStyles(theme) : {}),
+    ...(warning ? warningStyles(theme) : focusedLabelStyles(theme)),
     ...valueTypeStyles(valueType),
   }));
 }

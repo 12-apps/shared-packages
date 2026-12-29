@@ -18,8 +18,10 @@ import {
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Input` PAINTS, AS ARITHMETIC.
@@ -272,7 +274,7 @@ export function fieldLook(
 
 /**
  * The label's ink. MUI's `FormLabel` is `text.secondary`, the focus colour is
- * the palette's `main`, and error and disabled are declared after it and win.
+ * the primary as a word, and error and disabled are declared after it and win.
  */
 export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValue, state: FieldState): TextStyle {
   const ink = state.disabled
@@ -282,7 +284,7 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
       : state.warning
         ? theme.palette.warning.main
         : state.focused
-          ? theme.palette.primary.main
+          ? heldOnFill(theme, roleWord(theme.palette.primary))
           : theme.palette.text.secondary;
 
   return {
