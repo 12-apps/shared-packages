@@ -6,53 +6,11 @@
  * — so a host palette or night mode never leaves a figure unreadable. Both
  * renderers call it: it reads only what their two themes share.
  */
-import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
-import { contrastText } from '../../../tokens/ink-over';
+import { readableInk, tintOver } from '../../../tokens/ink-among';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
 
-/** The text contrast the figures are held to (WCAG AA, body size). */
-const READABLE_CONTRAST = 4.5;
-
-/** A colour's own opacity, 1 when it states none. */
-function opacityOf(color: string): number {
-  const { type, values } = decomposeColor(color);
-  return type.endsWith('a') ? (values[3] ?? 1) : 1;
-}
-
-/** A colour as it shows over `ground`: its own alpha (if any) flattened. */
-function flatten(color: string, ground: string): string {
-  return blend(ground, color, opacityOf(color));
-}
-
-/**
- * `color` washed over the theme's card ground at `amount` (times its own
- * alpha), as one opaque colour — what the reader actually sees.
- */
-export function tintOver(theme: RendererTheme, color: string, amount: number): string {
-  const ground = flatten(theme.palette.background.paper, theme.palette.background.default);
-  return blend(ground, color, amount * opacityOf(color));
-}
-
-/**
- * The first ink that reads at {@link READABLE_CONTRAST} on `background`; when
- * none does, the one that reads best. The palette's own contrast text is
- * always the last candidate, so there is always an answer.
- */
-export function readableInk(
-  theme: RendererTheme,
-  background: string,
-  candidates: readonly string[],
-  /** The contrast to reach: 4.5:1 for body text, 3:1 for LARGE text (a KPI figure). */
-  minimum = READABLE_CONTRAST,
-): string {
-  const last = theme.palette.getContrastText?.(background) ?? contrastText(background);
-  const inks = [...candidates, last];
-  const scored = inks.map((ink) => ({ ink, ratio: getContrastRatio(flatten(ink, background), background) }));
-  const passing = scored.find((entry) => entry.ratio >= minimum);
-  if (passing) return passing.ink;
-  return scored.reduce((best, entry) => (entry.ratio > best.ratio ? entry : best)).ink;
-}
+export { readableInk, tintOver };
 
 /** A role's ink candidate for the theme's mode: its dark shade on light, its light shade on dark. */
 export function roleInk(theme: RendererTheme, role: 'warning' | 'info'): string {

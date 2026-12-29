@@ -14,9 +14,16 @@ import * as nativeRoot from '../index.native';
  * does, each the very same binding except the stale-chunk recovery's; its
  * recovery runs a loader and hands back what it settles with, touching no
  * `window`, storage or history; and nothing it imports reaches the web
- * recovery, the web index or any package. This file runs in the node
- * environment, with no `window` at all: a native export that read one would
- * throw here.
+ * recovery, the web index or any package but one entry,
+ * `@12-apps/ui/tokens/color` (FUT-8227). This file runs in the node
+ * environment, with no `window` at all: a native export that read one while
+ * these cases run would throw here.
+ *
+ * The search for browser globals follows this package's own files, through
+ * their relative imports, and stops at the package border: it does not open
+ * that entry. `@12-apps/ui`'s `color-entry.test.ts` holds that the entry
+ * imports nothing, and does not look for globals either. The two files behind
+ * it, `color.ts` and `contrast.core.ts`, are arithmetic and read none.
  */
 
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -129,8 +136,10 @@ describe('what the native root entry is allowed to reach', () => {
   const reached = closure(join(pkgRoot, 'src/index.native.ts'));
   const names = [...reached.files].map((f) => f.slice(pkgRoot.length + 1)).sort();
 
-  it('imports no package, and never the web recovery or the web index', () => {
-    expect([...reached.bare]).toEqual([]);
+  it('imports no package but the contrast formula, and never the web recovery or the web index', () => {
+    // Safe on a device and with no framework: that entry of `@12-apps/ui` imports nothing at all, which the
+    // package's own `color-entry.test.ts` holds. Any other package here still fails.
+    expect([...reached.bare]).toEqual(['@12-apps/ui/tokens/color']);
     expect(names).toContain('src/core/chunk-recovery.native.ts');
     expect(names).not.toContain('src/core/chunk-recovery.ts');
     expect(names).not.toContain('src/index.ts');

@@ -49,7 +49,7 @@ export type ToggleGroupTone = 'surface' | 'field';
 /** A grouped part's label weight: `Text`'s words for 400, 500, 600 and 700. */
 export type ToggleLabelWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 
-export interface ToggleGroupBaseProps {
+export interface ToggleGroupBaseProps<Tint = never> {
   /** `single` and `exclusive` choose one option; `multiple` toggles each. */
   variant?: 'single' | 'multiple' | 'exclusive';
   color?: ColorValue;
@@ -61,8 +61,11 @@ export interface ToggleGroupBaseProps {
    * How the CHOSEN option is drawn (FUT-4063): filled with `color`, `quiet`
    * (neutral), or `inverse`: the body ink as its ground and the page ground as
    * its ink (FUT-9158). `inverse` is the `framed` look's; another look draws it as `fill`.
+   * `tinted`, a value from `@12-apps/ui/toggle-group-extras`, is the grouped
+   * look's: every option outlined on the paper, the chosen one in a wash of
+   * `color`, its line and its dark ink. Another look draws it as `fill`.
    */
-  selection?: 'fill' | 'quiet' | 'inverse';
+  selection?: 'fill' | 'quiet' | 'inverse' | Tint;
   /** How the parts are drawn (see {@link ToggleGroupLook}). */
   look?: ToggleGroupLook;
   /** The ground of a `segmented` or `fit` control (see {@link ToggleGroupTone}). */

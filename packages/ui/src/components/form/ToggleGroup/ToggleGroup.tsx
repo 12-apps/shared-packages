@@ -5,7 +5,7 @@ import { alpha, useTheme, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
-import { quietSelectedSx, selectedSx } from './ToggleGroup.chosen';
+import { quietSelectedSx, selectedSx, type ChosenPalette } from './ToggleGroup.chosen';
 import { FRAMED_CONTENT_SX, FRAMED_LABEL_SX, framedDisabledSx, framedPartSx, framedRestSx } from './ToggleGroup.framed';
 import { framedVariants } from './ToggleGroup.framed-variants';
 import { useKeepFocus } from './ToggleGroup.keep-focus';
@@ -15,7 +15,7 @@ import type { ToggleGroupProps } from './ToggleGroup.types';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { controlNeutral } from '../../../tokens/ink';
-import { rem, remPx, rems } from '../../../tokens/relative';
+import { rem, remPx } from '../../../tokens/relative';
 import { cssLengthToPx } from '../../../tokens/css-units';
 
 /** The glass frame's padding (4px at the design scale); its border is the field hairline. */
@@ -60,30 +60,31 @@ const StyledToggleGroup = styled(ToggleButtonGroup, {
   };
 });
 
-const sizeOf = (size: string) => SIZE_MAP[size as keyof typeof SIZE_MAP] ?? SIZE_MAP.md;
-
 /**
- * A part's size: the size's padding and type, the theme's field height, and
+ * A part's size: the size's side padding and type, the theme's field height, and
  * 500, with the caller's grouped sizing over them (`segmented`/`fit` outrank it).
  */
-function partSizeSx(theme: Theme, size: string, sizing: GroupedSizing): Record<string, unknown> {
-  const { block, side, fontSize } = sizeOf(size);
+function partSizeSx(theme: Theme, size: string, sizing: GroupedSizing): { sidePadding: string; part: Record<string, unknown> } {
+  const { side, fontSize } = SIZE_MAP[size as keyof typeof SIZE_MAP] ?? SIZE_MAP.md;
+  const sidePadding = sizing.px === undefined ? rem(theme, side) : theme.spacing(sizing.px);
   return {
-    fontWeight: sizing.fontWeight,
-    padding: rems(theme, block, side),
-    fontSize: rem(theme, fontSize),
-    ...(sizing.px === undefined ? {} : { paddingLeft: theme.spacing(sizing.px), paddingRight: theme.spacing(sizing.px) }),
-    ...(sizing.fontSize === undefined ? {} : { fontSize: rem(theme, sizing.fontSize) }),
-    // The theme's field height for the size, or the caller's; the label centres in it.
-    minHeight: sizing.minHeight === undefined ? fieldHeight(theme, asFieldSize(size)) : rem(theme, sizing.minHeight),
+    sidePadding,
+    part: {
+      fontWeight: sizing.fontWeight,
+      padding: `0 ${sidePadding}`,
+      fontSize: rem(theme, sizing.fontSize ?? fontSize),
+      // The theme's field height for the size, or the caller's; the label centres in it.
+      minHeight: sizing.minHeight === undefined ? fieldHeight(theme, asFieldSize(size)) : rem(theme, sizing.minHeight),
+    },
   };
 }
 
-/** What `framed` changes on the control: no glass, and the side padding its parts' spacers take. */
-function framedSetup(theme: Theme, size: string, sizing: GroupedSizing, glass: boolean, look: ToggleGroupProps['look']) {
-  const framed = look === 'framed';
-  const sidePadding = sizing.px === undefined ? rem(theme, sizeOf(size).side) : theme.spacing(sizing.px);
-  return { framed, sidePadding, glassy: glass && !framed };
+/** The chosen option's rules under each `selection`; a tint is the grouped look's, another draws it filled. */
+function chosenPartSx(theme: Theme, palette: ChosenPalette, props: Pick<ToggleGroupProps, 'selection' | 'gradient' | 'look'>) {
+  const { selection, gradient = false, look = 'grouped' } = props;
+  if (selection === 'quiet') return quietSelectedSx(theme, look === 'framed');
+  if (typeof selection === 'function' && look === 'grouped') return selection(theme, palette);
+  return selectedSx(theme, palette, gradient, look === 'framed');
 }
 
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
@@ -94,7 +95,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
       size = 'md',
       options,
       glass = false,
-      gradient = false,
+      gradient,
       value,
       onChange,
       dataTestId = 'toggle-group',
@@ -108,13 +109,14 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     const keep = useKeepFocus(ref, { options, value, dataTestId, disabled: props.disabled === true });
     const sizing = groupedSizing(props);
     const { group, rest } = splitLook(theme, colorPalette, keep.picking(onChange), props);
-    const { framed, sidePadding, glassy } = framedSetup(theme, size, sizing, glass, props.look);
+    const framed = props.look === 'framed';
+    const { sidePadding, part } = partSizeSx(theme, size, sizing);
     const variants = framedVariants(theme, { ...props, selection });
 
     return (
       <StyledToggleGroup
         ref={keep.ref}
-        glass={glassy}
+        glass={glass && !framed}
         value={value}
         exclusive={variant === 'exclusive' || variant === 'single'}
         data-testid={dataTestId}
@@ -132,12 +134,10 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
             sx={{
               textTransform: 'none',
               transition: 'all 0.3s ease',
-              ...partSizeSx(theme, size, sizing),
-              paddingTop: 0,
-              paddingBottom: 0,
+              ...part,
               ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme), ...variants.rest } : {}),
 
-              ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
+              ...chosenPartSx(theme, colorPalette, { ...props, selection, gradient }),
               ...(framed ? { ...variants.chosen, ...framedDisabledSx(theme) } : {}),
             }}
           >

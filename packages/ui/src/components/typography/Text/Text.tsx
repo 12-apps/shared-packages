@@ -92,10 +92,8 @@ const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
   [underline && 'underline', strikethrough && 'line-through'].filter(Boolean).join(' ') || 'none';
 
 /** One line wins over the text's own lines. */
-const whiteSpaceOf = ({ noWrap, preserveLines }: TextLook): CSSObject => {
-  if (noWrap) return { whiteSpace: 'nowrap' };
-  return preserveLines ? { whiteSpace: 'pre-wrap' } : {};
-};
+const whiteSpaceOf = ({ noWrap, preserveLines }: TextLook): CSSObject | false | undefined =>
+  noWrap ? { whiteSpace: 'nowrap' } : preserveLines && { whiteSpace: 'pre-wrap' };
 
 /** A variant's styles: the font size is always the rem string, never a number. */
 type VariantStyles = CSSObject & { fontSize?: string };
@@ -103,7 +101,7 @@ type VariantStyles = CSSObject & { fontSize?: string };
 const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
   color: getColorFromTheme(theme, a),
   ...whiteSpaceOf(a),
-  ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
+  overflowWrap: a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
   fontSize: fontSizeFor(theme, a.textStep),
   lineHeight: a.lineHeight ?? stepFor(a.textStep)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],
@@ -123,7 +121,7 @@ const sizeOverride = (
 
 /** A variant's own weight, until the caller asks for another. */
 const weightOver = (weight: string | undefined, atDefault: number): number | undefined =>
-  (weight ?? 'normal') === 'normal' ? atDefault : WEIGHT_MAP[weight ?? 'normal'];
+  !weight || weight === 'normal' ? atDefault : WEIGHT_MAP[weight];
 
 const textVariantStyles = (theme: Theme, a: TextLook, base: VariantStyles): VariantStyles => {
   switch (a.variant) {
@@ -213,9 +211,9 @@ const clampOf = (lines: number): CSSObject => ({
 const lineStyles = ({ tabularNums, tracking, truncate, lines: asked }: TextLook): CSSObject => {
   const lines = truncate ? undefined : clampLinesOf(asked);
   return {
-    ...(tabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
+    ...(tabularNums && { fontVariantNumeric: 'tabular-nums' }),
     ...(tracking === undefined ? {} : { letterSpacing: `${tracking}em` }),
-    ...(truncate ? TRUNCATE : {}),
+    ...(truncate && TRUNCATE),
     ...(lines === undefined ? {} : clampOf(lines)),
   };
 };
