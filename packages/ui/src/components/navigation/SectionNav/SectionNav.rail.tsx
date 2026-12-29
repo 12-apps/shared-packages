@@ -4,6 +4,7 @@ import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.j
 import type { ElementType, ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
+import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { rem } from '../../../tokens/scales';
 
 import { destinationState, isMenu, quietNamer } from './SectionNav.helpers';
@@ -17,6 +18,7 @@ import {
   controlProps,
   destinationControl,
   focusRing,
+  isDimmed,
 } from './SectionNav.parts';
 import { RailCreateMenu } from './SectionNav.railCreate';
 import type {
@@ -32,7 +34,9 @@ import type { SectionNavBadge } from './SectionNav.types';
 const ROW_WORDS_SX = { display: 'flex', flexDirection: 'column', minWidth: 0 } as const;
 
 /** A rail row's look: icon and words, or the icon alone, centred, when compact. */
-function railRowSx(theme: Theme, active: boolean, compact: boolean): SxProps<Theme> {
+function railRowSx(theme: Theme, active: boolean, compact: boolean, dimmed: boolean): SxProps<Theme> {
+  // A dimmed row still answers a tap: its words hold the theme's contrast, at rest and hovered.
+  const notLive = dimmed ? dimmedInk(theme, { hovers: true }) : 'text.disabled';
   return {
     ...CONTROL_RESET,
     ...focusRing(theme),
@@ -51,7 +55,7 @@ function railRowSx(theme: Theme, active: boolean, compact: boolean): SxProps<The
     bgcolor: active ? 'action.selected' : 'transparent',
     '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' },
     '& svg': { color: 'primary.main', fontSize: rem(theme, 20) },
-    [NOT_LIVE]: { color: 'text.disabled', '& svg': { color: 'text.disabled' } },
+    [NOT_LIVE]: { color: notLive, '& svg': { color: notLive } },
   } as SxProps<Theme>;
 }
 
@@ -104,7 +108,7 @@ function RailRow({
       aria-busy={loading || undefined}
       title={compact ? label : undefined}
       data-testid={testId}
-      sx={railRowSx(theme, active, compact)}
+      sx={railRowSx(theme, active, compact, isDimmed(control, loading))}
     >
       <CountedIcon
         icon={<SlotIcon icon={icon} loading={loading} />}

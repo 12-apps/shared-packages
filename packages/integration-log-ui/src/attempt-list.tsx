@@ -1,12 +1,12 @@
-import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
-import Typography from '@mui/material/Typography';
+import { Box } from '@12-apps/ui/layout/Box';
+import { BoxButton } from '@12-apps/ui/layout/BoxButton';
+import { Text } from '@12-apps/ui/typography/Text';
 import type { IntegrationAttempt } from '@12-apps/integration-log';
 import type { JSX } from 'react';
 
 import { Breakable } from './breakable';
 import type { IntegrationDiagnosticsMessages } from './messages';
-import { INSET_FOCUS_RING } from './segmented';
+import { EdgeBar, INSET_FOCUS_RING } from './selected-row';
 
 interface AttemptListProps {
   attempts: readonly IntegrationAttempt[];
@@ -41,41 +41,35 @@ function AttemptRow(props: { attempt: IntegrationAttempt; list: AttemptListProps
   const selected = attempt.id === list.selectedId;
   const { head, message } = attemptFacts(attempt, list);
   return (
-    <Box component="li" sx={{ m: 0, p: 0 }}>
-      <ButtonBase
+    <Box component="li" direction="column" align="stretch">
+      <BoxButton
+        type="button"
         onClick={() => list.onSelect(attempt)}
         aria-current={selected ? 'true' : undefined}
-        data-testid="integration-group-attempt"
+        dataTestId="integration-group-attempt"
         data-attempt-id={attempt.id}
-        sx={{
-          display: 'block',
-          width: '100%',
-          minWidth: 0,
-          textAlign: 'left',
-          px: 1.25,
-          py: 0.75,
-          borderBottom: 1,
-          borderColor: 'divider',
-          bgcolor: selected ? 'action.selected' : 'transparent',
-          boxShadow: (theme) => (selected ? `inset 3px 0 ${theme.palette.primary.main}` : 'none'),
-          ...INSET_FOCUS_RING,
-        }}
+        position="relative"
+        direction="column"
+        align="stretch"
+        width="100%"
+        minWidth={0}
+        px={1.25}
+        py={0.75}
+        bordered="bottom"
+        bg={selected ? 'selected' : 'transparent'}
+        cursor="pointer"
+        focusRing={INSET_FOCUS_RING}
       >
-        <Typography
-          component="span"
-          display="block"
-          variant="body2"
-          fontWeight={selected ? 700 : 400}
-          sx={{ overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}
-        >
+        {selected ? <EdgeBar color="primary" width={3} /> : null}
+        <Text size="sm" lineHeight={1.43} weight={selected ? 'bold' : 'normal'} align="start" tabularNums wrapAnywhere>
           <Breakable text={head} />
-        </Typography>
+        </Text>
         {message ? (
-          <Typography component="span" display="block" variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+          <Text size="sm" lineHeight={1.43} color="secondary" align="start" wrapAnywhere>
             {message}
-          </Typography>
+          </Text>
         ) : null}
-      </ButtonBase>
+      </BoxButton>
     </Box>
   );
 }
@@ -92,33 +86,24 @@ export function AttemptList(props: AttemptListProps): JSX.Element | null {
   // One attempt read and none left unread: the detail under it is the whole group.
   if (attempts.length < 2 && !props.truncated) return null;
   return (
-    <Box sx={{ mb: 1.5 }} data-testid="integration-group-attempts">
-      <Typography component="h2" variant="body2" fontWeight={700} sx={{ mb: 0.5 }}>
-        {messages.groupAttempts(attempts.length, Math.max(props.total, attempts.length))}
-      </Typography>
-      <Box
-        component="ul"
-        aria-label={messages.groupAttemptsLabel}
-        sx={{
-          listStyle: 'none',
-          m: 0,
-          p: 0,
-          border: 1,
-          borderColor: 'divider',
-          borderRadius: 1,
-          // A group can hold hundreds: the list scrolls on its own, the exchange stays under it.
-          maxHeight: 264,
-          overflowY: 'auto',
-        }}
-      >
+    <Box mb={1.5} dataTestId="integration-group-attempts">
+      <Box component="h2" m={0} mb={0.5}>
+        <Text size="sm" lineHeight={1.43} weight="bold" align="start">
+          {messages.groupAttempts(attempts.length, Math.max(props.total, attempts.length))}
+        </Text>
+      </Box>
+      {/* A group can hold hundreds: the list scrolls on its own, the exchange stays under it. */}
+      <Box component="ul" aria-label={messages.groupAttemptsLabel} m={0} p={0} bordered radius="1x" maxHeight={264} scroll>
         {attempts.map((attempt) => (
           <AttemptRow key={attempt.id} attempt={attempt} list={props} />
         ))}
       </Box>
       {props.truncated ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }} data-testid="integration-group-attempts-truncated">
-          {messages.groupAttemptsTruncated(attempts.length)}
-        </Typography>
+        <Box mt={0.5} dataTestId="integration-group-attempts-truncated">
+          <Text size="sm" lineHeight={1.43} color="secondary" align="start">
+            {messages.groupAttemptsTruncated(attempts.length)}
+          </Text>
+        </Box>
       ) : null}
     </Box>
   );
