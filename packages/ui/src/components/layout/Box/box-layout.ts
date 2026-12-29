@@ -9,12 +9,13 @@ import {
   type BoxLayer,
   type BoxOffset,
   type BoxRing,
+  type BoxSize,
   type BoxTransformOrigin,
 } from './Box.base';
 import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
-import type { BoxPx, WithoutPx } from './box-px';
+import type { WithoutPx } from './box-px';
 import { writePx } from './box-px-write';
 import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
@@ -22,13 +23,13 @@ import { BLACK } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
- * A width floor: a `BoxDimension`, or `min-content`, the width of the box's
+ * A width floor: a `BoxSize`, or `min-content`, the width of the box's
  * longest unbreakable piece (its longest word, for text). A wrapping label
  * that may shrink then stops there, and never breaks inside a word. Web only:
  * Yoga has no content-sized floor, so native draws the box as with no
  * `minWidth`.
  */
-export type BoxMinWidth = BoxDimension | 'min-content';
+export type BoxMinWidth = BoxSize | 'min-content';
 
 /**
  * The resolved style, in React Native's property names.
@@ -70,12 +71,12 @@ export interface BoxLayout {
   borderLeftWidth?: number;
   borderStyle?: BoxBorderStyle;
   borderColor?: string;
-  width?: BoxDimension;
-  height?: BoxDimension;
-  minHeight?: BoxDimension | BoxPx;
+  width?: BoxSize;
+  height?: BoxSize;
+  minHeight?: BoxSize;
   /** `min-content` is web only (`nativeBoxLayout` drops it). */
   minWidth?: BoxMinWidth;
-  maxWidth?: BoxDimension;
+  maxWidth?: BoxSize;
   aspectRatio?: number;
   overflow?: 'hidden';
   /** Web only: native folds either into `overflow` (`nativeBoxLayout`). */

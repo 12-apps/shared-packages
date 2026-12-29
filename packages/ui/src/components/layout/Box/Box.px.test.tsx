@@ -14,8 +14,8 @@ export function typed(): React.ReactElement {
   return (
     <>
       <Box inset="px(8)" right="px(-0.5)" minHeight="px(56.5)" />
-      {/* @ts-expect-error a design length: only an offset and `minHeight` are ever measured */}
-      <Box width="px(56)" />
+      {/* @ts-expect-error a design length: only an offset and a size are ever measured */}
+      <Box basis="px(56)" />
       {/* @ts-expect-error not a number */}
       <Box top="px(tall)" />
     </>
