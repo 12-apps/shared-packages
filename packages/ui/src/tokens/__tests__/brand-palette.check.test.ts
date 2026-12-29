@@ -27,9 +27,8 @@ describe('the check of a theme definition (FUT-9367)', () => {
   });
 
   it('reads the quiet ink on every wash it can stand on, the focused row included', () => {
-    const { text, background, action } = solveBrandPalette(HOST);
+    const { text, background, action, contrast } = solveBrandPalette(HOST);
     const lost = { background, text, action: { ...action, focus: text.secondary } };
-    const contrast = { text: 4.5, nonText: 3, brand: 4.5 };
     expect(belowDeclaredIn({ background, text, action }, contrast)).toEqual([]);
     expect(belowDeclaredIn(lost, contrast)).toEqual([expect.objectContaining({ role: 'text.secondary', ground: 'action.focus', ratio: 1 })]);
   });
