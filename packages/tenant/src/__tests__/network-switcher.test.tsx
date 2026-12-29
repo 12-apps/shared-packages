@@ -276,7 +276,7 @@ describe('the trigger label and name suffix', () => {
     expect(await tooltips()).toContain('The Extra Place');
   });
 
-  it('draws the suffix after the name with its spaces, the suffix giving way before the name (FUT-9274)', async () => {
+  it('draws the suffix after the name, whole and with its spaces, while only the name is cut', async () => {
     mount(wide(), { current: { id: 'x', name: 'Extra' }, nameSuffix: ' · copy' });
     const button = await trigger();
     const name = within(button).getByTestId('switcher-trigger-name');
@@ -284,8 +284,8 @@ describe('the trigger label and name suffix', () => {
     expect(name.compareDocumentPosition(suffix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(suffix.textContent).toBe('\u00A0· copy');
     expect(getComputedStyle(suffix).whiteSpace).toBe('nowrap');
-    expect(getComputedStyle(suffix).textOverflow).toBe('ellipsis');
-    expect(getComputedStyle(suffix.parentElement as HTMLElement).flexShrink).toBe('1000');
+    expect(getComputedStyle(suffix).textOverflow).not.toBe('ellipsis');
+    expect(getComputedStyle(suffix.parentElement as HTMLElement).flexShrink).toBe('0');
     expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
     expect(getComputedStyle(name.parentElement as HTMLElement).minWidth).toBe('0rem');
   });

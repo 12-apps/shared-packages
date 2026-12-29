@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
- * The room the switcher's trigger gives its name (FUT-9279, FUT-9274): on a
- * phone, a `named` trigger is the name as a line of its own, so the whole name
- * shows where the bar has room for it; and a suffix, however long, gives way
- * inside the trigger before the name does, never past the trigger's box.
+ * The room the switcher's trigger gives its name (FUT-9279): on a phone, a
+ * `named` trigger is the name as a line of its own under the brand, so the
+ * whole name shows where the bar has room for it; a suffix after it stays
+ * whole while the name gives way, on the narrowest phone too (FUT-5922; the
+ * owner, 2026-12-29).
  */
 import StorefrontOutlined from '@12-apps/ui/icons/glyphs/StorefrontOutlined';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -64,7 +65,7 @@ function captionSize(): string {
 const ZERO = ['0', '0px', '0rem'];
 
 describe('the trigger name on a phone (FUT-9279)', () => {
-  it('draws a named trigger as a line on the narrowest phone: no box, no inline padding, no glyph, the name a caption, uncut', () => {
+  it('draws a named trigger as a line on the narrowest phone: no box, no inline padding, no glyph, the name a caption', () => {
     stubWidth(320);
     const caption = captionSize();
     const button = mountTrigger();
@@ -89,23 +90,20 @@ describe('the trigger name on a phone (FUT-9279)', () => {
   });
 });
 
-describe('the trigger suffix (FUT-9274)', () => {
-  const SUFFIX = ' · a suffix of thirty letters'.padEnd(30, 's');
-
-  it.each([320, 1280])('at %i px, a 30-character suffix gives way inside the trigger before the name', (width) => {
-    stubWidth(width);
-    expect(SUFFIX).toHaveLength(30);
-    const button = mountTrigger({ nameSuffix: SUFFIX });
+describe('the trigger suffix beside the phone line (FUT-5922)', () => {
+  it('keeps " · demo" whole after the name on the narrowest phone, the name the one that gives way', () => {
+    stubWidth(320);
+    const button = mountTrigger({ nameSuffix: ' · demo' });
     const name = within(button).getByTestId('switcher-trigger-name');
     const suffix = within(button).getByTestId('switcher-trigger-suffix');
-    const holder = suffix.parentElement as HTMLElement;
-    // It may shrink to nothing, so it never pushes past the row's cap and the trigger's box.
-    expect(getComputedStyle(holder).flexShrink).not.toBe('0');
-    expect(ZERO).toContain(getComputedStyle(holder).minWidth);
+    // The suffix tells a copy from the place it copies, so it is never cut (the owner, 2026-12-29).
+    expect(getComputedStyle(suffix.parentElement as HTMLElement).flexShrink).toBe('0');
     expect(getComputedStyle(suffix).whiteSpace).toBe('nowrap');
-    expect(getComputedStyle(suffix).textOverflow).toBe('ellipsis');
-    // The name first: the suffix yields far faster than the name.
-    expect(Number(getComputedStyle(holder).flexShrink)).toBeGreaterThan(Number(getComputedStyle(name).flexShrink || '1'));
-    expect(name.textContent).toBe('Default Client');
+    expect(getComputedStyle(suffix).textOverflow).not.toBe('ellipsis');
+    // The name gives way: it shrinks below its text, in a row that may shrink, and ends in an ellipsis.
+    expect(getComputedStyle(name).flexShrink || '1').not.toBe('0');
+    expect(getComputedStyle(name).overflow).toBe('hidden');
+    expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
+    expect(ZERO).toContain(getComputedStyle(name.parentElement as HTMLElement).minWidth);
   });
 });

@@ -4,11 +4,11 @@
  * other controls; on a phone, the place's icon and the chevron only. Either
  * way the whole name is its accessible name and its tooltip. A `named` trigger
  * on a phone is the name as a line of its own, under the host's brand
- * (FUT-3819): bare text, with no box, inline padding or glyph, the name a caption, so the whole
- * name shows where the bar has room for it (FUT-9279). A host may draw a
- * suffix after the name; the name keeps its room first and the suffix gives
- * way before it, so neither runs past the trigger (FUT-9274). A host may name
- * the place for its tooltip and accessible name apart from what it shows.
+ * (FUT-3819): bare text, with no box, inline padding or glyph, the name a
+ * caption, so the whole name shows where the bar has room for it (FUT-9279).
+ * A host may draw a suffix after the name that stays whole while only the
+ * name is cut, on a 320 px phone too (the owner, 2026-12-29), and name the
+ * place for its tooltip and accessible name apart from what it shows.
  * Its height and its glyphs follow one size, the header bar's control size from
  * `@12-apps/ui` unless the host passes its own (FUT-8746).
  */
@@ -28,11 +28,6 @@ export type TenantSwitcherTriggerShape = 'auto' | 'named' | 'icon';
 const PHONE_PX = 640;
 /** The name's widest, in design px: past it the name ends in an ellipsis. */
 const NAME_MAX_WIDTH = 220;
-/**
- * How much faster the suffix gives way than the name: flex shrinks each by its
- * width times this factor, so the suffix is cut first and the name only after.
- */
-const SUFFIX_SHRINK = 1000;
 /** The icon of a phone's trigger when the host gives none. */
 const DEFAULT_ICON: IconName = 'Home';
 
@@ -60,7 +55,7 @@ function keptSpaces(suffix: string): string {
 
 interface SwitcherTriggerProps {
   readonly name: string;
-  /** Drawn after the name; it gives way before the name, cut with an ellipsis. */
+  /** Drawn after the name, never cut: only the name gives way. */
   readonly nameSuffix: string | undefined;
   /** The whole place, as the tooltip reads it. */
   readonly tooltip: string;
@@ -75,7 +70,7 @@ interface SwitcherTriggerProps {
   readonly onToggle: () => void;
 }
 
-/** The name, cut with an ellipsis; a suffix after it gives way first. `line`: the name a caption, as a line of its own. */
+/** The name, cut with an ellipsis; a suffix after it stays whole. `line`: the name a caption, as a line of its own. */
 function TriggerName({
   name,
   nameSuffix,
@@ -95,8 +90,8 @@ function TriggerName({
   return (
     <Box direction="row" align="center" minWidth={0}>
       {text}
-      <Box shrink={SUFFIX_SHRINK} minWidth={0}>
-        <Text truncate variant={variant} dataTestId="switcher-trigger-suffix">
+      <Box shrink={0}>
+        <Text noWrap variant={variant} dataTestId="switcher-trigger-suffix">
           {keptSpaces(nameSuffix)}
         </Text>
       </Box>
