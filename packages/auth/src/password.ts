@@ -1,5 +1,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
+import type { PasswordPolicy, PasswordPolicyViolation } from "./password-policy";
+
 /**
  * Password hashing and the policy that decides which passwords are accepted.
  *
@@ -71,30 +73,7 @@ export const MIN_PASSWORD_LENGTH = 8;
  */
 export const MAX_PASSWORD_LENGTH = 200;
 
-/** Why a password was refused. Hosts map these to their own user-facing copy. */
-export type PasswordPolicyViolation =
-  | "too-short"
-  | "too-long"
-  | "needs-letter"
-  | "needs-number"
-  | "too-common";
-
-export interface PasswordPolicy {
-  /** Minimum length. Defaults to {@link MIN_PASSWORD_LENGTH}. */
-  minLength?: number;
-  /** Maximum length. Defaults to {@link MAX_PASSWORD_LENGTH}. */
-  maxLength?: number;
-  /** Require at least one letter. Defaults to `true`. */
-  requireLetter?: boolean;
-  /** Require at least one digit. Defaults to `true`. */
-  requireNumber?: boolean;
-  /**
-   * Extra values to refuse outright, compared case-insensitively. A host passes
-   * the things it knows are guessable in ITS product — the store's own name,
-   * the product name — which this package cannot know.
-   */
-  denyList?: readonly string[];
-}
+export type { PasswordPolicy, PasswordPolicyViolation } from "./password-policy";
 
 /**
  * The passwords that a leak list would put in the first thousand guesses and
