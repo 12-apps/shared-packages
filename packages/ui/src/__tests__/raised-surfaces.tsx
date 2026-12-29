@@ -168,3 +168,10 @@ export function open(theme: Theme, element: ReactElement, act?: () => void): HTM
   return paper;
 }
 
+
+/**
+ * Lets the test worker answer its runner. These tests are many and never wait,
+ * so on a slow machine the worker stays silent past the runner's 60 s limit and
+ * the run fails with every test green (`Timeout calling "onTaskUpdate"`).
+ */
+export const answerTheRunner = (): Promise<void> => new Promise((resolve) => void setImmediate(resolve));

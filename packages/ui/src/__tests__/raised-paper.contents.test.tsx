@@ -11,7 +11,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { over, paintedEdge, winning } from './painted-ground';
-import { day, night, noop, open, plain, SURFACES, type Theme } from './raised-surfaces';
+import { answerTheRunner, day, night, noop, open, plain, SURFACES, type Theme } from './raised-surfaces';
 import { Alert } from '../components/data-display/Alert';
 import { Dialog } from '../components/feedback/Dialog';
 import { AddressAutocompleteField, type AddressAutocompleteFieldProps } from '../components/form/AddressAutocomplete/AddressAutocompleteField';
@@ -24,9 +24,10 @@ import { getContrastRatio } from '../tokens/color';
 import { RAISED_EDGE_VAR } from '../utils/raised-paper';
 import { raisedEdgeColor } from '../tokens/raised-paper.core';
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   document.body.replaceChildren();
+  await answerTheRunner();
 });
 
 const NIGHTS = [['plain', plain], ['night', night]] as const;

@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { over, paintedEdge, paintedGround, paintedImage, washedGround, winning } from './painted-ground';
-import { anchor, day, night, noop, open, openCombobox, openContext, options, plain, SURFACES, type Theme } from './raised-surfaces';
+import { answerTheRunner, anchor, day, night, noop, open, openCombobox, openContext, options, plain, SURFACES, type Theme } from './raised-surfaces';
 import { CarouselSlide } from '../components/data-display/Carousel/Carousel.slide';
 import { focusDialogInPlace } from '../components/feedback/Dialog/Dialog.focus';
 import { Select } from '../components/form/Select';
@@ -26,9 +26,10 @@ import { decomposeColor, getContrastRatio } from '../tokens/color';
 import { DIALOG_ELEVATION, raisedEdge } from '../utils/raised-paper';
 import { overlayAlpha, raisedEdgeColor } from '../tokens/raised-paper.core';
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   document.body.replaceChildren();
+  await answerTheRunner();
 });
 
 /** What a surface can be drawn over: the page, the page under MUI's backdrop and a card. */

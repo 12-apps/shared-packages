@@ -25,14 +25,33 @@ function answers(element: Element, selector: string): boolean {
 const statedIn = (css: string, names: readonly string[]): string | undefined =>
   [...css.matchAll(/[;{]\s*(-{0,2}[a-zA-Z][\w-]*)\s*:\s*([^;}]+)/g)].filter(([, name]) => names.includes(name ?? '')).at(-1)?.[2];
 
-/** The value of the winning declaration of the first property of `names` a rule states, in cascade order. */
-export function winning(element: Element, names: readonly string[]): string {
-  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
-  const stated = rules.flatMap((rule) => {
+type Matched = Array<{ css: string; weight: number }>;
+const matchedRules = new WeakMap<Element, { key: string; rules: Matched }>();
+
+/**
+ * The rules that match `element`, in cascade order. The document keeps the
+ * rules of every earlier test, so each element walks them once, and again only
+ * when a rule or one of its classes was added.
+ */
+function rulesOf(element: Element): Matched {
+  const all = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+  const key = `${all.length} ${element.className}`;
+  const known = matchedRules.get(element);
+  if (known?.key === key) return known.rules;
+  const rules = all.flatMap((rule) => {
     if (!(rule instanceof CSSStyleRule)) return [];
     const matched = rule.selectorText.split(',').filter((selector) => answers(element, selector));
-    const value = matched.length === 0 ? undefined : statedIn(rule.cssText, names);
-    return value === undefined ? [] : [{ value, weight: Math.max(...matched.map(weightOf)) }];
+    return matched.length === 0 ? [] : [{ css: rule.cssText, weight: Math.max(...matched.map(weightOf)) }];
+  });
+  matchedRules.set(element, { key, rules });
+  return rules;
+}
+
+/** The value of the winning declaration of the first property of `names` a rule states, in cascade order. */
+export function winning(element: Element, names: readonly string[]): string {
+  const stated = rulesOf(element).flatMap(({ css, weight }) => {
+    const value = statedIn(css, names);
+    return value === undefined ? [] : [{ value, weight }];
   });
   // The sort is stable: of two rules as heavy, the later one stays last and wins.
   return stated.sort((one, other) => one.weight - other.weight).at(-1)?.value ?? '';
