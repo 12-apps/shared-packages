@@ -93,10 +93,8 @@ export function RaisedActionButton({
   return (
     <Box
       sx={{
-        // The caption gives way in a bar short of room, down to the button's own width.
-        flex: '0 1 auto',
-        minWidth: rem(theme, sectionNavBarMetrics(compact).raisedSize),
-        boxSizing: 'content-box',
+        // Never squeezed by a host's row; a bar short of room for a count lets it shrink (`countRoomSx`).
+        flex: 'none',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -227,6 +225,8 @@ function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: bool
     // The ring OUTSIDE the button: the shared ring sits inside the box, in the
     // primary colour, where this button's own fill swallowed it whole.
     '&:focus-visible': { outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, FOCUS_RING_WIDTH) },
+    // Its padding inside its size: a page's reset can hand it another box, and a wider one is an oval.
+    boxSizing: 'border-box',
     width: size,
     height: size,
     // Lifted half out of the bar: the one control that is not a place.

@@ -156,7 +156,9 @@ icon's right shoulder, and past the last slot there is no neighbour to hang
 over, so that slot is never narrower than its icon and count need (about 91px
 for "99+"). In a bar short of room the caption under the raised button gives way
 first, ending in an ellipsis; the other slots keep 50px or more while the bar
-has it. Where the count already fits, and in a bar whose last slot has none,
+has it. At 320px that holds for FOUR slots and the raised button, the most to
+give a bar there: with a fifth and a "99+" on the last, the other four are 42px,
+under the 44px of a comfortable target. Where the count already fits, and in a bar whose last slot has none,
 every slot is as wide as the others.
 
 ## Docking the bar
@@ -180,6 +182,7 @@ the slot reports the sheet through `aria-expanded`.
 
 The raised round button on its own, for a host that already draws its own bar:
 drop it between two tabs in a flex row. Without `open` it is a plain action.
+It is never squeezed by that row, so its caption is always whole there.
 With `captioned` its label is drawn under it, hidden from assistive tech so
 the button is named once. `compact` draws it 40px rather than 52, with no
 caption. `disabled` is native; `loading` keeps it focusable

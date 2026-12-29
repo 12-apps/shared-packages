@@ -197,5 +197,9 @@ export const LongLabelsStayInTheirSlots: Story = {
     await expect(count).toHaveTextContent('99+');
     await expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(bar.getBoundingClientRect().right);
     await expect(canvas.getByTestId('section-nav-dest-close').getBoundingClientRect().right).toBeLessThanOrEqual(bar.getBoundingClientRect().right + 0.5);
+    // The raised button is a circle (on native, the disc inside its column).
+    const raised = canvas.queryByTestId('section-nav-primary-disc') ?? canvas.getByTestId('section-nav-primary');
+    const { width, height } = raised.getBoundingClientRect();
+    await expect([Math.round(width), Math.round(height)]).toEqual([52, 52]);
   },
 };

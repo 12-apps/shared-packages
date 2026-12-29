@@ -11,9 +11,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EN_US_SECTION_NAV_COPY } from '../../../../en-US.navigation';
 import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
 import { SectionNav } from '../SectionNav';
+import { RaisedActionButton } from '../SectionNav.primary';
 import type { SectionNavAction, SectionNavDestination, SectionNavProps } from '../SectionNav.types';
 
 afterEach(cleanup);
+
+// The reset MUI's CssBaseline puts on a page. Before any other rule: jsdom weighs rules by the order they came in.
+const reset = document.createElement('style');
+reset.textContent = '*, *::before, *::after { box-sizing: inherit; }';
+document.head.append(reset);
 
 const icon = <svg />;
 const slot = (id: string, more: Partial<SectionNavDestination> = {}): SectionNavDestination => ({
@@ -128,7 +134,14 @@ describe('SectionNav bar: the last slot’s count', () => {
     expect([caption.maxWidth, caption.overflow, caption.textOverflow, caption.whiteSpace]).toEqual(['100%', 'hidden', 'ellipsis', 'nowrap']);
     const button = screen.getByRole('button', { name: 'Adicionar itens' });
     const column = getComputedStyle(button.parentElement as HTMLElement);
-    expect([column.flexShrink, column.flexGrow, column.minWidth]).toEqual(['1', '0', getComputedStyle(button).width]);
+    expect([column.flexShrink, column.flexGrow, column.boxSizing]).toEqual(['1', '0', 'border-box']);
+    // The button and the 4px each side of it.
+    expect(column.minWidth).toBe(`calc(8px + ${getComputedStyle(button).width})`);
+  });
+
+  it('squeezes no caption where no count asks for room', () => {
+    show({ destinations: four(), primary: act() });
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Pay all' }).parentElement as HTMLElement).flexShrink).toBe('0');
   });
 
   it('changes nothing else in the bar: the names, and the tap on a dimmed slot', () => {
@@ -139,5 +152,23 @@ describe('SectionNav bar: the last slot’s count', () => {
     expect(screen.getAllByRole('button', { name: 'Adicionar itens' })).toHaveLength(1);
     fireEvent.click(dest('why'));
     expect(why).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the raised button on its own, in a row the host draws', () => {
+  const alone = (compact = false): HTMLElement => {
+    render(<RaisedActionButton label="Adicionar itens" icon={icon} onClick={() => undefined} captioned compact={compact} />);
+    return screen.getByRole('button', { name: 'Adicionar itens' });
+  };
+
+  it('is never squeezed by a row that overflows: its caption stays whole', () => {
+    expect(getComputedStyle(alone().parentElement as HTMLElement).flexShrink).toBe('0');
+  });
+
+  // The reset makes every box inherit its sizing: the button states its own, or its padding makes it an oval.
+  it.each([false, true])('is a circle whatever box it is put in (compact %s)', (compact) => {
+    const { boxSizing, width, height } = getComputedStyle(alone(compact));
+    expect(boxSizing).toBe('border-box');
+    expect(width).toBe(height);
   });
 });

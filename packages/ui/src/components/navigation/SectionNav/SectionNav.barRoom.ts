@@ -11,7 +11,8 @@ import type { SectionNavProps } from './SectionNav.types';
  * The widths that keep the last slot's count inside the bar; none where it has
  * no count, and nothing moves where the count already fits. Beside a raised
  * button the other slots keep a pill's width, or an equal share of a bar too
- * narrow for that, so the button's caption is what gives way.
+ * narrow for that, and the button's column (the bar's one `div`) may shrink to
+ * the button, so its caption is what gives way.
  */
 export function countRoomSx(
   theme: Theme,
@@ -24,6 +25,7 @@ export function countRoomSx(
   const last = `${sides} + ${rem(theme, room)}`;
   const button = `${theme.spacing(2 * RAISED_SIDE_UNITS)} + ${rem(theme, sectionNavBarMetrics(compact).raisedSize)}`;
   return {
+    ...(primary ? { '& > div': { flexShrink: 1, boxSizing: 'border-box', minWidth: `calc(${button})` } } : {}),
     ...(primary && others > 0
       ? { '& > :not(div)': { minWidth: `min(${sides} + ${rem(theme, SLOT_ICON_SIZE)}, (100% - (${last} + ${button})) / ${others})` } }
       : {}),

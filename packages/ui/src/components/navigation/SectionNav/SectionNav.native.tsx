@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { barSlots } from './SectionNav.helpers';
 import { sectionNavBarInset } from './SectionNav.inset.native';
@@ -13,6 +13,24 @@ import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 const HAIRLINE = 1;
+
+/**
+ * The bar's width: the window's until it has been laid out (most bars span it,
+ * so nothing shifts then). Only a bar that `needs` it renders again for it; the
+ * others keep it aside, for a count that arrives later.
+ */
+function useBarWidth(needs: boolean, windowWidth: number): [number, (event: LayoutChangeEvent) => void] {
+  const laidOut = React.useRef<number>(undefined);
+  const [width, setWidth] = React.useState<number>();
+  React.useLayoutEffect(() => {
+    if (needs) setWidth(laidOut.current);
+  }, [needs]);
+  const onLayout = (event: LayoutChangeEvent): void => {
+    laidOut.current = event.nativeEvent.layout.width;
+    if (needs) setWidth(laidOut.current);
+  };
+  return [width ?? windowWidth, onLayout];
+}
 
 /**
  * A section's own navigation, or a screen's acts pinned at its foot, as a
@@ -36,17 +54,16 @@ export function SectionNav({
   const { bottom } = useOptionalSafeAreaInsets();
   const lift = primary ? sectionNavBarMetrics(compact).raisedLift : 0;
   const height = lift + sectionNavBarInset(theme, { compact, bottomInset: bottom });
-  // The window's width until the bar has been laid out: most bars span it, so nothing shifts then.
   const { width: windowWidth, fontScale } = useWindowDimensions();
-  const [width, setWidth] = React.useState<number>();
   const sides = theme.spacing(2 * SLOT_PILL.sideUnits);
   const count = countRoom(destinations.at(-1)?.badge, fontScale);
   const room = count === undefined ? undefined : sides + count;
+  const [width, onLayout] = useBarWidth(room !== undefined && primary !== undefined, windowWidth);
   const cap =
     room === undefined
       ? undefined
       : raisedCap({
-          bar: width ?? windowWidth,
+          bar: width,
           room,
           others: destinations.length - 1,
           pill: sides + SLOT_ICON_SIZE,
@@ -54,7 +71,7 @@ export function SectionNav({
         });
   return (
     <View
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      onLayout={onLayout}
       role="navigation"
       aria-label={label}
       testID={dataTestId}
@@ -71,11 +88,14 @@ export function SectionNav({
         if (slot.kind === 'destination') {
           const { destination } = slot;
           return (
-            <View key={`dest-${destination.id}`} style={[
+            <View
+              key={`dest-${destination.id}`}
+              style={[
                 styles.cell,
                 { marginTop: lift + HAIRLINE },
                 room === undefined ? undefined : [styles.roomed, { minWidth: index === slots.length - 1 ? room : 0 }],
-              ]}>
+              ]}
+            >
               <SectionNavSlot
                 destination={destination}
                 copy={copy}

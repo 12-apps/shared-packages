@@ -476,6 +476,40 @@ describe('SectionNav (native)', () => {
       for (const id of ['a', 'b', 'c', 'd']) expect([cell(id).minWidth, cell(id).flexGrow]).toEqual(['0px', '1']);
       expect(styleOf(primary()).maxWidth).toBe('40%');
     });
+
+    /** The bar under a counter of its renders; `draw` gives the last slot another count. */
+    const counted = (badge: SectionNavDestination['badge'], action?: SectionNavAction) => {
+      const onRender = vi.fn();
+      const tree = (last: SectionNavDestination['badge']) => (
+        <UiProvider>
+          <React.Profiler id="bar" onRender={onRender}>
+            <SectionNav layout="bar" label="Bill" destinations={four(last)} primary={action} copy={EN_US_SECTION_NAV_COPY} />
+          </React.Profiler>
+        </UiProvider>
+      );
+      const { rerender } = render(tree(badge));
+      onRender.mockClear();
+      return { onRender, draw: (last: SectionNavDestination['badge']) => rerender(tree(last)) };
+    };
+
+    it.each([
+      ['no count', undefined, long],
+      ['no raised button', 120, undefined],
+    ] as const)('renders nothing again for its width with %s', (_, badge, action) => {
+      const { onRender } = counted(badge, action);
+      layOut(320);
+      expect(onRender).not.toHaveBeenCalled();
+    });
+
+    it('measures the bar it was laid out in for a count that arrives later', () => {
+      const { onRender, draw } = counted(undefined, long);
+      layOut(390);
+      draw(120);
+      expect(onRender).toHaveBeenCalled();
+      const arrived = parseFloat(styleOf(primary()).maxWidth);
+      expect(arrived).toBeGreaterThan(110);
+      expect(arrived).toBe(capAt(390));
+    });
   });
 
   it('refuses in its types what the native bar does not draw', () => {
