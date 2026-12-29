@@ -1,105 +1,15 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
-import type { JSX } from "react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createSessionAuth, type SessionContextValue } from "../session";
-
-const API = "https://api.example.com/api/auth";
-
-interface Held {
-  route: string;
-  answer: () => void;
-}
-
-/**
- * A backend that renews the session on every `/session` answer, and a browser
- * that keeps the cookie. A held request is answered when the test says so.
- * With `deaf`, the `fetch` goes on after it is told to stop, as a host's may.
- */
-function backend({ deaf = false }: { deaf?: boolean } = {}) {
-  const jar: { user: string | null } = { user: "ana" };
-  const holding = new Set<string>();
-  const held: Held[] = [];
-  const asked: string[] = [];
-  const down = new Set<string>();
-
-  const respond = (route: string, user: string | null): Response => {
-    if (route === "/csrf") return Response.json({ csrfToken: "token" });
-    if (route === "/signout") jar.user = null;
-    else if (route.startsWith("/callback")) jar.user = "bia";
-    else if (user) jar.user = user;
-    if (route === "/session") return Response.json(user ? { user: { id: user } } : {});
-    return Response.json({ url: "https://api.example.com/" });
-  };
-  const fetchImpl: typeof fetch = async (input, init) => {
-    const route = String(input).slice(API.length);
-    const { user } = jar;
-    asked.push(route);
-    if (down.has(route)) throw new TypeError("Network request failed");
-    if (!holding.has(route)) return respond(route, user);
-    return new Promise((resolve, reject) => {
-      const stopped = () => !deaf && init?.signal?.aborted === true;
-      held.push({ route, answer: () => (stopped() ? undefined : resolve(respond(route, user))) });
-      if (!deaf) init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
-    });
-  };
-  return {
-    asked: () => [...asked],
-    fetchImpl,
-    forget: async () => {
-      jar.user = null;
-    },
-    hold: (route: string) => void holding.add(route),
-    letGo: (route: string) => void holding.delete(route),
-    answerHeld: () => {
-      for (const request of held.splice(0)) request.answer();
-    },
-    answerFirst: () => held.shift()?.answer(),
-    heldCount: () => held.length,
-    fail: (route: string) => void down.add(route),
-  };
-}
-
-type Backend = ReturnType<typeof backend>;
+import type { SessionContextValue } from "../session";
+import { backend, begin, openAll, readAgain, type Backend, type Drawn } from "./sign-out-backend";
 
 /** The cases, drawn by `Said`: the page's own element, or the phone's. */
-export function describeSignOutReads(Said: (props: { children: string }) => JSX.Element): void {
-  async function open(server: Backend, own = false, first = "ana"): Promise<() => SessionContextValue> {
-    const auth = createSessionAuth({
-      basePath: API,
-      fetchImpl: server.fetchImpl,
-      ...(own ? { forgetSignIn: server.forget } : {}),
-    });
-    const seen: SessionContextValue[] = [];
-    function Probe() {
-      const value = auth.useSession();
-      seen.push(value);
-      return <Said>{String((value.session?.user as { id?: string } | undefined)?.id ?? value.status)}</Said>;
-    }
-    render(
-      <auth.SessionProvider>
-        <Probe />
-      </auth.SessionProvider>,
-    );
-    await screen.findByText(first);
-    return () => seen[seen.length - 1] as SessionContextValue;
-  }
-
-  /** Start something that is not over yet: a promise in a list is not awaited. */
-  async function begin(run: () => Promise<void>): Promise<Promise<void>[]> {
-    const begun: Promise<void>[] = [];
-    await act(async () => {
-      begun.push(run());
-    });
-    return begun;
-  }
-
-  /** What a reload would find: the late answers in, then a fresh read. */
-  async function readAgain(server: Backend, session: () => SessionContextValue): Promise<void> {
-    server.letGo("/session");
-    await act(async () => server.answerHeld());
-    await act(() => session().refresh());
-  }
+export function describeSignOutReads(Said: Drawn): void {
+  const open = async (server: Backend, own = false, first = "ana"): Promise<() => SessionContextValue> => {
+    const [session] = await openAll(Said, server, { first, ...(own ? { forgetSignIn: server.forget } : {}) });
+    return session as () => SessionContextValue;
+  };
 
   afterEach(() => {
     vi.useRealTimers();
@@ -117,16 +27,21 @@ export function describeSignOutReads(Said: (props: { children: string }) => JSX.
       await waitFor(() => expect(slow.heldCount()).toBe(count));
       slow.letGo("/session");
 
-      await act(() => session().signOut());
+      const out = await begin(() => session().signOut());
+      expect(slow.asked()).not.toContain("/csrf");
+      await act(async () => {
+        slow.answerHeld();
+        await Promise.all(out);
+      });
       expect(screen.getByText("unauthenticated")).toBeTruthy();
       await readAgain(slow, session);
 
       expect(screen.getByText("unauthenticated")).toBeTruthy();
     }
 
-    it("stays signed out when an open read is answered after it", () => staysOut(1));
+    it("lets an open read finish first, and stays signed out", () => staysOut(1));
 
-    it("stays signed out when two open reads are answered after it", () => staysOut(2));
+    it("lets two open reads finish first, and stays signed out", () => staysOut(2));
 
     it("keeps the session of a sign-in made right after it", async () => {
       const server = backend();
@@ -136,8 +51,10 @@ export function describeSignOutReads(Said: (props: { children: string }) => JSX.
       await waitFor(() => expect(server.heldCount()).toBe(1));
       server.letGo("/session");
 
-      await act(() => session().signOut());
+      const out = await begin(() => session().signOut());
       await act(async () => {
+        server.answerHeld();
+        await Promise.all(out);
         await session().signInWithPassword({ email: "bia@example.com", password: "secret" });
       });
       expect(screen.getByText("bia")).toBeTruthy();
@@ -146,19 +63,21 @@ export function describeSignOutReads(Said: (props: { children: string }) => JSX.
       expect(screen.getByText("bia")).toBeTruthy();
     });
 
-    it("ends after a read that goes on when told to stop", async () => {
-      const server = backend({ deaf: true });
+    it("stops a read that takes too long, and stays signed out when it is answered", async () => {
+      const server = backend();
       const session = await open(server, own);
       server.hold("/session");
       void session().refresh();
       await waitFor(() => expect(server.heldCount()).toBe(1));
       server.letGo("/session");
-
+      vi.useFakeTimers();
       await act(async () => {
         const out = session().signOut();
-        server.answerHeld();
+        await vi.advanceTimersByTimeAsync(2_000);
         await out;
       });
+      vi.useRealTimers();
+
       await readAgain(server, session);
 
       expect(screen.getByText("unauthenticated")).toBeTruthy();
@@ -181,6 +100,7 @@ export function describeSignOutReads(Said: (props: { children: string }) => JSX.
         await out;
       });
 
+      expect(vi.getTimerCount()).toBe(0);
       expect(screen.getByText("unauthenticated")).toBeTruthy();
     });
 
@@ -282,18 +202,20 @@ export function describeSignOutReads(Said: (props: { children: string }) => JSX.
       expect(screen.getByText("bia")).toBeTruthy();
     });
 
-    it("reads again when the sign-out fails after it stopped a read", async () => {
+    it("shows the answer of the read it waited for when the sign-out fails", async () => {
       const server = backend();
       server.hold("/session");
       const session = await open(server, false, "loading");
       server.fail("/csrf");
-      server.letGo("/session");
 
+      const out = await begin(() => expect(session().signOut()).rejects.toThrow("Network request failed"));
       await act(async () => {
-        await expect(session().signOut()).rejects.toThrow("Network request failed");
+        server.answerHeld();
+        await Promise.all(out);
       });
 
-      expect(await screen.findByText("ana")).toBeTruthy();
+      expect(screen.getByText("ana")).toBeTruthy();
+      expect(server.asked()).toEqual(["/session", "/csrf"]);
     });
   });
 }

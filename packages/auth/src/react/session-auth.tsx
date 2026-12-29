@@ -123,9 +123,9 @@ export interface SessionAuthConfig {
    * client onto the real `fetch`, and every suite that stubs the global then
    * hung on a session request nothing was left to answer.
    *
-   * It must honour `signal`: `signOut` stops the session reads still open, and
-   * waits at most two seconds for one that goes on. Nothing such a read answers
-   * later reaches the screen, but what it stores on the device is out of reach.
+   * It must honour `signal`: `signOut` waits at most two seconds for the session
+   * reads still open and then stops them. Nothing such a read answers later
+   * reaches the screen, but what it stores on the device is out of reach.
    */
   fetchImpl?: typeof fetch;
   /**
