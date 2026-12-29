@@ -1,6 +1,14 @@
 import type { StageFailReason } from './MediaStage.base';
 import { createStallClock, type ScreenSight } from './stall-clock';
-import { isVideoId, PLAYER_ORIGIN } from '../VideoEmbed/VideoEmbed.core';
+
+/**
+ * `VideoEmbed` has the same two. They are written here again, not imported: a chunk
+ * both use is small enough for an app's bundler to fold into its entry, and then a page
+ * with no player downloads it. `__tests__/youtube-player.test.ts` keeps them equal.
+ */
+export const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+export const isVideoId = (videoId: string): boolean => VIDEO_ID.test(videoId);
 
 /** `onStateChange`'s `data`. */
 export const PLAYER_STATE = { unstarted: -1, ended: 0, playing: 1, paused: 2, buffering: 3, cued: 5 } as const;

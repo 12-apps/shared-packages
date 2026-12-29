@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as videoEmbed from '../../VideoEmbed/VideoEmbed.core';
 import type { StageFailReason } from '../MediaStage.base';
+import { isVideoId, PLAYER_ORIGIN } from '../player-guard';
 import { guardYouTube } from '../youtube-player';
 import { FakePlayer, installFakeYouTube, removeFakeYouTube } from './fake-youtube';
 
@@ -441,5 +443,14 @@ describe('guardYouTube', () => {
     guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
     await vi.advanceTimersByTimeAsync(STALL_MS);
     expect(onFail).toHaveBeenCalledExactlyOnceWith('offline');
+  });
+});
+
+describe('what it holds in common with VideoEmbed', () => {
+  it('is the same origin and the same rule for an id', () => {
+    expect(PLAYER_ORIGIN).toBe(videoEmbed.PLAYER_ORIGIN);
+    for (const id of [ID, 'abc_DEF-123', '', 'short', `${ID}x`, 'dQw4w9WgXc!', `${ID}\n`]) {
+      expect(isVideoId(id), id).toBe(videoEmbed.isVideoId(id));
+    }
   });
 });

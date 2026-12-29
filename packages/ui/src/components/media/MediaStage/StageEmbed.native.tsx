@@ -6,11 +6,10 @@ import { buildScript, pagePlayer, readWord, youtubePage, type PlayerReading, typ
 import { playerFrameSize, STAGE_EMBED_TEST_ID, type StageSize } from './MediaStage.metrics';
 import type { StageEmbedProps } from './MediaStage.types.native';
 import { PageView } from './PageView.native';
-import { guardPlayer, type PlayerPlace, type YouTubePlayer, type YouTubePlayerEvents } from './player-guard';
+import { guardPlayer, PLAYER_ORIGIN, type PlayerPlace, type YouTubePlayer, type YouTubePlayerEvents } from './player-guard';
 import { appSight } from './screen-sight.native';
 import { FILL, sightStyle, spokenAs } from './stage-view.native';
 import { useAttempt, useLatest } from './use-attempt';
-import { PLAYER_ORIGIN } from '../VideoEmbed/VideoEmbed.core';
 import { resolveTestId } from '../../../platform/test-id';
 import type { InlineLevel } from '../../../platform/inline-level';
 
