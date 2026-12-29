@@ -68,6 +68,21 @@ describe('the ink on a brand (FUT-8028)', () => {
     expect(createUiTheme({ palette: { primary: seed } }).palette.primary).toEqual(createUiTheme({ palette: { primary: { main: seed.main } } }).palette.primary);
   });
 
+  it('is calculated for a seed read on its own ground too', () => {
+    const { main, contrastText, declared } = paletteRole({ main: '#e0457b', contrastText: null } as unknown as { main: string }, {}, '#ffffff', '#ffffff', 'host');
+    expect([main, contrastText, declared?.inkStated]).toEqual(['#e0457b', 'rgba(0, 0, 0, 0.87)', false]);
+  });
+
+  it('stays the one calculated where a host spreads the role and states null over it', () => {
+    const ui = createUiTheme({ palette: { primary: MID } });
+    const { primary } = ui.palette;
+    const nulled = { ...primary, contrastText: null } as unknown as typeof primary;
+    const page = ui.palette.background;
+    expect(brandPaint(ui, nulled)).toEqual(brandPaint(ui, primary));
+    expect(createUiTheme({ palette: { primary: nulled } }).palette.primary).toEqual(primary);
+    expect(paletteRole(nulled, {}, page.default, page.paper, 'host')).toMatchObject({ contrastText: primary.contrastText, declared: { inkStated: false } });
+  });
+
   it('is kept too for a word named for the solid fill, on a Box drawn faded', () => {
     const theme = createUiTheme({ palette: { primary: { main: MID, contrastText: '#ffffff' } } });
     const { mode, palette } = theme;

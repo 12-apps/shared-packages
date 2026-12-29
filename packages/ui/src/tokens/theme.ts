@@ -18,7 +18,7 @@ import {
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
 import { resolveContrast, type StatedContrast, type UiContrastOptions } from './contrast.core';
-import type { DeclaredRole } from './declared-role';
+import { type DeclaredRole, inkOfSeed } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 import { inkFor } from './ink-for';
 import type { HeadingLevel } from './heading-scale';
@@ -298,6 +298,7 @@ const brandOf = (theme: Parameters<typeof brandRole>[0], seed: UiPaletteSeed): U
   const { hover, declared, contrastText: ink = undefined } = typeof seed === 'string' ? {} : seed;
   return brandRole(theme, {
     ...role,
+    contrastText: inkOfSeed(ink, declared, role.contrastText),
     ...(hover ? { hover } : {}),
     declared: declared ?? { main: role.main, contrastText: role.contrastText, inkStated: ink != null },
   });

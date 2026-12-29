@@ -33,7 +33,7 @@ const asTyped = <K extends keyof Pair | keyof Shades>(role: Carrying<K>, key: K)
   const { declared } = role;
   const current: string = role[key];
   const to = declared?.to;
-  return to && to[key] !== current ? current : ((declared?.[key] as string | undefined) ?? current);
+  return to && current != null && to[key] !== current ? current : ((declared?.[key] as string | undefined) ?? current);
 };
 
 /** The pair a role was declared with, before the theme's contrast moved it; the role itself where nothing moved. */
@@ -44,10 +44,16 @@ export const declaredPair = (role: Carrying<'main' | 'contrastText'>): Pair => (
 
 /**
  * Whether the ink of `role` is the host's word: told when the role was calculated, or stated over a calculated one since.
+ * One stated as null is no word, and the role stays as it was calculated.
  * A role that calculated its `main` alone left its ink to MUI, which is no one's word.
  */
 export const statesInk = ({ contrastText, declared }: { contrastText?: string; declared?: DeclaredRole }): boolean =>
-  declared?.to?.contrastText !== undefined && declared.to.contrastText !== contrastText ? contrastText !== undefined : (declared?.inkStated ?? false);
+  contrastText != null && declared?.to?.contrastText !== undefined && declared.to.contrastText !== contrastText
+    ? true
+    : (declared?.inkStated ?? false);
+
+/** The ink of a seed: the one it states, else the one its role was calculated with, else `derived`. */
+export const inkOfSeed = (ink: string | null | undefined, declared: DeclaredRole | undefined, derived: string): string => ink ?? declared?.to?.contrastText ?? derived;
 
 /**
  * The colour a role's tints are painted from: the brand as the host typed it. A solid
