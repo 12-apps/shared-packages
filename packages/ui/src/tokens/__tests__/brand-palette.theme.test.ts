@@ -1,5 +1,7 @@
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
 import { createTheme } from '@mui/material/styles/index.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { solveBrandPalette } from '../brand-palette';
@@ -7,6 +9,9 @@ import { solidGround, solidOnFill, solidRole, roleInk } from '../palette-role';
 import { createUiTheme, type UiPaletteColor } from '../theme';
 import { GENERATED, MODES, PAIRS } from './brand-palette.pairs';
 import { exactSeen } from './measure';
+
+/** Each test here holds the thread for seconds: the runner's worker answers its host only between turns, and gives up after a minute without one. */
+afterEach(() => nextTurn());
 
 const [primary, secondary] = ['#1B263B', '#F8D7A8'];
 const readBack = (ui: ReturnType<typeof createUiTheme>) => uiThemeFromMui(createTheme(muiThemeOptionsFrom(ui)));
@@ -26,7 +31,7 @@ describe('a theme of a solved palette (FUT-9367)', () => {
       return SOLVED.flatMap((key) => {
         const want = pairOf(brandPalette[key === 'danger' ? 'error' : key]);
         const under = ui.palette[key === 'secondary' ? 'primary' : 'secondary'].main;
-        const filled = solidRole({ ...page, grounds: [under], heldOn: [under] }, ui.palette[key]);
+        const filled = solidRole({ ...page, heldOn: [under] }, ui.palette[key]);
         const drawn = [ui.palette[key], web.palette[key], solidRole(page, ui.palette[key]), solidGround(page, ui.palette[key]), filled];
         const seen = exactSeen(filled.outline ?? filled.main, under) >= 3;
         return [...(drawn.every((role) => pairOf(role) === want) ? [] : [`${one} ${other} ${key}`]), ...(seen ? [] : [`${one} ${other} ${key}: outline ${String(filled.outline)} on ${under}`])];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkThemeDefinition, solveBrandPalette } from '../brand-palette';
+import { createUiTheme } from '../theme';
 import { GENERATED, MODES } from './brand-palette.pairs';
 import { exactSeen } from './measure';
 
@@ -40,6 +41,15 @@ describe('the check of a theme definition (FUT-9367)', () => {
     expect(grounds({ primary: { ...shades, light: undefined, dark: '#EEEEEE' } })).toEqual(['primary.dark']);
     // What has no ratio to read is not judged.
     expect(grounds({ primary: { ...shades, light: 'var(--tint)' } })).toEqual([]);
+  });
+
+  it('does not judge a shade the theme calculated for a role nobody typed one in', () => {
+    const grey = { main: '#767676', contrastText: '#FFFFFF' };
+    const { light } = createUiTheme({ mode: 'light', palette: { primary: grey } }).palette.primary;
+    expect(exactSeen(grey.contrastText, light)).toBeLessThan(4.5);
+    const grounds = (stated: object) => checkThemeDefinition({ ...HOST, palette: { primary: stated } }).map(({ ground }) => ground);
+    expect(grounds({ ...grey, light })).toContain('primary.light');
+    expect(grounds(grey)).not.toContain('primary.light');
   });
 
   it('calls the theme\'s `danger` by the palette\'s name, and corrects nothing', () => {

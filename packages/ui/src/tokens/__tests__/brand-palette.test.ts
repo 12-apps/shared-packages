@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { solveBrandPalette, type BrandPalette } from '../brand-palette';
 import { DISC_OPACITY, NEUTRALS, PAGE_BAND, PROMO_OPACITY } from '../brand-palette.constants';
@@ -9,6 +11,9 @@ import { DIGESTS } from './brand-palette.digests';
 import { digestOf, flat, GENERATED, MODES, PAIRS } from './brand-palette.pairs';
 import { exactSeen } from './measure';
 
+/** Each test here holds the thread for seconds: the runner's worker answers its host only between turns, and gives up after a minute without one. */
+afterEach(() => nextTurn());
+
 const [primary, secondary] = ['#1B263B', '#F8D7A8'];
 
 /** The lightness of a page the solver painted, against the mode's own. */
@@ -17,7 +22,7 @@ const pageMoved = ({ mode, background }: BrandPalette): number => rgbToOklch(bac
 const HALF_STEP = 0.0025;
 
 describe('a palette solved from two colours (FUT-9367)', () => {
-  it.each([['light', 0], ['dark', 113]] as const)('is the storefront algorithm\'s to the last digit in %s mode, but for the %i pairs of a thousand whose page moved', (mode, moves) => {
+  it.each([['light', 0], ['dark', 113]] as const)('is the recorded palette to the last digit in %s mode, but for the %i pairs of a thousand whose page moved', (mode, moves) => {
     const solved = PAIRS.map(([one, other]) => solveBrandPalette({ primary: one, secondary: other, mode }));
     const differ = solved.flatMap((palette, i) => (digestOf(palette) === DIGESTS[mode].slice(i * 8, i * 8 + 8) ? [] : [i]));
     const moved = solved.flatMap((palette, i) => (Math.abs(pageMoved(palette)) > HALF_STEP ? [i] : []));
