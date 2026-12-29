@@ -299,7 +299,7 @@ Components for displaying data, visualizations, and information to users.
 ### Stepper
 **Purpose**: Display progress through multi-step processes
 **Use Cases**: Wizards, checkout flows, onboarding processes
-**Features**: Linear/non-linear, customizable steps, icons, validation
+**Features**: Linear/non-linear, customizable steps, icons, validation, `dense` (a horizontal row in a card or a side panel: 11px labels, no column floor, short connectors)
 **Native**: yes
 **Location**: `src/components/data-display/Stepper`
 **Docs**: `src/components/data-display/Stepper/Stepper.md`
@@ -923,7 +923,7 @@ Components for structuring and organizing page layouts.
 ### RowButton
 **Purpose**: A row of a list that is one button — the whole row the target and one tab stop
 **Use Cases**: A list row that opens its detail (a device, an order) with its words, chip and chevron inside
-**Features**: Every `Box` layout prop (padding, gap, the line above it, position), an `aria-label` (optional: with none the row is named by its content, and a row with neither warns in development), the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed; `pressed` makes it a toggle (`aria-pressed`; native adds `aria-selected`, which a device reads), `current` marks the row whose detail is open (`aria-current`; selected on native), `role="radio"` with `checked` makes it one choice of a named `radiogroup` (each row its own tab stop; the arrow keys and a roving focus are the caller's), `shadow` lifts a card off the page and `plain` keeps a card's own look (no wash, no row ring or corner), with `Box`'s `outline` and `focusRing` for its rings
+**Features**: Every `Box` layout prop (padding, gap, the line above it, position), an `aria-label` (optional: with none the row is named by its content, and a row with neither warns in development), the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed; `pressed` makes it a toggle (`aria-pressed`; native adds `aria-selected`, which a device reads), `current` marks the row whose detail is open (`aria-current`; selected on native), `role="radio"` with `checked` makes it one choice of a named `radiogroup` (each row its own tab stop; the arrow keys and a roving focus are the caller's), `shadow` lifts a card off the page and `plain` keeps a card's own look (no wash, no row ring or corner), with `Box`'s `outline` and `focusRing` for its rings; `cover` stretches the press over the whole card the row sits in while what follows stays its sibling, `hover="ink"` turns the words and icons primary under the pointer instead of a wash, and `aria-describedby` names the words that describe it
 **Native**: yes
 **Location**: `src/components/layout/RowButton`
 **Docs**: `src/components/layout/RowButton/RowButton.md`

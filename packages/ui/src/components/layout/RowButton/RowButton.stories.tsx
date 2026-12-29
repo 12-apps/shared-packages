@@ -3,6 +3,7 @@ import React from 'react';
 import { fn } from 'storybook/test';
 
 import { RowButton } from './RowButton';
+import { Icon } from '../../../icons/Icon';
 import { Text } from '../../typography/Text';
 import { Box } from '../Box';
 
@@ -132,5 +133,29 @@ export const LiftedCards: Story = {
         </RowButton>
       ))}
     </Box>
+  ),
+};
+
+/** `cover`: the whole card opens, and the steps under the row are its sibling, never inside the button. */
+export const CoveredCard: Story = {
+  render: () => (
+    <Box position="relative" width={280} bordered radius="md" p={1.25} gap={1}>
+      <RowButton cover plain aria-label="Open parcel 12" aria-describedby="parcel-note" onClick={() => undefined} dataTestId="parcel">
+        <Text weight="semibold">Parcel 12</Text>
+        <Text id="parcel-note" size="sm" color="secondary">Leaves the warehouse today</Text>
+      </RowButton>
+      <Box inert opacity={1} aria-hidden>
+        <Text size="xs">Packed, then on its way</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `hover="ink"`: a lone icon that turns primary under the pointer, with no wash. */
+export const InkOnHover: Story = {
+  render: () => (
+    <RowButton plain hover="ink" width="auto" p={0.5} radius="full" aria-label="Search" focusRing={{ width: 2, offset: 2 }} onClick={() => undefined} dataTestId="ink">
+      <Icon name="Search" color="inherit" />
+    </RowButton>
   ),
 };

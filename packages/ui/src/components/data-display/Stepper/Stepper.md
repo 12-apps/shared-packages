@@ -17,6 +17,7 @@ interface StepperProps {
   completed?: Set<string>; // completed step ids
   orientation?: 'horizontal' | 'vertical';
   variant?: 'linear' | 'non-linear';
+  dense?: boolean; // a narrow place: 11px labels, no column floor, short connectors
   onStepChange?: (id: string) => void; // click/keyboard nav
   clickable?: boolean; // allow jumping (non-linear)
   renderConnector?: (

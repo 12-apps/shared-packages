@@ -11,7 +11,11 @@ import React from 'react';
 
 import {
   CIRCLE_SIZE,
+  CONNECTOR_MARGIN,
   CONNECTOR_MIN,
+  DENSE_CONNECTOR,
+  DENSE_FONT_SIZE,
+  DENSE_LINE_HEIGHT,
   STEP_ICON_SIZE,
   STEP_MIN_WIDTH,
   stepAriaLabel,
@@ -29,12 +33,15 @@ import { rippleUnderLabelStyles } from '../../form/Button/Button.styles';
 
 
 const StepperRoot = styled(Box, {
-  shouldForwardProp: (prop) => prop !== 'orientation',
-})<{ orientation: 'horizontal' | 'vertical'; component?: React.ElementType }>(({ orientation }) => ({
+  shouldForwardProp: (prop) => !['orientation', 'dense'].includes(prop as string),
+})<{ orientation: 'horizontal' | 'vertical'; dense: boolean; component?: React.ElementType }>(({ theme, orientation, dense }) => ({
   display: 'flex',
   flexDirection: orientation === 'horizontal' ? 'row' : 'column',
   // Use flex-start to align all step circles at the same vertical position
   alignItems: 'flex-start',
+  ...(dense && {
+    '& .MuiTypography-root': { fontSize: rem(theme, DENSE_FONT_SIZE), lineHeight: DENSE_LINE_HEIGHT },
+  }),
 }));
 
 const StepItem = styled(Box, {
@@ -105,9 +112,9 @@ const StepButton = styled(Button, {
 
 const StepConnector = styled(Box, {
   shouldForwardProp: (prop) =>
-    !['orientation', 'isCompleted', 'size'].includes(prop as string),
-})<{ orientation: 'horizontal' | 'vertical'; isCompleted: boolean; size: SizeValue }>(
-  ({ theme, orientation, isCompleted, size }) => ({
+    !['orientation', 'isCompleted', 'size', 'dense'].includes(prop as string),
+})<{ orientation: 'horizontal' | 'vertical'; isCompleted: boolean; size: SizeValue; dense: boolean }>(
+  ({ theme, orientation, isCompleted, size, dense }) => ({
     backgroundColor: isCompleted ? theme.palette.primary.main : stepFills(theme).idle,
     transition: theme.transitions.create('background-color', {
       duration: theme.transitions.duration.short,
@@ -118,10 +125,10 @@ const StepConnector = styled(Box, {
           height: rem(theme, 2),
           // Vertically centered on the circle (circle/2 - 1 for the 2px line).
           marginTop: rem(theme, CIRCLE_SIZE[size] / 2 - 1),
-          marginLeft: rem(theme, 8),
-          marginRight: rem(theme, 8),
+          marginLeft: rem(theme, dense ? DENSE_CONNECTOR : CONNECTOR_MARGIN),
+          marginRight: rem(theme, dense ? DENSE_CONNECTOR : CONNECTOR_MARGIN),
           // Only binds when the row is squeezed: a phone keeps a short dash.
-          minWidth: rem(theme, CONNECTOR_MIN),
+          minWidth: rem(theme, dense ? DENSE_CONNECTOR : CONNECTOR_MIN),
         }
       : {
           width: rem(theme, 2),
@@ -164,13 +171,14 @@ function stepClasses(isActive: boolean, isCompleted: boolean, optional?: boolean
  * The circle content-column width per orientation/size. On a phone the column
  * may shrink to its longest word, never inside one ("pagame / nto"), and the
  * connectors give up the rest; from `sm` up the floor is the size's stop, as
- * it always was, so a desktop row is unchanged.
+ * it always was, so a desktop row is unchanged. `dense` has no floor at all.
  */
-function contentSx(orientation: 'horizontal' | 'vertical', size: StepSize) {
+function contentSx(orientation: 'horizontal' | 'vertical', size: StepSize, dense: boolean) {
   return orientation === 'horizontal'
     ? (theme: Theme) => ({
-        minWidth: 'min-content',
-        [theme.breakpoints.up('sm')]: { minWidth: rem(theme, STEP_MIN_WIDTH[size]) },
+        ...(dense
+          ? { minWidth: 0 }
+          : { minWidth: 'min-content', [theme.breakpoints.up('sm')]: { minWidth: rem(theme, STEP_MIN_WIDTH[size]) } }),
         maxWidth: rem(theme, 150),
         flex: '0 1 auto',
       })
@@ -266,6 +274,7 @@ const StepperItem: React.FC<StepItemProps> = ({
   isLast,
   orientation,
   size,
+  dense,
   variant,
   clickable,
   onStepClick,
@@ -282,7 +291,7 @@ const StepperItem: React.FC<StepItemProps> = ({
     renderConnector && nextStep ? (
       renderConnector(step, nextStep, { completed: isCompleted, active: isActive })
     ) : (
-      <StepConnector orientation={orientation} isCompleted={isCompleted} size={size} data-testid={`stepper-connector-${index}`} />
+      <StepConnector orientation={orientation} isCompleted={isCompleted} size={size} dense={dense} data-testid={`stepper-connector-${index}`} />
     );
 
   return (
@@ -298,7 +307,7 @@ const StepperItem: React.FC<StepItemProps> = ({
         flexDirection="column"
         alignItems="center"
         data-testid={`stepper-step-content-${index}`}
-        sx={contentSx(orientation, size)}
+        sx={contentSx(orientation, size, dense)}
       >
         <StepCircle
           step={step}
@@ -333,6 +342,7 @@ export const Stepper: React.FC<StepperProps> = ({
   completed = new Set(),
   orientation = 'horizontal',
   size = 'md',
+  dense = false,
   variant = 'linear',
   onStepChange,
   clickable,
@@ -352,6 +362,7 @@ export const Stepper: React.FC<StepperProps> = ({
     <StepperRoot
       component="ol"
       orientation={orientation}
+      dense={dense}
       className={className}
       data-testid={dataTestId || 'stepper-container'}
       sx={{
@@ -376,6 +387,7 @@ export const Stepper: React.FC<StepperProps> = ({
             isLast={isLast}
             orientation={orientation}
             size={size}
+            dense={dense}
             variant={variant}
             clickable={isClickable}
             onStepClick={onStepChange}
