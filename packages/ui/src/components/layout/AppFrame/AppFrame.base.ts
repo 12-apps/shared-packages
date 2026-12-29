@@ -91,6 +91,21 @@ export interface AppFrameMainBaseProps extends AppFrameIds {
   as?: 'main' | 'section' | 'div';
   /** Padding, in spacing units, per breakpoint. Default `{ xs: 2, md: 3 }`, the page gutter. */
   p?: AppFrameSpacing;
+  /**
+   * Room the END edge keeps clear for something the host floats over it (a tab resting on the
+   * side, say): the end padding is the larger of the gutter and this, so the page's own content
+   * stops short of it. A CSS length on the web (`var(--app-edge-room, 0px)` is read live); on
+   * native a number, or a `"<n>px"` string, in px. Unset, the end padding is the gutter.
+   */
+  endRoom?: number | string;
+}
+
+/** {@link AppFrameMainBaseProps.endRoom} in px, for a host with no CSS: a number, or `"<n>px"`; anything else is 0. */
+export function endRoomPx(endRoom: number | string | undefined): number {
+  if (typeof endRoom === 'number') return Number.isFinite(endRoom) ? Math.max(0, endRoom) : 0;
+  if (endRoom === undefined) return 0;
+  const match = /^\s*(\d+(?:\.\d+)?)px\s*$/u.exec(endRoom);
+  return match === null ? 0 : Number(match[1]);
 }
 
 /** The spacing units in force at `width` px: the largest breakpoint at or under it that is set. */
