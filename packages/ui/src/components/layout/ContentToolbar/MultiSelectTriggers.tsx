@@ -107,7 +107,13 @@ export type PillTriggerProps = TriggerProps & {
 
 /** What the pill reads: its label, then the selection by name or by count. */
 function PillText({ label, selectedCount, names }: Pick<PillTriggerProps, 'label' | 'selectedCount' | 'names'>): React.JSX.Element {
-  if (names) return <>{names.text}</>;
+  // Names are long, and a panel can be narrower than they are: one line, cut at its end.
+  if (names)
+    return (
+      <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {names.text}
+      </Box>
+    );
   return (
     <>
       {label}
@@ -177,6 +183,7 @@ export function PillTrigger({
       sx={{
         borderRadius: fieldRadiusPx,
         height: fieldHeight,
+        maxWidth: names ? '100%' : undefined,
         px: 1.5,
         color: 'text.primary',
         fontWeight: MULTI_SELECT.pill.fontWeight,
