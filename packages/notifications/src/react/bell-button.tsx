@@ -9,7 +9,7 @@
  * while a live pedido sat in the panel it opens, because `useUnreadCount`
  * counts inbox rows and knows nothing about what is happening right now.
  */
-import type { JSX } from 'react';
+import type { ComponentType, JSX } from 'react';
 
 import { Badge } from '@12-apps/ui/data-display/Badge';
 import { RowButton } from '@12-apps/ui/layout/RowButton';
@@ -151,4 +151,24 @@ export function LiveBellButton({
     ...(useSignal ? { useSignal } : {}),
   });
   return <BellTrigger onClick={onClick} {...badge} messages={messages} />;
+}
+
+/** What a bell is bound to: the stores it reads and the host's realtime wiring. */
+export interface BellBinding {
+  store: InboxStore;
+  messages: NotificationMessages;
+  signal: { subscribe?: NotificationsSubscribe; useSignal?: NotificationsSignalHook };
+  seen: LiveSeenStore;
+  live: LiveActivitiesConfig | undefined;
+}
+
+/**
+ * The bell of one factory call. Chosen ONCE, because `useActivities` is a hook
+ * and the choice must not be made per render: a bell that read an optional
+ * config inside itself would be calling a hook conditionally.
+ */
+export function bindBell({ store, messages, signal, seen, live }: BellBinding): ComponentType<BellButtonProps> {
+  return live
+    ? (props) => <LiveBellButton {...props} store={store} messages={messages} live={live} seen={seen} {...signal} />
+    : (props) => <BellButton {...props} store={store} messages={messages} {...signal} />;
 }

@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * `./react` and `./manifest/web` are one source for the web and React Native:
- * all they reach, the two lazy screens included, is drawn from pieces of
- * `@12-apps/ui` that have a native build, with no HTML and no style escape.
+ * `./react` and `./manifest/web` draw one set of files on the web and on React
+ * Native: all they reach there, the two lazy screens included, is drawn from
+ * pieces of `@12-apps/ui` that have a native build, with no HTML and no style
+ * escape. The browser's push client stays out of a device's reach.
  * What they render is `react/__tests__`'s, in both lanes.
  */
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -28,7 +29,7 @@ const code = (path: string): string =>
     .replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
 const STATIC = /\b(?:import|export)\s+(?!type\b)[^;]*?\bfrom\s+['"]([^'"]+)['"]/g;
-const DYNAMIC = /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
+const DYNAMIC = /(?<!\btypeof )\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 /** Every module and every package reached at run time; a type import reaches nothing. */
 function closure(path: string, files = new Set<string>(), bare = new Set<string>()): { files: string[]; bare: string[] } {
@@ -51,20 +52,27 @@ const BROWSER_GLOBAL = /\b(?:window|document|sessionStorage|localStorage|navigat
 const RAW_HTML = /(?<!\w)<[a-z][\w-]*(?=[\s/>])/;
 const ESCAPE = /\bPlatform\b|\b(?:sx|style|className|as)=|\bstyled\b|@mui\/|#[0-9a-f]{3,8}\b/i;
 
-/** Where a browser global may be named: the push client, and the one question asked of the page. */
-const IN_A_PAGE = ['src/react/page.ts', 'src/react/web-push-client.ts'];
+const PUSH_CLIENT = 'src/react/web-push-client.ts';
+/** Where a browser global may be named: the one question asked of the page. */
+const IN_A_PAGE = ['src/react/page.ts'];
 
 describe.each([
-  { subpath: './react', source: 'src/react/index.ts', globals: IN_A_PAGE },
+  { subpath: './react', source: 'src/react/device.ts', web: 'src/react/index.ts', globals: IN_A_PAGE },
   // The mail previews keep their choice in the address bar: `email/preview-screen-native-entry.test.ts`.
-  { subpath: './manifest/web', source: 'src/manifest/web.ts', globals: ['src/email/previews/react/address-bar.ts', ...IN_A_PAGE] },
-])('$subpath on React Native', ({ subpath, source, globals }) => {
-  const reached = closure(source);
+  { subpath: './manifest/web', source: 'src/manifest/device.ts', web: 'src/manifest/web.ts', globals: ['src/email/previews/react/address-bar.ts', ...IN_A_PAGE] },
+])('$subpath on React Native', ({ subpath, source: entrySource, web, globals }) => {
+  const reached = closure(entrySource);
 
-  it('declares a react-native condition, first, naming the same build as default', () => {
+  it('declares a react-native condition, first, naming the build of its entry', () => {
     const entry = manifest('package.json').exports[subpath];
+    const built = entrySource.replace('src/', './dist/').replace(/\.ts$/, '');
     expect(Object.keys(entry ?? {})[0]).toBe('react-native');
-    expect(entry?.['react-native']).toEqual({ types: entry?.types, default: entry?.default });
+    expect(entry?.['react-native']).toEqual({ types: `${built}.d.ts`, default: `${built}.js` });
+  });
+
+  it('leaves the push client of a browser to the web entry', () => {
+    expect(closure(web).files).toContain(PUSH_CLIENT);
+    expect(reached.files).not.toContain(PUSH_CLIENT);
   });
 
   it('reaches both lazy screens, and no file of its own for a platform', () => {

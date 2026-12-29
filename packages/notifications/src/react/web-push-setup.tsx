@@ -2,7 +2,7 @@
  * The per-BROWSER Web Push enable step, which sits above the preference matrix
  * because a preference alone cannot reach a device that never subscribed.
  */
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
@@ -11,8 +11,15 @@ import { Text } from '@12-apps/ui/typography/Text';
 import type { NotificationMessages } from '../messages';
 
 import type { NotificationsApiClient } from './api';
-import { hasPage } from './page';
-import { enableWebPush, getExistingPushSubscription, pushSupported } from './web-push-client';
+
+/**
+ * The browser's Web Push client, handed in by the web factory. This file only
+ * names its shape: a device has none, and must not bundle it.
+ */
+export type BrowserPush = Pick<
+  typeof import('./web-push-client'),
+  'enableWebPush' | 'getExistingPushSubscription'
+>;
 
 /** What a device says of the reader's alerts permission. */
 export type DevicePushPermission = 'granted' | 'denied' | 'undetermined';
@@ -52,7 +59,7 @@ export interface WebPushSetupConfig {
    * prompt. Register the device's push token with your own server before
    * answering `granted`: this package sends to browsers only.
    *
-   * Never called where the browser has Web Push. On a device without it, the
+   * Never called in a browser, which has its own. On a device without it, the
    * card is not drawn.
    */
   devicePermission?: (request: { ask: boolean }) => Promise<DevicePushPermission>;
@@ -79,9 +86,12 @@ type DevicePermission = NonNullable<WebPushSetupConfig['devicePermission']>;
 
 const DEVICE_STATE = { granted: 'on', denied: 'denied', undetermined: 'idle' } as const;
 
-/** A device has no browser push to offer: with nothing from the host, a button there could only fail. */
-function canOffer(permission: DevicePermission | null): boolean {
-  return hasPage() || permission !== null;
+/** Who answers for push here: the browser, else the host's device, else nobody. */
+type PushSource = { browser: BrowserPush } | { device: DevicePermission };
+
+function pushSource(browser: BrowserPush | null, device: DevicePermission | undefined): PushSource | null {
+  if (browser) return { browser };
+  return device ? { device } : null;
 }
 
 /** The device's answer as this card's state; a refusal to answer fails only what was asked for. */
@@ -110,17 +120,29 @@ async function deviceState(permission: DevicePermission, ask: boolean): Promise<
  * re-registers the row — which is the same request the happy path makes, so the
  * recovery costs nothing to maintain.
  */
-async function resolveState(
+async function browserState(
   api: NotificationsApiClient,
-  devicePermission: DevicePermission | null,
+  browser: BrowserPush,
 ): Promise<SetupState> {
-  if (devicePermission) return deviceState(devicePermission, false);
-  const subscription = await getExistingPushSubscription();
+  const subscription = await browser.getExistingPushSubscription();
   if (!subscription) return 'idle';
   const registration = await api
     .getPushRegistration({ endpoint: subscription.endpoint })
     .catch(() => null);
   return registration?.registered ? 'on' : 'idle';
+}
+
+/** The state at mount, or after the press when `ask` is set. */
+async function settle(
+  source: PushSource,
+  api: NotificationsApiClient,
+  ask: { swPath: string | undefined } | null,
+): Promise<SetupState> {
+  if ('device' in source) return deviceState(source.device, ask !== null);
+  if (!ask) return browserState(api, source.browser);
+  const result = await source.browser.enableWebPush(api, ask.swPath);
+  if (result.ok) return 'on';
+  return result.reason === 'permission-denied' ? 'denied' : 'failed';
 }
 
 function statusText(state: SetupState, messages: NotificationMessages): string {
@@ -135,40 +157,42 @@ export function WebPushDeviceSetup({
   api,
   messages,
   config,
+  browserPush,
 }: {
   available: boolean;
   api: NotificationsApiClient;
   messages: NotificationMessages;
   config: WebPushSetupConfig;
+  browserPush: BrowserPush | null;
 }): JSX.Element | null {
   const [state, setState] = useState<SetupState>('checking');
   // Read once, at mount: neither can change without a new document.
   const [needsInstall] = useState(() => config.needsInstallFirst?.() ?? false);
 
-  const devicePermission = pushSupported() ? null : (config.devicePermission ?? null);
+  const { devicePermission } = config;
+  const source = useMemo(
+    () => pushSource(browserPush, devicePermission),
+    [browserPush, devicePermission],
+  );
 
   useEffect(() => {
+    if (!source) return undefined;
     let cancelled = false;
-    void resolveState(api, devicePermission).then((next) => {
+    void settle(source, api, null).then((next) => {
       if (!cancelled) setState(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [api, devicePermission]);
+  }, [api, source]);
 
-  if (!available || !canOffer(devicePermission)) return null;
+  // Nobody to answer for push, and a button here could only fail.
+  if (!available || !source) return null;
   if (needsInstall && config.installHint) return <InstallFirstHint hint={config.installHint} />;
 
   const enable = async (): Promise<void> => {
     setState('busy');
-    if (devicePermission) {
-      setState(await deviceState(devicePermission, true));
-      return;
-    }
-    const result = await enableWebPush(api, config.swPath);
-    if (result.ok) setState('on');
-    else setState(result.reason === 'permission-denied' ? 'denied' : 'failed');
+    setState(await settle(source, api, { swPath: config.swPath }));
   };
 
   return (

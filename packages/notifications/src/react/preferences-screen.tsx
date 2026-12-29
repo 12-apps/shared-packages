@@ -19,7 +19,7 @@ import type { NotificationMessages } from '../messages';
 import { NOTIFICATION_CHANNELS, type NotificationChannel } from '../types';
 
 import type { NotificationsApiClient, PreferencesPayload } from './api';
-import { WebPushDeviceSetup, type WebPushSetupConfig } from './web-push-setup';
+import { WebPushDeviceSetup, type BrowserPush, type WebPushSetupConfig } from './web-push-setup';
 
 /** Under this window width a category's channels sit two to a row. */
 const TWO_COLUMNS_BELOW = 600;
@@ -179,10 +179,12 @@ export function PreferencesScreen({
   api,
   messages,
   webPush,
+  browserPush,
 }: PreferencesScreenProps & {
   api: NotificationsApiClient;
   messages: NotificationMessages;
   webPush: WebPushSetupConfig;
+  browserPush: BrowserPush | null;
 }): JSX.Element {
   const { payload, toggle } = usePreferences(api);
 
@@ -225,6 +227,7 @@ export function PreferencesScreen({
         api={api}
         messages={messages}
         config={webPush}
+        browserPush={browserPush}
       />
       {categories.map((category) => (
         <CategoryCard

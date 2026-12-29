@@ -91,9 +91,7 @@ const MUST_NOT_CONTAIN = [
   // by their plain name, so only the platform extension picks the device's. Each
   // name is an API the web service calls, and shows up if Metro picks that one.
   ['the web install prompt of @12-apps/pwa', 'beforeinstallprompt'],
-  // The reload has no line of its own: what it calls, `getRegistration`, is also
-  // in the push client of `@12-apps/notifications/react`, one source for both
-  // platforms. pwa's `device-services.test.ts` holds the device's reload.
+  ['the web reload of @12-apps/pwa', 'getRegistration'],
   ['the web pull gesture of @12-apps/pwa', 'scrollingElement'],
 ];
 

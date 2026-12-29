@@ -826,6 +826,8 @@ export const notifications = createWebNotifications({
   the reader presses the button, and may then prompt. Register the push token
   with your server yourself: this package sends to browsers only. Without the
   function the card is not drawn.
+- The browser's push functions (`enableWebPush` and the three beside it) are not
+  exported there, and the client behind them is not bundled.
 - A device ties no description to a link, so the body of `renderCard` stays in
   the screen reader's order there, after the card's link.
 - `@12-apps/notifications/attention/react` has no native build yet.

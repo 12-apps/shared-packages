@@ -10,7 +10,7 @@ import { StorageProvider, type UiStorage } from '@12-apps/ui/utility/Storage';
 import { CLINIC_LIVE_MESSAGES, CLINIC_MESSAGES } from '../../__tests__/host-copy';
 import type { LiveActivity } from '../../live';
 
-import { createWebNotifications, type NotificationsWebConfig, type WebNotifications } from '../index';
+import { createWebNotifications, type NotificationsWebConfig, type WebNotifications } from '../device';
 import type { NotificationsTransport } from '../transport';
 
 /**

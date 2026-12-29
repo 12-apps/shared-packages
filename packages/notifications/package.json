@@ -43,8 +43,8 @@
     },
     "./react": {
       "react-native": {
-        "types": "./dist/react/index.d.ts",
-        "default": "./dist/react/index.js"
+        "types": "./dist/react/device.d.ts",
+        "default": "./dist/react/device.js"
       },
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
@@ -87,8 +87,8 @@
     },
     "./manifest/web": {
       "react-native": {
-        "types": "./dist/manifest/web.d.ts",
-        "default": "./dist/manifest/web.js"
+        "types": "./dist/manifest/device.d.ts",
+        "default": "./dist/manifest/device.js"
       },
       "types": "./dist/manifest/web.d.ts",
       "default": "./dist/manifest/web.js"
