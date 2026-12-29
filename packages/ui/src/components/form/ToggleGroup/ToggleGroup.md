@@ -43,7 +43,22 @@ The ToggleGroup component is ideal for:
 
 | Prop        | Type                | Default  | Description                                                                                                                                                                                                         |
 | ----------- | ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `selection` | `'fill' \| 'quiet' \| 'inverse'` | `'fill'` | How the chosen option is drawn. `'inverse'` is the `framed` look's ink choice (see Framed); another look draws it as `'fill'`. `'quiet'` is neutral: the text ink on a faint neutral wash, ringed by a hairline in the secondary ink, with no brand colour (`color` and `gradient` are ignored). Use it where a choice is not an alert: a period, a grouping, a filter on a staff screen whose primary is red. |
+| `selection` | `'fill' \| 'quiet' \| 'inverse' \| tinted` | `'fill'` | How the chosen option is drawn. `'inverse'` is the `framed` look's ink choice (see Framed); another look draws it as `'fill'`. `'quiet'` is neutral: the text ink on a faint neutral wash, ringed by a hairline in the secondary ink, with no brand colour (`color` and `gradient` are ignored). Use it where a choice is not an alert: a period, a grouping, a filter on a staff screen whose primary is red. `tinted` (`@12-apps/ui/toggle-group-extras`) is the grouped look's outlined choice (see Tint); another look draws it as `'fill'`. |
+
+### Tint
+
+`selection={tinted}` outlines every option of the grouped look: a `divider` line on `background.paper`. The chosen one takes a tenth of `color` as its ground, `color` as its line and its dark step as its ink, held at the theme's text contrast on that ground. The value comes from its own entry, so an app that draws none ships none. Use it for a short row of equal answers where a filled option would weigh more than the action under it.
+
+- The line is inside the option's size, so no option moves when the choice does.
+- An unchosen option takes the `action.hover` wash only where a pointer hovers. The chosen one keeps its look under the pointer and under keyboard focus, which adds the ring.
+- `gradient` is ignored. An option that is off keeps its line; a chosen one keeps its ink too.
+- A label that does not fit folds between its words, and the option grows taller, the others with it. On the web a word never breaks: its option takes the room from the others, as a filled one does, and the row is wider than its box only when the longest words do not fit side by side. On native the options of a `fullWidth` row stay equal: a long label uses the side padding (`partPaddingX`) before it folds, stays 1dp off the line, and sits 4dp from its icon, and only a word that does not fit its option beside the icon breaks.
+
+```tsx
+import { tinted } from '@12-apps/ui/toggle-group-extras';
+
+<ToggleGroup selection={tinted} variant="exclusive" size="sm" fullWidth partPaddingX={0.5} options={answers} value={answer} />
+```
 
 ### Grouped sizing
 

@@ -155,8 +155,14 @@ export interface TextBaseProps {
    * name stops pushing its row wider). A name, an address or a link a user
    * typed. React Native already breaks a word that does not fit, so there it
    * is accepted and changes nothing.
+   *
+   * `'break-word'` breaks a word only when it is wider than a whole line, and
+   * keeps the longest word in the box's min-content width
+   * (`overflow-wrap: break-word`): a layout sized from its content still knows
+   * how wide that word is, as a `Box` with `basis="min-content"` does. The same
+   * on native, where both values change nothing.
    */
-  wrapAnywhere?: boolean;
+  wrapAnywhere?: boolean | 'break-word';
   /**
    * Keep the text's own line breaks and indentation, and still wrap a long
    * line: `white-space: pre-wrap` on the web, for a payload, an address or a

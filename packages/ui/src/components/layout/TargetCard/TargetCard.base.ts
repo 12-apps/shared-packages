@@ -30,6 +30,8 @@ export interface TargetCardBaseProps extends TargetCardLayoutProps {
   onClick: () => void;
   /** `Box`'s, without the CSS expression: only a sticky box reads one. */
   top?: BoxOffset;
+  /** Spacing units, without `Box`'s CSS expression. */
+  pr?: number;
   /** A decorative mark above the heading, out of the screen reader's reach. */
   icon?: React.ReactNode;
   /** Text under the heading (a line, a status, a count): nothing interactive. */

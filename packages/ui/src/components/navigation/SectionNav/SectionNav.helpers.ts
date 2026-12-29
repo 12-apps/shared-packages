@@ -73,6 +73,11 @@ export function isMenu(primary: SectionNavMenu | SectionNavAction | undefined): 
   return primary !== undefined && 'groups' in primary;
 }
 
+/** `dimmed`, with neither `disabled` nor `loading` over it: drawn as not live, and still answering a tap. */
+export function isDimmed({ disabled, loading, dimmed }: Pick<SectionNavAction, 'disabled' | 'loading' | 'dimmed'>): boolean {
+  return dimmed === true && disabled !== true && loading !== true;
+}
+
 /**
  * How a destination reads. `current` is `aria-current="page"` and belongs to a
  * LINK only — an action slot that is ON reports `aria-pressed` instead. `lit`
