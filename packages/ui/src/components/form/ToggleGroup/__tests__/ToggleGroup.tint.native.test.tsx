@@ -46,6 +46,17 @@ describe.each(['light', 'dark'] as const)('native ToggleGroup selection={tinted}
   });
 });
 
+it('holds the ink of the choice at the contrast the theme declares', () => {
+  const theme = { ...createUiTheme(), contrast: { text: 7 } };
+  render(
+    <UiProvider theme={theme}>
+      <ToggleGroup variant="exclusive" options={options} value="wrong" selection={tinted} dataTestId="why" />
+    </UiProvider>,
+  );
+  const ink = screen.getByText('Veio errado').style.color;
+  expect(drawnContrast(ink, screen.getByTestId('why-item-wrong').style.backgroundColor, theme.palette.background.paper)).toBeGreaterThanOrEqual(7);
+});
+
 it('keeps the ink of a chosen option that is off, and greys an unchosen one', () => {
   const { palette, label } = draw('light', { disabled: true });
   expect([label('Veio errado').style.color, label('Demorou').style.color]).toEqual([css(palette.primary.dark), css(palette.text.disabled)]);
