@@ -76,6 +76,21 @@ describe("revealBlock", () => {
     expect(scrollBy).not.toHaveBeenCalled();
   });
 
+  it("does not take a block that itself scrolls for its own scroller", () => {
+    const block = document.createElement("div");
+    block.style.overflowY = "auto";
+    Object.defineProperty(block, "scrollHeight", { value: 2000 });
+    Object.defineProperty(block, "clientHeight", { value: 200 });
+    block.getBoundingClientRect = () => rect(700, 900);
+    const own = vi.fn();
+    block.scrollBy = own as unknown as typeof block.scrollBy;
+    document.body.append(block);
+    revealBlock(block);
+    expect(own).not.toHaveBeenCalled();
+    expect(scrollBy).toHaveBeenCalledWith({ top: 112, behavior: "smooth" });
+    block.remove();
+  });
+
   it("measures nothing for a block with no box: no ancestor style, no inset", () => {
     place(0, 0);
     const styles = vi.spyOn(window, "getComputedStyle");
@@ -339,6 +354,17 @@ describe("revealBlock with align: start", () => {
     place(300);
     revealBlock(box, { align: "start" });
     expect(inside.paneScroll).toHaveBeenCalledWith({ top: 288, behavior: "smooth" });
+    layer.remove();
+  });
+
+  it("scrolls a fixed layer that is its own scroller", () => {
+    const { pane: layer, paneScroll } = overflowing(600);
+    layer.style.position = "fixed";
+    layer.append(box);
+    document.body.append(layer);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(paneScroll).toHaveBeenCalledWith({ top: 288, behavior: "smooth" });
     layer.remove();
   });
 });
