@@ -16,6 +16,7 @@ import {
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
+  CHIP_TRANSITION_PROPERTIES,
   HOVER_LIFT_PX,
   HOVER_SHADOW,
   SOFT_FOCUS_RING,
@@ -77,6 +78,8 @@ interface ChipStyleArgs {
   inline?: boolean;
   /** Dash an outlined chip's border (`dashed`). */
   dashed?: boolean;
+  /** Deletable with an `onDelete`: MUI makes the root a tab stop (Delete/Backspace removes it). */
+  deletes?: boolean;
 }
 
 /** The lift's shadow, per mode — the same numbers the native chip reads. */
@@ -197,9 +200,15 @@ const focusRingSx: SxProps<Theme> = {
   },
 };
 
-/** Whether a chip draws {@link focusRingSx}: every clickable one but an accented soft chip. */
+/**
+ * Whether a chip draws {@link focusRingSx}: every chip whose root takes focus, a
+ * clickable one or a deletable one (MUI makes an `onDelete` root a tab stop), but
+ * not a disabled one, and not an accented soft chip, which keeps its own ring.
+ */
 const drawsFocusRing = (args: ChipStyleArgs): boolean =>
-  Boolean(args.clickable) && !(args.variant === 'soft' && paletteKey(args.color ?? 'primary') !== null);
+  !args.disabled &&
+  (Boolean(args.clickable) || Boolean(args.deletes)) &&
+  !(args.variant === 'soft' && paletteKey(args.color ?? 'primary') !== null);
 
 /**
  * An outlined chip's dashed border: the colour's `main` at full strength (MUI's
@@ -325,7 +334,9 @@ const chipLook = ({
         borderRadius: '50%',
       },
     },
-    transition: `all ${CHIP_TRANSITION_MS / 1000}s ${CHIP_TRANSITION_EASING}`,
+    // Named properties, never `all`: the focus ring (outline, its offset and the
+    // halo's box-shadow) appears at full width in one frame, not grown over 200ms.
+    transition: CHIP_TRANSITION_PROPERTIES.map((property) => `${property} ${CHIP_TRANSITION_MS / 1000}s ${CHIP_TRANSITION_EASING}`).join(', '),
   };
 };
 

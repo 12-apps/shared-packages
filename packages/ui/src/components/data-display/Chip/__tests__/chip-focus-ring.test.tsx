@@ -25,6 +25,13 @@ function parse(colour: string): [number, number, number, number] {
   return [r ?? 0, g ?? 0, b ?? 0, a ?? 1];
 }
 
+/** The colour token of a `0 0 0 <spread> <colour>` shadow. */
+function haloColour(shadow: string): string {
+  const colour = /(rgba?\([^)]*\)|#[\da-f]{3,8})\s*$/iu.exec(shadow.trim())?.[1];
+  if (colour === undefined) throw new Error(`no colour in box-shadow "${shadow}"`);
+  return colour;
+}
+
 function over([r, g, b, a]: [number, number, number, number], [br, bg, bb]: Rgb): Rgb {
   return [r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a)];
 }
@@ -61,8 +68,27 @@ describe("Chip keyboard focus ring", () => {
     expect(style.outlineWidth).toBe("0.125rem");
     expect(style.outlineOffset).toBe("0.125rem");
     expect(style.boxShadow).toContain("0.375rem");
-    const halo = over(parse(paper), [0, 0, 0]);
+    // The halo is the page surface, read from the shadow the chip paints, and the ink is measured against it.
+    const shadowColour = haloColour(style.boxShadow);
+    expect(parse(shadowColour)).toEqual(parse(paper));
+    const halo = over(parse(shadowColour), [0, 0, 0]);
     expect(ratio(over(parse(style.outlineColor), halo), halo)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("onDelete-only chip draws the 2px ring when focus-visible", () => {
+    const { style } = focused("light", { onClick: undefined, deletable: true, onDelete: () => undefined });
+    expect(style.outlineStyle).toBe("solid");
+    expect(style.outlineWidth).toBe("0.125rem");
+    cleanup();
+    expect(focused("light", { onClick: undefined, deletable: true, onDelete: () => undefined, disabled: true }).style.outlineStyle).not.toBe("solid");
+  });
+
+  it("never animates the ring: outline, its offset and the halo are out of the transition", () => {
+    const { style } = focused("light");
+    const animated = style.transitionProperty || style.transition;
+    expect(animated).not.toMatch(/\ball\b/u);
+    expect(animated).not.toMatch(/outline|box-shadow/u);
+    expect(animated).toMatch(/background-color/u);
   });
 
   it.each([

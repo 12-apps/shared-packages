@@ -111,6 +111,12 @@ export const HOVER_LIFT_PX = 1;
 export const HOVER_SHADOW = { offsetY: 4, blur: 12, alphaLight: 0.15, alphaDark: 0.3 } as const;
 export const CHIP_TRANSITION_MS = 200;
 export const CHIP_TRANSITION_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
+/**
+ * What the transition animates: the state grounds and inks, and the hover lift.
+ * Never `outline`, its offset or `box-shadow`, which carry the focus ring and its
+ * halo: a keyboard user sees the ring at once (FUT-9291).
+ */
+export const CHIP_TRANSITION_PROPERTIES = ['background-color', 'border-color', 'color', 'transform'] as const;
 
 /** A soft chip's ground: the colour at this alpha over the page. */
 export const SOFT_GROUND_ALPHA = 0.14;

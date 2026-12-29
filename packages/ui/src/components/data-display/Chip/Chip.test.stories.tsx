@@ -101,9 +101,12 @@ export const FocusRing: Story = {
     const chip = within(canvasElement).getByRole('button');
     await userEvent.tab();
     await waitFor(() => expect(chip).toHaveFocus());
-    await waitFor(() => expect(getComputedStyle(chip).outlineStyle).toBe('solid'));
-    expect(getComputedStyle(chip).outlineWidth).toBe('2px');
-    expect(getComputedStyle(chip).boxShadow).not.toBe('none');
+    await waitFor(() => {
+      const style = getComputedStyle(chip);
+      expect(style.outlineStyle).toBe('solid');
+      expect(style.outlineWidth).toBe('2px');
+      expect(style.boxShadow).not.toBe('none');
+    });
   },
 };
 
