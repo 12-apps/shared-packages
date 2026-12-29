@@ -43,7 +43,7 @@ function roleContrast(palette, role) {
   return colour ? ratio(onto(colour, under), under).toFixed(2) : "none";
 }
 
-const sameColour = (a, b) => a === b || String(rgb(a ?? "")) === String(rgb(b ?? ""));
+const sameColour = (a, b) => String(rgb(a ?? "")) === String(rgb(b ?? ""));
 
 /** Each colour of the theme that moves: role, scheme, old to new, contrast before to after. A role only B has moves nothing. */
 export function movedColours(paletteA, paletteB, where) {

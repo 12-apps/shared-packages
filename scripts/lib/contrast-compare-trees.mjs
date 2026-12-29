@@ -39,13 +39,16 @@ function unpack(root, sha, dir) {
 
 const NATIVE_ONLY = /\.native\.stories\.tsx$/;
 
+/** Whether a story file is of `form/Button`, or of a part named so. */
+const inPart = (file, part) => `/${file}`.includes(`/${part}/`) || file.includes(`/${part}.`);
+
 /** The story files a platform's Storybook shows, as paths inside packages/ui/src. */
 export function storyFiles(tree, platform, only) {
   const src = join(tree.dir, UI, "src");
   const all = globSync("**/*.stories.tsx", { cwd: src }).sort();
   const native = platform === "native" ? nativeFolders(tree) : null;
   return all.filter((file) => {
-    if (only.length > 0 && !only.some((part) => file.includes(`${part}/`) || file.includes(`/${part}.`))) return false;
+    if (only.length > 0 && !only.some((part) => inPart(file, part))) return false;
     if (!native) return !NATIVE_ONLY.test(file);
     return NATIVE_ONLY.test(file) || native.has(dirname(file));
   });
