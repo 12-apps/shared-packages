@@ -21,14 +21,9 @@ interface Attempt {
 type Start = (video: HTMLVideoElement, src: string, stallMs: number, onFail: (reason: MediaFailReason) => void) => Attempt;
 
 const byGuard: Start = (video, src, stallMs, onFail) => {
-  let ms = stallMs;
-  const guard = guardVideo(video, src, { stallMs: () => ms, onFail });
-  return {
-    release: guard.release,
-    setWindow: (next) => {
-      ms = next;
-    },
-  };
+  const stall = vi.fn(() => stallMs);
+  const guard = guardVideo(video, src, { stallMs: stall, onFail });
+  return { release: guard.release, setWindow: (next) => void stall.mockReturnValue(next) };
 };
 
 /** `StageVideo` makes its own element: it is handed the fake one. */
@@ -54,7 +49,9 @@ function setVisibility(state: 'hidden' | 'visible'): void {
 }
 
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));
-const settle = (): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+async function settle(): Promise<void> {
+  await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+}
 
 beforeEach(() => {
   vi.useFakeTimers();

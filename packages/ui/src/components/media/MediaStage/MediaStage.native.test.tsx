@@ -1,9 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
-import * as React from 'react';
-import { AppState } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from "@testing-library/react";
+import * as React from "react";
+import { AppState } from "react-native";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MediaStage, StageEmbed, StageImage, StageVideo } from './index.native';
+import { MediaStage, StageEmbed, StageImage, StageVideo } from "./index.native";
 
 /**
  * THE NATIVE STAGE, with `react-native-webview` replaced by a real page: jsdom
@@ -16,15 +16,24 @@ interface ViewProps {
   onMessage: (event: { nativeEvent: { data: string } }) => void;
   onError: () => void;
   onLoad: () => void;
-  onShouldStartLoadWithRequest: (request: { url: string; isTopFrame: boolean }) => boolean;
+  onShouldStartLoadWithRequest: (request: {
+    url: string;
+    isTopFrame: boolean;
+  }) => boolean;
 }
 type Page = Window & typeof globalThis & Record<string, unknown>;
 
-const device = vi.hoisted(() => ({ view: null as unknown, run: null as ((script: string) => void) | null, scripts: [] as string[], mounted: 0, opened: 0 }));
+const device = vi.hoisted(() => ({
+  view: null as unknown,
+  run: null as ((script: string) => void) | null,
+  scripts: [] as string[],
+  mounted: 0,
+  opened: 0,
+}));
 const view = (): ViewProps => device.view as ViewProps;
 
-vi.mock('react-native-webview', async () => {
-  const react = await import('react');
+vi.mock("react-native-webview", async () => {
+  const react = await import("react");
   return {
     WebView: react.forwardRef((props: ViewProps, ref) => {
       react.useImperativeHandle(ref, () => ({
@@ -35,24 +44,38 @@ vi.mock('react-native-webview', async () => {
       }));
       device.view = props;
       react.useEffect(() => void (device.mounted += 1), []);
-      return react.createElement('div', { 'data-testid': 'web-view' });
+      return react.createElement("div", { "data-testid": "web-view" });
     }),
   };
 });
 
 /** The one part of jsdom used here; the package ships no types of its own. */
 interface PageOpener {
-  JSDOM: new (html: string, options: { url?: string; runScripts: 'dangerously'; beforeParse: (page: Page) => void }) => { window: Page };
+  JSDOM: new (
+    html: string,
+    options: {
+      url?: string;
+      runScripts: "dangerously";
+      beforeParse: (page: Page) => void;
+    },
+  ) => { window: Page };
 }
-const { JSDOM } = await vi.importActual<PageOpener>('jsdom');
+const { JSDOM } = await vi.importActual<PageOpener>("jsdom");
 
 /** Opens the page the web view was given, both ways of its bridge joined to the app. */
 function openPage(prepare: (page: Page) => void = () => undefined): Page {
   const { window } = new JSDOM(view().source.html, {
-    ...(view().source.baseUrl === undefined ? undefined : { url: view().source.baseUrl }),
-    runScripts: 'dangerously',
+    ...(view().source.baseUrl === undefined
+      ? undefined
+      : { url: view().source.baseUrl }),
+    runScripts: "dangerously",
     beforeParse: (page) => {
-      Object.assign(page, { ReactNativeWebView: { postMessage: (data: string) => act(() => view().onMessage({ nativeEvent: { data } })) } });
+      Object.assign(page, {
+        ReactNativeWebView: {
+          postMessage: (data: string) =>
+            act(() => view().onMessage({ nativeEvent: { data } })),
+        },
+      });
       prepare(page);
     },
   });
@@ -70,7 +93,13 @@ async function pass(ms: number): Promise<void> {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  Object.assign(device, { view: null, run: null, scripts: [], mounted: 0, opened: 0 });
+  Object.assign(device, {
+    view: null,
+    run: null,
+    scripts: [],
+    mounted: 0,
+    opened: 0,
+  });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -79,9 +108,15 @@ afterEach(() => {
 
 /** The app in front or behind, and the news of it. */
 function appSwitch() {
-  const listening = vi.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: () => undefined } as ReturnType<typeof AppState.addEventListener>);
-  const state = vi.spyOn(AppState, 'currentState', 'get').mockReturnValue('active');
-  return (next: 'active' | 'background'): void => {
+  const listening = vi
+    .spyOn(AppState, "addEventListener")
+    .mockReturnValue({ remove: () => undefined } as ReturnType<
+      typeof AppState.addEventListener
+    >);
+  const state = vi
+    .spyOn(AppState, "currentState", "get")
+    .mockReturnValue("active");
+  return (next: "active" | "background"): void => {
     state.mockReturnValue(next);
     act(() => {
       for (const [, listener] of listening.mock.calls) listener(next);
@@ -103,81 +138,142 @@ function hideable(stage: React.ReactElement) {
     </React.Suspense>
   );
   const { rerender } = render(screenOf(false));
-  return {
-    hide: () => act(async () => rerender(screenOf(true))),
-    show: () => act(async () => rerender(screenOf(false))),
+  const turnTo = async (hidden: boolean): Promise<void> => {
+    await act(async () => rerender(screenOf(hidden)));
   };
+  return { hide: () => turnTo(true), show: () => turnTo(false) };
 }
 
-describe('StageImage on a device', () => {
-  it('is announced under its words and hidden from a reader without them', () => {
+describe("StageImage on a device", () => {
+  it("is announced under its words and hidden from a reader without them", () => {
     render(
       <MediaStage>
-        <StageImage src="https://a.test/a.png" fit="contain" alt="Two burgers" />
-        <StageImage src="https://a.test/a.png" fit="contain" treatment="backdrop" alt="ignored" dataTestId="ground" />
+        <StageImage
+          src="https://a.test/a.png"
+          fit="contain"
+          alt="Two burgers"
+        />
+        <StageImage
+          src="https://a.test/a.png"
+          fit="contain"
+          treatment="backdrop"
+          alt="ignored"
+          dataTestId="ground"
+        />
       </MediaStage>,
     );
-    expect(screen.getByTestId('stage-image')).toHaveAttribute('aria-label', 'Two burgers');
-    expect(screen.getByTestId('ground')).not.toHaveAttribute('aria-label');
+    expect(screen.getByTestId("stage-image")).toHaveAttribute(
+      "aria-label",
+      "Two burgers",
+    );
+    expect(screen.getByTestId("ground")).not.toHaveAttribute("aria-label");
   });
 
-  it('is a stall after its time, once, and an empty source fails at once', async () => {
+  it("is a stall after its time, once, and an empty source fails at once", async () => {
     const onFail = vi.fn();
-    render(<StageImage src="https://a.test/slow.png" fit="contain" stallSeconds={3} onFail={onFail} />);
+    render(
+      <StageImage
+        src="https://a.test/slow.png"
+        fit="contain"
+        stallSeconds={3}
+        onFail={onFail}
+      />,
+    );
     await pass(10_000);
-    expect(onFail.mock.calls).toEqual([['stall']]);
+    expect(onFail.mock.calls).toEqual([["stall"]]);
     const empty = vi.fn();
     render(<StageImage src="" fit="contain" onFail={empty} />);
-    expect(empty.mock.calls).toEqual([['error']]);
+    expect(empty.mock.calls).toEqual([["error"]]);
   });
 
-  it('counts nothing while the app is in the background', async () => {
+  it("counts nothing while the app is in the background", async () => {
     const go = appSwitch();
-    go('background');
+    go("background");
     const onFail = vi.fn();
-    render(<StageImage src="https://a.test/slow.png" fit="contain" stallSeconds={3} onFail={onFail} />);
+    render(
+      <StageImage
+        src="https://a.test/slow.png"
+        fit="contain"
+        stallSeconds={3}
+        onFail={onFail}
+      />,
+    );
     await pass(10_000);
     expect(onFail).not.toHaveBeenCalled();
-    go('active');
+    go("active");
     await pass(3000);
-    expect(onFail.mock.calls).toEqual([['stall']]);
+    expect(onFail.mock.calls).toEqual([["stall"]]);
   });
 });
 
 /** jsdom plays nothing: the page's element gets its verbs, and a playhead a test moves. */
 function openVideo(play: () => Promise<void> = () => Promise.resolve()) {
   const verbs = { play: vi.fn(play), pause: vi.fn(), load: vi.fn() };
-  const opened = openPage((window) => void Object.assign(window.HTMLMediaElement.prototype, verbs));
-  const element = opened.document.querySelector('video')!;
+  const opened = openPage(
+    (window) => void Object.assign(window.HTMLMediaElement.prototype, verbs),
+  );
+  const element = opened.document.querySelector("video")!;
   // jsdom has no `error` on the element; an engine's is null until the source itself fails.
-  Object.defineProperty(element, 'error', { value: null, configurable: true });
+  Object.defineProperty(element, "error", { value: null, configurable: true });
   const move = (seconds: number): void => {
-    Object.defineProperty(element, 'currentTime', { value: seconds, configurable: true });
-    element.dispatchEvent(new opened.Event('timeupdate'));
+    Object.defineProperty(element, "currentTime", {
+      value: seconds,
+      configurable: true,
+    });
+    element.dispatchEvent(new opened.Event("timeupdate"));
   };
   return { page: opened, video: element, verbs, move };
 }
 
-describe('StageVideo on a device', () => {
-  it('plays the source muted and looping with no press, and shows the look it was given', () => {
-    const { rerender } = render(<StageVideo src="https://a.test/a.mp4?x=1&y=</script>" fit="cover" poster="https://a.test/p.png" stallSeconds={5} />);
+describe("StageVideo on a device", () => {
+  it("plays the source muted and looping with no press, and shows the look it was given", () => {
+    const { rerender } = render(
+      <StageVideo
+        src="https://a.test/a.mp4?x=1&y=</script>"
+        fit="cover"
+        poster="https://a.test/p.png"
+        stallSeconds={5}
+      />,
+    );
     expect(view().mediaPlaybackRequiresUserAction).toBe(false);
     const { video, verbs } = openVideo();
-    expect([video.muted, video.loop, video.getAttribute('src'), video.getAttribute('poster'), video.style.objectFit]).toEqual([
+    expect([
+      video.muted,
+      video.loop,
+      video.getAttribute("src"),
+      video.getAttribute("poster"),
+      video.style.objectFit,
+    ]).toEqual([
       true,
       true,
-      'https://a.test/a.mp4?x=1&y=</script>',
-      'https://a.test/p.png',
-      'cover',
+      "https://a.test/a.mp4?x=1&y=</script>",
+      "https://a.test/p.png",
+      "cover",
     ]);
-    rerender(<StageVideo src="https://a.test/a.mp4?x=1&y=</script>" fit="contain" stallSeconds={5} />);
-    expect([video.style.objectFit, video.hasAttribute('poster')]).toEqual(['contain', false]);
+    rerender(
+      <StageVideo
+        src="https://a.test/a.mp4?x=1&y=</script>"
+        fit="contain"
+        stallSeconds={5}
+      />,
+    );
+    expect([video.style.objectFit, video.hasAttribute("poster")]).toEqual([
+      "contain",
+      false,
+    ]);
     expect(verbs.play).toHaveBeenCalledTimes(1);
   });
 
-  it('counts a moving playhead as progress, then a still one as a stall that releases the video', async () => {
+  it("counts a moving playhead as progress, then a still one as a stall that releases the video", async () => {
     const onFail = vi.fn();
-    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
+    render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+    );
     const { video, move } = openVideo();
     for (const second of [1, 2, 3]) {
       await pass(4000);
@@ -187,101 +283,194 @@ describe('StageVideo on a device', () => {
     await pass(4000);
     move(3);
     await pass(1000);
-    expect(onFail.mock.calls).toEqual([['stall']]);
-    expect(video.hasAttribute('src')).toBe(false);
+    expect(onFail.mock.calls).toEqual([["stall"]]);
+    expect(video.hasAttribute("src")).toBe(false);
   });
 
-  it('names a refused start, and is silent about a failed poster', async () => {
+  it("names a refused start, and is silent about a failed poster", async () => {
     const onFail = vi.fn();
-    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
-    const { page, video } = openVideo(() => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })));
-    video.dispatchEvent(new page.Event('error'));
+    render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+    );
+    const { page, video } = openVideo(() =>
+      Promise.reject(
+        Object.assign(new Error("no"), { name: "NotAllowedError" }),
+      ),
+    );
+    video.dispatchEvent(new page.Event("error"));
     expect(onFail).not.toHaveBeenCalled();
     await pass(0);
-    expect(onFail.mock.calls).toEqual([['play-rejected']]);
+    expect(onFail.mock.calls).toEqual([["play-rejected"]]);
   });
 
-  it('goes nowhere else, and is an error when its page does not open', () => {
+  it("goes nowhere else, and is an error when its page does not open", () => {
     const onFail = vi.fn();
-    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
-    expect(view().onShouldStartLoadWithRequest({ url: 'about:blank', isTopFrame: true })).toBe(true);
-    expect(view().onShouldStartLoadWithRequest({ url: 'https://evil.test/', isTopFrame: true })).toBe(false);
+    render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+    );
+    expect(
+      view().onShouldStartLoadWithRequest({
+        url: "about:blank",
+        isTopFrame: true,
+      }),
+    ).toBe(true);
+    expect(
+      view().onShouldStartLoadWithRequest({
+        url: "https://evil.test/",
+        isTopFrame: true,
+      }),
+    ).toBe(false);
     act(() => view().onError());
-    expect(onFail.mock.calls).toEqual([['error']]);
+    expect(onFail.mock.calls).toEqual([["error"]]);
   });
 });
 
-describe('StageVideo on a device, over time', () => {
-  it('counts a loop wrap as progress: a clip of one frame shows the same playhead for ever', async () => {
+describe("StageVideo on a device, over time", () => {
+  it("counts a loop wrap as progress: a clip of one frame shows the same playhead for ever", async () => {
     const onFail = vi.fn();
-    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
+    render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+    );
     const { page, video } = openVideo();
     for (let pass5 = 0; pass5 < 3; pass5 += 1) {
       await pass(4000);
-      video.dispatchEvent(new page.Event('seeked'));
+      video.dispatchEvent(new page.Event("seeked"));
     }
     expect(onFail).not.toHaveBeenCalled();
   });
 
-  it('starts the video again when the app is back in front, and counts a full window from there', async () => {
+  it("starts the video again when the app is back in front, and counts a full window from there", async () => {
     const go = appSwitch();
     const onFail = vi.fn();
-    render(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
+    render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+    );
     const { verbs } = openVideo();
-    go('background');
+    go("background");
     await pass(20_000);
     expect(verbs.play).toHaveBeenCalledTimes(1);
-    go('active');
+    go("active");
     expect(verbs.play).toHaveBeenCalledTimes(2);
     await pass(4000);
     expect(onFail).not.toHaveBeenCalled();
     await pass(1000);
-    expect(onFail.mock.calls).toEqual([['stall']]);
+    expect(onFail.mock.calls).toEqual([["stall"]]);
   });
 
-  it('keeps a failed video in sight for its poster, and hides it without one', () => {
-    render(<StageVideo src="https://a.test/a.mp4" fit="cover" poster="https://a.test/p.png" dataTestId="with" stallSeconds={5} />);
+  it("keeps a failed video in sight for its poster, and hides it without one", () => {
+    render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        poster="https://a.test/p.png"
+        dataTestId="with"
+        stallSeconds={5}
+      />,
+    );
     act(() => view().onError());
-    render(<StageVideo src="https://a.test/a.mp4" fit="cover" dataTestId="without" stallSeconds={5} />);
-    expect(screen.getByTestId('without')).toHaveStyle({ opacity: '1' });
+    render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        dataTestId="without"
+        stallSeconds={5}
+      />,
+    );
+    expect(screen.getByTestId("without")).toHaveStyle({ opacity: "1" });
     act(() => view().onError());
-    expect(screen.getByTestId('with')).toHaveStyle({ opacity: '1' });
-    expect(screen.getByTestId('without')).toHaveStyle({ opacity: '0' });
+    expect(screen.getByTestId("with")).toHaveStyle({ opacity: "1" });
+    expect(screen.getByTestId("without")).toHaveStyle({ opacity: "0" });
   });
 
-  it('wears the last look when it changed before the page was there', () => {
-    const { rerender } = render(<StageVideo src="https://a.test/a.mp4" fit="cover" poster="https://a.test/p.png" stallSeconds={5} />);
-    rerender(<StageVideo src="https://a.test/a.mp4" fit="contain" poster="https://a.test/q.png" stallSeconds={5} />);
+  it("wears the last look when it changed before the page was there", () => {
+    const { rerender } = render(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        poster="https://a.test/p.png"
+        stallSeconds={5}
+      />,
+    );
+    rerender(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="contain"
+        poster="https://a.test/q.png"
+        stallSeconds={5}
+      />,
+    );
     const { video } = openVideo();
     act(() => view().onLoad());
-    expect([video.style.objectFit, video.getAttribute('poster')]).toEqual(['contain', 'https://a.test/q.png']);
+    expect([video.style.objectFit, video.getAttribute("poster")]).toEqual([
+      "contain",
+      "https://a.test/q.png",
+    ]);
   });
 
-  it('plays afresh on a screen hidden and shown again, and still hears a refused start', async () => {
+  it("plays afresh on a screen hidden and shown again, and still hears a refused start", async () => {
     const onFail = vi.fn();
-    const { hide, show } = hideable(<StageVideo src="https://a.test/a.mp4" fit="cover" stallSeconds={5} onFail={onFail} />);
+    const { hide, show } = hideable(
+      <StageVideo
+        src="https://a.test/a.mp4"
+        fit="cover"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+    );
     const first = openVideo();
     await hide();
-    expect(first.video.hasAttribute('src')).toBe(false);
+    expect(first.video.hasAttribute("src")).toBe(false);
     await pass(20_000);
     await show();
     expect(device.mounted).toBe(2);
-    openVideo(() => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })));
+    openVideo(() =>
+      Promise.reject(
+        Object.assign(new Error("no"), { name: "NotAllowedError" }),
+      ),
+    );
     await pass(0);
-    expect(onFail.mock.calls).toEqual([['play-rejected']]);
+    expect(onFail.mock.calls).toEqual([["play-rejected"]]);
   });
 });
 
 /** The API's player inside the page, driven by hand. */
 function openPlayer() {
   const state = { time: 0, state: -1, calls: [] as string[] };
-  const setup: { videoId?: string; events?: Record<string, (event: unknown) => void> } = {};
+  const setup: {
+    videoId?: string;
+    events?: Record<string, (event: unknown) => void>;
+  } = {};
   const verb = (name: string) => (): void => void state.calls.push(name);
   const face = {
     getCurrentTime: () => state.time,
     getDuration: () => 60,
     getPlayerState: () => state.state,
-    ...Object.fromEntries(['mute', 'playVideo', 'unloadModule', 'destroy', 'seekTo'].map((name) => [name, verb(name)])),
+    ...Object.fromEntries(
+      ["mute", "playVideo", "unloadModule", "destroy", "seekTo"].map((name) => [
+        name,
+        verb(name),
+      ]),
+    ),
   };
   const opened = openPage((window) => {
     function Player(_id: string, given: typeof setup): typeof face {
@@ -291,124 +480,210 @@ function openPlayer() {
     Object.assign(window, { YT: { Player } });
   });
   (opened.onYouTubeIframeAPIReady as () => void)();
-  const emit = (name: string, data = 0): void => setup.events?.[name]?.({ target: face, data });
+  const emit = (name: string, data = 0): void =>
+    setup.events?.[name]?.({ target: face, data });
   return { player: state, setup, emit, page: opened };
 }
 
-describe('StageEmbed on a device', () => {
-  it('builds the player on the privacy origin, mutes and starts it, and shows it once its picture is clean', async () => {
+describe("StageEmbed on a device", () => {
+  it("builds the player on the privacy origin, mutes and starts it, and shows it once its picture is clean", async () => {
     const onShown = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onShown={onShown} />);
-    expect(view().source.baseUrl).toBe('https://www.youtube-nocookie.com');
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+        onShown={onShown}
+      />,
+    );
+    expect(view().source.baseUrl).toBe("https://www.youtube-nocookie.com");
     const { player, setup, emit, page } = openPlayer();
     await pass(0);
-    expect(setup.videoId).toBe('dQw4w9WgXcQ');
-    emit('onReady');
-    expect(player.calls).toEqual(expect.arrayContaining(['mute', 'playVideo', 'unloadModule']));
+    expect(setup.videoId).toBe("dQw4w9WgXcQ");
+    emit("onReady");
+    expect(player.calls).toEqual(
+      expect.arrayContaining(["mute", "playVideo", "unloadModule"]),
+    );
     player.state = 1;
-    emit('onStateChange', 1);
+    emit("onStateChange", 1);
     expect(onShown).not.toHaveBeenCalled();
     await pass(4600);
     expect(onShown.mock.calls).toEqual([[true]]);
     page.close();
   });
 
-  it('gives the player its own reason, and destroys it', async () => {
+  it("gives the player its own reason, and destroys it", async () => {
     const onFail = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onFail={onFail} />);
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+        onFail={onFail}
+      />,
+    );
     const { player, emit, page } = openPlayer();
     await pass(0);
-    emit('onError', 150);
-    expect(onFail.mock.calls).toEqual([['embed-blocked']]);
-    expect(player.calls).toContain('destroy');
-    expect(screen.queryAllByTestId('web-view')).toHaveLength(0);
+    emit("onError", 150);
+    expect(onFail.mock.calls).toEqual([["embed-blocked"]]);
+    expect(player.calls).toContain("destroy");
+    expect(screen.queryAllByTestId("web-view")).toHaveLength(0);
     page.close();
   });
 
-  it('is offline when the page does not open or never answers, and never loads an invalid id', async () => {
+  it("is offline when the page does not open or never answers, and never loads an invalid id", async () => {
     const lost = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onFail={lost} />);
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+        onFail={lost}
+      />,
+    );
     await act(async () => view().onError());
-    expect(lost.mock.calls).toEqual([['offline']]);
+    expect(lost.mock.calls).toEqual([["offline"]]);
     const silent = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={9} onFail={silent} />);
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={9}
+        onFail={silent}
+      />,
+    );
     await pass(9000);
-    expect(silent.mock.calls).toEqual([['offline']]);
+    expect(silent.mock.calls).toEqual([["offline"]]);
     const invalid = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="live_stream" fit="contain" stallSeconds={9} onFail={invalid} />);
-    expect(invalid.mock.calls).toEqual([['invalid']]);
-    expect(screen.queryAllByTestId('web-view')).toHaveLength(0);
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="live_stream"
+        fit="contain"
+        stallSeconds={9}
+        onFail={invalid}
+      />,
+    );
+    expect(invalid.mock.calls).toEqual([["invalid"]]);
+    expect(screen.queryAllByTestId("web-view")).toHaveLength(0);
   });
 
-  it('is not a stall while the page says the playhead moves, and is one when it stops', async () => {
+  it("is not a stall while the page says the playhead moves, and is one when it stops", async () => {
     const onFail = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={5} onFail={onFail} />);
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={5}
+        onFail={onFail}
+      />,
+    );
     const { player, emit, page } = openPlayer();
     await pass(0);
-    emit('onReady');
+    emit("onReady");
     player.state = 1;
-    emit('onStateChange', 1);
+    emit("onStateChange", 1);
     for (let second = 1; second <= 15; second += 1) {
       player.time = second;
       await pass(1000);
     }
     expect(onFail).not.toHaveBeenCalled();
     await pass(6000);
-    expect(onFail.mock.calls).toEqual([['stall']]);
+    expect(onFail.mock.calls).toEqual([["stall"]]);
     page.close();
   });
 
-  it('is out of sight until its picture is clean', async () => {
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} />);
+  it("is out of sight until its picture is clean", async () => {
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+      />,
+    );
     const { player, emit, page } = openPlayer();
     await pass(0);
-    emit('onReady');
+    emit("onReady");
     player.state = 1;
-    emit('onStateChange', 1);
+    emit("onStateChange", 1);
     await pass(4000);
-    expect(screen.getByTestId('stage-embed')).toHaveStyle({ opacity: '0' });
+    expect(screen.getByTestId("stage-embed")).toHaveStyle({ opacity: "0" });
     await pass(600);
-    expect(screen.getByTestId('stage-embed')).toHaveStyle({ opacity: '1' });
+    expect(screen.getByTestId("stage-embed")).toHaveStyle({ opacity: "1" });
     page.close();
   });
 
-  it('is offline at once when the script of the API does not load', async () => {
+  it("is offline at once when the script of the API does not load", async () => {
     const onFail = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onFail={onFail} />);
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+        onFail={onFail}
+      />,
+    );
     const page = openPage();
-    page.document.querySelector('script[src]')?.dispatchEvent(new page.Event('error'));
+    page.document
+      .querySelector("script[src]")
+      ?.dispatchEvent(new page.Event("error"));
     await pass(0);
-    expect(onFail.mock.calls).toEqual([['offline']]);
+    expect(onFail.mock.calls).toEqual([["offline"]]);
     page.close();
   });
 
-  it('ignores a word it does not know', async () => {
+  it("ignores a word it does not know", async () => {
     const onFail = vi.fn();
-    render(<StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={60} onFail={onFail} />);
+    render(
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+        onFail={onFail}
+      />,
+    );
     const { page } = openPlayer();
     await pass(0);
-    for (const type of ['news', 'toString', 7, null]) {
-      expect(() => view().onMessage({ nativeEvent: { data: JSON.stringify({ type }) } })).not.toThrow();
+    for (const type of ["news", "toString", 7, null]) {
+      expect(() =>
+        view().onMessage({ nativeEvent: { data: JSON.stringify({ type }) } }),
+      ).not.toThrow();
     }
     expect(onFail).not.toHaveBeenCalled();
     page.close();
   });
 
-  it('plays again, and is never offline, on a screen React hid and showed again', async () => {
+  it("plays again, and is never offline, on a screen React hid and showed again", async () => {
     const onFail = vi.fn();
     const onShown = vi.fn();
     const { hide, show } = hideable(
-      <StageEmbed provider="youtube" videoId="dQw4w9WgXcQ" fit="contain" stallSeconds={9} onFail={onFail} onShown={onShown} />,
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={9}
+        onFail={onFail}
+        onShown={onShown}
+      />,
     );
-    let player: ReturnType<typeof openPlayer> | null = null;
+    const players: ReturnType<typeof openPlayer>[] = [];
     const play = async (): Promise<void> => {
       // A page says that the API is there ONCE: only one opened since the last says it again.
-      if (device.mounted > device.opened) player = openPlayer();
+      if (device.mounted > device.opened) players.push(openPlayer());
+      const player = players.at(-1);
       await pass(0);
-      player?.emit('onReady');
-      player?.emit('onStateChange', 1);
+      player?.emit("onReady");
+      player?.emit("onStateChange", 1);
       for (let second = 1; second <= 10; second += 1) {
-        if (player !== null) Object.assign(player.player, { state: 1, time: second });
+        if (player) Object.assign(player.player, { state: 1, time: second });
         await pass(1000);
       }
     };
@@ -416,10 +691,10 @@ describe('StageEmbed on a device', () => {
     await hide();
     await pass(20_000);
     await show();
-    const shownAgain = screen.getByTestId('stage-embed').style.opacity;
+    const shownAgain = screen.getByTestId("stage-embed").style.opacity;
     await play();
     expect(onFail).not.toHaveBeenCalled();
-    expect(shownAgain).toBe('0');
+    expect(shownAgain).toBe("0");
     expect(onShown.mock.calls).toEqual([[true], [false], [true]]);
   });
 });
