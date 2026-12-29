@@ -279,12 +279,24 @@ function SubmitButton({ form, gateClosed }: { form: SignupState; gateClosed: boo
 /**
  * White, not the brand's solid: the provider's own colours carry the button,
  * and a multicolour mark on red is unreadable. An outlined button paints no
- * ground of its own, so the ground lies behind it, exactly its size.
+ * ground of its own, so the ground lies behind it, exactly its size. The edge
+ * is the ground's too: an Alert draws its button's border see-through, which
+ * alone is too faint to tell the button from the panel.
  */
 function OnWhite({ children }: { children: ReactNode }): JSX.Element {
   return (
     <Box position="relative">
-      <Box position="absolute" top={INBOX_BUTTON_DROP} right={0} bottom={0} left={0} bg="paper" radius="field" />
+      <Box
+        position="absolute"
+        top={INBOX_BUTTON_DROP}
+        right={0}
+        bottom={0}
+        left={0}
+        bg="paper"
+        radius="field"
+        bordered
+        borderColor="field"
+      />
       <Box position="relative">{children}</Box>
     </Box>
   );

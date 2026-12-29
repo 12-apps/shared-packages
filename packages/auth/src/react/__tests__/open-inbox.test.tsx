@@ -89,6 +89,15 @@ async function signUp(email: string, inboxSender?: string) {
   await screen.findByTestId("signup-verification-sent");
 }
 
+/** WCAG's relative luminance of an `rgb()` colour. */
+function luminance(colour: string): number {
+  const [r = 0, g = 0, b = 0] = (colour.match(/\d+/g) ?? []).map((channel) => {
+    const value = Number(channel) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 describe("the account-created screen", () => {
   it("offers to open Gmail on the confirmation, in a new tab", async () => {
     await signUp("ana@gmail.com", "Paladira");
@@ -116,6 +125,15 @@ describe("the account-created screen", () => {
     expect(getComputedStyle(ground).position).toBe("absolute");
     expect(getComputedStyle(ground).top).toBe("4px");
     expect(Number.parseFloat(getComputedStyle(ground).bottom)).toBe(0);
+  });
+
+  it("holds the button's edge at 3:1 on its white, under the alert's faint border", async () => {
+    await signUp("ana@gmail.com", "Paladira");
+
+    const ground = screen.getByTestId("signup-open-inbox").parentElement?.previousElementSibling as HTMLElement;
+    const edge = getComputedStyle(ground);
+    expect(edge.borderTopStyle).toBe("solid");
+    expect(1.05 / (luminance(edge.borderTopColor) + 0.05)).toBeGreaterThanOrEqual(3);
   });
 
   it("offers to open Outlook for a Hotmail address", async () => {
