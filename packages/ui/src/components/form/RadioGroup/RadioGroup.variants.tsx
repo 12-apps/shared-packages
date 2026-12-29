@@ -21,9 +21,8 @@ import {
 } from './RadioGroup.styles';
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption, RadioGroupProps } from './RadioGroup.types';
-import { fillAround } from '../../../tokens/page-around';
 import { muiSize } from '../../../tokens/vocabulary';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 import { inkOf } from '../../typography/Text/Text.ink';
 import type { RadioProps } from '@mui/material/Radio/index.js';
 
@@ -217,11 +216,11 @@ const BODY_LOOK_SX = {
  * 4.5:1 (4.28:1 measured, FUT-6802), so there it takes `Text`'s `onTint` step
  * of the muted ink (`Text.ink.ts`): still quieter than the label, and clear of
  * AA on the tint in both modes. Inside a filled `Box` the tint lies on the
- * fill, and the muted ink is calculated on the two like any quiet word there.
+ * fill, and that step is held on the two.
  */
 const descriptionInk = (picked: boolean) => (theme: Theme): string =>
-  picked && !fillAround(theme)
-    ? inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, theme })
+  picked
+    ? heldOnFill(theme, inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, theme }))
     : wordHere(theme, 'secondary');
 
 /** The presentational radio mark of `indicator`: the card itself is the radio. */

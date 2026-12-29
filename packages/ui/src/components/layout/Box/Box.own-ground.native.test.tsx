@@ -4,6 +4,7 @@ import { Text as RNText, View } from 'react-native';
 
 import { ownGroundCases } from './__tests__/Box.own-ground.cases';
 import { Box } from './Box.native';
+import { EN_US_CODE_EDITOR_COPY } from '../../../en-US.form';
 import { EN_US_SETTING_CARD_COPY } from '../../../en-US.layout';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -18,6 +19,7 @@ import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { DialogContent } from '../../feedback/Dialog/DialogParts.native';
 import { Modal } from '../../feedback/Modal/Modal.native';
 import { Button } from '../../form/Button/Button.native';
+import { CodeEditor } from '../../form/CodeEditor/CodeEditor.native';
 import { Command } from '../../form/Command/Command.native';
 import { FormLabel, FormMessage } from '../../form/Form/Form.native';
 import { Input } from '../../form/Input/Input.native';
@@ -71,6 +73,7 @@ ownGroundCases({
   parts: {
     "a host's own paper": { part: <HostPaper /> },
     TargetCard: { part: <TargetCard heading="Heading" onClick={noop}>{words}</TargetCard> },
+    CodeEditor: { part: <CodeEditor copy={EN_US_CODE_EDITOR_COPY} language="json" value="{}" onChange={noop} /> },
     Panel: { part: <Panel title={<Text>Title</Text>}>{words}</Panel> },
     SettingCard: { part: <SettingCard copy={EN_US_SETTING_CARD_COPY} title="Title" summary="Summary" defaultOpen onSave={noop}>{words}</SettingCard> },
     SettingGroup: { part: <SettingGroup copy={EN_US_SETTING_CARD_COPY} title="Title" inactiveHint="Hint" checked onChange={noop}>{words}</SettingGroup> },

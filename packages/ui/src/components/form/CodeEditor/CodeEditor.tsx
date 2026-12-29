@@ -13,6 +13,7 @@ import type { CodeEditorProps } from './CodeEditor.types';
 import { EditorToolbar } from './CodeEditorToolbar';
 
 import { frameStops, loadingInk, placeholderInk } from './CodeEditor.inks';
+import { onPage } from '../../../platform/on-page';
 import { uiInk } from '../../../tokens/ink';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -142,7 +143,7 @@ export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
     lineNumbers,
     readOnly });
 
-  return (
+  return onPage(
     <EditorContainer elevation={2} data-testid={dataTestId || 'code-editor'}>
       {showToolbar && (
         <EditorToolbar
@@ -177,6 +178,6 @@ export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
           loading={<EditorLoading label={copy.loading} />}
         />
       </EditorWrapper>
-    </EditorContainer>
+    </EditorContainer>,
   );
 };
