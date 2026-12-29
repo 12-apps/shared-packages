@@ -1,6 +1,6 @@
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 
 // A server render has no layout to measure, and React warns about
 // `useLayoutEffect` there; the effect below only measures, so on the server
@@ -10,7 +10,14 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 import { remPx } from '../../../tokens/relative';
 
 import type { ColumnConfig, TableProps, VirtualWindow } from './Table.types';
-import { TABLE_DEFAULTS, definedProps, resolveTableDensity } from './Table.helpers';
+import {
+  TABLE_DEFAULTS,
+  definedProps,
+  headerRefFor,
+  resolveTableDensity,
+  tableRowHeight,
+  virtualHeight,
+} from './Table.helpers';
 import { allRowKeys, tableRows, toggleSelection } from './Table.model';
 import { priorityHidden, widthClassOf } from './Table.responsive';
 
@@ -205,4 +212,17 @@ export const useResolvedTable = (props: TableProps): TableProps => {
   const resolved = { ...TABLE_DEFAULTS, ...definedProps(props) } as TableProps;
   // Never from the theme (FUT-2886) — see `resolveTableDensity`.
   return { ...resolved, density: resolveTableDensity(resolved.density), data: rows };
+};
+
+/** The resolved table's virtual window: `windowHeight` is undefined when it has none. */
+export const useTableWindow = (table: TableProps, headRef: RefObject<globalThis.HTMLTableSectionElement | null>) => {
+  const windowHeight = virtualHeight(table);
+  const { visibleItems, handleScroll } = useVirtualScrolling(
+    table.data ?? [],
+    tableRowHeight(table.rowHeight) || 40,
+    windowHeight ?? 400,
+    table.overscan,
+    headerRefFor(windowHeight, headRef),
+  );
+  return { windowHeight, visibleItems, handleScroll };
 };

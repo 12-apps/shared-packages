@@ -17,13 +17,10 @@ import React from 'react';
 import type { ColumnConfig, TableDensity, TableProps, TableStripeColor } from './Table.types';
 import {
   containerStyle,
-  headerRefFor,
   scrollerRadiusStyle,
   tableDomProps,
-  tableRowHeight,
-  virtualHeight,
 } from './Table.helpers';
-import { useResolvedTable, useTableSelection, useVirtualScrolling } from './Table.hooks';
+import { useResolvedTable, useTableSelection, useTableWindow } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
 import { bodyCellStyle } from './TableCellLook';
@@ -192,14 +189,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
   const finalColumns = columnsFor(p, selection);
   const showToggle = showsColumnToggle(p, selection);
   const headRef = React.useRef<globalThis.HTMLTableSectionElement>(null);
-  const windowHeight = virtualHeight(p);
-  const { visibleItems, handleScroll } = useVirtualScrolling(
-    p.data ?? [],
-    tableRowHeight(p.rowHeight) || 40,
-    windowHeight ?? 400,
-    p.overscan,
-    headerRefFor(windowHeight, headRef),
-  );
+  const { windowHeight, visibleItems, handleScroll } = useTableWindow(p, headRef);
 
   return (
     <Box position="relative">
