@@ -22,7 +22,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 |---|---|---|
 | `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p` |
 | `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` `'auto'` | margin, same rules; `'auto'` takes the free room on that side, so `mt="auto"` pushes a box to the bottom of a column and `ml="auto"` to the end of a row. The parent must be a flex box on the web (`direction`, `align`, `justify` or `gap` set), or a grid: in a plain block CSS computes an auto top or bottom margin to 0 |
-| `gap` | `number` | between children; makes the box a flex container |
+| `gap` | `number` `'rem(N)'` | between children, in spacing units or in design px that follow the type scale (see [A gap in rem](#a-gap-in-rem)); makes the box a flex container |
 | `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
 | `direction` | `row` `column` `row-reverse` `column-reverse` | makes the box a flex container (`column` when only `gap`/`align`/`justify` is set) |
 | `align` | `start` `center` `end` `stretch` `baseline` | `alignItems` |
@@ -377,6 +377,13 @@ A number is px. Each other corner has its own spelling:
 | `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
 | `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
 | `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
+
+## A gap in rem
+
+A number is a multiple of the theme's spacing, which is px. `gap="rem(20)"` is 20 design px written
+through the type scale, as `sx={{ gap: sxRem(20) }}` is, so the gap grows with the reader's font size.
+Native draws 20dp: a `View`'s lengths do not follow the font size there. A grid's `{ min }` columns
+subtract the same gap. `rowGap` and `columnGap` take a number only, and win on their own axis.
 
 ## A measured length: `px(N)`
 

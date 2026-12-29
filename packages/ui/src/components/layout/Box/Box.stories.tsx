@@ -114,6 +114,20 @@ export const Corners: Story = {
   ),
 };
 
+/** A gap in design px that follow the type scale, beside the same 16 as spacing units: they differ once the root font size is not 16px. */
+export const RemGap: Story = {
+  render: () => (
+    <Box gap={3}>
+      {(['rem(16)', 2] as const).map((gap) => (
+        <Box key={gap} direction="row" gap={gap} dataTestId={`gap-${gap}`}>
+          <Box bg="primary" width={48} height={40} />
+          <Box bg="primary" width={48} height={40} />
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 /** `component`: the box as another element, with that element's own attributes. */
 export const Elements: Story = {
   render: () => (
