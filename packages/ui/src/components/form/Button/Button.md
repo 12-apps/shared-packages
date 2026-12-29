@@ -76,6 +76,7 @@ import { Button } from '@procurement/ui';
 | `tapSize` | `number \| px(N)` | - | The button as a square of that many design px (`44`; `'px(44)'` is exactly 44px at any text size and density), with no padding and no minimum width, its label or icon centred: a stepper's "+", an icon whose square is not the size's own. Wins over `minTapHeight`, `fullWidth` and `dense`; ignored on an `inline` button. Web: through the type scale; native: the number. See [Square, dense and one-line](#square-dense-and-one-line) |
 | `labelSize` | a `Text` size | the size's own | The label's size (`13` design px, `'sm'`), with the button's line height; the box and the icon stay the size's. Under `below`'s width its `labelSize` wins. Nothing on an `inline` button. Both renderers |
 | `paddingX` | `number \| px(N)` | the size's own | The inline padding on both sides, in design px (`8`, through the type scale) or exactly (`'px(8)'`). Wins over `dense`; `tapSize` wins over it; `below.dense` wins under its width. Nothing on an `inline` button. Both renderers |
+| `paddingY` | `number \| px(N)` | none | The padding above and below the label, in design px or exactly (`'px(6)'`). The size's height stays the floor, so it shows once the label outgrows it (two lines, text at 200%). Beside `paddingX` and `dense`; nothing with `tapSize` nor on an `inline` button. Both renderers |
 | `dense` | `boolean` | `false` | The size's inline padding one step down: 4 / 8 / 12 / 16 / 20px for `xs` to `xl` (`sm` draws 8 where it draws 12). Height, type and minimum width stay the size's. Nothing on an icon-only or `inline` button, nor with `tapSize`. Both renderers |
 | `below` | `{ width, container?, dense?, iconSize?, labelSize? }` | - | What the button changes while a container is narrower than `width` design px (strictly): `dense`, the icon slot's `iconSize` (`'xs'` is 16px) and the label's `labelSize` (a `Text` size, `12`). `container` names a `Box container`; unset asks the nearest one. No container: no change. See [Below a container width](#below-a-container-width). |
 | `noWrap` | `boolean \| oneLine` | `false` | The label stays on one line (web: `white-space: nowrap`). With the value `oneLine` of `@12-apps/ui/button-extras`, a label in a button too narrow for it first uses the side padding, then ends in an ellipsis; the icon and the spinner keep their size. Only a label that is all text. Native: nothing to add, a label is already so there. Wins over `wrapLabel` on both renderers |
@@ -289,8 +290,9 @@ Stories: `Form/Button` › "Shape".
 
 ## A label size, a side padding and an exact px
 
-`labelSize` and `paddingX` size a label and its sides without `sx`, and
-`minTapHeight`, `tapSize` and `paddingX` take `Box`'s `'px(N)'`:
+`labelSize`, `paddingX` and `paddingY` size a label and the room around it
+without `sx`, and `minTapHeight`, `tapSize` and both paddings take `Box`'s
+`'px(N)'`:
 
 ```tsx
 <Button variant="text" size="sm" labelSize={13} paddingX="px(8)" minTapHeight="px(40)">Remover</Button>
