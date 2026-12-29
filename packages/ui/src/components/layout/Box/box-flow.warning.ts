@@ -10,6 +10,7 @@ export interface FlowUse {
   'aria-label'?: unknown;
   'aria-labelledby'?: unknown;
   tabIndex?: unknown;
+  onLayout?: unknown;
 }
 
 const PLAIN_ELEMENTS: readonly unknown[] = ['ul', 'ol', 'dl', 'fieldset'];

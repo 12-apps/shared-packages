@@ -55,6 +55,8 @@ export interface BoxTint {
 export type BoxScrollMargin = number | BoxLengthExpression;
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
+/** A size of the box: a {@link BoxDimension}, or a measured `px(N)` ({@link BoxPx}) that keeps its px at any text size. */
+export type BoxSize = BoxDimension | BoxPx;
 /** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
 export type BoxOffset = number | `${number}%` | BoxPx;
 export type BoxPosition = 'relative' | 'absolute' | 'sticky';
@@ -177,9 +179,9 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   /** px, a percentage, or `auto` (the box's own size). */
   basis?: BoxDimension;
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
-  minHeight?: BoxDimension | BoxPx;
+  minHeight?: BoxSize;
   /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content, `min-content` stops it at its longest word (web only: `BoxMinWidth`). */
-  minWidth?: BoxDimension | 'min-content';
+  minWidth?: BoxSize | 'min-content';
   /**
    * The named area of the parent's grid this box sits in (`grid-area` on the
    * web). Native has no grid: the parent lays its children out in flex there,
@@ -281,10 +283,10 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   scale?: number;
   /** The point `scale` grows from: `'top left'` keeps the top-left corner where it is. */
   transformOrigin?: BoxTransformOrigin;
-  width?: BoxDimension;
-  height?: BoxDimension;
+  width?: BoxSize;
+  height?: BoxSize;
   /** The ceiling a growing box stops at across. */
-  maxWidth?: BoxDimension;
+  maxWidth?: BoxSize;
   /**
    * The ceiling a growing box stops at down the page; `scroll` keeps the rest
    * in reach. A number above 1 is px (dp on native) and never follows the type

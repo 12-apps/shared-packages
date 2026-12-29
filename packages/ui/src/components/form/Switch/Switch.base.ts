@@ -133,7 +133,9 @@ export interface SwitchBaseProps {
    * the areas of two rows that both set it overlap, a touch goes to the nearer
    * switch (web). An ancestor that scrolls or clips cuts the area at its edge.
    * Unset, the touch area is the control's own. Web: through the type scale,
-   * never under the number at a compact density; native: `hitSlop`.
+   * never under the number at a compact density; native: `hitSlop`. On the web
+   * the larger area starts when its file, asked for on mount, arrives; until
+   * then the switch answers at its own size.
    */
   tapSize?: number;
 

@@ -14,6 +14,7 @@ export type {
   BoxBorderSide,
   BoxBaseProps,
   BoxDimension,
+  BoxSize,
   BoxMinWidth,
   BoxDirection,
   BoxFlow,

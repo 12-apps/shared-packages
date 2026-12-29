@@ -653,6 +653,9 @@ export const TapSizeTest: Story = {
     const input = (index: number) => canvas.getByRole('checkbox', { name: `Row ${index}` });
     const drawn = (index: number) => canvas.getByTestId(`tap-${index}`).closest('.MuiSwitch-root') as HTMLElement;
 
+    // The larger area starts when its file arrives.
+    await canvas.findByTestId('tap-0-tap-area');
+
     await step('The area is at least 44px and the drawing and the row are the same', async () => {
       const area = (canvas.getByTestId('tap-0-tap-area').querySelector('rect') as SVGRectElement).getBoundingClientRect();
       await expect(area.width).toBeGreaterThanOrEqual(44);
@@ -744,6 +747,9 @@ export const TapSizeInListsTest: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
     const input = (name: string) => canvas.getByRole<HTMLInputElement>('checkbox', { name });
+
+    // The larger area starts when its file arrives, for every switch at once.
+    await canvas.findAllByTestId('switch-tap-area');
 
     await step('The area at the edge of a list does not make it scroll', async () => {
       const list = canvas.getByTestId('fits');

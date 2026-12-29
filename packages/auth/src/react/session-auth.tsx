@@ -2,10 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
-  useState,
   type JSX,
   type ReactNode,
 } from "react";
@@ -23,6 +20,7 @@ import {
   type OpenSignIn,
   type PageLocation,
 } from "./sign-in-handoff";
+import { sessionReads, useSessionReads } from "./session-reads";
 
 /**
  * The session half of the auth surface: who is signed in, signing in and
@@ -124,6 +122,10 @@ export interface SessionAuthConfig {
    * else that replaces `globalThis.fetch` afterwards. Reading it once froze the
    * client onto the real `fetch`, and every suite that stubs the global then
    * hung on a session request nothing was left to answer.
+   *
+   * It must honour `signal`: `signOut` waits at most two seconds for the session
+   * reads still open and then stops them. Nothing such a read answers later
+   * reaches the screen, but what it stores on the device is out of reach.
    */
   fetchImpl?: typeof fetch;
   /**
@@ -153,9 +155,14 @@ export interface SessionAuth {
   useSession: () => SessionContextValue;
 }
 
-async function fetchSession(basePath: string, fetchImpl: typeof fetch): Promise<Session | null> {
+async function fetchSession(
+  basePath: string,
+  fetchImpl: typeof fetch,
+  signal: AbortSignal,
+): Promise<Session | null> {
   const response = await fetchImpl(`${basePath}/session`, {
     credentials: "same-origin",
+    signal,
     headers: { Accept: "application/json" },
   });
   if (!response.ok) throw new Error(`Session request failed: ${response.status}`);
@@ -292,42 +299,6 @@ export function perCallFetch(fetchImpl?: typeof fetch): typeof fetch {
   return fetchImpl ?? ((...args) => globalThis.fetch(...args));
 }
 
-/**
- * Who is signed in, and how to read it again. Reads can overlap (one from
- * before a sign-in, one after), so an answer older than the one on screen is
- * dropped. A read that fails shows nobody but is no answer: an older one still
- * counts, unless it started before a sign-out (`signedOut`), which voids it.
- */
-function useSessionReads(basePath: string, fetchImpl: typeof fetch) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [status, setStatus] = useState<SessionStatus>("loading");
-  const started = useRef(0);
-  const shown = useRef(0);
-
-  const readSession = useCallback(async (signedOut = false): Promise<Session | null> => {
-    if (signedOut) shown.current = started.current;
-    started.current += 1;
-    const read = started.current;
-    const answer = await fetchSession(basePath, fetchImpl).catch(() => undefined);
-    const next = answer ?? null;
-    if (read > shown.current) {
-      if (answer !== undefined) shown.current = read;
-      setSession(next);
-      setStatus(next ? "authenticated" : "unauthenticated");
-    }
-    return next;
-  }, [basePath, fetchImpl]);
-  const refresh = useCallback(async () => {
-    await readSession();
-  }, [readSession]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  return { session, status, readSession, refresh };
-}
-
 /** Build the session surface. One call, one config object. */
 export function createSessionAuth(config: SessionAuthConfig = {}): SessionAuth {
   const basePath = config.basePath ?? "/api/auth";
@@ -338,10 +309,13 @@ export function createSessionAuth(config: SessionAuthConfig = {}): SessionAuth {
   // Decided by what the host handed in, never by whether an address exists.
   const appLocation = openSignIn ? () => NO_PAGE : pageLocation;
 
+  const reads = sessionReads();
+  const readAnswer = (signal: AbortSignal) => fetchSession(basePath, fetchImpl, signal);
+
   const SessionContext = createContext<SessionContextValue | null>(null);
 
   function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
-    const { session, status, readSession, refresh } = useSessionReads(basePath, fetchImpl);
+    const { session, status, readSession, refresh, signOutWith } = useSessionReads(reads, readAnswer);
 
     const signIn = useCallback(
       async (provider?: string, callbackUrl?: string) => {
@@ -371,12 +345,12 @@ export function createSessionAuth(config: SessionAuthConfig = {}): SessionAuth {
     );
     const { signInWithPassword, signInWithLink } = useCredentialsSignIn(post, refresh);
 
-    const signOut = useCallback(async () => {
+    const signOut = useCallback(() => {
       const post = () => postSignOut(basePath, fetchImpl);
-      if (forgetSignIn) return signOutOfDevice(post, forgetSignIn, () => readSession(true));
-      await post();
-      await readSession(true);
-    }, [readSession]);
+      return signOutWith((readAfter) =>
+        forgetSignIn ? signOutOfDevice(post, forgetSignIn, readAfter) : post().then(readAfter),
+      );
+    }, [signOutWith]);
 
     const value = useMemo(
       () => ({ session, status, refresh, signIn, signInWithPassword, signInWithLink, signOut }),

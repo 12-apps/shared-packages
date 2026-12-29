@@ -28,6 +28,7 @@ import {
   spokenProps,
   textRoom,
 } from './TableCell.native';
+import { fixedAt, holdsFirst, type FixedColumn } from './TableFixed.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
@@ -90,6 +91,8 @@ interface HeaderProps {
   onSelectAll: (selected: boolean) => void;
   /** The variant's header fill; part A's when unset. */
   ink?: TableVariantInk;
+  /** What keeps the first column in sight, under `fixedColumns`. */
+  fixed?: FixedColumn;
   testID: string;
 }
 
@@ -191,7 +194,8 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           />
         </CheckCell>
       )}
-      {columns.map((column, index) => (
+      {columns.map((column, index) =>
+        fixedAt(index, props.fixed, { bg: ink.headerBg, tint: ink.headerTint }, column.key, (
         <HeaderCell
           key={column.key}
           theme={theme}
@@ -202,10 +206,11 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           sortable={props.sortable}
           sortConfig={props.sortConfig}
           onSortChange={props.onSortChange}
-          held={ownHeader(column) !== undefined || compares(columns)}
+          held={ownHeader(column) !== undefined || compares(columns) || holdsFirst(props.fixed, index)}
           testID={`${testID}-${column.key}`}
         />
-      ))}
+        )),
+      )}
     </Box>
   );
 };
@@ -228,6 +233,8 @@ interface RowProps {
   stripeFill?: { bg?: BoxBackground; tint?: BoxTint };
   /** A virtual row's fixed height in dp, in place of the density's minimum. */
   height?: number;
+  /** What keeps the first column in sight, under `fixedColumns`. */
+  fixed?: FixedColumn;
   testID: string;
 }
 
@@ -364,7 +371,7 @@ export const BodyRow: React.FC<RowProps> = props => {
       )}
       {columns.map((column, at) => {
         const content = contents[at];
-        return (
+        return fixedAt(at, props.fixed, fill, column.key, (
           // The cell clips (FUT-8543): whatever it holds never paints over the next column.
           // On a device it says its column (FUT-8553), and its row when one is named (FUT-9402).
           <View
@@ -377,9 +384,9 @@ export const BodyRow: React.FC<RowProps> = props => {
               CELL_CLIP,
             ]}
           >
-            {held ? <Held>{content}</Held> : content}
+            {held || holdsFirst(props.fixed, at) ? <Held>{content}</Held> : content}
           </View>
-        );
+        ));
       })}
     </Box>
   );
