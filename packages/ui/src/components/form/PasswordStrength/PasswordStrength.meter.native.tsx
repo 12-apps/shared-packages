@@ -3,13 +3,13 @@ import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-nat
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import type { PasswordStrengthVariant } from './PasswordStrength.base';
+import { barPaint, dialPaint, stepPaint } from './PasswordStrength.look';
 import {
   BAR,
   DIAL,
   MOTION,
   STEPS,
   stepStates,
-  strengthBarShade,
   strengthTone,
   type StepState,
   type StrengthTone,
@@ -17,7 +17,6 @@ import {
 import { CSS_EASE } from '../../../platform/entrance.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { drop } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -35,27 +34,20 @@ export const tonePalette = (theme: UiTheme, tone: StrengthTone): UiPaletteColor 
 
 interface GradientStop {
   color: string;
-  opacity: number;
+  /** The share of the colour that is painted. */
+  share: number;
 }
 
-/** A gradient over the box it is in: left to right, or corner to corner. It is stretched, so it needs no measure. */
-export function GradientFill({
-  from,
-  to,
-  diagonal = false,
-}: {
-  from: GradientStop;
-  to: GradientStop;
-  diagonal?: boolean;
-}): React.JSX.Element {
+/** A gradient over the box it is in, corner to corner. It is stretched, so it needs no measure. */
+export function GradientFill({ from, to }: { from: GradientStop; to: GradientStop }): React.JSX.Element {
   // `useId` writes `:` or `«»`, which a `url(#…)` cannot carry.
   const id = `strength${React.useId().replace(/\W/g, '')}`;
   return (
     <Svg width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
       <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2={diagonal ? '1' : '0'}>
-          <Stop offset={0} stopColor={from.color} stopOpacity={from.opacity} />
-          <Stop offset={1} stopColor={to.color} stopOpacity={to.opacity} />
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset={0} stopColor={from.color} stopOpacity={from.share} />
+          <Stop offset={1} stopColor={to.color} stopOpacity={to.share} />
         </LinearGradient>
       </Defs>
       <Rect width="1" height="1" fill={`url(#${id})`} />
@@ -91,7 +83,7 @@ function LinearMeter({ strength, animated }: MeterProps): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const eased = useEasedStrength(strength, animated);
-  const color = tonePalette(theme, strengthTone(strength))[strengthBarShade(strength)];
+  const paint = barPaint(theme, tonePalette(theme, strengthTone(strength)));
   const radius = BAR.radius * fontScale;
   return (
     <View
@@ -99,7 +91,7 @@ function LinearMeter({ strength, animated }: MeterProps): React.JSX.Element {
         height: BAR.height * fontScale,
         borderRadius: radius,
         overflow: 'hidden',
-        backgroundColor: alpha(theme.palette.action.disabled, BAR.trackAlpha),
+        backgroundColor: paint.track,
       }}
     >
       <Animated.View
@@ -111,11 +103,9 @@ function LinearMeter({ strength, animated }: MeterProps): React.JSX.Element {
           width: '100%',
           left: eased.interpolate({ inputRange: [0, 100], outputRange: ['-100%', '0%'] }),
           borderRadius: radius,
-          overflow: 'hidden',
+          backgroundColor: paint.fill,
         }}
-      >
-        <GradientFill from={{ color, opacity: 1 }} to={{ color, opacity: BAR.fillEndAlpha }} />
-      </Animated.View>
+      />
     </View>
   );
 }
@@ -128,7 +118,7 @@ function CircularMeter({ strength }: Pick<MeterProps, 'strength'>): React.JSX.El
   const { fontScale } = useWindowDimensions();
   const diameter = DIAL.size * fontScale;
   const centre = DIAL.centre * fontScale;
-  const ink = theme.palette.success.main;
+  const paint = dialPaint(theme, strength);
   return (
     <View
       style={[
@@ -137,7 +127,7 @@ function CircularMeter({ strength }: Pick<MeterProps, 'strength'>): React.JSX.El
           width: diameter,
           height: diameter,
           borderRadius: diameter / 2,
-          boxShadow: drop(DIAL.shadowOffset, DIAL.shadowBlur, alpha(ink, strength / DIAL.shadowStrengthDivisor)),
+          boxShadow: drop(DIAL.shadowOffset, DIAL.shadowBlur, paint.glow),
         },
       ]}
     >
@@ -145,7 +135,7 @@ function CircularMeter({ strength }: Pick<MeterProps, 'strength'>): React.JSX.El
         <CircularDial
           diameter={diameter}
           thickness={DIAL_THICKNESS}
-          stroke={alpha(theme.palette.action.disabled, DIAL.trackAlpha)}
+          stroke={paint.track}
         />
       </View>
       {strength > 0 ? (
@@ -156,7 +146,7 @@ function CircularMeter({ strength }: Pick<MeterProps, 'strength'>): React.JSX.El
           <CircularDial
             diameter={diameter}
             thickness={DIAL_THICKNESS}
-            stroke={ink}
+            stroke={paint.fill}
             strokeDasharray={circularCircumference(DIAL_THICKNESS)}
             strokeDashoffset={circularDashOffset(strength, DIAL_THICKNESS)}
           />
@@ -182,28 +172,19 @@ function CircularMeter({ strength }: Pick<MeterProps, 'strength'>): React.JSX.El
 function Step({ state }: { state: StepState }): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
-  const { success, warning, action } = theme.palette;
-  const radius = STEPS.radius * fontScale;
-  const filled = state === 'completed' ? success : warning;
+  const { success, warning } = theme.palette;
+  const paint = stepPaint(theme, state === 'completed' ? success : warning);
   return (
     <View
       testID={`strength-step-${state}`}
       style={{
         flex: 1,
         height: STEPS.height * fontScale,
-        borderRadius: radius,
-        backgroundColor: state === 'idle' ? alpha(action.disabled, STEPS.idleAlpha) : undefined,
-        boxShadow:
-          state === 'completed' ? drop(STEPS.shadowOffset, STEPS.shadowBlur, alpha(success.main, STEPS.shadowAlpha)) : undefined,
+        borderRadius: STEPS.radius * fontScale,
+        backgroundColor: state === 'idle' ? paint.track : paint.fill,
+        boxShadow: state === 'completed' ? drop(STEPS.shadowOffset, STEPS.shadowBlur, paint.glow) : undefined,
       }}
-    >
-      {state === 'idle' ? null : (
-        // Clipped in a box of its own: `overflow` on the step would cut its shadow.
-        <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
-          <GradientFill from={{ color: filled.main, opacity: 1 }} to={{ color: filled.light, opacity: 1 }} />
-        </View>
-      )}
-    </View>
+    />
   );
 }
 

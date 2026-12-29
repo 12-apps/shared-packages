@@ -16,7 +16,7 @@ export const CONTAINER = {
 } as const;
 
 /** The `linear` bar. */
-export const BAR = { height: 8, radius: 4, trackAlpha: 0.1, fillEndAlpha: 0.8 } as const;
+export const BAR = { height: 8, radius: 4, trackAlpha: 0.1, shadowAlpha: 0.3 } as const;
 
 /** The `circular` dial: the ring is what the centre leaves uncovered. */
 export const DIAL = {
@@ -51,7 +51,7 @@ export const MOTION = {
   changeMs: 300,
   /** How far to the left a checklist line starts. */
   slideFrom: -10,
-  /** The pill's pulse: one full breath, and the opacity at its middle. */
+  /** The pill's pulse: one full breath, and the opacity of its tint at its middle. */
   pulseMs: 2000,
   pulseOpacity: 0.7,
 } as const;
@@ -65,10 +65,6 @@ export const strengthTone = (strength: number): StrengthTone => {
   if (strength <= 60) return 'info';
   return 'success';
 };
-
-/** The bar's shade of its tone: `good` is the lighter green, so it differs from `strong`. */
-export const strengthBarShade = (strength: number): 'main' | 'light' =>
-  strength > 60 && strength <= 80 ? 'light' : 'main';
 
 /** The icon in the pill, by its name in `src/icons`. */
 export const strengthGlyph = (strength: number): 'Warning' | 'Security' | 'CheckCircle' => {

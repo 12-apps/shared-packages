@@ -95,8 +95,8 @@ interface PasswordRequirements {
 1. **Very Weak (0-20%)** - Red color, needs significant improvement
 2. **Weak (21-40%)** - Orange color, basic requirements not met
 3. **Fair (41-60%)** - Blue color, moderate strength
-4. **Good (61-80%)** - Light green color, strong password
-5. **Strong (81-100%)** - Dark green color, excellent password
+4. **Good (61-80%)** - Green color, strong password
+5. **Strong (81-100%)** - Green color with a check icon, excellent password
 
 ## Accessibility
 
@@ -110,7 +110,7 @@ interface PasswordRequirements {
 
 ### Linear Progress Bar
 
-Standard horizontal progress bar with gradient colors.
+Standard horizontal progress bar in the colour of the band.
 
 ### Circular Indicator
 

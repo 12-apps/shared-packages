@@ -8,11 +8,12 @@ import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
-import { alpha, keyframes, styled, useTheme } from '@mui/material/styles/index.js';
+import { keyframes, styled, useTheme } from '@mui/material/styles/index.js';
 import type { FC} from 'react';
 import React, { useMemo } from 'react';
 
 import { getStrengthIcon, SuggestionsList } from './PasswordStrength.helpers';
+import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, stepPaint } from './PasswordStrength.look';
 import {
   BAR,
   CONTAINER,
@@ -22,7 +23,6 @@ import {
   REQUIREMENT,
   STEPS,
   stepStates,
-  strengthBarShade,
   strengthTone,
 } from './PasswordStrength.metrics';
 import type { RequirementChecks } from './PasswordStrength.scoring';
@@ -36,7 +36,9 @@ import {
 } from './PasswordStrength.scoring';
 import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStrength.types';
 import type { PasswordStrengthCopy } from '../../../copy';
+import { glassOf } from '../../../tokens/glass';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { roleGradient, roleMark } from '../../../tokens/role-paint';
 
 interface RequirementIconProps {
   met: boolean;
@@ -77,26 +79,26 @@ const StrengthContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'animated' })<{ animated?: boolean }>(({ theme, animated }) => ({
   width: '100%',
   padding: theme.spacing(2),
-  background: `linear-gradient(${CONTAINER.gradientDeg}deg, ${alpha(theme.palette.background.paper, CONTAINER.gradientFromAlpha)} 0%, ${alpha(theme.palette.background.paper, CONTAINER.gradientToAlpha)} 100%)`,
+  background: roleGradient(CONTAINER.gradientDeg, ...containerPaint(theme).stops.map(glassOf)),
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-  border: `1px solid ${alpha(theme.palette.divider, CONTAINER.borderAlpha)}`,
+  border: `1px solid ${containerPaint(theme).line}`,
   borderRadius: theme.shape.borderRadius * 2,
   transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none' }));
 
 const StrengthBar = styled(LinearProgress, {
   shouldForwardProp: (prop) => prop !== 'strength' && prop !== 'animated' })<{ strength: number; animated?: boolean }>(({ theme, strength, animated }) => {
-  const color = theme.palette[strengthTone(strength)][strengthBarShade(strength)];
+  const paint = barPaint(theme, theme.palette[strengthTone(strength)]);
 
   return {
     height: rem(theme, BAR.height),
     borderRadius: rem(theme, BAR.radius),
-    backgroundColor: alpha(theme.palette.action.disabled, BAR.trackAlpha),
+    backgroundColor: paint.track,
     '& .MuiLinearProgress-bar': {
       borderRadius: rem(theme, BAR.radius),
-      background: `linear-gradient(90deg, ${color} 0%, ${alpha(color, BAR.fillEndAlpha)} 100%)`,
+      background: paint.fill,
       transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
-      boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(color, 0.3)}` } };
+      boxShadow: `0 ${rems(theme, 2, 8)} ${paint.glow}` } };
 });
 
 const RequirementItem = styled(Box, {
@@ -106,25 +108,36 @@ const RequirementItem = styled(Box, {
   gap: theme.spacing(1),
   padding: theme.spacing(0.75, 1),
   borderRadius: theme.shape.borderRadius,
-  background: met
-    ? alpha(theme.palette.success.main, REQUIREMENT.metAlpha)
-    : alpha(theme.palette.action.disabled, REQUIREMENT.unmetAlpha),
+  background: requirementGround(theme, met),
   transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
   animation: animated ? `${slideInAnimation(theme)} ${CHANGE_SECONDS} ease` : 'none',
   '& svg': {
     fontSize: rem(theme, REQUIREMENT.iconSize),
-    color: met ? theme.palette.success.main : theme.palette.text.disabled } }));
+    color: met ? roleMark(theme, theme.palette.success) : theme.palette.text.secondary } }));
 
 const StrengthLabel = styled(Chip, {
   shouldForwardProp: (prop) => prop !== 'strength' && prop !== 'animated' })<{ strength: number; animated?: boolean }>(({ theme, strength, animated }) => {
-  const palette = theme.palette[strengthTone(strength)];
+  const paint = pillPaint(theme, theme.palette[strengthTone(strength)]);
 
   return {
-    background: alpha(palette.main, PILL.backgroundAlpha),
-    color: palette.main,
-    border: `1px solid ${alpha(palette.main, PILL.borderAlpha)}`,
+    // The tint is a layer of its own under the word, so the pulse fades it and leaves the word as it is.
+    position: 'relative',
+    isolation: 'isolate',
+    background: 'none',
+    color: paint.word,
+    border: `1px solid ${paint.line}`,
     fontWeight: PILL.fontWeight,
-    animation: animated ? `${pulseAnimation} ${MOTION.pulseMs / 1000}s ease infinite` : 'none' };
+    '&::before': {
+      content: '""',
+      position: 'absolute',
+      inset: 0,
+      zIndex: -1,
+      borderRadius: 'inherit',
+      background: paint.wash,
+      animation: animated ? `${pulseAnimation} ${MOTION.pulseMs / 1000}s ease infinite` : 'none',
+    },
+    '& .MuiChip-icon': { color: theme.palette.text.secondary },
+  };
 });
 
 const StepsContainer = styled(Box)(({ theme }) => ({
@@ -134,17 +147,18 @@ const StepsContainer = styled(Box)(({ theme }) => ({
 
 const Step = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'active' && prop !== 'completed' && prop !== 'animated' })<{ active: boolean; completed: boolean; animated?: boolean }>(
-  ({ theme, active, completed, animated }) => ({
-    flex: 1,
-    height: rem(theme, STEPS.height),
-    borderRadius: rem(theme, STEPS.radius),
-    background: completed
-      ? `linear-gradient(90deg, ${theme.palette.success.main} 0%, ${theme.palette.success.light} 100%)`
-      : active
-        ? `linear-gradient(90deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.light} 100%)`
-        : alpha(theme.palette.action.disabled, STEPS.idleAlpha),
-    transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
-    boxShadow: completed ? `0 ${rems(theme, STEPS.shadowOffset, STEPS.shadowBlur)} ${alpha(theme.palette.success.main, STEPS.shadowAlpha)}` : 'none' }),
+  ({ theme, active, completed, animated }) => {
+    const { success, warning } = theme.palette;
+    const paint = stepPaint(theme, completed ? success : warning);
+    return {
+      flex: 1,
+      height: rem(theme, STEPS.height),
+      borderRadius: rem(theme, STEPS.radius),
+      background: completed || active ? paint.fill : paint.track,
+      transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
+      boxShadow: completed ? `0 ${rems(theme, STEPS.shadowOffset, STEPS.shadowBlur)} ${paint.glow}` : 'none',
+    };
+  },
 );
 
 // The three indicator variants, out of the component body so the render keeps
@@ -155,6 +169,7 @@ const StrengthIndicator: React.FC<{
   animated: boolean;
 }> = ({ variant, strength, animated }) => {
   const theme = useTheme();
+  const dial = dialPaint(theme, strength);
 
   switch (variant) {
     case 'circular':
@@ -165,14 +180,11 @@ const StrengthIndicator: React.FC<{
               width: sxRem(DIAL.size),
               height: sxRem(DIAL.size),
               borderRadius: '50%',
-              background: `conic-gradient(
-                ${theme.palette.success.main} 0deg ${strength * 3.6}deg,
-                ${alpha(theme.palette.action.disabled, DIAL.trackAlpha)} ${strength * 3.6}deg 360deg
-              )`,
+              background: dial.ring,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: `0 ${rems(theme, DIAL.shadowOffset, DIAL.shadowBlur)} ${alpha(theme.palette.success.main, strength / DIAL.shadowStrengthDivisor)}` }}
+              boxShadow: `0 ${rems(theme, DIAL.shadowOffset, DIAL.shadowBlur)} ${dial.glow}` }}
           >
             <Box
               sx={{
