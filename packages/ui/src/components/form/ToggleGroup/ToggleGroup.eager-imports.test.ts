@@ -41,7 +41,7 @@ describe.each([
 ])('$group ships without toggle-group-extras (FUT-7262)', ({ group, extras, drawing }) => {
   it('reaches no tint nor its contrast maths, which toggle-group-extras does', async () => {
     const [modules, extraModules] = await Promise.all([reached(group), reached(extras)]);
-    const tintOnly = [extras, drawing, 'tokens/wash-ink.core.ts'];
+    const tintOnly = [extras, drawing, 'tokens/ink-for.ts'];
     expect(extraModules).toEqual(expect.arrayContaining(tintOnly));
     expect(modules).toContain(`${GROUP}ToggleGroup.metrics.ts`);
     expect(modules.filter((id) => tintOnly.includes(id))).toEqual([]);
