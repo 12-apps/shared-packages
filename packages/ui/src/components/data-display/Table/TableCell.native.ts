@@ -19,6 +19,7 @@ import { estimateText } from '../HeatMap/heat-map-measure.base';
 
 import { isFixedWidth } from './Table.layout';
 import { TABLE_COLUMN_MIN_WIDTH } from './Table.metrics';
+import type { ColumnConfig } from './Table.types.native';
 
 /** A cell's clip: whatever it holds stays inside its column. */
 export const CELL_CLIP: ViewStyle = { overflow: 'hidden' };
@@ -146,6 +147,42 @@ export const comparedCellName = (row: string | undefined, column: string, value:
 /** The props that give a cell its device name: read as one element, under that name. */
 export const cellNameProps = (name: string | undefined): { accessible?: boolean; 'aria-label'?: string } =>
   name === undefined ? {} : { accessible: true, 'aria-label': name };
+
+/** Whether the table compares (FUT-9402): its cells are named by their rows or by words of their own. */
+export const compares = (columns: readonly ColumnConfig[]): boolean =>
+  columns.some(column => column.rowHeader === true || column.cellLabel !== undefined);
+
+/** What a row's cells are named from. */
+interface SpokenRow {
+  columns: readonly ColumnConfig[];
+  rowData: Record<string, unknown>;
+}
+
+/** The words a cell is known by: its column's `cellLabel`, else the text it shows; null when it has neither. */
+const cellWords = (props: SpokenRow, column: ColumnConfig, content: React.ReactNode): string | null =>
+  column.cellLabel?.(props.rowData[column.key], props.rowData) || cellText(content);
+
+/** The row's own name: the words of its `rowHeader` cells. */
+export const rowName = (props: SpokenRow, contents: React.ReactNode[]): string | undefined =>
+  props.columns
+    .map((column, at) => (column.rowHeader ? cellWords(props, column, contents[at]) : null))
+    .filter(Boolean)
+    .join(', ') || undefined;
+
+/**
+ * How a screen reader names one cell. A device hears the row, the column and
+ * the value; react-native-web's grid roles pair the first two themselves, so
+ * there a cell carries only its `cellLabel`. A table with neither a
+ * `rowHeader` nor a `cellLabel` keeps the name it always had.
+ */
+export const spokenProps = (props: SpokenRow, column: ColumnConfig, content: React.ReactNode, row: string | undefined) => {
+  if (Platform.OS === 'web') {
+    const words = column.cellLabel?.(props.rowData[column.key], props.rowData);
+    return words ? { 'aria-label': words } : {};
+  }
+  if (!compares(props.columns)) return cellNameProps(cellName(column.label, content));
+  return cellNameProps(comparedCellName(column.rowHeader ? undefined : row, column.label, cellWords(props, column, content)));
+};
 
 /** The room for text in a fixed row of `height` dp: inside the cell's vertical padding (dp) and the row's 1 px rule. */
 export const textRoom = (height: number, paddingY: number): number => height - 2 * paddingY - 1;

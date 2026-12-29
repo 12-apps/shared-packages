@@ -10,7 +10,8 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 import { remPx } from '../../../tokens/relative';
 
 import type { ColumnConfig, TableProps, VirtualWindow } from './Table.types';
-import { allRowKeys, toggleSelection } from './Table.model';
+import { TABLE_DEFAULTS, definedProps, resolveTableDensity } from './Table.helpers';
+import { allRowKeys, tableRows, toggleSelection } from './Table.model';
 import { priorityHidden, widthClassOf } from './Table.responsive';
 
 /**
@@ -192,4 +193,16 @@ export const useTableSelection = ({
     handleSelectionChange,
     handleSelectAll,
   };
+};
+
+/**
+ * The caller's props over the defaults, with the density resolved. Sections are
+ * read as one run of rows everywhere but in the body, which draws them apart.
+ */
+export const useResolvedTable = (props: TableProps): TableProps => {
+  const { sections, data } = props;
+  const rows = useMemo(() => tableRows({ sections, data }), [sections, data]);
+  const resolved = { ...TABLE_DEFAULTS, ...definedProps(props) } as TableProps;
+  // Never from the theme (FUT-2886) — see `resolveTableDensity`.
+  return { ...resolved, density: resolveTableDensity(resolved.density), data: rows };
 };

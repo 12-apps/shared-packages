@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
@@ -20,13 +20,12 @@ import { nextSortDirection, selectAllState } from './Table.model';
 import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps, TableVerticalAlign } from './Table.types.native';
 import {
   CELL_CLIP,
-  cellName,
-  cellNameProps,
-  cellText,
-  comparedCellName,
+  compares,
   fontScaleCap,
   keepsWhole,
   linesThatFit,
+  rowName,
+  spokenProps,
   textRoom,
 } from './TableCell.native';
 
@@ -93,10 +92,6 @@ interface HeaderProps {
   ink?: TableVariantInk;
   testID: string;
 }
-
-/** Whether the table compares (FUT-9402): its cells are named by their rows or by words of their own. */
-const compares = (columns: readonly ColumnConfig[]): boolean =>
-  columns.some(column => column.rowHeader === true || column.cellLabel !== undefined);
 
 /**
  * Content held to its column: a word wider than the column breaks inside it.
@@ -334,32 +329,6 @@ const rowSize = (props: RowProps): { overflow?: 'hidden'; style: ViewStyle } =>
   props.height === undefined
     ? { style: { minHeight: dp(props.theme, TABLE_DENSITY_METRICS[props.density].rowHeight) } }
     : { overflow: 'hidden', style: { height: props.height } };
-
-/** The words a cell is known by: its column's `cellLabel`, else the text it shows; null when it has neither. */
-const cellWords = (props: RowProps, column: ColumnConfig, content: React.ReactNode): string | null =>
-  column.cellLabel?.(props.rowData[column.key], props.rowData) || cellText(content);
-
-/** The row's own name: the words of its `rowHeader` cells. */
-const rowName = (props: RowProps, contents: React.ReactNode[]): string | undefined =>
-  props.columns
-    .map((column, at) => (column.rowHeader ? cellWords(props, column, contents[at]) : null))
-    .filter(Boolean)
-    .join(', ') || undefined;
-
-/**
- * How a screen reader names one cell. A device hears the row, the column and
- * the value; react-native-web's grid roles pair the first two themselves, so
- * there a cell carries only its `cellLabel`. A table with neither a
- * `rowHeader` nor a `cellLabel` keeps the name it always had.
- */
-const spokenProps = (props: RowProps, column: ColumnConfig, content: React.ReactNode, row: string | undefined) => {
-  if (Platform.OS === 'web') {
-    const words = column.cellLabel?.(props.rowData[column.key], props.rowData);
-    return words ? { 'aria-label': words } : {};
-  }
-  if (!compares(props.columns)) return cellNameProps(cellName(column.label, content));
-  return cellNameProps(comparedCellName(column.rowHeader ? undefined : row, column.label, cellWords(props, column, content)));
-};
 
 export const BodyRow: React.FC<RowProps> = props => {
   const { theme, columns, widths, leading, selectable, selected, index, testID } = props;

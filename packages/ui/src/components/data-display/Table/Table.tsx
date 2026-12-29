@@ -16,18 +16,14 @@ import React from 'react';
 
 import type { ColumnConfig, TableDensity, TableProps, TableStripeColor } from './Table.types';
 import {
-  TABLE_DEFAULTS,
   containerStyle,
-  definedProps,
   headerRefFor,
-  resolveTableDensity,
   scrollerRadiusStyle,
   tableDomProps,
   tableRowHeight,
   virtualHeight,
 } from './Table.helpers';
-import { tableRows } from './Table.model';
-import { useTableSelection, useVirtualScrolling } from './Table.hooks';
+import { useResolvedTable, useTableSelection, useVirtualScrolling } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
 import { bodyCellStyle } from './TableCellLook';
@@ -333,12 +329,7 @@ const TableEmptyState: React.FC<{
 
 export const Table = React.forwardRef<globalThis.HTMLTableElement, TableProps>(
   (tableProps, ref) => {
-    const resolved = { ...TABLE_DEFAULTS, ...definedProps(tableProps) } as TableProps;
-    // Never from the theme (FUT-2886) — see `resolveTableDensity`.
-    resolved.density = resolveTableDensity(resolved.density);
-    // Sections are read as one run of rows everywhere but in the body, which draws them apart.
-    const { sections } = resolved;
-    resolved.data = React.useMemo(() => tableRows({ sections, data: tableProps.data }), [sections, tableProps.data]);
+    const resolved = useResolvedTable(tableProps);
     const {
       columns,
       data,
