@@ -40,6 +40,7 @@ export default defineConfig({
     'index.native': 'src/index.native.ts',
     'api/index': 'src/api.ts',
     'react/index': 'src/react/index.ts',
+    'react/index.native': 'src/react/index.native.ts',
     'react/lazy-route': 'src/react/lazy-route.ts',
     'react/lazy-route.native': 'src/react/lazy-route.native.ts',
     'server/index': 'src/server/index.ts',

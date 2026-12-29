@@ -52,16 +52,18 @@ function readStale(payload: unknown): boolean {
 export interface UseTermsConsentOptions {
   /** Where the shell's surface is mounted. Defaults to `/api`. */
   apiBase?: string;
+  /** The `fetch` both calls go through. Defaults to the global one, read per call. */
+  fetchImpl?: typeof fetch;
 }
 
 export function useTermsConsent(options: UseTermsConsentOptions = {}): TermsConsent {
-  const apiBase = options.apiBase ?? '/api';
+  const { apiBase = '/api', fetchImpl } = options;
   const [stale, setStale] = useState(false);
   const [accepting, setAccepting] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch(joinApiPath(apiBase, CONSENT_STATUS_PATH), {
+      const response = await (fetchImpl ?? fetch)(joinApiPath(apiBase, CONSENT_STATUS_PATH), {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       });
@@ -72,7 +74,7 @@ export function useTermsConsent(options: UseTermsConsentOptions = {}): TermsCons
       // guard's own error; a user who is not loses nothing.
       setStale(false);
     }
-  }, [apiBase]);
+  }, [apiBase, fetchImpl]);
 
   useEffect(() => {
     void refresh();
@@ -81,7 +83,7 @@ export function useTermsConsent(options: UseTermsConsentOptions = {}): TermsCons
   const accept = useCallback(async () => {
     setAccepting(true);
     try {
-      const response = await fetch(joinApiPath(apiBase, CONSENT_ACCEPT_PATH), {
+      const response = await (fetchImpl ?? fetch)(joinApiPath(apiBase, CONSENT_ACCEPT_PATH), {
         method: 'POST',
         credentials: 'same-origin',
       });
@@ -96,7 +98,7 @@ export function useTermsConsent(options: UseTermsConsentOptions = {}): TermsCons
     } finally {
       setAccepting(false);
     }
-  }, [apiBase]);
+  }, [apiBase, fetchImpl]);
 
   return { stale, accepting, accept, refresh };
 }

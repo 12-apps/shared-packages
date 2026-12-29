@@ -69,96 +69,19 @@
  *    and the host's cache is where a 402-to-upsell interceptor lives. Omit it and the
  *    shell mounts no provider at all rather than inventing one.
  */
-import { QueryClientProvider } from '@tanstack/react-query';
-import type { JSX, ReactNode } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 
+import { createEmailAuth, createWebAuth } from '@12-apps/auth/react';
 import { CssBaseline } from '@12-apps/ui/mui/CssBaseline';
 import { ThemeProvider } from '@12-apps/ui/mui/styles';
-import type { Theme } from '@12-apps/ui/mui/styles';
-import { createEmailAuth, createWebAuth } from '@12-apps/auth/react';
 
-import { apiFetch, type ApiFetchOptions } from '../core/api';
 import { clearFreshReloadParam } from '../core/chunk-recovery';
-import { joinApiPath } from '../core/paths';
-import { TermsConsentDialog } from './consent/terms-consent-dialog';
-import { lazyRoute } from './lazy-route';
-import { messagesOf, noLocale, type AppShellMessages } from './messages';
+
 import type { ShellProviderProps, WebAppShell, WebAppShellConfig } from './config';
+import { lazyRoute } from './lazy-route';
 import { createShellRouteErrorBoundary } from './route-error-boundary';
+import { buildShellProvider, shellParts } from './shell-parts';
 import { createAppTheme } from './theme';
-
-/**
- * The net's `resetKey`.
- *
- * Constant, and that is the honest value for this position: the router is BELOW this
- * boundary, so once it has caught there is no navigation left to reset on — the
- * fallback's `reload` is the only retry that can help, which is exactly what the
- * boundary is configured with. A host that wants recovery-by-navigation mounts its own
- * inside its chrome with `useLocation().key`, and that inner one catches first.
- */
-const SHELL_RESET_KEY = 'app-shell';
-
-/**
- * The tower, innermost first, as its own function so `createWebAppShell` stays a
- * list of decisions rather than a nest of JSX.
- */
-function buildProvider(
-  config: WebAppShellConfig,
-  parts: {
-    theme: Theme;
-    SessionProvider: (props: { children: ReactNode }) => JSX.Element;
-    ConsentGate: () => JSX.Element | null;
-    RouteErrorBoundary: ReturnType<typeof createShellRouteErrorBoundary>;
-  },
-): (props: ShellProviderProps) => JSX.Element {
-  const { SessionProvider, ConsentGate, RouteErrorBoundary, theme } = parts;
-
-  function ShellProvider({ wrap, router, children }: ShellProviderProps): JSX.Element {
-    const routed = router ? (
-      <BrowserRouter basename={router.basename}>{children}</BrowserRouter>
-    ) : (
-      children
-    );
-    const below = (
-      <>
-        {/*
-          Above the router, deliberately. A bumped terms version blocks every
-          guarded action rather than one route, and the failure it replaces only
-          became visible at the payment step — the last place anyone wants to
-          discover it.
-        */}
-        <ConsentGate />
-        {routed}
-      </>
-    );
-    const inner = wrap ? wrap(below) : below;
-    const themed = (
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {/*
-          Below the theme so the crashed-page fallback is still this host's design
-          system, and above everything else so nothing under the shell can blank the
-          document: the session provider, the host's own `wrap`, the consent gate and
-          the routed pages are all inside it. This is the LAST resort, not the good
-          boundary — a host mounts a second one below its chrome and that one catches
-          first, keeping the chrome alive.
-        */}
-        <RouteErrorBoundary resetKey={SHELL_RESET_KEY}>
-          <SessionProvider>{inner}</SessionProvider>
-        </RouteErrorBoundary>
-      </ThemeProvider>
-    );
-    // Only when the host gave us one: the shell never invents a cache.
-    return config.queryClient ? (
-      <QueryClientProvider client={config.queryClient}>{themed}</QueryClientProvider>
-    ) : (
-      themed
-    );
-  }
-  ShellProvider.displayName = 'AppShellProvider';
-  return ShellProvider;
-}
 
 /**
  * The config and the shell, re-exported from `./config` where their doctrine
@@ -196,43 +119,25 @@ export function createWebAppShell(config: WebAppShellConfig): WebAppShell {
     ...(config.useLocale === undefined ? {} : { useLocale: config.useLocale }),
   });
 
-  /**
-   * The shell's strings, resolved in the CALLER's render.
-   *
-   * Declared inside the factory so it closes over this shell's config, and
-   * named `use*` because it is one — a host calls it from a component, the
-   * locale hook runs there, and the component re-renders when the reader
-   * changes language.
-   */
-  function useMessages(): AppShellMessages {
-    // Hooks may not be called conditionally; the no-op stands in for a host
-    // that wired no locale seam.
-    return messagesOf(config.messages, (config.useLocale ?? noLocale)());
-  }
-
-  const consent = config.consent;
-  function ConsentGate(): JSX.Element | null {
-    // `consent: false` is the host DECLARING it has no terms flow. Mounting a gate
-    // that polls an endpoint nobody implemented would be the noisier failure.
-    if (!consent) return null;
-    return (
-      <TermsConsentDialog
-        apiBase={apiBase}
-        messages={config.messages}
-        {...(config.useLocale === undefined ? {} : { useLocale: config.useLocale })}
-        {...(consent.termsHref === undefined ? {} : { termsHref: consent.termsHref })}
-        {...(consent.privacyHref === undefined ? {} : { privacyHref: consent.privacyHref })}
-        {...(consent.useSignal === undefined ? {} : { useSignal: consent.useSignal })}
-      />
-    );
-  }
+  const { useMessages, TermsConsentGate, api } = shellParts(config, {
+    apiBase,
+    consent: config.consent,
+  });
 
   return {
-    Provider: buildProvider(config, {
-      theme,
+    Provider: buildShellProvider<ShellProviderProps>({
+      queryClient: config.queryClient,
       SessionProvider: auth.SessionProvider,
-      ConsentGate,
+      ConsentGate: TermsConsentGate,
       RouteErrorBoundary,
+      themed: (inner) => (
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {inner}
+        </ThemeProvider>
+      ),
+      routed: ({ router, children }) =>
+        router ? <BrowserRouter basename={router.basename}>{children}</BrowserRouter> : children,
     }),
     theme,
     SessionProvider: auth.SessionProvider,
@@ -240,16 +145,9 @@ export function createWebAppShell(config: WebAppShellConfig): WebAppShell {
     emailAuth,
     lazyRoute,
     RouteErrorBoundary,
-    TermsConsentGate: ConsentGate,
+    TermsConsentGate,
     brand: config.brand,
     useMessages,
-    api: {
-      base: apiBase,
-      // Bound to `base`, because `{ base, fetch }` can only mean that. Unbound, a
-      // `fetch('/consent/status')` beside a `base` of `/api` would quietly hit the
-      // wrong origin path, and the package already owns the join.
-      fetch: <T = unknown,>(path: string, options?: ApiFetchOptions): Promise<T> =>
-        apiFetch<T>(joinApiPath(apiBase, path), options),
-    },
+    api,
   };
 }

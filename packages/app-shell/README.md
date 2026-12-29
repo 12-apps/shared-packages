@@ -62,11 +62,64 @@ sidebar; the nearest one catches, so nothing doubles.
 |---|---|
 | `.` | Framework-free: `apiFetch` / `ApiError`, `restResult`, `joinApiPath` / `stripTrailingSlashes`, the WCAG brand-palette correction, pt-BR money and duration formatters, the stale-chunk recovery, the consent wire. Runs on web **and** React Native: the `react-native` condition names a build with the same exports whose recovery reloads nothing (`loadRouteChunk` hands back what the loader settles with; the two reload helpers do nothing, so `reloadOntoCurrentBuild` is not a restart on native). |
 | `./api` | The API client alone — `apiFetch` / `ApiError`, `restResult`, `joinApiPath` / `stripTrailingSlashes` — for a screen that runs on web **and** React Native (`react-native` condition). Same `ApiError` class as `.`. |
-| `./react` | `createWebAppShell` — the provider tower (boundary included), the theme, `lazyRoute`, the consent gate, `useDeviceDetection`, `useServerDataViews`, and the collapsible nav's persisted state (`useCollapsedSections`, `useSidebarRail`). |
+| `./react` | `createWebAppShell` — the provider tower (boundary included), the theme, `lazyRoute`, the consent gate, `useDeviceDetection`, `useServerDataViews`, and the collapsible nav's persisted state (`useCollapsedSections`, `useSidebarRail`). Native (`react-native` condition): `createNativeAppShell` in the factory's place, and the same names for the rest, less `useDeviceDetection` — see [The shell of an app](#the-shell-of-an-app). |
 | `./react/lazy-route` | `lazyRoute` alone, for a screen that runs on web **and** React Native. Web: the stale-chunk recovery `./react` ships. Native (`react-native` condition): React's `lazy` — Metro ships one bundle, so there is no chunk to go stale and no document to reload. |
 | `./server` | `createApiAppShell` — the consent status/accept descriptors, framework-neutral. |
 | `./hono` | The forty-line adapter. `hono` is an optional peer. |
 | `./vite` | `appShellOptimizeDeps()` — the dependency pre-bundling preset. Compiled, and it has to be. |
+
+## The shell of an app
+
+On React Native `@12-apps/app-shell/react` resolves to its own build. The factory
+there is `createNativeAppShell`, and it exists only there:
+
+```tsx
+import { createNativeAppShell } from '@12-apps/app-shell/react';
+
+const shell = createNativeAppShell({
+  brand: { name: 'Acme Storefront' },
+  onCrash: reportCrash,
+  messages,
+  queryClient,
+  apiBase: 'https://acme.example/api',
+  consent: {
+    termsHref: 'https://acme.example/terms',
+    privacyHref: 'https://acme.example/privacy',
+  },
+  theme: { override: { primary: tenant.color } },
+  openSignIn, forgetSignIn, fetchImpl,
+});
+
+export const App = () => (
+  <StorageProvider binding={store}>
+    <shell.Provider>
+      <Navigation />
+    </shell.Provider>
+  </StorageProvider>
+);
+```
+
+`shell.Provider` is the browser's tower in the same order: query client, theme, crash
+screen, session, your `wrap`, consent gate, app. It mounts no router: your navigation
+is `children`.
+
+- **Every address is absolute, and has no default.** The browser completes `/api` and
+  `/terms` with the address of the page. An app has no page, so there the same paths
+  reach no server and open nothing. `apiBase`, `consent.termsHref` and
+  `consent.privacyHref` are required by type, and `createNativeAppShell` throws at once,
+  naming the key, for anything that is not `http(s)://…`. The auth endpoints follow
+  `apiBase` (`{apiBase}/auth`, then `/email`) unless you name them.
+- **`fetchImpl` carries all of it**: the session, the e-mail flow, the consent gate and
+  `shell.api.fetch`. React Native's `fetch` ignores `credentials`, so a sign-in kept
+  outside the cookie jar adds its header here.
+- **`openSignIn` and `forgetSignIn`** are `createSessionAuth`'s, for a provider sign-in
+  that leaves the app and comes back.
+- **The theme** is `@12-apps/ui`'s, from the same palette rules as the web's: one seed is
+  one colour on both. `components` and `densityTheme` hold MUI's half and are not options
+  here; `density` alone applies.
+- **The nav's memory** (`useCollapsedSections`, `useSidebarRail`) is kept in the store
+  `StorageProvider` (`@12-apps/ui/utility/Storage`) binds. With none it lasts until the
+  app is closed. On the web it stays in `localStorage` whatever is bound.
 
 ## Two clients, and the split is by CALLER
 

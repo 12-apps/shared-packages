@@ -30,6 +30,10 @@
       "default": "./dist/hono/index.js"
     },
     "./react": {
+      "react-native": {
+        "types": "./dist/react/index.native.d.ts",
+        "default": "./dist/react/index.native.js"
+      },
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
