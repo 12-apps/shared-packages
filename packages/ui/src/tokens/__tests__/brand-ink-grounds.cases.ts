@@ -54,7 +54,7 @@ const PAIRS: ReadonlyArray<readonly [string, string] | undefined> = [
 const COMPONENTS = join(__dirname, '../../components');
 const SOURCE = /\.tsx?$/;
 const NOT_PAINT = /\.(test|cases|stories)\.|__tests__/;
-const READS_AN_INK = /contrastText|(solidRole|solidGround|brandPaint|controlPaint|brandRamp|inkAcross|inkOnFill)\(/;
+const READS_AN_INK = /contrastText|(solidRole|solidGround|brandPaint|controlPaint|brandRamp|brandRun|inkOnFill)\(/;
 const MIXES_A_GROUND = /(gradient|alpha|blend)\(|glass/;
 
 /** The component files that read an ink made for one solid and also paint something that is not one. */

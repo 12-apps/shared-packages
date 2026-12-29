@@ -79,7 +79,6 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['solid Button, in its icon', (words) => <Button variant="solid" icon={words}>go</Button>],
     ['ghost Button in progress', (words) => <Button variant="ghost" progress={{ fraction: null, label: words }} />],
     ['ghost Button held by its form', (words) => <FormHoldProvider><Hold /><Button variant="ghost" type="submit">{words}</Button></FormHoldProvider>],
-    ['gradient Card', (words) => <Card variant="gradient">{words}</Card>],
     ['gradient Alert', (words) => <Alert variant="gradient">{words}</Alert>],
     ['Box a host painted by style', (words) => <Box style={{ backgroundColor: '#123456' }}>{words}</Box>],
     ['Box faded in greys', (words) => <Box bg="primary" grayscale="faded">{words}</Box>],

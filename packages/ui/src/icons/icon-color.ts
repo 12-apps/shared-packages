@@ -1,5 +1,6 @@
 import type { IconInk } from './Icon.types';
 import { holdOnWash } from '../components/typography/Text/Text.ink';
+import { cardFill, inkHere } from '../tokens/words-on-fill';
 import { COLOR_VALUES, type ColorValue } from '../tokens/vocabulary';
 import type { UiTheme } from '../tokens/theme';
 
@@ -19,20 +20,23 @@ const washFill = (theme: UiTheme, main: string): string => {
   );
 };
 
+/** `color` as the theme gives it, and held at the theme's `nonText` on the colours of a `gradient` Card around it. */
+const markHere = (theme: UiTheme, color: string): string => (cardFill(theme) ? inkHere(theme, { ink: color, as: 'nonText' }) : color);
+
 /**
  * The fill for an icon's `color` prop, on either renderer.
  *
  * A house colour resolves to the palette slot's `main`, held on the washes with
- * `ink="onWash"`; `inherit` is the caller's problem (the web passes
+ * `ink="onWash"` ({@link markHere} otherwise); `inherit` is the caller's problem (the web passes
  * `currentColor`, native the text colour); any other string is taken as a CSS
  * colour and passed through.
  */
 export function iconFill(theme: UiTheme, color: string | undefined, inherit: string, ink: IconInk = 'main'): string {
   if (color === undefined || color === 'inherit') return inherit;
   if (isColorValue(color)) {
-    if (color === 'neutral') return theme.palette.text.secondary;
+    if (color === 'neutral') return markHere(theme, theme.palette.text.secondary);
     const { main } = theme.palette[color];
-    return ink === 'onWash' ? washFill(theme, main) : main;
+    return ink === 'onWash' ? washFill(theme, main) : markHere(theme, main);
   }
   return color;
 }

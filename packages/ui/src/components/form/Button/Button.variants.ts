@@ -16,6 +16,7 @@ import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/br
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { pageGrounds } from '../../../tokens/page-grounds';
+import { controlHere } from '../../../tokens/control-here';
 import { rem } from '../../../tokens/relative';
 import { inkOver } from '../../../tokens/theme';
 import { RAISED_EDGE_VAR } from '../../../utils/raised-paper';
@@ -196,13 +197,37 @@ const VARIANT_STYLES: Record<
   }),
 };
 
+/** The variants that let what lies under them through. */
+const SEE_THROUGH = new Set<string | undefined>(['outline', 'ghost', 'text', 'glass']);
+
+/** A see-through variant on a `gradient` Card: its label, its line and its washes, held on the Card. Itself anywhere else. */
+const onCard = (theme: Theme, own: CSSObject, edge: string): CSSObject => {
+  const hover = own['&:hover'] as CSSObject & { backgroundColor: string };
+  const rest = own.backgroundColor === 'transparent' ? undefined : (own.backgroundColor as string);
+  const held = controlHere(theme, { ink: own.color as string, edge, rest, lit: hover.backgroundColor });
+  if (!held) return own;
+  const line = own.border !== undefined && own.border !== 'none' && { borderColor: held.edge };
+  const lit = { backgroundColor: held.lit, color: held.ink };
+  return {
+    ...own,
+    backgroundColor: held.rest,
+    color: held.ink,
+    ...line,
+    '&:hover': { ...hover, ...lit, ...line },
+    ...(own['&.active'] !== undefined && { '&.active': lit }),
+  };
+};
+
 /** The styles a variant paints with: none for a name it does not know. */
 export const variantStyles = (
   theme: Theme,
   variant: string | undefined,
   palette: ColorPalette,
   color: string,
-): CSSObject => VARIANT_STYLES[variant ?? '']?.(theme, palette, color) ?? {};
+): CSSObject => {
+  const own = VARIANT_STYLES[variant ?? '']?.(theme, palette, color) ?? {};
+  return SEE_THROUGH.has(variant) ? onCard(theme, own, color === 'neutral' ? theme.palette.text.secondary : palette.main) : own;
+};
 
 /** The colour a variant paints its label in, or `undefined` for a variant with none of its own. */
 export const buttonInk = (...of: Parameters<typeof variantStyles>): string | undefined => variantStyles(...of).color as string | undefined;

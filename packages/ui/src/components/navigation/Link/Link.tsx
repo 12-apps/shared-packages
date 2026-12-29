@@ -8,8 +8,9 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { openerOf, useLinkBinding } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
-import { inkFor, wordOf } from '../../../tokens/ink-for';
+import { wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
+import { inkHere } from '../../../tokens/words-on-fill';
 import { Button } from '../../form/Button/Button';
 
 interface RouterClickOptions {
@@ -154,7 +155,7 @@ export function Link({
       href={target}
       {...newTab}
       underline="hover"
-      color={disabled ? 'text.disabled' : inkFor(theme, wordOf(theme.palette.primary))}
+      color={disabled ? 'text.disabled' : inkHere(theme, wordOf(theme.palette.primary))}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       onClick={handleClick}

@@ -14,6 +14,7 @@ import {
   CARD_SECTION_BACKGROUND,
   neumorphicShadows,
 } from './Card.metrics';
+import { brandRun, type BrandRun } from '../../../tokens/brand-ramp';
 import { alpha } from '../../../tokens/color';
 import { BLACK, WHITE, drop, halo, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -94,6 +95,9 @@ function sectionSurface(theme: UiTheme, lifted: boolean): Surface {
   };
 }
 
+/** What a `gradient` card paints here, one brand alone, and the ink of its words. */
+export const cardRun = (theme: UiTheme): BrandRun => brandRun(theme, theme.palette.primary);
+
 /**
  * Each variant's resting surface and whatever it changes on hover — the same
  * split `Card.styles.ts` makes, in React Native's property names.
@@ -115,10 +119,11 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
       };
     case 'glass':
       return glassSurface(theme, lifted);
-    case 'gradient':
+    case 'gradient': {
+      const { rest, lifted: lit } = cardRun(theme);
       return {
         surface: {
-          backgroundColor: theme.palette.primary.main,
+          backgroundColor: rest[0],
           boxShadow: drop(
             CARD_GRADIENT.shadow.offsetY,
             CARD_GRADIENT.shadow.blurRadius,
@@ -126,9 +131,10 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
           ),
         },
         hover: {
-          backgroundColor: lifted ? (theme.palette.primary.hover ?? theme.palette.primary.dark) : theme.palette.primary.main,
+          backgroundColor: (lifted ? lit : rest)[0],
         },
       };
+    }
     case 'neumorphic':
       return neumorphicSurface(theme, lifted);
     case 'section':
@@ -142,7 +148,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
 
 /** The ink a card's own text inherits: `gradient` flips it, everything else is body ink, held on a fill it lets through. */
 export const cardInk = (theme: UiTheme, variant: CardVariant): string =>
-  variant === 'gradient' ? theme.palette.primary.contrastText : wordHere(theme, 'primary');
+  variant === 'gradient' ? cardRun(theme).ink : wordHere(theme, 'primary');
 
 export interface CardLookArgs {
   variant: CardVariant;
@@ -170,7 +176,7 @@ export interface CardLook {
  * so a `glow` the caller asked for would simply not paint. Both decorations
  * therefore turn the clip off, exactly as `Button.native.tsx` does.
  */
-export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
+export function cardLook(theme: UiTheme, a: CardLookArgs, ink = cardInk(theme, a.variant)): CardLook {
   const radius = cardRadius(theme, a.borderRadius);
   const chosen = cardSurface(theme, a.variant, a.interactive);
 
@@ -185,7 +191,7 @@ export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
 
   return {
     radius,
-    ink: cardInk(theme, a.variant),
+    ink,
     container: {
       ...base,
       boxShadow: CARD_PAPER_SHADOW,

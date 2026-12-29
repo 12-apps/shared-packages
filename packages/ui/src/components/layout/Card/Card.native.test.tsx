@@ -20,6 +20,7 @@ import {
   mediaHeight,
 } from './CardParts.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -195,10 +196,10 @@ describe('Card (native)', () => {
     expect(screen.getByText('solto')).toHaveStyle({ color: ink });
     expect(screen.getByTestId('hdr-title')).toHaveStyle({ color: ink });
     expect(screen.getByText('dentro')).toHaveStyle({ color: ink });
-    // MUI pins the subheader to `textSecondary`, so it does NOT follow the ink.
-    expect(screen.getByTestId('hdr-subtitle')).toHaveStyle({
-      color: theme.palette.text.secondary,
-    });
+    // The subtitle keeps the quiet ink's colour, laid thicker until it reads on the card (FUT-8193).
+    const subtitle = getComputedStyle(screen.getByTestId('hdr-subtitle')).color;
+    expect(exactSeen(subtitle, theme.palette.primary.main)).toBeGreaterThanOrEqual(4.4);
+    expect(exactSeen(theme.palette.text.secondary, theme.palette.primary.main)).toBeLessThan(4.4);
   });
 
   it('leaves the slots on the body ink under a card that does not flip it', () => {

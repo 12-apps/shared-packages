@@ -42,6 +42,7 @@ import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
+import { controlHere } from '../../../tokens/control-here';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -120,6 +121,24 @@ function neutralOutline(theme: UiTheme): Paint {
   };
 }
 
+/** A see-through variant on a `gradient` Card, as on the web: its label, its line and its washes, held on the Card. */
+function onCard(theme: UiTheme, own: Paint): Paint {
+  const { backgroundColor, borderColor } = own.container;
+  const held = controlHere(theme, {
+    ink: own.label.color as string,
+    edge: borderColor as string | undefined,
+    rest: backgroundColor === 'transparent' ? undefined : (backgroundColor as string),
+    lit: own.pressed.backgroundColor as string,
+  });
+  if (!held) return own;
+  const line = borderColor === undefined ? null : { borderColor: held.edge };
+  return {
+    container: { ...own.container, backgroundColor: held.rest, ...line },
+    pressed: { ...own.pressed, backgroundColor: held.lit, ...line },
+    label: { color: held.ink },
+  };
+}
+
 export function paintFor(
   theme: UiTheme,
   variant: ButtonVariant,
@@ -130,21 +149,21 @@ export function paintFor(
   const wash = alpha(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
-      return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);
+      return onCard(theme, color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme));
     case 'ghost':
-      return {
+      return onCard(theme, {
         container: { backgroundColor: 'transparent' },
         pressed: { backgroundColor: wash },
         label: { color: quietInk(theme, palette) },
-      };
+      });
     case 'text':
-      return {
+      return onCard(theme, {
         container: { backgroundColor: active ? wash : 'transparent' },
         pressed: { backgroundColor: wash },
         label: { color: quietInk(theme, palette) },
-      };
+      });
     case 'glass':
-      return {
+      return onCard(theme, {
         container: {
           backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA),
           borderWidth: 1,
@@ -153,7 +172,7 @@ export function paintFor(
         pressed: { backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_PRESSED) },
         // Held at AA as an outline's label is (FUT-4894).
         label: { color: groundInk(palette, theme) },
-      };
+      });
     case 'gradient':
       return gradientPaint(gradientStops(theme, color, palette), palette);
     default:

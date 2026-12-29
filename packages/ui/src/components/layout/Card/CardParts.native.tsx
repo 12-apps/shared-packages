@@ -27,6 +27,7 @@ import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platfor
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { wordHere } from '../../../tokens/words-on-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -76,7 +77,7 @@ export const cardTitleStyle = (
  */
 export const cardSubtitleStyle = (theme: UiTheme, hasAvatar: boolean): TextStyle => ({
   ...muiTypeStyle(theme, hasAvatar ? 'body2' : 'body1'),
-  color: theme.palette.text.secondary,
+  color: wordHere(theme, 'secondary'),
 });
 
 export function CardHeader({

@@ -13,21 +13,20 @@ import {
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { cardGround, resolveCardProps } from './Card.helpers';
-import { cardLook, type CardLook } from './Card.look.native';
+import { cardGround, insideCard, resolveCardProps } from './Card.helpers';
+import { cardLook, cardRun, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
 import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { OnPage } from '../../../platform/on-page.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { paintedBy } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 
 // The shared stories import all five names from `./Card`, which resolves here
@@ -171,7 +170,10 @@ function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface, over
 interface CardBodyProps {
   theme: UiTheme;
   look: CardLook;
-  ground: ReturnType<typeof cardGround>;
+  /** The theme of what the card holds. */
+  inside: UiTheme;
+  /** The spinner's colour, over what the card paints. */
+  spinner: string;
   strip: ViewStyle | null;
   pulse: boolean;
   loading: boolean;
@@ -185,7 +187,7 @@ interface CardBodyProps {
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, ground, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, inside, spinner, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
     <CardInkContext.Provider value={look.ink}>
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
@@ -200,8 +202,8 @@ function CardBody({ theme, look, ground, strip, pulse, loading, idFor, children 
           testID={idFor('pulse')}
         />
       ) : null}
-      {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
-      <OnPage {...ground}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</OnPage>
+      {loading ? <Spinner color={spinner} testID={idFor('loading')} /> : null}
+      <UiThemeContext.Provider value={inside}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</UiThemeContext.Provider>
     </CardInkContext.Provider>
   );
 }
@@ -211,8 +213,10 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
   const theme = useUiTheme();
   const ground = cardGround(resolved, theme.mode);
+  const run = ground.fill ? cardRun(theme) : undefined;
+  const inside = insideCard(theme, ground, run);
   // Words with no ink of their own take the card's: the page's on its paper.
-  const look = cardLook(paintedBy(theme, ground), resolved);
+  const look = cardLook(run ? theme : inside, resolved, run?.ink ?? wordHere(inside, 'primary'));
 
   const testID = resolveTestId(others, 'card');
   const idFor = (suffix: string): string => childTestId(others, suffix, 'card');
@@ -245,7 +249,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} ground={ground} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} inside={inside} spinner={run?.ink ?? theme.palette.primary.main} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

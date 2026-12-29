@@ -5,22 +5,22 @@ import MuiCardContent from '@mui/material/CardContent/index.js';
 import MuiCardHeader from '@mui/material/CardHeader/index.js';
 import MuiCardMedia from '@mui/material/CardMedia/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
+import { ThemeContext } from '@emotion/react';
 import { useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { cardGround, resolveCardProps } from './Card.helpers';
+import { cardGround, insideCard, resolveCardProps } from './Card.helpers';
 import {
   CARD_CONTENT_PADDING_UNITS,
   CARD_HEADER_CHILDREN_PADDING_UNITS,
   CARD_LOADING,
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
-import { cardStyles } from './Card.styles';
-import { OnPage } from '../../../platform/on-page';
-import { paintedBy } from '../../../tokens/page-around';
+import { cardRun, cardStyles } from './Card.styles';
+import { useInside } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
 import { wordHere } from '../../../tokens/words-on-fill';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -139,12 +139,6 @@ function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: Ca
   return { ...base, ...(sx as CardLook) } as SxProps<Theme>;
 }
 
-/** The ink of the words that name none, where the card paints its own ground: MUI reads it from the theme around the card. */
-function ownInk(theme: Theme, paint: ReturnType<typeof cardGround>): string | undefined {
-  const inside = paintedBy(theme, paint);
-  return inside === theme ? undefined : wordHere(inside, 'primary');
-}
-
 export const Card: React.FC<CardProps> = (rawProps) => {
   const {
     children,
@@ -188,7 +182,10 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // half-rendered card cannot be clicked through.
   const idle = !loading;
   const paint = cardGround({ variant, accent, surface }, theme.palette.mode);
-  const ink = ownInk(theme, paint);
+  const run = paint.fill ? cardRun(theme) : undefined;
+  const inside = insideCard(theme, paint, run);
+  // The ink of the words that name none, where the card paints its own ground: MUI reads it from the theme around the card.
+  const ink = run?.ink ?? (inside === theme ? undefined : wordHere(inside, 'primary'));
 
   return (
     <MuiCard
@@ -218,10 +215,10 @@ export const Card: React.FC<CardProps> = (rawProps) => {
             zIndex: CARD_LOADING.spinnerZIndex,
           }}
         >
-          <CircularProgress />
+          <CircularProgress color={run ? 'inherit' : 'primary'} />
         </Box>
       )}
-      <OnPage {...paint}>{children}</OnPage>
+      <ThemeContext.Provider value={useInside(inside, theme)}>{children}</ThemeContext.Provider>
     </MuiCard>
   );
 };
@@ -256,6 +253,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
         'data-testid': childTestId(others, 'title', 'card'),
       } as Record<string, unknown>}
       subheaderTypographyProps={{
+        sx: { color: (theme: Theme) => wordHere(theme, 'secondary') },
         'data-testid': childTestId(others, 'subtitle', 'card'),
       } as Record<string, unknown>}
       {...props}

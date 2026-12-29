@@ -1,6 +1,9 @@
 import type { CardBaseProps } from './Card.base';
 import { CARD_GLASS, CARD_SECTION_BACKGROUND } from './Card.metrics';
-import type { PartPaint } from '../../../tokens/page-around';
+import type { BrandRun } from '../../../tokens/brand-ramp';
+import type { InkTheme } from '../../../tokens/ink-for';
+import { paintedBy, type PartPaint } from '../../../tokens/page-around';
+import { wordsAsTyped } from '../Box/box-colors';
 
 type CardDefaultedKeys =
   | 'variant'
@@ -50,3 +53,10 @@ export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'sur
   layers: card.variant === 'section' && !card.accent ? [Object.values(CARD_SECTION_BACKGROUND[mode])] : undefined,
   fill: card.variant === 'gradient' && !card.accent,
 });
+
+/**
+ * The theme of what a card holds. A gradient says every colour it shows under its words and marks, so each is held on them
+ * (FUT-8193); any other card hands on what `paintedBy` answers for its paper. `run` is a gradient's alone.
+ */
+export const insideCard = <T extends InkTheme>(theme: T, paint: ReturnType<typeof cardGround>, run: BrandRun | undefined): T =>
+  run?.shows ? wordsAsTyped(theme, run.shows, run.ink) : paintedBy(theme, paint);

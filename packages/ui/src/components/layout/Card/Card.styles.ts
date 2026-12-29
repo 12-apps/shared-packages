@@ -1,5 +1,5 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
-import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { CardBorderRadius, CardVariant } from './Card.base';
 import {
@@ -16,7 +16,7 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
-import { inkAcross } from '../../../tokens/brand-ramp';
+import { brandRun, type BrandRun } from '../../../tokens/brand-ramp';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';
@@ -141,7 +141,6 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   gradient: (theme, lifted) => ({
     surface: {
       background: cardGradient(theme, false),
-      color: inkAcross(theme.palette.primary, theme.palette.secondary),
       boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha)}`,
     },
     hover: { background: cardGradient(theme, lifted) },
@@ -165,12 +164,12 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   }),
 };
 
+/** What a `gradient` card runs through, and the ink of its words. */
+export const cardRun = (theme: Theme): BrandRun => brandRun(theme, theme.palette.primary, theme.palette.secondary);
+
 const cardGradient = (theme: Theme, lifted: boolean): string => {
-  const ink = inkAcross(theme.palette.primary, theme.palette.secondary);
-  // A stop's hover was chosen under its own ink: under the other stop's it stays at rest.
-  const stopOf = ({ main, dark, hover = dark, contrastText, declared }: PaletteColor): string =>
-    !lifted || (declared?.exact && contrastText !== ink) ? main : hover;
-  return `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${stopOf(theme.palette.primary)}, ${stopOf(theme.palette.secondary)})`;
+  const { rest, lifted: lit } = cardRun(theme);
+  return `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${(lifted ? lit : rest).join(', ')})`;
 };
 
 // An unrecognised variant gets the shared base only — no interactive, glow or
@@ -187,7 +186,7 @@ interface CardStyleArgs {
   glow: boolean;
   pulse: boolean;
   borderRadius: BorderRadius;
-  /** The ink of its words, under the variant's own. */
+  /** The ink of its words, where it is not the page's. */
   ink?: string;
 }
 

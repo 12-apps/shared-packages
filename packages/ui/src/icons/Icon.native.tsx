@@ -11,6 +11,7 @@ import type { InlineLevel } from '../platform/inline-level';
 import { resolveTestId } from '../platform/test-id';
 import { useTextIconSize } from '../platform/text-size.native';
 import { useUiTheme } from '../provider/use-ui-theme.native';
+import { wordHere } from '../tokens/words-on-fill';
 
 interface IconNativeProps {
   style?: StyleProp<ViewStyle>;
@@ -45,7 +46,7 @@ export function Icon({ size, inline = false, color, ink, label, style, ...rest }
   const px = size === 'text' ? text.px : iconSize(pxAsDp(size));
   const drop = text.inText ? underTheLine(size, inline, text.px) : 0;
   const onTheLine = drop ? { transform: [{ translateY: drop }] } : null;
-  const fill = iconFill(theme, color, theme.palette.text.primary, ink);
+  const fill = iconFill(theme, color, wordHere(theme, 'primary'), ink);
   const glyph = iconGlyph(rest);
   const { name, paths } = glyph;
   const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);

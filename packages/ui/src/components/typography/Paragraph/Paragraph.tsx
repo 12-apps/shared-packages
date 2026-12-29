@@ -15,14 +15,14 @@ import {
 } from './Paragraph.metrics';
 import type { ParagraphProps } from './Paragraph.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { inkFor, wordOf } from '../../../tokens/ink-for';
+import { wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { inkHere, wordHere } from '../../../tokens/words-on-fill';
 
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
-    return inkFor(theme, { ink: wordHere(theme, 'primary') });
+    return inkHere(theme, { ink: wordHere(theme, 'primary') });
   }
 
   const colorMap: Record<string, PaletteColor> = {
@@ -34,7 +34,7 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     danger: theme.palette.error,
   };
 
-  return inkFor(theme, colorMap[color] ? wordOf(colorMap[color]) : { ink: wordHere(theme, 'primary') });
+  return inkHere(theme, colorMap[color] ? wordOf(colorMap[color]) : { ink: wordHere(theme, 'primary') });
 };
 
 // Derived from the shared metrics, not restated: the native `Paragraph` reads
@@ -89,12 +89,12 @@ const StyledParagraph = styled(Typography, {
     muted: {
       ...baseStyles,
       // The secondary ink, quieter as far as the theme's contrast allows.
-      color: inkFor(theme, { ink: wordHere(theme, 'secondary'), quiet: true }),
+      color: inkHere(theme, { ink: wordHere(theme, 'secondary'), quiet: true }),
       fontWeight: PARAGRAPH_FONT_WEIGHT,
     },
     small: {
       ...baseStyles,
-      color: inkFor(theme, { ink: wordHere(theme, 'secondary') }),
+      color: inkHere(theme, { ink: wordHere(theme, 'secondary') }),
       fontSize: sizeOverride(theme, customSize, SMALL_FONT_SIZE),
       fontWeight: PARAGRAPH_FONT_WEIGHT,
       lineHeight: SMALL_LINE_HEIGHT,

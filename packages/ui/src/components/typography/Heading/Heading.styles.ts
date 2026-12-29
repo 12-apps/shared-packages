@@ -8,10 +8,10 @@ import {
   stepOf,
 } from './Heading.metrics';
 import { neutralTones } from '../../../tokens/ink';
-import { inkFor, wordOf } from '../../../tokens/ink-for';
+import { wordOf } from '../../../tokens/ink-for';
 import { headingMetrics } from '../../../tokens/typography';
 import type { ColorValue } from '../../../tokens/scales';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { inkHere, wordHere } from '../../../tokens/words-on-fill';
 import type { HeadingAlign } from './Heading.base';
 
 // Exhaustive over ColorValue, and deliberately without a fallback. The map
@@ -22,7 +22,7 @@ import type { HeadingAlign } from './Heading.base';
 // tightened the same way and this one was missed.
 const getColorFromTheme = (theme: Theme, color: ColorValue): string => {
   if (color === 'neutral') {
-    return inkFor(theme, { ink: wordHere(theme, 'primary') });
+    return inkHere(theme, { ink: wordHere(theme, 'primary') });
   }
 
   const colorMap: Record<Exclude<ColorValue, 'neutral'>, PaletteColor> = {
@@ -34,7 +34,7 @@ const getColorFromTheme = (theme: Theme, color: ColorValue): string => {
     danger: theme.palette.error,
   };
 
-  return inkFor(theme, wordOf(colorMap[color]));
+  return inkHere(theme, wordOf(colorMap[color]));
 };
 
 /** The two-stop gradient each colour paints its glyphs with. */
@@ -64,7 +64,7 @@ const GRADIENT_STOPS: Record<ColorValue, (theme: Theme) => [string, string]> = {
 
 const gradientFor = (theme: Theme, color: ColorValue) => {
   // Each stop is held as a flat heading in it would be: the glyphs are painted with every colour between.
-  const [from, to] = GRADIENT_STOPS[color](theme).map((stop) => inkFor(theme, { ink: stop })) as [string, string];
+  const [from, to] = GRADIENT_STOPS[color](theme).map((stop) => inkHere(theme, { ink: stop })) as [string, string];
   return headingGradient(from, to);
 };
 

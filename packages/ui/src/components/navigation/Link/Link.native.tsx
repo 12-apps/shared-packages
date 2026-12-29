@@ -11,16 +11,17 @@ import { resolveTestId } from '../../../platform/test-id';
 import { LinkSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { inkFor, wordOf } from '../../../tokens/ink-for';
+import { wordOf } from '../../../tokens/ink-for';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { inkHere } from '../../../tokens/words-on-fill';
 import { Button } from '../../form/Button/Button.native';
 
 /** MUI's `Link` on `body1`: the primary ink, no underline (a device has no hover to show one on). */
 export function linkTextStyle(theme: UiTheme, disabled: boolean): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body1'),
-    color: disabled ? theme.palette.text.disabled : inkFor(theme, wordOf(theme.palette.primary)),
+    color: disabled ? theme.palette.text.disabled : inkHere(theme, wordOf(theme.palette.primary)),
     textDecorationLine: 'none',
   };
 }
