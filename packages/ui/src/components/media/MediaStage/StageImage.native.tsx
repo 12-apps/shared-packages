@@ -9,7 +9,7 @@ import { createStallClock } from './stall-clock';
 import { useAttempt, useLatest } from './use-attempt';
 import { resolveTestId } from '../../../platform/test-id';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { BLACK } from '../../../tokens/absolutes';
+import { MEDIA_GROUND } from '../../../tokens/media-ground';
 
 /** The web's blur after its scale-up: a device blurs the bitmap once, at its full size. */
 const BLUR_RADIUS = BACKDROP_BLUR * BACKDROP_DOWNSCALE * BACKDROP_BLEED;
@@ -62,7 +62,7 @@ function ImageAttempt(props: StageImageProps): React.JSX.Element {
           style={FILL}
         />
       )}
-      {backdrop ? <View style={[FILL, { backgroundColor: BLACK, opacity: 1 - BACKDROP_BRIGHTNESS }]} /> : null}
+      {backdrop ? <View style={[FILL, { backgroundColor: MEDIA_GROUND, opacity: 1 - BACKDROP_BRIGHTNESS }]} /> : null}
     </View>
   );
 }

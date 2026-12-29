@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 
 import type { StageFit } from './MediaStage.base';
 import { BACKDROP_BLEED, BACKDROP_DOWNSCALE, BACKDROP_FILTER, type StageSize } from './MediaStage.metrics';
-import { BLACK } from '../../../tokens/absolutes';
+import { MEDIA_GROUND } from '../../../tokens/media-ground';
 
 /**
  * The web's drawing, as inline styles: a stage carries no stylesheet of its own.
@@ -20,7 +20,7 @@ export const stageStyle: CSSProperties = {
   width: '100%',
   height: '100%',
   overflow: 'hidden',
-  backgroundColor: BLACK,
+  backgroundColor: MEDIA_GROUND,
 };
 
 export const backdropBoxStyle: CSSProperties = {
