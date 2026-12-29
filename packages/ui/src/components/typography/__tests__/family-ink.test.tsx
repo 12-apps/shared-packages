@@ -61,10 +61,7 @@ const renderer: Renderer = {
     ThemeScope: (theme, children) => <ThemeScope theme={theme as Theme}>{children}</ThemeScope>,
   },
   overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle },
-  here: {
-    papers: [['Table', (words) => <Table data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />]],
-    fills: [],
-  },
+  papers: [['Table', (words) => <Table data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />]],
   nested: (mode, stated, children) => (
     <ThemeProvider theme={themeOf(mode, stated)}>
       <ThemeProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</ThemeProvider>

@@ -67,7 +67,7 @@ const renderer: Renderer = {
     ThemeScope: (theme, children) => <ThemeScope theme={theme as UiTheme}>{children}</ThemeScope>,
   },
   overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle },
-  here: { papers: [], fills: [['Box a host painted by style', (words) => <Box style={{ backgroundColor: '#123456' }}>{words}</Box>]] },
+  papers: [],
   nested: (mode, stated, children) => (
     <UiProvider theme={themeOf(mode, stated)}>
       <UiProvider theme={themeOf(mode === 'light' ? 'dark' : 'light', stated)}>{children}</UiProvider>

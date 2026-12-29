@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, type Renderer } from './family-ink.cases';
+import { FormHoldProvider, useFormHold } from '../../form/FormHold/FormHold';
 import { holdContrast, solidLook } from '../../form/Button/Button.hover';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { PT_BR_CAROUSEL_COPY, PT_BR_SETTING_CARD_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR';
@@ -19,6 +20,11 @@ const PALE = { primary: '#9fd8c4', secondary: '#f0c987' };
 const DARK = { primary: '#1c2b4a', secondary: '#40210f' };
 const AT = MODES.flatMap((mode) => [4.5, 7].map((asked) => [mode, asked] as const));
 
+const Hold = (): null => {
+  useFormHold('k', true);
+  return null;
+};
+
 /** The first opaque ground above a word: a bubble's, whose test id each platform names its own way. */
 const paintedUnder = (word: string): string => {
   let at: HTMLElement | null = screen.getByText(word);
@@ -27,7 +33,7 @@ const paintedUnder = (word: string): string => {
 };
 
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
-export function onGroundCases({ parts, themed, Respread, fresh, overlays, here }: Renderer): void {
+export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers }: Renderer): void {
   const { Text, Paragraph, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
   const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
   const FilterPanel = (TableFilter as unknown as { Panel: React.FC<Record<string, unknown>> }).Panel;
@@ -60,18 +66,30 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, here }
     ['TableFilter', (words) => <TableFilter open onOpenChange={() => undefined} copy={PT_BR_TABLE_FILTER_COPY}><FilterPanel ariaLabel="f">{words}</FilterPanel></TableFilter>],
     ['DataGrid', (words) => <DataGrid rows={[{ id: 'a' }]} columns={[{ id: 'a', header: 'a', cell: () => words }]} emptyText="e" copy={EN_US_DATA_GRID_COPY} />],
     ['Carousel of cards', (words) => <Carousel variant="cards" copy={PT_BR_CAROUSEL_COPY} items={[{ id: 'a', content: words }]} />],
-    ...here.papers,
+    ...papers,
   ];
   /** A part that paints a fill of its own and does not say which: what stands on it keeps the ink as typed. */
   const ownFills: [string, (words: React.ReactNode) => React.ReactElement][] = [
     ['solid Button', (words) => <Button variant="solid">{words}</Button>],
     ['gradient Button', (words) => <Button variant="gradient">{words}</Button>],
     ['chosen Toggle', (words) => <Toggle value="a" selected>{words}</Toggle>],
+    ['disabled chosen Toggle', (words) => <Toggle value="a" selected disabled>{words}</Toggle>],
+    ['solid Button, in its icon', (words) => <Button variant="solid" icon={words}>go</Button>],
+    ['ghost Button in progress', (words) => <Button variant="ghost" progress={{ fraction: null, label: words }} />],
+    ['ghost Button held by its form', (words) => <FormHoldProvider><Hold /><Button variant="ghost" type="submit">{words}</Button></FormHoldProvider>],
     ['gradient Card', (words) => <Card variant="gradient">{words}</Card>],
     ['gradient Alert', (words) => <Alert variant="gradient">{words}</Alert>],
-    ...here.fills,
+    ['Box a host painted by style', (words) => <Box style={{ backgroundColor: '#123456' }}>{words}</Box>],
+  ];
+  /** The disabled look of a solid button: the grey it paints is a neutral paper, or lets what lies around through. */
+  const greyed: [string, (words: React.ReactNode) => React.ReactElement][] = [
+    ['disabled Button', (words) => <Button variant="solid" disabled>{words}</Button>],
+    ['loading Button', (words) => <Button variant="gradient" loading>{words}</Button>],
+    ['disabled Button, in its icon', (words) => <Button variant="solid" disabled icon={words}>go</Button>],
   ];
   const noFills: [string, (words: React.ReactNode) => React.ReactElement][] = [
+    ...greyed,
+    ['disabled outline Button', (words) => <Button variant="outline" disabled>{words}</Button>],
     ['ghost Button', (words) => <Button variant="ghost">{words}</Button>],
     ['Toggle not chosen', (words) => <Toggle value="a">{words}</Toggle>],
     ['soft Toggle', (words) => <Toggle value="a" variant="soft" selected>{words}</Toggle>],
@@ -287,6 +305,15 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, here }
       const words = (at: string) => <>{(['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>)}</>;
       render(wrap(<Box bg="danger">{words('around')}{draw(words('inside'))}</Box>));
       for (const ink of ['main', ...NAMED]) expect(inkOfText(`${ink} inside`), ink).toBe(inkOfText(`${ink} around`));
+    });
+
+    it.each(greyed)('reads the page in a %s whose grey is opaque, on the page and in a filled Box', (_name, draw) => {
+      const { theme, wrap } = themed('light', {}, DARK);
+      const { palette } = theme;
+      const change = { palette: { ...palette, action: { ...palette.action, disabledBackground: '#e4e4e4' } } };
+      const words = (at: string) => <>{(['main', ...NAMED] as const).map((ink) => <Text key={ink} color="primary" ink={ink}>{`${ink} ${at}`}</Text>)}</>;
+      render(wrap(<Respread change={change}>{words('outside')}{draw(words('bare'))}<Box bg="primary">{draw(words('inside'))}</Box></Respread>));
+      for (const ink of ['main', ...NAMED]) for (const at of ['bare', 'inside']) expect(inkOfText(`${ink} ${at}`), `${ink} ${at}`).toBe(inkOfText(`${ink} outside`));
     });
 
     it.each(ownFills.flatMap(([name, draw]) => MODES.flatMap((mode) => (['page', 'fill'] as const).map((from) => [name, mode, from, draw] as const))))(

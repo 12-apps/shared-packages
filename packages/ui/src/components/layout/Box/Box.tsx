@@ -23,6 +23,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
+import { onOwnFill } from '../../../tokens/page-around';
 import { surfaces } from '../../../tokens/surfaces';
 
 /**
@@ -215,6 +216,9 @@ function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
   return minus === undefined ? (value as MuiBoxProps['maxHeight']) : `calc(100dvh - ${minus}px)`;
 }
 
+/** A ground the caller's own `style` paints: `Box` does not know what it is. */
+const styledFill = (style: React.CSSProperties | undefined): boolean => ![undefined, 'transparent'].includes(style?.backgroundColor);
+
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
 const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 
@@ -231,7 +235,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
-    const inside = useInside(contentTheme(muiTheme, layout, boxLayout.backgroundColor), muiTheme);
+    const inside = useInside(styledFill(props.style) ? onOwnFill(muiTheme) : contentTheme(muiTheme, layout, boxLayout.backgroundColor), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
