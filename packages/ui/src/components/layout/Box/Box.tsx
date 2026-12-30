@@ -201,6 +201,18 @@ function cornerSx(radius: unknown, theme: Theme): SxProps<Theme>[] {
   return [{ borderRadius: corner.unit === '%' ? `${corner.value}%` : rem(theme, corner.value) }];
 }
 
+/** `gap` in rem when it is spelled `rem(N)`, as `sxRem(N)`, and nothing for any other value. */
+function remGapSx(gap: unknown, theme: Theme, count = 1): { gap?: string } {
+  const parsed = parseCorner(gap);
+  return parsed?.unit === 'rem' ? { gap: rem(theme, parsed.value * count) } : {};
+}
+
+/** So many of this box's own column gaps, as CSS. */
+function gapsIn(layout: BoxBaseProps, theme: ReturnType<typeof useUiTheme>, muiTheme: Theme): GapsOf {
+  const own = layout.columnGap ?? layout.gap ?? 0;
+  return (count) => remGapSx(own, muiTheme, count).gap ?? `${theme.spacing(own * count)}px`;
+}
+
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
@@ -272,12 +284,13 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
     const boxLayout = resolveBoxLayout(layout, theme);
-    const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
+    // The rem gap first: written after `rowGap`, the `gap` shorthand would reset it.
+    const resolved = { ...remGapSx(layout.gap, muiTheme), ...layoutToSx(boxLayout, muiTheme) } as SxProps<Theme>;
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
     const contents = themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor);
     const inside = useInside(contents, muiTheme);
-    const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
+    const gapsOf = gapsIn(layout, theme, muiTheme);
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     checkFlow(props);
     const merged: SxProps<Theme> = [

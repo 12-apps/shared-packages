@@ -16,6 +16,8 @@ export default defineConfig({
     // bound as @12-apps/auth, notifications and report-builder; a hang still fails.
     testTimeout: 20_000,
     include: ['src/**/*.test.{ts,tsx}'],
+    // Only vitest.native.config.ts resolves the React Native half.
+    exclude: ['**/node_modules/**', 'src/**/*.native.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

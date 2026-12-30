@@ -99,10 +99,17 @@ const focusVisibly = async (variant: ButtonVariant): Promise<HTMLElement> => {
 
 describe('the focus pulsate (FUT-6374)', () => {
   // The control: this focus DOES start MUI's pulsate on a variant that keeps it,
-  // so the absence below is the solid button's own, not a focus that never happened.
-  it('a keyboard-focused outline button pulsates', async () => {
-    const button = await focusVisibly('outline');
+  // so the absence below is the variant's own, not a focus that never happened.
+  it('a keyboard-focused glass button pulsates', async () => {
+    const button = await focusVisibly('glass');
     await waitFor(() => expect(button.querySelector(PULSATE)).not.toBeNull());
+  });
+
+  // The ring is their cue; the pulsate only washed the ground toward the label.
+  it.each(['outline', 'text', 'ghost'] as const)('a keyboard-focused %s button rings and does not', async (variant) => {
+    const focused = await focusVisibly(variant);
+    expect(emittedCss(focused)).toMatch(RING);
+    await waitFor(() => expect(focused.querySelector(PULSATE)).toBeNull());
   });
 
   it('a keyboard-focused solid button does not', async () => {
@@ -115,9 +122,9 @@ describe('the focus pulsate (FUT-6374)', () => {
     await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
   });
 
-  it('a solid button keeps its press ripple', async () => {
+  it.each(['solid', 'outline', 'text', 'ghost'] as const)('a %s button keeps its press ripple', async (variant) => {
     render(
-      <Button variant="solid" dataTestId="b">
+      <Button variant={variant} dataTestId="b">
         Pesar
       </Button>,
     );

@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RevealOnAppear } from "../screens/shared";
@@ -78,9 +78,25 @@ describe("RevealOnAppear", () => {
 
   it("adds no box of its own, so a notice that renders nothing leaves no gap", () => {
     placeAt(100);
-    const { container } = render(<RevealOnAppear>{null}</RevealOnAppear>);
+    render(
+      <div data-testid="column">
+        <RevealOnAppear>{null}</RevealOnAppear>
+        <p>Nome completo</p>
+      </div>,
+    );
 
-    expect((container.firstElementChild as HTMLElement).style.display).toBe("contents");
+    // What it draws takes no room, and the block after it is the first one the
+    // column lays out, as it is with no notice at all.
+    const drawn = [...screen.getByTestId("column").children];
+    const laidOut = drawn.filter((element) => getComputedStyle(element).position !== "absolute");
+    expect(laidOut).toEqual([screen.getByText("Nome completo")]);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("does not move the page for a notice that renders nothing, wherever its place is", () => {
+    placeAt(100_000);
+    render(<RevealOnAppear>{null}</RevealOnAppear>);
+
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

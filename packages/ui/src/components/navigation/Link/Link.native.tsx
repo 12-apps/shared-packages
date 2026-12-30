@@ -86,6 +86,7 @@ export function Link({
   icon,
   iconPosition,
   weight,
+  wrapLabel,
   minTapHeight,
   fullWidth,
   disabled = false,
@@ -114,6 +115,7 @@ export function Link({
         weight={weight}
         minTapHeight={minTapHeight}
         fullWidth={fullWidth}
+        wrapLabel={wrapLabel}
         disabled={disabled}
         role="link"
         accessibilityHint={hint}

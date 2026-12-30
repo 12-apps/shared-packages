@@ -1,10 +1,15 @@
-import type { CSSProperties, ComponentType, JSX, ReactNode } from "react";
+import type { ComponentType, JSX, ReactNode } from "react";
 
+import { Box } from "@12-apps/ui/layout/Box";
 import { Card, CardContent } from "@12-apps/ui/layout/Card";
 import { Container } from "@12-apps/ui/layout/Container";
 import { Separator } from "@12-apps/ui/layout/Separator";
 import { Heading } from "@12-apps/ui/typography/Heading";
+import { InlineText } from "@12-apps/ui/typography/InlineText";
 import { Text } from "@12-apps/ui/typography/Text";
+
+import { useCardFit } from "../screens/card-fit";
+import { CardFitContext } from "../screens/card-fit.base";
 
 /**
  * The auth card — the shell both whole pages render inside.
@@ -49,12 +54,10 @@ export type AuthLink = ComponentType<{
   style?: Record<string, string | number>;
 }>;
 
-const COLUMN: CSSProperties = { display: "flex", flexDirection: "column" };
-
-/** The space between two blocks of the card, and between the two rules of one. */
-const BLOCK_GAP = "1.25rem";
-const TITLE_GAP = "0.25rem";
-const PROVIDER_GAP = "0.875rem";
+/** The space between two blocks of the card, and between the two rules of one, in design px that follow the reader's font size. */
+const BLOCK_GAP = "rem(20)";
+const TITLE_GAP = "rem(4)";
+const PROVIDER_GAP = "rem(14)";
 
 /**
  * The divider's test hook.
@@ -78,8 +81,8 @@ export const PROVIDER_DIVIDER_TEST_ID = "auth-provider-divider";
  *
  * Dropping the floor and GROWING into the content area instead measured 668px
  * of document in a 667px window on the same screen, and 800 in 800 on a
- * desktop. Both halves are load-bearing: without `minHeight` the container
- * keeps the viewport floor and nothing changes, and without `flexGrow` it is
+ * desktop. Both halves are load-bearing: with a `centered` container
+ * the viewport floor stays and nothing changes, and without `grow` the page is
  * only as tall as the card — which is fine on a phone, where the content area
  * is the card, and leaves the card sitting 130px above centre on a desktop,
  * where it is not.
@@ -88,7 +91,22 @@ export const PROVIDER_DIVIDER_TEST_ID = "auth-provider-divider";
  * into, and gets a card at the top of the window: no floor rather than one that
  * overflows.
  */
-const FILL_HOST_SHELL = { flexGrow: 1, minHeight: "auto" } as const;
+function HostShell({ children }: { children: ReactNode }): JSX.Element {
+  const fit = useCardFit();
+  return (
+    <CardFitContext.Provider value={fit}>
+      <Box grow={1} width="100%" direction="column" justify="center" {...fit.page}>
+        <Box {...fit.column}>
+          <Container maxWidth="md" padding="lg">
+            <Box direction="column" align="center">
+              {children}
+            </Box>
+          </Container>
+        </Box>
+      </Box>
+    </CardFitContext.Provider>
+  );
+}
 
 interface AuthCardProps {
   title: string;
@@ -102,16 +120,13 @@ interface AuthCardProps {
 }
 
 /**
- * The card lets a descendant stick to the WINDOW.
+ * The card lets a descendant stick to the WINDOW (`overflow="visible"`).
  *
- * MUI's card clips with `overflow: hidden`, and a clipping box is a scroll
- * container: the sign-up page's `SignupActions` (`./signup-actions`) would then
- * stick inside a card that never scrolls, which is to say never. Nothing in the
- * card needs the clip — the content sits inside its padding, well clear of the
- * rounded corners.
+ * A card clips to its corners, and a clipping box is a scroll container: the
+ * sign-up page's `SignupActions` (`./signup-actions`) would then stick inside a
+ * card that never scrolls, which is to say never. Nothing in the card needs the
+ * clip — the content sits inside its padding, well clear of the rounded corners.
  */
-const LET_ACTIONS_PIN = { overflow: "visible" } as const;
-
 export function AuthCard({
   title,
   subtitle,
@@ -120,28 +135,28 @@ export function AuthCard({
   children,
 }: AuthCardProps): JSX.Element {
   return (
-    <Container variant="centered" padding="lg" sx={FILL_HOST_SHELL}>
+    <HostShell>
       {branding}
-      <Card
-        variant="elevated"
-        borderRadius="lg"
-        sx={{ width: "100%", maxWidth, ...LET_ACTIONS_PIN }}
-      >
-        <CardContent>
-          <div style={{ ...COLUMN, gap: BLOCK_GAP }}>
-            <div style={{ ...COLUMN, gap: TITLE_GAP, textAlign: "center" }}>
-              <Heading level="h2">{title}</Heading>
-              {subtitle !== undefined && (
-                <Text color="secondary" size="sm">
-                  {subtitle}
-                </Text>
-              )}
-            </div>
-            {children}
-          </div>
-        </CardContent>
-      </Card>
-    </Container>
+      <Box width="100%" maxWidth={`px(${maxWidth})`}>
+        <Card variant="elevated" borderRadius="lg" overflow="visible">
+          <CardContent>
+            <Box direction="column" gap={BLOCK_GAP}>
+              <Box direction="column" gap={TITLE_GAP}>
+                <Heading level="h2" align="center">
+                  {title}
+                </Heading>
+                {subtitle !== undefined && (
+                  <Text color="secondary" size="sm" align="center">
+                    {subtitle}
+                  </Text>
+                )}
+              </Box>
+              {children}
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
+    </HostShell>
   );
 }
 
@@ -197,11 +212,11 @@ export function ProviderBlock({
     </Separator>
   );
   return (
-    <div style={{ ...COLUMN, gap: PROVIDER_GAP }}>
+    <Box direction="column" gap={PROVIDER_GAP}>
       {dividerFirst && divider}
       {children}
       {!dividerFirst && divider}
-    </div>
+    </Box>
   );
 }
 
@@ -220,10 +235,10 @@ export function AuthFooter({
   dataTestId: string;
 }): JSX.Element {
   return (
-    <Text color="secondary" size="sm" style={{ textAlign: "center" }}>
+    <Text color="secondary" size="sm" align="center">
       {prompt}{" "}
-      <Link to={to} data-testid={dataTestId} style={{ fontWeight: 600 }}>
-        {linkText}
+      <Link to={to} data-testid={dataTestId}>
+        <InlineText weight="semibold">{linkText}</InlineText>
       </Link>
     </Text>
   );

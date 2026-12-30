@@ -20,21 +20,22 @@
  *
  * ## Fitting a phone
  *
- * Below the theme's `sm` breakpoint the CHROME is the library's inset bottom
+ * Below 600 px the CHROME is the library's inset bottom
  * sheet with dense padding. The matrix's layout is chosen separately, by the
  * width it measured (`plan-compare-layout.tsx`): a table where it fits,
  * stacked rows where it does not. The footer — the plan line and the ask —
  * sits in the dialog's actions slot, pinned under the scrolling rows, so the
- * one action is on screen at 320 px without a scroll.
+ * one action is on screen at 320 px without a scroll. For a reader with large
+ * text it scrolls after the rows instead: pinned, it would take their room.
  */
 import type { JSX } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialog';
-import { Box } from '@12-apps/ui/mui/Box';
-import { useTheme } from '@12-apps/ui/mui/styles';
-import { useMediaQuery } from '@12-apps/ui/mui/useMediaQuery';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
+import { useMeasure } from '@12-apps/ui/layout/WidthQuery';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { ComparisonRowRequest, ComparisonTier } from '../plan-wire';
@@ -42,15 +43,12 @@ import { matrixForRequest } from './comparison-rows';
 import { createPlanApi, useRead } from './plan-api';
 import { CompareFooter } from './plan-compare-footer';
 import { CompareFootnote, CompareIntro } from './plan-compare-intro';
-import {
-  compareOffer,
-  compareOffers,
-  CompareMatrixView,
-  useMeasuredWidth,
-} from './plan-compare-layout';
+import { compareOffer, compareOffers, CompareMatrixView, knownWidth } from './plan-compare-layout';
+import { useTextScale } from './text-scale';
+import { useUpgradeAsk } from './upgrade-cta';
 import type { ResolvedWebConfig } from './web-config';
 
-// The request and its opener live in a module with no MUI, so the portable
+// The request and its opener live in a module that draws nothing, so the portable
 // `./react/plan-compare` entry can export them (FUT-6996); re-exported here so
 // `./react` keeps exporting the very same opener and type.
 import type { PlanCompareBaseRequest } from './plan-compare-request';
@@ -74,10 +72,29 @@ export interface PlanCompareProps extends PlanCompareBaseRequest {
 type PlanCompareRead = Omit<PlanCompareProps, 'open' | 'onClose'>;
 
 /**
+ * The words over the tier columns, and the one tier marked as the offer. When
+ * every tier gets its own ask, no tier is THE recommendation: the actions name
+ * them all.
+ */
+function badgesFor(
+  config: ResolvedWebConfig,
+  offer: ReturnType<typeof compareOffer>,
+  asksEach: boolean,
+) {
+  const { currentBadge, offeredBadge } = config.copy.planCompare;
+  return {
+    currentLabel: currentBadge,
+    offeredKey: asksEach && config.plansPath !== null ? null : (offer.tier?.key ?? null),
+    offeredLabel: offeredBadge,
+  };
+}
+
+/**
  * The loaded body, as the dialog's two slots: the rows (or their empty
  * sentence) scroll in the content, and the footer, then the screen's footnote
  * (table, then action, then note, as the approved frame orders them), is
- * pinned in the actions.
+ * pinned in the actions. With large text the footer ends the content instead:
+ * whole button names wrap there, and would leave the rows almost no room.
  */
 function PlanCompareBody({
   tiers,
@@ -92,7 +109,9 @@ function PlanCompareBody({
   dense: boolean;
   onClose: () => void;
 }): JSX.Element {
-  const [measureRef, width] = useMeasuredWidth();
+  const { measureProps, width } = useMeasure();
+  const { scale, ruler } = useTextScale();
+  const ask = useUpgradeAsk();
   const { selected, sections } = matrixForRequest(tiers, request);
   const rowCount = sections.reduce((sum, section) => sum + section.rows.length, 0);
   const offer = compareOffer(
@@ -103,12 +122,21 @@ function PlanCompareBody({
   );
   const each = request.offer === 'each' ? compareOffers(selected, rowCount, sections) : null;
   const copy = config.copy;
-  // Under `each` no tier is THE recommendation: the actions below name them all.
-  const badges = {
-    currentLabel: copy.planCompare.currentBadge,
-    offeredKey: each !== null && config.plansPath !== null ? null : (offer.tier?.key ?? null),
-    offeredLabel: copy.planCompare.offeredBadge,
-  };
+  const badges = badgesFor(config, offer, each !== null);
+  const footer = (
+    <Box width="100%">
+      <CompareFooter
+        offer={offer}
+        each={each}
+        feature={request.feature}
+        ask={ask}
+        config={config}
+        onClose={onClose}
+      />
+      <CompareFootnote footnote={request.footnote} />
+    </Box>
+  );
+  const pinned = scale === 1;
   return (
     <>
       <DialogContent dense={dense}>
@@ -117,9 +145,9 @@ function PlanCompareBody({
           illustration={request.illustration}
           gap={dense ? 1 : 2}
         />
-        <Box ref={measureRef} data-testid="plan-compare">
+        <Box {...measureProps} dataTestId="plan-compare">
           {rowCount === 0 ? (
-            <Text as="div" color="secondary" data-testid="plan-compare-empty">
+            <Text align="start" color="secondary" dataTestId="plan-compare-empty">
               {copy.planCompare.empty}
             </Text>
           ) : (
@@ -128,23 +156,15 @@ function PlanCompareBody({
               sections={sections}
               copy={copy.comparisonTable}
               badges={badges}
-              width={width}
+              width={knownWidth(width)}
+              label={titleOf(request.title, copy.planCompare.title)}
             />
           )}
         </Box>
+        <Box position="relative">{ruler}</Box>
+        {pinned ? null : <Box mt={2}>{footer}</Box>}
       </DialogContent>
-      <DialogActions alignment="left">
-        <Box sx={{ width: '100%' }}>
-          <CompareFooter
-            offer={offer}
-            each={each}
-            feature={request.feature}
-            config={config}
-            onClose={onClose}
-          />
-          <CompareFootnote footnote={request.footnote} />
-        </Box>
-      </DialogActions>
+      {pinned ? <DialogActions alignment="left">{footer}</DialogActions> : null}
     </>
   );
 }
@@ -213,6 +233,9 @@ function titleOf(requested: string | undefined, fallback: string): string {
   return requested !== undefined && requested.trim() !== '' ? requested : fallback;
 }
 
+/** Under this window width the dialog is a bottom sheet. */
+const PHONE_BELOW_PX = 600;
+
 /**
  * The dialog. Reads the plan payload only while open — the loader unmounts
  * with it, so every opening shows the current answer.
@@ -223,8 +246,7 @@ export function PlanCompareDialog({
   config,
   ...request
 }: PlanCompareProps & { config: ResolvedWebConfig }): JSX.Element | null {
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const phone = useCompact(PHONE_BELOW_PX);
   if (!open) return null;
   return (
     <Dialog
@@ -246,4 +268,3 @@ export function PlanCompareDialog({
     </Dialog>
   );
 }
-
