@@ -4,6 +4,15 @@ A server half, a table and three screens. Every secret, label, wording id and
 sentence is a required argument: a default could silently change what a buyer
 agreed to, or stop an old mail's link from working.
 
+The peers, each optional, with the lowest version that works:
+
+| peer | from | needed by |
+|---|---|---|
+| `@12-apps/wiring` | 1.9.0 | the server half and its manifests. An older adapter drops the raw answers of the sign-up tick and of a closed store |
+| `@12-apps/ui` | 6.246.0 | the three screens |
+| `@tanstack/react-query` | 5.0.0 | the three screens |
+| `react` | 19.0.0 | the three screens |
+
 ## 1. The table
 
 `prisma/consent.prisma` is one model, `MarketingConsent` on
