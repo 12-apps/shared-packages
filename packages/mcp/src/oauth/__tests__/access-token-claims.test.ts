@@ -1,13 +1,14 @@
 import { SignJWT, decodeJwt, importPKCS8, exportPKCS8, generateKeyPair } from "jose";
 import { describe, expect, it, vi } from "vitest";
 
-import { signAccessToken, verifyAccessToken, type McpOauthConfig } from "../index";
+import { signAccessToken, verifyAccessToken } from "../access-token";
+import { createApiMcpOauth } from "../create-api-mcp-oauth";
 import { hashToken } from "../refresh";
 import { asHarness, authorize, codeFrom, pkcePair, registerTestClient, testSigningKey, token } from "./fixtures";
 
 const ORIGIN = "https://app.example.com";
 const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
-type Overrides = Partial<McpOauthConfig>;
+type Overrides = Partial<Parameters<typeof createApiMcpOauth>[0]>;
 
 /** Consent to code to tokens, through the real endpoints. */
 async function connected(overrides: Overrides) {
