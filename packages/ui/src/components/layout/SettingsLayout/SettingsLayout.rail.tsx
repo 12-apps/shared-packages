@@ -21,6 +21,7 @@ import type {
   SettingsRailBreakpoint,
   SettingsRailVariant,
 } from './SettingsLayout.types';
+import { ownPaper } from '../../../tokens/own-paper';
 
 interface RailToggleProps {
   title?: React.ReactNode;
@@ -262,7 +263,7 @@ function railColumnSx(theme: Theme, railVariant: SettingsRailVariant): Record<st
       alignSelf: 'flex-start',
       border: `1px solid ${theme.palette.divider}`,
       borderRadius: sxRem(RAIL.cardRadius),
-      bgcolor: 'background.paper',
+      ...ownPaper(theme),
       px: sxRem(RAIL.cardPaddingX),
       py: sxRem(RAIL.cardPaddingY),
     };

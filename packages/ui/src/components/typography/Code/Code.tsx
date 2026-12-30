@@ -35,7 +35,7 @@ import {
 import type { CodeProps } from './Code.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { rem, rems } from '../../../tokens/relative';
-import { WEB_MONOSPACE_FONT_FAMILY } from '../../../tokens/theme';
+import { WEB_MONOSPACE_FONT_FAMILY } from '../../../tokens/type-tables';
 import { copyText } from '../../utility/copyText/copyText';
 
 /**

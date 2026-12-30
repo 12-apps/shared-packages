@@ -77,6 +77,7 @@ const StrengthContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'animated' })<{ animated?: boolean }>(({ theme, animated }) => ({
   width: '100%',
   padding: theme.spacing(2),
+  color: theme.palette.text.primary,
   background: `linear-gradient(${CONTAINER.gradientDeg}deg, ${alpha(theme.palette.background.paper, CONTAINER.gradientFromAlpha)} 0%, ${alpha(theme.palette.background.paper, CONTAINER.gradientToAlpha)} 100%)`,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,

@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
@@ -141,7 +142,7 @@ const ToastActionButton: React.FC<{
   </Button>
 );
 
-export const SonnerToast: React.FC<SonnerItem & { onDismiss: (id: string) => void }> = ({
+export const SonnerToast = asPage(function SonnerToast({
   id,
   title,
   description,
@@ -155,7 +156,7 @@ export const SonnerToast: React.FC<SonnerItem & { onDismiss: (id: string) => voi
   important = false,
   visible,
   onDismiss,
-}) => {
+}: SonnerItem & { onDismiss: (id: string) => void }) {
   const theme = useTheme();
   const announcement = sonnerAnnouncement(important, type);
 
@@ -211,4 +212,4 @@ export const SonnerToast: React.FC<SonnerItem & { onDismiss: (id: string) => voi
       </Box>
     </Collapse>
   );
-};
+}, ({ variant }) => ({ veil: variant === 'glass' }));

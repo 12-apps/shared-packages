@@ -21,6 +21,7 @@ import {
   SIZE_MAP,
   valueTypeStyles,
   warningStyles,
+  wordsAroundStyles,
   type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
@@ -68,7 +69,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
-    ...(warning ? warningStyles(theme) : {}),
+    ...(warning ? warningStyles(theme) : wordsAroundStyles(theme, variant, floating)),
     ...valueTypeStyles(valueType),
   }));
 }

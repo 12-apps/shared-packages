@@ -12,6 +12,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import React, { useState } from 'react';
 
 import { withDefaults } from '../../../utils/withDefaults';
+import { asPage } from '../../../platform/as-page';
 import { onPage } from '../../../platform/on-page';
 
 import { useMenubarMenus } from './Menubar.hooks';
@@ -45,7 +46,8 @@ const DEFAULTS = {
 
 type ResolvedProps = MenubarProps & Required<Pick<MenubarProps, keyof typeof DEFAULTS>>;
 
-export const Menubar: React.FC<MenubarProps> = (props) => {
+/** The bar is a paper of the page's, unless it is `transparent` or the glass, whose words are calculated on what lies around. */
+export const Menubar: React.FC<MenubarProps> = asPage((props: MenubarProps) => {
   const {
     ariaLabel, items, variant, size, color, orientation, glow, pulse, glass, gradient,
     loading, disabled, className, style, logo, endContent, sticky, transparent,
@@ -61,6 +63,7 @@ export const Menubar: React.FC<MenubarProps> = (props) => {
 
   const barSx = barStyles(theme, {
     variant, size, color, glow, pulse, glass, gradient, blur, transparent, elevation,
+    vertical: isVertical,
   });
 
   const content = (
@@ -115,7 +118,7 @@ export const Menubar: React.FC<MenubarProps> = (props) => {
       {content}
     </AppBar>
   );
-};
+}, ({ transparent, variant }) => ({ off: transparent || variant === 'glass' }));
 
 
 export const MenubarGroup: React.FC<MenubarGroupProps> = ({

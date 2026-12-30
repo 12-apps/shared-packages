@@ -29,6 +29,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { Button } from '../../form/Button/Button';
 import { rem, sxRem } from '../../../tokens/relative';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The shared action list names its glyph; the web draws it with MUI's icon. */
 const ACTION_ICONS: Record<ActionIconName, React.ReactNode> = {
@@ -134,7 +135,7 @@ const Content: React.FC<{
         data-testid={testId('title')}
         sx={{
           fontWeight: theme.typography.fontWeightMedium,
-          color: theme.palette.text.primary,
+          color: wordHere(theme, 'primary'),
           maxWidth: rem(theme, TITLE_MAX_WIDTH),
         }}
       >
@@ -144,7 +145,7 @@ const Content: React.FC<{
       {description && (
         <Typography
           variant="body2"
-          color="text.secondary"
+          color={wordHere(theme, 'secondary')}
           data-testid={testId('description')}
           sx={{
             maxWidth: rem(theme, DESCRIPTION_MAX_WIDTH),

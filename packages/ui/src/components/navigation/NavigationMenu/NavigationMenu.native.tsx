@@ -25,6 +25,7 @@ import { NavigationMenuItem } from './NavigationMenuItem.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import { asPage } from '../../../platform/as-page.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -160,7 +161,7 @@ interface MegaSectionProps {
 }
 
 /** One titled group of the `mega` menu. Of the section itself only its label and children are read. */
-function MegaSection({ section, look, showDividers }: MegaSectionProps): React.JSX.Element {
+const MegaSection = asPage(function MegaSection({ section, look, showDividers }: MegaSectionProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID={`navigation-menu-section-${section.id}`} style={megaSectionStyle(theme)}>
@@ -176,7 +177,7 @@ function MegaSection({ section, look, showDividers }: MegaSectionProps): React.J
       </View>
     </View>
   );
-}
+});
 
 /** The sections in as many columns as fit the width the grid was given, never the window's, then the end panel. */
 function MegaBody({ items, logo, look, showDividers, endContent }: BodyProps): React.JSX.Element {
@@ -225,7 +226,7 @@ function viewProps(props: ResolvedNavigationProps<NavigationMenuProps>): object 
   return withoutTestIdProps(rest);
 }
 
-export const NavigationMenu = React.forwardRef<View, NavigationMenuProps>((given, ref) => {
+const Menu = React.forwardRef<View, NavigationMenuProps>((given, ref) => {
   const props = resolveNavigationProps(given);
   const { variant, size, minimal, color, onCollapseChange, maxWidth, style } = props;
   const theme = useUiTheme();
@@ -257,5 +258,8 @@ export const NavigationMenu = React.forwardRef<View, NavigationMenuProps>((given
   );
 });
 
-NavigationMenu.displayName = 'NavigationMenu';
-(NavigationMenu as InlineLevel).inlineLevel = false;
+Menu.displayName = 'NavigationMenu';
+(Menu as InlineLevel).inlineLevel = false;
+
+/** Its sheet is the page's paper; `minimal` draws none. */
+export const NavigationMenu = asPage(Menu, ({ minimal }) => ({ off: minimal }));

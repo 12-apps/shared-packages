@@ -21,7 +21,7 @@ const VARIANTS = ['solid', 'outline', 'ghost', 'text', 'glass', 'gradient'] as c
 const THEMES = [
   ['light', createUiTheme({ mode: 'light' })],
   ['dark', createUiTheme({ mode: 'dark' })],
-  ['host dark (white at 4.49:1)', createUiTheme({ mode: 'dark', palette: { primary: HAIR, danger: HAIR } })],
+  ['host dark (white at 4.49:1)', createUiTheme({ mode: 'dark', palette: { primary: HAIR.main, danger: HAIR } })],
 ] as const;
 
 const ratio = (ink: string, fill: string): number => getContrastRatio(inkOn(ink, fill), fill);

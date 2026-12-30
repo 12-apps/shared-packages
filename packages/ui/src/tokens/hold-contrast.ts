@@ -228,7 +228,7 @@ const washesOf = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Abs
   const wanted = shows(typed, theme.typedOn);
   const isFaint = (wash: Wash): boolean => shows(wash).some((ratio, i) => ratio < (wanted[i] ?? 1));
   const laid = (color: string): Wash => {
-    if (!isReadable(typed.color)) return typed;
+    if (!isReadable(typed.color) || !isReadable(color)) return typed;
     let share = typed.share;
     while (share < 1 && isFaint({ color, share })) share = Math.min(1, share + 0.01);
     return { color, share: Number(share.toFixed(2)) };

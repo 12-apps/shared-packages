@@ -18,6 +18,7 @@ import type { SonnerItem } from './Sonner.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
+import { asPage } from '../../../platform/as-page.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
@@ -86,7 +87,7 @@ function ToastContent({ title, description, important, action, cancel, testID }:
 }
 
 /** One raised toast. `closable` is the provider's answer, not the caller's: see `Sonner.native.tsx`. */
-export function SonnerToast({ toast, closable, onDismiss }: {
+export const SonnerToast = asPage(function SonnerToast({ toast, closable, onDismiss }: {
   toast: SonnerItem;
   closable: boolean;
   onDismiss: (toast: SonnerItem) => void;
@@ -125,7 +126,7 @@ export function SonnerToast({ toast, closable, onDismiss }: {
       ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   // A long message takes the room it needs from its own lines, never from the icon.
