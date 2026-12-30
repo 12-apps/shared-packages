@@ -10,6 +10,7 @@ import { rem } from '../../../tokens/relative';
 import { onPage } from '../../../platform/on-page';
 import { surfaces } from '../../../tokens/surfaces';
 import { Button } from '../../form/Button/Button';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /** A container query on the panel's own width: the frame answers its width, never the screen's. */
 const narrowQuery = (theme: Theme, below: number): string => `@container (width < ${rem(theme, below)})`;
@@ -21,7 +22,7 @@ const frameSx = (maxWidth: number): SxProps<Theme> => (theme: Theme) => ({
   maxHeight: '100%',
   display: 'flex',
   flexDirection: 'column',
-  bgcolor: surfaces(theme).raised,
+  ...ownPaper(theme, surfaces(theme).raised),
   border: 1,
   borderColor: 'divider',
   borderRadius: 3,

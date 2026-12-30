@@ -9,7 +9,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - There is no hover wash; a pressed row shows it.
 - On Android the field takes the focus 100ms after the modal is shown, because a field focused with its window not yet focusable gets no keyboard. This follows React Native's source and has not been seen on a device.
 - `glass` is the theme's plain paper with the web's hairline: React Native has no backdrop blur, and the web's 10% fill over an unblurred page cannot be read.
-- `gradient` is flat, in the gradient's first colour, and every text, icon and hairline on it is the colour's `contrastText`; the web keeps its quiet text in the theme's grey there.
+- `gradient` is flat, in the gradient's first colour, and every text, icon and hairline on it is the colour's `contrastText`. The web paints the whole gradient, in the ink that reads on all of it.
 - An icon is drawn as given. The web tints it through CSS `color`; React Native has no inheritance, so pass an `<Icon color>` in the ink you want.
 - A shortcut that does not fit beside the whole label and description takes a line under them, at the row's end; the web keeps it beside them and wraps the words.
 - The button that empties the field has a name (`clearLabel`, "Clear search" by default), a 24px glyph in a 40px target, and hands the focus back to the field. The web's is a smaller button with no name.

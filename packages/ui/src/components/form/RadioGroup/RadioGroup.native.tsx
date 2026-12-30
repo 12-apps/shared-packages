@@ -21,6 +21,7 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { renderTextChildren } from '../../../platform/text-children';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
@@ -69,8 +70,8 @@ function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
   if (!rows) {
     return {
       row: () => ({ flexDirection: 'row', alignItems: 'center' }),
-      label: (off) => ({ fontSize: body.fontSize, fontFamily: family, color: off ? theme.palette.text.disabled : theme.palette.text.primary }),
-      note: () => ({ fontSize: caption.fontSize, fontFamily: family, color: theme.palette.text.secondary }),
+      label: (off) => ({ fontSize: body.fontSize, fontFamily: family, color: off ? theme.palette.text.disabled : wordHere(theme, 'primary') }),
+      note: () => ({ fontSize: caption.fontSize, fontFamily: family, color: wordHere(theme, 'secondary') }),
       inline: false,
     };
   }
@@ -89,12 +90,12 @@ function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
       fontSize: body.fontSize,
       fontWeight: '700',
       fontFamily: family,
-      color: off ? theme.palette.text.secondary : theme.palette.text.primary,
+      color: wordHere(theme, off ? 'secondary' : 'primary'),
     }),
     note: (off) => ({
       fontSize: caption.fontSize,
       fontFamily: family,
-      color: theme.palette.text.secondary,
+      color: wordHere(theme, 'secondary'),
       ...(off
         ? { fontWeight: '700', backgroundColor: theme.palette.action.selected, borderRadius: theme.spacing(1), paddingHorizontal: theme.spacing(1), overflow: 'hidden' }
         : {}),
@@ -149,7 +150,7 @@ function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTes
 /** The group's label or helper line, in the error colour when the group is in error; nothing without words. */
 function Line({ children, error, theme, testID, below }: { children: React.ReactNode; error: boolean; theme: UiTheme; testID?: string; below: boolean }) {
   if (!children) return null;
-  const color = error ? theme.palette.danger.main : theme.palette.text.secondary;
+  const color = error ? theme.palette.danger.main : wordHere(theme, 'secondary');
   const place = below ? { marginTop: theme.spacing(1), fontSize: theme.typography.sizes.xs.fontSize } : { marginBottom: theme.spacing(1) };
   return (
     <RNText testID={testID} style={{ fontFamily: theme.typography.fontFamily, color, ...place }}>

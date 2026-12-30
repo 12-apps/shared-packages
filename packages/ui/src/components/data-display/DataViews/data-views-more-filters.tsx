@@ -21,6 +21,7 @@ import { fieldClearing, MORE_SPACING, MoreGroup, MoreQuick, type MoreFieldProps 
 import { useStillAnchor } from "./data-views-still-anchor";
 import type { OverflowField } from "./data-views-overflow";
 import { rem, remPx, sxRem } from "../../../tokens/relative";
+import { OnPage } from '../../../platform/on-page';
 import { RAISED_POPUP } from "../../../utils/raised-paper";
 
 /**
@@ -307,31 +308,33 @@ export function MoreFilters<T extends Record<string, unknown>>({
         }}
         testIdPrefix={rest.testIdPrefix}
       />
-      <Popover
-        sx={RAISED_POPUP}
-        {...still.popoverProps}
-        onClose={() => {
-          still.close();
-          onOpenChange?.(false);
-        }}
-        // Below `sm`, 8px from the screen's edges instead of 16.
-        marginThreshold={phone ? remPx(theme, 8) : undefined}
-        slotProps={{ paper: { ref: still.paperRef, sx: phone ? PHONE_PAPER_SX : PAPER_SX } }}
-      >
-        <Box data-testid={`${rest.testIdPrefix}-more-panel`} sx={{ ...COLUMN_SX, flex: "1 1 auto", minHeight: 0 }}>
-          <MoreHeading />
-          {/* overflowX hidden, not auto: this panel is a fixed width and its
-              contents are told to shrink into it. A horizontal scrollbar here
-              means something refused to, which is a bug to fix rather than a
-              scrollbar to live with. */}
-          <Box sx={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden", px: { xs: 1, sm: 1.5 }, pb: { xs: 1, sm: 1.5 }, pt: MORE_SPACING.aboveFirst, minWidth: 0 }}>
-            <MoreFields key={clearKey} fields={fields} {...rest} />
+      <OnPage>
+        <Popover
+          sx={RAISED_POPUP}
+          {...still.popoverProps}
+          onClose={() => {
+            still.close();
+            onOpenChange?.(false);
+          }}
+          // Below `sm`, 8px from the screen's edges instead of 16.
+          marginThreshold={phone ? remPx(theme, 8) : undefined}
+          slotProps={{ paper: { ref: still.paperRef, sx: phone ? PHONE_PAPER_SX : PAPER_SX } }}
+        >
+          <Box data-testid={`${rest.testIdPrefix}-more-panel`} sx={{ ...COLUMN_SX, flex: "1 1 auto", minHeight: 0 }}>
+            <MoreHeading />
+            {/* overflowX hidden, not auto: this panel is a fixed width and its
+                contents are told to shrink into it. A horizontal scrollbar here
+                means something refused to, which is a bug to fix rather than a
+                scrollbar to live with. */}
+            <Box sx={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden", px: { xs: 1, sm: 1.5 }, pb: { xs: 1, sm: 1.5 }, pt: MORE_SPACING.aboveFirst, minWidth: 0 }}>
+              <MoreFields key={clearKey} fields={fields} {...rest} />
+            </Box>
+            {(anyApplied || holdsDayRange) && (
+              <MoreFooter onClearAll={onClearAll} testIdPrefix={rest.testIdPrefix} reserved={!anyApplied} />
+            )}
           </Box>
-          {(anyApplied || holdsDayRange) && (
-            <MoreFooter onClearAll={onClearAll} testIdPrefix={rest.testIdPrefix} reserved={!anyApplied} />
-          )}
-        </Box>
-      </Popover>
+        </Popover>
+      </OnPage>
     </>
   );
 }

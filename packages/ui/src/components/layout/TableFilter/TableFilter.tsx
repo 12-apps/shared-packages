@@ -30,6 +30,7 @@ import type {
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { onPage } from '../../../platform/on-page';
 import { sxRem } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /** The open panel's width, 280 design px through the type scale. */
 const PANEL_WIDTH = sxRem(TABLE_FILTER.panelWidth);
@@ -109,20 +110,20 @@ const TableFilterPanel = ({
       component="aside"
       aria-label={ariaLabel}
       aria-hidden={!open}
-      sx={{
+      sx={(theme) => ({
         display: 'flex',
         minHeight: 0,
         flexShrink: 0,
         flexDirection: 'column',
         alignSelf: 'stretch',
         overflow: 'hidden',
-        bgcolor: 'background.paper',
+        ...ownPaper(theme),
         width: open ? PANEL_WIDTH : 0,
         borderLeft: open ? 1 : 0,
         borderColor: 'divider',
         transition: `width ${TABLE_FILTER.slideMs}ms ease-in-out`,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-      }}
+      })}
     >
       <Box
         sx={{

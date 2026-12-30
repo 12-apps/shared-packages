@@ -149,9 +149,9 @@ describe('Button on a soft ground (web)', () => {
     expect(ink('held')).not.toBe(ink('live'));
   });
 
-  // The control: the same focus DOES pulsate with no ground, so the absence is the ground's.
+  // The control: the same focus DOES pulsate a glass button with no ground, so the absence is the ground's.
   it('pulsates under the keyboard with no ground', async () => {
-    const button = await focusVisibly({ variant: 'outline' });
+    const button = await focusVisibly({ variant: 'glass' });
     await waitFor(() => expect(button.querySelector(PULSATE)).not.toBeNull());
   });
 

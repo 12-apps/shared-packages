@@ -46,6 +46,7 @@ export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => 
   const main = palette.main || fallback.main;
   // A host's palette can leave out all but `main`.
   return {
+    ...palette,
     main,
     dark: palette.dark || main,
     light: palette.light || main,
@@ -97,8 +98,8 @@ export const buttonSize =
  *
  * MUI appends `.MuiTouchRipple-root` as the last child, absolutely positioned
  * at `z-index: 0`, so it painted OVER the label: a contained button held down
- * dropped its label to 2.9 to 3.5:1, and the focus pulsate (the only keyboard
- * focus indicator an outline or text button has) read 2.95 to 4.17:1 over it.
+ * dropped its label to 2.9 to 3.5:1, and the focus pulsate (drawn by `glass`
+ * alone now, see `focusRippleFor`) read 2.95 to 4.17:1 over it.
  *
  * `isolation: isolate` makes the button its own stacking context, so a
  * `z-index: -1` ripple stays ABOVE the button's own surface (fill, gradient,

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { asPage } from '../../../platform/as-page.native';
 
 import { dimsThePage, resolveTutorialProps } from './TutorialOverlay.base';
 import { useHeldFocus } from './TutorialOverlay.focus.native';
@@ -118,7 +119,7 @@ const blocksThePage = (active: boolean, allowClickThrough: boolean, step: Tutori
  * card while the tour blocks the page (`useHeldFocus`), and the focus goes back
  * to what had it when the tour closes (`ReturnFocus`).
  */
-export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX.Element | null {
+export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX.Element | null {
   const props = resolveTutorialProps(componentProps);
   const { copy, steps, active, showProgress, allowClickThrough, variant, allowSkip, animated } = props;
   const theme = useUiTheme();
@@ -183,7 +184,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
       </View>
     </Portal>
   );
-}
+});
 
 /** It draws nothing in place: the tour is drawn over the app, at the `PortalHost`. */
 (TutorialOverlay as InlineLevel).inlineLevel = true;

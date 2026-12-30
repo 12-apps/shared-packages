@@ -3,13 +3,17 @@
   "version": "1.0.0",
   "type": "module",
   "sideEffects": false,
-  "description": "A muted, looping, self-healing media slot for a signage screen, a kiosk or a menu board: an image, an uploaded video or a YouTube video (IFrame API, no controls) shown whole over a blurred, darkened copy of itself (or covering the slot), with failure signals so the host can fall back. The host owns the slide timer. onFail fires once per attempt, for an error, a stall (a video with no timeupdate progress, or an image not loaded, for the host's N seconds) or a rejected play(). Sizes from the slot's own box and runs on old engines (Chrome 90, no container queries). Root: the framework-free failure guard and parseYouTubeUrl. ./react: MediaSlot. ./youtube-url: parseYouTubeUrl alone, with no browser global in reach.",
+  "description": "A muted, looping, self-healing media slot for a signage screen, a kiosk or a menu board: an image, an uploaded video or a YouTube video (IFrame API, no controls) shown whole over a blurred, darkened copy of itself (or covering the slot), with failure signals so the host can fall back. The host owns the slide timer. onFail fires once per attempt, for an error, a stall (a video with no timeupdate progress, or an image not loaded, for the host's N seconds) or a rejected play(). Sizes from the slot's own box and runs on old engines (Chrome 90, no container queries). Root: the framework-free failure guard and parseYouTubeUrl. ./react: MediaSlot, for the web and React Native, drawn only with @12-apps/ui. ./youtube-url: parseYouTubeUrl alone, with no browser global in reach.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./react": {
+      "react-native": {
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/react/index.js"
+      },
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
@@ -22,16 +26,20 @@
   "scripts": {
     "build": "rm -rf dist && tsup",
     "clean": "rm -rf node_modules coverage dist",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
     "check-types": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
+    "@12-apps/ui": "workspace:*",
     "react": ">=18.0.0"
   },
   "peerDependenciesMeta": {
+    "@12-apps/ui": {
+      "optional": true
+    },
     "react": {
       "optional": true
     }
@@ -39,6 +47,7 @@
   "devDependencies": {
     "@12-apps/eslint-config": "workspace:*",
     "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/ui": "workspace:*",
     "@testing-library/react": "^16.1.0",
     "@types/node": "^22.10.6",
     "@types/react": "19.2.2",
@@ -71,6 +80,7 @@
     "*.md",
     "!eslint.config.js",
     "!tsup.config.ts",
+    "!vitest*.config.ts",
     "!**/__tests__/**",
     "!**/*.test.*"
   ]

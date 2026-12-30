@@ -10,6 +10,7 @@ import { surfaces } from '../../../tokens/surfaces';
 import { CARD_RADIUS_UNITS } from '../../layout/Card/Card.metrics';
 
 import { FILL_FIELDS_WIDTH, FILL_ROW_MIN, framedMonthsWidth } from './DateRangePicker.metrics';
+import { paperInk } from '../../../tokens/own-paper';
 
 export { FILL_COLUMN_MIN } from './DateRangePicker.metrics';
 
@@ -41,6 +42,7 @@ const BESIDE_FRAME_SX = {
   // page ground states a lighter card there) and the default `Card`'s radius,
   // not a Paper's 4px (FUT-4156, round 3). In-page only: the popover keeps its own.
   bgcolor: (theme: Theme) => surfaces(theme).raised,
+  color: (theme: Theme) => paperInk(theme).color,
   borderRadius: (theme: Theme) => theme.spacing(CARD_RADIUS_UNITS.md),
   ...FLAT_CALENDAR,
 } as const;

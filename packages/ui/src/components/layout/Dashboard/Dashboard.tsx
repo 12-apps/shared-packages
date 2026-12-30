@@ -33,7 +33,9 @@ import type {
   DashboardProps,
 } from './Dashboard.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { OnPage } from '../../../platform/on-page';
 import { sxRem } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
 
 export { markDashboardSlot } from './Dashboard.slots';
 export type { DashboardSlot } from './Dashboard.slots';
@@ -231,8 +233,8 @@ const DashboardMoreFilters = ({
         {label}
       </Button>
       <Collapse in={moreFiltersOpen} unmountOnExit data-testid={`${testIdPrefix}-more-filters-panel`}>
-        <Box sx={{ mt: 1.5, p: 2, borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-          {children}
+        <Box sx={(theme) => ({ mt: 1.5, p: 2, borderRadius: 1, border: 1, borderColor: 'divider', ...ownPaper(theme) })}>
+          <OnPage>{children}</OnPage>
         </Box>
       </Collapse>
     </Box>
