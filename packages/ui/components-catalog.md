@@ -1070,7 +1070,7 @@ Device capabilities a screen draws, with one implementation per platform.
 ### MediaStage
 **Purpose**: The pieces of a muted display nobody touches: a black box, a still or its blurred ground, a looping video, a provider's player (web AND React Native)
 **Use Cases**: A signage screen, a kiosk or a menu board that draws its own slide, instead of `<img>`, `<video>` or an `<iframe>` in the screen. A whole slide with fit, poster and one failure signal is `@12-apps/media-player`, built from these; a video a person chose to watch is `VideoEmbed`
-**Features**: `MediaStage`, `StageImage` (`treatment="backdrop"`, `hidden`), `StageVideo` (`poster`), `StageEmbed` (`provider`, `videoId`, `onShown`); `fit`, `alt`, `stallSeconds`; `onFail(reason)` at most once per source, after the media was released. Draws on Chrome 90. Native: `react-native-webview` (optional peer)
+**Features**: `MediaStage`, `StageImage` (`treatment="backdrop"`, `hidden`), `StageVideo` (`poster`), `StageEmbed` (`provider`, `videoId`, `shape`, `onShown`); `fit`, `alt`, `stallSeconds`; `onFail(reason)` at most once per source, after the media was released. Draws on Chrome 90. Native: `react-native-webview` (optional peer)
 **Native**: yes
 **Location**: `src/components/media/MediaStage`
 **Docs**: `src/components/media/MediaStage/MediaStage.md`

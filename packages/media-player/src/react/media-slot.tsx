@@ -1,10 +1,10 @@
 import { MediaStage, StageEmbed, StageImage, StageVideo } from '@12-apps/ui/media/MediaStage';
-import type { StageFit } from '@12-apps/ui/media/MediaStage';
-import { useCallback, useLayoutEffect, useState } from 'react';
+import type { StageFit, StageShape } from '@12-apps/ui/media/MediaStage';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { MediaFailReason, MediaFit, MediaKind } from '../types';
-import { isYouTubeVideoId, youtubeThumbnailUrl } from '../youtube-url';
+import { isYouTubeVideoId, youtubeShapedStillUrl, youtubeThumbnailUrl } from '../youtube-url';
 
 interface MediaSlotBase {
   /**
@@ -12,7 +12,8 @@ interface MediaSlotBase {
    * after a failure, and what the blurred copy of a VIDEO is made from (see the
    * README: a second decoding video is the cost this avoids). Without one a video
    * has a plain dark ground behind it. A YouTube slot defaults to the video's own
-   * thumbnail (`''` for none).
+   * thumbnail (`''` for none), and only that default tells it the video's shape: with
+   * a poster of the host's the player's frame is 16:9.
    */
   poster?: string;
   fit: MediaFit;
@@ -52,6 +53,12 @@ export interface MediaSlotYouTubeProps extends MediaSlotBase {
    * once with `invalid`.
    */
   videoId: string;
+  /**
+   * The video is on screen with clean frames (`true`), or no longer is (`false`, at
+   * the end of each pass, or once its picture stands still for more than a moment): the poster shows in between. An attempt starts with it not
+   * shown, and says nothing about that. A failure is told by `onFail` only.
+   */
+  onShown?: (shown: boolean) => void;
 }
 
 /** Discriminated on `kind`, so a later kind adds a member and nothing here moves. */
@@ -91,17 +98,73 @@ interface PosterProps {
   fit: StageFit;
   hidden: boolean;
   dataTestId: string;
+  /** How long it may take to load; no limit without it. */
+  stallSeconds?: number;
+  onLoad?: (shape: StageShape | null) => void;
+  onBroken?: () => void;
 }
 
 /** The poster, keyed by its URL by the caller so a new poster is drawn even after a broken one. */
-function PosterImage({ src, fit, hidden, dataTestId }: PosterProps): ReactElement | null {
+function PosterImage({ src, fit, hidden, dataTestId, stallSeconds, onLoad, onBroken }: PosterProps): ReactElement | null {
   const { broken, markBroken } = useBroken();
   if (broken) return null;
-  return <StageImage src={src} fit={fit} hidden={hidden} onFail={markBroken} dataTestId={`${dataTestId}-poster`} />;
+  const drop = (): void => {
+    markBroken();
+    onBroken?.();
+  };
+  return <StageImage src={src} fit={fit} hidden={hidden} stallSeconds={stallSeconds} onLoad={onLoad} onFail={drop} dataTestId={`${dataTestId}-poster`} />;
 }
 
 function VideoView({ src, poster, fit, alt, dataTestId, fail, stallSeconds }: MediaViewProps): ReactElement {
   return <StageVideo src={src} poster={poster} fit={fit} alt={alt} stallSeconds={stallSeconds} onFail={fail} dataTestId={`${dataTestId}-video`} />;
+}
+
+/** The size of the grey picture YouTube answers with, as an image that loads, for a still it does not have. */
+const NO_STILL = { width: 120, height: 90 };
+
+/** How long the still in the video's shape may take before the thumbnail takes its place: less than a player takes to its first clean frame. */
+const STILL_SECONDS = 3;
+
+/** The video's own still, and what it tells: its address, the video's shape once loaded, and that there is none. */
+interface OwnStill {
+  poster: string | undefined;
+  shape: StageShape | undefined;
+  read: (shape: StageShape | null) => void;
+  drop: () => void;
+  /** How long it may take to load; `undefined` for no limit. */
+  waitSeconds?: number;
+  /** The player is on screen: from here its frame keeps the shape it has. */
+  settle: () => void;
+}
+
+/**
+ * The still a YouTube slot draws with no poster of the host's: the one in the video's
+ * shape, or the 16:9 thumbnail once that one is known to be absent. It lives as
+ * long as the attempt, so the poster and its blurred copy always agree.
+ */
+function useOwnStill(props: MediaSlotProps): OwnStill {
+  const [absent, setAbsent] = useState(false);
+  const [shape, setShape] = useState<StageShape>();
+  const drop = useCallback(() => setAbsent(true), []);
+  const settled = useRef(false);
+  const settle = useCallback(() => {
+    settled.current = true;
+  }, []);
+  const id = props.kind === 'youtube' && props.poster === undefined && isYouTubeVideoId(props.videoId) ? props.videoId : null;
+  if (id === null) return { poster: props.poster, shape: undefined, read: ignore, drop: ignore, settle };
+  if (absent) return { poster: youtubeThumbnailUrl(id), shape: undefined, read: ignore, drop: ignore, settle };
+  const read = (own: StageShape | null): void => {
+    if (own?.width === NO_STILL.width && own.height === NO_STILL.height) drop();
+    else if (!settled.current) setShape(own ?? undefined);
+  };
+  return { poster: youtubeShapedStillUrl(id), shape, read, drop, waitSeconds: STILL_SECONDS, settle };
+}
+
+const ignore = (): void => undefined;
+
+interface YouTubeViewProps extends MediaViewProps {
+  still: OwnStill;
+  onShown: ((shown: boolean) => void) | undefined;
 }
 
 /**
@@ -109,19 +172,25 @@ function VideoView({ src, poster, fit, alt, dataTestId, fail, stallSeconds }: Me
  * clean frame (and again whenever it stops showing frames or is about to wrap), so
  * YouTube's own spinner, title bar and end screen are never on screen: the poster is.
  */
-function YouTubeView({ src: videoId, poster, fit, alt, dataTestId, failed, fail, stallSeconds }: MediaViewProps): ReactElement {
+function YouTubeView({ src: videoId, poster, fit, alt, dataTestId, failed, fail, stallSeconds, still, onShown }: YouTubeViewProps): ReactElement {
   const [shown, setShown] = useState(false);
+  const show = (next: boolean): void => {
+    if (next) still.settle();
+    setShown(next);
+    onShown?.(next);
+  };
   return (
     <>
-      {poster !== undefined && poster !== '' ? <PosterImage key={poster} src={poster} fit={fit} hidden={shown && !failed} dataTestId={dataTestId} /> : null}
+      {poster !== undefined && poster !== '' ? <PosterImage key={poster} src={poster} fit={fit} hidden={shown && !failed} dataTestId={dataTestId} stallSeconds={still.waitSeconds} onLoad={still.read} onBroken={still.drop} /> : null}
       <StageEmbed
         provider="youtube"
         videoId={videoId}
+        shape={still.shape}
         fit={fit}
         alt={alt}
         stallSeconds={stallSeconds}
         onFail={fail}
-        onShown={setShown}
+        onShown={show}
         dataTestId={`${dataTestId}-youtube`}
       />
     </>
@@ -174,7 +243,7 @@ function ImageView({ src, poster, fit, alt, dataTestId, failed, fail, stallSecon
  * sits. See the README for the failure rules.
  */
 export function MediaSlot(props: MediaSlotProps): ReactElement {
-  return <MediaAttempt key={`${props.kind} ${sourceOf(props).src}`} {...props} />;
+  return <MediaAttempt key={`${props.kind} ${sourceOf(props)}`} {...props} />;
 }
 
 /**
@@ -187,16 +256,13 @@ function blurSourceOf(props: MediaSlotProps, poster: string | undefined, failed:
   return source === '' ? undefined : source;
 }
 
-/** The source the attempt plays and its poster: a YouTube slot's default poster is the video's own thumbnail. */
-function sourceOf(props: MediaSlotProps): { src: string; poster: string | undefined } {
-  if (props.kind !== 'youtube') return { src: props.src, poster: props.poster };
-  const fallback = isYouTubeVideoId(props.videoId) ? youtubeThumbnailUrl(props.videoId) : undefined;
-  return { src: props.videoId, poster: props.poster ?? fallback };
-}
+/** What the attempt plays: a file's address, or a video's id. */
+const sourceOf = (props: MediaSlotProps): string => (props.kind === 'youtube' ? props.videoId : props.src);
 
 function MediaAttempt(props: MediaSlotProps): ReactElement {
   const { fit, stallSeconds, onFail, alt = '', dataTestId = 'media-slot' } = props;
-  const { src, poster } = sourceOf(props);
+  const still = useOwnStill(props);
+  const { poster } = still;
   // The stage reports each attempt's failure once, to the `onFail` of the last render.
   const [failed, setFailed] = useState(false);
   const fail = (reason: MediaFailReason): void => {
@@ -204,14 +270,14 @@ function MediaAttempt(props: MediaSlotProps): ReactElement {
     onFail?.(reason);
   };
   const blurSource = blurSourceOf(props, poster, failed);
-  const view: MediaViewProps = { src, poster, fit: fit === 'cover' ? 'cover' : 'contain', alt, dataTestId, failed, fail, stallSeconds };
+  const view: MediaViewProps = { src: sourceOf(props), poster, fit: fit === 'cover' ? 'cover' : 'contain', alt, dataTestId, failed, fail, stallSeconds };
 
   return (
     <MediaStage dataTestId={dataTestId} data-media-kind={props.kind} data-media-fit={fit} data-media-failed={failed ? 'true' : 'false'}>
       {fit === 'contain-on-blur' && blurSource !== undefined ? <BlurFill key={blurSource} src={blurSource} /> : null}
       {props.kind === 'video' ? <VideoView {...view} /> : null}
       {props.kind === 'image' ? <ImageView {...view} /> : null}
-      {props.kind === 'youtube' ? <YouTubeView {...view} /> : null}
+      {props.kind === 'youtube' ? <YouTubeView {...view} still={still} onShown={props.onShown} /> : null}
     </MediaStage>
   );
 }

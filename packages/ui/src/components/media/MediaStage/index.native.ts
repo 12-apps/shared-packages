@@ -9,5 +9,6 @@ export type {
   StageFit,
   StageImageProps,
   StageProvider,
+  StageShape,
   StageVideoProps,
 } from './MediaStage.types.native';
