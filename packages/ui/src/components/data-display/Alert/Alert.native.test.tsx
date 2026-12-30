@@ -220,7 +220,7 @@ describe('Alert (native)', () => {
     const slot = screen.getByTestId('own').parentElement;
     expect(slot).toBe(screen.getByTestId('x').lastElementChild);
     expect(slot).toHaveStyle({ flexShrink: '0', maxWidth: '50%', marginLeft: 'auto', paddingLeft: '16px' });
-    expect(screen.queryByTestId('x-close')).not.toBeInTheDocument();
+    expect(screen.queryAllByTestId('x-close')).toHaveLength(0);
   });
 
   it('draws a bare string action as text in the ink of the alert', () => {
@@ -237,7 +237,7 @@ describe('Alert (native)', () => {
         <Alert dataTestId="u" title="T" closable closeLabel="fechar" action={undefined} />
       </>,
     );
-    expect(screen.queryByTestId('n-close')).not.toBeInTheDocument();
+    expect(screen.queryAllByTestId('n-close')).toHaveLength(0);
     expect(screen.getByTestId('n').lastElementChild).toContainElement(screen.getByTestId('n-title'));
     expect(screen.getByTestId('u-close')).toBeInTheDocument();
   });
