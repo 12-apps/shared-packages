@@ -7,7 +7,7 @@ import type { ScheduleGridProps } from '../../ScheduleGrid/ScheduleGrid.types';
 
 export interface PlacesRenderer extends Omit<ChipRenderer, 'Box'> {
   Box: React.ComponentType<{ focusable?: boolean; children?: React.ReactNode }>;
-  Tooltip: React.ComponentType<{ content: React.ReactNode; children: React.ReactElement }>;
+  Tooltip: React.ComponentType<{ title: string; children: React.ReactElement }>;
   ScheduleGrid: React.ComponentType<ScheduleGridProps>;
 }
 
@@ -22,7 +22,7 @@ export function placesCases({ Chip, Box, Tooltip, ScheduleGrid, wrap }: PlacesRe
     };
 
     it('of warning reads in a Box that takes focus and tells more in a tooltip', () => {
-      render(wrap(theme, <Tooltip content="b"><Box focusable><Chip label="a" size="sm" variant="outlined" color="warning" dataTestId="chip" /></Box></Tooltip>));
+      render(wrap(theme, <Tooltip title="b"><Box focusable><Chip label="a" size="sm" variant="outlined" color="warning" dataTestId="chip" /></Box></Tooltip>));
       reads('chip');
     });
 
