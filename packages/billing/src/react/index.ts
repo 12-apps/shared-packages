@@ -9,6 +9,8 @@ export { PlanBillingScreen } from "./plan-billing-screen";
 export type {
   BillingAccount,
   CardFormControls,
+  ChangeAlert,
+  ChangeFact,
   ChangeTerms,
   HistoryRow,
   PaymentSummary,

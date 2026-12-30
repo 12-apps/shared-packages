@@ -1,8 +1,11 @@
+import { Alert } from "@12-apps/ui/data-display/Alert";
+import { FactList } from "@12-apps/ui/data-display/FactList";
 import { Dialog, DialogActions, DialogContent } from "@12-apps/ui/feedback/Dialog";
 import { Button } from "@12-apps/ui/form/Button";
 import { RadioGroup } from "@12-apps/ui/form/RadioGroup";
 import { ToggleGroup } from "@12-apps/ui/form/ToggleGroup";
 import { Box } from "@12-apps/ui/layout/Box";
+import { Skeleton } from "@12-apps/ui/layout/Skeleton";
 import { Stack } from "@12-apps/ui/layout/Stack";
 import { useCompact } from "@12-apps/ui/layout/useCompact";
 import { Text } from "@12-apps/ui/typography/Text";
@@ -10,7 +13,7 @@ import { useState } from "react";
 
 import type { PlanTarget } from "../next-charge";
 import type { BillingInterval } from "../periods";
-import type { PlanBillingWords, PlanOption, PlanSummary } from "./types";
+import type { ChangeAlert, ChangeFact, ChangeTerms, PlanBillingWords, PlanOption, PlanSummary } from "./types";
 
 /** Below this width the dialog rises from the bottom edge. */
 const PHONE_WIDTH = 600;
@@ -42,6 +45,51 @@ function radioOptions(
   });
 }
 
+/** A fact's figure, with the line under it when the host gave one. */
+function factValue(fact: ChangeFact) {
+  if (fact.detail === undefined) return fact.value;
+  return (
+    <Stack gap={0}>
+      <Text>{fact.value}</Text>
+      <Text size="sm" color="secondary">
+        {fact.detail}
+      </Text>
+    </Stack>
+  );
+}
+
+function TermsAlert({ alert }: { alert: ChangeAlert }) {
+  const { action } = alert;
+  return (
+    <Alert variant="warning" dataTestId="billing-change-alert">
+      <Stack gap={1} align="start">
+        <Text size="sm">{alert.text}</Text>
+        {action ? (
+          <Button variant="text" size="sm" onClick={action.onAction} dataTestId="billing-change-alert-action">
+            {action.label}
+          </Button>
+        ) : null}
+      </Stack>
+    </Alert>
+  );
+}
+
+function TermsFacts({ terms }: { terms: ChangeTerms }) {
+  if (terms.loading)
+    return (
+      <Box dataTestId="billing-change-loading">
+        <Skeleton variant="text" count={3} />
+      </Box>
+    );
+  if (!terms.facts || terms.facts.length === 0) return null;
+  return (
+    <FactList
+      dataTestId="billing-change-facts"
+      facts={terms.facts.map((fact) => ({ key: fact.label, label: fact.label, value: factValue(fact) }))}
+    />
+  );
+}
+
 function Terms({ target, words }: { target: PlanTarget | null; words: PlanBillingWords["dialog"] }) {
   if (!target) return <Text>{words.alreadyCurrent}</Text>;
   const terms = words.terms(target);
@@ -53,6 +101,13 @@ function Terms({ target, words }: { target: PlanTarget | null; words: PlanBillin
           {line}
         </Text>
       ))}
+      {terms.alert ? <TermsAlert alert={terms.alert} /> : null}
+      <TermsFacts terms={terms} />
+      {terms.note && !terms.loading ? (
+        <Text size="sm" color="secondary" dataTestId="billing-change-note">
+          {terms.note}
+        </Text>
+      ) : null}
     </Stack>
   );
 }
@@ -77,7 +132,9 @@ export function ChangeDialog(props: ChangeDialogProps) {
 
   const option = options.find((candidate) => valueOf(candidate) === chosen);
   const target = targetOf(option, plan, interval);
-  const confirm = target ? words.terms(target).confirm : null;
+  const terms = target ? words.terms(target) : null;
+  const confirm = terms ? terms.confirm : null;
+  const held = terms?.confirmDisabled === true || terms?.loading === true;
 
   return (
     <Dialog
@@ -123,7 +180,7 @@ export function ChangeDialog(props: ChangeDialogProps) {
         {confirm !== null && target ? (
           <Button
             loading={pending}
-            disabled={pending}
+            disabled={pending || held}
             onClick={() => onConfirm(target)}
             dataTestId="billing-confirm-change"
           >

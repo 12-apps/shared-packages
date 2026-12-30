@@ -47,11 +47,37 @@ export type PlanOption =
   | { kind: "PLAN"; id: string; name: string; priceLine: Record<BillingInterval, string> }
   | { kind: "FREE"; name: string; priceLine: string };
 
+/** One line of a change's terms: a label, its figure, and a line under the figure when the host has one. */
+export interface ChangeFact {
+  label: string;
+  value: string;
+  detail?: string;
+}
+
+/** A warning over a change's terms, with the one way out the host offers, if any. */
+export interface ChangeAlert {
+  text: string;
+  action?: { label: string; onAction(): void };
+}
+
 export interface ChangeTerms {
   title: string;
   body: readonly string[];
   /** The button of the change; null draws none, for a change the host knows it cannot make. */
   confirm: string | null;
+  /**
+   * The button is drawn but cannot be pressed: the change is offered, but not
+   * now (its figures are still being read, or the host refused them).
+   */
+  confirmDisabled?: boolean;
+  /** Label and figure lines, under the body, in the order given. */
+  facts?: readonly ChangeFact[];
+  /** Small print under the facts. */
+  note?: string;
+  /** A warning drawn above the facts. */
+  alert?: ChangeAlert;
+  /** The figures are still being read: placeholder lines stand where the facts go, and the button cannot be pressed. */
+  loading?: boolean;
 }
 
 /** Every word on the screen. Functions receive figures already formatted. */
