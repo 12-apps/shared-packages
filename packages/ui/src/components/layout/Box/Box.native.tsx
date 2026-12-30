@@ -36,7 +36,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { onOwnFill } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
-import { AppFrameEndGutter } from '../AppFrame/app-frame-end-gutter.native';
+import { useEndBleed } from '../AppFrame/app-frame-end-gutter.native';
 
 // The scroller fills the box, and its content is at least the box's height, as
 // the web's single scrolling element lays its children out against its own. Its
@@ -302,12 +302,6 @@ function scrollerWidth(insets: HorizontalInsets | null, outer: number | null, ar
  */
 /** A ground the caller's own `style` paints: `Box` does not know what it is. */
 const styledFill = (style: BoxProps['style']): boolean => ![undefined, 'transparent'].includes(StyleSheet.flatten(style)?.backgroundColor as string | undefined);
-
-/** `bleed="end"`: out through the `AppFrame.Main` end gutter around it, and padded back; nothing outside a Main. */
-function useEndBleed(bleed: BoxBaseProps['bleed']): NativeBoxLayout {
-  const gutter = React.useContext(AppFrameEndGutter);
-  return bleed === 'end' && gutter !== null ? { marginRight: -gutter, paddingRight: gutter } : {};
-}
 
 /** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {

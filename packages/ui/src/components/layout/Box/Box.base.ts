@@ -327,16 +327,6 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * there it keeps its room (see NATIVE-NOTES). A `below` entry takes it too.
    */
   takesNoRoom?: boolean;
-  /**
-   * `'end'`: the box runs out through the END gutter of the `AppFrame.Main` it
-   * sits in, to Main's very edge, under Main's `endRoom` too (a ground, a map or
-   * a bar drawn edge to edge, under a tab the host floats there), and pads its
-   * content back by that much, so nothing in it rests under the room. The
-   * amount is the larger of the page gutter (`APP_FRAME_GUTTER`, per
-   * breakpoint) and Main's end room. It wins over `mr` and `pr`. With no room
-   * it is the plain gutter; native draws it inside a `Main` only.
-   */
-  bleed?: 'end';
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
