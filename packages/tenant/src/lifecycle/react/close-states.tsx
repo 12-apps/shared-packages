@@ -100,9 +100,11 @@ export function ClosingCard({ view, slug, copy, focusOnMount }: ClosingCardProps
           </Box>
         ) : null}
         <Box direction="row" mt={2}>
-          <Button minTapHeight={TAP} loading={reopen.isPending} onClick={reopen.run} labelSize={14} dataTestId="close-reopen">
-            {copy.reopen}
-          </Button>
+          <Box shrink={1}>
+            <Button wrapLabel minTapHeight={TAP} loading={reopen.isPending} onClick={reopen.run} labelSize={14} dataTestId="close-reopen">
+              {copy.reopen}
+            </Button>
+          </Box>
         </Box>
       </CardContent>
     </Card>

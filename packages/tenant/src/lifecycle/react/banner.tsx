@@ -51,9 +51,11 @@ export function ClosingBannerScreen({ slug, copy }: ClosingBannerProps): JSX.Ele
           </Box>
         ) : null}
         <Box direction="row" mt={1}>
-          <Button size="sm" loading={reopen.isPending} onClick={reopen.run} labelSize={13} dataTestId="closing-banner-reopen" minTapHeight={TAP}>
-            {copy.reopen}
-          </Button>
+          <Box shrink={1}>
+            <Button wrapLabel size="sm" loading={reopen.isPending} onClick={reopen.run} labelSize={13} dataTestId="closing-banner-reopen" minTapHeight={TAP}>
+              {copy.reopen}
+            </Button>
+          </Box>
         </Box>
       </Alert>
     </Box>

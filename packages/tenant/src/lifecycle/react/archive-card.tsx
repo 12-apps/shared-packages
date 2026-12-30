@@ -83,9 +83,11 @@ function OpenBody({ copy, blockers, purgeDay, canArchive, onArchive, places }: B
       </Box>
       {canArchive ? (
         <Box direction="row" mt={2}>
-          <Button ref={places.action.attach} variant="outline" minTapHeight={44} onClick={onArchive} labelSize={14} dataTestId="archive-open">
-            {copy.closeAction}
-          </Button>
+          <Box shrink={1}>
+            <Button wrapLabel ref={places.action.attach} variant="outline" minTapHeight={44} onClick={onArchive} labelSize={14} dataTestId="archive-open">
+              {copy.closeAction}
+            </Button>
+          </Box>
         </Box>
       ) : null}
     </>
@@ -107,9 +109,11 @@ function ArchivedBody({ copy, archived, purgeDay, canRestore, onRestore, places 
       </Box>
       {canRestore ? (
         <Box direction="row" mt={2}>
-          <Button ref={places.action.attach} variant="outline" minTapHeight={44} onClick={onRestore} labelSize={14} dataTestId="archive-restore">
-            {copy.platformRestore}
-          </Button>
+          <Box shrink={1}>
+            <Button wrapLabel ref={places.action.attach} variant="outline" minTapHeight={44} onClick={onRestore} labelSize={14} dataTestId="archive-restore">
+              {copy.platformRestore}
+            </Button>
+          </Box>
         </Box>
       ) : null}
     </>

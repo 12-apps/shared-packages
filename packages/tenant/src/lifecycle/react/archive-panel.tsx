@@ -156,12 +156,16 @@ interface ActionsProps {
 function PanelActions({ copy, ready, held, pending, onConfirm, onClose }: ActionsProps): JSX.Element {
   return (
     <Box direction="row" gap={1.5} align="center" wrap bordered="top" px={GUTTER} pt={1.5} pb={2} dataTestId="archive-actions">
-      <Button color="danger" disabled={!ready} loading={held} onClick={onConfirm} labelSize={14} dataTestId="archive-confirm" minTapHeight={TAP}>
-        {copy.closeAction}
-      </Button>
-      <Button variant="outline" disabled={held} onClick={onClose} labelSize={14} dataTestId="archive-back" minTapHeight={TAP}>
-        {copy.cancel}
-      </Button>
+      <Box shrink={1}>
+        <Button wrapLabel color="danger" disabled={!ready} loading={held} onClick={onConfirm} labelSize={14} dataTestId="archive-confirm" minTapHeight={TAP}>
+          {copy.closeAction}
+        </Button>
+      </Box>
+      <Box shrink={1}>
+        <Button wrapLabel variant="outline" disabled={held} onClick={onClose} labelSize={14} dataTestId="archive-back" minTapHeight={TAP}>
+          {copy.cancel}
+        </Button>
+      </Box>
       {pending > 0 ? <Text color="secondary" dataTestId="archive-missing">{copy.missing(pending)}</Text> : null}
     </Box>
   );
