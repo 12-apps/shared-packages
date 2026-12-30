@@ -9,9 +9,9 @@
 import type { JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
-import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { Link } from '@12-apps/ui/navigation/Link';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { formatCentsBRL } from './format';
@@ -19,6 +19,7 @@ import { resolveMessages, type ResearchMessages } from './messages';
 import { OutsideAreaBadge } from './outside-area-badge';
 import { ShippingUnknownBadge } from './shipping-unknown-badge';
 import type { OfferOutput } from './types';
+import { drawnAs } from './platform';
 
 export interface BestOfferCardProps {
   offer: OfferOutput;
@@ -44,12 +45,9 @@ export function BestOfferCard({ offer, quantity, messages }: BestOfferCardProps)
   const packLabel = formatCentsBRL(offer.priceCents);
 
   return (
-    <Box
-      sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2.5 }}
-      data-testid="best-offer-card"
-    >
-      <Stack spacing={1.5}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    <Box bordered radius="lg" p={2.5} dataTestId="best-offer-card">
+      <Stack gap={1.5}>
+        <Stack direction="row" gap={1} align="center" wrap>
           <Chip label={t.bestOfferTitle} size="sm" color="success" variant="filled" />
           <Chip label={offer.sourceType} size="sm" variant="outlined" />
           <Chip
@@ -63,14 +61,14 @@ export function BestOfferCard({ offer, quantity, messages }: BestOfferCardProps)
             <OutsideAreaBadge t={t} dataTestId="best-offer-outside-area" />
           ) : null}
         </Stack>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-          <Text variant="heading" as="p" size="xl" data-testid="best-offer-unit-price">
+        <Box direction="row" rowGap={0} columnGap={2} align="baseline" wrap>
+          <Text variant="heading" {...drawnAs('p')} size="xl" dataTestId="best-offer-unit-price">
             {unitLabel}
-            <Text variant="body" as="span" size="sm" color="secondary">
+            <Text variant="body" {...drawnAs('span')} size="sm" color="secondary">
               {t.unitPriceSuffix}
             </Text>
           </Text>
-          <Text variant="body" as="p" color="secondary" data-testid="best-offer-total">
+          <Text variant="body" {...drawnAs('p')} color="secondary" dataTestId="best-offer-total">
             {formatCentsBRL(offer.totalCents)} {t.totalFor(quantity)}
           </Text>
           {/* FUT-518: the hero total is a MINIMUM when the store stated no
@@ -79,11 +77,11 @@ export function BestOfferCard({ offer, quantity, messages }: BestOfferCardProps)
           {offer.shippingCents === null ? (
             <ShippingUnknownBadge t={t} dataTestId="best-offer-shipping-unknown" />
           ) : null}
-        </Stack>
-        <Text variant="body" as="p" data-testid="best-offer-title">
+        </Box>
+        <Text variant="body" {...drawnAs('p')} dataTestId="best-offer-title">
           {offer.title}
         </Text>
-        <Text variant="caption" as="p" color="secondary">
+        <Text variant="caption" {...drawnAs('p')} color="secondary">
           {offer.supplierName}
           {offer.packQuantity > 1
             ? ` · ${t.packMath(packLabel, offer.packQuantity, unitLabel)}`
@@ -94,16 +92,11 @@ export function BestOfferCard({ offer, quantity, messages }: BestOfferCardProps)
         </Text>
         {offer.url !== null && (
           <Stack direction="row">
-            {/* Explicitly off-platform: a plain anchor to a NEW TAB at the
-                store, styled by the host's link rules — no window.open. */}
-            <a
-              href={offer.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="best-offer-open"
-            >
-              <Button tabIndex={-1}>{t.openOffer}</Button>
-            </a>
+            {/* Explicitly off-platform: a NEW TAB at the store on the web, the
+                phone's own browser on a device — no window.open. */}
+            <Link to={offer.url} external appearance="button" dataTestId="best-offer-open">
+              {t.openOffer}
+            </Link>
           </Stack>
         )}
       </Stack>

@@ -138,7 +138,7 @@ function slowRefusal(config: Parameters<typeof device>[0] = {}) {
 }
 
 describe('the save button of a dialog on a device', () => {
-  it('holds the focus once the role change is refused, and sends once while it waits', async () => {
+  it('holds the focus again once the role change is refused, and sends once while it waits', async () => {
     const { host, sent, refuse } = slowRefusal();
     mount(<host.TeamScreen />);
     fireEvent.click(await screen.findByTestId('team-actions-u-ana'));
@@ -157,7 +157,7 @@ describe('the save button of a dialog on a device', () => {
     }
   });
 
-  it('holds the focus once a new role is refused, and sends once while it waits', async () => {
+  it('holds the focus again once a new role is refused, and sends once while it waits', async () => {
     const { host, sent, refuse } = slowRefusal();
     mount(<host.RolesScreen />);
     fireEvent.click(await screen.findByRole('button', { name: PT_BR_RBAC_WEB_COPY.rolesList.newRoleAction }));

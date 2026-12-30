@@ -619,6 +619,13 @@ export const ZoomInCursor: Story = {
   ),
 };
 
+/** `cursor="help"`: words a bubble explains. */
+export const HelpCursor: Story = {
+  render: () => (
+    <Box cursor="help" bg="sunken" bordered radius="md" p={3} width={200} dataTestId="help"><Text>Passe o ponteiro</Text></Box>
+  ),
+};
+
 /** `cursor="not-allowed"`: a choice that is drawn, says why it is taken, and cannot be chosen. */
 export const NotAllowedCursor: Story = {
   render: () => (

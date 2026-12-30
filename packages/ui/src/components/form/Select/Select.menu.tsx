@@ -12,6 +12,7 @@ import type { MenuSelectProps, SelectListProps, SelectProps } from './Select.typ
 import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
 import { helperInkSx } from '../../../tokens/helper-ink';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 /**
  * `wrapOptions` on a menu row. MUI gives the menu the field's width as its
@@ -128,7 +129,11 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps
           data-testid={dataTestId ? `${dataTestId}-select` : 'select'}
           value={value ?? ''}
           {...props}
-          MenuProps={listMenuProps(props.MenuProps, maxHeight, { placement, tickChosen, touchRows })}
+          MenuProps={listMenuProps(
+            { ...props.MenuProps, sx: [...RAISED_POPUP, props.MenuProps?.sx ?? {}].flat() },
+            maxHeight,
+            { placement, tickChosen, touchRows },
+          )}
           aria-describedby={joinIds(helperText ? helperTextId : undefined, props['aria-describedby'])}
           SelectDisplayProps={displayNaming(ariaLabel)}
         >

@@ -21,6 +21,9 @@ import { boxStates, HIDDEN, hiddenA11y } from './box-states.native';
 import type { BoxBaseProps } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
+import { groupChildren, useEmpty } from './box-group.native';
+import { flowOf } from './box-watch.native';
+import { useHover } from './box-hover';
 import { useKeptEnd } from './use-kept-end.native';
 import { useReveal } from './use-reveal.native';
 import { flatChildren } from '../../../platform/flat-children';
@@ -302,8 +305,9 @@ const styledFill = (style: BoxProps['style']): boolean => ![undefined, 'transpar
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
   const outer = useContainerWidths();
+  const [shown, pointer] = useHover(props, props);
   // `below`: the entries whose container is under their width, written over the box's own props.
-  const { props: own, hidden } = applyBelow(props, outer);
+  const { props: own, hidden } = applyBelow(shown, outer);
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
@@ -315,7 +319,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, queryWidth);
   const corner = cornerStyle(layout.radius, theme);
-  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents: styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, base.backgroundColor), layoutHandler, frameLayout, arrangedLayout, probe };
+  return { layout, rest: { ...rest, ...pointer }, grid, cells, resolved, corner, hidden, queryWidth, inside, contents: styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, base.backgroundColor), layoutHandler, frameLayout, arrangedLayout, probe };
 }
 
 /** `revealKey`: the scrollers a refused form moves for its fields, moved for the box. */
@@ -338,16 +342,19 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   checkFlow({ ...props, component, onLayout });
-  const { a11y, extraStyle } = boxStates(layout, hidden, resolved);
   const ref = useRevealed(layout, forwarded);
-  const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
-  const raised = elevationOf(layout.androidElevation);
   // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
   const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
+  const flow = flowOf(resolved, direction, grid !== null);
+  const { away, probe: probeEmpty, mark: emptyMark, worn } = useEmpty(layout.hideWhenEmpty, hidden, children, flow, layoutHandler);
+  const { a11y, extraStyle } = boxStates(layout, away, resolved);
+  const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
+  const raised = elevationOf(layout.androidElevation);
   const inner = (
     <ContainerScope name={layout.container} width={queryWidth}>
       <UiThemeContext.Provider value={contents}>
-        {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
+        {grid === null ? groupChildren(fillRow(children, direction), layout, flow, inside) : gridChildren(children, grid, cells, inside, layout.align)}
+        {probeEmpty}
       </UiThemeContext.Provider>
     </ContainerScope>
   );
@@ -357,7 +364,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...layoutHandler} {...rest}>
+      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
         {inner}{ring}
       </View>
     );
@@ -368,7 +375,8 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const [arranging, padded] = yieldingContent(content, padding);
   const direct = arrangedLayout === undefined;
   return (
-    <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...layoutHandler} {...rest}>
+    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
+      {emptyMark}
       <QueryProbe probe={probe} padding={[padded, padding]} />
       <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>

@@ -12,8 +12,8 @@ import { useEffect, useState, type JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { ResearchApiClient } from './client';
@@ -21,6 +21,7 @@ import { formatCentsBRL, formatStamp } from './format';
 import { resolveMessages, type ResearchMessages } from './messages';
 import { OutsideAreaBadge } from './outside-area-badge';
 import type { OfferOutput, ResearchRequestView } from './types';
+import { drawnAs } from './platform';
 
 export interface BestPricesWidgetProps {
   client: ResearchApiClient;
@@ -80,16 +81,18 @@ function OfferLine({
   t: ResearchMessages;
 }): JSX.Element {
   return (
-    <Stack
+    <Box
       direction="row"
-      spacing={1}
-      sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-      data-testid={`widget-offer-${index}`}
+      rowGap={0}
+      columnGap={1}
+      align="center"
+      wrap
+      dataTestId={`widget-offer-${index}`}
     >
-      <Text variant="body" as="span" size="sm">
+      <Text variant="body" {...drawnAs('span')} size="sm">
         {formatCentsBRL(offer.unitPriceCents)}/un
       </Text>
-      <Text variant="caption" as="span" color="secondary">
+      <Text variant="caption" {...drawnAs('span')} color="secondary">
         {offer.supplierName}
       </Text>
       <Chip label={offer.sourceType} size="sm" variant="outlined" />
@@ -106,7 +109,7 @@ function OfferLine({
           screen. That badge belongs with `totalCents`, which only the offers
           table and the hero card show. Put shipping into this line and the
           caveat has to come with it. */}
-    </Stack>
+    </Box>
   );
 }
 
@@ -122,28 +125,25 @@ export function BestPricesWidget({
   const state = useLatestResearch(client, term, maxOffers);
 
   return (
-    <Box
-      sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}
-      data-testid="best-prices-widget"
-    >
-      <Stack spacing={1}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-          <Text variant="heading" as="h3" size="sm">
+    <Box bordered radius="lg" p={2} dataTestId="best-prices-widget">
+      <Stack gap={1}>
+        <Stack direction="row" gap={1} align="baseline" wrap>
+          <Text variant="heading" {...drawnAs('h3')} size="sm">
             {t.widgetTitle}
           </Text>
           {state.kind === 'ready' && (
-            <Text variant="caption" as="span" color="secondary" data-testid="widget-freshness">
+            <Text variant="caption" {...drawnAs('span')} color="secondary" dataTestId="widget-freshness">
               {t.widgetFreshness(formatStamp(state.request.createdAt))}
             </Text>
           )}
         </Stack>
         {state.kind === 'loading' && (
-          <Text variant="caption" as="p" color="secondary" role="status">
+          <Text variant="caption" {...drawnAs('p')} color="secondary" role="status">
             …
           </Text>
         )}
         {state.kind === 'empty' && (
-          <Text variant="body" as="p" color="secondary" data-testid="widget-empty">
+          <Text variant="body" {...drawnAs('p')} color="secondary" dataTestId="widget-empty">
             {t.widgetEmpty}
           </Text>
         )}
@@ -151,7 +151,7 @@ export function BestPricesWidget({
           state.offers.map((offer, index) => (
             <OfferLine key={offer.id} offer={offer} index={index} t={t} />
           ))}
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" gap={1.5} wrap>
           {state.kind === 'ready' && (
             <Button
               variant="text"

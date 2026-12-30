@@ -26,7 +26,7 @@ const sheets = (): string =>
 describe('MenuSelect: its open list', () => {
   it('hands the menu what it always did when nothing is said of the list', () => {
     const sx = { color: 'red' };
-    const menu = listMenuProps({ sx, id: 'm' });
+    const menu = listMenuProps({ sx: [...RAISED_POPUP, sx], id: 'm' });
     expect(Object.keys(menu).sort()).toEqual(['id', 'sx']);
     // Nothing said is an empty part; a part may also be a function of the theme.
     const said = (menu.sx as object[]).filter((part) => typeof part === 'function' || Object.keys(part).length > 0);

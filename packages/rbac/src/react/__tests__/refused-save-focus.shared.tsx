@@ -1,4 +1,5 @@
 import { act, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -106,6 +107,15 @@ async function focus(target: HTMLElement): Promise<void> {
   await holds(target);
 }
 
+/** Goes back from the button that has the focus with Shift+Tab, as a reader does, until `target` has it. */
+async function tabBackTo(target: HTMLElement): Promise<void> {
+  const user = userEvent.setup();
+  for (let presses = 0; presses < 40 && document.activeElement !== target; presses += 1) {
+    await user.tab({ shift: true });
+  }
+  await holds(target);
+}
+
 /** A browser takes the focus from a `disabled` button, and jsdom does not: hence the attribute. */
 const keepsFocus = (button: HTMLElement): boolean => !button.matches(':disabled');
 
@@ -152,6 +162,14 @@ export function describeRefusedSaveFocus(around: Around = (node) => node): void 
       await refused();
       await holds(sender);
       expect(sent()).toBe(2);
+    });
+
+    it('stays on the close button the reader went to by Tab', async () => {
+      const { sender, close, refused } = await start(flow, around);
+      await holds(sender);
+      await tabBackTo(close);
+      await refused();
+      await holds(close);
     });
 
     it('stays on the close button, reached with no key and no press', async () => {

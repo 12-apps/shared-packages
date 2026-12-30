@@ -4,7 +4,6 @@ import { SELECT_MENU } from './Select.metrics';
 import type { SelectListProps, SelectProps } from './Select.types';
 
 import { rem } from '../../../tokens/relative';
-import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 type MenuProps = NonNullable<SelectProps['MenuProps']>;
 
@@ -32,14 +31,13 @@ const TICKED_ROWS = {
 const capped = (maxHeight: number) => (theme: Theme): string =>
   `min(${rem(theme, maxHeight)}, calc(100% - ${rem(theme, SELECT_MENU.maxHeightInset)}))`;
 
-/** What the list's own props say, as MUI's `MenuProps`; the caller's `MenuProps` win over them. */
+/** What the list's own props say, as MUI's `MenuProps`; `own` wins over them, and brings the paper's look. */
 export function listMenuProps(
   own: SelectProps['MenuProps'],
   maxHeight?: number,
   { placement, tickChosen, touchRows }: Omit<SelectListProps, 'maxHeight'> = {},
 ): MenuProps {
   const sx: SxProps<Theme> = [
-    ...RAISED_POPUP,
     maxHeight === undefined ? {} : { '& .MuiMenu-paper': { maxHeight: capped(maxHeight) } },
     touchRows ? TOUCH_ROWS : {},
     tickChosen ? TICKED_ROWS : {},
