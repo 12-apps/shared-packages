@@ -1,13 +1,25 @@
 import { vi } from 'vitest';
 
-import type { YouTubeApi, YouTubePlayer, YouTubePlayerEvent, YouTubePlayerOptions } from '../youtube-api';
+/** What the player tells its page. */
+interface PlayerEvent {
+  target: FakePlayer;
+  data: number;
+}
+
+/** What the player is built with: the slice these tests read. */
+interface PlayerOptions {
+  videoId: string;
+  host: string;
+  playerVars: Record<string, string | number>;
+  events: Record<'onReady' | 'onStateChange' | 'onError', (event: PlayerEvent) => void>;
+}
 
 /**
  * A stand-in for the IFrame Player API's `YT.Player`: like the real one it
  * replaces the element it is given with an `<iframe>`, keeps the options it was
  * built with, and lets a test fire the player's events by hand.
  */
-export class FakePlayer implements YouTubePlayer {
+export class FakePlayer {
   static instances: FakePlayer[] = [];
   readonly frame: HTMLIFrameElement;
   time = 0;
@@ -27,7 +39,7 @@ export class FakePlayer implements YouTubePlayer {
 
   constructor(
     element: HTMLElement,
-    readonly options: YouTubePlayerOptions,
+    readonly options: PlayerOptions,
   ) {
     this.frame = element.ownerDocument.createElement('iframe');
     element.replaceWith(this.frame);
@@ -39,7 +51,7 @@ export class FakePlayer implements YouTubePlayer {
   getPlayerState = (): number => this.state;
   getIframe = (): HTMLIFrameElement => this.frame;
 
-  private event(data: number): YouTubePlayerEvent {
+  private event(data: number): PlayerEvent {
     return { target: this, data };
   }
   ready = (): void => this.options.events.onReady(this.event(0));
@@ -60,7 +72,7 @@ export class FakePlayer implements YouTubePlayer {
 
 export function installFakeYouTube(): void {
   FakePlayer.instances = [];
-  (window as unknown as { YT?: Partial<YouTubeApi> }).YT = { Player: FakePlayer };
+  (window as unknown as { YT?: unknown }).YT = { Player: FakePlayer };
 }
 
 export function removeFakeYouTube(): void {
