@@ -1,4 +1,5 @@
 import { type Look, MODES, NEAR_STOPS, readingsOn, solvedThemeFor } from '../../form/Button/__tests__/Button.disabled.cases';
+import { RAISED_PAPER_LIFT } from '../../../tokens/raised-paper.core';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** What the web's and the native test of a `default` panel under a pointer share (FUT-9516). */
@@ -29,8 +30,8 @@ export const tooFaint = (looks: Record<string, Look>, panel: string, grounds: re
     return low >= (id.startsWith('on ') ? 4.5 : 2.8) ? [] : [`${id} ${low.toFixed(2)}`];
   });
 
-/** The header's icon, painted `ink`, where it reads under the theme's number for a mark, 3, over an opaque `panel`. */
+/** The header's icon, painted `ink`, where it reads under the theme's number for a mark, 3, over an opaque `panel`, with or without the white MUI lays there by night. */
 export const tooFaintIcon = (ink: string, panel: string): string[] => {
-  const { low } = readingsOn(ink, [], panel);
+  const { low } = readingsOn(ink, RAISED_PAPER_LIFT, panel);
   return low >= 3 ? [] : [`icon ${low.toFixed(2)}`];
 };
