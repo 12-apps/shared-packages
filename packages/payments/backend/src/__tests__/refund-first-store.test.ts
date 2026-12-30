@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { REFUND_CLAIM_TTL_MS } from '../core/refund-retry';
 import { createPrismaRefundRetryStore } from '../prisma/refund-retry-store';
 import { type Answer, ASKS, CAPTURE, COLUMNS, PART, REST, runOne, SEC, sorted, STEPS, upTo, WHOLE, world } from './refund-first-world';
@@ -114,7 +114,7 @@ describe.each(['memory', 'prisma'] as const)('one reserved series, run by its ke
       const w = world(kind);
       await w.reserve(key);
       const runs = await Promise.all([runOne(key)(w.live), runOne(key)(w.live)]);
-      expect(runs.filter(({ ran }) => ran)).toHaveLength(1);
+      expect(runs.map(({ ran }) => ran).sort()).toEqual([false, true]);
       expect(await runOne(key)(w.live)).toEqual({ ran: false, row: null });
       expect(w.sent).toEqual([cents]);
     });
@@ -239,7 +239,9 @@ describe.each(['memory', 'prisma'] as const)('one reserved series, run by its ke
       await sim.reserve(PART);
       await sim.reserve(REST);
       const part = await sim.onTheWire(runOne(PART));
+      const saves = vi.spyOn(sim.store, 'saveIf');
       expect(await runOne(REST)(sim.live)).toMatchObject({ ran: false, row: { attempt: 0, claimedAt: null } });
+      expect(saves).toHaveBeenCalledTimes(1);
       expect(sim.sent).toEqual([1_000]);
       await part.finish();
       await sim.sweepFor(40);

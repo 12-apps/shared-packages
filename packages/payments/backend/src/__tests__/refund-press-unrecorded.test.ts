@@ -92,6 +92,17 @@ describe.each(WORLDS)('paid, never recorded (%s store, a provider that %s)', (ki
     expect(sim.calls.length).toBe(before);
   });
 
+  it('due and held by nobody: the press answers the series and leaves the attempt to the sweep', async () => {
+    const sim = world(kind, { readBack });
+    sim.script(KEY, 'NOT_YET');
+    await sim.reserve(KEY);
+    await runOne(KEY)(sim.live);
+    sim.later(REFUND_CLAIM_TTL_MS * 60);
+    const before = sim.calls.length;
+    expect(await sim.live.press(KEY)).toMatchObject({ attempt: 1, exhausted: false, inFlight: false });
+    expect(sim.calls.length).toBe(before);
+  });
+
   it('claimed and never sent: the press reads, then sends, once', async () => {
     const sim = world(kind, { readBack });
     await sim.reserve(KEY);
@@ -124,7 +135,7 @@ describe.each(WORLDS)('paid, never recorded (%s store, a provider that %s)', (ki
     await diesOnTheWire(sim);
     sim.later(REFUND_CLAIM_TTL_MS + SEC);
     sim.outage.reads = 1;
-    await sim.live.press(KEY);
+    expect(await sim.live.press(KEY)).toMatchObject({ inFlight: false, refusal: 'UNKNOWN' });
     expect(sim.sent).toEqual([OWED]);
   });
 });

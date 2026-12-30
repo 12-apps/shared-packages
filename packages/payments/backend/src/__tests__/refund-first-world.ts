@@ -205,6 +205,8 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
   const time = { at: T0 };
   const told: Told[] = [];
   const hostDown = { times: 0 };
+  /** False once the pedido no longer owes the refund. */
+  const owed = { now: true };
   /** The next `times` writes of a row fail once the provider was asked: the database went away meanwhile. */
   const storeDown = { times: 0 };
   const store: RefundRetryStore = {
@@ -222,7 +224,7 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
   };
   const stored = (key: RefundSeriesKey) => store.find(key.provider, key.providerChargeId, key.subject);
   const host: RefundRetrierHost = {
-    stillOwed: async () => true,
+    stillOwed: async () => owed.now,
     attempted: async () => undefined,
     refunded: async (row, { adopted }) => {
       if (hostDown.times > 0) {
@@ -300,7 +302,7 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
       await live.runDue();
     }
   };
-  return { ...provider, table, store, stored, told, hostDown, storeDown, now, live, boot, bootOver, passes, reserve, start, onTheWire, later, sweepFor };
+  return { ...provider, table, store, stored, told, hostDown, owed, storeDown, now, live, boot, bootOver, passes, reserve, start, onTheWire, later, sweepFor };
 }
 
 /** What a host asks for: the whole charge, or a part of it, with the cents that go back. */
