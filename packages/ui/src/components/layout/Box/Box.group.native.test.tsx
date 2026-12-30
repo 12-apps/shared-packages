@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Box } from './Box.native';
@@ -64,6 +64,15 @@ describe('Box (native): hover', () => {
     expect(styleOf('box').backgroundColor).toBe(before);
   });
 
+  it('a pen turns it on, as a mouse does', () => {
+    render(box);
+    const before = styleOf('box').backgroundColor;
+    point('pointerover', 'pen');
+    expect(styleOf('box').backgroundColor).not.toBe(before);
+    point('pointerout', 'pen');
+    expect(styleOf('box').backgroundColor).toBe(before);
+  });
+
   it('a touch never turns it on', () => {
     render(box);
     const before = styleOf('box').backgroundColor;
@@ -86,6 +95,28 @@ describe('Box (native): divided', () => {
     render(<Tag divided direction="column" dataTestId="box"><Item id="a" /><><Item id="b" /><Item id="c" /></></Tag>);
     expect(line()).toBe('a | b | c');
     expect(rules()[0]?.height).toBe('1px');
+  });
+
+  it.each(['light', 'dark'] as const)('the rule is the divider of the theme, %s', (mode) => {
+    const theme = createUiTheme({ mode });
+    render(<UiProvider theme={theme}><Box divided dataTestId="box"><Item id="a" /><Item id="b" /></Box><View testID="ink" style={{ backgroundColor: theme.palette.divider }} /></UiProvider>);
+    expect(rules()[0]?.backgroundColor).toBe(styleOf('ink').backgroundColor);
+  });
+
+  it.each([['nothing but look', {}], ['a view of its own', { dataTestId: 'none' }]])('a `flow="none"` child with %s is one with no box: nothing is ruled in it, and the child after it is', (_name, props) => {
+    render(<Box divided dataTestId="box"><Item id="a" /><Box flow="none" {...props}><Item id="b" /><Item id="d" /></Box><Item id="c" /></Box>);
+    expect(line()).toBe('dataTestId' in props ? 'a none | c' : 'a b d | c');
+  });
+
+  it('turning it on and off, and `share`, keeps the children mounted', () => {
+    const list = (on: boolean): React.JSX.Element => <Box divided={on} share={on ? 'equal' : undefined} dataTestId="box"><Item id="a" /><Item id="b" /></Box>;
+    const { rerender } = render(list(false));
+    const child = screen.getByTestId('b');
+    expect(screen.getByTestId('box').childElementCount).toBe(2);
+    rerender(list(true));
+    expect([line(), screen.getByTestId('b') === child]).toEqual(['a | b', true]);
+    rerender(list(false));
+    expect([line(), screen.getByTestId('b') === child]).toEqual(['a b', true]);
   });
 
   it('a child that draws nothing gets no rule, wherever it is', () => {
@@ -167,6 +198,16 @@ describe('Box (native): share', () => {
     expect([flexGrow, flexShrink, flexBasis]).toEqual(['1', '1', 'auto']);
   });
 
+  it.each(['column', 'row'] as const)('equal in a %s: a child has no least size but its own', (direction) => {
+    render(<Box direction={direction} share="equal"><Box dataTestId="a" /><Box minHeight={44} dataTestId="b" /></Box>);
+    expect([styleOf('a').minWidth, styleOf('a').minHeight, styleOf('b').minHeight]).toEqual(['0px', '0px', '44px']);
+  });
+
+  it('does not reach the children of a `flow="none"` child, which keeps no view for it', () => {
+    render(<Box direction="row" share="equal" dataTestId="box"><Box flow="none"><Box dataTestId="a" /></Box><Box dataTestId="b" /></Box>);
+    expect([line(), styleOf('a').flexGrow === '1', styleOf('b').flexGrow]).toEqual(['a b', false, '1']);
+  });
+
   it('keeps the style function of a pressable', () => {
     render(<Box direction="row" share="equal"><Pressable testID="a" style={() => ({ opacity: 0.5 })} /></Box>);
     expect([styleOf('a').opacity, styleOf('a').flexGrow]).toEqual(['0.5', '1']);
@@ -200,9 +241,167 @@ describe('Box (native): hideWhenEmpty', () => {
     expect(styleOf('box').display).not.toBe('none');
   });
 
+  it('holds in a grid, whose cells are the box\'s own', () => {
+    const grid = (on: boolean): React.JSX.Element => <Box hideWhenEmpty columns={2} dataTestId="box"><Nothing />{on ? <Item id="a" /> : <Nothing />}</Box>;
+    const { rerender } = render(grid(false));
+    expect(styleOf('box').display).toBe('none');
+    rerender(grid(true));
+    expect(styleOf('box').display).not.toBe('none');
+  });
+
   it('holds in a scroller too', () => {
     render(<Box hideWhenEmpty scroll dataTestId="box"><Nothing /></Box>);
     expect(styleOf('box').display).toBe('none');
+  });
+});
+
+describe('Box (native): the four props together', () => {
+  /** What is drawn in the box, or `gone` for a box out of the layout. */
+  const seen = (id = 'box'): string => (styleOf(id).display === 'none' ? 'gone' : line(id));
+
+  it.each([['Box', Box], ['Stack', Stack]] as const)('%s, divided and hideWhenEmpty: a box whose children all draw nothing is gone, whatever stands beside them', (_name, Tag) => {
+    render(<><Tag divided hideWhenEmpty dataTestId="box"><Nothing /><Nothing /></Tag><Tag divided hideWhenEmpty dataTestId="one"><Nothing /></Tag></>);
+    expect([seen(), seen('one')]).toEqual(['gone', 'gone']);
+  });
+
+  it('divided and hideWhenEmpty: no rule after the last child, nor before the first', () => {
+    render(<Box divided hideWhenEmpty dataTestId="box"><Nothing /><Item id="a" /><Item id="b" /><Nothing /></Box>);
+    expect(seen()).toBe('a | b');
+  });
+
+  it('divided and hideWhenEmpty: follow a child that stops drawing and comes back', () => {
+    const list = (a: boolean, b: boolean): React.JSX.Element => (
+      <Box divided hideWhenEmpty dataTestId="box">{a ? <Item id="a" /> : <Nothing />}{b ? <Item id="b" /> : <Nothing />}</Box>
+    );
+    const { rerender } = render(list(true, true));
+    const drawn = [[true, false], [false, false], [false, true], [true, true], [false, false], [true, true]].map(([a = false, b = false]) => {
+      rerender(list(a, b));
+      return seen();
+    });
+    expect(drawn).toEqual(['a', 'gone', 'b', 'a | b', 'gone', 'a | b']);
+  });
+
+  it('divided and hideWhenEmpty, one in the other: a box emptied by its components has no rule, and gets it back', () => {
+    const lists = (on: boolean): React.JSX.Element => (
+      <Box divided hideWhenEmpty dataTestId="box">
+        <Item id="a" />
+        <Box divided hideWhenEmpty dataTestId="inner">{on ? <Item id="b" /> : <Nothing />}<Nothing /></Box>
+        <Item id="c" />
+      </Box>
+    );
+    const { rerender } = render(lists(false));
+    expect([seen(), seen('inner')]).toEqual(['a | c', 'gone']);
+    rerender(lists(true));
+    expect([seen(), seen('inner')]).toEqual(['a | inner | c', 'b']);
+    rerender(lists(false));
+    expect([seen(), seen('inner')]).toEqual(['a | c', 'gone']);
+  });
+
+  it.each([['last', [0, 1, 9]], ['first', [9, 0, 1]], ['middle', [0, 9, 1]]] as const)('divided: a box emptied by its components has no rule as the %s child', (_place, order) => {
+    const children = { 0: <Item key="a" id="a" />, 1: <Item key="b" id="b" />, 9: <Box key="inner" hideWhenEmpty dataTestId="inner"><Nothing /></Box> };
+    render(<Box divided dataTestId="box">{order.map((at) => children[at])}</Box>);
+    expect([line(), styleOf('inner').display]).toEqual(['a | b', 'none']);
+  });
+
+  it.each([
+    ['scrolls', { scroll: true }],
+    ['scrolls and measures its content', { scroll: true, columns: 2 }],
+    ['is a grid', { columns: 2 }],
+  ] as const)('divided: nor has one that %s, and it gets its rule back', (_name, props) => {
+    const list = (on: boolean): React.JSX.Element => (
+      <Box divided dataTestId="box"><Item id="a" /><Box hideWhenEmpty {...props} dataTestId="inner">{on ? <Item id="b" /> : <Nothing />}</Box><Item id="c" /></Box>
+    );
+    const { rerender } = render(list(false));
+    expect(line()).toBe('a | c');
+    rerender(list(true));
+    expect(line()).toBe('a | inner | c');
+    rerender(list(false));
+    expect(line()).toBe('a | c');
+  });
+
+  it('divided: an emptied box is no child before another', () => {
+    render(<Box divided dataTestId="box"><Nothing /><Box hideWhenEmpty dataTestId="inner"><Nothing /></Box><Item id="a" /></Box>);
+    expect(line()).toBe('a');
+  });
+
+  it('divided: a box that no longer hides when empty is a child again', () => {
+    const list = (hides: boolean): React.JSX.Element => <Box divided dataTestId="box"><Item id="a" /><Box hideWhenEmpty={hides} dataTestId="inner"><Nothing /></Box></Box>;
+    const { rerender } = render(list(true));
+    expect(line()).toBe('a');
+    rerender(list(false));
+    expect(line()).toBe('a | inner');
+  });
+
+  it('a box that holds only an emptied one is drawn, as on the web', () => {
+    render(<Box divided hideWhenEmpty dataTestId="box"><Box hideWhenEmpty dataTestId="inner"><Nothing /></Box></Box>);
+    expect([styleOf('box').display, styleOf('inner').display]).toEqual(['flex', 'none']);
+  });
+
+  it('the ring of a box is no child of it', () => {
+    const halo = { ring: () => <View testID="ring" /> };
+    render(<><Box divided hideWhenEmpty halo={halo} dataTestId="box"><Nothing /></Box><Box divided halo={halo} dataTestId="one"><Item id="a" /><Nothing /></Box></>);
+    expect([seen(), seen('one')]).toEqual(['gone', 'a ring']);
+  });
+
+  it('nor is the ring of `doneRing`, which comes once the device has said it moves', async () => {
+    const asked = vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    onTestFinished(() => asked.mockRestore());
+    const boxes = (): React.JSX.Element => <><Box divided hideWhenEmpty doneRing dataTestId="box"><Nothing /></Box><Box divided doneRing dataTestId="one"><Item id="a" /><Nothing /></Box></>;
+    const { rerender } = render(boxes());
+    await act(async () => {});
+    rerender(boxes());
+    expect(screen.getByTestId('box-done-ring').parentElement).toBe(screen.getByTestId('box'));
+    expect([seen(), seen('one')]).toEqual(['gone', 'a one-done-ring']);
+  });
+
+  it('a child that changes by its own state is read at the next render of the box', () => {
+    let draw: (on: boolean) => void = () => undefined;
+    const Own = (): React.JSX.Element | null => {
+      const [on, setOn] = React.useState(false);
+      draw = setOn;
+      return on ? <Item id="b" /> : null;
+    };
+    const list = (): React.JSX.Element => <Box divided dataTestId="box"><Item id="a" /><Own /></Box>;
+    const { rerender } = render(list());
+    act(() => draw(true));
+    rerender(list());
+    expect(line()).toBe('a | b');
+  });
+
+  it.each(['equal', 'natural'] as const)('divided and share %s: the children share the room, the rules keep their size', (share) => {
+    render(<Box direction="row" divided share={share} dataTestId="box"><Box dataTestId="a" /><Box dataTestId="b" /></Box>);
+    expect(line()).toBe('a | b');
+    expect([styleOf('a').flexGrow, styleOf('b').flexGrow, rules()[0]?.flexShrink, rules()[0]?.width]).toEqual(['1', '1', '0', '1px']);
+  });
+
+  it.each(['equal', 'natural'] as const)('share %s and hideWhenEmpty: gone when empty, shared when not', (share) => {
+    const box = (on: boolean): React.JSX.Element => <Box direction="row" share={share} hideWhenEmpty dataTestId="box">{on ? <Box dataTestId="a" /> : <Nothing />}</Box>;
+    const { rerender } = render(box(false));
+    expect(seen()).toBe('gone');
+    rerender(box(true));
+    expect([seen(), styleOf('a').flexGrow]).toEqual(['a', '1']);
+  });
+
+  it.each([
+    ['divided', { divided: true }, 'a | b'],
+    ['share', { share: 'equal' }, 'a b'],
+    ['hideWhenEmpty', { hideWhenEmpty: true }, 'a b'],
+    ['the other three', { divided: true, share: 'equal', hideWhenEmpty: true }, 'a | b'],
+  ] as const)('hover and %s: the ground changes, the children stay', (_name, props, children) => {
+    render(<Box bg="paper" hover={{ bg: 'primary' }} {...props} dataTestId="box"><Item id="a" /><Nothing /><Item id="b" /></Box>);
+    const before = styleOf('box').backgroundColor;
+    expect(seen()).toBe(children);
+    point('pointerover', 'mouse');
+    expect(styleOf('box').backgroundColor).not.toBe(before);
+    expect(seen()).toBe(children);
+    point('pointerout', 'mouse');
+    expect([styleOf('box').backgroundColor, seen()]).toEqual([before, children]);
+  });
+
+  it('all four on a box with nothing drawn: gone, under the pointer too', () => {
+    render(<Box hover={{ bg: 'primary' }} divided share="equal" hideWhenEmpty dataTestId="box"><Nothing /><Nothing /></Box>);
+    point('pointerover', 'mouse');
+    expect(seen()).toBe('gone');
   });
 });
 

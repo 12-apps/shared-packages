@@ -480,12 +480,15 @@ the rule only. For a line of another look, or one in the middle of a gap, use
   the box. The two look the same when the children stretch and have no border.
 - On the web a child hidden by its own `below` still counts, so the one after it
   has a rule. Hide the last child, or leave the hidden one out.
+- A `flow="none"` child is one child with no box: no rule before it or between
+  the children it holds, and no `share` for them. The child after it has a rule.
+  On the web it counts even with nothing inside.
 
 `share` is written on the parent, for its children along `direction`. `equal`
 gives every child the same size, whatever it holds, and lets it shrink under its
-content. `natural` starts from each child's own size and shares the room left
-over. Both win over a child's own `flex`, `grow`, `shrink` and `basis`. In a grid
-use `columns`.
+content. In a column, a child with a `minHeight` of its own keeps it. `natural`
+starts from each child's own size and shares the room left over. Both win over a
+child's own `flex`, `grow`, `shrink` and `basis`. In a grid use `columns`.
 
 `hideWhenEmpty` takes the box out of the layout while nothing is drawn inside: no
 padding, no ground, no gap of its parent. `null`, `false` and a component that

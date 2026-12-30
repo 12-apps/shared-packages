@@ -326,7 +326,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   checkFlow({ ...props, component, onLayout });
-  const [away, probeEmpty] = useEmpty(layout.hideWhenEmpty, hidden, children);
+  const [away, probeEmpty, emptyMark] = useEmpty(layout.hideWhenEmpty, hidden, children, grid !== null);
   const { a11y, extraStyle } = boxStates(layout, away, resolved);
   const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
@@ -358,6 +358,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const direct = arrangedLayout === undefined;
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+      {emptyMark}
       <QueryProbe probe={probe} padding={[padded, padding]} />
       <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>

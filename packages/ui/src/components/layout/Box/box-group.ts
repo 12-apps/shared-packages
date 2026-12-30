@@ -10,7 +10,8 @@ import type { BoxBelow } from './box-below-entry';
 const HIDES_EMPTY = 'data-hides-empty';
 export const emptyMark = (hides: boolean | undefined): false | undefined | Record<string, ''> => hides && { [HIDES_EMPTY]: '' };
 
-const DRAWN = `:not([${HIDES_EMPTY}]:empty)`;
+/** A child that is drawn. The markup of a server has a `<style>` before each child, which is none. */
+const DRAWN = `:not(style):not([${HIDES_EMPTY}]:empty)`;
 /** Every child drawn after another drawn one. A component that renders nothing is not in the page at all. */
 const FOLLOWERS = `& > ${DRAWN} ~ ${DRAWN}`;
 
@@ -19,6 +20,12 @@ const FACING = { column: 'borderTop', 'column-reverse': 'borderBottom', row: 'bo
 
 /** Named twice, so the parent's answer wins over a child's own class whichever was written to the page first. */
 const SHARED = '&& > *';
+/**
+ * Lets a child of a column be shorter than its content. It weighs nothing, so
+ * a least height of the child's own stays, whichever way the box is turned. The
+ * `*` is needed: a key that starts with `:` gets the box's class put before it.
+ */
+const SHRINKS = '*:where(&) > *';
 const SHARES = { equal: { flex: '1 1 0%', minWidth: 0 }, natural: { flex: '1 1 auto' } } as const;
 
 /** `divided`: the theme's divider on the facing edge, moved to the new one under each `below` that turns the box. */
@@ -36,6 +43,7 @@ function dividedSx({ direction = 'column', below }: BoxBaseProps, theme: Theme, 
 export function groupSx(props: BoxBaseProps, theme: Theme, queryOf: (entry: BoxBelow) => string): SxProps<Theme>[] {
   return [
     ...(props.share ? [{ [SHARED]: SHARES[props.share] }] : []),
+    ...(props.share === 'equal' ? [{ [SHRINKS]: { minHeight: 0 } }] : []),
     ...(props.divided ? dividedSx(props, theme, queryOf) : []),
     ...(props.hideWhenEmpty ? [{ '&:empty': { display: 'none' } }] : []),
   ];
