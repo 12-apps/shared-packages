@@ -12,6 +12,7 @@ import { Card, CardContent } from '@12-apps/ui/layout/Card';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ButtonFit } from './button-fit';
 import { TAP } from './close-cards';
 import { useClosingConfig } from './context';
 import type { TenantLifecycleCopy } from './copy';
@@ -100,11 +101,11 @@ export function ClosingCard({ view, slug, copy, focusOnMount }: ClosingCardProps
           </Box>
         ) : null}
         <Box direction="row" mt={2}>
-          <Box shrink={1}>
+          <ButtonFit>
             <Button wrapLabel minTapHeight={TAP} loading={reopen.isPending} onClick={reopen.run} labelSize={14} dataTestId="close-reopen">
               {copy.reopen}
             </Button>
-          </Box>
+          </ButtonFit>
         </Box>
       </CardContent>
     </Card>

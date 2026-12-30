@@ -25,6 +25,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ButtonFit } from './button-fit';
 import { REASON_MAX, REASON_MIN, messageOf } from './close-dialog';
 import { usePlatformConfig } from './context';
 import type { TenantLifecycleCopy } from './copy';
@@ -156,16 +157,16 @@ interface ActionsProps {
 function PanelActions({ copy, ready, held, pending, onConfirm, onClose }: ActionsProps): JSX.Element {
   return (
     <Box direction="row" gap={1.5} align="center" wrap bordered="top" px={GUTTER} pt={1.5} pb={2} dataTestId="archive-actions">
-      <Box shrink={1}>
+      <ButtonFit>
         <Button wrapLabel color="danger" disabled={!ready} loading={held} onClick={onConfirm} labelSize={14} dataTestId="archive-confirm" minTapHeight={TAP}>
           {copy.closeAction}
         </Button>
-      </Box>
-      <Box shrink={1}>
+      </ButtonFit>
+      <ButtonFit>
         <Button wrapLabel variant="outline" disabled={held} onClick={onClose} labelSize={14} dataTestId="archive-back" minTapHeight={TAP}>
           {copy.cancel}
         </Button>
-      </Box>
+      </ButtonFit>
       {pending > 0 ? <Text color="secondary" dataTestId="archive-missing">{copy.missing(pending)}</Text> : null}
     </Box>
   );

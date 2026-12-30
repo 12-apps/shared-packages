@@ -15,6 +15,7 @@ import { useBreakpointUp } from '@12-apps/ui/provider';
 import { InlineText } from '@12-apps/ui/typography/InlineText';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ButtonFit } from './button-fit';
 import { TAP } from './close-cards';
 import { useReopenWithToast, useShortDay } from './close-states';
 import { useClosingConfig } from './context';
@@ -51,11 +52,11 @@ export function ClosingBannerScreen({ slug, copy }: ClosingBannerProps): JSX.Ele
           </Box>
         ) : null}
         <Box direction="row" mt={1}>
-          <Box shrink={1}>
+          <ButtonFit>
             <Button wrapLabel size="sm" loading={reopen.isPending} onClick={reopen.run} labelSize={13} dataTestId="closing-banner-reopen" minTapHeight={TAP}>
               {copy.reopen}
             </Button>
-          </Box>
+          </ButtonFit>
         </Box>
       </Alert>
     </Box>

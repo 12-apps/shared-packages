@@ -2,8 +2,9 @@
 /**
  * What the screens keep legible on their own (FUT-7314): the panel's close
  * button leaves the title its line when the reader's text is large, a
- * blocker's shortcut goes under its words when both do not fit, and the
- * banner's refusal reads on the amber alert by night.
+ * blocker's shortcut goes under its words when both do not fit, the banner's
+ * button keeps to its column, and the banner's refusal reads on the amber
+ * alert by night.
  */
 import { getContrastRatio } from '@12-apps/ui/tokens/color';
 import { UiProvider } from '@12-apps/ui/provider';
@@ -45,9 +46,19 @@ it("puts a blocker's shortcut under its words, whole, when both do not fit", () 
   const row = screen.getByTestId('close-blocker-admissions');
   expect(getComputedStyle(row).flexWrap).toBe('wrap');
   // The words start at their longest one, so the shortcut leaves the line only when that no longer fits.
-  expect(getComputedStyle(row.firstElementChild!)).toMatchObject({ flexBasis: 'min-content', flexGrow: '1' });
+  expect(getComputedStyle(row.firstElementChild!)).toMatchObject({ flexBasis: 'min-content', flexGrow: '1', minWidth: '96px' });
   const go = getComputedStyle(screen.getByTestId('close-blocker-admissions-go'));
   expect([go.paddingLeft, go.paddingRight]).toEqual(['5px', '5px']);
+});
+
+it("holds the banner's button to its column when the text is large", () => {
+  const closing = query({ status: 'WINDING_DOWN', requestedAt: '2026-11-26T12:00:00Z', purgeAt: '2026-12-26T12:00:00Z' });
+  const { ClosingBanner } = createClosingScreens(closingConfig(hostState({ state: closing }), vi.fn()));
+  render(<ClosingBanner slug="north" copy={copy} />);
+  // Stretched by a holder with no floor of its own, the button never passes the column the alert would then cut.
+  const holder = getComputedStyle(screen.getByTestId('closing-banner-reopen').parentElement!);
+  expect([holder.display, holder.flexDirection, holder.alignItems, holder.flexShrink]).toEqual(['flex', 'column', '', '1']);
+  expect(Number.parseFloat(holder.minWidth)).toBe(0);
 });
 
 it("draws the banner's refusal in an ink that reads on the amber by night", async () => {

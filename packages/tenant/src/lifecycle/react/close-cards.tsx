@@ -11,6 +11,7 @@ import { Card, CardContent } from '@12-apps/ui/layout/Card';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ButtonFit } from './button-fit';
 import { CloseDialog } from './close-dialog';
 import { useClosingConfig } from './context';
 import type { TenantLifecycleCopy } from './copy';
@@ -36,7 +37,7 @@ interface BlockerRowProps {
 }
 
 /** The least room the blocker's words keep beside the shortcut; with less, the shortcut goes under them, whole. */
-const WORDS = 96;
+const WORDS = 'px(96)';
 
 function BlockerRow({ blocker, slug, copy, last }: BlockerRowProps): JSX.Element {
   const { components, paths, navigate } = useClosingConfig();
@@ -128,7 +129,7 @@ export function DataCard({ slug, copy, numbered = true }: { slug: string; copy: 
           </Box>
         )}
         <Box direction="row" gap={1.5} align="center" wrap mt={2}>
-          <Box shrink={1}>
+          <ButtonFit>
             <Button
               variant="outline"
               disabled={asked}
@@ -141,7 +142,7 @@ export function DataCard({ slug, copy, numbered = true }: { slug: string; copy: 
             >
               {copy.dataAction}
             </Button>
-          </Box>
+          </ButtonFit>
           {asked ? (
             <Box ref={preparing.attach} focusable role="status" shrink={1} dataTestId="close-data-preparing">
               <Text color="secondary">{copy.dataPreparing}</Text>
@@ -164,11 +165,11 @@ export function CloseCard({ view, slug, copy }: CardProps): JSX.Element {
         <Heading level="h3" size="h6">{copy.closeTitle}</Heading>
         <Box mt={1}><Text color="secondary">{copy.closeExplain}</Text></Box>
         <Box direction="row" gap={1.5} align="center" wrap mt={2}>
-          <Box shrink={1}>
+          <ButtonFit>
             <Button color="danger" wrapLabel disabled={pending > 0} onClick={() => setAsking(true)} dataTestId={`close-${config.testIdWord}-open`}>
               {copy.closeAction}
             </Button>
-          </Box>
+          </ButtonFit>
           {pending > 0 ? <Text color="secondary" dataTestId="close-missing">{copy.missing(pending)}</Text> : null}
         </Box>
       </CardContent>

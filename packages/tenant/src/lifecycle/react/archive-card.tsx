@@ -22,6 +22,7 @@ import { Card, CardContent } from '@12-apps/ui/layout/Card';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ButtonFit } from './button-fit';
 import { usePlatformConfig } from './context';
 import { useFocusOnChange } from './focus';
 import { useFocusPlace, type FocusPlace } from './focus-place';
@@ -83,11 +84,11 @@ function OpenBody({ copy, blockers, purgeDay, canArchive, onArchive, places }: B
       </Box>
       {canArchive ? (
         <Box direction="row" mt={2}>
-          <Box shrink={1}>
+          <ButtonFit>
             <Button wrapLabel ref={places.action.attach} variant="outline" minTapHeight={44} onClick={onArchive} labelSize={14} dataTestId="archive-open">
               {copy.closeAction}
             </Button>
-          </Box>
+          </ButtonFit>
         </Box>
       ) : null}
     </>
@@ -109,11 +110,11 @@ function ArchivedBody({ copy, archived, purgeDay, canRestore, onRestore, places 
       </Box>
       {canRestore ? (
         <Box direction="row" mt={2}>
-          <Box shrink={1}>
+          <ButtonFit>
             <Button wrapLabel ref={places.action.attach} variant="outline" minTapHeight={44} onClick={onRestore} labelSize={14} dataTestId="archive-restore">
               {copy.platformRestore}
             </Button>
-          </Box>
+          </ButtonFit>
         </Box>
       ) : null}
     </>
