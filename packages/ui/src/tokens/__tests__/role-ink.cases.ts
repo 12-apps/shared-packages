@@ -31,7 +31,7 @@ export function roleInkCases<T extends InkTheme>(renderer: string, themeOf: (ui:
       const wrong = ANY_SEED.filter((seed) => {
         const theme = createUiTheme({ mode, palette: { primary: seed } });
         const { ink, main } = theme.palette.primary;
-        return ink !== inkFor({ palette: theme.palette, contrast: theme.contrast }, { ink: main });
+        return ink !== inkFor({ palette: theme.palette, contrast: theme.contrast }, { ink: main, ofRole: true });
       });
       expect(wrong).toEqual([]);
     });
