@@ -5,7 +5,7 @@ import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { blend } from '../../../../tokens/color';
 import { resolveContrast } from '../../../../tokens/contrast.core';
 import { paintedOver } from '../../../../tokens/hold-contrast';
-import { uiInk } from '../../../../tokens/ink';
+import { uiInk } from '../../../../tokens/ui-ink';
 import { roleWordOver } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';

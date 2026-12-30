@@ -19,7 +19,7 @@ vi.mock('../../../tokens/color', async (original) => {
   return { ...real, getContrastRatio: counted(real.getContrastRatio), ratioOf: counted(real.ratioOf) };
 });
 
-const enter = () => fireEvent.focus(screen.getByTestId('field'));
+const enter = () => fireEvent.focusIn(screen.getByTestId('field'));
 const VARIANTS: InputVariant[] = ['outlined', 'filled', 'glass', 'gradient'];
 
 describe.each([['on the page', undefined], ['on a filled Box', 'primary']] as const)('%s', (_where, bg) => {
