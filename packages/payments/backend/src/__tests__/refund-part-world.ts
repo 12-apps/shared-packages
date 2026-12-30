@@ -59,7 +59,7 @@ const counted = <T extends object>(port: T, calls: string[], interruptions: Inte
 type PrismaRow = Awaited<ReturnType<RefundRetryDelegate['create']>>;
 
 /** The table behind the Prisma store: one row per part, and a write only over the version it read. */
-function refundTable(): RefundRetryDelegate {
+export function refundTable(): RefundRetryDelegate {
   const rows: PrismaRow[] = [];
   const due = (row: PrismaRow, now: Date) => row.settledAt === null && !row.exhausted && row.nextAt !== null && row.nextAt <= now;
   const at = (key: Pick<PrismaRow, 'provider' | 'providerChargeId' | 'subject'>) =>
@@ -87,6 +87,11 @@ function refundTable(): RefundRetryDelegate {
   };
 }
 
+const statusOf = (back: number) => {
+  if (back === 0) return 'PAID' as const;
+  return back >= CAPTURE ? ('REFUNDED' as const) : ('PARTIALLY_REFUNDED' as const);
+};
+
 export const STORES = { memory: createMemoryRefundRetryStore, prisma: () => createPrismaRefundRetryStore(refundTable()) };
 
 export function world({ readBack = true, kept = 'memory' as keyof typeof STORES } = {}) {
@@ -102,6 +107,8 @@ export function world({ readBack = true, kept = 'memory' as keyof typeof STORES 
       provider.sent.push(cents);
       provider.reasons.push(input.reason);
       if (next === 'DOWN') throw answered(503);
+      // A real provider holds no more than its capture.
+      if (provider.back >= CAPTURE) throw answered(422);
       if (next === 'REFUSED') throw answered(422);
       if (next === 'NOT_YET') throw new ProviderRequestError('pagbank', 'not yet', { httpStatus: 400, refundRefusal: 'NOT_YET' });
       const status = next === 'FAILED' ? ('FAILED' as const) : ('REFUNDED' as const);
@@ -116,7 +123,7 @@ export function world({ readBack = true, kept = 'memory' as keyof typeof STORES 
       const failure = provider.reads.shift();
       if (failure) throw failure;
       return {
-        status: provider.back > 0 ? ('PARTIALLY_REFUNDED' as const) : ('PAID' as const),
+        status: statusOf(provider.back),
         amount: { amountCents: CAPTURE, currency: 'BRL' },
         ...(provider.readBack ? { refundedAmount: { amountCents: provider.back, currency: 'BRL' } } : {}),
       };
