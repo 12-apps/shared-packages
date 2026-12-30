@@ -20,6 +20,7 @@
  */
 import { pillNames } from "../../layout/ContentToolbar/MultiSelectDropdown.base";
 import type { OverflowField } from "./data-views-overflow.base";
+import { rangeChipLabel } from "./data-views-range-values";
 import type { RangeValue } from "./data-views-types";
 
 /**
@@ -204,6 +205,8 @@ export function fieldWidth<T extends Record<string, unknown>>(
   // A chip is a pill with its count beside the label and no chevron.
   if (field.group === "quick") return estimateWidth(scale, `${field.label} ${field.quick?.count ?? ""}`, -20);
   if (field.group === "pill") return estimateWidth(scale, pillText(field, pills[field.id] ?? []), 0);
-  // A bounded range renders two number inputs (100 design px) beside its label.
-  return estimateWidth(scale, field.label, isRangeSet(ranges[field.id]) ? 100 : 0);
+  // A bounded range writes its window in the pill, so its length is what costs.
+  const range = ranges[field.id];
+  const text = field.range && range && isRangeSet(range) ? rangeChipLabel(field.range, range) : field.label;
+  return estimateWidth(scale, text, 0);
 }
