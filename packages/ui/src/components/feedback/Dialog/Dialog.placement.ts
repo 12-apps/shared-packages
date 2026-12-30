@@ -28,33 +28,44 @@ export interface DialogPlacementOptions {
 }
 
 /** The value of `Dialog`'s `placement`: the paper's look, placed by the window's width. */
-export type DialogPlacement = (theme: Theme, look: Record<string, unknown>) => SxProps<Theme>;
+export interface DialogPlacement {
+  (theme: Theme, look: Record<string, unknown>): SxProps<Theme>;
+  /** With `columns`, the children stay the paper's own: `Dialog` adds no padded body around them. */
+  hasColumns?: boolean;
+  /** With `footerHidden`, `Dialog` marks its padded body, so the fold tells it from a caller's box. */
+  foldsFooter?: boolean;
+}
 
-/** The footer, also one a component renders: the body's wrapper then sits between, with no box. */
-const FOOTER = '& > .MuiDialogActions-root, & > div > .MuiDialogActions-root';
+/** The footer, also one a component renders: the dialog's own body then sits between, with no box. */
+const FOOTER = '& > .MuiDialogActions-root, & > [data-dialog-body] > .MuiDialogActions-root';
+
+/** From the first row to the footer's: `-1` stops at the one row the template names. */
+const ALL_ROWS = `1 / span ${DIALOG_PLACEMENT.footerRow}`;
 
 const named = (name: keyof typeof DIALOG_COLUMN) => `& > [data-dialog-column="${DIALOG_COLUMN[name]['data-dialog-column']}"]`;
 
 /**
- * The media column is the first row and the footer the third, with what else
- * the caller draws (a message) between them; the content column spans all
- * three, and the close button lies over its top end corner.
+ * The media column is the first row and the footer the last, with what else
+ * the caller draws (messages) between them, in the caller's order; the content
+ * column spans them all, and the close button lies over its top end corner.
  */
 function gridOf(
   theme: Theme,
-  { media, content }: NonNullable<DialogPlacementOptions['columns']>,
+  { media, content, wideMedia }: NonNullable<DialogPlacementOptions['columns']>,
   length: (value: number | string) => string,
 ) {
   const inset = rem(theme, DIALOG_PLACEMENT.closeInsetPx);
   return {
     display: 'grid',
-    gridTemplateColumns: `${length(media)} ${length(content)}`,
-    gridTemplateRows: 'minmax(0, 1fr) auto auto',
+    // With a wide media column the template is in `wideColumns`' two ranges instead.
+    ...(!wideMedia && { gridTemplateColumns: `${length(media)} ${length(content)}` }),
+    // The rows under the first are the grid's own, one per child; an empty one has no height.
+    gridTemplateRows: 'minmax(0, 1fr)',
     // The columns scroll, never the paper.
     overflow: 'hidden',
     '& > *': { gridColumn: 1 },
     [named('media')]: { gridColumn: 1, gridRow: 1, minHeight: 0 },
-    [named('content')]: { gridColumn: 2, gridRow: '1 / -1', minHeight: 0 },
+    [named('content')]: { gridColumn: 2, gridRow: ALL_ROWS, minHeight: 0 },
     [named('close')]: {
       gridColumn: 2,
       gridRow: 1,
@@ -63,9 +74,21 @@ function gridOf(
       right: inset,
       zIndex: DIALOG_PLACEMENT.closeZIndex,
     },
-    [FOOTER]: { gridColumn: 1, gridRow: 3 },
+    [FOOTER]: { gridColumn: 1, gridRow: DIALOG_PLACEMENT.footerRow },
     // A dialog drawn inside this one covers it whole.
-    '& > .MuiModal-root': { gridColumn: '1 / -1', gridRow: '1 / -1' },
+    '& > .MuiModal-root': { gridColumn: '1 / -1', gridRow: ALL_ROWS },
+  };
+}
+
+/**
+ * The column template with a wide media column. Both ranges are exclusive, as the foot sheet's is,
+ * and written after the grid: of two minimums MUI's `sx` may move the wider one ahead.
+ */
+function wideColumns(theme: Theme, { media, content, wideMedia = media }: NonNullable<DialogPlacementOptions['columns']>, length: (value: number | string) => string) {
+  const { endFromPx, wideFromPx } = DIALOG_PLACEMENT;
+  return {
+    [theme.breakpoints.between(endFromPx, wideFromPx)]: { gridTemplateColumns: `${length(media)} ${length(content)}` },
+    [theme.breakpoints.up(wideFromPx)]: { gridTemplateColumns: `${length(wideMedia)} ${length(content)}` },
   };
 }
 
@@ -76,7 +99,7 @@ function gridOf(
  * (`background.default`). Media queries, so the first paint is already placed.
  */
 export function placeByWidth({ topOffset = '0px', endWidth = 'auto', columns, footerHidden }: DialogPlacementOptions = {}): DialogPlacement {
-  return (theme, look) => {
+  const placement: DialogPlacement = (theme, look) => {
     const length = (value: number | string) => {
       if (typeof value === 'number') return rem(theme, value);
       // `calc()` takes no unitless zero.
@@ -122,11 +145,10 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto', columns, fo
         paddingRight: 'env(safe-area-inset-right, 0px)',
         ...grid,
       },
-      ...(columns?.wideMedia && {
-        [theme.breakpoints.up(DIALOG_PLACEMENT.wideFromPx)]: {
-          gridTemplateColumns: `${length(columns.wideMedia)} ${length(columns.content)}`,
-        },
-      }),
+      ...(columns?.wideMedia && wideColumns(theme, columns, length)),
     } as SxProps<Theme>;
   };
+  if (columns) placement.hasColumns = true;
+  if (footerHidden) placement.foldsFooter = true;
+  return placement;
 }

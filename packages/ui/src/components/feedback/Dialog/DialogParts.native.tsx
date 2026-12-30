@@ -176,7 +176,10 @@ export function DialogContent({
       contentContainerStyle={{ padding, paddingTop }}
       {...viewProps}
     >
-      {renderTextChildren(children, dialogBodyTextStyle(theme))}
+      {/* A row of actions in the body is the body's, not the dialog's footer. */}
+      <DialogFooterHiddenContext.Provider value={false}>
+        {renderTextChildren(children, dialogBodyTextStyle(theme))}
+      </DialogFooterHiddenContext.Provider>
     </FieldScrollView>
   );
 }

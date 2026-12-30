@@ -11,6 +11,8 @@ export const DIALOG_PLACEMENT = {
   /** The close button's distance from the top and end of the content column, over it. */
   closeInsetPx: 12,
   closeZIndex: 6,
+  /** The web grid's footer row: after any number of the caller's other children. */
+  footerRow: 100,
 } as const;
 
 /**

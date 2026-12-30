@@ -32,11 +32,11 @@ export interface DialogPlacementWindow {
 }
 
 /** The value of `Dialog`'s `placement`: the look, placed by the window's size. */
-export type DialogPlacement = (
-  theme: UiTheme,
-  look: DialogLook,
-  window: DialogPlacementWindow,
-) => DialogLook;
+export interface DialogPlacement {
+  (theme: UiTheme, look: DialogLook, window: DialogPlacementWindow): DialogLook;
+  /** With `footerHidden`, at every width: `Dialog` tells a caller's own rows from its footer. */
+  foldsFooter?: boolean;
+}
 
 /** The insets padded inside the paper; a side is named only where there is one, or it beats the caller's `padding`. */
 function insidePadding(left: number, right: number, bottom = 0) {
@@ -89,7 +89,7 @@ function arranged(
 /** The web's `placeByWidth`, from the window: full under 390dp, a sheet at the foot, from 900dp the end panel. */
 export function placeByWidth(options: DialogPlacementOptions = {}): DialogPlacement {
   const { topOffset = 0, endWidth } = options;
-  return (theme, look, { width, height, insets, safeBottom }) => {
+  const placement: DialogPlacement = (theme, look, { width, height, insets, safeBottom }) => {
     const { top, left, right } = { top: 0, left: 0, right: 0, ...insets };
     // The device's own top is never drawn over, whatever the host asks for.
     const above = Math.max(topOffset, top);
@@ -122,4 +122,6 @@ export function placeByWidth(options: DialogPlacementOptions = {}): DialogPlacem
       },
     };
   };
+  if (options.footerHidden) placement.foldsFooter = true;
+  return placement;
 }

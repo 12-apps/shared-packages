@@ -731,7 +731,11 @@ import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
 - Name a column by spreading `DIALOG_COLUMN.media`, `.content` or `.close` on a
   direct child. `close` lies over the top end corner of the content column.
 - Any other direct child stays in the media column, between the media and the
-  footer. A `ConfirmDialog` portalled into the paper covers both columns.
+  footer, in your order. A `ConfirmDialog` portalled into the paper covers both
+  columns.
+- A dialog with `columns` adds no padded body around raw children: each child
+  pads itself. A component may render the named columns, on the web only: native
+  reads the names from the elements you write (fragments included).
 - The paper does not scroll, so give each column its own scroller.
 - Leave `endWidth` out: the panel is as wide as the two columns.
 - Such a dialog has no `title`: put the heading in a column, and name the dialog
@@ -739,3 +743,7 @@ import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
 - Under 900px nothing is arranged: the same children stack in one column.
 - `footerHidden` folds the footer away under 900px. It stays mounted and takes
   no focus and no screen reader. From 900px it is always shown.
+- The footer is the dialog's own `DialogActions`: a direct child, or one a
+  component renders. A row nested in a column, in `DialogContent` or in your own
+  box stays shown. On native a box a component renders cannot be read, so a row
+  inside it folds with the footer: write that row as your own element.

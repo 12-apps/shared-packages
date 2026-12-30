@@ -161,6 +161,24 @@ describe('Dialog columns (native)', () => {
     expect(screen.getByTestId('media').parentElement!.parentElement).toBe(screen.getByTestId('d'));
   });
 
+  it('places the columns a fragment groups', () => {
+    setWindow(1280, 800);
+    render(
+      <Dialog open showCloseButton={false} dataTestId="d" placement={placeByWidth({ columns: COLUMNS })}>
+        <>
+          <View testID="media" {...DIALOG_COLUMN.media} />
+          <>
+            <View testID="content" {...DIALOG_COLUMN.content} />
+            loose words
+          </>
+        </>
+      </Dialog>,
+    );
+    expect(around('content')).toMatchObject({ position: 'absolute', width: '420px' });
+    expect(around('media')).toMatchObject({ flexGrow: '1' });
+    expect(screen.getByText('loose words')).not.toBe(screen.getByTestId('d'));
+  });
+
   it('with the keyboard up, takes the content column to the foot of what is left', async () => {
     const device = phone();
     onTestFinished(() => device.undo());
@@ -188,6 +206,38 @@ describe('Dialog footerHidden (native)', () => {
   it('shows the footer without the option', () => {
     drawnAt(390, { footerHidden: false });
     expect(styleOf('actions').display).toBe('flex');
+  });
+
+  const Row = ({ id }: { id: string }) => (
+    <View>
+      <DialogActions testID={id}>
+        <View />
+      </DialogActions>
+    </View>
+  );
+
+  it('leaves shown a row nested in a content slot, a named column or the caller\'s own box', () => {
+    setWindow(390, 800);
+    render(
+      <Dialog open showCloseButton={false} placement={placeByWidth({ footerHidden: true, columns: COLUMNS })}>
+        <DialogContent>
+          <Row id="in-content" />
+        </DialogContent>
+        <View {...DIALOG_COLUMN.media}>
+          <Row id="in-column" />
+        </View>
+        <>
+          <View>
+            <DialogActions testID="in-box">
+              <View />
+            </DialogActions>
+          </View>
+        </>
+        <WrappedFooter />
+      </Dialog>,
+    );
+    expect(['in-content', 'in-column', 'in-box'].map((id) => styleOf(id).display)).toEqual(['flex', 'flex', 'flex']);
+    expect(styleOf('actions').display).toBe('none');
   });
 
   it('folds a footer a component renders, and not the footer of a dialog drawn inside', () => {

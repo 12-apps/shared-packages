@@ -17,6 +17,7 @@ import {
   DIALOG_PULSE,
   DIALOG_SIDE_PANEL_FROM_PX,
 } from './Dialog.metrics';
+import type { DialogPlacement } from './Dialog.placement.native';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -78,24 +79,71 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, { hasTitle, hug }: { 
   );
 }
 
+/** Whether `DialogActions` is written anywhere among these elements. */
+function writesActions(children: React.ReactNode): boolean {
+  return React.Children.toArray(children).some(
+    (child) =>
+      React.isValidElement<{ children?: React.ReactNode }>(child) &&
+      (child.type === DialogActions || writesActions(child.props.children)),
+  );
+}
+
+/**
+ * A child of a placed dialog, told whether it folds: a row of actions written
+ * inside one of the caller's boxes is shown, as the web shows it. What a
+ * component renders cannot be seen from here. Every box is wrapped, folded or
+ * not, so that no child remounts when the answer changes.
+ */
+function keepingRow(child: React.ReactNode, folded: boolean): React.ReactNode {
+  // The footer itself, and a content slot, which answers for what it holds.
+  if (!React.isValidElement<{ children?: React.ReactNode }>(child) || child.type === DialogActions || child.type === DialogContent) return child;
+  if (child.type === React.Fragment) return <React.Fragment key={child.key}>{keepingRows(child.props.children, folded)}</React.Fragment>;
+  return (
+    <DialogFooterHiddenContext.Provider key={child.key} value={folded && !writesActions(child.props.children)}>
+      {child}
+    </DialogFooterHiddenContext.Provider>
+  );
+}
+
+function keepingRows(children: React.ReactNode, folded: boolean): React.ReactNode {
+  return React.Children.map(children, (child) => keepingRow(child, folded));
+}
+
 /**
  * A placement's columns: each direct child named by `data-dialog-column` gets
  * the style around it. The others stay as they are, and no padded body is added.
  */
-function columnsOf(theme: UiTheme, children: React.ReactNode, columns: NonNullable<DialogLook['columns']>): React.ReactNode {
+function columnsOf(theme: UiTheme, children: React.ReactNode, columns: NonNullable<DialogLook['columns']>, folded: boolean): React.ReactNode {
   return React.Children.toArray(children).map((child) => {
     // Native draws a loose string only inside a `<Text>`.
-    if (!React.isValidElement<{ 'data-dialog-column'?: keyof typeof columns }>(child)) return renderTextChildren(child, dialogBodyTextStyle(theme));
+    if (!React.isValidElement<{ 'data-dialog-column'?: keyof typeof columns; children?: React.ReactNode }>(child)) {
+      return renderTextChildren(child, dialogBodyTextStyle(theme));
+    }
+    // Fragments are transparent, as they are to the web's DOM.
+    if (child.type === React.Fragment) return <React.Fragment key={child.key}>{columnsOf(theme, child.props.children, columns, folded)}</React.Fragment>;
     const name = child.props['data-dialog-column'];
-    return name ? <View key={child.key} style={columns[name]}>{child}</View> : child;
+    if (!name) return keepingRow(child, folded);
+    // A row of actions inside a column is that column's, not the dialog's footer.
+    return (
+      <View key={child.key} style={columns[name]}>
+        <DialogFooterHiddenContext.Provider value={false}>{child}</DialogFooterHiddenContext.Provider>
+      </View>
+    );
   });
 }
 
-/** What the slots in the body read from the paper: whether it hugs, and whether the footer is folded. */
-function bodyUnder(look: DialogLook, hug: boolean, body: React.ReactNode): React.JSX.Element {
+/** The body in its columns or its wrapper, with what the slots in it read from the paper. */
+function bodyUnder(
+  theme: UiTheme,
+  children: React.ReactNode,
+  { look, placed, hug, hasTitle }: { look: DialogLook; placed: DialogPlacement | undefined; hug: boolean; hasTitle: boolean },
+): React.JSX.Element {
+  const folded = Boolean(look.footerHidden);
+  const kept = placed?.foldsFooter ? keepingRows(children, folded) : children;
+  const body = look.columns ? columnsOf(theme, children, look.columns, folded) : bodyOf(theme, kept, { hasTitle, hug });
   return (
     <PaperHugsContext.Provider value={hug}>
-      <DialogFooterHiddenContext.Provider value={Boolean(look.footerHidden)}>{body}</DialogFooterHiddenContext.Provider>
+      <DialogFooterHiddenContext.Provider value={folded}>{body}</DialogFooterHiddenContext.Provider>
     </PaperHugsContext.Provider>
   );
 }
@@ -187,7 +235,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
                   dataTestId={testID}
                 />
               ) : null}
-              {bodyUnder(look, hug, columns ? columnsOf(theme, children, columns) : bodyOf(theme, children, { hasTitle: Boolean(title), hug }))}
+              {bodyUnder(theme, children, { look: { ...look, columns }, placed, hug, hasTitle: Boolean(title) })}
             </DialogTitledContext.Provider>
           </View>
         );
