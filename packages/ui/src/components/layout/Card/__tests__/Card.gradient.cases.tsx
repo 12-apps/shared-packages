@@ -7,7 +7,7 @@ import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { alpha, blend, decomposeColor, isReadable } from '../../../../tokens/color';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 import { wordsIn } from '../../Box/__tests__/Box.fill-words.cases';
-import { ON_THE_CARD, UNTOLD, UNTOLD_OVERLAYS } from './Card.gradient.untold';
+import { ON_THE_CARD, ROW, UNTOLD, UNTOLD_OVERLAYS } from './Card.gradient.untold';
 
 type State = 'rest' | 'pressed';
 
@@ -139,7 +139,8 @@ export function gradientCardCases({ name, boxed, stopsOf, words, wordCount, icon
       }, BRANDS.slice(0, 4))).toEqual([]);
     });
 
-    it.each(Object.keys(papers))('%s, never told about the Card, keeps the inks it has on the page', (part) => {
+    const grounds = { ...papers, 'glass BaseListCard': ROW };
+    it.each(Object.keys(grounds))('%s, never told about the Card, keeps the inks it has on the page', (part) => {
       for (const [mode, primary] of [['dark', '#d8337b'], ['light', '#1b2a4a']] as const) {
         const theme = createUiTheme({ mode, palette: { primary } });
         const inks = (card: HTMLElement): string[] => {
@@ -147,9 +148,9 @@ export function gradientCardCases({ name, boxed, stopsOf, words, wordCount, icon
           cleanup();
           return seen;
         };
-        const inside = inks(drawn(theme, papers[part]));
+        const inside = inks(drawn(theme, grounds[part]));
         expect(inside.length).toBeGreaterThan(0);
-        expect(inside, `${mode}, ${primary}`).toEqual(inks(render(<div data-testid="page">{onPage(boxed, theme, papers[part])}</div>).getByTestId('page')));
+        expect(inside, `${mode}, ${primary}`).toEqual(inks(render(<div data-testid="page">{onPage(boxed, theme, grounds[part])}</div>).getByTestId('page')));
       }
     });
 

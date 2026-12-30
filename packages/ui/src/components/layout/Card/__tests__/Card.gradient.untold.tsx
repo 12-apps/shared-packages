@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { EN_US_CAROUSEL_COPY } from '../../../../en-US.data-display';
+import { EN_US_CAROUSEL_COPY, EN_US_DATA_VIEWS_COPY } from '../../../../en-US.data-display';
 import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../../en-US.form';
 import { PT_BR_PASSWORD_STRENGTH_COPY } from '../../../../pt-BR';
 import { Icon } from '../../../../icons/Icon';
@@ -11,6 +11,7 @@ import { Carousel } from '../../../data-display/Carousel/Carousel';
 import { Chart } from '../../../data-display/Chart/Chart';
 import { Chip } from '../../../data-display/Chip/Chip';
 import { BaseListCard } from '../../../data-display/DataViews/base-list-card';
+import { DataViewsCopyProvider } from '../../../data-display/DataViews/data-views-copy-context';
 import { ScheduleGrid } from '../../../data-display/ScheduleGrid/ScheduleGrid';
 import { firstDays, LIVE_WEEK } from '../../../data-display/ScheduleGrid/__tests__/gone.fixture';
 import { StatCard } from '../../../data-display/StatCard/StatCard';
@@ -27,6 +28,8 @@ import { Slider } from '../../../form/Slider/Slider';
 import { Textarea } from '../../../form/Textarea/Textarea';
 import { Toggle } from '../../../form/Toggle/Toggle';
 import { AppHeader } from '../../../navigation/AppHeader/AppHeader';
+import { NavigationProvider } from '../../../navigation/Link/navigation-context';
+import { HERE } from '../../../typography/__tests__/family-ink.cases';
 import { Blockquote } from '../../../typography/Blockquote/Blockquote';
 import { Text } from '../../../typography/Text/Text';
 import { Accordion, AccordionDetails, AccordionSummary } from '../../Accordion/Accordion';
@@ -48,7 +51,6 @@ export const UNTOLD: Readonly<Record<string, React.ReactElement>> = {
   'filled Menubar': <Menubar ariaLabel="Bar" color="primary" items={MENU} endContent={HELD} />,
   Carousel: <Carousel variant="cards" copy={EN_US_CAROUSEL_COPY} items={[{ id: 'a', content: HELD }, { id: 'b', content: 'Two' }]} />,
   ScheduleGrid: <ScheduleGrid {...LIVE_WEEK} {...firstDays(3)} />,
-  'glass BaseListCard': <BaseListCard variant="glass" title="Name" meta={[{ label: 'Beside it', value: '3' }]} value="10" leading={HELD} />,
   Chart: <Chart title="Sold" subtitle="By month" animate={false} data={MONTHS} series={[{ dataKey: 'sold', name: 'Sold' }]} />,
   'loading Chart': <Chart loading data={MONTHS} />,
   Timeline: <Timeline items={ENTRIES} animated={false} />,
@@ -65,6 +67,13 @@ export const UNTOLD: Readonly<Record<string, React.ReactElement>> = {
   HeaderButton: <HeaderButton text="New" icon={<Icon name="ArrowBack" color="primary" />} />,
   'chosen Toggle': <Toggle value="a" selected>{HELD}</Toggle>,
 };
+
+/** A Card of its own, which names the ink of its words where it stands on another ground: the inks are the page's, the style is not key for key. */
+export const ROW: React.ReactElement = (
+  <NavigationProvider binding={HERE}>
+    <DataViewsCopyProvider copy={EN_US_DATA_VIEWS_COPY}><BaseListCard variant="glass" title="Name" meta={[{ label: 'Beside it', value: '3' }]} value="10" leading={HELD} /></DataViewsCopyProvider>
+  </NavigationProvider>
+);
 
 /** See-through parts, whose words stand on the Card itself. */
 export const ON_THE_CARD: Readonly<Record<string, React.ReactElement>> = {

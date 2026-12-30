@@ -327,7 +327,8 @@ describe("inks that clear 4.5:1 on the card's hover wash (FUT-6400)", () => {
     // One px over the card's own border, whose dashes then sit on the tint and not on the bare paper.
     expect(parseFloat(drawn.marginTop)).toBeLessThan(0);
     expect(parseFloat(drawn.marginLeft)).toBeLessThan(0);
-    expect(drawn.borderTopLeftRadius).toBe("inherit");
+    // The shorthand: jsdom does not spread `inherit` over the corners.
+    expect(drawn.borderRadius).toBe("inherit");
   });
 
   it("draws the change word in primary.dark in light mode", () => {
