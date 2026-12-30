@@ -49,7 +49,10 @@ export interface AccessBrand {
   name: string;
   /** Two or three letters for the badge. */
   initials?: string;
-  /** The store's colour, when it has earned one. */
+  /**
+   * The store's colour, when it has earned one. Write it as hex,
+   * `rgb(r, g, b)` or `hsl()`: the initials stay readable on those forms only.
+   */
   color?: string;
   /**
    * Shown small under the name.

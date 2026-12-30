@@ -13,6 +13,11 @@ describe("Paragraph", () => {
     expect(line.textContent).toBe("Senha incorreta");
   });
 
+  it("leaves an alert to its role, which a browser already speaks, and adds no second live region", () => {
+    render(<Paragraph role="alert">Senha incorreta</Paragraph>);
+    expect(screen.getByRole("alert").getAttribute("aria-live")).toBeNull();
+  });
+
   it("has no margin of the browser's, and lays its text out as a block", () => {
     render(<Paragraph dataTestId="note">Nada muda</Paragraph>);
     const { margin, display } = getComputedStyle(screen.getByTestId("note"));

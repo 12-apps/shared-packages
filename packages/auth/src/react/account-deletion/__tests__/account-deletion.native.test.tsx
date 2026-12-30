@@ -91,7 +91,10 @@ describe("the Excluir minha conta page on a device", () => {
     const field = await screen.findByLabelText("Sua senha");
     await user.type(field, "errada12");
     await user.click(screen.getByTestId("delete-account-submit"));
-    expect((await screen.findByRole("alert")).textContent).toBe("Senha incorreta.");
+    const refusal = await screen.findByRole("alert");
+    expect(refusal.textContent).toBe("Senha incorreta.");
+    // Android speaks a change only inside a live region.
+    expect(refusal.getAttribute("aria-live")).toBe("polite");
     expect(field).toMatchObject({ value: "errada12" });
   });
 
