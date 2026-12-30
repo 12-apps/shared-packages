@@ -119,7 +119,7 @@ async function foreignDevices<TTx>(
   return foreign;
 }
 
-export interface RecordManyPorts<TTx> {
+interface RecordManyPorts<TTx> {
   store: TerminalCaptureStore;
   directory: TerminalDirectory<TTx>;
   clock: () => Date;

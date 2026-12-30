@@ -89,7 +89,7 @@ export interface SqlReader {
   $queryRawUnsafe<T>(query: string, ...values: unknown[]): PromiseLike<T>;
 }
 
-export type InsertedOrRead = CaptureRow & { created: boolean };
+type InsertedOrRead = CaptureRow & { created: boolean };
 
 /** The rows' captures (never empty, one tenant's, each code once), in no order; `created` when this statement wrote it. */
 export async function insertOrRead(client: SqlReader, clientId: string, rows: readonly NewTerminalCapture[], holds: boolean): Promise<InsertedOrRead[]> {
