@@ -3,7 +3,7 @@
  * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, useRef, type JSX, type RefObject } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
@@ -76,6 +76,7 @@ function DomainActions({
   busy,
   disabled,
   answer,
+  focusBack,
   onShowPlans,
   onVerify,
   onRemove,
@@ -86,6 +87,7 @@ function DomainActions({
   disabled: boolean;
   /** The live row's answer to its re-verify; `rate` holds the button until it is closed. */
   answer: RowAnswer;
+  focusBack: RefObject<boolean>;
   onShowPlans?: () => void;
   onVerify: () => void;
   onRemove: () => Promise<void>;
@@ -99,6 +101,7 @@ function DomainActions({
         busy={busy}
         disabled={disabled}
         answer={answer}
+        focusBack={focusBack}
         onShowPlans={onShowPlans}
         onVerify={onVerify}
       />
@@ -293,6 +296,7 @@ export function DomainRow({
       busy={busy}
       disabled={disabled}
       answer={answered?.reason ?? (reVerify.found ? 'found' : null)}
+      focusBack={reVerify.focusBack}
       onShowPlans={onShowPlans}
       onVerify={() => {
         reVerify.ask();
@@ -321,7 +325,7 @@ export function DomainRow({
           <>
             <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} />
             <RowRecords domain={domain} dnsTargets={dnsTargets} />
-            <ReVerifyAnswer found={reVerify.found} refusal={answered} onCloseFound={reVerify.close} />
+            <ReVerifyAnswer reVerify={reVerify} refusal={answered} />
             {told('other')}
             {actions}
             {principal}

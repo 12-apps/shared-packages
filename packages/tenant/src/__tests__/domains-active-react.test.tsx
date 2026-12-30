@@ -223,6 +223,19 @@ describe('a live domain: Verificar and its answers', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));
   });
 
+  it('another write of the row, while the found answer shows, leaves the focus where it is', () => {
+    const seen = item({ verifiedAt: '2026-12-29T10:00:00.000Z' });
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card domain={seen} />);
+    expect(screen.getByTestId('domain-verify-found')).toBeTruthy();
+    const focus = vi.spyOn(screen.getByTestId('domain-verify'), 'focus');
+    rerender(<Card busy domain={seen} />);
+    rerender(<Card domain={{ ...seen, principal: 'www' }} />);
+    expect(focus).not.toHaveBeenCalled();
+  });
+
   it('a verify that did not move the last-seen time claims nothing found', () => {
     const { rerender } = render(<Card />);
     fireEvent.click(screen.getByTestId('domain-verify'));
@@ -246,8 +259,17 @@ describe('a live domain: Verificar and its answers', () => {
     const { rerender } = render(<Card />);
     rerender(<Card errors={[refusal('rate')]} />);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domains-error')));
+    fireEvent.click(screen.getByTestId('domains-error-close'));
     rerender(<Card />);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));
+  });
+
+  it('too many tries: the warning going away with no close leaves the focus where it is', () => {
+    const { rerender } = render(<Card errors={[refusal('rate')]} />);
+    const focus = vi.spyOn(screen.getByTestId('domain-verify'), 'focus');
+    rerender(<Card busy />);
+    rerender(<Card />);
+    expect(focus).not.toHaveBeenCalled();
   });
 
   it('too many tries: the close is a tap-sized button of its own', () => {

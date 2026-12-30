@@ -63,19 +63,22 @@ export type RowAnswer = 'found' | 'plan' | 'rate' | null;
 
 /**
  * Where the keyboard goes after a live row's answer: to the plan chip that took
- * the button's place, and back to the button once the rate warning or the
- * found answer is closed.
+ * the button's place, and back to the button once the person closed the rate
+ * warning or the found answer (`focusBack`, set by the close). An answer that
+ * goes away for any other reason, another write of the row running, leaves the
+ * focus where it is.
  * (The warning itself takes the focus while it is shown: `RateAnswer`.)
  */
-function useAnswerFocus(answer: RowAnswer) {
+function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const chipRef = useRef<HTMLDivElement>(null);
-  const before = useRef(answer);
   useEffect(() => {
     if (answer === 'plan') chipRef.current?.focus();
-    if (answer === null && (before.current === 'rate' || before.current === 'found')) buttonRef.current?.focus();
-    before.current = answer;
-  }, [answer]);
+    if (answer === null && focusBack.current) {
+      focusBack.current = false;
+      buttonRef.current?.focus();
+    }
+  }, [answer, focusBack]);
   return { buttonRef, chipRef };
 }
 
@@ -89,6 +92,7 @@ export function VerifyControl({
   busy,
   disabled,
   answer,
+  focusBack,
   onShowPlans,
   onVerify,
 }: {
@@ -97,11 +101,13 @@ export function VerifyControl({
   disabled: boolean;
   /** The live row's answer to its re-verify; `rate` holds the button until it is closed. */
   answer: RowAnswer;
+  /** Set when the person closed the answer: the button takes the focus back. */
+  focusBack: RefObject<boolean>;
   onShowPlans?: () => void;
   onVerify: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const { buttonRef, chipRef } = useAnswerFocus(answer);
+  const { buttonRef, chipRef } = useAnswerFocus(answer, focusBack);
   const live = copy.active;
   const reVerify = !pending && live !== undefined;
   if (reVerify && answer === 'plan') {
@@ -151,7 +157,7 @@ function CloseAction({ label, onClose, testId }: { label: string; onClose: () =>
  * Too many tries: the warning takes the keyboard focus, since the button it
  * holds can keep none, and its close is a 40px target.
  */
-function RateAnswer({ refusal }: { refusal: RowRefusalState }): JSX.Element | null {
+function RateAnswer({ refusal, onClose }: { refusal: RowRefusalState; onClose: () => void }): JSX.Element | null {
   const { copy } = useDomainsScreen();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
@@ -161,7 +167,7 @@ function RateAnswer({ refusal }: { refusal: RowRefusalState }): JSX.Element | nu
       ref={ref}
       variant="warning"
       description={copy.active.verifyRate}
-      action={<CloseAction label={copy.closeAlert} onClose={refusal.onDismiss} testId={`${refusal.testId}-close`} />}
+      action={<CloseAction label={copy.closeAlert} onClose={onClose} testId={`${refusal.testId}-close`} />}
       data-testid={refusal.testId}
     />
   );
@@ -170,21 +176,32 @@ function RateAnswer({ refusal }: { refusal: RowRefusalState }): JSX.Element | nu
 /**
  * The answer of a live row's re-verify, in the row: found (the TXT record was
  * seen again, so the last verify time moved), too many tries, or not in the
- * plan. Each closes; a refused one closes its refusal.
+ * plan. Each closes; a refused one closes its refusal. A close by the person
+ * hands the focus back to Verificar first (`handBack`).
  */
 export function ReVerifyAnswer({
-  found,
+  reVerify,
   refusal,
-  onCloseFound,
 }: {
-  found: boolean;
+  reVerify: ReVerifyState;
   refusal: RowRefusalState | null;
-  onCloseFound: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
+  const { found, close: onCloseFound, handBack: onClosed } = reVerify;
   const live = copy.active;
   if (live === undefined) return null;
-  if (refusal?.reason === 'rate') return <RateAnswer refusal={refusal} />;
+  if (refusal?.reason === 'rate') {
+    const onDismiss = refusal.onDismiss;
+    return (
+      <RateAnswer
+        refusal={refusal}
+        onClose={() => {
+          onClosed();
+          onDismiss();
+        }}
+      />
+    );
+  }
   if (refusal?.reason === 'plan') {
     return (
       <Text variant="caption" size="xs" wrapAnywhere role="status" data-testid={refusal.testId}>
@@ -197,7 +214,16 @@ export function ReVerifyAnswer({
     <Alert
       variant="success"
       description={live.verifyFound}
-      action={<CloseAction label={copy.closeAlert} onClose={onCloseFound} testId="domain-verify-found-close" />}
+      action={
+        <CloseAction
+          label={copy.closeAlert}
+          onClose={() => {
+            onClosed();
+            onCloseFound();
+          }}
+          testId="domain-verify-found-close"
+        />
+      }
       data-testid="domain-verify-found"
     />
   );
@@ -210,10 +236,19 @@ export function ReVerifyAnswer({
  */
 export function useReVerifyFound(domain: TenantDomainItem, busy: boolean) {
   const [asked, setAsked] = useState<{ at: string | null } | null>(null);
+  const focusBack = useRef(false);
   const found = asked !== null && !busy && domain.verifiedAt !== null && domain.verifiedAt !== asked.at;
   return {
     found,
     ask: () => setAsked({ at: domain.verifiedAt }),
     close: () => setAsked(null),
+    /** Set by a close the person made; Verificar takes the focus back. */
+    focusBack,
+    handBack: () => {
+      focusBack.current = true;
+    },
   };
 }
+
+/** What `useReVerifyFound` gives the row. */
+export type ReVerifyState = ReturnType<typeof useReVerifyFound>;
