@@ -29,7 +29,7 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
-import { accentChipEdge, accentInk, accentTray, accentWash, triggerAccentEdge, triggerAccentInk } from './accent-ink';
+import { accentChipEdge, accentInk, accentTray, accentWash, triggerAccentEdge, triggerAccentInk, triggerClearWash } from './accent-ink';
 import { ownPaper } from '../../../tokens/own-paper';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
@@ -97,7 +97,7 @@ export const triggerClearSx = (theme: Theme): CSSObject => ({
   cursor: 'pointer',
   color: 'inherit',
   padding: 0,
-  '&:hover': { background: theme.palette.action.hover },
+  '&:hover': { background: triggerClearWash(theme) },
 });
 
 export const triggerChevronSx = (theme: Theme, open: boolean): CSSObject => ({

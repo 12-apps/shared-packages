@@ -11,7 +11,7 @@ import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { wordsAsTyped } from '../../../layout/Box/box-colors';
-import { accentInk, accentTray, accentWash, triggerAccentInk } from '../accent-ink';
+import { accentInk, accentTray, accentWash, triggerAccentInk, triggerClearWash } from '../accent-ink';
 import { checkboxSx, pinnedSx, rowMetaSx, rowSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
 
 const SEEDS = ['#6366F1', '#F8D7A8', '#C0392B', '#00C853', '#1B263B'];
@@ -80,7 +80,7 @@ describe.each(MODES.flatMap((mode) => SEEDS.map((seed) => [mode, seed] as const)
     const inBox = wordsAsTyped(theme, painted);
     const [fill = ''] = paintedOver([painted], [palette.background.paper]);
     const rest = paintedOver([accentWash(theme)], [fill]);
-    const grounds = [...rest, ...paintedOver([palette.action.hover], rest)];
+    const grounds = [...rest, ...paintedOver([triggerClearWash(inBox)], rest)];
     const worst = (ink: string): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
     const ink = String(triggerSx(inBox, true, false).color);
     expect(ink).toBe(triggerAccentInk(inBox));
@@ -102,15 +102,20 @@ describe.each(MODES.flatMap((mode) => SEEDS.map((seed) => [mode, seed] as const)
   });
 });
 
-it.each(MODES)('writes the selected trigger of the default theme as near the number as any ink reads inside a Box filled with the brand, %s', (mode) => {
+it.each(MODES)('writes the selected trigger of the default theme and its × at 4.5 inside a Box filled with the brand, %s', (mode) => {
   const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
   const fill = theme.palette.primary.main;
-  const { color, background } = triggerSx(wordsAsTyped(theme, fill), true, false);
+  const inBox = wordsAsTyped(theme, fill);
+  const { color, background } = triggerSx(inBox, true, false);
+  const { '&:hover': pointed } = triggerClearSx(inBox) as { '&:hover': { background: string } };
   const rest = paintedOver([String(background)], [fill]);
-  const grounds = [...rest, ...paintedOver([theme.palette.action.hover], rest)];
-  const worst = (ink: string): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
-  // By day no ink makes 4.5 on both the tint and the tint under the pointer: the best of them all is asked there.
-  expect(worst(String(color))).toBeGreaterThanOrEqual(Math.min(4.5, Math.max(worst('#000'), worst('#fff'))) - 0.005);
+  // By day no ink makes 4.5 on both the tint and the tint under `action.hover`: the wash of the × gives way.
+  for (const ground of [...rest, ...paintedOver([pointed.background], rest)]) expect(exactSeen(String(color), ground)).toBeGreaterThanOrEqual(4.5);
+});
+
+it.each(MODES)('keeps the wash of the × on the page, %s', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+  expect(triggerClearWash(theme)).toBe(theme.palette.action.hover);
 });
 
 // FUT-9251: the selected trigger wrote its label and × in `primary.dark` in both modes, which on the

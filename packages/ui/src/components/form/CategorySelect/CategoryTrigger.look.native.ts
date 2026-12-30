@@ -1,7 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TOUCH, type PressState, focusOutline, px, reachPast, ring, tightLine, type } from './CategorySelect.look.native';
-import { accentWash, triggerAccentEdge, triggerAccentInk, triggerEdgeHeld } from './accent-ink';
+import { accentWash, triggerAccentEdge, triggerAccentInk, triggerClearWash, triggerEdgeHeld } from './accent-ink';
 import { ACCENT_ALPHA, TRIGGER, TRIGGER_CHEVRON, TRIGGER_CLEAR, TRIGGER_COUNT } from './CategorySelect.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -126,6 +126,6 @@ export const triggerClearPictureStyle = (theme: UiTheme, state: PressState): Vie
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: px(theme, TRIGGER_CLEAR.radius),
-  backgroundColor: state.pressed ? theme.palette.action.hover : 'transparent',
+  backgroundColor: state.pressed ? triggerClearWash(theme) : 'transparent',
   ...focusOutline(theme, state.focused),
 });
