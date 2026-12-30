@@ -4,9 +4,8 @@ import { useState, type ComponentType, type JSX, type ReactNode } from 'react';
 
 import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
 import { ToggleGroup } from '@12-apps/ui/form/ToggleGroup';
-import { Box } from '@12-apps/ui/mui/Box';
-import { useTheme } from '@12-apps/ui/mui/styles';
-import { useMediaQuery } from '@12-apps/ui/mui/useMediaQuery';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useBreakpointDown } from '@12-apps/ui/provider';
 
 import type { RbacWebCopy } from './copy';
 import type { RbacLabels } from './labels';
@@ -78,7 +77,7 @@ function InviteWays({
   const Alternative = alternative.content;
   return (
     <>
-      <Box sx={{ mb: 2 }}>
+      <Box mb={2}>
         <ToggleGroup
           variant="exclusive"
           look="segmented"
@@ -87,8 +86,8 @@ function InviteWays({
           aria-label={alternative.choiceLabel}
           dataTestId="invite-way"
           value={way}
-          onChange={(_event, next: InviteWay | null) => {
-            if (next !== null) setWay(next);
+          onChange={(_event, next) => {
+            if (next === 'email' || next === 'alternative') setWay(next);
           }}
           options={[
             { value: 'email', label: alternative.emailLabel },
@@ -97,7 +96,7 @@ function InviteWays({
         />
       </Box>
       <Box hidden={way !== 'email'}>{children}</Box>
-      <Box hidden={way !== 'alternative'} data-testid="invite-alternative">
+      <Box hidden={way !== 'alternative'} dataTestId="invite-alternative">
         <Alternative />
       </Box>
     </>
@@ -111,8 +110,7 @@ function openingRole({ opening, system }: InviteRoleOptions): string | null {
 
 /** Whether the dialog is a sheet right now: the host asked, and this is a phone. */
 function usePhoneSheet(options?: TeamInviteOptions): boolean {
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const phone = useBreakpointDown('sm');
   return phone && options?.phoneSheet === true;
 }
 

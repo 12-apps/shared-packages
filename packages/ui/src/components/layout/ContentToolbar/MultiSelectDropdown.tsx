@@ -21,6 +21,7 @@ import type {
 import { filterOptions, isClearDisabled, triggerText } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers';
+import { useHeldPillFace } from './useHeldPillFace';
 import { EN_US_CONTENT_TOOLBAR_LABELS } from '../../../copy/en-US.content-toolbar';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
@@ -56,8 +57,8 @@ function CheckboxRow({
 
 /**
  * The trigger's box as it was when the menu opened. A pill that names its
- * selection grows with each pick, and a menu that followed it would leave the
- * pointer over nothing. Only a window of another width measures it again.
+ * selection can leave the row as the menu closes, and a menu that followed it
+ * would go to the corner. Only a window of another width measures it again.
  */
 function heldBox(trigger: HTMLElement): PopoverVirtualElement {
   let width = window.innerWidth;
@@ -95,6 +96,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   noResultsLabel = EN_US_CONTENT_TOOLBAR_LABELS.noResults,
   layout = 'inline',
   namesSelection,
+  holdsStill = namesSelection,
   'data-testid': testId,
   onOpenChange,
 }: MultiSelectDropdownProps<TValue>): React.JSX.Element {
@@ -102,19 +104,23 @@ export function MultiSelectDropdown<TValue extends string = string>({
   const [query, setQuery] = useState('');
   const open = Boolean(anchorEl);
   const stacked = layout === 'stacked';
+  const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
+  const still = holdsStill === true && layout === 'pill';
+  const { pillFace, holdFace, releaseFace } = useHeldPillFace(label, still, { selectedCount: selected.size, names });
   // Reset the query each time the menu closes so it reopens showing everything.
   const close = (): void => {
     setAnchorEl(null);
+    releaseFace();
     setQuery('');
     onOpenChange?.(false);
   };
-  const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
   // Auto-enable search for long lists (e.g. many categories) unless overridden.
   const showSearch = searchable ?? options.length > MULTI_SELECT.autoSearchAbove;
   const clearDisabled = isClearDisabled(selected, extraOptions);
 
   const openMenu = (event: React.MouseEvent<HTMLElement>): void => {
-    setAnchorEl(namesSelection && layout === 'pill' ? heldBox(event.currentTarget) : event.currentTarget);
+    setAnchorEl(still ? heldBox(event.currentTarget) : event.currentTarget);
+    holdFace();
     onOpenChange?.(true);
   };
   const triggerProps = { triggerLabel, open, onOpen: openMenu, testId };
@@ -122,16 +128,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   const renderTrigger = (): React.JSX.Element => {
     if (stacked) return <StackedTrigger label={label} {...triggerProps} />;
     if (layout === 'pill')
-      return (
-        <PillTrigger
-          clearLabel={clearLabel}
-          label={label}
-          selectedCount={selected.size}
-          names={names}
-          onClear={onClear}
-          {...triggerProps}
-        />
-      );
+      return <PillTrigger clearLabel={clearLabel} label={label} {...pillFace} onClear={onClear} {...triggerProps} />;
     return <InlineTrigger label={label} {...triggerProps} />;
   };
 

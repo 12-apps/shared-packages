@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+
+import type { Input } from '@12-apps/ui/form/Input';
 
 import { reportError } from './report-error';
 
@@ -63,14 +65,19 @@ export interface AccessDraftOptions {
   onClose: () => void;
 }
 
+/** What the panel can send. */
+type AccessWrite = 'save' | 'resend' | 'cancel-invite';
+
 export interface AccessDraft {
   blocks: readonly AccessBlock[];
   /** Per block, whether it is at a place the viewer does not manage (R-Q5): shown, never changed. */
   locked: readonly boolean[];
   email: string;
   setEmail: (email: string) => void;
-  emailRef: RefObject<HTMLInputElement | null>;
+  emailRef: RefObject<ComponentRef<typeof Input> | null>;
   busy: boolean;
+  /** Which write is running: its button says so, and keeps the focus. */
+  writing: AccessWrite | null;
   /** The last act that did not land, by kind: a refusal, a lost answer, a known invite. */
   failure: AccessFailure | null;
   complete: boolean;
@@ -105,14 +112,14 @@ function freshBlock(options: AccessDraftOptions): AccessBlock[] {
 }
 
 /**
- * One write at a time: its busy flag, and what it says when it does not go
+ * One write at a time: which one runs, and what it says when it does not go
  * through (the server's sentence, or the lost answer, which reads the list again).
  */
 function useWrite(options: AccessDraftOptions) {
-  const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState<AccessWrite | null>(null);
   const [failure, setFailure] = useState<AccessFailure | null>(null);
-  const run = async (write: () => Promise<NetworkTeamWriteResult>, notice: string): Promise<void> => {
-    setBusy(true);
+  const run = async (which: AccessWrite, write: () => Promise<NetworkTeamWriteResult>, notice: string): Promise<void> => {
+    setWriting(which);
     setFailure(null);
     try {
       const result = await write();
@@ -127,10 +134,10 @@ function useWrite(options: AccessDraftOptions) {
       options.onLost();
       reportError(options.port.onError, error, 'network-team-write');
     } finally {
-      setBusy(false);
+      setWriting(null);
     }
   };
-  return { busy, failure, setFailure, run };
+  return { writing, failure, setFailure, run };
 }
 
 /** The panel's state and its acts; the panel only draws it. */
@@ -140,8 +147,8 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
     target.kind === 'new' ? freshBlock(options) : blocksOf(accessesOf(target)),
   );
   const [email, setEmail] = useState('');
-  const { busy, failure, setFailure, run } = useWrite(options);
-  const emailRef = useRef<HTMLInputElement | null>(null);
+  const { writing, failure, setFailure, run } = useWrite(options);
+  const emailRef = useRef<ComponentRef<typeof Input> | null>(null);
 
   const offered = useMemo(
     () => new Set(offeredPlaces(tree, snapshot.viewer).map((place) => place.id)),
@@ -166,7 +173,7 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
         setFailure({ kind: 'already-invited', message: copy.panel.alreadyInvited });
         return;
       }
-      void run(() => port.invite(address, after), copy.notices.inviteSent);
+      void run('save', () => port.invite(address, after), copy.notices.inviteSent);
       return;
     }
     const changes = diffAccesses(accessesOf(target), after);
@@ -175,6 +182,7 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
       return;
     }
     void run(
+      'save',
       () =>
         target.kind === 'person'
           ? port.saveAccesses(target.person.userId, changes)
@@ -190,7 +198,8 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
     email,
     setEmail,
     emailRef,
-    busy,
+    busy: writing !== null,
+    writing,
     failure,
     complete: draftIsComplete(
       blocks,
@@ -204,10 +213,10 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
       setBlocks((current) => current.filter((block, at) => at !== index || !offered.has(block.placeId))),
     save,
     resend: () => {
-      if (inviteId !== null) void run(() => port.resendInvite(inviteId), copy.notices.inviteResent);
+      if (inviteId !== null) void run('resend', () => port.resendInvite(inviteId), copy.notices.inviteResent);
     },
     cancelInvite: () => {
-      if (inviteId !== null) void run(() => port.cancelInvite(inviteId), copy.notices.inviteCancelled);
+      if (inviteId !== null) void run('cancel-invite', () => port.cancelInvite(inviteId), copy.notices.inviteCancelled);
     },
   };
 }

@@ -54,6 +54,20 @@ function ActiveCrumb({ item, home, look, testID }: CrumbProps) {
   );
 }
 
+/** A crumb that goes nowhere: a name in the trail, nothing to press. */
+const isDead = (item: BreadcrumbItem): boolean => !item.href && !item.onClick;
+
+function TextCrumb({ item, home, look, testID }: CrumbProps) {
+  return (
+    <View testID={testID} style={crumbBoxStyle(look)}>
+      <CrumbIcon item={item} home={home} look={look} active={false} />
+      <Text aria-label={item.ariaLabel} style={crumbTextStyle(look, false)}>
+        {item.label}
+      </Text>
+    </View>
+  );
+}
+
 function LinkCrumb({ item, home, look, testID }: CrumbProps) {
   const target = crumbTarget(item.href);
   const { focused, handlers } = useFocusRing();
@@ -137,6 +151,7 @@ function CollapsedCrumbs({ items, look, copy, testId }: { items: BreadcrumbItem[
           items={items.map((item, index) => ({
             id: `${index}`,
             label: item.label,
+            disabled: isDead(item),
             dataTestId: testId(`collapsed-item-${index}`),
             onClick: () => pressCrumb(item, menuPressEvent(), { target: targets[index], move }),
           }))}
@@ -175,7 +190,7 @@ export interface BreadcrumbEntryProps {
 
 const LIST_ITEM: ViewStyle = { flexDirection: 'row', flexShrink: 1, minWidth: 0, maxWidth: '100%' };
 
-/** One place of the trail: the collapsed menu, the ellipsis, the current crumb or a link. */
+/** One place of the trail: the collapsed menu, the ellipsis, the current crumb, a link or a plain name. */
 export function BreadcrumbEntry({ item, index, isLast, collapsedItems, showHomeIcon, look, copy, testId }: BreadcrumbEntryProps) {
   const crumb = { item, home: index === 0 && showHomeIcon, look };
   const content = (): React.JSX.Element => {
@@ -186,7 +201,8 @@ export function BreadcrumbEntry({ item, index, isLast, collapsedItems, showHomeI
       return <EllipsisCrumb label={item.label} look={look} copy={copy} testID={testId('ellipsis')} />;
     }
     if (item.active || isLast) return <ActiveCrumb {...crumb} testID={testId(`item-${index}`, item.dataTestId)} />;
-    return <LinkCrumb {...crumb} testID={testId(`link-${index}`, item.dataTestId)} />;
+    const Crumb = isDead(item) ? TextCrumb : LinkCrumb;
+    return <Crumb {...crumb} testID={testId(`link-${index}`, item.dataTestId)} />;
   };
   return (
     <View role="listitem" style={LIST_ITEM}>

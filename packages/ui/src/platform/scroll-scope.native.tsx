@@ -29,11 +29,11 @@ export function NoScrollScope({ when, children }: { when: boolean; children: Rea
 /**
  * Brings any view, a text field or not, into view in the library's scrollers
  * around the caller; `control`, the part of it that is used, when there is no
- * room for all of it.
+ * room for all of it, and `room` the dp kept over its top.
  */
-export function useRevealField(): (field: Field, control?: Field | null) => void {
+export function useRevealField(): (field: Field, control?: Field | null, room?: number) => void {
   const around = useScrollersAround();
-  return React.useCallback((field, control) => void revealField(field, around.map(({ current }) => current.node), control), [around]);
+  return React.useCallback((field, control, room) => void revealField(field, around.map(({ current }) => current.node), control, room), [around]);
 }
 
 /**

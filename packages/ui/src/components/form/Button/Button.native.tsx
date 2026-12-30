@@ -373,7 +373,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
       <OnPage {...look.paper}>{content}</OnPage>
       {look.notice}
-      {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
+      {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel ?? loadingName(loading, children)} /> : null}
     </OptionPressable>
   );
 });

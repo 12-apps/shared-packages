@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type JSX, type ReactNode } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
@@ -21,7 +21,7 @@ export function RoleFormFields(props: {
   onName: (value: string) => void;
   onDescription: (value: string) => void;
 }): JSX.Element {
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<ComponentRef<typeof Input>>(null);
   useEffect(() => {
     if (props.nameError) field.current?.focus();
   }, [props.nameError]);
@@ -90,7 +90,13 @@ export function RoleFormFooter(props: {
           {props.copy.cancelAction}
         </Button>
       )}
-      <Button onClick={props.onSubmit} disabled={!props.submittable} dataTestId="role-submit">
+      <Button
+        onClick={props.onSubmit}
+        // Loading keeps the focus, which a disabled button drops while the save runs.
+        loading={props.busy}
+        disabled={!props.submittable}
+        dataTestId="role-submit"
+      >
         {props.editing ? props.copy.saveAction : props.copy.createAction}
       </Button>
     </Stack>
