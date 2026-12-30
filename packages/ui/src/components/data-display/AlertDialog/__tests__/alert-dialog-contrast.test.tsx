@@ -72,6 +72,24 @@ describe.each(Object.entries(THEMES))('AlertDialog in %s', (_name, theme) => {
   });
 });
 
+describe.each(Object.entries(THEMES))('the action buttons of an AlertDialog that loads, in %s', (_name, theme) => {
+  it.each((['default', 'destructive'] as const).flatMap((variant) => (['confirm', 'cancel'] as const).map((emphasis) => ({ variant, emphasis }))))('read in the range of a disabled label: $variant, $emphasis filled', ({ variant, emphasis }) => {
+    render(
+      <ThemeProvider theme={theme}>
+        <AlertDialog open loading variant={variant} emphasis={emphasis} title="Arquivar?" description="Sai das TVs agora." data-testid="dlg" />
+      </ThemeProvider>,
+    );
+    // The library turns MUI's elevation overlay off, which this DOM does not apply: the default paper is the theme's own.
+    const paper = variant === 'destructive' ? paperOf(theme, variant) : theme.palette.background.paper;
+    const filled = inkOn(theme.palette.action.disabledBackground, paper);
+    for (const [part, ground] of [[emphasis, filled], [emphasis === 'confirm' ? 'cancel' : 'confirm', paper]] as const) {
+      const read = ratio(inkOf(`${part}-button`), ground);
+      expect(read).toBeGreaterThanOrEqual(2.8);
+      expect(read).toBeLessThanOrEqual(3.2);
+    }
+  });
+});
+
 it('writes the type-to-confirm label of a ConfirmAction at 4.5:1 on the same paper', () => {
   const theme = THEMES['a host light theme'] as Theme;
   render(
