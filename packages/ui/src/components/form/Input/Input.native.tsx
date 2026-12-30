@@ -47,7 +47,6 @@ import type { InlineLevel } from '../../../platform/inline-level';
 const INPUT_MODE_FOR: Record<string, InputModeOptions> = {
   text: 'text',
   search: 'search',
-  email: 'email',
   tel: 'tel',
   url: 'url',
   number: 'numeric',
@@ -56,8 +55,12 @@ const INPUT_MODE_FOR: Record<string, InputModeOptions> = {
 export function typeProps(type: string | undefined): {
   inputMode?: InputModeOptions;
   secureTextEntry?: boolean;
+  autoCapitalize?: 'none';
+  autoCorrect?: false;
 } {
   if (type === 'password') return { secureTextEntry: true };
+  // As a browser's e-mail field: the phone neither capitalises the address nor corrects it.
+  if (type === 'email') return { inputMode: 'email', autoCapitalize: 'none', autoCorrect: false };
   const mode = type === undefined ? undefined : INPUT_MODE_FOR[type];
   return mode === undefined ? {} : { inputMode: mode };
 }
