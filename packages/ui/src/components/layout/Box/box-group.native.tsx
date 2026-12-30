@@ -1,11 +1,12 @@
 import * as React from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 import type { BoxBaseProps } from './Box.base';
 import { applyBelow, type ContainerWidths } from './box-below';
 import { isUnboxed } from './box-flow.native';
 import type { NativeBoxLayout } from './box-layout';
 import { HIDDEN } from './box-states.native';
+import { asDrawn, looking, lookout, tell, useWatch, watching, type Drawn } from './box-watch.native';
 import type { RowReadable } from './row-fill.native';
 import { flatChildren, type FlatChild } from '../../../platform/flat-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -20,19 +21,10 @@ const THICKNESS = { row: { width: RULE }, column: { height: RULE } } as const;
 const TOWARDS = { column: 'marginBottom', 'column-reverse': 'marginTop', row: 'marginEnd', 'row-reverse': 'marginStart' } as const;
 
 const SHARES = StyleSheet.create({
-  equal: { flexGrow: 1, flexShrink: 1, flexBasis: '0%', minWidth: 0 },
-  natural: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  // `flex` is taken back by name: react-native-web lets a child's own beat the three longhands.
+  equal: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: '0%', minWidth: 0 },
+  natural: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
 });
-
-/** The part of the element tree both platforms can be asked for. A React Native without it answers nothing. */
-interface Drawn {
-  childElementCount?: number;
-  parentElement?: Drawn | null;
-  previousElementSibling?: Drawn | null;
-  nextElementSibling?: Drawn | null;
-}
-
-const asDrawn = (view: View | null | undefined): Drawn => (view ?? {}) as unknown as Drawn;
 
 /** The views a box adds among its children (each rule, and the mark after the last one): never a child of it. */
 const OWN = new WeakSet<Drawn>();
@@ -103,12 +95,13 @@ interface GroupProps {
  */
 function Group({ divided, items, direction, gap, widths }: GroupProps): React.JSX.Element {
   const rules = React.useRef(new Map<string, View>()).current;
+  const end = React.useRef<View | null>(null);
   const [idle, setIdle] = React.useState<readonly string[]>([]);
-  // After every render: a child may have started or stopped drawing.
-  React.useLayoutEffect(() => {
+  const look = (): void => {
     const next = idleRules(rules);
     setIdle((last) => (last.join() === next.join() ? last : next));
-  });
+  };
+  useWatch(() => asDrawn(end.current).parentElement, look, false);
   const line = [
     { flexShrink: 0, alignSelf: 'stretch', backgroundColor: useUiTheme().palette.divider, [TOWARDS[direction]]: -gap } as const,
     THICKNESS[direction.startsWith('row') ? 'row' : 'column'],
@@ -118,17 +111,21 @@ function Group({ divided, items, direction, gap, widths }: GroupProps): React.JS
     if (view === null) rules.delete(key);
     else rules.set(key, view);
   };
+  const markEnd = (view: View | null) => {
+    markOwn(view);
+    end.current = view;
+  };
   const first = items.findIndex(({ child }) => !undrawn(child, widths));
   const ruled = (child: React.ReactNode, index: number): boolean => divided && index > first && !drawsNoBox(child) && !undrawn(child, widths);
   return (
     <>
       {items.map(({ key, child }, index) => (
         <React.Fragment key={key}>
-          {ruled(child, index) ? <View ref={keep(key)} style={[line, idle.includes(key) ? HIDDEN : null]} /> : null}
+          {ruled(child, index) ? <View ref={keep(key)} {...looking(look)} style={[line, idle.includes(key) ? HIDDEN : null]} /> : null}
           {child}
         </React.Fragment>
       ))}
-      {divided ? <View ref={markOwn} style={HIDDEN} /> : null}
+      {divided ? <View ref={markEnd} {...watching(look)} /> : null}
     </>
   );
 }
@@ -153,30 +150,55 @@ interface EmptyProbeProps {
   mark: React.RefObject<View | null>;
 }
 
-/** Says, before the screen is painted, whether a child stands before it, and tells a divided parent of the box. */
+/** Says whether a child stands before it, and tells a divided parent of the box. */
 function EmptyProbe({ onEmpty, counts, mark }: EmptyProbeProps): React.JSX.Element {
   const ref = React.useRef<View>(null);
-  React.useLayoutEffect(() => {
-    const probe = asDrawn(ref.current);
-    const empty = !follows(probe, counts);
-    const box = (mark.current === null ? probe : asDrawn(mark.current)).parentElement;
+  const holder = (): Drawn | null | undefined => asDrawn(ref.current).parentElement;
+  const boxOf = (): Drawn | null | undefined => (mark.current === null ? holder() : asDrawn(mark.current).parentElement);
+  const look = (): void => {
+    const empty = !follows(asDrawn(ref.current), counts);
+    const box = boxOf();
     onEmpty(empty);
-    if (!empty || !box) return undefined;
-    EMPTIED.add(box);
-    return () => void EMPTIED.delete(box);
-  });
-  return <View ref={ref} style={HIDDEN} />;
+    if (!box || EMPTIED.has(box) === empty) return;
+    if (empty) EMPTIED.add(box);
+    else EMPTIED.delete(box);
+    tell(box.parentElement);
+  };
+  useWatch(holder, look, counts === isFilledCell);
+  // A box that no longer hides when empty is a child of its parent again. The box of a probe is the same as long as it is mounted.
+  React.useLayoutEffect(() => {
+    const box = boxOf();
+    return () => void (box && EMPTIED.delete(box));
+  }, []);
+  return <View ref={ref} {...watching(look)} />;
 }
 
-/**
- * `hideWhenEmpty`: whether the box is out of the layout (`hidden` by `below`,
- * or with nothing drawn in it), the probe that asks, which stands after the
- * children, and the mark a scroller puts straight inside the box, before it.
- */
-export function useEmpty(hides: boolean | undefined, hidden: boolean, children: React.ReactNode, inCells: boolean): [boolean, React.ReactNode, React.ReactNode] {
+/** What `hideWhenEmpty` gives a box. */
+interface Emptiness {
+  /** Whether the box is out of the layout: `hidden` by `below`, or with nothing drawn in it. */
+  away: boolean;
+  /** The view that asks, which stands after the children. */
+  probe?: React.ReactNode;
+  /** What a scroller puts straight inside the box, before itself. */
+  mark?: React.ReactNode;
+  /**
+   * What the box's own view wears. On a device a box emptied by its children is
+   * unseen instead, and its widths are kept: it is not as wide as it will be.
+   */
+  worn: (style: StyleProp<ViewStyle>) => Pick<ViewProps, 'style' | 'onLayout'>;
+}
+
+export function useEmpty(hides: boolean | undefined, hidden: boolean, children: React.ReactNode, inCells: boolean, measured: Pick<ViewProps, 'onLayout'>): Emptiness {
   const [empty, setEmpty] = React.useState(false);
   const mark = React.useRef<View>(null);
-  if (!hides) return [hidden, null, null];
-  const probe = <EmptyProbe key="empty" onEmpty={setEmpty} counts={inCells ? isFilledCell : isChild} mark={mark} />;
-  return [hidden || empty || flatChildren(children).length === 0, probe, <View ref={mark} style={HIDDEN} />];
+  const worn: Emptiness['worn'] = (style) => ({ style, ...measured });
+  if (!hides) return { away: hidden, worn };
+  const none = flatChildren(children).length === 0;
+  const unseen = empty && !hidden && !none ? lookout() : undefined;
+  return {
+    away: hidden || empty || none,
+    probe: <EmptyProbe key="empty" onEmpty={setEmpty} counts={inCells ? isFilledCell : isChild} mark={mark} />,
+    mark: <View ref={mark} style={HIDDEN} />,
+    worn: unseen ? () => ({ style: unseen }) : worn,
+  };
 }

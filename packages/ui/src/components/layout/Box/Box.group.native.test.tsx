@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Box } from './Box.native';
@@ -192,6 +192,11 @@ describe('Box (native): share', () => {
     }
   });
 
+  it.each([['equal', '0%'], ['natural', 'auto']] as const)('%s wins over a child\'s own `flex`', (share, basis) => {
+    render(<Box direction="row" share={share}><Box flex={3} dataTestId="a" /><View testID="b" style={{ flex: 2 }} /></Box>);
+    for (const id of ['a', 'b']) expect([styleOf(id).flexGrow, styleOf(id).flexShrink, styleOf(id).flexBasis]).toEqual(['1', '1', basis]);
+  });
+
   it('natural starts from each child\'s own width', () => {
     render(<Box direction="row" share="natural" dataTestId="box"><Box dataTestId="a" /></Box>);
     const { flexGrow, flexShrink, flexBasis } = styleOf('a');
@@ -338,7 +343,7 @@ describe('Box (native): the four props together', () => {
   });
 
   it('the ring of a box is no child of it', () => {
-    const halo = { ring: () => <View testID="ring" /> };
+    const halo = { color: 'primary', ring: () => <View testID="ring" /> } as const;
     render(<><Box divided hideWhenEmpty halo={halo} dataTestId="box"><Nothing /></Box><Box divided halo={halo} dataTestId="one"><Item id="a" /><Nothing /></Box></>);
     expect([seen(), seen('one')]).toEqual(['gone', 'a ring']);
   });
@@ -352,20 +357,6 @@ describe('Box (native): the four props together', () => {
     rerender(boxes());
     expect(screen.getByTestId('box-done-ring').parentElement).toBe(screen.getByTestId('box'));
     expect([seen(), seen('one')]).toEqual(['gone', 'a one-done-ring']);
-  });
-
-  it('a child that changes by its own state is read at the next render of the box', () => {
-    let draw: (on: boolean) => void = () => undefined;
-    const Own = (): React.JSX.Element | null => {
-      const [on, setOn] = React.useState(false);
-      draw = setOn;
-      return on ? <Item id="b" /> : null;
-    };
-    const list = (): React.JSX.Element => <Box divided dataTestId="box"><Item id="a" /><Own /></Box>;
-    const { rerender } = render(list());
-    act(() => draw(true));
-    rerender(list());
-    expect(line()).toBe('a | b');
   });
 
   it.each(['equal', 'natural'] as const)('divided and share %s: the children share the room, the rules keep their size', (share) => {
@@ -402,6 +393,98 @@ describe('Box (native): the four props together', () => {
     render(<Box hover={{ bg: 'primary' }} divided share="equal" hideWhenEmpty dataTestId="box"><Nothing /><Nothing /></Box>);
     point('pointerover', 'mouse');
     expect(seen()).toBe('gone');
+  });
+});
+
+/** Children that draw or not by their own state: the boxes above them do not render. */
+const switches = new Map<string, (on: boolean) => void>();
+const Own = ({ id, on: first = false }: { id: string; on?: boolean }): React.JSX.Element | null => {
+  const [on, setOn] = React.useState(first);
+  switches.set(id, setOn);
+  return on ? <Item id={id} /> : null;
+};
+
+/**
+ * A device: no observer of the tree, only the layout events of views that are
+ * laid out. jsdom lays nothing out, so each view that listens is told once.
+ */
+function asDevice(): void {
+  const os: string = Platform.OS;
+  Object.assign(Platform, { OS: 'ios' });
+  vi.stubGlobal('MutationObserver', undefined);
+  onTestFinished(() => {
+    Object.assign(Platform, { OS: os });
+    vi.unstubAllGlobals();
+  });
+}
+function inNothing(view: Element | null): boolean {
+  return view !== null && (getComputedStyle(view).display === 'none' || inNothing(view.parentElement));
+}
+const layOut = (): void => {
+  for (const view of document.querySelectorAll('*')) {
+    const heard = (view as { __reactLayoutHandler?: (event: object) => void }).__reactLayoutHandler;
+    if (heard && !inNothing(view)) heard({ nativeEvent: { layout: { x: 0, y: 0, width: 1, height: 1 } } });
+  }
+};
+
+/** Turns a child by its own state, and lets the platform say so. */
+const turn = async (id: string, on: boolean): Promise<void> => {
+  await act(async () => switches.get(id)?.(on));
+  if (Platform.OS !== 'web') act(layOut);
+};
+/** Whether the box takes no room: not laid out, or out of the flow and unseen. */
+const takesNoRoom = (id: string): boolean => styleOf(id).display === 'none' || (styleOf(id).position === 'absolute' && styleOf(id).opacity === '0');
+
+/** {@link line} without the views out of the flow: an unseen box, and the mark that spans the children. */
+const inFlow = (): string =>
+  Array.from(screen.getByTestId('box').children)
+    .filter((node) => getComputedStyle(node).display !== 'none' && getComputedStyle(node).position !== 'absolute')
+    .map((node) => node.getAttribute('data-testid') ?? '|')
+    .join(' ');
+
+describe.each([{ where: 'in a browser', platform: (): void => undefined }, { where: 'on a device', platform: asDevice }])('Box (native), $where: a child that changes by its own state', ({ platform }) => {
+  it.each([
+    ['a plain box', {}],
+    ['a divided one', { divided: true }],
+    ['a grid', { columns: 2 }],
+    ['a scroller', { scroll: true }],
+    ['a scroller that measures its content', { scroll: true, columns: 2 }],
+  ] as const)('hideWhenEmpty on %s: shown when it draws, gone when it stops, and never mounted again', async (_box, props) => {
+    platform();
+    const mounted = vi.fn();
+    const Counted = (): null => {
+      React.useEffect(() => mounted(), []);
+      return null;
+    };
+    render(<Box hideWhenEmpty p={2} {...props} dataTestId="box"><Counted /><Own id="a" /></Box>);
+    expect(takesNoRoom('box')).toBe(true);
+    await turn('a', true);
+    expect([takesNoRoom('box'), styleOf('box').display]).toEqual([false, 'flex']);
+    await turn('a', false);
+    expect(takesNoRoom('box')).toBe(true);
+    expect(mounted).toHaveBeenCalledTimes(1);
+  });
+
+  it('divided: the rules follow a child in the middle, the first and the last', async () => {
+    platform();
+    render(<Box divided dataTestId="box"><Own id="a" on /><Own id="b" /><Own id="c" on /></Box>);
+    const drawn = [inFlow()];
+    for (const [id, on] of [['b', true], ['a', false], ['c', false], ['c', true]] as const) {
+      await turn(id, on);
+      drawn.push(inFlow());
+    }
+    expect(drawn).toEqual(['a | c', 'a | b | c', 'b | c', 'b', 'b | c']);
+  });
+
+  it('divided: the rule beside a box it fills or empties follows, though the parent does not render', async () => {
+    platform();
+    render(<Box divided dataTestId="box"><Item id="a" /><Box hideWhenEmpty dataTestId="inner"><Own id="b" /></Box><Item id="c" /></Box>);
+    const drawn = [inFlow()];
+    for (const on of [true, false]) {
+      await turn('b', on);
+      drawn.push(inFlow());
+    }
+    expect(drawn).toEqual(['a | c', 'a | inner | c', 'a | c']);
   });
 });
 

@@ -332,7 +332,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   checkFlow({ ...props, component, onLayout });
-  const [away, probeEmpty, emptyMark] = useEmpty(layout.hideWhenEmpty, hidden, children, grid !== null);
+  const { away, probe: probeEmpty, mark: emptyMark, worn } = useEmpty(layout.hideWhenEmpty, hidden, children, grid !== null, layoutHandler);
   const { a11y, extraStyle } = boxStates(layout, away, resolved);
   const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
@@ -352,7 +352,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...heading} {...a11y} {...rest}>
         {inner}{ring}
       </View>
     );
@@ -363,7 +363,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const [arranging, padded] = yieldingContent(content, padding);
   const direct = arrangedLayout === undefined;
   return (
-    <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...heading} {...a11y} {...rest}>
       {emptyMark}
       <QueryProbe probe={probe} padding={[padded, padding]} />
       <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}

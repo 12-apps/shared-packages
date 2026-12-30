@@ -16,9 +16,11 @@ async function show(markup: () => React.JSX.Element): Promise<(id: string) => CS
   const html = renderToStaticMarkup(markup());
   const page = await builtinEnvironments.jsdom.setup(globalThis, {});
   onTestFinished(() => page.teardown(globalThis));
-  document.body.innerHTML = html;
+  const body = document.createElement('main');
+  body.innerHTML = html;
+  document.body.append(body);
   return (id) => {
-    const node = document.querySelector(`[data-testid="${id}"]`);
+    const node = body.querySelector(`[data-testid="${id}"]`);
     if (node === null) throw new Error(`no ${id} in the markup`);
     return getComputedStyle(node);
   };

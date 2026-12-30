@@ -261,16 +261,16 @@ describe('Box (web): the four props together', () => {
   });
 
   it('follow a child that changes by its own state, with no render of the box', () => {
-    let draw: (on: boolean) => void = () => undefined;
+    const switches = new Set<(on: boolean) => void>();
     const Own = (): React.JSX.Element | null => {
       const [on, setOn] = React.useState(false);
-      draw = setOn;
+      switches.add(setOn);
       return on ? <><Item id="a" /><Item id="b" /></> : null;
     };
     render(<Box divided hideWhenEmpty direction="column" dataTestId="box"><Own /></Box>);
     const drawn = [seen()];
     for (const on of [true, false]) {
-      act(() => draw(on));
+      act(() => switches.forEach((draw) => draw(on)));
       drawn.push(seen());
     }
     expect(drawn).toEqual(['gone', 'ruled: b', 'gone']);

@@ -483,6 +483,8 @@ the rule only. For a line of another look, or one in the middle of a gap, use
 - A `flow="none"` child is one child with no box: no rule before it or between
   the children it holds, and no `share` for them. The child after it has a rule.
   On the web it counts even with nothing inside.
+- In a row that wraps, the rule at the turn of a line stands at the start of the
+  new line on the web, and at the end of the line above on native.
 
 `share` is written on the parent, for its children along `direction`. `equal`
 gives every child the same size, whatever it holds, and lets it shrink under its
