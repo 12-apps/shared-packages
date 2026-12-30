@@ -54,3 +54,10 @@ compiling; without it the connectors record the English of
 Both packs fill it. The reasons carry the failing request's URL or the store's
 cause, because the reason on the source row is the only diagnosis an admin
 gets.
+
+## Reading a run's progress on a screen
+
+`./run-wire` holds only what a screen needs to follow a run on the host's
+realtime channel: `decodeResearchRunWireEvent`, `RESEARCH_RUN_REALTIME_DOMAIN`
+and the `ResearchRunWireEvent` type. The root exports the same three beside the
+whole engine, so a browser or a phone imports this entry.
