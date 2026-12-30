@@ -89,7 +89,8 @@ describe('Box (web): hover.lift', () => {
   it('is under the ring of a box that is done', () => {
     render(<Box doneRing hover={{ lift: true }} dataTestId="box" />);
     point('pointerover');
-    expect(pageCss().split('@keyframes').at(-1)).toContain(createTheme().shadows[3].split('),')[0]);
+    const [, ...rings] = pageCss().split('@keyframes').map((rule) => rule.split('}}')[0]);
+    expect(rings.join('')).toContain(createTheme().shadows[3].split('),')[0]);
   });
 
   it('eases with transition="lift"', () => {
