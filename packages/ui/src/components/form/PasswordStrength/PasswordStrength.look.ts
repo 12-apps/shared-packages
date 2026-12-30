@@ -1,6 +1,7 @@
 import { BAR, CONTAINER, DIAL, PILL, REQUIREMENT, STEPS } from './PasswordStrength.metrics';
 import { glassOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
+import { backOnPage } from '../../../tokens/page-around';
 import { type PaintedRole, roleBannerLine, roleBannerWash, roleHalo, roleMark, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the meter reads of a theme, on either renderer. */
@@ -39,13 +40,13 @@ export const stepPaint = (theme: StrengthTheme, tone: PaintedRole) => ({
   glow: roleHalo(tone, STEPS.shadowAlpha),
 });
 
-/** The pill that names the band: the tint breathes, and the word on it does not. */
+/** The pill that names the band: the tint breathes, and the word on it does not. It lies on the meter's own paper, whatever is filled around it. */
 export const pillPaint = (theme: StrengthTheme, tone: PaintedRole) => {
   const wash = roleBannerWash(tone, PILL.backgroundAlpha);
   return {
     wash,
     line: roleBannerLine(tone, PILL.borderAlpha),
-    word: roleWordOver(theme, { main: roleWashWord(tone) }, wash),
+    word: roleWordOver(backOnPage(theme), { main: roleWashWord(tone) }, wash),
   };
 };
 

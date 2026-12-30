@@ -10,6 +10,7 @@ import { roleWordOver } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
+import { wordsAsTyped } from '../../../layout/Box/box-colors';
 import { accentInk, accentTray, accentWash } from '../accent-ink';
 import { checkboxSx, pinnedSx, rowMetaSx, rowSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
 
@@ -38,6 +39,11 @@ describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed
 
     it('writes the selected trigger, its × and a chip in an ink that reads on their tint', () => {
       for (const ground of accentGrounds(theme)) expect(exactSeen(accentInk(theme), ground)).toBeGreaterThanOrEqual(text);
+    });
+
+    it('writes them in the same ink inside a filled Box, since the panel is a paper of its own', () => {
+      const inBox = wordsAsTyped(theme, palette.primary.main);
+      for (const ground of accentGrounds(theme)) expect(exactSeen(accentInk(inBox), ground)).toBeGreaterThanOrEqual(text);
     });
 
     it('writes the tray and the row under the cursor in inks that read on their tint', () => {
