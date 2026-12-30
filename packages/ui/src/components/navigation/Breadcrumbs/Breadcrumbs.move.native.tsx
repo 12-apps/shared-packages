@@ -3,7 +3,7 @@ import * as React from 'react';
 import type { BreadcrumbItem, BreadcrumbPressEvent } from './Breadcrumbs.types.native';
 import { isRouterClick } from '../Link/Link.helpers';
 import { isOpenable } from '../Link/Link.safe';
-import { useHref } from '../Link/navigation-context';
+import { useHrefOf, useLinkBinding } from '../Link/navigation-context';
 import { useMove, type Move } from '../Link/useMove.native';
 
 /** Where a crumb goes: a path of the app, or an address outside it. */
@@ -25,24 +25,26 @@ export function crumbTarget(href: string | undefined): CrumbTarget | undefined {
 interface MoveScopeProps {
   /** Whether anything inside has somewhere to go. */
   needed: boolean;
+  /** Everything inside that goes somewhere leaves the app. */
+  external: boolean;
   /** The in-app path whose bound address the child draws, when it draws one. */
   path?: string;
   children: (move: Move | undefined, href: string | undefined) => React.ReactNode;
 }
 
-function BoundMove({ path, children }: Omit<MoveScopeProps, 'needed'>): React.JSX.Element {
-  const move = useMove();
-  const bound = useHref(path ?? '/');
+function BoundMove({ external, path, children }: Omit<MoveScopeProps, 'needed'>): React.JSX.Element {
+  const move = useMove({ external });
+  const bound = useHrefOf(useLinkBinding('useHref', { external }), path ?? '/');
   return <>{children(move, path === undefined ? undefined : bound)}</>;
 }
 
 /**
  * Hands its child the way to move. It reads the host's `NavigationProvider`
  * only when something inside has a target, so a trail that moves by `onClick`
- * alone needs no provider.
+ * alone needs no provider. A crumb out of the app (`external`) needs no router.
  */
-export function MoveScope({ needed, path, children }: MoveScopeProps): React.JSX.Element {
-  return needed ? <BoundMove path={path}>{children}</BoundMove> : <>{children(undefined, undefined)}</>;
+export function MoveScope({ needed, children, ...bound }: MoveScopeProps): React.JSX.Element {
+  return needed ? <BoundMove {...bound}>{children}</BoundMove> : <>{children(undefined, undefined)}</>;
 }
 
 /**
