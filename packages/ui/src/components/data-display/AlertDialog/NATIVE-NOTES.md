@@ -4,6 +4,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - It stands on the same layer as `Dialog` and `Drawer`, React Native's own `Modal`, and opens and closes without MUI's fade.
 - MUI's `Dialog` props (`sx`, `component`, `container`, `maxWidth`, `fullWidth`, `slots`, `slotProps`, `disablePortal`, `keepMounted`, the focus-trap flags) and `className`, `style` and DOM attributes are web-only: the native types leave them out, and one spread in anyway is dropped, never forwarded. For the two things a caller used `sx` for, `showCloseButton={false}` hides the X, and a phone needs no width of its own. A native dialog is a window over the whole screen, so there is no `container` to put it in.
+- `placement="foot"` measures the window: `contentMaxWidth` is centred in the window's width, and the buttons still take their phone layout from it. There is no `container` to hold the veil to.
 - `onClose` is told nothing: no event and no reason. Back, Escape and the backdrop call it alone; the X and Cancel call `onCancel` first.
 - `variant="glass"` paints a 0.95 paper wash, where the web paints 0.1 over a 20px backdrop blur: React Native has no backdrop filter, and a thin wash alone lets the page's words read through the dialog's.
 - `glow` is the halo alone, without the 1.05 brightness the web's filter adds. `pulse` is drawn as a hollow ring outside the paper, on the JavaScript thread, where the web animates a shadow.
