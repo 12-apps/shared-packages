@@ -45,25 +45,29 @@ async function dueNow(ctx: SeriesContext, limit: number): Promise<{ owed: Refund
   };
 }
 
-/** Tell each host in turn. One that throws has its row given back and holds back no other; the first error is thrown at the end. */
-async function tellAll(ctx: SeriesContext, rows: readonly RefundSeriesRow[]): Promise<void> {
+/** Tell each host in turn. One that throws has its row given back and holds back no other. */
+async function tellAll(ctx: SeriesContext, rows: readonly RefundSeriesRow[], failed: (error: unknown) => void): Promise<void> {
   const end = ctx.clock().getTime() + TELL_STARTS_MS;
-  const errors: unknown[] = [];
   for (const row of rows) {
     if (ctx.clock().getTime() >= end) break;
-    await runUntold(ctx, row).catch((error: unknown) => errors.push(error));
+    await runUntold(ctx, row).catch(failed);
   }
-  if (errors.length > 0) throw errors[0];
 }
 
 async function attemptAll(ctx: SeriesContext, rows: readonly RefundSeriesRow[]): Promise<void> {
   for (const row of rows) await runRow(ctx, row);
 }
 
-/** The sweep: at most `limit` attempts that are due, and beside them the hosts to tell. Answers how many rows were looked at. */
+/**
+ * The sweep: at most `limit` attempts that are due, and beside them the hosts to tell. Answers how many rows were
+ * looked at. What was thrown is thrown once both are over: the error itself, or all of them in an `AggregateError`.
+ */
 export async function runDue(ctx: SeriesContext, limit = SWEEP_BATCH): Promise<number> {
   const { owed, toTell } = await dueNow(ctx, limit);
-  const ends = await Promise.allSettled([attemptAll(ctx, owed), tellAll(ctx, toTell)]);
-  for (const end of ends) if (end.status === 'rejected') throw end.reason;
+  const errors: unknown[] = [];
+  const failed = (error: unknown) => void errors.push(error);
+  await Promise.all([attemptAll(ctx, owed).catch(failed), tellAll(ctx, toTell, failed)]);
+  if (errors.length > 1) throw new AggregateError(errors, `${errors.length} refunds failed in one sweep`);
+  if (errors.length === 1) throw errors[0];
   return owed.length + toTell.length;
 }

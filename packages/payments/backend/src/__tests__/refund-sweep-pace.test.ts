@@ -155,6 +155,17 @@ describe.each(KINDS)('the sweep with paid refunds waiting to be told (%s store)'
     expect([sim.told, sim.sent]).toEqual([expect.arrayContaining(['good', 'owed']), ['bad', 'good', 'owed']]);
   });
 
+  it('two hosts that throw and a retry whose host throws: every error is heard, none hides another', async () => {
+    const sim = town(kind);
+    for (const name of ['bad-1', 'bad-2', 'owed']) sim.broken.add(name);
+    await sim.pay('bad-1', true);
+    await sim.pay('bad-2', true);
+    sim.later(3 * MIN);
+    await sim.owe('owed');
+    const heard = await sim.retrier.runDue().catch((error: AggregateError) => error.errors.map((one: Error) => one.message).sort());
+    expect(heard).toEqual(['bad-1', 'bad-2', 'owed'].map((name) => `the host could not write ${name}`));
+  });
+
   it('slow reads of the charge: no telling starts a minute into the tick, so it fits the lease beside two attempts', async () => {
     const sim = town(kind);
     for (let paid = 0; paid < 10; paid += 1) await sim.pay(`slow-${paid}`, true);
