@@ -27,6 +27,7 @@ export {
   type RefundRetrierGateway,
   type RefundRetrierHost,
   type RefundSeriesView,
+  type RefundStoreFailure,
   type RunOneResult,
 } from './core/refund-series';
 export { endRefundSeriesFor } from './core/refund-series-end';

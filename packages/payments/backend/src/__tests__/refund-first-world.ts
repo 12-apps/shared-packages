@@ -170,7 +170,9 @@ function fakeTable() {
     own.forEach((row, id) => committed.set(id, row));
     return answer;
   }
-  return { seen, plain: delegateOver(committed), transaction };
+  /** Every committed row, changed by hand: what another release may have left. */
+  const edit = (columns: Partial<Columns>) => committed.forEach((row, id) => committed.set(id, { ...row, ...columns } as Columns));
+  return { seen, plain: delegateOver(committed), transaction, edit };
 }
 
 /** Every method of `port`, each call held at `gate` first and, with `answerToo`, its answer as well. */
@@ -204,6 +206,8 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
   const base: RefundRetryStore = kind === 'memory' ? createMemoryRefundRetryStore() : createPrismaRefundRetryStore(table.plain);
   const time = { at: T0 };
   const told: Told[] = [];
+  /** The amount said with each telling. */
+  const toldCents: (number | null)[] = [];
   const hostDown = { times: 0 };
   /** False once the pedido no longer owes the refund. */
   const owed = { now: true };
@@ -226,11 +230,12 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
   const host: RefundRetrierHost = {
     stillOwed: async () => owed.now,
     attempted: async () => undefined,
-    refunded: async (row, { adopted }) => {
+    refunded: async (row, { adopted, refundedCents = null }) => {
       if (hostDown.times > 0) {
         hostDown.times -= 1;
         throw new Error('the host could not write');
       }
+      toldCents.push(refundedCents);
       told.push({ subject: row.subject, adopted, settled: ((await store.find(row.provider, row.providerChargeId, row.subject))?.settledAt ?? null) !== null });
     },
   };
@@ -302,7 +307,7 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
       await live.runDue();
     }
   };
-  return { ...provider, table, store, stored, told, hostDown, owed, storeDown, now, live, boot, bootOver, passes, reserve, start, onTheWire, later, sweepFor };
+  return { ...provider, table, store, host, stored, told, toldCents, hostDown, owed, storeDown, now, live, boot, bootOver, passes, reserve, start, onTheWire, later, sweepFor };
 }
 
 /** What a host asks for: the whole charge, or a part of it, with the cents that go back. */

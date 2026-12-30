@@ -15,6 +15,8 @@ import type { RefundSnapshot } from './types';
 
 export interface SeriesContext extends RefundRetrierDeps {
   clock: () => Date;
+  /** Attempt 1, from the host's request: the host records it itself, after the answer. */
+  hostRecords?: boolean;
 }
 
 /** ONE attempt's deadline, created once and handed to every provider call of that attempt (B1). */
@@ -59,12 +61,20 @@ export function report(ctx: SeriesContext, row: Pick<RefundSeriesRow, 'merchant'
 
 /** Settle a series behind the version it was read at; answers the stored row or null. */
 export function settle(ctx: SeriesContext, row: RefundSeriesRow, how: RefundSeriesSettlement, extra: Partial<RefundSeriesRow> = {}) {
-  return ctx.store.saveIf({ ...row, settledAt: ctx.clock().toISOString(), ...extra, settledHow: how, claimedAt: null, nextAt: null }, row.version);
+  return ctx.store.saveIf({ ...row, settledAt: ctx.clock().toISOString(), nextAt: null, ...extra, settledHow: how, claimedAt: null }, row.version);
 }
 
-/** Settle a series whose money is back: no answer is missing any more, and no sibling's baseline is dated after it. */
+/**
+ * Settle a series whose money is back: no answer is missing any more, and no sibling's baseline is dated after it.
+ * A whole charge the host has yet to record is looked at once more by the sweep (`refund-series-told.ts`).
+ */
 const settleBack = (ctx: SeriesContext, row: RefundSeriesRow, how: 'REFUNDED' | 'ADOPTED', siblings: readonly RefundSeriesRow[], extra: Partial<RefundSeriesRow> = {}) =>
-  settle(ctx, row, how, { ...extra, refusal: row.refusal === 'UNKNOWN' ? null : row.refusal, settledAt: instantAfter(ctx.clock(), siblings) });
+  settle(ctx, row, how, {
+    ...extra,
+    refusal: row.refusal === 'UNKNOWN' ? null : row.refusal,
+    settledAt: instantAfter(ctx.clock(), siblings),
+    nextAt: ctx.hostRecords && !isPart(row) ? claimExpiry(ctx.clock()) : null,
+  });
 
 /** The money is back without a cancel of ours: recorded with what the consult saw, then the series settled (S6). */
 export async function adopt(ctx: SeriesContext, row: RefundSeriesRow, refundedCents: number | null, siblings: readonly RefundSeriesRow[] = []): Promise<void> {

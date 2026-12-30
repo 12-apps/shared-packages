@@ -1,10 +1,11 @@
 import { isRequestTimeout } from './failover';
 import { afterRefusal, claimHeld, firstClaim, isNothingToRefund, refundRefusalOf, type RefundRefusal } from './refund-retry';
 import type { FirstAttemptResult, RefundRetrierGateway } from './refund-series';
-import { consult, deadline, endpointFailure, report, sendOne, settle, type SeriesContext } from './refund-series-attempt';
+import { deadline, endpointFailure, report, sendOne, settle, type SeriesContext } from './refund-series-attempt';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 import { baselineMs, isPart, lastAnswer, NO_BASELINE } from './refund-series-part';
 import { claimNewSeries, findLive, lookAt, open, startOf, startSeries, waitForSiblings } from './refund-series-steps';
+import { consultedCents } from './refund-series-told';
 import type { RefundInput } from './refund-input';
 import type { RefundSnapshot } from './types';
 
@@ -96,6 +97,7 @@ function recording(ctx: SeriesContext, out: FirstOutcome, input: FirstInput, may
   };
   return {
     ...ctx,
+    hostRecords: true,
     gateway,
     onProviderFailure: (failure) => (out.undispatched || out.snapshot ? undefined : ctx.onProviderFailure?.(failure)),
     host: {
@@ -189,6 +191,12 @@ async function wholeAgain(ctx: SeriesContext, key: RefundSeriesKey, input: First
   return ran ? result : { ...busy, row: await findLive(ctx, key) };
 }
 
+/** Our own store's error after the money went back: said to the host, and never allowed to change its answer. */
+function reportStore(ctx: SeriesContext, { merchant, provider, providerChargeId, reference, subject }: RefundSeriesKey, error: unknown): void {
+  const tell = async () => ctx.onStoreFailure?.({ merchant, provider, providerChargeId, reference, subject, error });
+  tell().catch(() => undefined);
+}
+
 /** Run a whole charge's attempt, and say what it came to in the host's terms. */
 async function answeredWhole(ctx: SeriesContext, key: RefundSeriesKey, out: FirstOutcome, run: () => Promise<unknown>): Promise<FirstAttemptResult> {
   try {
@@ -196,6 +204,7 @@ async function answeredWhole(ctx: SeriesContext, key: RefundSeriesKey, out: Firs
   } catch (error) {
     // The money is back and only the row could not say so: the host records it, and the sweep reads the row's claim back.
     if (!out.refunded) throw error;
+    reportStore(ctx, key, error);
   }
   if (out.refunded) return out.refunded.snapshot ? refundedFirst(out.refunded) : { kind: 'ADOPTED', refundedCents: await consultedCents(ctx, key) };
   return out.refused ? refusedFirst(ctx, out, out.refused) : undoneMeanwhile(out);
@@ -240,9 +249,3 @@ async function refusedFirst(ctx: SeriesContext, out: FirstOutcome, refused: NonN
 
 /** A series ended with nothing back and nothing in doubt: a press starts it over. */
 const neverAsked = (row: RefundSeriesRow) => ({ exhausted: false, ...(isPart(row) ? NO_BASELINE : {}) });
-
-/** The amount a whole charge shows refunded, for an adoption attempt 1 met (best effort: null when the read fails). */
-async function consultedCents(ctx: SeriesContext, key: RefundSeriesKey): Promise<number | null> {
-  const seen = await consult(ctx, { ...key, amountCents: null }, deadline(ctx));
-  return seen.kind === 'BACK' ? seen.refundedCents : null;
-}

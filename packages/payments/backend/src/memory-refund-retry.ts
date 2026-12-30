@@ -44,7 +44,7 @@ export function createMemoryRefundRetryStore(): MemoryRefundRetryStore {
     },
     async due(now, limit) {
       return [...rows.values()]
-        .filter((row) => row.settledAt === null && !row.exhausted && row.nextAt !== null && Date.parse(row.nextAt) <= now.getTime())
+        .filter((row) => !row.exhausted && row.nextAt !== null && Date.parse(row.nextAt) <= now.getTime())
         .sort((a, b) => Date.parse(a.nextAt!) - Date.parse(b.nextAt!))
         .slice(0, limit)
         .map(copy);

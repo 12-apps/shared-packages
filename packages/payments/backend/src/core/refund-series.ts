@@ -53,6 +53,12 @@ export interface RefundRetrierHost {
   ): Promise<void>;
 }
 
+/** Money went back, and the store refused the write that closes its row (FUT-8466). */
+export interface RefundStoreFailure extends Pick<RefundSeriesKey, 'merchant' | 'provider' | 'providerChargeId' | 'reference' | 'subject'> {
+  /** What the store threw. */
+  error: unknown;
+}
+
 export interface RefundRetrierDeps {
   gateway: RefundRetrierGateway;
   store: RefundRetryStore;
@@ -61,6 +67,12 @@ export interface RefundRetrierDeps {
   /** The provider deadline of one attempt; the default is `REFUND_ATTEMPT_DEADLINE_MS` (90 s). */
   attemptMs?: number;
   onProviderFailure?: ProviderFailureReporter;
+  /**
+   * `firstAttempt` answered that the money is back, and its row could not be closed: our own store's error, never
+   * the provider's. The refund stands and the sweep reads it back; the host's error tracker hears of it here. Not
+   * awaited, and its own failure is contained.
+   */
+  onStoreFailure?: (failure: RefundStoreFailure) => void | Promise<void>;
 }
 
 /** What attempt 1 came to. */
@@ -86,7 +98,8 @@ export interface RunOneResult {
    */
   ran: boolean;
   /**
-   * The key's row after the call, settled or not. Read by `settledAt`, `settledHow`, `refusal` and `exhausted`; null
+   * The key's row after the call, settled or not. A `settledHow` of REFUNDED or ADOPTED with a `nextAt` is money
+   * back that the host is still to be told of. Read by `settledAt`, `settledHow`, `refusal` and `exhausted`; null
    * when nothing is stored for this claim, or it was already over before the call.
    */
   row: RefundSeriesRow | null;
@@ -126,11 +139,16 @@ export interface RefundRetrier {
   /**
    * "Tentar estornar de novo": a new series, attempt 1 now with a consult. A no-op while one runs, but for an
    * attempt whose process died holding its claim: that one is read back, and sent only when nothing landed (FUT-8801).
+   * When the money is already back and the host still owes it (`stillOwed`), the host is told, and nothing is sent.
    */
   press(key: RefundSeriesKey): Promise<RefundSeriesView | null>;
-  /** A series whose attempt 1 is due now, for the sweep (a refund held before the retry existed); false when the charge has one. */
+  /**
+   * A series whose attempt 1 is due now, for the sweep (a refund held before the retry existed). True as well when the
+   * whole charge's money is already back under this claim: the host is told again (`refunded`), and nothing is sent
+   * (FUT-8466). False when the charge has any other row. No provider call is made here.
+   */
   openDue(key: RefundSeriesKey): Promise<boolean>;
-  /** A person settled it: false while an attempt is in flight (the act must wait). */
+  /** A person settled it: false while an attempt is in flight, or the money is back and the host is still to be told. */
   settleByHand(key: RefundSeriesKey): Promise<boolean>;
   /** The host's own write after `settleByHand` failed: the series reads pending again, nothing sent. */
   reopenByHand(key: RefundSeriesKey): Promise<void>;

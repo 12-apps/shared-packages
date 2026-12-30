@@ -3,6 +3,7 @@ import type { RefundSeriesView, RunOneResult } from './refund-series';
 import { adopt, attempt, claimExpiry, consult, deadline, markedClaim, report, settle, withState, type SeriesContext } from './refund-series-attempt';
 import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
+import { dueToTell, pressClosed, runUntold, untold } from './refund-series-told';
 
 /**
  * The store refund retrier's steps (FUT-4740), one function each over the
@@ -87,6 +88,7 @@ function dueOn(row: RefundSeriesRow, now: Date, byKey: boolean): ReturnType<type
 
 /** Claim `row` and run what is due on it; false when nothing was, a sibling goes first, or another writer won the claim. */
 async function runRow(ctx: SeriesContext, row: RefundSeriesRow, byKey = false): Promise<boolean> {
+  if (untold(row)) return runUntold(ctx, row);
   const now = ctx.clock();
   const due = dueOn(row, now, byKey);
   if (due === null) return false;
@@ -115,8 +117,8 @@ export async function runDue(ctx: SeriesContext, limit = SWEEP_BATCH): Promise<n
 
 /** Run the ONE series of `key` now, as the sweep would (FUT-8466); the row is read again, for the host to see how it ended. */
 export async function runOneSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<RunOneResult> {
-  const row = await findLive(ctx, key);
-  if (!row) return { ran: false, row: null };
+  const row = ownRow(await ctx.store.find(key.provider, key.providerChargeId, key.subject), key);
+  if (!row || !(live(row, key) || untold(row))) return { ran: false, row: null };
   const ran = await runRow(ctx, row, true);
   const after = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
   return { ran, row: ownRow(after, key) };
@@ -237,7 +239,10 @@ async function claimantDied(ctx: SeriesContext, key: RefundSeriesKey, current: R
 /** "Tentar estornar de novo": a new series, attempt 1 now with a consult; a no-op while one runs (C21, C22). */
 export async function pressSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<RefundSeriesView | null> {
   const seen = await lookAt(ctx, key);
-  if (seen.settled) return null;
+  if (seen.settled) {
+    await pressClosed(ctx, seen.stored!);
+    return null;
+  }
   // A series still running (or an attempt in flight): the press answers it, never a second one.
   if (seen.running) return seriesView(ctx, await claimantDied(ctx, key, seen.current));
   const start = await startOf(ctx, key, seen);
@@ -248,10 +253,11 @@ export async function pressSeries(ctx: SeriesContext, key: RefundSeriesKey): Pro
   return seriesView(ctx, await findLive(ctx, key));
 }
 
-/** A person settled it: false while an attempt is in flight (C27). */
+/** A person settled it: false while an attempt is in flight (C27), or the money is back and the host was not yet told. */
 export async function settleSeriesByHand(ctx: SeriesContext, key: RefundSeriesKey): Promise<boolean> {
-  const row = await findLive(ctx, key);
-  if (!row) return true;
+  const row = ownRow(await ctx.store.find(key.provider, key.providerChargeId, key.subject), key);
+  if (row && untold(row)) return false;
+  if (!live(row, key)) return true;
   if (claimHeld(row, ctx.clock())) return false;
   return (await settle(ctx, row, 'BY_HAND')) !== null;
 }
@@ -267,12 +273,15 @@ export async function endSeries(ctx: SeriesContext, key: RefundSeriesKey): Promi
 /**
  * Open a series whose attempt 1 is due NOW, for the sweep to send (FUT-4740
  * Q2: a refund held before the retry existed). Nothing is sent here, and a
- * charge that already has a row is left as it is: false.
+ * charge that already has a row is left as it is: false. But one closed as
+ * money back under this very claim: the host still owes it, so it was never
+ * told, and the sweep tells it now, with nothing sent (FUT-8466).
  */
 export async function openDueSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<boolean> {
   const now = ctx.clock().toISOString();
   const state: RefundRetryState = { series: 1, attempt: 0, nextAt: now, exhausted: false, refusal: null, claimedAt: null, reported: false };
-  return (await ctx.store.insert(newRow(key, state))) !== null;
+  if (await ctx.store.insert(newRow(key, state))) return true;
+  return dueToTell(ctx, ownRow(await ctx.store.find(key.provider, key.providerChargeId, key.subject), key), now);
 }
 
 /** A "by hand" that did not hold (the host's own write failed): the series reads pending again, nothing sent (S3). */
