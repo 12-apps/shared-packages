@@ -42,23 +42,52 @@ export function RefusalAlert({
   );
 }
 
+/** The reader's last way of moving the focus while a save runs: a Tab, or a press. */
+type ReaderMove = PointerEvent | KeyboardEvent;
+
+/** Tells every move of the reader until the returned function is called. A device has no document. */
+function watchReader(moved: (move: ReaderMove) => void): (() => void) | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Tab') moved(event);
+  };
+  document.addEventListener('keydown', onKey, true);
+  document.addEventListener('pointerdown', moved, true);
+  return () => {
+    document.removeEventListener('keydown', onKey, true);
+    document.removeEventListener('pointerdown', moved, true);
+  };
+}
+
+/** Whether the reader's last move is what brought the focus to `holder`. */
+function wentTo(holder: Element, move: ReaderMove | null): boolean {
+  if (!move) return false;
+  return 'key' in move || (move.target instanceof Node && holder.contains(move.target));
+}
+
 /**
- * Whether nobody holds the focus any more: nothing on the page, or only what
- * the button sits in (the body, the dialog that caught the lost focus) or the
- * button itself. A reader who moved on to another field holds it. A device has
- * no document to ask, and its button takes no focus from a field.
+ * Whether the focus is where the button's own disabling left it. That is what
+ * the button sits in (the body, the dialog's frame), the button itself, or the
+ * dialog's first button, where a dialog puts a focus it lost by itself. The
+ * reader can go to that first button too, so there their own move decides; any
+ * other place is theirs. A device has no document to ask, and its button takes
+ * no focus from a field.
  */
-function focusWasDropped(button: unknown): boolean {
+function focusWasDropped(button: unknown, move: ReaderMove | null): boolean {
   if (typeof document === 'undefined') return true;
   const holder = document.activeElement;
-  return !holder || (button instanceof Node && holder.contains(button));
+  if (!holder) return true;
+  if (!(button instanceof Element)) return false;
+  if (holder.contains(button)) return true;
+  const first = button.closest('[role="dialog"]')?.querySelector('button');
+  return holder === first && !wentTo(holder, move);
 }
 
 /**
  * The save button, focused again when the save it sent is refused and the focus
  * was dropped meanwhile. It is disabled while the save runs, and that can drop
  * the focus, so a keyboard would start over from the top of the dialog. The
- * fields stay usable during the save: a reader who went to one is left there.
+ * dialog stays usable during the save: a reader who moved on is left there.
  */
 export function useFocusAfterRefusal(
   busy: boolean,
@@ -66,15 +95,23 @@ export function useFocusAfterRefusal(
 ): { button: RefObject<ComponentRef<typeof Button> | null>; sent: () => void } {
   const button = useRef<ComponentRef<typeof Button>>(null);
   const waiting = useRef(false);
+  const lastMove = useRef<ReaderMove | null>(null);
+  useEffect(() => {
+    if (!busy) return undefined;
+    return watchReader((move) => {
+      lastMove.current = move;
+    });
+  }, [busy]);
   useEffect(() => {
     if (busy || !waiting.current) return;
     waiting.current = false;
-    if (refused && focusWasDropped(button.current)) button.current?.focus();
+    if (refused && focusWasDropped(button.current, lastMove.current)) button.current?.focus();
   }, [busy, refused]);
   return {
     button,
     sent: () => {
       waiting.current = true;
+      lastMove.current = null;
     },
   };
 }
