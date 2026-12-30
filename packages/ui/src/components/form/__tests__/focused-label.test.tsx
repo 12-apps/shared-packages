@@ -114,6 +114,19 @@ describe.each(['filled', 'gradient'] as const)('the focused label of an Input th
   });
 });
 
+describe.each<[string, ReactElement]>([
+  ['PhoneInput', <PhoneInput key="phone" variant="filled" copy={{ ...PHONE_COPY, label: 'Street' }} />],
+  ['address field', <AddressTextField key="address" addressVariant="filled" label="Street" />],
+])("the focused label of a %s that keeps MUI's own filled grey", (_name, field) => {
+  it.each(casesOf(PRIMARIES))('reads at $text on the grey and off it by $mode with $primary', ({ mode, text, primary }) => {
+    const { ui, mui } = themeAt({ mode, text, primary });
+    const { paper } = ui.palette.background;
+    const ink = labelInk(field, mui);
+    const grey = mode === 'light' ? blend(paper, '#000000', 0.06) : blend(paper, '#ffffff', 0.09);
+    [paper, grey].forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text));
+  });
+});
+
 describe('what the focused label leaves alone', () => {
   const theme = createTheme(muiThemeOptionsFrom(createUiTheme()));
   const hex = (color: string): string => rgbToHex(color).toLowerCase();

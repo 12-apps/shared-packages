@@ -3,9 +3,21 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { InputVariant } from './Input/Input.base';
 import { FILLED_WASH, INPUT_GRADIENT } from './Input/Input.metrics';
 import { fieldLabelInk, type FieldWash } from '../../tokens/field-label';
+import { absoluteInk } from '../../tokens/ink';
+
+/** The grey MUI's own `filled` field paints, for the fields that leave it as it is. */
+const MUI_FILLED = { light: { of: 'black', share: 0.06 }, dark: { of: 'white', share: 0.09 } } as const;
+
+/** What a focused field paints: one of our variants, or `mui-filled`, MUI's own `filled` left as it is. */
+export type LabelledField = InputVariant | 'default' | 'mui-filled';
 
 /** What a focused field paints under its own label. `glass` washes the paper with itself. */
-const washOf = ({ palette }: Theme, variant?: InputVariant | 'default'): FieldWash | undefined => {
+const washOf = (theme: Theme, variant?: LabelledField): FieldWash | undefined => {
+  const { palette } = theme;
+  if (variant === 'mui-filled') {
+    const { of, share } = MUI_FILLED[palette.mode];
+    return { of: [absoluteInk(theme)[of]], share };
+  }
   if (variant === 'filled') return { of: [palette.action.hover], share: FILLED_WASH.focused };
   if (variant === 'gradient') return { of: [palette.primary.main, palette.secondary.main], share: INPUT_GRADIENT.fill.focused };
   return undefined;
@@ -48,7 +60,7 @@ const hostStates = ({ components = {} }: Theme): boolean => {
  * The label of a focused field, as a word. Error and disabled are left out, for MUI's own rules to win. A host theme
  * that states the focused label's colour, or may, keeps it: nothing is written then.
  */
-export const focusedLabelStyles = (theme: Theme, variant?: InputVariant | 'default'): CSSObject =>
+export const focusedLabelStyles = (theme: Theme, variant?: LabelledField): CSSObject =>
   hostStates(theme)
     ? {}
     : {
