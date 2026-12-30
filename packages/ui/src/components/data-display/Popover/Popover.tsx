@@ -11,6 +11,10 @@ import type { PopoverProps } from './Popover.types';
 import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { PLAIN_PAPER, POPUP_ELEVATION, raisedEdge } from '../../../utils/raised-paper';
+
+/** The popover draws its own border: only the colour is named, for what it holds. */
+const namedEdge = (theme: Theme) => raisedEdge(theme, POPUP_ELEVATION, { drawn: false });
 
 // Define pulse animation
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -133,7 +137,7 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       customVariant: variant,
       glow,
       pulse,
-      sx: [...paperOf({ variant, cap: maxWidth, paperStyle }), ...sxList(callerPaper?.sx)],
+      sx: [PLAIN_PAPER, namedEdge, ...paperOf({ variant, cap: maxWidth, paperStyle }), ...sxList(callerPaper?.sx)],
     } as PaperProps & { customVariant?: string; glow?: boolean; pulse?: boolean };
     const testId = dataTestId || POPOVER_TEST_ID;
 

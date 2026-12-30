@@ -115,6 +115,26 @@ describe('money that needs an answer, on native', () => {
     fireEvent.click(screen.getByTestId('terminal-recovered-TX-1'));
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
+
+  it('recovered on load: a long method name never squeezes the amount', () => {
+    const held = { transactionCode: 'TX-1', kind: 'CREDIT', amountCents: 3200, capturedAt: '2026-11-14T17:31:00.000Z', deviceId: 'dev-1' } as const;
+    render(
+      <RecoveredCaptures
+        captures={[held]}
+        dueCents={3200}
+        typedCodes={new Set<string>()}
+        selected={['TX-1']}
+        onChange={vi.fn()}
+        copy={RECOVERED}
+        money={money}
+        time={() => '14:31'}
+        methodName={() => 'Corporate credit card on the rented counter machine'}
+      />,
+    );
+    const holder = screen.getByTestId('terminal-recovered-TX-1-amount').parentElement as HTMLElement;
+    expect(holder.textContent).toBe('$32.00');
+    expect(getComputedStyle(holder).flexShrink).toBe('0');
+  });
 });
 
 describe('the manual leg on native', () => {
@@ -132,14 +152,14 @@ describe('the manual leg on native', () => {
 });
 
 describe('the wait on native', () => {
-  const wait = async (answers: { ok: false; code: 'NOT_CONNECTED' }[]) => {
+  const wait = async (answers: { ok: false; code: 'NOT_CONNECTED' }[], nameOf = tenderName) => {
     const port = fakeTerminal();
     port.pushAnswers = answers;
     const onReady = vi.fn();
     const split = { legs: [{ tender: 'DEBIT', amountCents: 2000 }, { tender: 'PIX' }], changeCents: 0 };
     const run = startChargeRun({ port, split, totalCents: 4600, link: { known: true, terminals: 1 }, saleRef: 's', operator: 'o', onReady, onNotice: vi.fn() });
     await settle();
-    return render(<TerminalWait flow={run.current()} run={run} provider="Acquirer" tenders={[{ id: 'CASH', name: 'cash' }]} tenderName={tenderName} money={money} copy={WAIT} elsewhereCopy={ELSEWHERE} />);
+    return render(<TerminalWait flow={run.current()} run={run} provider="Acquirer" tenders={[{ id: 'CASH', name: 'cash' }]} tenderName={nameOf} money={money} copy={WAIT} elsewhereCopy={ELSEWHERE} />);
   };
 
   it('shows the leg on the terminal, its amount, and the other leg', async () => {
@@ -152,6 +172,19 @@ describe('the wait on native', () => {
     // Each tender fills its column, as on the web.
     expect(getComputedStyle(screen.getByTestId('terminal-wait-other-CASH')).alignSelf).toBe('stretch');
     expectNoWebRenderer(container);
+  });
+
+  it('keeps the amount of another leg whole beside a long method name', async () => {
+    const name = 'Corporate credit card on the rented counter machine';
+    await wait([], () => name);
+    const amount = screen.getByText('$26.00').parentElement as HTMLElement;
+    expect(amount.textContent).toBe('$26.00');
+    expect(getComputedStyle(amount).flexShrink).toBe('0');
+    // The name gives way instead, and wraps.
+    const words = screen.getByText(name).parentElement as HTMLElement;
+    expect(words.textContent).toBe(name);
+    expect(getComputedStyle(words).flexShrink).toBe('1');
+    expect(getComputedStyle(words).minWidth).toBe('0px');
   });
 
   it('offers the manual exits when the terminal is down, and opens the form', async () => {

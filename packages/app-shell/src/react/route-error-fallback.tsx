@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 
-import { isChunkLoadError, reloadOntoCurrentBuild } from '../core/chunk-recovery';
+import { isChunkLoadError } from '../core/chunk-error';
 import type { AppShellCopySource } from '../core/copy';
 
 import {
@@ -32,8 +32,10 @@ import {
  * is noise to a shopper, and the reporter already has it. What IS actionable is
  * "there is a newer version, load it". So a stale chunk renders the host's
  * {@link AppShellMessages.routeUpdate} screen when the host wrote one, and its
- * button loads the page again past every cache ({@link reloadOntoCurrentBuild}),
- * not the plain reload the recovery already tried and the stale document won.
+ * button calls `loadCurrentBuild`, which in the browser loads the page again past
+ * every cache, not the plain reload the recovery already tried and the stale
+ * document won. Where no newer build can be fetched (React Native) there is none,
+ * and the button is the boundary's `reload`.
  *
  * A host that has not written `routeUpdate` keeps the generic screen — with its
  * `routeErrorBody` when it wrote one, else the raw message, as before.
@@ -41,10 +43,12 @@ import {
 function errorStateFallback({
   error,
   reload,
+  loadCurrentBuild,
   messages,
 }: {
   error: Error;
   reload: () => void;
+  loadCurrentBuild: () => void;
   messages: AppShellMessages;
 }): JSX.Element {
   // The host's sentence when it wrote one; the raw message otherwise.
@@ -56,7 +60,7 @@ function errorStateFallback({
         title={update?.title ?? messages.routeErrorTitle}
         message={update?.body ?? body}
         retryLabel={update?.retry ?? messages.routeErrorRetry}
-        onRetry={reloadOntoCurrentBuild}
+        onRetry={loadCurrentBuild}
         // Not an error the reader caused or can fix beyond one tap — the amber
         // notice rather than the red failure, once the host has said so in words.
         severity={update ? 'warning' : 'error'}
@@ -93,16 +97,24 @@ function errorStateFallback({
 export function ShellRouteErrorFallback({
   error,
   reload,
+  loadCurrentBuild,
   messages: source,
   useLocale,
 }: {
   error: Error;
   reload: () => void;
+  /** What a stale page's button does, where it is not `reload`. */
+  loadCurrentBuild?: () => void;
   messages: AppShellCopySource<AppShellMessages>;
   useLocale?: AppShellLocaleHook;
 }): JSX.Element {
   // Hooks may not be called conditionally; the no-op stands in for an absent
   // seam. See `AppShellLocaleHook`.
   const locale = (useLocale ?? noLocale)();
-  return errorStateFallback({ error, reload, messages: messagesOf(source, locale) });
+  return errorStateFallback({
+    error,
+    reload,
+    loadCurrentBuild: loadCurrentBuild ?? reload,
+    messages: messagesOf(source, locale),
+  });
 }

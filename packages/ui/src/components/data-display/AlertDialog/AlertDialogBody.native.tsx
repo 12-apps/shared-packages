@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
 import { useFieldScroller } from '../../../platform/field-scroller.native';
@@ -31,6 +31,8 @@ interface AlertDialogBodyProps {
   header: React.ReactNode;
   footer: React.ReactNode;
   contentTestID: string;
+  /** Room beside the title, the words and the buttons, `null` for none; the X ignores it. */
+  sides: ViewStyle | null;
   contentPadding: { paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number };
   /** The dialog's own scroller: it knows which field was last focused. */
   outer: ReturnType<typeof useFieldScroller>;
@@ -52,6 +54,7 @@ export function AlertDialogBody({
   header,
   footer,
   contentTestID,
+  sides,
   contentPadding,
   outer,
   shown,
@@ -93,7 +96,7 @@ export function AlertDialogBody({
       <ScrollView
         {...outer.props}
         style={styles.column}
-        contentContainerStyle={[styles.columnContent, { minHeight: columnMinHeight(heights) }]}
+        contentContainerStyle={[styles.columnContent, { minHeight: columnMinHeight(heights) }, sides]}
         alwaysBounceVertical={false}
         keyboardShouldPersistTaps="handled"
         onLayout={onRoom}

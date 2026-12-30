@@ -218,6 +218,15 @@ export function isNotLive(control: Record<string, unknown>): boolean {
 }
 
 /**
+ * Whether the control reads as not live yet still answers a tap: `dimmed`, with
+ * neither `disabled` nor `loading` over it. Its words are then text one acts
+ * on, so they hold the theme's contrast.
+ */
+export function isDimmed(control: Record<string, unknown>, loading: boolean): boolean {
+  return control['aria-disabled'] === 'true' && !loading;
+}
+
+/**
  * The icon, or the spinner that stands in for it while the slot's write is in
  * flight — the same box, so the label under it does not move.
  */
