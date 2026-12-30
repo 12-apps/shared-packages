@@ -179,6 +179,8 @@
         "// The published subpaths, each reached by a CONSUMER import.",
         "src/*/index.ts",
         "src/network/react.tsx",
+        "// The device's side of `platform.ts`: only Metro resolves it.",
+        "src/lifecycle/react/platform.native.ts",
         "src/manifest/*.ts",
         "// `./e2e` named as SOURCE (its `exports` target is built output); the",
         "// steps are reached by playwright-bdd's glob, never by an import.",

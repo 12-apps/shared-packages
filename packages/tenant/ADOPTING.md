@@ -815,6 +815,12 @@ const closing = createClosingScreens({
   `close-closing(-heading)`, `close-reopen`, `close-not-closable`,
   `close-closed`, `closing-banner(-read-only|-error|-reopen)`,
   `<word>-gone-screen`, `<word>-read-only-toast`, `<word>-reopened-toast`.
+- **On a device.** A React Native app imports the same
+  `@12-apps/tenant/lifecycle/react`: its `react-native` export condition gives
+  the device entry, with the same factories, config, copy and test ids. Your
+  `Overlay`, `Link` and widgets are then your device's own. A device has no
+  address, so give `currentPath: () => string` for the read-only toast's way to
+  the close page; left out, the toast shows with no way out.
 - **The readers.** `closingRefusalOf(error)` answers `'closing' | 'closed' |
   'readOnly' | null` from a 403's body; pass `'closing' | 'closed'` to
   `TenantGoneScreen`. Call `interceptReadOnly` from your query client's global
