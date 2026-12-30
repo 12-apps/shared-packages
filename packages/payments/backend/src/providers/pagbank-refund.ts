@@ -298,13 +298,14 @@ async function partialRefund(
   amount: Money,
   credentials: ResolvedCredentials,
   orderId: string | undefined,
+  signal?: AbortSignal,
 ): Promise<RefundSnapshot> {
   const cents = amount.amountCents;
-  const { chargeId, charge } = await refundTarget(providerChargeId, credentials, { orderId, lenient: false });
+  const { chargeId, charge } = await refundTarget(providerChargeId, credentials, { orderId, lenient: false, ...(signal ? { signal } : {}) });
   if (!charge) throw new ProviderRequestError(NAME, `PagBank charge ${chargeId} could not be read back.`);
   assertPartialAllowed(chargeId, charge, cents);
   const before = refundedCents(charge);
-  const res = await cancel(chargeId, cents, credentials);
+  const res = await cancel(chargeId, cents, credentials, signal);
   const judged = judgePartial(res, before, cents);
   // A refund of a whole never-refunded charge keeps the bare charge id, as a
   // full refund does; every other one is named by the figure it reaches — the
@@ -328,6 +329,6 @@ export const refund: NonNullable<PaymentProviderAdapter['refund']> = async (
 ) => {
   if (credentials.stub) return stubRefund(NAME, input);
   return input.amount
-    ? partialRefund(input.providerChargeId, input.amount, credentials, hints?.orderId)
+    ? partialRefund(input.providerChargeId, input.amount, credentials, hints?.orderId, input.signal)
     : fullRefund(input.providerChargeId, credentials, hints?.orderId, input.signal);
 };

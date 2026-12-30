@@ -145,7 +145,7 @@ async function cancelChargeLive(txid: string, credentials: ResolvedCredentials):
  * `EM_PROCESSAMENTO` (PENDING) first, and settles over the webhook.
  */
 async function refundLive(input: RefundInput, credentials: ResolvedCredentials): Promise<RefundSnapshot> {
-  const call = await itauSession(credentials);
+  const call = await itauSession(credentials, 'raw', input.signal);
   const plan = refundPlan(await readCob(call, input.providerChargeId), input);
   const devolucao = await call<ItauDevolucao>(
     'pix/devolucao',
