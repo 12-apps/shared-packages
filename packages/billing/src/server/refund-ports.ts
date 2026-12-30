@@ -3,6 +3,7 @@ import type {
   PaymentsGateway,
   ProviderFailureReporter,
   RefundRefusal,
+  RefundRetrierDeps,
   RefundRetryStore,
   WebhookEventHandler,
 } from "@12-apps/payments-backend";
@@ -362,7 +363,7 @@ export interface SubscriptionRefund {
   markNotReturned(paymentId: string, byHand: NotReturnedBy): Promise<NotReturnedResult>;
 }
 
-export interface SubscriptionRefundDeps {
+export interface SubscriptionRefundDeps extends Pick<RefundRetrierDeps, "onStoreFailure"> {
   /**
    * The host's payments gateway, resolved per call — narrowed to the two
    * methods the retrier uses: refund, and the charge read it consults.

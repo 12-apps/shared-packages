@@ -143,6 +143,7 @@ async function retrierOf(ctx: Ctx): Promise<RefundRetrier> {
     now: deps.now,
     attemptMs: deps.attemptMs,
     onProviderFailure: deps.onProviderFailure,
+    onStoreFailure: deps.onStoreFailure,
     host: {
       // Still owed while the row is pending: a hand settlement or a refund recorded elsewhere ends the series.
       stillOwed: async (row: RefundSeriesRow) => (await store.find(row.reference))?.state === "REFUND_PENDING",
