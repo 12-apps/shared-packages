@@ -1,6 +1,6 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState, type JSX } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
 
@@ -22,9 +22,9 @@ async function searchFor(words: string, host: DeviceHost): Promise<void> {
 }
 
 /** An app's own navigation: the roster, the member it opens, and a screen of the app's. */
-function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen', stacked = false): { host: DeviceHost; App: () => JSX.Element } {
+function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen', stacked = false, holders = 'u-ana'): { host: DeviceHost; App: () => JSX.Element } {
   const app = { show: (screen: string): unknown => screen };
-  const host = device({ navigate: { member: (userId) => app.show(userId), roleMembers: () => app.show('u-ana') } });
+  const host = device({ navigate: { member: (userId) => app.show(userId), roleMembers: () => app.show(holders) } });
   const Lists = host[lists];
   function App(): JSX.Element {
     const [at, setAt] = useState('team');
@@ -35,6 +35,7 @@ function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen', stacked = false): 
         <button data-testid="go-home" onClick={() => setAt('home')} />
         {(at === 'team' || (stacked && at !== 'home')) && <Lists />}
         {at.startsWith('u-') && <host.MemberScreen userId={at} />}
+        {at === 'holders' && <p>holders</p>}
       </>
     );
   }
@@ -120,6 +121,19 @@ describe('the lists on a device', () => {
     expect((await searchBox()).value).toBe('');
   });
 
+  it('starts afresh on both tabs when the app left from the other one', async () => {
+    const { host, App } = appOver('page');
+    mount(<App />);
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await searchFor('ana', host);
+    fireEvent.click(screen.getByTestId('rbac-tab-roles'));
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    expect((await searchBox()).value).toBe('');
+  });
+
   it('starts afresh when the app left the list some other way', async () => {
     const { host, App } = appOver();
     mount(<App />);
@@ -162,6 +176,39 @@ describe('the lists of an app that keeps them mounted under the member', () => {
     fireEvent.click(screen.getByTestId('go-home'));
     fireEvent.click(screen.getByTestId('go-team'));
     expect((await searchBox()).value).toBe('');
+  });
+});
+
+describe('the lists under a screen of the app\'s own', () => {
+  async function toTheHolders(host: DeviceHost): Promise<void> {
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await searchFor('ana', host);
+    fireEvent.click(screen.getByTestId('rbac-tab-roles'));
+    fireEvent.click(await screen.findByText('Voluntário'));
+    expect(await screen.findByText('holders')).toBeTruthy();
+    // The reader stays a while: only the clock moves, no timer waits on it.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+  }
+  afterEach(() => vi.useRealTimers());
+
+  it('start afresh when the reader came back from it and the app then left them', async () => {
+    const { host, App } = appOver('page', true, 'holders');
+    mount(<App />);
+    await toTheHolders(host);
+    fireEvent.click(screen.getByTestId('go-team'));
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    expect((await searchBox()).value).toBe('');
+  });
+
+  it('come back as they were, however long the reader stayed, when it took their place', async () => {
+    const { host, App } = appOver('page', false, 'holders');
+    mount(<App />);
+    await toTheHolders(host);
+    fireEvent.click(screen.getByTestId('go-team'));
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    expect((await searchBox()).value).toBe('ana');
   });
 });
 

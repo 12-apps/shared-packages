@@ -15,7 +15,13 @@ import { createRbacApiClient, type RbacApiClient } from './api';
 import { RbacProvider } from './context';
 import type { RbacWebCopy } from './copy';
 import { createRbacLabels, type RbacLabels } from './labels';
-import { holdWhileAway, KeptSearchesContext, useBackOnTheList, type KeptSearches } from './list-address';
+import {
+  holdWhileAway,
+  KeptSearchesContext,
+  tabToOpen,
+  useBackOnTheList,
+  type KeptSearches,
+} from './list-address';
 import type { MemberScreenProps } from './member-view';
 import type { RoleSeedDefault } from './role-grid-config';
 import { RolesScreen, type RolesScreenProps } from './roles-screen';
@@ -285,7 +291,7 @@ function tabsOf(copy: RbacWebCopy): readonly { key: TabKey; label: string }[] {
 function RbacAdminTabs({ parts }: { parts: SurfaceParts }): JSX.Element {
   const { kept } = parts.device;
   // Back from a member on a device: the tab the lists were left on.
-  const [tab, setTab] = useState<TabKey>(kept?.holding && kept.tab === 'team' ? 'team' : 'roles');
+  const [tab, setTab] = useState<TabKey>(() => (tabToOpen(kept) === 'team' ? 'team' : 'roles'));
   const show = holdWhileAway(kept, setTab);
   // From what is on screen, not from a press: the first tab opens with none.
   useEffect(() => {

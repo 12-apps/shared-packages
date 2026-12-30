@@ -21,13 +21,43 @@ export interface KeptSearches {
   saved: Map<string, string>;
   /** The list on screen is being left through one of those ways. */
   holding: boolean;
+  /** When it was last left so, in epoch milliseconds. */
+  leftAt: number;
   /** How many lists are mounted: an app may keep one under the member it opened. */
   mounted: number;
   /** The tab on screen, or the last one that was: where the lists come back. */
   tab?: string;
 }
 
-export const createKeptSearches = (): KeptSearches => ({ saved: new Map(), holding: false, mounted: 0 });
+export const createKeptSearches = (): KeptSearches => ({
+  saved: new Map(),
+  holding: false,
+  leftAt: 0,
+  mounted: 0,
+});
+
+/**
+ * How long an app's navigation may take to unmount the list it leaves, its
+ * transition included. A list still mounted after that stayed under the screen
+ * it opened, so what unmounts it later is another way out.
+ */
+const LEAVING_MS = 1_000;
+
+/** Whether the list unmounting now does so because it was left through a held way. */
+function leavesHeld(kept: KeptSearches): boolean {
+  kept.holding = kept.holding && Date.now() - kept.leftAt <= LEAVING_MS;
+  return kept.holding;
+}
+
+/**
+ * The tab the lists open on: the one they were left on, when they come back.
+ * An app that comes in anew finds nothing kept, the search of the other tab included.
+ */
+export function tabToOpen(kept: KeptSearches | null): string | undefined {
+  if (!kept || kept.holding) return kept?.tab;
+  kept.saved.clear();
+  return undefined;
+}
 
 /** Null where the address keeps them (a browser), and for a screen routed outside the surface. */
 export const KeptSearchesContext = createContext<KeptSearches | null>(null);
@@ -40,6 +70,7 @@ export function holdWhileAway<Go extends ((to: never) => void) | undefined>(
   if (!kept || !go) return go;
   return ((to: never) => {
     kept.holding = true;
+    kept.leftAt = Date.now();
     go(to);
   }) as Go;
 }
@@ -87,7 +118,7 @@ function Keeper({
     kept.mounted += 1;
     return () => {
       kept.mounted -= 1;
-      if (!kept.holding) kept.saved.delete(name);
+      if (!leavesHeld(kept)) kept.saved.delete(name);
     };
   }, [kept, name]);
   return ready ? children : null;
