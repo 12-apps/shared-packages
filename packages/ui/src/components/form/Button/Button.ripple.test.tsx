@@ -21,9 +21,12 @@ const VARIANTS = ['solid', 'outline', 'text', 'ghost', 'glass', 'gradient'] as c
 const COLORS = ['primary', 'success', 'danger', 'neutral'] as const;
 const PRESS = '.MuiTouchRipple-ripple:not(.MuiTouchRipple-ripplePulsate)';
 
-const rules = (): CSSStyleRule[] =>
+/** A rule, or the rules of an `@supports` the browsers of today all answer. */
+const supported = (rule: CSSRule): CSSRule[] => (rule.cssText.startsWith('@supports') ? Array.from((rule as CSSGroupingRule).cssRules) : [rule]);
+
+const rules = (inside: (rule: CSSRule) => CSSRule[] = supported): CSSStyleRule[] =>
   Array.from(document.styleSheets)
-    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .flatMap((sheet) => Array.from(sheet.cssRules).flatMap(inside))
     .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
 
 const colorOf = (selector: (s: string) => boolean): string | undefined =>
@@ -98,12 +101,15 @@ describe('Button press ripple colour (FUT-4861)', () => {
     for (const pulse of [false, true]) {
       const { cls } = renderButton('light', { variant, color: 'primary', pulse });
       const held = heldRule(cls);
-      expect(['color', 'background-color'].map((name) => held?.getPropertyValue(name)), 'what outweighs the caller').toEqual(['', '']);
-      const underMouse = rules().find((r) => r.selectorText === `.${cls}:where(:has(${PRESS}):not(.active)):hover`)?.style;
+      expect(['color', 'background-color'].map((name) => held?.getPropertyValue(name) ?? ''), 'what outweighs the caller').toEqual(['', '']);
+      const kept = variant === 'text' ? ':not(.active)' : '';
+      const underMouse = rules().find((r) => r.selectorText === `.${cls}:where(:has(${PRESS})${kept}):hover`)?.style;
       expect(underMouse?.color).toBe(colorOf((s) => s === `.${cls}`));
       expect(underMouse?.getPropertyValue('background-color')).toBeTruthy();
       expect(heldRule(cls, ' .MuiTouchRipple-root')?.getPropertyValue('box-shadow')).toMatch(/^inset 0 0 0 \S+ currentcolor$/iu);
       expect(heldRule(cls, ' .MuiTouchRipple-ripple')?.color).toBe('transparent');
+      const bare = rules((rule) => [rule]).filter((r) => r.selectorText.includes(':has('));
+      expect(bare, 'a `:has()` outside `@supports` slows every test of a host').toEqual([]);
       cleanup();
     }
   });
