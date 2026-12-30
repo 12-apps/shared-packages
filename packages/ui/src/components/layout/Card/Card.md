@@ -84,6 +84,7 @@ import { Card, CardContent } from '@/components/layout/Card';
 | accent       | 'primary' \| 'warning' \| 'info' \| 'success' \| 'error'          | -          | Draws the accent card over the variant: see [Accent](#accent) |
 | accentSide   | 'start' \| 'all'                                                   | 'start'    | The 4px start edge, or a 2px ring all round: see [Accent](#accent) |
 | dashed       | boolean                                                           | false      | The 1px border dashed in `text.secondary`: see [Dashed](#dashed) |
+| halo         | `breathingHalo(role)`, from `@12-apps/ui/box-extras`                | -          | A ring that stays while something on the card waits: see [Halo](#halo) |
 | surface      | 'paper' \| 'transparent'                                           | 'paper'    | An accent card's ground                           |
 | overflow     | 'visible'                                                         | -          | Lets a child paint past the card's edge (a focus ring, a pinned bar) instead of being clipped to its corners |
 | as           | 'div' \| 'section' \| 'article' \| 'aside' \| 'li'                  | 'div'      | The element on the web; native draws a `View`     |
@@ -197,6 +198,23 @@ reader hears it.
 ```tsx
 <Card dashed>…</Card>
 <Card accent="error" accentSide="all" dashed>…</Card>
+```
+
+## Halo
+
+`halo` rings the card for as long as something on it waits for a person. It takes
+the value `Box`'s `halo` takes, `breathingHalo(role)` from `@12-apps/ui/box-extras`,
+and draws the same ring: 2px at 15% to 5px at 45% and back every 1.6 s, still at 3px
+and 35% for a person who asked for less motion, over the card's own shadow. The px
+follow the type scale.
+
+The card's border takes the role's colour, at the width the variant, `dashed` or
+`accent` gave it, an accent's start edge too, and keeps it under the pointer. A card
+with no border (`elevated`) gets the ring alone. The ring is a colour and a movement:
+say what waits in the card's words too.
+
+```tsx
+<Card variant="outlined" halo={waiting ? breathingHalo('danger') : undefined}>…</Card>
 ```
 
 ## Accessibility

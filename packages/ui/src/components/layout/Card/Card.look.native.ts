@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-import type { CardBorderRadius, CardVariant } from './Card.base';
+import type { CardBaseProps, CardBorderRadius, CardVariant } from './Card.base';
 import {
   CARD_BORDER_WIDTH,
   CARD_GLASS,
@@ -151,6 +151,7 @@ export interface CardLookArgs {
   pulse: boolean;
   loading: boolean;
   borderRadius: CardBorderRadius;
+  halo?: CardBaseProps['halo'];
 }
 
 export interface CardLook {
@@ -167,8 +168,8 @@ export interface CardLook {
  * `overflow` is the one place native needs a rule the web does not. MUI's
  * `Card` clips its children, and the pulse ring has to reach 15px past the
  * edge — but a view's own shadow is clipped by its own overflow on a device,
- * so a `glow` the caller asked for would simply not paint. Both decorations
- * therefore turn the clip off, exactly as `Button.native.tsx` does.
+ * so a `glow` the caller asked for would simply not paint. Both decorations,
+ * and a `halo`, which is a child around the card, therefore turn the clip off, exactly as `Button.native.tsx` does.
  */
 export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
   const radius = cardRadius(theme, a.borderRadius);
@@ -178,7 +179,7 @@ export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
     position: 'relative',
     borderRadius: radius,
     backgroundColor: theme.palette.background.paper,
-    overflow: a.pulse || a.glow ? 'visible' : 'hidden',
+    overflow: a.pulse || a.glow || a.halo ? 'visible' : 'hidden',
     opacity: a.loading ? CARD_LOADING.opacity : 1,
     pointerEvents: a.loading ? 'none' : 'auto',
   };
