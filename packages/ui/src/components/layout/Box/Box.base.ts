@@ -351,8 +351,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * `action.disabledOpacity`, 0.38), its text not selectable, nothing inside pressable or focusable, and
    * out of the accessibility tree. The web's `inert` attribute plus `aria-disabled`; native
    * `pointerEvents: 'none'`, `accessibilityState.disabled` and `aria-hidden` (react-native-web reads no
-   * other hiding prop). An `opacity` set on the same box wins over the dim: `opacity={0} inert` holds a
-   * row's room and draws nothing.
+   * other hiding prop). An `opacity` of the box wins over the dim: `opacity={0} inert` only holds the room.
    */
   inert?: boolean;
   /** Not drawn and out of the accessibility tree, but still mounted: what it holds keeps its state. */
@@ -361,33 +360,26 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * A box the screen moves the focus to from code (`ref.current.focus()`) — the message of a refused
    * save, so a screen reader reads it where the person pressed. It is never a Tab stop and draws no
    * focus ring: the box is a place to land, not a control. The web's `tabIndex={-1}` with no outline;
-   * native `tabIndex={-1}`. It is not made one screen-reader element, so the controls it holds stay
-   * reachable on their own.
+   * native `tabIndex={-1}`, not one screen-reader element: the controls it holds stay reachable.
    */
   focusable?: boolean;
   /**
-   * How far below the scroller's top edge a box brought into view from code
-   * (`revealKey`, or the web's `ref.current.scrollIntoView()`) stops, in
-   * spacing units like `mt`: a refused write's message keeps its edge off the
-   * dialog's. The web's `scroll-margin-top`; on native what `revealKey` keeps.
+   * How far below the scroller's top edge a box brought into view from code (`revealKey`, or the web's
+   * `ref.current.scrollIntoView()`) stops, in spacing units like `mt`: a refused write's message keeps its
+   * edge off the dialog's. The web's `scroll-margin-top`; on native what `revealKey` keeps.
    */
   scrollMarginTop?: number;
   /**
-   * Brings the box into view in the scroller around it each time this value
-   * changes, and when the box is first drawn with one: a message that appears
-   * with its first key shows itself. The same key moves nothing, so count the
-   * attempts instead of passing the message: a second refusal in the same words
-   * is seen too. A box fully in view, or with no scroller round it, moves
-   * nothing. It takes no focus, so the message still needs to announce itself.
+   * Brings the box into view in the scroller around it when it is first drawn with a key and each time the
+   * key changes. The same key moves nothing, so count the attempts instead of passing the message: a second
+   * refusal in the same words is seen too. A box fully in view moves nothing, and it takes no focus.
    */
   revealKey?: string | number;
   /**
-   * The room each control INSIDE the box keeps when the focus brings it into
-   * view, for a list that scrolls under a bar that sticks to an edge: with it, Tab never
-   * stops on a button behind the bar. `top` and `bottom` in spacing units like
-   * `mt`, or a CSS length expression when the bar's height is in a custom
-   * property. A control's own `scrollMarginTop` wins. Web only: nothing on
-   * native, where the platform scrolls nothing into view.
+   * The room each control INSIDE the box keeps when the focus brings it into view, for a list that scrolls
+   * under a bar that sticks to an edge: with it, Tab never stops on a button behind the bar. `top` and
+   * `bottom` in spacing units like `mt`, or a CSS length expression when the bar's height is in a custom
+   * property. A control's own `scrollMarginTop` wins. Web only.
    */
   controlsScrollMargin?: { top?: BoxScrollMargin; bottom?: BoxScrollMargin };
   testID?: string;

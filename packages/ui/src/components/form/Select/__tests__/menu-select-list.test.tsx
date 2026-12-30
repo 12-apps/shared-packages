@@ -25,7 +25,7 @@ const sheets = (): string =>
 describe('MenuSelect: its open list', () => {
   it('hands the menu what it always did when nothing is said of the list', () => {
     const sx = { color: 'red' };
-    const menu = listMenuProps({}, { sx, id: 'm' });
+    const menu = listMenuProps({ sx, id: 'm' });
     expect(Object.keys(menu).sort()).toEqual(['id', 'sx']);
     // Nothing said is an empty part; a part may also be a function of the theme.
     const said = (menu.sx as object[]).filter((part) => typeof part === 'function' || Object.keys(part).length > 0);
@@ -35,13 +35,13 @@ describe('MenuSelect: its open list', () => {
   it('caps the list, and never past the room the window leaves it', () => {
     render(<MenuSelect aria-label="Cargo" options={OPTIONS} value="a" maxHeight={294} />);
     open();
-    expect(sheets()).toContain('min(294px, calc(100% - 96px))');
+    expect(sheets()).toContain('min(18.375rem, calc(100% - 6rem))');
   });
 
   it('draws rows a finger can press, and lets a long option wrap', () => {
     render(<MenuSelect aria-label="Cargo" options={OPTIONS} value="a" touchRows />);
     const row = within(open()).getByRole('option', { name: 'Gerente' });
-    expect(row).toHaveStyle({ minHeight: '44px', whiteSpace: 'normal' });
+    expect(row).toHaveStyle({ minHeight: '2.75rem', whiteSpace: 'normal' });
   });
 
   it('ticks every chosen row, with no word added to its name', () => {
@@ -53,13 +53,13 @@ describe('MenuSelect: its open list', () => {
   });
 
   it('opens over the field with placement="top", and the caller\'s own MenuProps still win', () => {
-    expect(listMenuProps({ placement: 'top' }, undefined)).toMatchObject({
+    expect(listMenuProps(undefined, undefined, { placement: 'top' })).toMatchObject({
       anchorOrigin: { vertical: 'top', horizontal: 'left' },
       transformOrigin: { vertical: 'bottom', horizontal: 'left' },
     });
-    expect(listMenuProps({ placement: 'bottom' }, undefined)).not.toHaveProperty('anchorOrigin');
+    expect(listMenuProps(undefined, undefined, { placement: 'bottom' })).not.toHaveProperty('anchorOrigin');
     const own = { vertical: 'center', horizontal: 'right' } as const;
-    expect(listMenuProps({ placement: 'top' }, { anchorOrigin: own }).anchorOrigin).toBe(own);
+    expect(listMenuProps({ anchorOrigin: own }, undefined, { placement: 'top' }).anchorOrigin).toBe(own);
   });
 
   it('keeps the list\'s props off the page', () => {

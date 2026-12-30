@@ -13,7 +13,7 @@ configure({ asyncUtilTimeout: 5_000 });
 const COPY = PT_BR_RBAC_WEB_COPY;
 /** The roster reads, as the search each one asked with. */
 const rosters = ({ asked }: DeviceHost): string[] =>
-  asked.filter((path) => /\/team(\?|$)/.test(path)).map((path) => path.split('?')[1] ?? '');
+  asked.filter((read) => /\/team(\?|$)/.test(read)).map((read) => read.split('?')[1] ?? '');
 const searchBox = (): Promise<HTMLInputElement> => screen.findByTestId<HTMLInputElement>('team-search-all');
 
 async function searchFor(words: string, host: DeviceHost): Promise<void> {
@@ -23,11 +23,11 @@ async function searchFor(words: string, host: DeviceHost): Promise<void> {
 
 /** An app's own navigation: the roster, the member it opens, and a screen of the app's. */
 function appOver(config: Parameters<typeof device>[0] = {}): { host: DeviceHost; App: () => JSX.Element } {
-  let open: (userId: string) => void = () => undefined;
-  const host = device({ navigate: { member: (userId) => open(userId) }, ...config });
+  const app = { show: (screen: string): unknown => screen };
+  const host = device({ navigate: { member: (userId) => app.show(userId) }, ...config });
   function App(): JSX.Element {
     const [at, setAt] = useState('team');
-    open = setAt;
+    app.show = setAt;
     return (
       <>
         <button data-testid="go-team" onClick={() => setAt('team')} />

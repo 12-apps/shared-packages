@@ -253,6 +253,9 @@ const themeInside = (theme: Theme, layout: BoxBaseProps, style: React.CSSPropert
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
 const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 
+/** The box sets a `display` of its own, which the `hidden` attribute alone would lose to. */
+const hiddenSx = (hidden: boolean | undefined): SxProps<Theme>[] => (hidden ? [{ display: 'none' }] : []);
+
 /** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
 function checkFlow(use: FlowUse): void {
   if (process.env.NODE_ENV !== 'production') warnOfFlow(use);
@@ -273,7 +276,6 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
     const inside = useInside(themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor), muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
-    const over = layout.scrollMarginTop === undefined ? undefined : theme.spacing(layout.scrollMarginTop);
     const boxRef = useKeptEnd(layout.scroll === 'end', ref, layout.revealKey);
     checkFlow(props);
     const merged: SxProps<Theme> = [
@@ -289,14 +291,13 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.scroll === 'end' ? [KEEPS_END] : []),
       ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined || layout.grayscale === 'faded')] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
-      ...(over === undefined ? [] : [{ scrollMarginTop: `${over}px` }]),
+      ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...ringSx(layout, muiTheme, theme),
       ...belowSx(layout.below, muiTheme, gapsOf, gridBelow(layout)),
       ...showSx(layout.below, muiTheme),
-      // The box sets a `display` of its own, which the attribute alone would lose to.
-      ...(props.hidden ? [{ display: 'none' }] : []),
+      ...hiddenSx(props.hidden),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 

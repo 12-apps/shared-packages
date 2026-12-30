@@ -8,13 +8,12 @@ import { Box } from './Box.native';
 import { nextFrame } from '../../../platform/focused-field.native';
 
 /** jsdom lays nothing out: a scroller 300 tall over 1000 of content, scrolled to `offset`, with the box 40 tall at `at` in it. */
-let at = 0;
-let offset = 500;
-const scrollTo = vi.fn(({ y }: { y: number }) => { offset = y; });
+const place = { at: 100, offset: 500 };
+const scrolledTo = (offset: number): void => void Object.assign(place, { offset });
+const scrollTo = vi.fn(({ y }: { y: number }) => scrolledTo(y));
 
 beforeEach(() => {
-  at = 100;
-  offset = 500;
+  Object.assign(place, { at: 100, offset: 500 });
   scrollTo.mockClear();
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) {
     if ('getInnerViewRef' in this) {
@@ -22,7 +21,7 @@ beforeEach(() => {
       return new DOMRect(0, 0, 320, 300);
     }
     const scrolls = this.parentElement !== null && 'getInnerViewRef' in this.parentElement;
-    return scrolls ? new DOMRect(0, -offset, 320, 1000) : new DOMRect(0, at - offset, 320, 40);
+    return scrolls ? new DOMRect(0, -place.offset, 320, 1000) : new DOMRect(0, place.at - place.offset, 320, 40);
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -47,7 +46,7 @@ describe('Box revealKey (native)', () => {
   it('moves again for a new key over the same words, not for the same key', async () => {
     const { rerender } = render(inDialog(<Box revealKey={1}>x</Box>));
     await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
-    offset = 500;
+    scrolledTo(500);
     rerender(inDialog(<Box revealKey={1} mb={2}>x</Box>));
     await wait();
     expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -59,7 +58,7 @@ describe('Box revealKey (native)', () => {
     ['without a key', 500, undefined],
     ['fully in view, closer to the top than scrollMarginTop', 96, 1],
   ])('moves nothing %s', async (_name, from, key) => {
-    offset = from;
+    scrolledTo(from);
     render(inDialog(<Box revealKey={key} scrollMarginTop={2} />));
     await wait();
     expect(scrollTo).not.toHaveBeenCalled();

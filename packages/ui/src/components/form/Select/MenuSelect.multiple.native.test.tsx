@@ -108,13 +108,13 @@ describe('MenuSelect (native): the open list', () => {
     fireEvent.click(trigger());
     const tick = within(row('Gerente')).getByText('✓');
     expect(tick).toHaveAttribute('aria-hidden', 'true');
-    expect(within(row('Caixa')).queryByText('✓')).not.toBeInTheDocument();
+    expect(within(row('Caixa')).queryAllByText('✓')).toHaveLength(0);
   });
 
   it('draws no tick unless asked', () => {
     render(<MenuSelect aria-label="Cargo" options={OPTIONS} value="gerente" />);
     fireEvent.click(trigger());
-    expect(screen.queryByText('✓')).not.toBeInTheDocument();
+    expect(screen.queryAllByText('✓')).toHaveLength(0);
   });
 
   it('draws rows a finger can press', () => {

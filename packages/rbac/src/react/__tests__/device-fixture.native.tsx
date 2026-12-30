@@ -35,8 +35,8 @@ export interface DeviceHost extends WebRbac {
   sent: string[];
 }
 
-function answer(path: string): unknown {
-  const [route] = path.split('?');
+function answer(asked: string): unknown {
+  const [route] = asked.split('?');
   if (route === '/api/admin/permissions') {
     return { data: { permissions: ['team:read', 'team:manage', 'roles:read', 'roles:manage'] } };
   }

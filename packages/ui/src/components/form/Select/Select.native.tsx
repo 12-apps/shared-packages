@@ -234,6 +234,34 @@ function SelectPulse({
   );
 }
 
+/** What the open list alone reads, apart from the field's own props. */
+function splitList<P extends SelectListProps>({ maxHeight, placement, tickChosen, touchRows, ...rest }: P): [SelectListProps, Omit<P, keyof SelectListProps>] {
+  return [{ maxHeight, placement, tickChosen, touchRows }, rest];
+}
+
+interface Picking {
+  current: HeldValue;
+  setCurrent: (value: HeldValue) => void;
+  multiple: boolean;
+  onChange: AnySelectProps['onChange'];
+  closeListThen: (then: () => void) => void;
+}
+
+/** A pressed option: one more or one less in a list of several, which stays open; the answer, and a closed list, otherwise. */
+const picker =
+  ({ current, setCurrent, multiple, onChange, closeListThen }: Picking) =>
+  ({ option, value }: SelectItem): void => {
+    if (option === undefined) return;
+    if (multiple) {
+      const next = toggled(current, value);
+      setCurrent(next);
+      onChange?.({ target: { value: next } }, option);
+      return;
+    }
+    setCurrent(value);
+    closeListThen(() => onChange?.({ target: { value } }, option));
+  };
+
 /**
  * The native `Select`.
  *
@@ -249,11 +277,7 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
     multiple = false,
     renderValue,
     displayEmpty,
-    maxHeight,
-    placement,
-    tickChosen,
-    touchRows,
-    ...others
+    ...unnamed
   } = resolveSelectProps(rawProps);
 
   const theme = useUiTheme();
@@ -265,23 +289,13 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
 
   const items = selectItems(options, placeholder);
   const display = fieldWords(items, current, { renderValue, displayEmpty });
+  const [list, others] = splitList(unnamed);
   const [caller, rest] = splitNaming(others);
   const ids = selectTestIds(resolveTestId(rest));
   const state: FieldState = { focused: open && !disabled, error, disabled };
   const look = selectLook(theme, variant, size, state);
 
-  const pick = (item: SelectItem): void => {
-    const { option } = item;
-    if (option === undefined) return;
-    if (multiple) {
-      const next = toggled(current, item.value);
-      setCurrent(next);
-      onChange?.({ target: { value: next } }, option);
-      return;
-    }
-    setCurrent(item.value);
-    closeListThen(() => onChange?.({ target: { value: item.value } }, option));
-  };
+  const pick = picker({ current, setCurrent, multiple, onChange, closeListThen });
 
   return (
     <View
@@ -318,10 +332,7 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
             items={items}
             value={current}
             multiple={multiple}
-            maxHeight={maxHeight}
-            placement={placement}
-            tickChosen={tickChosen}
-            touchRows={touchRows}
+            {...list}
             label={caller['aria-label'] ?? label}
             triggerRef={triggerRef}
             testID={`${ids.trigger}-list`}

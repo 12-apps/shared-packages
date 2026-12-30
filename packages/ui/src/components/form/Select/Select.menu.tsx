@@ -127,7 +127,7 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps
           data-testid={dataTestId ? `${dataTestId}-select` : 'select'}
           value={value ?? ''}
           {...props}
-          MenuProps={listMenuProps({ maxHeight, placement, tickChosen, touchRows }, props.MenuProps)}
+          MenuProps={listMenuProps(props.MenuProps, maxHeight, { placement, tickChosen, touchRows })}
           aria-describedby={joinIds(helperText ? helperTextId : undefined, props['aria-describedby'])}
           SelectDisplayProps={displayNaming(ariaLabel)}
         >

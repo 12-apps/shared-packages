@@ -15,9 +15,8 @@ describe('Box hidden (web)', () => {
     ['a grid', { columns: 2 }],
   ])('%s is not drawn, whatever display the box sets, and is out of reach', (_, props) => {
     render(<Box {...props} hidden dataTestId="b"><Counter /></Box>);
-    expect(screen.getByTestId('b')).not.toBeVisible();
     expect(screen.getByTestId('b')).toHaveStyle({ display: 'none' });
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('is drawn with hidden={false}', () => {

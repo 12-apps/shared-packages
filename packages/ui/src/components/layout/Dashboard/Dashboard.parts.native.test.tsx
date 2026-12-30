@@ -4,6 +4,7 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Dashboard } from './Dashboard.native';
+import { nextFrame } from '../../../platform/focused-field.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { NavigationBinding } from '../../navigation/Link/Link.base';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
@@ -39,7 +40,7 @@ describe('Dashboard.Breadcrumb (native)', () => {
     expect(screen.getByRole('navigation', { name: 'Trilha' })).toBeTruthy();
     fireEvent.click(within(trail).getByText('Equipe'));
     expect(navigate).toHaveBeenCalledWith('/equipe');
-    expect(within(trail).queryByRole('link', { name: 'Ana' })).toBeNull();
+    expect(within(trail).queryAllByRole('link', { name: 'Ana' })).toHaveLength(0);
     expect(within(trail).getByText('Ana')).toBeTruthy();
   });
 
@@ -75,7 +76,7 @@ describe('Dashboard.Info (native)', () => {
         <Dashboard.Info title="Sobre a equipe" ariaLabel="Informações da página">Quem entra na loja.</Dashboard.Info>
       </Dashboard.Header>,
     );
-    expect(screen.queryByText('Quem entra na loja.')).toBeNull();
+    expect(screen.queryAllByText('Quem entra na loja.')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Informações da página' }));
     expect(await screen.findByText('Quem entra na loja.')).toBeTruthy();
     expect(screen.getByText('Sobre a equipe')).toBeTruthy();
@@ -106,7 +107,8 @@ describe('Dashboard.Export (native)', () => {
   it('opens no menu while held', async () => {
     mount(exportPart({ disabled: true }));
     fireEvent.click(screen.getByTestId('equipe-export-trigger'));
-    await new Promise((done) => setTimeout(done, 50));
-    expect(screen.queryByTestId('equipe-export-csv')).toBeNull();
+    await nextFrame();
+    await nextFrame();
+    expect(screen.queryAllByTestId('equipe-export-csv')).toHaveLength(0);
   });
 });

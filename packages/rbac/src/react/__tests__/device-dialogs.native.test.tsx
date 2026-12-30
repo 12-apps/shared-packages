@@ -77,7 +77,7 @@ describe('the role editor on a device', () => {
 describe('the invite on a device', () => {
   it('judges an empty role field on the first send, whatever the address', async () => {
     const host = await openInvite({ defaultInviteRole: null, inviteOptions: { roleSelect: SELECT } });
-    expect(screen.queryByTestId('invite-no-role')).toBeNull();
+    expect(screen.queryAllByTestId('invite-no-role')).toHaveLength(0);
     typeAddress('sem-arroba');
     send();
     expect(await screen.findByTestId('invite-no-role')).toBeTruthy();
@@ -96,7 +96,7 @@ describe('the invite on a device', () => {
     expect(within(screen.getByTestId('invite-dialog')).getByRole('combobox').textContent).toMatch(/Bibliotecário-chefe.*Atendente de balcão/);
     fireEvent.keyUp(screen.getByRole('listbox'), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
-    expect(screen.queryByTestId('invite-no-role')).toBeNull();
+    expect(screen.queryAllByTestId('invite-no-role')).toHaveLength(0);
     typeAddress('nova@example.com');
     send();
     expect(await screen.findByText(REFUSED.error)).toBeTruthy();

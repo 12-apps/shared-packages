@@ -92,6 +92,11 @@ interface SurfaceParts {
   device: SurfaceDevice;
 }
 
+const heldNavigate = (to: RbacWebConfig['navigate'], kept: KeptSearches | null): SurfaceParts['navigate'] => ({
+  member: holdWhileAway(kept, to?.member),
+  roleMembers: holdWhileAway(kept, to?.roleMembers),
+});
+
 function surfaceParts(config: RbacWebConfig, device: SurfaceDevice): SurfaceParts {
   const { copy } = config;
   const { permissions, governance, roleTemplates } = config.catalog;
@@ -148,10 +153,7 @@ function surfaceParts(config: RbacWebConfig, device: SurfaceDevice): SurfacePart
     readRoles: config.gatePermissions?.readRoles,
     seeds: config.roleSeeds ?? new Map(),
     config: config as RbacWebConfig,
-    navigate: {
-      member: holdWhileAway(device.kept, config.navigate?.member),
-      roleMembers: holdWhileAway(device.kept, config.navigate?.roleMembers),
-    },
+    navigate: heldNavigate(config.navigate, device.kept),
     device,
   };
 }
