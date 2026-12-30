@@ -25,39 +25,13 @@ import {
   SPINNER,
   STATUS_DOT,
   avatarErrorPaint,
-  brandAccent,
 } from './Avatar.metrics';
+import { avatarPaint } from './Avatar.paint';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
-import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import { neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 export type { ContentType };
-
-
-interface PaletteLike {
-  main: string;
-  contrastText?: string;
-  light?: string;
-  dark?: string;
-}
-
-const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
-  const neutral = controlNeutral(theme);
-  const colorMap: Record<string, PaletteLike> = {
-    primary: brandAccent(theme, 'primary', theme.palette.primary),
-    secondary: brandAccent(theme, 'secondary', theme.palette.secondary),
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    // `danger`, not `error`. This map was keyed on MUI's word while the prop
-    // took the house one, so `danger` matched nothing and fell through to
-    // primary — a red avatar rendering blue, silently.
-    danger: theme.palette.error,
-    neutral: { main: neutral.main, contrastText: neutral.contrastText },
-  };
-
-  return colorMap[color] || brandAccent(theme, 'primary', theme.palette.primary);
-};
 
 // Read from the shared metrics, not restated: the native `Avatar` reads the
 // same table, so the two renderers cannot disagree on a box. Design px; every
@@ -170,7 +144,7 @@ const glowPulseStyles = (
 // The view's own props, in one prop: one name to keep off the element.
 const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: AvatarViewProps }>(
   ({ theme, look: { variant, size, color, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
-    const palette = getColorFromTheme(theme, color);
+    const palette = avatarPaint(theme, color);
     return {
       ...boxStyles(theme, size),
       fontSize: rem(theme, glyphPx(size)),
@@ -180,7 +154,7 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
       backgroundColor: imageError ? errorPaint(theme).fill : palette.main,
-      color: imageError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
+      color: imageError ? errorPaint(theme).ink : palette.contrastText,
       ...interactiveStyles(theme, clickable, palette.main),
       ...loadingStyles(showSpinner, palette.main),
       ...variantRadius(variant, theme),

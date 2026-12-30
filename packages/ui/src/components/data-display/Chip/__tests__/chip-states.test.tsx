@@ -10,6 +10,7 @@ import { Avatar } from '../../Avatar/Avatar';
 import { Chip } from '../Chip';
 import { type ChipLook, chipColours } from '../Chip.paint';
 import { inkOn } from '../../../../tokens/hold-contrast';
+import type { UiTheme } from '../../../../tokens/theme';
 import { UiProvider } from '../../../../provider/UiProvider';
 
 afterEach(cleanup);
@@ -44,8 +45,10 @@ const nothing = (): void => undefined;
 const Portrait = ({ className }: { className?: string }) => <b className={className} style={{ backgroundColor: 'rgb(9, 8, 7)' }}>A</b>;
 /** Avatars that state their own look, or that the chip cannot read. */
 const OWN_DISCS = {
-  'an Avatar with a color': <Avatar color="danger" fallback="A" />,
   'an Avatar with a picture': <Avatar src="a.png" />,
+  'an Avatar with a colour and a picture': <Avatar color="danger" src="a.png" />,
+  'an Avatar that is loading': <Avatar color="danger" loading />,
+  'an Avatar of ours with an sx': <Avatar sx={{ backgroundColor: 'rgb(1, 2, 3)' }} fallback="A" />,
   'an Avatar with an sx': <MuiAvatar sx={{ backgroundColor: 'rgb(1, 2, 3)' }}>A</MuiAvatar>,
   'an element with a style': <span style={{ backgroundColor: 'rgb(4, 5, 6)' }}>A</span>,
   'an img': <img src="a.png" alt="" />,
@@ -53,6 +56,14 @@ const OWN_DISCS = {
 };
 /** What the chip under the house one is given for a colour. */
 const muiColour = (color: ChipLook['color']) => (color === 'danger' ? 'error' : color === 'neutral' ? 'default' : color);
+
+// jsdom ranks no selector over another, so what the chip lays on the disc is read from its rules.
+const laidOn = (theme: UiTheme, chip: React.JSX.Element): (string | undefined)[] => {
+  const { container, unmount } = render(<UiProvider theme={theme}>{chip}</UiProvider>);
+  const laid = ['color', 'background-color'].map((property) => emitted(container.querySelector('.MuiChip-root') as HTMLElement, ' .MuiChip-avatar', property));
+  unmount();
+  return laid;
+};
 
 describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s', (mode, text, nonText) => {
   const theme = themeAt(mode, [text, nonText]);
@@ -80,31 +91,34 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
     }
   });
 
-  // jsdom ranks no selector over another, so what the chip lays on the disc is read from its rules.
-  const laidOnDisc = (chip: React.JSX.Element): (string | undefined)[] => {
-    const { container, unmount } = render(<UiProvider theme={theme}>{chip}</UiProvider>);
-    const laid = ['color', 'background-color'].map((property) => emitted(container.querySelector('.MuiChip-root') as HTMLElement, ' .MuiChip-avatar', property));
-    unmount();
-    return laid;
-  };
-
   it.each(COLOURS)('leaves the disc of an avatar that states its own look alone in %s', (color) => {
     for (const [what, avatar] of Object.entries(OWN_DISCS)) {
-      const untouched = laidOnDisc(<MuiChip label="a" color={muiColour(color)} avatar={avatar} />);
+      const untouched = laidOn(theme, <MuiChip label="a" color={muiColour(color)} avatar={avatar} />);
       for (const variant of VARIANTS) {
-        expect(laidOnDisc(<Chip label="a" color={color} variant={variant} avatar={avatar} />), `${variant}, ${what}`).toEqual(untouched);
+        expect(laidOn(theme, <Chip label="a" color={color} variant={variant} avatar={avatar} />), `${variant}, ${what}`).toEqual(untouched);
       }
     }
   });
 
-  it.each(COLOURS)('dresses the disc of an Avatar that states no look in %s', (color) => {
+  it.each(COLOURS)("dresses the disc of MUI's own Avatar that states no look in %s", (color) => {
     const { words, ground } = chipColours(theme, { variant: 'filled', color }, 'pressed');
-    for (const avatar of [<Avatar key="ours" fallback="A" />, <MuiAvatar key="mui">A</MuiAvatar>]) {
-      for (const variant of VARIANTS) {
-        const [ink, disc] = laidOnDisc(<Chip label="a" color={color} variant={variant} avatar={avatar} />);
-        same(ink, words, `${variant} initials`);
-        same(disc, ground, `${variant} disc`);
-      }
+    for (const variant of VARIANTS) {
+      const [ink, disc] = laidOn(theme, <Chip label="a" color={color} variant={variant} avatar={<MuiAvatar>A</MuiAvatar>} />);
+      same(ink, words, `${variant} initials`);
+      same(disc, ground, `${variant} disc`);
+    }
+  });
+
+  it.each(COLOURS)("keeps our Avatar's own ground and ink in %s, a colour stated or not", (color) => {
+    for (const [index, own] of [undefined, ...COLOURS].entries()) {
+      const avatar = <Avatar color={own} fallback="A" dataTestId="alone" />;
+      const { unmount } = render(<UiProvider theme={theme}>{avatar}</UiProvider>);
+      const { color: ink, backgroundColor: ground } = getComputedStyle(screen.getByTestId('alone'));
+      unmount();
+      const variant = VARIANTS[index % VARIANTS.length];
+      const [words, disc] = laidOn(theme, <Chip label="a" color={color} variant={variant} avatar={avatar} />);
+      same(words, ink, `${variant}, Avatar ${own ?? 'with no colour'} initials`);
+      same(disc, ground, `${variant}, Avatar ${own ?? 'with no colour'} disc`);
     }
   });
 
@@ -128,6 +142,15 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
 
 describe.each(STEP_CASES)('a hovered Chip where the tints are solved: $primary, $mode, words at $text', (setting) => {
   const theme = solvedAt(setting);
+
+  it("draws our Avatar's initials in an ink that reads on its own ground, whatever the two colours", () => {
+    for (const [index, own] of [undefined, ...COLOURS].entries()) {
+      for (const color of ['neutral', COLOURS[index % COLOURS.length]] as const) {
+        const [ink = '', disc = ''] = laidOn(theme, <Chip label="a" color={color} avatar={<Avatar color={own} fallback="A" />} />);
+        expect(lowest(ink, [disc]), `Avatar ${own ?? 'with no colour'} in a ${color} chip`).toBeGreaterThanOrEqual(within(theme, setting.text, [disc]));
+      }
+    }
+  });
 
   it('moves its ground from the one at rest, and still reads on it', () => {
     for (const look of STEP_LOOKS) {

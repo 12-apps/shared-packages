@@ -23,6 +23,8 @@ import {
 } from './Chip.metrics';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { chipColours, type ChipColours, type ChipLook } from './Chip.paint';
+import { AVATAR_DEFAULTS } from '../Avatar/Avatar.helpers';
+import { avatarPaint } from '../Avatar/Avatar.paint';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -59,17 +61,24 @@ export const avatarFor = (
 };
 
 /** What an avatar can state its own look with; `sx`, `style` and `className` cannot be read, so they count. */
-const OWN_LOOK = ['color', 'src', 'srcSet', 'sx', 'style', 'className'];
+const OWN_LOOK = ['src', 'srcSet', 'sx', 'style', 'className'];
+
+/** What an avatar's disc is painted from: the chip's own colours, or the colour of our `Avatar`. */
+type ChipDisc = 'chip' | { avatar: string };
 
 /**
- * Whether the chip dresses this avatar's disc: a plain element, or an Avatar, that states no look. A picture, and a
- * component of the caller's, which may paint itself, are left alone.
+ * The disc the chip paints, over the grey MUI's chip gives every avatar. Our `Avatar` keeps its own ground and ink; a
+ * plain element, or MUI's `Avatar`, that states no look has none, so it takes the chip's. Nothing is painted over a
+ * picture, over a look of the caller's, or over a component of the caller's, which may paint itself.
  */
-export const bareDisc = (face?: ReactElement): boolean => {
-  if (!face) return false;
+export const discOf = (face?: ReactElement): ChipDisc | undefined => {
+  if (!face) return undefined;
   const { type, props } = face as ReactElement<Record<string, unknown>>;
-  const known = typeof type === 'string' ? type !== 'img' : type === Avatar || (type as { displayName?: string }).displayName === 'Avatar';
-  return known && OWN_LOOK.every((prop) => props[prop] === undefined);
+  if (OWN_LOOK.some((prop) => props[prop])) return undefined;
+  // While it loads, its ground is a shimmer.
+  if ((type as { displayName?: string }).displayName === 'Avatar') return props.loading ? undefined : { avatar: String(props.color ?? AVATAR_DEFAULTS.color) };
+  const plain = typeof type === 'string' ? type !== 'img' : type === Avatar;
+  return plain && !props.color ? 'chip' : undefined;
 };
 
 interface ChipStyleArgs {
@@ -78,8 +87,8 @@ interface ChipStyleArgs {
   selected?: boolean;
   clickable?: boolean;
   disabled?: boolean;
-  /** It draws an avatar that states no look, so the chip dresses its disc ({@link bareDisc}). */
-  dressesDisc?: boolean;
+  /** The disc of its avatar, where the chip paints it ({@link discOf}). */
+  disc?: ChipDisc;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
@@ -132,10 +141,14 @@ const inkRingSx = (args: ChipStyleArgs): object => ({
   outlineOffset: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.offset),
 });
 
-/** An avatar's disc: the hovered solid of the chip's colour, neutral too, under the ink that reads on it. */
-const discSx = ({ color = 'primary' }: ChipStyleArgs): object => {
-  const read = (part: 'ground' | 'words') => (theme: Theme) => chipColours(theme, { variant: 'filled', color }, 'pressed')[part];
-  return { '& .MuiChip-avatar': { color: read('words'), backgroundColor: read('ground') } };
+/** An avatar's disc: its own colours, or the hovered solid of the chip's, neutral too, under the ink that reads on it. */
+const discSx = (disc: ChipDisc, color: ChipLook['color'] = 'primary'): object => {
+  const paint = (theme: Theme): { ground?: string; words: string } => {
+    if (disc === 'chip') return chipColours(theme, { variant: 'filled', color }, 'pressed');
+    const { main, contrastText } = avatarPaint(theme, disc.avatar);
+    return { ground: main, words: contrastText };
+  };
+  return { '& .MuiChip-avatar': { color: (theme: Theme) => paint(theme).words, backgroundColor: (theme: Theme) => paint(theme).ground } };
 };
 
 const VARIANT_SX = {
@@ -221,7 +234,7 @@ const inlineSx = (variant: ChipProps['variant']): SxProps<Theme> => ({
 /** What the props add over the chip's look, in order: the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const extras: [unknown, () => unknown][] = [
-    [args.dressesDisc, () => discSx(args)],
+    [args.disc, () => discSx(args.disc as ChipDisc, args.color)],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],

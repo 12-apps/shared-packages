@@ -6,8 +6,8 @@ import { chipRole, deletesFromRoot, isClickable, makeTestId } from './Chip.helpe
 import { chipMuiSize } from './Chip.metrics';
 import {
   avatarFor,
-  bareDisc,
   chipStyles,
+  discOf,
   iconWithTestId,
   makeKeyDownHandler,
 } from './Chip.styles';
@@ -123,7 +123,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
-      sx={chipStyles({ variant, color, selected, clickable, disabled, dressesDisc: bareDisc(face), tapFloor, weight, labelSize, inline, dashed, deletes: deletesFromRoot(deletable, onDelete) })}
+      sx={chipStyles({ variant, color, selected, clickable, disabled, disc: discOf(face), tapFloor, weight, labelSize, inline, dashed, deletes: deletesFromRoot(deletable, onDelete) })}
       {...props}
     />
   );
