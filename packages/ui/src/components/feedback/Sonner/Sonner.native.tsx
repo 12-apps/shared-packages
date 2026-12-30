@@ -13,7 +13,7 @@ import { createSonnerInstance } from './Sonner.instance';
 import { moreStyle, moreTextStyle } from './Sonner.look.native';
 import type { SonnerContextType, SonnerItem, SonnerProps, SonnerProviderProps } from './Sonner.types.native';
 import { SonnerToast } from './SonnerToast.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_SONNER_LABELS } from '../../../copy/en-US.sonner';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useCompact } from '../../layout/useCompact/useCompact.native';
@@ -96,7 +96,7 @@ export function useSonner(): SonnerContextType {
  * The newest toasts, in the native toast host. The host is there with no toast
  * up too, because it learns of the keyboard only when the keyboard moves.
  */
-function SonnerStack({ toasts, dismiss, hiddenCountLabel = EN_US_UI_LABELS.sonner.hiddenCount }: {
+function SonnerStack({ toasts, dismiss, hiddenCountLabel = EN_US_SONNER_LABELS.hiddenCount }: {
   toasts: SonnerItem[];
   dismiss: (id: string) => void;
   hiddenCountLabel?: (hiddenCount: number) => string;

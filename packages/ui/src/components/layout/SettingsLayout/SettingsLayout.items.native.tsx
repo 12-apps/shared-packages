@@ -16,13 +16,12 @@ import {
   rowTextStyle,
 } from './SettingsLayout.shell.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
-import { leavesApp, useLinkPress } from './useLinkPress.native';
+import { useLinkPress } from './useLinkPress.native';
 import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { OneLink } from '../../navigation/Link/OneLink';
 
 /** What every row of the rail needs to know, whatever its item. */
 export interface RailRows {
@@ -98,7 +97,7 @@ function InertRow(props: RowProps): React.JSX.Element {
 }
 
 /** A row that answers; `press` is what makes it a link or a button. */
-function PressRow({ press, drawn, ...props }: RowProps & { press: PressableProps; drawn?: React.RefObject<View | null> }): React.JSX.Element {
+function PressRow({ press, ...props }: RowProps & { press: PressableProps }): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const { item, shape, card, activeItemId, testIdPrefix, onNavigate, parts } = props;
@@ -107,7 +106,6 @@ function PressRow({ press, drawn, ...props }: RowProps & { press: PressableProps
   return (
     <Pressable
       ref={(row) => {
-        if (drawn) drawn.current = row;
         if (row) rows.current.set(item.id, row);
         else rows.current.delete(item.id);
       }}
@@ -129,7 +127,7 @@ function PressRow({ press, drawn, ...props }: RowProps & { press: PressableProps
   );
 }
 
-function LinkRow({ to, ...row }: RowProps & { to: string; drawn: React.RefObject<View | null> }): React.JSX.Element {
+function LinkRow({ to, ...row }: RowProps & { to: string }): React.JSX.Element {
   return <PressRow {...row} press={useLinkPress(to)} />;
 }
 
@@ -137,8 +135,7 @@ function LinkRow({ to, ...row }: RowProps & { to: string; drawn: React.RefObject
 function SettingsRailItem(props: RowProps): React.JSX.Element {
   const { item, onSelectItem } = props;
   if (item.inert) return <InertRow {...props} />;
-  const to = item.href;
-  if (to) return <OneLink<View> external={leavesApp(to)}>{(drawn) => <LinkRow {...props} to={to} drawn={drawn} />}</OneLink>;
+  if (item.href) return <LinkRow {...props} to={item.href} />;
   return <PressRow {...props} press={{ role: 'button', onPress: () => onSelectItem?.(item.id) }} />;
 }
 

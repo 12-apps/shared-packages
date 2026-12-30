@@ -1,11 +1,13 @@
 /**
  * The native half of `Link.above-router.test.tsx`: where the provider is above
- * the navigator, whatever opens an address outside the app calls none of the
- * navigator's hooks. That is the `Link` and each part that moves the same way.
+ * the navigator, whatever opens an address outside the app works all the same,
+ * and stays one element when its address changes. That is the `Link` and each
+ * part that moves the same way.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Linking } from 'react-native';
+import { MemoryRouter, useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { NavigationBinding } from './Link.base';
@@ -15,6 +17,7 @@ import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { BaseListCard } from '../../data-display/DataViews/base-list-card.native';
 import { DataViewsCopyProvider } from '../../data-display/DataViews/data-views-copy-context';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { SettingsLayout } from '../../layout/SettingsLayout/SettingsLayout.native';
 import { SettingsSectionChips } from '../../layout/SettingsLayout/SettingsSectionChips.native';
 import { Breadcrumbs } from '../Breadcrumbs/Breadcrumbs.native';
@@ -40,6 +43,9 @@ const working: NavigationBinding = {
   useLocation: () => ({ pathname: '/', search: '', hash: '' }),
   useParams: () => ({}),
 };
+
+/** The real router's hooks. */
+const routed: NavigationBinding = { useNavigate, useHref, useLocation, useParams };
 
 const under = (binding: NavigationBinding, part: React.ReactNode): React.JSX.Element => (
   <UiProvider>
@@ -184,12 +190,14 @@ describe('the native parts that hold state, when their address changes', () => {
   });
 });
 
+/** The parts and the `Link` itself. */
+const EVERY: typeof PARTS = [
+  ['a text link', WIDE, (to) => <Link to={to} external={to.startsWith(HELP)}>Ajuda</Link>],
+  ['a button link', WIDE, (to) => <Link to={to} external={to.startsWith(HELP)} appearance="button">Ajuda</Link>],
+  ...PARTS,
+];
+
 describe('the focus, when an address moves between the app and the outside', () => {
-  const EVERY: typeof PARTS = [
-    ['a text link', WIDE, (to) => <Link to={to} external={to === HELP}>Ajuda</Link>],
-    ['a button link', WIDE, (to) => <Link to={to} external={to === HELP} appearance="button">Ajuda</Link>],
-    ...PARTS,
-  ];
   const link = (): HTMLElement => screen.getByRole('link', { name: /Ajuda/ });
 
   it.each(EVERY)('%s keeps it, both ways', async (_part, width, draw) => {
@@ -225,5 +233,52 @@ describe('the focus, when an address moves between the app and the outside', () 
     await waitFor(() => expect(link()).toHaveFocus());
     rerender(changed(true));
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Busca' })).toHaveFocus());
+  });
+});
+
+describe('the element, when an address moves between the app and the outside', () => {
+  const link = (): HTMLElement => screen.getByRole('link', { name: /Ajuda/ });
+
+  it.each(EVERY)('%s stays the same under the real router, with no error from React', (_part, width, draw) => {
+    setWidth(width);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const tree = (to: string) => <React.StrictMode><MemoryRouter>{under(routed, draw(to))}</MemoryRouter></React.StrictMode>;
+    const { rerender } = render(tree('/ajuda'));
+    const first = link();
+    for (const to of [HELP, '/ajuda', HELP, '/ajuda']) {
+      rerender(tree(to));
+      expect(link()).toBe(first);
+    }
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it.each(EVERY)('%s draws above the real router, again and again, with no error from React', (_part, width, draw) => {
+    setWidth(width);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const tree = (to: string) => <React.StrictMode>{under(routed, draw(to))}</React.StrictMode>;
+    const { rerender } = render(tree(HELP));
+    const first = link();
+    rerender(tree(`${HELP}?p=2`));
+    expect(link()).toBe(first);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it.each(EVERY)('%s takes the focus back from a dialog that was open over it', async (_part, width, draw) => {
+    setWidth(width);
+    const tree = (to: string, open: boolean) => under(working, (
+      <>
+        {draw(to)}
+        <Dialog open={open} onClose={() => {}} title="Aviso" dataTestId="over">corpo</Dialog>
+      </>
+    ));
+    const { rerender } = render(tree('/ajuda', false));
+    const first = link();
+    focusOn(first);
+    rerender(tree('/ajuda', true));
+    await waitFor(() => expect(first).not.toHaveFocus());
+    rerender(tree(HELP, true));
+    rerender(tree(HELP, false));
+    await waitFor(() => expect(link()).toHaveFocus());
+    expect(link()).toBe(first);
   });
 });

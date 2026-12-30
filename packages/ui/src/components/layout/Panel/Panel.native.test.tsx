@@ -26,6 +26,22 @@ describe('Panel (native)', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('breaks a long footer label into lines instead of cutting it', () => {
+    render(
+      <Panel
+        title="Pick one"
+        dataTestId="p"
+        actions={[{ label: 'Back to the list', onClick: () => undefined }]}
+        submit={{ label: 'Grant the access' }}
+        onSubmit={() => undefined}
+      />,
+    );
+    for (const words of ['Back to the list', 'Grant the access']) {
+      expect(screen.getByText(words)).not.toHaveStyle({ whiteSpace: 'nowrap' });
+      expect(screen.getByText(words)).toHaveStyle({ flexShrink: '1' });
+    }
+  });
+
   it('draws a bare string slot inside a Text, as React Native requires', () => {
     render(
       <Panel title="Pick one" hint="a hint" aside="a field" dataTestId="p">

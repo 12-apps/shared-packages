@@ -6,10 +6,9 @@ import { CHIP_TARGET, chipPillStyle, chipTextStyle, stripRowStyle, stripSpacing 
 import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { useCentredChip } from './useCentredChip.native';
-import { leavesApp, useLinkPress } from './useLinkPress.native';
+import { useLinkPress } from './useLinkPress.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { OneLink } from '../../navigation/Link/OneLink';
 import { rowPressWash } from '../RowButton/RowButton.native';
 
 interface ChipProps {
@@ -20,13 +19,12 @@ interface ChipProps {
 }
 
 /** The pressable and the pill in it; `press` is what makes it a link or a button. */
-function ChipBody({ item, active, testIdPrefix, onLayout, press, drawn }: ChipProps & { press: PressableProps; drawn?: React.RefObject<View | null> }): React.JSX.Element {
+function ChipBody({ item, active, testIdPrefix, onLayout, press }: ChipProps & { press: PressableProps }): React.JSX.Element {
   const theme = useUiTheme();
   const word = visibleStatusWord(item);
   const state = { active, attention: item.status === 'attention' };
   return (
     <Pressable
-      ref={drawn}
       {...press}
       // One name for the whole chip: a device joins its children's, and would say the visible word a second time.
       aria-label={[statusMeaning(item), item.label].filter(Boolean).join(' ')}
@@ -54,7 +52,7 @@ function ChipBody({ item, active, testIdPrefix, onLayout, press, drawn }: ChipPr
   );
 }
 
-function LinkChip({ to, ...chip }: ChipProps & { to: string; drawn: React.RefObject<View | null> }): React.JSX.Element {
+function LinkChip({ to, ...chip }: ChipProps & { to: string }): React.JSX.Element {
   return <ChipBody {...chip} press={useLinkPress(to)} />;
 }
 
@@ -91,13 +89,10 @@ export function SettingsSectionChips({
           testIdPrefix,
           onLayout: (event) => onChipLayout(item.id, event),
         };
-        const to = item.href;
-        return to === undefined ? (
+        return item.href === undefined ? (
           <ChipBody key={item.id} {...chip} press={{ role: 'button', onPress: () => onSelectItem?.(item.id) }} />
         ) : (
-          <OneLink<View> key={item.id} external={leavesApp(to)}>
-            {(drawn) => <LinkChip {...chip} to={to} drawn={drawn} />}
-          </OneLink>
+          <LinkChip key={item.id} {...chip} to={item.href} />
         );
       })}
     </ScrollView>

@@ -12,7 +12,8 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import React, {  } from 'react';
 
-import { onMedia, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { onMedia } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
 import { finishInk } from './TutorialOverlay.base';

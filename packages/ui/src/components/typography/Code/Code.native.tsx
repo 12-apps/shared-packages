@@ -36,7 +36,7 @@ import {
 } from './Code.metrics';
 import { copyText } from '../../utility/copyText/copyText.native';
 import type { CodeProps, CodeVariant } from './Code.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_CODE_LABELS } from '../../../copy/en-US.code';
 import Check from '../../../icons/glyphs/Check';
 import ContentCopy from '../../../icons/glyphs/ContentCopy';
 import { Icon } from '../../../icons/Icon.native';
@@ -267,8 +267,8 @@ const CodeBlock = React.forwardRef<View, CodeBlockProps>(
       size,
       language,
       copyable = false,
-      copyLabel = EN_US_UI_LABELS.code.copy,
-      copiedLabel = EN_US_UI_LABELS.code.copied,
+      copyLabel = EN_US_CODE_LABELS.copy,
+      copiedLabel = EN_US_CODE_LABELS.copied,
       lineNumbers = false,
       children,
       style,

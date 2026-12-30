@@ -27,9 +27,6 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
-import { MoveInto } from '../Link/MoveInto.native';
-import { OneLink } from '../Link/OneLink';
-import type { Move } from '../Link/useMove.native';
 import { DropdownMenu } from '../DropdownMenu/DropdownMenu.native';
 
 type TestId = (suffix: string, own?: string) => string;
@@ -57,29 +54,31 @@ function ActiveCrumb({ item, home, look, testID }: CrumbProps) {
   );
 }
 
-function LinkCrumb({ item, home, look, testID, drawn }: CrumbProps & { drawn: React.RefObject<View | null> }) {
+function LinkCrumb({ item, home, look, testID }: CrumbProps) {
   const target = crumbTarget(item.href);
   const { focused, handlers } = useFocusRing();
   const reach = tapReach(crumbHeight(look));
   return (
-    <MoveScope target={target}>
-      {(move, href) => (
-        <Pressable
-          ref={drawn}
-          role="link"
-          aria-label={item.ariaLabel || item.label}
-          testID={testID}
-          hitSlop={{ top: reach, bottom: reach }}
-          onPress={(event: GestureResponderEvent) => pressCrumb(item, event, { target, move })}
-          {...handlers}
-          // react-native-web draws a pressable with an address as an anchor; a device has none to show.
-          {...(Platform.OS === 'web' && href !== undefined ? { href } : {})}
-          style={({ pressed }) => [crumbBoxStyle(look), pressStateStyle(look, { pressed, focused })]}
-        >
-          <CrumbIcon item={item} home={home} look={look} active={false} />
-          <Text style={crumbTextStyle(look, false)}>{item.label}</Text>
-        </Pressable>
-      )}
+    <MoveScope needed={target !== undefined} external={target?.external === true} path={target?.external ? undefined : target?.to}>
+      {(move, bound) => {
+        const href = target?.external ? target.to : bound;
+        return (
+          <Pressable
+            role="link"
+            aria-label={item.ariaLabel || item.label}
+            testID={testID}
+            hitSlop={{ top: reach, bottom: reach }}
+            onPress={(event: GestureResponderEvent) => pressCrumb(item, event, { target, move })}
+            {...handlers}
+            // react-native-web draws a pressable with an address as an anchor; a device has none to show.
+            {...(Platform.OS === 'web' && href !== undefined ? { href } : {})}
+            style={({ pressed }) => [crumbBoxStyle(look), pressStateStyle(look, { pressed, focused })]}
+          >
+            <CrumbIcon item={item} home={home} look={look} active={false} />
+            <Text style={crumbTextStyle(look, false)}>{item.label}</Text>
+          </Pressable>
+        );
+      }}
     </MoveScope>
   );
 }
@@ -126,27 +125,27 @@ const CollapsedTrigger = React.forwardRef<View, TriggerProps>(function Collapsed
 
 function CollapsedCrumbs({ items, look, copy, testId }: { items: BreadcrumbItem[]; look: CrumbLook; copy: BreadcrumbCopy; testId: TestId }) {
   const [open, setOpen] = React.useState(false);
-  const move = React.useRef<Move>(null);
   const targets = items.map((item) => crumbTarget(item.href));
   const moving = targets.filter((target) => target !== undefined);
   return (
-    <>
-      {moving.length > 0 && <MoveInto external={moving.every((target) => target.external)} into={move} />}
-      <DropdownMenu
-        dataTestId={testId('collapsed-menu-items')}
-        onOpen={() => setOpen(true)}
-        onClose={() => setOpen(false)}
-        items={items.map((item, index) => ({
-          id: `${index}`,
-          label: item.label,
-          dataTestId: testId(`collapsed-item-${index}`),
-          onClick: () => pressCrumb(item, menuPressEvent(), { target: targets[index], move: move.current }),
-        }))}
-        trigger={
-          <CollapsedTrigger look={look} label={copy.showMore} expanded={open} testID={testId('collapsed-menu')} />
-        }
-      />
-    </>
+    <MoveScope needed={moving.length > 0} external={moving.every((target) => target.external)}>
+      {(move) => (
+        <DropdownMenu
+          dataTestId={testId('collapsed-menu-items')}
+          onOpen={() => setOpen(true)}
+          onClose={() => setOpen(false)}
+          items={items.map((item, index) => ({
+            id: `${index}`,
+            label: item.label,
+            dataTestId: testId(`collapsed-item-${index}`),
+            onClick: () => pressCrumb(item, menuPressEvent(), { target: targets[index], move }),
+          }))}
+          trigger={
+            <CollapsedTrigger look={look} label={copy.showMore} expanded={open} testID={testId('collapsed-menu')} />
+          }
+        />
+      )}
+    </MoveScope>
   );
 }
 
@@ -187,11 +186,7 @@ export function BreadcrumbEntry({ item, index, isLast, collapsedItems, showHomeI
       return <EllipsisCrumb label={item.label} look={look} copy={copy} testID={testId('ellipsis')} />;
     }
     if (item.active || isLast) return <ActiveCrumb {...crumb} testID={testId(`item-${index}`, item.dataTestId)} />;
-    return (
-      <OneLink<View> external={crumbTarget(item.href)?.external === true}>
-        {(drawn) => <LinkCrumb {...crumb} drawn={drawn} testID={testId(`link-${index}`, item.dataTestId)} />}
-      </OneLink>
-    );
+    return <LinkCrumb {...crumb} testID={testId(`link-${index}`, item.dataTestId)} />;
   };
   return (
     <View role="listitem" style={LIST_ITEM}>

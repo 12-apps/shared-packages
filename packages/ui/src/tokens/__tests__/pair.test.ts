@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { blend, decomposeColor, getLuminance, isReadable } from '../color';
 import { type UiContrastOptions } from '../contrast.core';
 import { holdContrast, inkOverWash } from '../hold-contrast';
-import { ABSOLUTE_INK } from '../ink.core';
+import { ABSOLUTE_INK } from '../absolute-ink.core';
 import { DARK_TEXT_PRIMARY } from '../ink-over';
 import { flatGrounds } from '../page-grounds.core';
 import { heldSolid, heldStops } from '../pair';

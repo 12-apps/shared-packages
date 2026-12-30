@@ -10,12 +10,11 @@ export interface LinkAddress {
 
 /**
  * Where a link points, shared by both renderers. Only an in-app path is the
- * router's to resolve: its `useHref` runs on every render of an in-app link, a
- * refused or disabled one included, and never for an `external` one.
+ * router's to resolve; `useHref` still runs on every render, as a hook must.
  */
 export function useLinkAddress(to: string, { external = false, disabled, needsRouter }: LinkAim & { disabled: boolean }): LinkAddress {
   const openable = isOpenable(to, { external });
-  const bound = useHrefOf(useLinkBinding('useHref', { external, needsRouter }), openable ? to : '/');
+  const bound = useHrefOf(useLinkBinding('useHref', { external, needsRouter }), openable && !external ? to : '/');
   const inert = disabled || !openable;
   return { inert, href: inert ? undefined : external ? to : bound };
 }
