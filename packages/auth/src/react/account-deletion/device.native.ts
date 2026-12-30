@@ -1,6 +1,4 @@
-import type { LinkPress } from "./device";
-
-export type { LinkPress } from "./device";
+import type { LinkPress } from "./device.base";
 
 /** An app has no page to leave: with no `navigate` from the host the screen stays where it is. */
 export function leaveTo(_url: string): void {

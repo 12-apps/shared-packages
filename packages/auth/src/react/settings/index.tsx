@@ -10,7 +10,7 @@ import { Text } from "@12-apps/ui/typography/Text";
 
 import type { EmailAuthSettings } from "../../email-credentials/types";
 
-import { Line } from "../line";
+import { Paragraph } from "../paragraph";
 import type { EmailAuthSettingsCopy } from "./copy";
 import type {
   EmailAuthSettingsAudit,
@@ -102,11 +102,11 @@ function AuditLine({
     .at(-1);
   if (!latest?.updatedAt) return null;
   return (
-    <Line color="secondary" size="xs" as="p" dataTestId="auth-settings-audit">
+    <Paragraph color="secondary" size="xs" dataTestId="auth-settings-audit">
       {/* A platform switch that changed silently is a support incident, so the
           screen that flips them also says who flipped them last. */}
       {copy.lastChanged(formatWhen(latest.updatedAt), latest.updatedBy)}
-    </Line>
+    </Paragraph>
   );
 }
 
@@ -173,9 +173,9 @@ function SettingsBody({
       />
 
       {!settings.enabled && (
-        <Line color="secondary" size="xs" as="p">
+        <Paragraph color="secondary" size="xs">
           {copy.verificationInertNote}
-        </Line>
+        </Paragraph>
       )}
 
       <AuditLine audit={state.snapshot.audit} copy={copy} formatWhen={formatWhen} />

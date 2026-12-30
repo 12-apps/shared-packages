@@ -5,10 +5,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * What the entries a phone app imports reach, type imports included: this
- * package ships its source, so an app's own type check reads every file an entry
- * names. The session and the root reach no screen (FUT-7308), and the screens
- * reach only what `@12-apps/ui` draws on both renderers (FUT-9320).
+ * What the entries a phone app imports reach, as Metro bundles them: the native
+ * half of each pair, and type imports with the rest. It is not an app's type
+ * check, which may read the web halves too: that is the package's native type
+ * check (`tsconfig.native.json`). The session and the root reach no screen
+ * (FUT-7308), and the screens reach only what `@12-apps/ui` draws on both
+ * renderers (FUT-9320).
  */
 const src = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 

@@ -24,6 +24,10 @@ for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as 
       expect(box?.x ?? -1, id).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? Infinity), id).toBeLessThanOrEqual(width);
     }
+    // The words of a notice's link, which may take more lines but never leave the card.
+    const card = await page.getByTestId('delete-account-view').boundingBox();
+    const words = await page.getByText('Usar ou pedir devolução').boundingBox();
+    expect((words?.x ?? 0) + (words?.width ?? Infinity)).toBeLessThanOrEqual((card?.x ?? 0) + (card?.width ?? 0));
     await page.screenshot({ path: `test-results/auth-screens-${width}-${mode}.png`, fullPage: true });
     expect(errors).toEqual([]);
   });

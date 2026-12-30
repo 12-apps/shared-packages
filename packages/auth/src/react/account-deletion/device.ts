@@ -1,11 +1,8 @@
 import { useCompact } from "@12-apps/ui/layout/useCompact";
 
-/** What the account-deletion screens do one way in a browser and another on a device; `device.native.ts` is the other. */
+import type { LinkPress } from "./device.base";
 
-/** What a notice's link takes beside its address. */
-export interface LinkPress {
-  onClick?: (event: { preventDefault: () => void }) => void;
-}
+/** What the account-deletion screens do one way in a browser and another on a device; `device.native.ts` is the other. */
 
 /** Leave for another page, when the host passed no `navigate`. */
 export function leaveTo(url: string): void {

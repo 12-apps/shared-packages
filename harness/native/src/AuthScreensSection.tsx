@@ -98,7 +98,7 @@ export function AuthScreensSection(): React.JSX.Element {
         >
           <Text>Use seu e-mail.</Text>
         </AccessCard>
-        <deletion.DeleteAccountPage forfeitAction={() => 'Usar ou pedir devolução'} />
+        <deletion.DeleteAccountPage forfeitAction={() => 'Usar ou pedir devolução do crédito antes de excluir'} />
       </Stack>
     </Section>
   );

@@ -19,10 +19,11 @@ import { Input } from "@12-apps/ui/form/Input";
 import { Box } from "@12-apps/ui/layout/Box";
 import { BoxForm } from "@12-apps/ui/layout/BoxForm";
 import { useCompact } from "@12-apps/ui/layout/useCompact";
+import { Text } from "@12-apps/ui/typography/Text";
 
 import { purgeDateWords } from "../../account-deletion/copy";
 import type { DeletionReport } from "../../account-deletion/types";
-import { Line } from "../line";
+import { Paragraph } from "../paragraph";
 import type { AccountDeletionScreenCopy } from "./copy";
 import { EN_US_ACCOUNT_DELETION_SCREEN } from "./copy.en-US";
 import { PT_BR_ACCOUNT_DELETION_SCREEN } from "./copy.pt-BR";
@@ -170,15 +171,19 @@ function isReady(report: DeletionReport, password: string): boolean {
   return report.confirm === "google" ? report.freshSignIn : password.length > 0;
 }
 
-function Heading({ ctx }: { ctx: Ctx }): JSX.Element {
-  return <Line as="h1" variant="heading">{ctx.copy.title}</Line>;
+function Heading({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <Box component="h1" m={0} direction="column">
+      <Text variant="heading">{children}</Text>
+    </Box>
+  );
 }
 
 function LoadFailed({ ctx, retry }: { ctx: Ctx; retry: () => void }): JSX.Element {
   return (
     <Box direction="column" gap={2} align="start">
-      <Heading ctx={ctx} />
-      <Line as="p" role="alert">{ctx.copy.loadFailed}</Line>
+      <Heading>{ctx.copy.title}</Heading>
+      <Paragraph role="alert">{ctx.copy.loadFailed}</Paragraph>
       <Button variant="outline" color="primary" size="md" onClick={retry}>{ctx.copy.retry}</Button>
     </Box>
   );
@@ -199,7 +204,7 @@ function Confirmation({ ctx, report, password, setPassword, error, fieldRef }: C
   if (report.confirm === "google") {
     return (
       <Box direction="column" gap={1} align="start">
-        <Line as="p" size="sm">{report.freshSignIn ? ctx.copy.googleFresh : ctx.copy.googleLead}</Line>
+        <Paragraph size="sm">{report.freshSignIn ? ctx.copy.googleFresh : ctx.copy.googleLead}</Paragraph>
         {report.freshSignIn ? null : (
           <Button variant="outline" color="primary" size="md" onClick={() => void signIn(ctx.config.freshProvider ?? "google", ctx.config.pagePath)} dataTestId="delete-account-google">{ctx.copy.googleAction}</Button>
         )}
@@ -223,7 +228,7 @@ interface NoticesProps {
 function Notices({ ctx, report, blockerAction, forfeitAction }: NoticesProps): JSX.Element {
   return (
     <>
-      {report.state === "pending" ? <Line as="p" role="status" color="secondary">{ctx.copy.alreadyPending}</Line> : null}
+      {report.state === "pending" ? <Paragraph role="status" color="secondary">{ctx.copy.alreadyPending}</Paragraph> : null}
       <Notice navigate={ctx.config.navigate} title={ctx.copy.settleFirst} testId="delete-account-blockers" rows={report.blockers.map((b) => ({ lead: "", text: b.label, href: b.href, action: blockerAction(b.kind) }))} />
       <Notice navigate={ctx.config.navigate} title={ctx.copy.forfeitTitle} testId="delete-account-forfeits" rows={report.forfeits.map((f) => ({ lead: f.amount, text: f.label, href: f.href, action: forfeitAction(f.kind) }))} />
     </>
@@ -233,8 +238,8 @@ function Notices({ ctx, report, blockerAction, forfeitAction }: NoticesProps): J
 function When({ ctx, report }: { ctx: Ctx; report: DeletionReport }): JSX.Element {
   return (
     <Box direction="column" gap={0.5}>
-      <Line as="p" size="sm" color="secondary">{ctx.copy.when(ctx.dateOf(new Date(Date.now() + report.graceDays * DAY_MS).toISOString()))}</Line>
-      <Line as="p" size="sm" color="secondary">{ctx.copy.irreversible(report.graceDays)}</Line>
+      <Paragraph size="sm" color="secondary">{ctx.copy.when(ctx.dateOf(new Date(Date.now() + report.graceDays * DAY_MS).toISOString()))}</Paragraph>
+      <Paragraph size="sm" color="secondary">{ctx.copy.irreversible(report.graceDays)}</Paragraph>
     </Box>
   );
 }
@@ -243,12 +248,12 @@ function DeleteAccountPage({ ctx, actions }: { ctx: Ctx; actions: PageProps }): 
   const page = useDeleteAccount(ctx);
   const compact = useCompact(600);
   const { report } = page;
-  if (report === null) return <Box direction="column" gap={2}><Heading ctx={ctx} /><LoadingState dataTestId="delete-account-loading" /></Box>;
+  if (report === null) return <Box direction="column" gap={2}><Heading>{ctx.copy.title}</Heading><LoadingState dataTestId="delete-account-loading" /></Box>;
   if (report === "failed") return <LoadFailed ctx={ctx} retry={page.load} />;
   return (
     <CardRoom>
       <BoxForm noValidate onSend={() => void page.submit(report)} dataTestId="delete-account-view" container="delete-account" direction="column" gap={2.5} p={cardPadding(compact)} {...CARD}>
-        <Heading ctx={ctx} />
+        <Heading>{ctx.copy.title}</Heading>
         <Box columns={2} rowGap={1} columnGap={3} below={{ container: "delete-account", width: "px(640)", columns: 1 }}>
           <Facts items={ctx.config.facts.goes} mark="×" />
           <Facts items={ctx.config.facts.stays} mark="✓" />
@@ -294,8 +299,8 @@ function PendingDeletionScreen({ ctx, purgeAt }: { ctx: Ctx; purgeAt: string }):
   return (
     <Box maxWidth="px(480)" my={4} {...(compact ? { mx: 2 } : { mx: "auto" as const, width: "100%" as const })}>
       <Box dataTestId="deletion-pending-view" direction="column" gap={2} p={cardPadding(compact)} {...CARD}>
-        <Line as="h1" variant="heading">{ctx.copy.pendingTitle(ctx.dateOf(purgeAt))}</Line>
-        <Line as="p" color="secondary">{ctx.copy.pendingBody}</Line>
+        <Heading>{ctx.copy.pendingTitle(ctx.dateOf(purgeAt))}</Heading>
+        <Paragraph color="secondary">{ctx.copy.pendingBody}</Paragraph>
         <ErrorLine message={error} />
         <Box direction="row" wrap gap={1}>
           <Button ref={cancelRef} variant="solid" color="primary" size="md" loading={busy} disabled={busy} onClick={() => void cancel()} dataTestId="deletion-pending-cancel">{ctx.copy.pendingCancel}</Button>

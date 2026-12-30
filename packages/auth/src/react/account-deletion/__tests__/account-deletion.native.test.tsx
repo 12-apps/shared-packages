@@ -56,7 +56,9 @@ describe("the Excluir minha conta page on a device", () => {
     const { DeleteAccountPage, sent, signOut } = onADevice(READY, scheduled, navigate);
     render(<DeleteAccountPage />);
     expect(await screen.findByText("Seu perfil")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Excluir conta" })).toBeTruthy();
+    // The box carries the level; the text in it is the one a screen reader stops at.
+    expect(screen.getAllByRole("heading", { level: 1, name: "Excluir conta" })[0]?.getAttribute("aria-level")).toBe("1");
+    expect(screen.getByText("Excluir conta").getAttribute("role")).toBe("heading");
     expect(screen.getByText("Seus pedidos, sem seu nome")).toBeTruthy();
 
     await user.type(screen.getByLabelText("Sua senha"), "certa123{Enter}");
@@ -116,5 +118,15 @@ describe("the Excluir minha conta page on a device", () => {
     render(<DeleteAccountPage forfeitAction={() => "Ver crédito"} />);
     await user.click(await screen.findByRole("link", { name: "Ver crédito" }));
     expect(navigate).toHaveBeenCalledExactlyOnceWith("/creditos");
+  });
+
+  it("lets a notice's link break into lines, and shrink to the card", async () => {
+    const forfeits = [{ kind: "credit", label: "Loja", amount: "R$ 18,50", href: "/creditos" }];
+    const { DeleteAccountPage } = onADevice({ ...READY, forfeits }, scheduled);
+    render(<DeleteAccountPage forfeitAction={() => "Usar ou pedir devolução"} />);
+    const words = await screen.findByText("Usar ou pedir devolução");
+    expect(getComputedStyle(words).whiteSpace).toBe("pre-wrap");
+    const room = getComputedStyle(words.parentElement as HTMLElement);
+    expect([room.flexShrink, room.minWidth]).toEqual(["1", "0px"]);
   });
 });

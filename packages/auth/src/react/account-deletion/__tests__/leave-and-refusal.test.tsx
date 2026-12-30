@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeletionReport } from "../../../account-deletion/types";
 import { createWebAccountDeletion } from "../index";
 
-/** In a browser, what the page does when the host passed no `navigate`, and what a refusal ties to the field. */
+/** In a browser, what the page does when the host passed no `navigate`, what a refusal ties to the field, and how a notice's link breaks. */
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -24,13 +24,13 @@ const READY: DeletionReport = {
 
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status });
 
-const pageOver = (answer: () => Response) =>
+const pageOver = (answer: () => Response, report: DeletionReport = READY) =>
   createWebAccountDeletion(
     {
       mount: "/api/account-deletion",
       facts: { goes: ["Seu perfil"], stays: [] },
       timeZone: "UTC",
-      fetchImpl: async (_url, init) => (init?.method === "POST" ? answer() : json(200, { data: READY })),
+      fetchImpl: async (_url, init) => (init?.method === "POST" ? answer() : json(200, { data: report })),
     },
     { useSession: () => ({ signIn: async () => undefined, signOut: async () => undefined }) },
   ).DeleteAccountPage;
@@ -59,5 +59,22 @@ describe("the Excluir minha conta page in a browser", () => {
     expect(refusal.textContent).toBe("Senha incorreta.");
     expect(field.getAttribute("aria-describedby")).toContain(refusal.id);
     expect(refusal.id).toBe("delete-account-error");
+  });
+
+  it.each([
+    { screen: "a phone", narrow: true, breaks: "normal" },
+    { screen: "a wider screen", narrow: false, breaks: "nowrap" },
+  ])("draws a notice's link on $screen so it stays in the card", async ({ narrow, breaks }) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: narrow,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const forfeits = [{ kind: "credit", label: "Loja", amount: "R$ 18,50", href: "/creditos" }];
+    const Page = pageOver(() => json(200, {}), { ...READY, forfeits });
+    render(<Page forfeitAction={() => "Usar ou pedir devolução"} />);
+    const words = await screen.findByText("Usar ou pedir devolução");
+    expect(getComputedStyle(words).whiteSpace || "normal").toBe(breaks);
   });
 });
