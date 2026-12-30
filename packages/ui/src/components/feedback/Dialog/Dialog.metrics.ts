@@ -90,7 +90,7 @@ export const DIALOG_GLASS = {
 } as const;
 
 /** `gradient`: a faint primary-into-secondary wash at 135°, over a 10px blur. */
-export const DIALOG_GRADIENT = { angleDeg: 135, stopAlpha: 0.1, blurPx: 10 } as const;
+export const DIALOG_GRADIENT = { angleDeg: 135, stopAlpha: 0.1 } as const;
 
 /** `glow`: a 40px halo of the primary hue. */
 export const DIALOG_GLOW = { blurRadius: 40, alpha: 0.3 } as const;
