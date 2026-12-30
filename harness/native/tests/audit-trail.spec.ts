@@ -69,6 +69,24 @@ const shortWords = (page: Page): Promise<{ word: string; whole: boolean }[]> =>
     }),
   );
 
+/** Each actor's role once the grid is scrolled to it. A device's line is one text, and the role its last run. */
+const rolesOnScreen = (page: Page, width: number): Promise<{ role: string; lines: number; onScreen: boolean }[]> =>
+  page.locator('[data-testid^="audit-log-actor-trail-"]').evaluateAll(
+    (actors, edge) =>
+      actors.map((actor) => {
+        actor.scrollIntoView({ block: 'center', inline: 'start' });
+        const range = document.createRange();
+        range.selectNodeContents(actor.lastChild ?? actor);
+        const rects = Array.from(range.getClientRects());
+        return {
+          role: range.toString().replace(/\s/g, ' '),
+          lines: new Set(rects.map(({ top }) => Math.round(top))).size,
+          onScreen: rects.every(({ left, right }) => left >= 0 && right <= edge),
+        };
+      }),
+    width,
+  );
+
 for (const scale of [1, 2]) {
   test(`keeps the date and every ordinary word whole at 320 px, text ${String(scale)}x`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 320, height: 844 });
@@ -83,23 +101,19 @@ for (const scale of [1, 2]) {
     expect(read.filter((word) => /^\d+\/\d+\/\d+/.test(word))).toHaveLength(3);
     expect(words.filter(({ whole }) => !whole)).toEqual([]);
 
-    // The role is one piece, and scrolling the grid brings it on screen whole.
-    for (const role of ['OWNER', 'MANAGER', 'FINANCIAL']) {
-      const piece = page.getByText(`· ${role}`, { exact: true });
-      await piece.scrollIntoViewIfNeeded();
-      await expect(piece).toBeInViewport({ ratio: 0.99 });
-    }
+    // Scrolling the grid brings each role on screen whole, on one line.
+    expect(await rolesOnScreen(page, 320)).toEqual(
+      ['· OWNER', '· MANAGER', '· FINANCIAL'].map((role) => ({ role, lines: 1, onScreen: true })),
+    );
     await testInfo.attach('actor', { body: await page.screenshot(), contentType: 'image/png' });
 
     // What the reader scrolls sideways, inside the grid's own box.
-    const gridScroll = await page.getByRole('grid').evaluate((grid) => {
-      let most = 0;
-      for (let box: Element | null = grid; box; box = box.parentElement) {
+    const gridScroll = await page.getByRole('grid').evaluate((grid) =>
+      Array.from(grid.querySelectorAll('*'))
+        .filter((box) => ['auto', 'scroll'].includes(getComputedStyle(box).overflowX))
         // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the test sets the width itself; the number is recorded, not judged.
-        most = Math.max(most, box.scrollWidth - box.clientWidth);
-      }
-      return most;
-    });
+        .reduce((most, box) => Math.max(most, box.scrollWidth - box.clientWidth), 0),
+    );
     testInfo.annotations.push({ type: 'grid-scroll-px', description: String(gridScroll) });
 
     // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: the grid may scroll in its box, never the page, at the width the test itself sets.
