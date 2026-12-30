@@ -21,7 +21,7 @@ for a host that already has the table.
 | Entry | Export | What |
 |---|---|---|
 | `.` | `OnboardingProvider` / `useOnboarding` | Client state, mutations through an injected `OnboardingStore`. |
-| `.` | `GuidedSection` | Landing hero → per-step wizard (stepper) → completed summary, driven by the persisted state. |
+| `.` | `GuidedSection`, for the web and for React Native (`react-native` condition) | Landing hero → per-step wizard (stepper) → completed summary, driven by the persisted state. |
 | `.` | `createOnboardingApiStore` / `fetchOnboardingState` | The store bound to the package's OWN endpoints, so the URL, the body shape and the date revival are stated once instead of in every host. |
 | `.` | types | `OnboardingStore`, `OnboardingStateSnapshot`, `GuidedStep`, `GuidedNav`, … |
 | `./server` | `createApiOnboarding({ db })` | The progress surface as framework-neutral route descriptors — `GET` and `PATCH` with `save` / `dismiss` / `reset`. |
@@ -29,6 +29,11 @@ for a host that already has the table.
 | `./hono` | `onboardingRouter({ db, resolveActor })` | The same surface as a mountable Hono router. `hono` is an OPTIONAL peer. |
 | `./schemas` | `onboardingPatchBodyOf(dataSchemas)` | The PATCH body as a strict zod schema, with each feature's `data` drawn from the host's per-key schemas — for a host whose own route must validate a closed input. `zod` is an OPTIONAL peer. See [Closed step data](./ADOPTING.md#closed-step-data-opt-in). |
 | `prisma/` | `onboarding.prisma` + its migration | The package OWNS the `OnboardingState` model — a host syncs it (below) rather than retyping it. |
+
+`.`, `./schemas` and `./manifest` resolve under the `react-native` condition too, to the
+same files: the section is drawn with `@12-apps/ui` alone, which has its own native half.
+A device app installs what `@12-apps/ui` needs there: `react-native`, `react-native-svg`
+and `react-native-safe-area-context`.
 
 ## The data model comes with the package
 

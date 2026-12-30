@@ -2,8 +2,8 @@
 
 import { Button } from "@12-apps/ui/form/Button";
 import { SectionOnboarding } from "@12-apps/ui/data-display/SectionOnboarding";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import type { ReactNode } from "react";
 
 import { useOnboarding } from "./onboarding-context";
@@ -197,11 +197,11 @@ export function GuidedSection({
   const startFlow = () => setStep(firstStepId, { status: "in_progress" });
   const customLanding = isLanding && renderLanding ? renderLanding(startFlow) : null;
   const stepBody = body ? (
-    <Box data-testid={`${dataTestId}-step-${activeStepId}`}>{body}</Box>
+    <Box dataTestId={`${dataTestId}-step-${activeStepId}`}>{body}</Box>
   ) : null;
 
   return (
-    <Stack spacing={5} data-testid={dataTestId}>
+    <Stack gap={5} dataTestId={dataTestId}>
       {customLanding ?? (
         <DefaultSection
           sectionStatus={sectionStatus}
@@ -225,12 +225,12 @@ export function GuidedSection({
       )}
 
       {devReset && (
-        <Box sx={{ pt: 2, borderTop: 1, borderColor: "divider", textAlign: "center" }}>
+        <Box direction="row" justify="center" pt={2} bordered="top">
           <Button
             variant="ghost"
             size="sm"
             onClick={reset}
-            data-testid={`${dataTestId}-dev-reset`}
+            dataTestId={`${dataTestId}-dev-reset`}
           >
             ↺ Resetar onboarding (dev)
           </Button>
