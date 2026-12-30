@@ -32,8 +32,17 @@ const INERT_A11Y = {
  */
 const FOCUS_TARGET = { tabIndex: -1 } as const;
 
-/** `below`'s `hidden`: out of the layout, as the web's `display: none`. */
+/** `hidden`, the box's or its `below`'s: out of the layout, as the web's `display: none`. */
 export const HIDDEN = { display: 'none' } as const;
+
+/** A hidden box is out of the screen reader's reach on both platforms, whatever its style does there. */
+const HIDDEN_A11Y = {
+  'aria-hidden': true,
+  importantForAccessibility: 'no-hide-descendants',
+  accessibilityElementsHidden: true,
+} as const;
+
+export const hiddenA11y = (hidden: boolean) => (hidden ? HIDDEN_A11Y : {});
 
 /** An `inert` box as props of a `View`: what assistive technology is told, and the touches it takes away. */
 export const inertState = (inert: boolean | undefined) => (inert ? { a11y: INERT_A11Y, style: styles.inert } : { a11y: {}, style: null });

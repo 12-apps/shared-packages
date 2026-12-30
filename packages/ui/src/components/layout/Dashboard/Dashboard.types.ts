@@ -1,15 +1,20 @@
 import type { ElementType, ReactNode } from 'react';
-import type { DashboardBaseProps, DashboardBodyBaseProps, DashboardHeaderBaseProps } from './Dashboard.base';
+import type {
+  DashboardBaseProps,
+  DashboardBodyBaseProps,
+  DashboardBreadcrumbBaseProps,
+  DashboardBreadcrumbItem,
+  DashboardHeaderBaseProps,
+} from './Dashboard.base';
 
 import type { HeaderActionsProps } from '../../form/HeaderActions';
 
-/** A single breadcrumb entry for `<Dashboard.Breadcrumb>`. */
-export interface DashboardBreadcrumbItem {
-  /** Visible label. */
-  label: string;
-  /** Optional link target; omit for the current (last) crumb. */
-  href?: string;
-}
+export type {
+  DashboardBreadcrumbItem,
+  DashboardExportFormat,
+  DashboardExportProps,
+  DashboardInfoProps,
+} from './Dashboard.base';
 
 /** Props for the root `<Dashboard>` provider/layout. */
 export interface DashboardProps extends DashboardBaseProps {
@@ -18,32 +23,15 @@ export interface DashboardProps extends DashboardBaseProps {
 }
 
 /** Props for `<Dashboard.Breadcrumb>`. */
-export interface DashboardBreadcrumbProps {
-  /** Ordered crumbs, root first. */
-  items: DashboardBreadcrumbItem[];
+export interface DashboardBreadcrumbProps extends DashboardBreadcrumbBaseProps {
   /** Render function for links, e.g. a Next.js `<Link>`. Defaults to `<a>`. */
   renderLink?: (item: DashboardBreadcrumbItem, children: ReactNode) => ReactNode;
-  /**
-   * The trail's landmark name. @default "breadcrumb" — a host passes
-   * `UI_LABELS[locale].dashboard.breadcrumb`.
-   */
-  ariaLabel?: string;
   className?: string;
 }
 
 /** Props for `<Dashboard.Header>` — the title row that hosts action parts. */
 export interface DashboardHeaderProps extends DashboardHeaderBaseProps {
   className?: string;
-}
-
-/** Props for `<Dashboard.Info>` — an `[i]` popover summarising the page. */
-export interface DashboardInfoProps {
-  /** Popover heading. REQUIRED — the fallback was the English "About this page". */
-  title: ReactNode;
-  /** Popover body content. */
-  children: ReactNode;
-  /** Accessible label for the trigger. REQUIRED — the fallback was the English "Page information". */
-  ariaLabel: string;
 }
 
 /** Props for `<Dashboard.FilterToggle>` — the funnel icon. */
@@ -111,31 +99,6 @@ export interface DashboardSettingsLinkProps extends DashboardSettingsBaseProps {
 export type DashboardSettingsProps =
   | DashboardSettingsDialogProps
   | DashboardSettingsLinkProps;
-
-/** A single export format offered by `<Dashboard.Export>`. */
-export interface DashboardExportFormat {
-  /** Stable id passed back to `onExport`, e.g. `"csv"`. */
-  id: string;
-  /** Menu item label, e.g. `"CSV (.csv)"`. */
-  label: string;
-}
-
-/** Props for `<Dashboard.Export>` — the export dropdown. */
-export interface DashboardExportProps {
-  /** Offered formats. Defaults to CSV, Excel and JSON. */
-  formats?: DashboardExportFormat[];
-  /** Invoked with the chosen format id. */
-  onExport: (formatId: string) => void;
-  /**
-   * Button label. REQUIRED — the fallback was the English "Export" (FUT-2568).
-   */
-  label: ReactNode;
-  /**
-   * Holds the button while what it would export is not read yet: pressed,
-   * it would download an empty file (FUT-8315).
-   */
-  disabled?: boolean;
-}
 
 /** Props for `<Dashboard.Action>` — a slot for a primary/secondary button. */
 export interface DashboardActionProps {
