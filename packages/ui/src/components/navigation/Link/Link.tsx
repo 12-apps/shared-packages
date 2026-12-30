@@ -8,7 +8,10 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { openerOf, useLinkBinding } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
-import { inkFor, wordOf } from '../../../tokens/ink-for';
+import { alpha } from '../../../tokens/color';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { inkFor, type InkLayer, wordOf } from '../../../tokens/ink-for';
+import { overlayAlpha } from '../../../tokens/raised-paper.core';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -115,9 +118,14 @@ export const linkTapStyles =
 /** `underline`: the line in the words' own ink; MUI's is that ink at 0.4, too faint to be seen as a line. */
 const RESTING_LINE: CSSObject = { textDecorationColor: 'currentcolor' };
 
-/** An underlined link stands in rows a table tints under the mouse, so its ink holds on that tint too. */
+/** The white MUI lays over a dark card or table (an elevation-1 paper), there or not: a link does not know which it is on. */
+const PAPER_LIFT: InkLayer = [alpha(ABSOLUTE_INK.white, 0), alpha(ABSOLUTE_INK.white, overlayAlpha(1))];
+
+/** An underlined link stands in rows a table tints under the mouse, so its ink holds on that tint too, lifted paper included. */
+const rowGrounds = ({ palette }: Theme): InkLayer[] => [...(palette.mode === 'dark' ? [PAPER_LIFT] : []), palette.action.hover];
+
 const linkInk = (theme: Theme, underline: boolean | undefined): string =>
-  inkFor(theme, { ...wordOf(theme.palette.primary), on: underline ? [theme.palette.action.hover] : [] });
+  inkFor(theme, { ...wordOf(theme.palette.primary), on: underline ? rowGrounds(theme) : [] });
 
 /** How a text link is drawn: its line, and the room `minTapHeight` gives it. */
 const textLook = (underline: boolean | undefined, tapFloor: LinkProps['minTapHeight']) => ({

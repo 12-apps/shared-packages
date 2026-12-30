@@ -25,15 +25,16 @@ describe('Link underline (web)', () => {
 });
 
 describe('Link underline ink (web)', () => {
-  // The paper under a table row's hover tint: 4% black in light, 8% white in dark.
-  it.each([['light', '#f5f5f5'], ['dark', '#252525']] as const)('reads on a row under the mouse, %s', (mode, tinted) => {
+  // The paper under a table row's hover tint: 4% black in light, 8% white in dark, where the
+  // table's paper is also lifted by MUI's 5% white. Drawn in a browser it is rgb(47, 47, 47).
+  it.each([['light', ['#f5f5f5']], ['dark', ['#252525', '#2f2f2f', '#303030']]] as const)('reads on a row under the mouse, %s', (mode, tinted) => {
     render(
       <UiProvider theme={{ mode }}>
         <Link to="/x" underline dataTestId="lined">Pedido</Link>
         <Link to="/x" dataTestId="plain">Pedido</Link>
       </UiProvider>,
     );
-    expectHeldFrom(getComputedStyle(screen.getByTestId('lined')).color, getComputedStyle(screen.getByTestId('plain')).color, [tinted]);
+    expectHeldFrom(getComputedStyle(screen.getByTestId('lined')).color, getComputedStyle(screen.getByTestId('plain')).color, tinted);
   });
 });
 

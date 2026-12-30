@@ -138,7 +138,7 @@ the segment to the next param.
 | `replace`, `state` | passed to `navigate` |
 | `appearance` | `text` (default), an inline link; `button`, the house `Button`, a label that wraps centred on every line (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`, `fullWidth`) |
 | `minTapHeight` | the least height a finger can press, in design px (`40`). On a text link only the anchor's box grows, above and below the words; the text, its line and its neighbours stay put, so leave room where another control is near |
-| `underline` | a text link is underlined at rest too, not only under the pointer: for a word that no sentence tells apart as a link (a table's cell). Its ink also holds on the tint a table row takes under the mouse |
+| `underline` | a text link is underlined at rest too, not only under the pointer: for a word that no sentence tells apart as a link (a table's cell). Its ink also holds on the tint a table row takes under the mouse, in dark also where MUI lifts the table's paper |
 | `disabled` | muted, no `href`, goes nowhere |
 | `wrapLabel` | `appearance="button"` only: a label that does not fit breaks onto more lines, as `Button`'s: nothing changes on the web, where it already does; on native it is otherwise one line with an ellipsis. Needs a capped width (`fullWidth`, a parent's width) |
 | `onClick` | runs before the move; on the web, `preventDefault()` in it cancels the move |
