@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
+import { Box } from "@12-apps/ui/layout/Box";
 import { Heading } from "@12-apps/ui/typography/Heading";
 import { Paragraph } from "@12-apps/ui/typography/Paragraph";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
@@ -66,7 +67,7 @@ export function CheckEmailPanel({
   notice,
 }: CheckEmailPanelProps): JSX.Element {
   return (
-    <div data-testid="check-email" data-email={email}>
+    <Box dataTestId="check-email" data-email={email}>
       <Heading level="h2">{copy.title}</Heading>
       <Paragraph data-testid="check-email-address">{copy.description(email)}</Paragraph>
       {notice ? (
@@ -95,6 +96,6 @@ export function CheckEmailPanel({
       <Button variant="ghost" onClick={onChangeEmail} data-testid="check-email-change">
         {copy.changeEmail}
       </Button>
-    </div>
+    </Box>
   );
 }

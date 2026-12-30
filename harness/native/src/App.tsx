@@ -7,6 +7,7 @@ import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
+import { AuthScreensSection } from './AuthScreensSection';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
 import { EdgePairs } from './ChoiceRowPieces';
@@ -48,6 +49,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
+  'auth-screens': () => <AuthScreensSection />,
 };
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
@@ -95,6 +97,7 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
+ * `?view=auth-screens` renders the screens of `@12-apps/auth/react`.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`

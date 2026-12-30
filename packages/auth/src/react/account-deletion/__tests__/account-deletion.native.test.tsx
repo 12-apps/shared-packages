@@ -1,0 +1,110 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { DeletionReport } from "../../../account-deletion/types";
+import { createWebAccountDeletion } from "../index";
+
+/** "Excluir minha conta" and the pending-deletion screen as a React Native app draws them. */
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const READY: DeletionReport = {
+  state: "active",
+  purgeAt: null,
+  graceDays: 15,
+  blockers: [],
+  forfeits: [],
+  confirm: "password",
+  freshSignIn: false,
+  canSchedule: true,
+};
+
+const json = (status: number, body: unknown): Response =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+/** The screens over one scripted answer to every POST; `navigate` only when the host passes one. */
+function onADevice(report: DeletionReport, answer: () => Response, navigate?: (url: string) => void) {
+  const sent: unknown[] = [];
+  const fetchImpl = async (_url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    if (init?.method !== "POST") return json(200, { data: report });
+    sent.push(init.body === undefined ? undefined : JSON.parse(String(init.body)));
+    return answer();
+  };
+  const signOut = vi.fn(async () => undefined);
+  const feature = createWebAccountDeletion(
+    {
+      mount: "https://shop.example/api/account-deletion",
+      facts: { goes: ["Seu perfil"], stays: ["Seus pedidos, sem seu nome"] },
+      timeZone: "UTC",
+      fetchImpl,
+      ...(navigate ? { navigate } : {}),
+    },
+    { useSession: () => ({ signIn: async () => undefined, signOut }) },
+  );
+  return { ...feature, sent, signOut };
+}
+
+const scheduled = (): Response => json(200, { data: { purgeAt: "2026-12-04T15:00:00.000Z" } });
+
+describe("the Excluir minha conta page on a device", () => {
+  it("draws the facts, sends with the return key and leaves through the host", async () => {
+    const user = userEvent.setup();
+    const navigate = vi.fn();
+    const { DeleteAccountPage, sent, signOut } = onADevice(READY, scheduled, navigate);
+    render(<DeleteAccountPage />);
+    expect(await screen.findByText("Seu perfil")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Excluir conta" })).toBeTruthy();
+    expect(screen.getByText("Seus pedidos, sem seu nome")).toBeTruthy();
+
+    await user.type(screen.getByLabelText("Sua senha"), "certa123{Enter}");
+    await waitFor(() => expect(navigate).toHaveBeenCalledExactlyOnceWith("/"));
+    expect(sent).toEqual([{ password: "certa123" }]);
+    expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it("does not report a scheduled deletion as failed when the host passed no navigate", async () => {
+    const user = userEvent.setup();
+    const { DeleteAccountPage, sent, signOut } = onADevice(READY, scheduled);
+    render(<DeleteAccountPage />);
+    await user.type(await screen.findByLabelText("Sua senha"), "certa123");
+    // A device has no `location` to leave through.
+    vi.stubGlobal("location", undefined);
+    await user.click(screen.getByTestId("delete-account-submit"));
+
+    await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+    // What follows the sign-out has run: a failure would be on the page by now.
+    await act(async () => undefined);
+    expect(sent).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("says a wrong password as an alert, and keeps what was typed", async () => {
+    const user = userEvent.setup();
+    const refused = (): Response => json(403, { error: "Senha incorreta.", code: "wrong-password" });
+    const { DeleteAccountPage } = onADevice(READY, refused, vi.fn());
+    render(<DeleteAccountPage />);
+    const field = await screen.findByLabelText("Sua senha");
+    await user.type(field, "errada12");
+    await user.click(screen.getByTestId("delete-account-submit"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Senha incorreta.");
+    expect(field).toMatchObject({ value: "errada12" });
+  });
+
+  it("opens what blocks the deletion through the host's navigate", async () => {
+    const user = userEvent.setup();
+    const navigate = vi.fn();
+    const blocked: DeletionReport = {
+      ...READY,
+      canSchedule: false,
+      blockers: [{ kind: "order", label: "Um pedido em andamento na Loja.", href: "/pedidos/1" }],
+    };
+    const { DeleteAccountPage } = onADevice(blocked, scheduled, navigate);
+    render(<DeleteAccountPage blockerAction={() => "Ver pedido"} />);
+    expect((await screen.findByTestId("delete-account-blockers")).textContent).toContain("Um pedido em andamento na Loja.");
+    await user.click(screen.getByRole("link", { name: "Ver pedido" }));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith("/pedidos/1");
+  });
+});

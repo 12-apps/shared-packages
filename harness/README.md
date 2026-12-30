@@ -29,7 +29,8 @@ screens of its `./react`, `@12-apps/integration-log-ui` for its diagnostics
 screen (`?view=integration-log`) with the `@12-apps/wiring` that types its
 manifest, `@12-apps/notifications` for its mail preview page
 (`?view=email-previews`) and its toast host (`?view=toast-host`), `@12-apps/pwa` for its pull and its
-invite, `@12-apps/auth` for its session (`./react/session`), plus the five packages whose portable
+invite, `@12-apps/auth` for its session (`./react/session`)
+and its screens (`./react`, `?view=auth-screens`), plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `app-shell/react/server-data-views` and `observability-frontend/react`, both drawn at `?view=route`,
 `app-shell/react` (`createNativeAppShell`), drawn at `?view=shell`,
