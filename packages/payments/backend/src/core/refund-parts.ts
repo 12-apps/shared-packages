@@ -30,7 +30,8 @@ export function refundPartId(refund: RefundSnapshot): string | null {
   return id && id !== providerChargeId ? id : null;
 }
 
-const sumOf = (parts: readonly RefundPart[]): number => parts.reduce((sum, part) => sum + part.cents, 0);
+/** The parts added up, whatever their state. */
+export const sumOf = (parts: readonly RefundPart[]): number => parts.reduce((sum, part) => sum + part.cents, 0);
 
 /** What the parts alone prove went back: those with an id add up, one without never does. */
 export function returnedPartsCents(parts: readonly RefundPart[] = []): number {

@@ -1,5 +1,5 @@
 import type { RefundPart } from './refund-part';
-import { returnedPartsCents } from './refund-parts';
+import { returnedPartsCents, sumOf } from './refund-parts';
 import { asksStillOpen, baselineMs, baselineOf, explainedCents, isPart, moneyBack } from './refund-series-part';
 import type { RefundSeriesRow } from './refund-series-store';
 import { refundableCents } from './refundable';
@@ -77,7 +77,6 @@ function matched(parts: readonly RefundPart[], rows: readonly RefundSeriesRow[])
   return { strangers, left };
 }
 
-const sumOf = (parts: readonly RefundPart[]): number => parts.reduce((sum, part) => sum + part.cents, 0);
 const pendingOf = (parts: readonly RefundPart[]): RefundPart[] => parts.filter((part) => part.state === 'PENDING');
 
 /** The refunded total the snapshot tells; 0 when it cannot say. */
