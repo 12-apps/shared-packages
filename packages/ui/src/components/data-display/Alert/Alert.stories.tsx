@@ -11,7 +11,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Alert } from './Alert';
+import { Icon } from '../../../icons/Icon';
 import { COLOR_VALUES } from '../../../tokens/scales';
+import { Button as UiButton } from '../../form/Button';
+import { Stack as UiStack } from '../../layout/Stack';
 
 const meta = {
   title: 'Feedback/Alert',
@@ -586,5 +589,23 @@ export const Responsive: Story = {
         </Box>
       </Stack>
     </Box>
+  ),
+};
+
+const LONG_WORDS =
+  'The address was checked again a moment ago and it still answers at another place, so wait a little before the next try.';
+
+/** `action` stands where `closable` draws its X, and wins over it; the words beside it wrap. */
+export const WithAction: Story = {
+  render: () => (
+    <UiStack gap={2}>
+      <Alert
+        variant="warning"
+        description={LONG_WORDS}
+        action={<UiButton variant="text" size="sm" tapSize="px(40)" icon={<Icon name="Close" size="xs" />} aria-label="Fechar o aviso" />}
+      />
+      <Alert variant="success" title="Record found" description={LONG_WORDS} closable closeLabel="Fechar o aviso" action="Just now" />
+      <Alert variant="info" title="Short words" action={<UiButton variant="text" size="sm">Undo</UiButton>} />
+    </UiStack>
   ),
 };

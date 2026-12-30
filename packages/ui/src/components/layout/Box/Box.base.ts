@@ -57,6 +57,12 @@ export interface BoxTint {
 }
 /** A scroll margin: spacing units like `mt`, or a CSS length expression ({@link BoxLengthExpression}). */
 export type BoxScrollMargin = number | BoxLengthExpression;
+
+/** `revealKey` with a say in where the box goes: `nearest`, as the bare key, moves it by only what it needs. */
+export interface BoxReveal {
+  key: string | number;
+  align?: 'nearest' | 'start';
+}
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
 /** A size of the box: a {@link BoxDimension}, or a measured `px(N)` ({@link BoxPx}) that keeps its px at any text size. */
@@ -355,11 +361,20 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    */
   scrollMarginTop?: number;
   /**
+   * The same room under the box, for one that stands above a bar over the scroller's foot: it stops that far
+   * above the bottom edge, and one closer to it than that is moved. The web's `scroll-margin-bottom`; on
+   * native what `revealKey` keeps.
+   */
+  scrollMarginBottom?: number;
+  /**
    * Brings the box into view in the scroller around it when it is first drawn with a key and each time the
    * key changes. The same key moves nothing, so count the attempts instead of passing the message: a second
    * refusal in the same words is seen too. A box fully in view moves nothing, and it takes no focus.
+   *
+   * `{ key, align: 'start' }` puts the box's top at the scroller's top edge instead (`scrollMarginTop` below
+   * it), in view or not: a row the screen comes back to, whose content has to be seen and not only its head.
    */
-  revealKey?: string | number;
+  revealKey?: string | number | BoxReveal;
   /**
    * The room each control INSIDE the box keeps when the focus brings it into view, for a list that scrolls
    * under a bar that sticks to an edge: with it, Tab never stops on a button behind the bar. `top` and
@@ -378,7 +393,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

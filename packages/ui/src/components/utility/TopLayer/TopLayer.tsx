@@ -2,7 +2,7 @@ import Modal from '@mui/material/Modal/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { ownWords } from '../../../platform/words-around';
+import { outsideWords } from '../../../platform/words-around';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
 import { TOP_LAYER_ABOVE_STACKED_OVERLAY } from './TopLayer.metrics';
@@ -104,7 +104,7 @@ export function TopLayer({
           outline: 'none',
         }}
       >
-        {ownWords(children)}
+        {outsideWords(children)}
       </div>
     </Modal>
   );

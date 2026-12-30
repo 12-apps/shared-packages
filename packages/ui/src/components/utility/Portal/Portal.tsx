@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { PortalProps } from './Portal.types';
-import { ownWords } from '../../../platform/words-around';
+import { outsideWords } from '../../../platform/words-around';
 
 export const Portal: React.FC<PortalProps> = ({
   children,
@@ -36,5 +36,5 @@ export const Portal: React.FC<PortalProps> = ({
 
   const targetContainer = container || defaultContainer.current || document.body;
 
-  return createPortal(ownWords(children), targetContainer);
+  return createPortal(outsideWords(children), targetContainer);
 };

@@ -3,10 +3,10 @@
  * a screen that runs on every device.
  *
  * `@12-apps/entitlements/react` also ships the plan pages and the compare
- * dialog, which are MUI and reach the DOM, so a React Native bundle cannot take
- * that entry. What a screen needs to gate a control on the plan is only the
- * provider, the hooks and the headless `Entitled` / `Locked`, and those are
- * plain React: this entry re-exports exactly them, and its `exports` entry
+ * dialog, which draw with `@12-apps/ui`. What a screen needs to gate a control
+ * on the plan is only the provider, the hooks and the headless `Entitled` /
+ * `Locked`, and those are plain React with no components behind them: this
+ * entry re-exports exactly them, and its `exports` entry
  * carries a `react-native` condition that names the same file, because there is
  * nothing platform-specific to swap.
  *
