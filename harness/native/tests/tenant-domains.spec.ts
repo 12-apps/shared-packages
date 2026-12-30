@@ -25,9 +25,7 @@ const topOf = async (page: Page, name: string): Promise<number> => {
 const copyOffsets = (page: Page): Promise<number[]> =>
   page.getByTestId('domain-record-copy').evaluateAll((all) =>
     all.map((button) => {
-      let around = button.parentElement;
-      while (around !== null && around.querySelector('input') === null) around = around.parentElement;
-      const field = around?.querySelector('input')?.getBoundingClientRect();
+      const field = button.closest('div:has(input)')?.querySelector('input')?.getBoundingClientRect();
       return Math.abs((field?.bottom ?? Number.NaN) - button.getBoundingClientRect().bottom);
     }),
   );
