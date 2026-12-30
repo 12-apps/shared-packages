@@ -162,6 +162,31 @@ async function resendContingency(deps: Deps, input: { ownerId: string; documentI
   return deps.ctx.advance(document, { kind: "RESIGN", answer: outcome.answer, sale, totals, buyerTaxId, xmlKey });
 }
 
+/**
+ * The store gives up a contingency NFC-e SEFAZ rejected, instead of correcting
+ * and resending it (FUT-9466): it becomes ABANDONED, final and no longer the
+ * subject's live document, so the sale may be issued again. Its number is
+ * never voided (the buyer holds its DANFE), and the block counts it as used.
+ * Idempotent: an ABANDONED document is answered as it is, with no new event.
+ * Anything else — an online rejection among them — is TRANSITION_REFUSED.
+ */
+async function giveUpContingency(deps: Deps, input: { ownerId: string; documentId: string }): Promise<FiscalDocument> {
+  const document = await requireDocument(deps, input.ownerId, input.documentId);
+  if (document.status === "ABANDONED") return document;
+  if (document.status !== "REJECTED" || document.seriesKind !== "CONTINGENCY") {
+    throw new FiscalDocumentError("TRANSITION_REFUSED", `document ${document.id} is not a rejected contingency NFC-e.`);
+  }
+  try {
+    return await deps.ctx.advance(document, { kind: "GIVE_UP" });
+  } catch (error) {
+    // A concurrent give-up won the write: answer its result, still one event.
+    if (!(error instanceof FiscalDocumentError) || error.code !== "CONFLICT") throw error;
+    const now = await requireDocument(deps, input.ownerId, input.documentId);
+    if (now.status === "ABANDONED") return now;
+    throw error;
+  }
+}
+
 async function cancel(
   deps: Deps,
   input: { ownerId: string; documentId: string; reason: string },
@@ -352,6 +377,8 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
     issueOffline: issueOffline.bind(null, deps),
     takeOffline: takeOffline.bind(null, deps),
     resendContingency: resendContingency.bind(null, deps),
+    /** Give up a rejected contingency NFC-e instead of resending it: ABANDONED, final, the sale free to issue again. Idempotent. */
+    giveUpContingency: giveUpContingency.bind(null, deps),
     /** Cancel an authorised document. A refusal (late, say) answers the issuer's failure and changes nothing. */
     cancel: cancel.bind(null, deps),
     /**
