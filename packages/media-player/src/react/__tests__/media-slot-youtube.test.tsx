@@ -47,6 +47,10 @@ function mount(props: MediaSlotProps, options: { strict?: boolean } = {}) {
     get poster() {
       return utils.container.querySelector('[data-testid="media-slot-poster"]') as HTMLImageElement | null;
     },
+    /** The still in the video's shape, while it is on its way. */
+    get coming() {
+      return utils.container.querySelector('[data-testid="media-slot-still"]') as HTMLImageElement | null;
+    },
   };
 }
 
@@ -60,10 +64,10 @@ const settle = async (): Promise<void> => {
 const player = (index = 0): FakePlayer => FakePlayer.instances[index] as FakePlayer;
 
 describe('MediaSlot youtube', () => {
-  it('shows the still in the shape of the video as the poster and as the blurred fill, until the first frame plays', async () => {
+  it('shows the thumbnail at once as the poster and as the blurred fill, until the first frame plays', async () => {
     const view = mount(youtube());
     await settle();
-    const thumbnail = `https://i.ytimg.com/vi/${ID}/oar2.jpg`;
+    const thumbnail = `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`;
     expect(view.poster?.getAttribute('src')).toBe(thumbnail);
     expect(view.poster?.style.visibility).toBe('visible');
     expect(view.container.querySelector('[data-media-blur] img')?.getAttribute('src')).toBe(thumbnail);
@@ -309,7 +313,7 @@ describe('MediaSlot youtube', () => {
     const view = mount(youtube({ fit }));
     await settle();
     expect(frameOf(view)).toEqual(['1920px', '1080px']);
-    answer(view.poster, width, height);
+    answer(view.coming, width, height);
     expect(frameOf(view)).toEqual(frame);
     expect(FakePlayer.instances).toHaveLength(1);
   });
@@ -321,7 +325,8 @@ describe('MediaSlot youtube', () => {
     measured(1080, 1920);
     const view = mount(youtube());
     await settle();
-    refuse(view.poster);
+    refuse(view.coming);
+    expect(view.coming).toBeNull();
     const thumbnail = `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`;
     expect([view.poster?.getAttribute('src'), blurOf(view)]).toEqual([thumbnail, thumbnail]);
     answer(view.poster, 320, 180);
@@ -333,39 +338,74 @@ describe('MediaSlot youtube', () => {
     expect(FakePlayer.instances).toHaveLength(1);
   });
 
-  it('takes the thumbnail when the still never answers, before the player can be on screen', async () => {
+  it('takes a still that comes late, as long as the video was not on screen: the same picture, now seen', async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    act(() => { player().ready(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    act(() => { player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
+    const { coming } = view;
+    const shaped = `https://i.ytimg.com/vi/${ID}/oar2.jpg`;
+    expect([view.poster?.getAttribute('src'), coming?.getAttribute('src'), coming?.style.visibility]).toEqual([`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`, shaped, 'hidden']);
+    answer(coming, 720, 1280);
+    expect([frameOf(view), blurOf(view), view.coming]).toEqual([['607px', '1080px'], shaped, null]);
+    expect(view.poster).toBe(coming);
+    expect(view.poster?.style.visibility).toBe('visible');
+    expect(view.container.querySelectorAll('[data-testid="media-slot-poster"]')).toHaveLength(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect([view.frameHost.style.visibility, frameOf(view)]).toEqual(['visible', ['607px', '1080px']]);
+    expect(FakePlayer.instances).toHaveLength(1);
+  });
+
+  it('stops waiting at the first clean frame: frame, poster and blur stay 16:9, also after the video ends', async () => {
     measured(1920, 1080);
     const view = mount(youtube());
     await settle();
     act(() => { player().ready(); player().emitState(1); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(2900); });
-    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
-    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
-    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
-    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
-    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
+    const { coming } = view;
+    expect(coming).not.toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect([view.frameHost.style.visibility, view.coming]).toEqual(['visible', null]);
+    answer(coming, 720, 1280);
+    act(() => { player().emitState(0); });
+    const thumbnail = `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`;
+    expect([frameOf(view), view.poster?.getAttribute('src'), blurOf(view)]).toEqual([['1920px', '1080px'], thumbnail, thumbnail]);
+    expect(view.poster?.style.visibility).toBe('visible');
     expect(view.onFail).not.toHaveBeenCalled();
   });
 
-  it('leaves the frame of a video on screen as it is when its shape is told late', async () => {
+  it('keeps the frame when the still answers at the very moment the video is on screen', async () => {
     measured(1920, 1080);
-    const page = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     const view = mount(youtube());
     await settle();
     act(() => { player().ready(); player().emitState(1); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
-    page.mockReturnValue('visible');
-    expect(view.frameHost.style.visibility).toBe('visible');
-    answer(view.poster, 720, 1280);
-    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
+    // The answer is in before the slot is drawn again.
+    act(() => {
+      vi.advanceTimersByTime(200);
+      answer(view.coming, 720, 1280);
+    });
+    expect([view.frameHost.style.visibility, frameOf(view)]).toEqual(['visible', ['1920px', '1080px']]);
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
+  });
+
+  it('takes the still in the shape of the video when the thumbnail fails', async () => {
+    const view = mount(youtube());
+    await settle();
+    fireEvent.error(view.poster as HTMLImageElement);
+    expect(view.poster).toBeNull();
+    answer(view.coming, 720, 1280);
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
   });
 
   it.each([[120, 160], [160, 90]])('takes a still that is no grey picture, %i by %i, for the shape', async (width, height) => {
     measured(1920, 1080);
     const view = mount(youtube());
     await settle();
-    answer(view.poster, width, height);
+    answer(view.coming, width, height);
     expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
   });
 
@@ -373,6 +413,7 @@ describe('MediaSlot youtube', () => {
     measured(1920, 1080);
     const view = mount(youtube({ poster: 'mine.jpg' }));
     await settle();
+    expect(view.coming).toBeNull();
     answer(view.poster, 720, 1280);
     expect(frameOf(view)).toEqual(['1920px', '1080px']);
   });
@@ -381,14 +422,14 @@ describe('MediaSlot youtube', () => {
     measured(1920, 1080);
     const view = mount(youtube());
     await settle();
-    answer(view.poster, 720, 1280);
+    answer(view.coming, 720, 1280);
     changeSlot(view, youtube({ videoId: OTHER }));
     await settle();
     expect(frameOf(view)).toEqual(['1920px', '1080px']);
-    fireEvent.error(view.poster as HTMLImageElement);
+    fireEvent.error(view.coming as HTMLImageElement);
     changeSlot(view, youtube());
     await settle();
-    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
+    expect(view.coming?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
   });
 
   it('tells the host when the video is clean on screen and when it stops, and a failure by onFail only', async () => {

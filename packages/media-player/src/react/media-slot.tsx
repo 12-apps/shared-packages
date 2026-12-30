@@ -1,6 +1,6 @@
 import { MediaStage, StageEmbed, StageImage, StageVideo } from '@12-apps/ui/media/MediaStage';
 import type { StageFit, StageShape } from '@12-apps/ui/media/MediaStage';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { MediaFailReason, MediaFit, MediaKind } from '../types';
@@ -98,21 +98,19 @@ interface PosterProps {
   fit: StageFit;
   hidden: boolean;
   dataTestId: string;
-  /** How long it may take to load; no limit without it. */
-  stallSeconds?: number;
   onLoad?: (shape: StageShape | null) => void;
   onBroken?: () => void;
 }
 
 /** The poster, keyed by its URL by the caller so a new poster is drawn even after a broken one. */
-function PosterImage({ src, fit, hidden, dataTestId, stallSeconds, onLoad, onBroken }: PosterProps): ReactElement | null {
+function PosterImage({ src, fit, hidden, dataTestId, onLoad, onBroken }: PosterProps): ReactElement | null {
   const { broken, markBroken } = useBroken();
   if (broken) return null;
   const drop = (): void => {
     markBroken();
     onBroken?.();
   };
-  return <StageImage src={src} fit={fit} hidden={hidden} stallSeconds={stallSeconds} onLoad={onLoad} onFail={drop} dataTestId={`${dataTestId}-poster`} />;
+  return <StageImage src={src} fit={fit} hidden={hidden} onLoad={onLoad} onFail={drop} dataTestId={dataTestId} />;
 }
 
 function VideoView({ src, poster, fit, alt, dataTestId, fail, stallSeconds }: MediaViewProps): ReactElement {
@@ -122,45 +120,46 @@ function VideoView({ src, poster, fit, alt, dataTestId, fail, stallSeconds }: Me
 /** The size of the grey picture YouTube answers with, as an image that loads, for a still it does not have. */
 const NO_STILL = { width: 120, height: 90 };
 
-/** How long the still in the video's shape may take before the thumbnail takes its place: less than a player takes to its first clean frame. */
-const STILL_SECONDS = 3;
+/** The still in the video's own shape: on its way, loaded (with the shape it told), or not to be had. */
+type ShapedStill = { is: 'coming' } | { is: 'loaded'; shape: StageShape | undefined } | { is: 'absent' };
 
-/** The video's own still, and what it tells: its address, the video's shape once loaded, and that there is none. */
+const COMING: ShapedStill = { is: 'coming' };
+const ABSENT: ShapedStill = { is: 'absent' };
+
+/** The video's own still, and what it tells: the picture to show now, the video's shape once told, and the still on its way. */
 interface OwnStill {
   poster: string | undefined;
   shape: StageShape | undefined;
+  /** The address of the still in the video's shape while it loads, out of sight. */
+  coming?: string;
   read: (shape: StageShape | null) => void;
   drop: () => void;
-  /** How long it may take to load; `undefined` for no limit. */
-  waitSeconds?: number;
-  /** The player is on screen: from here its frame keeps the shape it has. */
+  /** The player is on screen: from here its frame and its poster stay as they are. */
   settle: () => void;
 }
 
+const ignore = (): void => undefined;
+
 /**
- * The still a YouTube slot draws with no poster of the host's: the one in the video's
- * shape, or the 16:9 thumbnail once that one is known to be absent. It lives as
- * long as the attempt, so the poster and its blurred copy always agree.
+ * The still a YouTube slot draws with no poster of the host's: the 16:9 thumbnail,
+ * until the one in the video's shape has loaded. That one may take as long as the
+ * player does: only an answer that there is none, or the first clean frame, ends the
+ * wait. It lives as long as the attempt, so the poster and its blurred copy always agree.
  */
 function useOwnStill(props: MediaSlotProps): OwnStill {
-  const [absent, setAbsent] = useState(false);
-  const [shape, setShape] = useState<StageShape>();
-  const drop = useCallback(() => setAbsent(true), []);
-  const settled = useRef(false);
-  const settle = useCallback(() => {
-    settled.current = true;
-  }, []);
+  const [still, setStill] = useState(COMING);
+  const drop = useCallback(() => setStill((now) => (now.is === 'coming' ? ABSENT : now)), []);
   const id = props.kind === 'youtube' && props.poster === undefined && isYouTubeVideoId(props.videoId) ? props.videoId : null;
-  if (id === null) return { poster: props.poster, shape: undefined, read: ignore, drop: ignore, settle };
-  if (absent) return { poster: youtubeThumbnailUrl(id), shape: undefined, read: ignore, drop: ignore, settle };
+  if (id === null) return { poster: props.poster, shape: undefined, read: ignore, drop: ignore, settle: ignore };
   const read = (own: StageShape | null): void => {
-    if (own?.width === NO_STILL.width && own.height === NO_STILL.height) drop();
-    else if (!settled.current) setShape(own ?? undefined);
+    const none = own?.width === NO_STILL.width && own.height === NO_STILL.height;
+    if (none) drop();
+    else setStill((now) => (now.is === 'coming' ? { is: 'loaded', shape: own ?? undefined } : now));
   };
-  return { poster: youtubeShapedStillUrl(id), shape, read, drop, waitSeconds: STILL_SECONDS, settle };
+  const shaped = youtubeShapedStillUrl(id);
+  if (still.is === 'loaded') return { poster: shaped, shape: still.shape, read, drop, settle: drop };
+  return { poster: youtubeThumbnailUrl(id), shape: undefined, coming: still.is === 'coming' ? shaped : undefined, read, drop, settle: drop };
 }
-
-const ignore = (): void => undefined;
 
 interface YouTubeViewProps extends MediaViewProps {
   still: OwnStill;
@@ -179,9 +178,17 @@ function YouTubeView({ src: videoId, poster, fit, alt, dataTestId, failed, fail,
     setShown(next);
     onShown?.(next);
   };
+  const posterId = `${dataTestId}-poster`;
+  // One list, so the still that was on its way is the same picture when it becomes the poster.
+  const pictures = [
+    ...(poster !== undefined && poster !== '' ? [{ src: poster, hidden: shown && !failed, testId: posterId }] : []),
+    ...(still.coming !== undefined ? [{ src: still.coming, hidden: true, testId: `${dataTestId}-still` }] : []),
+  ];
   return (
     <>
-      {poster !== undefined && poster !== '' ? <PosterImage key={poster} src={poster} fit={fit} hidden={shown && !failed} dataTestId={dataTestId} stallSeconds={still.waitSeconds} onLoad={still.read} onBroken={still.drop} /> : null}
+      {pictures.map(({ src, hidden, testId }) => (
+        <PosterImage key={src} src={src} fit={fit} hidden={hidden} dataTestId={testId} onLoad={src === still.coming ? still.read : undefined} onBroken={src === still.coming ? still.drop : undefined} />
+      ))}
       <StageEmbed
         provider="youtube"
         videoId={videoId}
@@ -221,7 +228,7 @@ function ImageView({ src, poster, fit, alt, dataTestId, failed, fail, stallSecon
   const posterShown = failed || (graceOver && !loaded);
   return (
     <>
-      {poster !== undefined ? <PosterImage key={poster} src={poster} fit={fit} hidden={!posterShown} dataTestId={dataTestId} /> : null}
+      {poster !== undefined ? <PosterImage key={poster} src={poster} fit={fit} hidden={!posterShown} dataTestId={`${dataTestId}-poster`} /> : null}
       <StageImage
         src={src}
         fit={fit}
