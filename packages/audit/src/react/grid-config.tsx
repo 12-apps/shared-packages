@@ -128,9 +128,9 @@ export function auditColumns(
       enableSort: false,
       accessor: (row) => row.resourceId,
       minChars: ID_COLUMN_CHARS,
-      // A device's cell is a row: the box gives way to it, so a longer id breaks inside. In a web cell it changes nothing.
+      // A device's cell is a row: the box gives way to it, so a longer id breaks inside. `inline` keeps a copied web row on one line.
       cell: ({ row }) => (
-        <Box shrink={1}>
+        <Box shrink={1} flow="inline" alignSelf="center">
           <InlineText>{row.resourceId}</InlineText>
         </Box>
       ),
