@@ -160,7 +160,7 @@ describe('where the words of a native container stop', () => {
   it('a bare string that a part draws keeps the look of the part, and a Text beside it takes the words', () => {
     const held = (text?: WordsAround) => {
       cleanup();
-      draw(<Box {...(text && { text })}><AsyncStateContainer dataTestId="held">Ana <Text testID="t">Bia</Text></AsyncStateContainer></Box>);
+      draw(<Box {...(text && { text })}><AsyncStateContainer emptyTitle="Nada" dataTestId="held">Ana <Text testID="t">Bia</Text></AsyncStateContainer></Box>);
       return { string: screen.getByTestId('held').firstElementChild?.outerHTML, text: look('t') };
     };
     const [plain, worded] = [held(), held({ color: 'danger' })];
