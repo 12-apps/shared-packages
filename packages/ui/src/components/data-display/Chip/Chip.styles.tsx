@@ -116,9 +116,8 @@ const inkRingSx = (args: ChipStyleArgs): object => ({
   outlineOffset: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.offset),
 });
 
-/** An avatar's disc in an accented chip: the role's hovered solid, under the ink that reads on it. */
+/** An avatar's disc: the hovered solid of the chip's colour, neutral too, under the ink that reads on it. */
 const discSx = ({ color = 'primary' }: ChipStyleArgs): object => {
-  if (color === 'neutral') return {};
   const read = (part: 'ground' | 'words') => (theme: Theme) => chipColours(theme, { variant: 'filled', color }, 'pressed')[part];
   return { '& .MuiChip-avatar': { color: read('words'), backgroundColor: read('ground') } };
 };

@@ -2,10 +2,11 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { COLOURS, SETTINGS, themeAt } from './chip-outlined-ink.cases';
+import { COLOURS, groundsOf, lowest, SETTINGS, themeAt, within } from './chip-outlined-ink.cases';
 import { expectSeenStep, solvedAt, STEP_CASES, STEP_LOOKS } from './chip-press-step.cases';
 import { Chip } from '../Chip';
 import { type ChipLook, chipColours } from '../Chip.paint';
+import { inkOn } from '../../../../tokens/hold-contrast';
 import { UiProvider } from '../../../../provider/UiProvider';
 
 afterEach(cleanup);
@@ -62,7 +63,7 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
     }
   });
 
-  it.each(COLOURS.filter((color) => color !== 'neutral'))("draws an avatar's disc in %s with an ink that reads on it", (color) => {
+  it.each(COLOURS)("draws an avatar's disc in %s with an ink that reads on it", (color) => {
     for (const variant of ['filled', 'soft', 'outlined'] as const) {
       const { unmount } = render(
         <UiProvider theme={theme}>
@@ -73,6 +74,8 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
       const told = chipColours(theme, { variant: 'filled', color }, 'pressed');
       same(disc.color, told.words, `${variant} initials`);
       same(disc.backgroundColor, told.ground, `${variant} disc`);
+      const discs = groundsOf(theme, getComputedStyle(screen.getByTestId('chip')).backgroundColor).map((under) => inkOn(disc.backgroundColor, under));
+      expect(lowest(disc.color, discs), `${variant} initials read`).toBeGreaterThanOrEqual(within(theme, text, discs));
       unmount();
     }
   });
