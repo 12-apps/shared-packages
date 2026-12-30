@@ -517,7 +517,7 @@ describe('createAppTheme with a stated contrast (FUT-8028)', () => {
     const plain = createAppTheme('light', { contrast });
     const dense = createAppTheme('light', { contrast, density: 'compact', densityTheme: densityThemeOptions });
     for (const theme of [plain, dense]) {
-      expect(themeContrast(theme)).toEqual({ text: 7, large: 3, nonText: 3, brand: 3 });
+      expect(themeContrast(theme)).toEqual({ text: 7, large: 3, nonText: 3, brand: 3, disabledLabel: { min: 2.8, aim: 3, max: 3.2 } });
     }
   });
 
