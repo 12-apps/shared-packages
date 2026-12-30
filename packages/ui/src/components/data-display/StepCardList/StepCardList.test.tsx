@@ -313,6 +313,23 @@ describe("inks that clear 4.5:1 on the card's hover wash (FUT-6400)", () => {
     expect(inkOf(marker)).toBe(inkOfColour(theme.palette.text.primary, container));
   });
 
+  it.each(["light", "dark"] as const)("tints a waiting card out to the edge of its border in %s mode", (mode) => {
+    const theme = themed(mode);
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const card = container.querySelector('[data-state="todo"]') as HTMLElement;
+    const row = (card.querySelector("[data-marker]") as Element).parentElement as HTMLElement;
+    const drawn = window.getComputedStyle(row);
+    expect(drawn.backgroundColor).toBe(theme.palette.action.hover.replace(/,\s*/g, ", "));
+    // One px over the card's own border, whose dashes then sit on the tint and not on the bare paper.
+    expect(parseFloat(drawn.marginTop)).toBeLessThan(0);
+    expect(parseFloat(drawn.marginLeft)).toBeLessThan(0);
+    expect(drawn.borderTopLeftRadius).toBe("inherit");
+  });
+
   it("draws the change word in primary.dark in light mode", () => {
     const theme = themed("light");
     const { container } = render(
