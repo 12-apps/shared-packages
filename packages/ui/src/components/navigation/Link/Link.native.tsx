@@ -5,6 +5,7 @@ import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
 import { isOpenable } from './Link.safe';
 import type { LinkProps } from './Link.types.native';
+import { linkKey } from './navigation-context';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -54,7 +55,7 @@ interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> 
 
 /** The press: `onClick`, then the move. */
 function usePress(to: string, { inert, external, needsRouter, replace, state, onClick }: PressOptions) {
-  const move = useMove(needsRouter);
+  const move = useMove({ external, needsRouter });
   return (event: GestureResponderEvent) => {
     if (inert) return;
     onClick?.(event);
@@ -67,14 +68,7 @@ function usePress(to: string, { inert, external, needsRouter, replace, state, on
 /** Only a path of the app is the navigator's: an outside address is the system's, a refused one goes nowhere. */
 const isNavigators = (to: string, external: boolean): boolean => !external && isOpenable(to);
 
-/**
- * The native `Link`. A press moves through the navigator the host bound with
- * `NavigationProvider`; under react-native-web the text is also an anchor with
- * the bound `href`, so a browser can still open it elsewhere. `external` and
- * a refused `to` behave as on the web (`isOpenable`), and need no provider: a
- * device has no address bar to follow an in-app path, so that one throws.
- */
-export function Link({
+function DrawnLink({
   to,
   external = false,
   replace,
@@ -146,6 +140,18 @@ export function Link({
       <LinkWords look={look}>{children}</LinkWords>
     </RNText>
   );
+}
+
+/**
+ * The native `Link`. A press moves through the navigator the host bound with
+ * `NavigationProvider`; under react-native-web the text is also an anchor with
+ * the bound `href`, so a browser can still open it elsewhere. `external` and
+ * a refused `to` behave as on the web (`isOpenable`) and need no provider; an
+ * `external` one calls no hook of the router either. A device has no address
+ * bar to follow an in-app path, so with no provider that one throws.
+ */
+export function Link(props: LinkProps): React.JSX.Element {
+  return <DrawnLink key={linkKey(props.external === true)} {...props} />;
 }
 
 (Link as TooltipHoldRuled).takesTooltipHold = true;

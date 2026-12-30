@@ -16,7 +16,7 @@ import {
   rowTextStyle,
 } from './SettingsLayout.shell.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
-import { useLinkPress } from './useLinkPress.native';
+import { linkPressKey, useLinkPress } from './useLinkPress.native';
 import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
@@ -135,7 +135,7 @@ function LinkRow({ to, ...row }: RowProps & { to: string }): React.JSX.Element {
 function SettingsRailItem(props: RowProps): React.JSX.Element {
   const { item, onSelectItem } = props;
   if (item.inert) return <InertRow {...props} />;
-  if (item.href) return <LinkRow {...props} to={item.href} />;
+  if (item.href) return <LinkRow key={linkPressKey(item.href)} {...props} to={item.href} />;
   return <PressRow {...props} press={{ role: 'button', onPress: () => onSelectItem?.(item.id) }} />;
 }
 

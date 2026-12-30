@@ -52,14 +52,29 @@ type LinkBinding = Pick<NavigationBinding, 'useHref' | 'openExternal'> & { useNa
 /** Where no host binds a router: an address is its own `href`, and nothing moves but what follows that `href`. */
 const NO_ROUTER: LinkBinding = { useNavigate: () => undefined };
 
+export interface LinkAim {
+  /** The address is outside the app: the browser's or the machine's to open, never the router's. */
+  external?: boolean;
+  /** `false`: with no provider above, a path of the app is its own `href` instead of an error. */
+  needsRouter?: boolean;
+}
+
 /**
  * The binding a link reads. With none above it, a link that `needsRouter`
- * throws as `hook` does; one that does not gets `NO_ROUTER`. Internal to the
- * navigation pieces: not exported from the entry.
+ * throws as `hook` does; one that does not gets `NO_ROUTER`. An `external` one
+ * gets the host's opener and none of the router's hooks: the provider may sit
+ * above the router, where those hooks throw. So `external` decides how many
+ * hooks run, and a component that can change it is keyed by it (`linkKey`).
+ * Internal to the navigation pieces: not exported from the entry.
  */
-export function useLinkBinding(hook: string, needsRouter: boolean): LinkBinding {
-  return useFoundBinding() ?? (needsRouter ? missingProvider(hook) : NO_ROUTER);
+export function useLinkBinding(hook: string, { external = false, needsRouter = true }: LinkAim): LinkBinding {
+  const found = useFoundBinding();
+  if (external) return { ...NO_ROUTER, openExternal: openerOf(found) };
+  return found ?? (needsRouter ? missingProvider(hook) : NO_ROUTER);
 }
+
+/** The `key` of whatever calls `useLinkBinding`: a link that starts or stops being `external` is another link. */
+export const linkKey = (external: boolean): string => (external ? 'outside' : 'route');
 
 /**
  * The host's navigate function: `navigate('/x')`, `navigate('/x', { replace: true })`,

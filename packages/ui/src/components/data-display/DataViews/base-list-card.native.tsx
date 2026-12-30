@@ -4,6 +4,7 @@ import { Animated, Platform, Pressable, type LayoutChangeEvent } from "react-nat
 import { Box } from "../../layout/Box/index.native";
 import { Collapsible } from "../../layout/Collapsible/index.native";
 import { isOpenable } from "../../navigation/Link/Link.safe";
+import { linkKey } from "../../navigation/Link/navigation-context";
 import { useMove } from "../../navigation/Link/useMove.native";
 import type { DescriptionItemProps } from "../DescriptionItem/index.native";
 import type { InlineLevel } from "../../../platform/inline-level";
@@ -155,6 +156,9 @@ function TrackSlot({
   );
 }
 
+/** Whether a card's `href` leaves the app: it names a scheme. */
+const goesOutside = (href: string | undefined): boolean => href != null && /^[a-z][a-z0-9+.-]*:/i.test(href);
+
 /** Everything the row derives from its props and its list before it renders. */
 function useRowShell(card: BaseListCardProps, scope: ListScope) {
   const actionable = isActionable(card.state);
@@ -171,7 +175,7 @@ function useRowShell(card: BaseListCardProps, scope: ListScope) {
     arrival: useArrival(card.emphasis),
     disclosure: useDisclosure(card),
     // A card that navigates does so with its press, through the host's navigator.
-    move: useMove(),
+    move: useMove({ external: goesOutside(card.href) }),
   };
 }
 type RowShell = ReturnType<typeof useRowShell>;
@@ -319,7 +323,7 @@ function pressOf(card: BaseListCardProps, shell: RowShell): (() => void) | undef
   if (shell.acts) return card.onClick;
   const href = card.href;
   if (href == null || !shell.actionable) return undefined;
-  const external = /^[a-z][a-z0-9+.-]*:/i.test(href);
+  const external = goesOutside(href);
   return isOpenable(href, { external }) ? () => shell.move(href, external) : undefined;
 }
 
@@ -378,7 +382,7 @@ function ListRow({ card, scope }: { card: BaseListCardProps; scope: ListScope })
  */
 export function BaseListCard(props: BaseListCardProps): React.JSX.Element {
   const scope = useListScope();
-  if (scope != null) return <ListRow card={props} scope={scope} />;
+  if (scope != null) return <ListRow key={linkKey(goesOutside(props.href))} card={props} scope={scope} />;
   return (
     <ListCardGroup reserveGutters={false} cells={props.cells} metaColumns={metaShape(props).columns} density={props.density}>
       <BaseListCard {...props} />

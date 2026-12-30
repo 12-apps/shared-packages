@@ -59,7 +59,7 @@ function LinkCrumb({ item, home, look, testID }: CrumbProps) {
   const { focused, handlers } = useFocusRing();
   const reach = tapReach(crumbHeight(look));
   return (
-    <MoveScope needed={target !== undefined} path={target?.external ? undefined : target?.to}>
+    <MoveScope targets={[target]} path={target?.external ? undefined : target?.to}>
       {(move, bound) => {
         const href = target?.external ? target.to : bound;
         return (
@@ -127,7 +127,7 @@ function CollapsedCrumbs({ items, look, copy, testId }: { items: BreadcrumbItem[
   const [open, setOpen] = React.useState(false);
   const targets = items.map((item) => crumbTarget(item.href));
   return (
-    <MoveScope needed={targets.some((target) => target !== undefined)}>
+    <MoveScope targets={targets}>
       {(move) => (
         <DropdownMenu
           dataTestId={testId('collapsed-menu-items')}
