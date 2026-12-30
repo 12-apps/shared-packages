@@ -287,7 +287,7 @@ export function DomainRow({
   const pending = domain.status !== 'ACTIVE';
   const row = useReveal(reveal, onRevealed);
   const live = pending ? undefined : copy.active;
-  const reVerify = useReVerifyFound(domain, busy, refusal !== null);
+  const reVerify = useReVerifyFound(domain, busy, refusal?.verify === true);
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
   const actions = (
     <DomainActions

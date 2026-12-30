@@ -22,6 +22,8 @@ export interface RowRefusalState {
   onDismiss: () => void;
   /** A refused verify the host could name (FUT-6499): a live row answers it in its own words. */
   reason?: 'plan' | 'rate';
+  /** The refusal is the verify's own: it ends the re-verify ask (FUT-9556). */
+  verify?: boolean;
 }
 
 /** The verify button itself: busy on a live row says so in its words; a pending one is held while any write runs. */
@@ -269,9 +271,10 @@ function useTxtMissing(asked: Asked | null, notFound: boolean, verifiedAt: strin
  * verify writes `verifiedAt`, so a time newer than the one at the tap says so;
  * a verify that did not see it leaves the time as it was. That is a not-found
  * answer (FUT-9556) once the write went busy after the tap and settled with no
- * refusal (`refused`): a tap that never ran, or one the host refused, claims
- * nothing, also once its refusal is closed (the refusal ends the ask). The
- * host's `run()` returns nothing, so the busy cycle is the signal.
+ * refusal of the verify itself (`refused`): a tap that never ran, or one the
+ * host refused, claims nothing, also once its refusal is closed (the refusal
+ * ends the ask). Another write of the row being refused leaves the answer as it
+ * is. The host's `run()` returns nothing, so the busy cycle is the signal.
  *
  * `missing` outlives the answer's close: the TXT check stays a warning while
  * `verifiedAt` is still the time that verify left, until a later one moves it.

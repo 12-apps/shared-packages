@@ -313,6 +313,41 @@ describe('a live domain: Verificar and its answers', () => {
     expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
   });
 
+  const principalRefusal = (domain: TenantDomainItem): TenantDomainRefusal<TenantDomainItem> => ({
+    key: 'd1',
+    message: '«principal says no»',
+    input: { kind: 'principal', domain },
+  });
+
+  it('a found answer survives another write of the row being refused', () => {
+    const seen = item({ verifiedAt: '2026-12-29T10:00:00.000Z' });
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card domain={seen} />);
+    expect(screen.getByTestId('domain-verify-found')).toBeTruthy();
+    rerender(<Card busy domain={seen} />);
+    rerender(<Card domain={seen} errors={[principalRefusal(seen)]} />);
+    expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(1);
+    rerender(<Card domain={seen} />);
+    expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(1);
+    expect(check('txt').dataset.state).toBe('ok');
+  });
+
+  it('a not-found answer survives another write of the row being refused', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card />);
+    expect(screen.getByTestId('domain-verify-notfound')).toBeTruthy();
+    rerender(<Card busy />);
+    rerender(<Card errors={[principalRefusal(item())]} />);
+    expect(check('txt').dataset.state).toBe('warn');
+    rerender(<Card />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(1);
+    expect(check('txt').dataset.state).toBe('warn');
+  });
+
   it('the not-found answer keeps the focus in the row, and its close hands it back to Verificar', async () => {
     const { rerender } = render(<Card />);
     fireEvent.click(screen.getByTestId('domain-verify'));
