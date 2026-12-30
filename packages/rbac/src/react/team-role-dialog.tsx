@@ -4,7 +4,7 @@ import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
 import { Button } from '@12-apps/ui/form/Button';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { RbacApiClient, TeamMemberWire } from './api';
@@ -145,8 +145,8 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
     names: readonly string[],
     labelFor: (name: string) => string,
   ): JSX.Element => (
-    <div>
-      <Text variant="caption" as="p" color="secondary">
+    <Stack>
+      <Text variant="caption" color="secondary">
         {title}
       </Text>
       <Stack>
@@ -161,7 +161,7 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
           />
         ))}
       </Stack>
-    </div>
+    </Stack>
   );
 
   return (
@@ -175,7 +175,7 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
         />
       )}
       {props.note}
-      <Stack spacing={2}>
+      <Stack gap={2}>
         {group(copy.systemGroupTitle, systemRoles, labels.roleLabel)}
         {availableCustomRoles.length > 0 &&
           group(copy.customGroupTitle, availableCustomRoles, (name) => name)}
@@ -186,7 +186,7 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
             data-testid="role-edit-invalid"
           />
         )}
-        <Stack direction="row" spacing={1} justifyContent="flex-end">
+        <Stack direction="row" gap={1} justify="end">
           <Button variant="text" onClick={props.onClose} disabled={busy}>
             {copy.cancelAction}
           </Button>

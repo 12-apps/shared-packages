@@ -1,0 +1,114 @@
+import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { useState, type JSX } from 'react';
+import { describe, expect, it } from 'vitest';
+
+import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
+
+import { device, mount, type DeviceHost } from './device-fixture.native';
+
+/** The admin surface in a React Native app: the native half of `@12-apps/ui`, and no router. */
+
+configure({ asyncUtilTimeout: 5_000 });
+
+const COPY = PT_BR_RBAC_WEB_COPY;
+/** The roster reads, as the search each one asked with. */
+const rosters = ({ asked }: DeviceHost): string[] =>
+  asked.filter((path) => /\/team(\?|$)/.test(path)).map((path) => path.split('?')[1] ?? '');
+const searchBox = (): Promise<HTMLInputElement> => screen.findByTestId<HTMLInputElement>('team-search-all');
+
+async function searchFor(words: string, host: DeviceHost): Promise<void> {
+  fireEvent.change(await searchBox(), { target: { value: words } });
+  await waitFor(() => expect(rosters(host).at(-1)).toBe(`q=${words}`));
+}
+
+/** An app's own navigation: the roster, the member it opens, and a screen of the app's. */
+function appOver(config: Parameters<typeof device>[0] = {}): { host: DeviceHost; App: () => JSX.Element } {
+  let open: (userId: string) => void = () => undefined;
+  const host = device({ navigate: { member: (userId) => open(userId) }, ...config });
+  function App(): JSX.Element {
+    const [at, setAt] = useState('team');
+    open = setAt;
+    return (
+      <>
+        <button data-testid="go-team" onClick={() => setAt('team')} />
+        <button data-testid="go-home" onClick={() => setAt('home')} />
+        {at === 'team' && <host.TeamScreen />}
+        {at.startsWith('u-') && <host.MemberScreen userId={at} />}
+      </>
+    );
+  }
+  return { host, App };
+}
+
+describe('the lists on a device', () => {
+  it('draws the roles, then the roster behind its tab', async () => {
+    const { page: Page } = device();
+    mount(<Page />);
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('rbac-tab-team'));
+    expect(await screen.findByText('Ana Prado')).toBeTruthy();
+    expect(screen.getByText('Bia Nunes')).toBeTruthy();
+  });
+
+  it('comes back from a member as it was left, and never reads the whole roster for it', async () => {
+    const { host, App } = appOver();
+    mount(<App />);
+    await searchFor('ana', host);
+    const before = rosters(host).length;
+
+    fireEvent.click(await screen.findByText('Ana Prado'));
+    expect(await screen.findByText('2026-01-02')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('go-team'));
+
+    expect((await searchBox()).value).toBe('ana');
+    expect(rosters(host).slice(before)).toEqual(['q=ana']);
+  });
+
+  it('keeps the search across its own tabs', async () => {
+    const host = device();
+    const Page = host.page;
+    mount(<Page />);
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await searchFor('bia', host);
+    fireEvent.click(screen.getByTestId('rbac-tab-roles'));
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('rbac-tab-team'));
+    expect((await searchBox()).value).toBe('bia');
+  });
+
+  it('starts afresh when the app left the list some other way', async () => {
+    const { host, App } = appOver();
+    mount(<App />);
+    await searchFor('ana', host);
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect((await searchBox()).value).toBe('');
+    expect(rosters(host).at(-1)).toBe('');
+  });
+});
+
+describe('one member on a device', () => {
+  it('shows the member it is handed', async () => {
+    const host = device();
+    mount(<host.MemberScreen userId="u-ana" />);
+    expect((await screen.findAllByText('Ana Prado')).length).toBeGreaterThan(0);
+    expect(screen.getByText('2026-01-02')).toBeTruthy();
+    expect(host.asked).toEqual(['/api/admin/permissions', '/api/admin/team/u-ana']);
+  });
+
+  it('says not found with no member, and asks the server for none', async () => {
+    const host = device();
+    mount(<host.MemberScreen />);
+    expect(await screen.findByTestId('member-not-found')).toBeTruthy();
+    expect(screen.getByText(COPY.memberProfile.notFoundTitle)).toBeTruthy();
+    expect(host.asked).toEqual(['/api/admin/permissions']);
+  });
+
+  it('opens the other tab of the member', async () => {
+    const host = device();
+    mount(<host.MemberScreen userId="u-ana" />);
+    const tabs = await screen.findByTestId('member-profile-tabs');
+    fireEvent.click(within(tabs).getByText(COPY.memberProfile.tabs.items));
+    expect(await screen.findByTestId('member-items-tab')).toBeTruthy();
+  });
+});

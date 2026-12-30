@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type JSX, type ReactNode } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
@@ -21,7 +21,7 @@ export function RoleFormFields(props: {
   onName: (value: string) => void;
   onDescription: (value: string) => void;
 }): JSX.Element {
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<ComponentRef<typeof Input>>(null);
   useEffect(() => {
     if (props.nameError) field.current?.focus();
   }, [props.nameError]);
