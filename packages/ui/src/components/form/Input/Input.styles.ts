@@ -285,9 +285,9 @@ const wordsOnFill = (theme: Theme, paints: Paints, floating?: boolean): CSSObjec
   return {
     '& .MuiInputBase-root:not(.Mui-disabled)': { color: value },
     '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: side },
-    '& .MuiInputLabel-root:not(.Mui-disabled):where(:not(.Mui-focused))': { color: label },
+    '& .MuiInputLabel-root:not(.Mui-disabled, .Mui-focused)': { color: label },
     '& .MuiFormHelperText-root:not(.Mui-disabled)': { color: helper },
-    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled):where(:not(.Mui-focused))': { color: secondary } } : {}),
+    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled, .Mui-focused)': { color: secondary } } : {}),
   };
 };
 
