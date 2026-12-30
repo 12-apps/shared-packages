@@ -27,9 +27,6 @@ export const deletesFromRoot = (disabled?: boolean, deletable?: boolean, onDelet
 /** What a key press on a chip means, if anything. */
 export type ChipKeyAction = 'delete' | 'activate' | null;
 
-const DELETE_KEYS = new Set(['Delete', 'Backspace']);
-const ACTIVATE_KEYS = new Set(['Enter', ' ']);
-
 export interface ChipKeyArgs {
   disabled?: boolean;
   deletable?: boolean;
@@ -46,7 +43,7 @@ export interface ChipKeyArgs {
  */
 export function chipKeyAction(key: string, a: ChipKeyArgs): ChipKeyAction {
   if (a.disabled) return null;
-  if (DELETE_KEYS.has(key) && a.deletable && a.onDelete) return 'delete';
-  if (ACTIVATE_KEYS.has(key) && (a.onClick || a.selectable)) return 'activate';
+  if ((key === 'Delete' || key === 'Backspace') && a.deletable && a.onDelete) return 'delete';
+  if ((key === 'Enter' || key === ' ') && (a.onClick || a.selectable)) return 'activate';
   return null;
 }

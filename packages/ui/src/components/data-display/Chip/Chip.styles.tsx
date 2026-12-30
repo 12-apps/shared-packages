@@ -7,7 +7,11 @@ import { chipKeyAction, type ChipKeyArgs } from './Chip.helpers';
 
 import {
   CHIP_AVATAR_PX,
-  CHIP_INLINE,
+  CHIP_INLINE_BORDER_PX,
+  CHIP_INLINE_GAP_PX,
+  CHIP_INLINE_PADDING_PX,
+  CHIP_INLINE_RADIUS_PX,
+  CHIP_INLINE_RAISE_PX,
   CHIP_LABEL_WEIGHTS,
   CHIP_DELETE_TARGET_PX,
   CHIP_TAP_FLOOR_PX,
@@ -48,7 +52,7 @@ export const avatarFor = (
   avatar: ChipProps['avatar'],
   avatarSrc?: string,
 ): ReactElement | undefined => {
-  if (avatar && React.isValidElement(avatar)) {
+  if (React.isValidElement(avatar)) {
     return avatar;
   }
   if (avatarSrc) {
@@ -152,16 +156,16 @@ const discSx = (theme: Theme, disc: ChipDisc, color: ChipLook['color']): object 
  * outlined one's ring is 2px wide.
  */
 const inlineSx = (theme: Theme, { variant }: ChipLook): object => {
-  const padding = rem(theme, CHIP_INLINE.paddingX);
+  const padding = rem(theme, CHIP_INLINE_PADDING_PX);
   return {
     height: 'auto',
-    verticalAlign: rem(theme, CHIP_INLINE.raise),
-    marginLeft: rem(theme, CHIP_INLINE.gap),
-    borderRadius: rem(theme, CHIP_INLINE.radius),
+    verticalAlign: rem(theme, CHIP_INLINE_RAISE_PX),
+    marginLeft: rem(theme, CHIP_INLINE_GAP_PX),
+    borderRadius: rem(theme, CHIP_INLINE_RADIUS_PX),
     paddingLeft: padding,
     paddingRight: padding,
     '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
-    ...(variant === 'outlined' && { borderWidth: rem(theme, CHIP_INLINE.borderWidth) }),
+    ...(variant === 'outlined' && { borderWidth: rem(theme, CHIP_INLINE_BORDER_PX) }),
   };
 };
 
@@ -249,7 +253,7 @@ export const iconWithTestId = (
   icon: ChipProps['icon'],
   testId: string,
 ): ReactElement | undefined =>
-  icon && React.isValidElement(icon)
+  React.isValidElement(icon)
     ? React.cloneElement(icon as ReactElement, {
         'data-testid': testId,
       } as Record<string, unknown>)

@@ -72,9 +72,9 @@ const edgeOf = ({ main, outline, declared }: PaintedRole): string | undefined =>
  * `action.selected`, and under a press `typed`, the theme's other wash. The opaque ones a solved palette states differ in
  * hue and hardly in light, so there it is a step toward the `ink` written on it.
  */
-const picked = ({ palette: { action } }: ChipTheme, pressed: boolean, ink: string, typed = action.hover): string => {
-  if (!pressed) return action.selected;
-  return isTranslucent(action.selected) ? typed : pressedGround(action.selected, ink, STEP);
+const picked = ({ palette: { action: { selected, hover } } }: ChipTheme, pressed: boolean, ink: string, typed = hover): string => {
+  if (!pressed) return selected;
+  return isTranslucent(selected) ? typed : pressedGround(selected, ink, STEP);
 };
 
 /** A ground, the ink of the words on it, and the ink of the border and the glyphs, where that is not the words' own. */

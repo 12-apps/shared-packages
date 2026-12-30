@@ -96,7 +96,11 @@ export const CHIP_LABEL_WEIGHTS = { bold: 700, extrabold: 800 } as const;
  * none of its own), an outlined inline chip's border, and a radius any height
  * rounds to a pill.
  */
-export const CHIP_INLINE = { gap: 10, raise: 4, paddingX: 12, borderWidth: 2, radius: 999 } as const;
+export const CHIP_INLINE_GAP_PX = 10;
+export const CHIP_INLINE_RAISE_PX = 4;
+export const CHIP_INLINE_PADDING_PX = 12;
+export const CHIP_INLINE_BORDER_PX = 2;
+export const CHIP_INLINE_RADIUS_PX = 999;
 /** MUI's `palette.action.disabledOpacity`. */
 export const CHIP_DISABLED_OPACITY = 0.38;
 /** The line inside a fill the page swallows, in design px. */

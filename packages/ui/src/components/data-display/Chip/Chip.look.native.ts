@@ -4,7 +4,11 @@ import type { ChipColor, ChipVariant, ChipWeight } from './Chip.base';
 import { chipColours, type ChipColours } from './Chip.paint';
 import { tapReach } from '../../../platform/tap-reach';
 import {
-  CHIP_INLINE,
+  CHIP_INLINE_BORDER_PX,
+  CHIP_INLINE_GAP_PX,
+  CHIP_INLINE_PADDING_PX,
+  CHIP_INLINE_RADIUS_PX,
+  CHIP_INLINE_RAISE_PX,
   CHIP_LABEL_WEIGHTS,
   CHIP_DISABLED_OPACITY,
   CHIP_EDGE_PX,
@@ -52,7 +56,7 @@ export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor
     pressed: { backgroundColor: pressed.ground },
     ...(outlined && { pressedRing: { borderColor: pressed[ring] } }),
     ...inks(rest),
-    ...(rest.edge && { edge: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: rest.edge, borderRadius: CHIP_INLINE.radius } }),
+    ...(rest.edge && { edge: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: rest.edge, borderRadius: CHIP_INLINE_RADIUS_PX } }),
     pressedInk: inks(pressed),
   };
 }
@@ -153,12 +157,12 @@ export function chipLabelType(weight: ChipWeight | undefined, labelSize: number 
 export function chipInlineStyle(variant: ChipVariant): { container: ViewStyle; label: TextStyle } {
   const container: ViewStyle = {
     height: 'auto',
-    marginLeft: CHIP_INLINE.gap,
-    transform: [{ translateY: -CHIP_INLINE.raise }],
-    borderRadius: CHIP_INLINE.radius,
-    paddingLeft: CHIP_INLINE.paddingX,
-    paddingRight: CHIP_INLINE.paddingX,
-    ...(variant === 'outlined' ? { borderWidth: CHIP_INLINE.borderWidth } : {}),
+    marginLeft: CHIP_INLINE_GAP_PX,
+    transform: [{ translateY: -CHIP_INLINE_RAISE_PX }],
+    borderRadius: CHIP_INLINE_RADIUS_PX,
+    paddingLeft: CHIP_INLINE_PADDING_PX,
+    paddingRight: CHIP_INLINE_PADDING_PX,
+    ...(variant === 'outlined' ? { borderWidth: CHIP_INLINE_BORDER_PX } : {}),
   };
   return { container, label: { paddingLeft: 0, paddingRight: 0 } };
 }

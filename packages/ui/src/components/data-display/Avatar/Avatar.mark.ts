@@ -12,4 +12,4 @@ export const markAvatar = (avatar: object): void => {
 };
 
 /** Whether an element's type is our `Avatar`. */
-export const isOurAvatar = (type: unknown): boolean => !!type && (type as Marked)[OURS] === type;
+export const isOurAvatar = (type: unknown): boolean => (type as Marked)[OURS] === type;
