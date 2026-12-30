@@ -378,7 +378,7 @@ Components for providing feedback to users about system state and actions.
 ### Dialog
 **Purpose**: Display modal dialogs
 **Use Cases**: Confirmations, forms, detailed information, alerts
-**Features**: Backdrop, animations, customizable size, accessibility, bottom-sheet variant, flush with the edges below 600px and an inset card from it (web/native), `side-panel` variant that picks its shape by width on web and native alike (ADR 0369: right panel 400px at `xs` from 900px, edge-to-edge bottom sheet with a grip below)
+**Features**: Backdrop, animations, customizable size, accessibility, bottom-sheet variant, flush with the edges below 600px and an inset card from it (web/native), `side-panel` variant that picks its shape by width on web and native alike (ADR 0369: right panel 400px at `xs` from 900px, edge-to-edge bottom sheet with a grip below), `placement={placeByWidth()}` from `@12-apps/ui/dialog-placement` (screen under 390px, sheet at the foot to 899px, end panel from 900px, on the page ground, with a top offset)
 **Location**: `src/components/feedback/Dialog`
 **Docs**: `src/components/feedback/Dialog/Dialog.md`
 
