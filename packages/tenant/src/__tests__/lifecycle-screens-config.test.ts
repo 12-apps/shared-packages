@@ -80,6 +80,15 @@ describe('closing screens config', () => {
     );
   });
 
+  it('refuses a currentPath that is no function, and takes one or none', () => {
+    const config = closingConfig(hostState());
+    const error = failure(() => validateClosingScreens({ ...config, currentPath: '/w/north' }));
+    expect(error.key).toBe('closingScreens.currentPath');
+    expect(error.message).toMatch(/must be a function/u);
+    expect(() => validateClosingScreens({ ...config, currentPath: () => '/w/north' })).not.toThrow();
+    expect(() => validateClosingScreens({ ...config, currentPath: undefined })).not.toThrow();
+  });
+
   it('keeps the core pack shape as it was: the screens keys are not required by the backend', () => {
     for (const key of Object.keys(TENANT_LIFECYCLE_SCREENS_COPY_SHAPE)) expect(TENANT_COPY_SHAPE).not.toHaveProperty(key);
   });
