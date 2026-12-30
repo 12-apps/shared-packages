@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
@@ -27,6 +27,8 @@ import {
   DialogTitledContext,
   dialogBodyTextStyle,
 } from './DialogParts.native';
+import { Box } from '../../layout/Box/Box.native';
+import { Stack } from '../../layout/Stack/Stack.native';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { HUGGED_BODY, PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
@@ -89,15 +91,21 @@ function writesActions(children: React.ReactNode): boolean {
 }
 
 /**
+ * The elements known to draw a box. Any other may draw none, as a provider or a
+ * component returning its children does, and what it holds folds as the footer.
+ */
+const BOXES: ReadonlySet<unknown> = new Set([View, ScrollView, Box, Stack, DialogHeader]);
+
+/**
  * A child of a placed dialog, told whether it folds: a row of actions written
- * inside one of the caller's boxes is shown, as the web shows it. What a
- * component renders cannot be seen from here. Every box is wrapped, folded or
- * not, so that no child remounts when the answer changes.
+ * inside one of the caller's boxes is shown, as the web shows it. A box is
+ * wrapped, folded or not, so that no child remounts when the answer changes.
  */
 function keepingRow(child: React.ReactNode, folded: boolean): React.ReactNode {
   // The footer itself, and a content slot, which answers for what it holds.
-  if (!React.isValidElement<{ children?: React.ReactNode }>(child) || child.type === DialogActions || child.type === DialogContent) return child;
+  if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return child;
   if (child.type === React.Fragment) return <React.Fragment key={child.key}>{keepingRows(child.props.children, folded)}</React.Fragment>;
+  if (!BOXES.has(child.type)) return child;
   return (
     <DialogFooterHiddenContext.Provider key={child.key} value={folded && !writesActions(child.props.children)}>
       {child}
@@ -136,10 +144,11 @@ function columnsOf(theme: UiTheme, children: React.ReactNode, columns: NonNullab
 function bodyUnder(
   theme: UiTheme,
   children: React.ReactNode,
-  { look, placed, hug, hasTitle }: { look: DialogLook; placed: DialogPlacement | undefined; hug: boolean; hasTitle: boolean },
+  { look, placement, hug, hasTitle }: { look: DialogLook; placement: DialogPlacement | undefined; hug: boolean; hasTitle: boolean },
 ): React.JSX.Element {
   const folded = Boolean(look.footerHidden);
-  const kept = placed?.foldsFooter ? keepingRows(children, folded) : children;
+  // Asked of the prop, not of the look: nothing the window or an option changes may remount a child.
+  const kept = placement ? keepingRows(children, folded) : children;
   const body = look.columns ? columnsOf(theme, children, look.columns, folded) : bodyOf(theme, kept, { hasTitle, hug });
   return (
     <PaperHugsContext.Provider value={hug}>
@@ -235,7 +244,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
                   dataTestId={testID}
                 />
               ) : null}
-              {bodyUnder(theme, children, { look: { ...look, columns }, placed, hug, hasTitle: Boolean(title) })}
+              {bodyUnder(theme, children, { look: { ...look, columns }, placement, hug, hasTitle: Boolean(title) })}
             </DialogTitledContext.Provider>
           </View>
         );

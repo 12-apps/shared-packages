@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Dimensions, Text, View } from 'react-native';
+import { Dimensions, ScrollView, Text, View } from 'react-native';
 import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -8,8 +8,10 @@ import { DIALOG_PULSE } from './Dialog.metrics';
 import { Dialog } from './Dialog.native';
 import { DIALOG_COLUMN } from './Dialog.placement.metrics';
 import { placeByWidth, type DialogPlacementOptions } from './Dialog.placement.native';
-import { DialogActions, DialogContent } from './DialogParts.native';
+import { DialogActions, DialogContent, DialogHeader } from './DialogParts.native';
 import { phone } from '../../../__tests__/soft-keyboard';
+import { Box as LibraryBox } from '../../layout/Box/Box.native';
+import { Stack } from '../../layout/Stack/Stack.native';
 
 /** react-native-web reads the window from `documentElement`, which jsdom leaves at 0. */
 function setWindow(width: number, height: number): void {
@@ -286,5 +288,103 @@ describe('Dialog footerHidden (native)', () => {
     );
     expect(styleOf('actions').display).toBe('none');
     expect(styleOf('inner').display).toBe('flex');
+  });
+});
+
+const Pass = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+const Form = React.createContext('form');
+
+const footer = (testID: string) => (
+  <DialogActions testID={testID}>
+    <View />
+  </DialogActions>
+);
+
+describe.each([
+  ['no columns', {}],
+  ['columns', { columns: COLUMNS }],
+])('Dialog footerHidden with %s: what counts as a box (native)', (_name, options) => {
+  const draw = (children: React.ReactNode) => {
+    setWindow(390, 800);
+    render(
+      <Dialog open showCloseButton={false} placement={placeByWidth({ footerHidden: true, ...options })}>
+        {children}
+      </Dialog>,
+    );
+  };
+
+  it('folds a footer inside a context provider and inside a component returning its children', () => {
+    draw(
+      <>
+        <Form.Provider value="x">
+          <DialogContent>words</DialogContent>
+          {footer('provided')}
+        </Form.Provider>
+        <Pass>{footer('passed')}</Pass>
+      </>,
+    );
+    expect([styleOf('provided').display, styleOf('passed').display]).toEqual(['none', 'none']);
+  });
+
+  it.each([
+    ['a View', View],
+    ['a ScrollView', ScrollView],
+    ["the library's Box", LibraryBox],
+    ["the library's Stack", Stack],
+    ['a DialogHeader', DialogHeader],
+  ] as [string, React.ComponentType<{ children: React.ReactNode }>][])('leaves shown a row beside words in %s', (_box, Holder) => {
+    draw(
+      <Holder>
+        <Text>row words</Text>
+        {footer('held')}
+      </Holder>,
+    );
+    expect(styleOf('held').display).toBe('flex');
+  });
+});
+
+describe.each([
+  ['no columns', 390, {}],
+  ['no columns', 1280, {}],
+  ['columns', 390, { columns: COLUMNS }],
+  ['columns', 1280, { columns: COLUMNS }],
+])('Dialog footerHidden toggled with %s at %idp (native)', (_name, width, options) => {
+  it('remounts nothing and keeps what each child holds', () => {
+    setWindow(width, 800);
+    const mounts: string[] = [];
+    const Kept = ({ id }: { id: string }) => {
+      const [presses, setPresses] = React.useState(0);
+      React.useEffect(() => {
+        mounts.push(id);
+      }, [id]);
+      return (
+        <Text testID={id} onPress={() => setPresses(presses + 1)}>
+          {presses}
+        </Text>
+      );
+    };
+    const ids = ['in-view', 'in-content', 'in-actions', 'in-fragment', 'bare'];
+    const toggled = (footerHidden: boolean | undefined) => (
+      <Dialog open showCloseButton={false} placement={placeByWidth({ ...options, footerHidden })}>
+        <View>
+          <Kept id="in-view" />
+        </View>
+        <DialogContent>
+          <Kept id="in-content" />
+        </DialogContent>
+        <DialogActions>
+          <Kept id="in-actions" />
+        </DialogActions>
+        <>
+          <Kept id="in-fragment" />
+        </>
+        <Kept id="bare" />
+      </Dialog>
+    );
+    const view = render(toggled(undefined));
+    for (const id of ids) fireEvent.click(screen.getByTestId(id));
+    for (const footerHidden of [false, true, false, undefined]) view.rerender(toggled(footerHidden));
+    expect(mounts.sort()).toEqual([...ids].sort());
+    expect(ids.map((id) => screen.getByTestId(id).textContent)).toEqual(ids.map(() => '1'));
   });
 });
