@@ -1,13 +1,13 @@
 import { SignJWT, decodeJwt, importPKCS8, exportPKCS8, generateKeyPair } from "jose";
 import { describe, expect, it, vi } from "vitest";
 
-import { signAccessToken, verifyAccessToken } from "../access-token";
+import { signAccessToken, verifyAccessToken, type McpOauthConfig } from "../index";
 import { hashToken } from "../refresh";
 import { asHarness, authorize, codeFrom, pkcePair, registerTestClient, testSigningKey, token } from "./fixtures";
 
 const ORIGIN = "https://app.example.com";
 const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
-type Overrides = Parameters<typeof asHarness>[0];
+type Overrides = Partial<McpOauthConfig>;
 
 /** Consent to code to tokens, through the real endpoints. */
 async function connected(overrides: Overrides) {
@@ -61,6 +61,17 @@ describe("the host's claims in an access token", () => {
     const { access_token } = await (await h.grant()).json();
     expect(decodeJwt(access_token)).not.toHaveProperty("host_claims");
     expect(await verifyAccessToken(h.api.context.signingKey, access_token, { origin: ORIGIN })).not.toHaveProperty("claims");
+  });
+
+  it("live no longer than the lifetime the host set, at the grant and at a refresh", async () => {
+    const h = await connected({ accessTokenClaims: () => ({ reach: "one" }), accessTokenTtlSeconds: 60 });
+    const lifetime = (accessToken: string) => {
+      const { exp = 0, iat = 0 } = decodeJwt(accessToken);
+      return exp - iat;
+    };
+    const first = await (await h.grant()).json();
+    expect(lifetime(first.access_token)).toBe(60);
+    expect(lifetime((await (await h.refresh(first.refresh_token)).json()).access_token)).toBe(60);
   });
 
   it("stop the issue when the host cannot answer, and the refresh token stays usable", async () => {

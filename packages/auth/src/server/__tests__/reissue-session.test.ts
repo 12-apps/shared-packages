@@ -95,6 +95,11 @@ describe('reissueSessionCookie', () => {
     expect(await reissue(`${NAME}=${good}`)).toEqual([]);
   });
 
+  it('writes nothing when the deployment has no secret', async () => {
+    const cookie = `${NAME}=${await encodeSessionToken(CONFIG, IDENTITY)}`;
+    expect(await reissueSessionCookie({ ...CONFIG, secret: '' }, withCookies(cookie), { reach: 'new' })).toEqual([]);
+  });
+
   it('splits a value too long for one cookie as Auth.js does, and clears what the split leaves behind', async () => {
     const api = createApiAuth({ secret: CONFIG.secret, authUrl: ORIGIN, trustHost: true, providers: [] });
     const single = `${NAME}=${await encodeSessionToken(CONFIG, IDENTITY)}`;

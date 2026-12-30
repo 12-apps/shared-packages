@@ -37,13 +37,9 @@ function sentSessionCookies(name: string, header: string | null): { name: string
     .sort((a, b) => index(a.name) - index(b.name));
 }
 
-async function readToken(config: ReissueSessionConfig, value: string): Promise<JWT | null> {
-  try {
-    return await decode({ token: value, secret: config.secret, salt: sessionCookieName(config) });
-  } catch {
-    // Not ours, tampered with, or expired: there is no session to rewrite.
-    return null;
-  }
+/** The token, or null when it is absent, not ours, tampered with, or expired, and with no secret. */
+function readToken(config: ReissueSessionConfig, value: string): Promise<JWT | null> {
+  return decode({ token: value, secret: config.secret, salt: sessionCookieName(config) }).catch(() => null);
 }
 
 /** One cookie, or Auth.js's numbered chunks when the value does not fit in one. */
@@ -70,8 +66,6 @@ export async function reissueSessionCookie(
 ): Promise<string[]> {
   const name = sessionCookieName(config);
   const sent = sentSessionCookies(name, request.headers.get('cookie'));
-  if (sent.length === 0 || !config.secret) return [];
-
   const token = await readToken(config, sent.map((cookie) => cookie.value).join(''));
   if (!token || typeof token.exp !== 'number') return [];
 
