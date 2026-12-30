@@ -6,6 +6,7 @@ import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, t
 import { FormHoldProvider, useFormHold } from '../../form/FormHold/FormHold';
 import { holdContrast, solidLook } from '../../form/Button/Button.hover';
 import { CARD_GLASS, CARD_SECTION_ALPHA } from '../../layout/Card/Card.metrics';
+import { GLASS_PAPER } from '../../layout/Sidebar/Sidebar.metrics';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { PT_BR_CAROUSEL_COPY, PT_BR_SETTING_CARD_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR';
 import { type InkRole, washGrounds } from '../Text/Text.ink';
@@ -105,7 +106,6 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['disabled Accordion', (words) => <Accordion variant="bordered" disabled defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
     ['glass Accordion', (words) => <Accordion variant="glass" defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
     ['glass Alert', (words) => <Alert variant="glass">{words}</Alert>],
-    ['glass Sidebar', (words) => <Sidebar variant="glass">{words}</Sidebar>],
     ['FixedLayer with no surface', (words) => <FixedLayer disablePortal>{words}</FixedLayer>],
     ...veils,
   ];
@@ -334,14 +334,16 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
       },
     );
 
-    it.each((['glass', 'section'] as const).flatMap((variant) => MODES.map((mode) => [variant, mode] as const)))('calculates every ink of a fill in a %s Card inside a filled Box on what it lays over that fill (FUT-8028): %s', (variant, mode) => {
+    const glazed = { 'glass Card': CARD_GLASS.backgroundAlpha, 'section Card': CARD_SECTION_ALPHA, 'glass Sidebar': GLASS_PAPER } as const;
+    it.each((Object.keys(glazed) as (keyof typeof glazed)[]).flatMap((part) => MODES.map((mode) => [part, mode] as const)))('calculates every ink of a fill in a %s inside a filled Box on what it lays over that fill (FUT-8028): %s', (part, mode) => {
       const { wrap } = themed(mode, { contrast: { text: 7 } }, mode === 'light' ? PALE : DARK);
       const words = (at: string) => <>{ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink} ${at}`}</Text>))}</>;
-      render(wrap(<>{words('outside')}<Card variant={variant}>{words('bare')}</Card><Box bg="inverse"><Card variant={variant}>{words('own')}<Box bg="paper">{words('paper')}</Box></Card></Box></>));
+      const draw = (inside: React.ReactNode) => (part === 'glass Sidebar' ? <Sidebar variant="glass">{inside}</Sidebar> : <Card variant={part === 'glass Card' ? 'glass' : 'section'}>{inside}</Card>);
+      render(wrap(<>{words('outside')}{draw(words('bare'))}<Box bg="inverse">{draw(<>{words('own')}<Box bg="paper">{words('paper')}</Box></>)}</Box></>));
       const { paper, body } = SCHEMES[mode];
-      const under = variant === 'glass'
-        ? Object.values(CARD_GLASS.backgroundAlpha).map((share) => over(share, paper, body))
-        : Object.values(CARD_SECTION_ALPHA[mode]).map((share) => over(share, hexOf(ABSOLUTE_INK.black), body));
+      const under = part === 'section Card'
+        ? Object.values(CARD_SECTION_ALPHA[mode]).map((share) => over(share, hexOf(ABSOLUTE_INK.black), body))
+        : Object.values(glazed[part]).map((share) => over(share, paper, body));
       for (const role of ROLES) for (const ink of NAMED) {
         expect(lowest(inkOfText(`${role} ${ink} own`), under), `${role} ${ink}`).toBeGreaterThanOrEqual(7);
         for (const at of ['bare', 'paper']) expect(inkOfText(`${role} ${ink} ${at}`), at).toBe(inkOfText(`${role} ${ink} outside`));
