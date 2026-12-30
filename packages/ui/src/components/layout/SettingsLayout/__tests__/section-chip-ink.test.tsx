@@ -7,6 +7,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { SettingsSectionChips } from '../SettingsSectionChips';
+import { statusWordColor } from '../SettingsStatusMarker';
 import type { SettingsNavItem } from '../SettingsLayout.types';
 
 const ITEMS: SettingsNavItem[] = [
@@ -51,5 +52,28 @@ describe('the open chip ink', () => {
   it('is the primary light step at night', () => {
     const theme = chips('dark');
     expect(styleTextOf(screen.getByTestId('settings-chip-branding'))).toContain(`color:${theme.palette.primary.light.toLowerCase()}`);
+  });
+});
+
+describe('the down chip word (FUT-9525)', () => {
+  const DOWN: SettingsNavItem[] = [
+    { id: 'branding', label: 'Perfil e marca', href: '#/config/branding', status: 'ok' },
+    { id: 'domains', label: 'Domínios', href: '#/config/domains', status: 'down', statusText: 'Parou' },
+  ];
+
+  it.each(['light', 'dark'] as const)('is inked in the red word ink, never the amber one, in %s', (mode) => {
+    const theme = createTheme({ palette: { mode } });
+    render(
+      <ThemeProvider theme={theme}>
+        <SettingsSectionChips items={DOWN} activeItemId="branding" ariaLabel="Configuração" linkComponent="a" testIdPrefix="settings" />
+      </ThemeProvider>,
+    );
+    const word = screen.getByTestId('settings-chip-status-text-domains');
+    expect(word).toHaveTextContent(/^Parou$/u);
+    const red = statusWordColor(theme, 'error').toLowerCase().replace(/\s+/gu, '');
+    const amber = statusWordColor(theme, 'warning').toLowerCase().replace(/\s+/gu, '');
+    expect(red).not.toBe(amber);
+    expect(styleTextOf(word)).toContain(`color:${red}`);
+    expect(styleTextOf(word)).not.toContain(`color:${amber}`);
   });
 });
