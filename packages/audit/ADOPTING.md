@@ -392,10 +392,12 @@ of its own.
   so give that one your router. `renderLink` is for a browser: a device ignores it.
 - The export opens the system's share sheet with the same file a browser
   downloads.
-- With `actorWithAction`, the role stays with the last word of the name, as in a
-  browser. A browser's table can be widened by that piece, so there the table is
-  measured and the piece let go where it does not fit; a native column has a set
-  width and its line wraps inside it, so nothing is measured.
+- With `actorWithAction`, a line that wraps breaks before the role and never
+  inside it, for a role of up to 14 letters. In a browser the role also takes the
+  last word of the name along; a device cannot measure whether that piece fits.
+- Each column has room for its longest ordinary word, and the date for the whole
+  date, at the reader's text size. Where the columns need more than the screen,
+  the grid scrolls sideways inside its own box and the page does not.
 - The merged column's text is in the grid cells' own type on both platforms.
 
 ## 8. The impersonation attribution PAIR

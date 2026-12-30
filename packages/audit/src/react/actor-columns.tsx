@@ -137,6 +137,16 @@ const ACTOR_LINES_GAP = 0.25;
 /** A cell's lines wrap inside their column on a device, where a cell is a row; in a web cell this changes nothing. */
 const IN_COLUMN = { shrink: 1 } as const;
 
+/** A device's actor line: only "· ROLE" is held, so the line breaks before the role and never inside it. */
+function RoleHeldLine({ id, name, role }: { id: string; name: string; role: string }): JSX.Element {
+  return (
+    <Text variant="body" as="span" dataTestId={`audit-log-actor-${id}`}>
+      {`${name} `}
+      <KeepTogether held={role.length <= KEEP_WHOLE_MAX}>{role}</KeepTogether>
+    </Text>
+  );
+}
+
 /**
  * The actor's line with its role held (see {@link actorLineParts}).
  *
@@ -146,8 +156,9 @@ const IN_COLUMN = { shrink: 1 } as const;
  * piece, so the role is never split and never alone on a line.
  */
 function HeldActorLine({ row }: { row: AuditRow }): JSX.Element {
-  const { released, lineRef } = useHeldRole();
+  const { released, roleAlone, lineRef } = useHeldRole();
   const { lead, word, role } = actorLineParts(row.actorLabel);
+  if (roleAlone) return <RoleHeldLine id={row.id} name={lead + word} role={role.trimStart()} />;
   const { head, tail } = heldWordParts(word);
   return (
     <Text ref={lineRef} variant="body" as="span" wrapAnywhere={released} dataTestId={`audit-log-actor-${row.id}`}>
@@ -223,6 +234,13 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
  */
 const KEEP_WHOLE_MAX = 16;
 
+/**
+ * The characters a column of names, ids or changes has room for on a device, at
+ * the reader's own text size: every piece held on one line fits. A browser's
+ * table widens a column to its words by itself and ignores this.
+ */
+export const AUDIT_WORD_CHARS = KEEP_WHOLE_MAX;
+
 /** A short token with a hyphen inside it, which the change cell keeps on one line. */
 export function keepsWhole(token: string): boolean {
   return token.length <= KEEP_WHOLE_MAX && /\S-\S/.test(token);
@@ -270,6 +288,7 @@ export function actorActionColumn(labels: AuditLabels): DataViewColumn<AuditRow>
     // this, and both keep the actor, the subject and the action apart.
     accessor: (row) => [row.actorLabel, row.onBehalfOfLabel, row.actionLabel].filter(Boolean).join(' '),
     searchable: true,
+    minChars: AUDIT_WORD_CHARS,
     widthFrom: { from: `px(${AUDIT_WIDE_TABLE_PX})`, size: ACTOR_ACTION_SHARE },
     cell: ({ row }) => <ActorActionCell row={row} />,
   };
@@ -286,6 +305,7 @@ export function actorColumn(labels: AuditLabels): DataViewColumn<AuditRow> {
     accessor: (row) =>
       row.onBehalfOfLabel ? `${row.actorLabel} ${row.onBehalfOfLabel}` : row.actorLabel,
     searchable: true,
+    minChars: AUDIT_WORD_CHARS,
     cell: ({ row }) => <ActorCell row={row} />,
   };
 }

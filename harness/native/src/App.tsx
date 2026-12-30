@@ -47,7 +47,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'email-previews': () => <EmailPreviewsSection />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
-  'audit-trail': () => <AuditTrailView />,
+  'audit-trail': () => <AuditTrailView fontScale={Number(queryParam('fontScale')) || undefined} />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
   route: () => <RouteSections />,

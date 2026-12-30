@@ -62,6 +62,24 @@ function mount(transport: AuditTransport, actorWithAction = true) {
 }
 
 describe('the trail under React Native', () => {
+  // The room grows with the reader's text size in the grid itself, whose own tests hold it at twice the size.
+  it('gives every column room for its longest ordinary word', async () => {
+    mount(transportOf(() => Promise.resolve(page([ENTRY]))));
+    await screen.findByTestId('audit-log-actor-action-a1');
+    const widths = screen.getAllByRole('columnheader').map(({ style }) => Number.parseFloat(style.width));
+    // Half an em a character of 14 px type, and 16 px of padding on each side: ten for a date, twelve for "extinguished".
+    const room = (characters: number): number => characters * 0.5 * 14 + 32;
+    expect(widths).toHaveLength(5);
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(room(10));
+    expect(widths[1]).toBeGreaterThanOrEqual(room(12));
+  });
+
+  it('holds the role apart from the name, so the line breaks before it', async () => {
+    mount(transportOf(() => Promise.resolve(page([ENTRY]))));
+    const line = await screen.findByTestId('audit-log-actor-a1');
+    expect(line.textContent).toContain(`Ivy Relief ·${NO_BREAK_SPACE}SUPERADMIN`);
+  });
+
   it('draws the actor over the action, every word readable', async () => {
     mount(transportOf(() => Promise.resolve(page([ENTRY]))));
     const cell = await screen.findByTestId('audit-log-actor-action-a1');

@@ -4,6 +4,7 @@ import type { AuditTransport } from '@12-apps/audit/react';
 import { DataViewsCopyProvider } from '@12-apps/ui/data-display/DataViews';
 import { EN_US_DATA_VIEWS_COPY } from '@12-apps/ui/en-US';
 import * as React from 'react';
+import { Dimensions } from 'react-native';
 
 /**
  * The audit page of `@12-apps/audit`, breadcrumb to export, as Metro resolves it from the PUBLISHED tarball
@@ -54,7 +55,13 @@ const { page: AuditPage } = auditWebManifest.surface.create({
   actorWithAction: true,
 });
 
-export function AuditTrailView(): React.JSX.Element {
+/** `?fontScale=2`: the reader's text size as the layout reads it, which react-native-web fixes at 1. */
+function useFontScale(fontScale: number | undefined): void {
+  React.useState(() => fontScale && Object.assign(Dimensions.get('window'), { fontScale }));
+}
+
+export function AuditTrailView({ fontScale }: { fontScale?: number }): React.JSX.Element {
+  useFontScale(fontScale);
   return (
     <DataViewsCopyProvider copy={EN_US_DATA_VIEWS_COPY}>
       <AuditPage breadcrumb={[{ label: 'Keepers' }]} views={[]} />

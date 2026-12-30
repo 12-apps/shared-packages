@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
  * The audit trail on the native build (FUT-7309): the actor over the action,
@@ -27,6 +27,74 @@ for (const width of [320, 390]) {
     for (const px of past) expect(px).toBeLessThanOrEqual(0);
 
     // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: nothing overflows the width under test, which the test itself sets.
+    const pageScroll = await page.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth);
+    expect(pageScroll).toBe(0);
+  });
+}
+
+/** Draws the grid's text at `scale` times its size: react-native-web leaves the reader's text size out. */
+const enlarge = (page: Page, scale: number): Promise<void> =>
+  page.locator('[role="gridcell"] *, [role="gridcell"], [role="columnheader"] *').evaluateAll((elements, by) => {
+    // All read before any is written: a size set on a cell is inherited by what it holds.
+    const sizes = elements.map((element) => {
+      const { fontSize, lineHeight } = getComputedStyle(element);
+      return { style: (element as HTMLElement).style, font: Number.parseFloat(fontSize), line: Number.parseFloat(lineHeight) };
+    });
+    for (const { style, font, line } of sizes) {
+      style.fontSize = `${String(font * by)}px`;
+      if (line) style.lineHeight = `${String(line * by)}px`;
+    }
+  }, scale);
+
+/** The words of up to 16 characters in the cells and headers, and whether each is broken inside or clipped. */
+const shortWords = (page: Page): Promise<{ word: string; whole: boolean }[]> =>
+  page.locator('[role="gridcell"], [role="columnheader"]').evaluateAll((cells) =>
+    cells.flatMap((cell) => {
+      const edge = cell.getBoundingClientRect().right + 0.5;
+      const texts = [cell, ...Array.from(cell.querySelectorAll('*'))]
+        .flatMap((element) => Array.from(element.childNodes))
+        .filter((node) => node.nodeType === Node.TEXT_NODE);
+      return texts.flatMap((text) =>
+        Array.from((text.textContent ?? '').matchAll(/\S+/g))
+          .filter(({ 0: word }) => word.length <= 16)
+          .map(({ 0: word, index }) => {
+            const range = document.createRange();
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            const lines = Array.from(range.getClientRects());
+            const rows = new Set(lines.map(({ top }) => Math.round(top)));
+            return { word, whole: rows.size === 1 && lines.every(({ right }) => right <= edge) };
+          }),
+      );
+    }),
+  );
+
+for (const scale of [1, 2]) {
+  test(`keeps the date and every ordinary word whole at 320 px, text ${String(scale)}x`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto(`/?view=audit-trail&fontScale=${String(scale)}`);
+    await expect(page.locator('[data-testid^="audit-log-actor-action-trail-"]')).toHaveCount(3);
+    await enlarge(page, scale);
+    await testInfo.attach('trail', { body: await page.screenshot(), contentType: 'image/png' });
+
+    const words = await shortWords(page);
+    const read = words.map(({ word }) => word);
+    expect(read).toEqual(expect.arrayContaining(['OWNER', 'MANAGER', 'FINANCIAL', 'extinguished']));
+    expect(read.filter((word) => /\d{4}/.test(word))).toHaveLength(3);
+    expect(words.filter(({ whole }) => !whole)).toEqual([]);
+
+    // What the reader scrolls sideways, inside the grid's own box.
+    const gridScroll = await page.getByRole('grid').evaluate((grid) => {
+      let most = 0;
+      for (let box: Element | null = grid; box; box = box.parentElement) {
+        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the test sets the width itself; the number is recorded, not judged.
+        most = Math.max(most, box.scrollWidth - box.clientWidth);
+      }
+      return most;
+    });
+    testInfo.annotations.push({ type: 'grid-scroll-px', description: String(gridScroll) });
+
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: the grid may scroll in its box, never the page, at the width the test itself sets.
     const pageScroll = await page.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth);
     expect(pageScroll).toBe(0);
   });

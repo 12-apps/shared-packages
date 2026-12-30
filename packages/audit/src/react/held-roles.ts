@@ -77,9 +77,10 @@ export function useHeldRoles(): { lines: HeldLines; frameRef: DrawnRef } {
 
 /**
  * For one line: whether its held piece is let go, and the ref of the line. The
- * held piece is the line's last element.
+ * held piece is the line's last element. `roleAlone` is true on a device only
+ * (the native twin), where the role is held without the name's last word.
  */
-export function useHeldRole(): { released: boolean; lineRef: DrawnRef } {
+export function useHeldRole(): { released: boolean; roleAlone: boolean; lineRef: DrawnRef } {
   const lines = useContext(HeldLinesContext);
   const [released, setReleased] = useState(false);
   const line = useRef<HTMLElement | null>(null);
@@ -102,5 +103,5 @@ export function useHeldRole(): { released: boolean; lineRef: DrawnRef } {
       lines.delete(held);
     };
   }, [lines]);
-  return { released, lineRef };
+  return { released, roleAlone: false, lineRef };
 }
