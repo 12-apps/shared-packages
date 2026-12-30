@@ -1,0 +1,38 @@
+/// <reference types="vite/client" />
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
+import * as React from 'react';
+import { vi } from 'vitest';
+
+import entries from '../../../entries.json';
+import { everyPartKeepsItsWords, exportedParts, type Written } from './words-around.parts';
+
+const written = vi.hoisted((): Written => ({ as: undefined }));
+vi.mock('react/jsx-dev-runtime', async (original) => {
+  const real = await original<{ jsxDEV: (...of: unknown[]) => React.ReactElement }>();
+  return {
+    ...real,
+    jsxDEV: (type: unknown, props: unknown, key: React.Key | undefined, many: unknown, source: { fileName?: string } | undefined, self: unknown) => {
+      const element = real.jsxDEV(type, props, key, many, source, self);
+      return /\.stories\.|\/__stories__\/|\.samples\./.test(source?.fileName ?? '') && written.as ? written.as(element, type, key) : element;
+    },
+  };
+});
+
+const modules = import.meta.glob<object>(['/src/**/*.{ts,tsx}', '!/src/**/*.{test,stories}.*', '!/src/**/*.native.*']);
+const stories = import.meta.glob<object>(['/src/**/*.stories.tsx', '/src/platform/__tests__/words-around.parts*.samples.tsx', '!/src/**/*.test.stories.tsx', '!/src/**/*native*']);
+const theme = createTheme();
+/** What jsdom has none of: it watches, and sees nothing. */
+class Watcher { observe(): void {} unobserve(): void {} disconnect(): void {} takeRecords(): [] { return []; } }
+vi.stubGlobal('ResizeObserver', Watcher);
+vi.stubGlobal('IntersectionObserver', Watcher);
+
+everyPartKeepsItsWords({
+  written,
+  parts: await exportedParts(entries, modules),
+  stories,
+  frame: (children) => <ThemeProvider theme={theme}>{children}</ThemeProvider>,
+  elsewhere: {},
+  wordless: ['AppleIcon', 'FacebookIcon', 'GoogleIcon', 'GlyphIcon', 'BoxImage', 'Image', 'LazyImage', 'Drawing', 'DropIndicator', 'MenubarSeparator', 'CommandSeparator', 'SheetOverlay', 'QRCode', 'HeaderActions', 'CardKebab', 'CarouselArrows', 'CarouselIndicators', 'CarouselThumbnails', 'MediaStage', 'StageImage', 'StageVideo', 'StageEmbed', 'VideoEmbed', 'HtmlFrame', 'QrCamera', 'Dashboard.Spacer', 'RichTextEditor', 'ChartLegend', 'ChartTooltip', 'ChartContainer', 'ColumnsMenu'],
+  notDrawn: {},
+  letsThrough: ['AccordionActions', 'AccordionDetails', 'AccordionSummary', 'AnimatedIcon', 'AppFrame', 'AppFrame.Column', 'AppFrame.Main', 'AppFrame.Row', 'AspectRatio', 'AsyncStateContainer', 'AvatarGroup', 'Badge', 'Box', 'BoxButton', 'BoxForm', 'BoxLink', 'CardActions', 'CardActionsProvider', 'CardContent', 'CardGrid', 'ChartContainer', 'ChoiceRow', 'Code', 'Collapsible', 'CollapsibleContent', 'CollapsibleTrigger', 'Columns', 'Container', 'ContextMenu', 'CornerSeal', 'Dashboard', 'Dashboard.Action', 'Dashboard.Body', 'Dashboard.Filters', 'Dashboard.Header', 'DataViewsCopyProvider', 'DragContainerProvider', 'DrawerContent', 'DrawerHeader', 'Form', 'FormContainer', 'FormControl', 'FormField', 'FormHoldProvider', 'FormLabel', 'FormMessage', 'Heading', 'HoverCard', 'InfiniteScroll', 'InlineText', 'InteractiveTooltip', 'KeepTogether', 'Label', 'Link', 'List', 'List.Cell', 'List.Item', 'ListCardGroup', 'MediaStage', 'ModalStackProvider', 'NavigationProvider', 'Paragraph', 'PortalHost', 'PullRefresh', 'Resizable', 'RowButton', 'Screen', 'ScrollArea', 'SettingGrid', 'SettingsLayout', 'SheetContent', 'SheetFooter', 'SidebarContent', 'SidebarFooter', 'SidebarHeader', 'SonnerProvider', 'Stack', 'StorageProvider', 'TableFilter', 'TableFilter.Layout', 'TableFilter.Main', 'TableFilter.Section', 'Text', 'ThemeScope', 'ToastFrame', 'ToastLane', 'ToastLayer', 'ToastProvider', 'Tooltip', 'Transition', 'UiProvider', 'VisuallyHidden'],
+});

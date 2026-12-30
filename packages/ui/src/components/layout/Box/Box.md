@@ -34,6 +34,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `divided` | `boolean` | on a flex box: the theme's divider [between the children](#the-children-as-a-group) |
 | `share` | `equal` `natural` | on a flex box: how [the children share its room](#the-children-as-a-group) |
 | `hideWhenEmpty` | `boolean` | with nothing drawn inside, the box [takes no room](#the-children-as-a-group) and no gap of its parent |
+| `text` | `{ align, color, ink, noWrap, wrapAnywhere }` | what the words inside look like, in `Text`'s own names and values: [the words inside](#the-words-inside) |
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
@@ -333,6 +334,75 @@ A host theme inside the `Box` keeps the fill.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.
 
+## The words inside
+
+```tsx
+<Stack text={{ align: 'center', color: 'secondary' }}>
+  <Heading level="h3">Pedido enviado</Heading>
+  <Text>Acompanhe a entrega por aqui.</Text>
+  <Text color="success">Pago</Text>
+</Stack>
+```
+
+`text` says once what each `Text` inside would say for itself: `align`, `color`,
+`ink`, `noWrap` and `wrapAnywhere`, with `Text`'s own values. It is on `Box` and
+`Stack`.
+
+- **The nearest one wins, key by key.** What a `Text` states for itself wins over
+  the box, and a box inside another wins over the one outside. A key nobody nearer
+  states still comes from further out.
+- **A key left out and a key set to `undefined` are the same.** A `Text` with
+  `color={undefined}` takes the box's colour.
+- `Heading` takes `color` and `align`: it has no other of these props.
+- `InlineText` takes the `color` and the `ink` of the box it stands in. Inside a
+  `Text` it follows that `Text`, as before.
+- A `Text` that states `lines` or `preserveLines` ignores the box's `noWrap`.
+- A bare string is not a `Text`: `text` does not reach it. Write the words in a
+  `Text`.
+
+**It reaches your own words, never the inside of a part of this package.** The label
+of a `Button`, the message of an `Alert`, a dialog opened from inside the box: each
+draws as it does anywhere else. A `Text` you hand to a part follows the part:
+
+| the part | your `Text` in it |
+|---|---|
+| only places what it is given, with no paper of its own (`Columns`, `List`, `ScrollArea`) | takes the box's words |
+| has a paper, a frame or an ink of its own, or opens over the page (`Card`, `Alert`, `Dialog`) | does not take them |
+
+So a `Card` in the box starts clean. Say it again on what is inside the card:
+
+```tsx
+<Box text={{ align: 'center' }}>
+  <Text>Centred</Text>
+  <Card>
+    <Box text={{ align: 'center' }}>
+      <Text>Centred too</Text>
+    </Box>
+  </Card>
+</Box>
+```
+
+**The answer goes by the prop WRITTEN, not by its value.** `text={on ? words : undefined}`
+keeps the children in the same place, so turning it never mounts them again. A box
+that had no `text` at all and is given one mounts its children again.
+
+### Which ink on which ground
+
+A colour from the box draws exactly as the same colour on the `Text`. The ground
+does not choose the ink for you: on a ground that is not the page or a paper, name it.
+
+| ground | say | why |
+|---|---|---|
+| `default`, `paper`, `raised`, `sunken`, `transparent` | the `color` alone | 4.6:1 or more |
+| `soft-success`, `soft-warning`, `soft-danger`, `soft-info` | `ink: 'onTint'` | 4.9:1 or more; the plain ink falls to 4.1:1 |
+| `hover` | `ink: 'onTint'` | 5.1:1 or more; the plain ink falls to 4.2:1 |
+| `selected` | `ink: 'onTint'` | 4.5:1 or more; the plain ink falls to 3.2:1. In the dark `danger` stays at 3.9:1: use `neutral` |
+| a `tint` | `ink: 'onTint'`, in the tint's own colour | 4.5:1 or more at an alpha of 0.18; another colour falls to 4.2:1, and over a `text` or `text-secondary` tint to 3.6:1 |
+| a palette slot, `bgStep="solid"` too, `white`, `always-light`, `inverse`, `inverse-opaque` | `ink: 'onFill'` | 4.5:1 or more; the plain ink can vanish (1:1) |
+
+`neutral` reads on every one of them with no `ink`. Measured in the default themes,
+light and dark, on both renderers (`words-around.contrast.cases.tsx`).
+
 ## A soft ground
 
 `bg="soft-success"`, `soft-warning`, `soft-danger` and `soft-info` paint the
@@ -342,7 +412,8 @@ blended 8% toward the signal's `main`; `soft-danger` reads the `error` signal.
 It is opaque, so nothing shows through it. A `tint` still wins, and `bgStep`
 does nothing.
 
-A `Text` is not held on the box it sits in, so the text states its ink:
+A `Text` is not held on the box it sits in, so the text states its ink, or the box
+states it once for all of them with [`text`](#the-words-inside):
 
 | ground | ink for text on it |
 |---|---|

@@ -15,6 +15,7 @@ import { AccentBar, AttentionRing, cardSurfaceBox, useArrival } from "./card-sur
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { DragHandle, useDragItem } from "./data-views-drag.native";
 import { CARD_ASPECT_RATIOS } from "./data-views-types.base";
+import { ownWords } from "../../../platform/words-around";
 
 /**
  * The native `BaseCard`: the web's props less `className` and `target`, which
@@ -252,7 +253,7 @@ export function BaseCard(props: BaseCardProps): React.JSX.Element {
     "aria-disabled": shell.actionable ? undefined : true,
   };
   const tile = <CardTile {...props} shell={shell} />;
-  return (
+  return ownWords(
     <Animated.View style={{ opacity: shell.arrival.opacity, transform: shell.arrival.transform }}>
       {onClick ? (
         <Pressable role="button" onPress={() => onClick()} testID={props.testId} {...a11y} {...shell.drag.itemProps}>

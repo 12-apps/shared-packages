@@ -5,6 +5,7 @@ import type { JSX, ReactNode } from 'react';
 import { Box } from '../../../mui/Box';
 
 import type { CardFactProps, CardLedgerLine } from './CardKit.types';
+import { ownWords } from '../../../platform/words-around';
 import { sxRem } from '../../../tokens/relative';
 
 /**
@@ -117,7 +118,7 @@ export function BodyHeading({ children }: { children: ReactNode }): JSX.Element 
         mb: 0.5,
       }}
     >
-      {children}
+      {ownWords(children)}
     </Box>
   );
 }

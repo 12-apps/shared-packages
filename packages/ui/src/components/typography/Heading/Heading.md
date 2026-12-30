@@ -61,6 +61,9 @@ import { Heading } from '@procurement/ui';
 <Heading level="h2" align="center">Coloque o prato na balança</Heading>
 ```
 
+Left out, `align` and `color` come from the `text` of the nearest `Box` or `Stack`,
+when one says them ("The words inside" in `Box.md`).
+
 ### Responsive Headings
 
 ```tsx

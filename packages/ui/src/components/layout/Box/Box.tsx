@@ -26,6 +26,7 @@ import { BOX_DONE_RING } from './Box.metrics';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { useInside } from '../../../platform/on-page';
 import { resolveTestId } from '../../../platform/test-id';
+import { wordsInside } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
@@ -236,7 +237,7 @@ const themeInside = (theme: Theme, layout: BoxBaseProps, style: React.CSSPropert
   layout.flow === 'none' ? theme : styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, painted);
 
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
-const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+const inTheme = (theme: object, layout: BoxBaseProps, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{wordsInside(layout, children)}</ThemeContext.Provider>;
 
 /** The ink the words inherit, unless the caller names one. */
 const inkSx = (color: BoxProps['color'], theme: Theme, inside: Theme) => (color === undefined ? inheritedInkSx(theme, inside) : []);
@@ -290,7 +291,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
     return (
       <MuiBox ref={boxRef} sx={merged} data-testid={testId} role={plainRole(layout.plain, props.component)} {...plainReset(layout.plain)} {...(layout.inert && INERT)} {...(layout.focusable && FOCUS_TARGET)} {...emptyMark(layout.hideWhenEmpty)} maxHeight={cssMaxHeight(maxHeight)} {...rest} {...pointer}>
-        {inTheme(inside, children)}
+        {inTheme(inside, layout, children)}
       </MuiBox>
     );
   },

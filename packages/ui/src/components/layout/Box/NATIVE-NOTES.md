@@ -52,3 +52,5 @@
 - Write `divided={on}` and `share={on ? 'equal' : undefined}` where they change while the box is on the screen: the children stay mounted. A box that had neither prop and is given one mounts its children again, so what they hold (typed text, the focus) is lost; the web keeps it.
 - A `flow="none"` box does nothing with a `divided` or a `share` of its own: it has no `View`, so its children stand in the parent. The web draws them.
 - In a grid (`columns`) `divided` and `share` do nothing: each child stands in a cell.
+- `text`: `wrapAnywhere` in it is accepted and changes nothing, as on a `Text`: React Native already breaks a word that is wider than the line. The other keys draw as on the web.
+- `text` given to a box that had none mounts its children again, as on the web: write `text={on ? words : undefined}` where it changes while the box is on the screen.

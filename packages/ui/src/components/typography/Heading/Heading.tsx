@@ -6,6 +6,7 @@ import { headingSx } from './Heading.styles';
 import type { HeadingFlags } from './Heading.styles';
 import type { HeadingProps } from './Heading.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { inLine, useWordsAround } from '../../../platform/words-around';
 
 const styledHeading = () =>
   styled('h1', {
@@ -39,19 +40,18 @@ const STYLED_BY_TAG = {
  * size, not a rank, so it uses the h1 element.
  */
 export const Heading = React.forwardRef<globalThis.HTMLHeadingElement, HeadingProps>(
-  (
-    {
+  (given, ref) => {
+    const around = useWordsAround();
+    const {
       level = HEADING_DEFAULT_LEVEL,
       size,
-      color = HEADING_DEFAULT_COLOR,
+      color = around.color ?? HEADING_DEFAULT_COLOR,
       weight = HEADING_DEFAULT_WEIGHT,
       gradient = false,
-      align,
+      align = around.align,
       children,
       ...others
-    },
-    ref,
-  ) => {
+    } = given;
     const Styled = STYLED_BY_TAG[`h${HEADING_RANK[stepOf(level)]}`];
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
@@ -69,7 +69,7 @@ export const Heading = React.forwardRef<globalThis.HTMLHeadingElement, HeadingPr
         customAlign={align}
         {...props}
       >
-        {children}
+        {inLine(around, children)}
       </Styled>
     );
   },
