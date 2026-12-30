@@ -27,6 +27,8 @@ type Mode = 'light' | 'dark';
 type State = 'rest' | 'hover' | 'focus';
 
 const AA = 4.5;
+/** A control's boundary against what it sits on (WCAG 1.4.11). */
+const BOUNDARY = 3;
 
 /**
  * The themes the chip is read under: the package's own, as every suite here
@@ -153,7 +155,20 @@ function hoverGround(el: HTMLElement): string {
   return last.style.getPropertyValue('background-color');
 }
 
-function chipContrast(brand: Brand, mode: Mode, state: State): number {
+/** The border a `:hover` rule paints on the chip, if one does (jsdom applies no `:hover`). */
+function hoverBorder(el: HTMLElement): string | undefined {
+  const rules = Array.from(document.styleSheets).flatMap((sheet) => allRules(sheet.cssRules));
+  const hits = rules.filter(
+    (rule) =>
+      rule.selectorText?.includes(':hover') &&
+      rule.style.getPropertyValue('border-color') !== '' &&
+      rule.selectorText.split(',').some((selector) => el.matches(selector.replace(/:hover/gu, '').trim() || '*')),
+  );
+  return hits.at(-1)?.style.getPropertyValue('border-color');
+}
+
+/** The 402 card under one theme, the chip in one state; each call renders its own tree. */
+function renderChip(brand: Brand, mode: Mode, state: State): { chip: HTMLElement; label: HTMLElement; card: Rgba } {
   const domain = liveDomain();
   const copy = pack();
   const { DomainsCard } = createDomainsScreen({
@@ -180,14 +195,26 @@ function chipContrast(brand: Brand, mode: Mode, state: State): number {
     </UiProvider>,
   );
   const chip = screen.getByTestId('domain-verify-plan');
-  const label = screen.getByText(PLAN_LOCKED);
   // MUI marks keyboard focus with this class (the chip takes the focus as it
   // appears); its rule repaints the chip. At rest and on hover it is not focused.
   chip.classList.toggle('Mui-focusVisible', state === 'focus');
+  const card = parse(screen.getByTestId('card-ground').dataset.paper ?? '');
+  return { chip, label: screen.getByText(PLAN_LOCKED), card };
+}
+
+function chipContrast(brand: Brand, mode: Mode, state: State): number {
+  const { chip, label, card } = renderChip(brand, mode, state);
   const painted = state === 'hover' ? hoverGround(chip) : getComputedStyle(chip).backgroundColor;
-  const ground = over(parse(painted || 'rgba(0, 0, 0, 0)'), parse(screen.getByTestId('card-ground').dataset.paper ?? ''));
+  const ground = over(parse(painted || 'rgba(0, 0, 0, 0)'), card);
   // A translucent ink is laid over the ground it sits on.
   return contrast(over(parse(getComputedStyle(label).color), ground), ground);
+}
+
+/** The chip's outline against the card it sits on: a control's boundary needs 3:1 (WCAG 1.4.11). */
+function outlineContrast(brand: Brand, mode: Mode, state: State): number {
+  const { chip, card } = renderChip(brand, mode, state);
+  const border = (state === 'hover' && hoverBorder(chip)) || getComputedStyle(chip).borderTopColor;
+  return contrast(over(parse(border), card), card);
 }
 
 afterEach(cleanup);
@@ -198,5 +225,14 @@ describe("a live row's plan chip on the card", () => {
       for (const state of ['rest', 'hover', 'focus'] as const)
         it(`clears AA under the ${brand} theme in ${mode}, ${state}`, () => {
           expect(chipContrast(brand, mode, state)).toBeGreaterThanOrEqual(AA);
+        });
+});
+
+describe("a live row's plan chip outline on the card", () => {
+  for (const brand of Object.keys(THEMES) as Brand[])
+    for (const mode of ['light', 'dark'] as const)
+      for (const state of ['rest', 'hover', 'focus'] as const)
+        it(`stands 3:1 off the card under the ${brand} theme in ${mode}, ${state}`, () => {
+          expect(outlineContrast(brand, mode, state)).toBeGreaterThanOrEqual(BOUNDARY);
         });
 });
