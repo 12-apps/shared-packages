@@ -11,10 +11,15 @@ afterEach(cleanup);
 
 function renderStep(stage: UpgradePaymentStage, words: UpgradePaymentWords = upgradeWords) {
   const calls = { onAskAgain: vi.fn(), onClose: vi.fn() };
-  const cardForm = (onSaved: () => void) => (
-    <button type="button" onClick={onSaved}>
-      save card
-    </button>
+  const cardForm = (onSaved: () => void, onCancel: () => void) => (
+    <>
+      <button type="button" onClick={onSaved}>
+        save card
+      </button>
+      <button type="button" onClick={onCancel}>
+        cancel card
+      </button>
+    </>
   );
   render(<UpgradePaymentStep stage={stage} words={words} cardForm={cardForm} {...calls} />);
   return calls;
@@ -71,6 +76,16 @@ describe("the upgrade's payment step", () => {
     fireEvent.click(screen.getByText("save card"));
     expect(onAskAgain).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("billing-pay-retry")).toBeTruthy();
+  });
+
+  it("brings the declined card's actions back, in order, when the card form is cancelled", () => {
+    const { onAskAgain } = renderStep({ stage: "declined" });
+    fireEvent.click(screen.getByTestId("billing-pay-change-card"));
+    expect(screen.queryAllByTestId("billing-pay-retry")).toHaveLength(0);
+    fireEvent.click(screen.getByText("cancel card"));
+    expect(actionIds()).toEqual(["billing-pay-retry", "billing-pay-change-card", "billing-pay-dismiss"]);
+    expect(screen.getByTestId("billing-pay-declined")).toBeTruthy();
+    expect(onAskAgain).not.toHaveBeenCalled();
   });
 
   it("offers a new Pix once it expired, with dismiss under it", () => {
