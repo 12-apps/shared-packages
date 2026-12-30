@@ -741,6 +741,8 @@ import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
 - The paper does not scroll, so give each column its own scroller.
 - The paper takes no row gap with `columns` (`gap` or `rowGap` on
   `PaperProps.sx`): put space inside the columns.
+- Keep the placement at every width: it already stacks the columns under 900px.
+  Switching one that names `columns` on or off remounts the children.
 - Leave `endWidth` out: the panel is as wide as the two columns.
 - Such a dialog has no `title`: put the heading in a column, and name the dialog
   with `aria-labelledby` pointing at that heading's `id`. `aria-label` does not
