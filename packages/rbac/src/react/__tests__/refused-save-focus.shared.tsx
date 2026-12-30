@@ -19,53 +19,56 @@ interface Flow {
   name: string;
   dialog: string;
   button: string;
-  /** Opens the dialog; the function it returns refuses the write. */
-  open: (around: Around) => Promise<() => Promise<void>>;
+  /** Opens the dialog, over a server that waits for `refuse`. */
+  open: (around: Around) => Promise<{ refuse: () => Promise<void>; /** How many writes left. */ sent: () => number }>;
 }
 
 function slowHost() {
   const waiting: (() => void)[] = [];
   const { transport } = device();
-  const send = () => new Promise<{ ok: false } & typeof REFUSED>((resolve) => waiting.push(() => resolve({ ok: false, ...REFUSED })));
+  const send = vi.fn(
+    () => new Promise<{ ok: false } & typeof REFUSED>((resolve) => waiting.push(() => resolve({ ok: false, ...REFUSED }))),
+  );
   const host = device({ transport: { ...transport, send } });
   const refuse = async (): Promise<void> => {
     await act(async () => waiting.shift()?.());
   };
-  return { host, refuse };
+  return { host, server: { refuse, sent: () => send.mock.calls.length } };
 }
 
 async function openRoleEdit(around: Around) {
-  const { host, refuse } = slowHost();
+  const { host, server } = slowHost();
   mount(around(<host.TeamScreen />));
   fireEvent.click(await screen.findByTestId('team-actions-u-ana'));
   fireEvent.click(await screen.findByTestId('team-action-edit-roles'));
   await screen.findByTestId('role-edit-dialog');
   fireEvent.click(screen.getByTestId('role-opt-HEAD_LIBRARIAN'));
-  return refuse;
+  return server;
 }
 
 async function openNewRole(around: Around) {
-  const { host, refuse } = slowHost();
+  const { host, server } = slowHost();
   mount(around(<host.RolesScreen />));
   fireEvent.click(await screen.findByRole('button', { name: PT_BR_RBAC_WEB_COPY.rolesList.newRoleAction }));
   await screen.findByTestId('role-dialog');
   const name = screen.getByTestId('role-name');
   fireEvent.change(name.matches('input') ? name : within(name).getByRole('textbox'), { target: { value: 'Caixa' } });
   fireEvent.click(screen.getByTestId('perm-copies:read'));
-  return refuse;
+  return server;
 }
 
 async function openPanel(around: Around) {
   const waiting: ((result: NetworkTeamWriteResult) => void)[] = [];
-  const write = () => new Promise<NetworkTeamWriteResult>((resolve) => waiting.push(resolve));
+  const write = vi.fn(() => new Promise<NetworkTeamWriteResult>((resolve) => waiting.push(resolve)));
   const port = { ...createMemoryNetworkTeamPort(networkTeamSeed()), saveInvite: write, resendInvite: write, cancelInvite: write };
   mount(around(<NetworkTeamScreen port={port} copy={PT_BR_NETWORK_TEAM_COPY} notify={vi.fn()} showPeople defaultRole="waiter" />));
   fireEvent.click(await screen.findByTestId('network-team-invite-i-4-edit'));
   await screen.findByTestId('network-team-panel');
   fireEvent.click(screen.getByTestId(/^network-team-access-0-.+-manager$/));
-  return async () => {
+  const refuse = async (): Promise<void> => {
     await act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
   };
+  return { refuse, sent: () => write.mock.calls.length };
 }
 
 const PANEL_FLOWS: Flow[] = ['save', 'resend', 'cancel-invite'].map((action) => ({
@@ -80,7 +83,16 @@ const FLOWS: Flow[] = [
   ...PANEL_FLOWS,
 ];
 
-const LOCKED = ':disabled, [aria-disabled="true"]';
+/** The packs' words for the five buttons. */
+const WORDS = new RegExp(
+  `^(?:${[
+    PT_BR_RBAC_WEB_COPY.teamRoleDialog.saveAction,
+    PT_BR_RBAC_WEB_COPY.roleForm.createAction,
+    PT_BR_NETWORK_TEAM_COPY.panel.save,
+    PT_BR_NETWORK_TEAM_COPY.panel.resend,
+    PT_BR_NETWORK_TEAM_COPY.panel.cancelInvite,
+  ].join('|')})$`,
+);
 
 async function holds(target: Element): Promise<void> {
   await waitFor(() => expect(document.activeElement).toBe(target));
@@ -94,146 +106,80 @@ async function focus(target: HTMLElement): Promise<void> {
   await holds(target);
 }
 
-async function lose(target: HTMLElement): Promise<void> {
-  await act(async () => target.blur());
-  await holds(document.body);
-}
+/** A browser takes the focus from a `disabled` button, and jsdom does not: hence the attribute. */
+const keepsFocus = (button: HTMLElement): boolean => !button.matches(':disabled');
 
-/** Puts the focus on the dialog itself, around its buttons, where a browser may leave a lost focus. */
-async function focusFrame(inside: HTMLElement): Promise<void> {
-  const frame = inside.closest<HTMLElement>('[role="dialog"]');
-  if (!frame) throw new Error('The button is in no dialog.');
-  frame.tabIndex = -1;
-  await focus(frame);
-}
+const waits = (button: HTMLElement): boolean => button.getAttribute('aria-disabled') === 'true';
 
-/** The dialog open, and what sends its write, the focus on its button or on `focused`, and leaves it waiting. */
-async function start({ dialog, button, open }: Flow, around: Around, focused = button) {
-  const refuse = await open(around);
+/** The dialog open, and what sends its write from the button that has the focus and leaves it waiting. */
+async function start({ dialog, button, open }: Flow, around: Around) {
+  const { refuse, sent } = await open(around);
   const sender = screen.getByTestId(button);
   const send = async (): Promise<void> => {
-    await focus(screen.getByTestId(focused));
+    await focus(sender);
     fireEvent.click(sender);
-    await waitFor(() => expect(sender.matches(LOCKED)).toBe(true));
+    await waitFor(() => expect(waits(sender)).toBe(true));
   };
   const refused = async (): Promise<void> => {
     await refuse();
-    await waitFor(() => expect(sender.matches(LOCKED)).toBe(false));
+    await waitFor(() => expect(waits(sender)).toBe(false));
     expect(await screen.findByText(REFUSED.error)).toBeTruthy();
   };
   await send();
-  return { sender, close: screen.getByTestId(`${dialog}-close`), send, refused };
+  return { sender, close: screen.getByTestId(`${dialog}-close`), send, refused, sent };
 }
 
-/** The dialog moved the focus to its close button by itself: the sending button has it again. */
-function dialogMoves(flow: Flow, around: Around): void {
-  it('comes back to the button from the close button the dialog moved it to', async () => {
-    const { sender, close, refused } = await start(flow, around);
-    // An Enter pressed again moves nothing.
-    fireEvent.keyDown(sender, { key: 'Enter' });
-    await focus(close);
-    await refused();
-    await holds(sender);
-  });
-
-  it('comes back when the button lost the focus before the dialog moved it', async () => {
-    const { sender, close, refused } = await start(flow, around);
-    await lose(sender);
-    await focus(close);
-    await refused();
-    await holds(sender);
-  });
-
-  it('comes back when the dialog moved it from its own frame', async () => {
-    const { sender, close, refused } = await start(flow, around);
-    await focusFrame(sender);
-    await focus(close);
-    await refused();
-    await holds(sender);
-  });
-
-  it('comes back when the reader pressed elsewhere and the dialog moved it', async () => {
-    const { sender, close, refused } = await start(flow, around);
-    fireEvent.pointerDown(sender);
-    await focus(close);
-    await refused();
-    await holds(sender);
-  });
-}
-
-/** The reader went to the close button: they are left there, for that save only. */
-function readerMoves(flow: Flow, around: Around): void {
-  it('stays on the close button the reader went to by Tab', async () => {
-    const { sender, close, refused } = await start(flow, around);
-    fireEvent.keyDown(sender, { key: 'Tab', shiftKey: true });
-    await focus(close);
-    await refused();
-    await holds(close);
-  });
-
-  it('stays on the close button the reader pressed', async () => {
-    const { close, refused } = await start(flow, around);
-    fireEvent.pointerDown(close.firstElementChild ?? close);
-    await focus(close);
-    await refused();
-    await holds(close);
-  });
-
-  it('comes back on a second refusal, when the reader moved during the first save only', async () => {
-    const { sender, close, send, refused } = await start(flow, around);
-    fireEvent.keyDown(sender, { key: 'Tab', shiftKey: true });
-    await focus(close);
-    await refused();
-    await holds(close);
-    await send();
-    await focus(close);
-    await refused();
-    await holds(sender);
-  });
-}
-
-/** Where the focus is after a refusal, the same on the web and on a device. */
+/** Where the focus is after a refusal, the same on the web and on a device's build in a browser. */
 export function describeRefusedSaveFocus(around: Around = (node) => node): void {
   configure({ asyncUtilTimeout: 5_000 });
 
   describe.each(FLOWS)('the focus after a refusal, in $name', (flow) => {
-    dialogMoves(flow, around);
-    readerMoves(flow, around);
-  });
-
-  describe.each(PANEL_FLOWS)('the controls still in use, during $name', (flow) => {
-    it('stays on "add access" when the reader went on to it', async () => {
-      const { refused } = await start(flow, around);
-      const add = screen.getByTestId('network-team-panel-add');
-      await focus(add);
+    it('never leaves the button that sent it, which sends once however often it is pressed', async () => {
+      const { sender, refused, sent } = await start(flow, around);
+      expect(keepsFocus(sender)).toBe(true);
+      fireEvent.click(sender);
+      expect(sent()).toBe(1);
       await refused();
-      await holds(add);
+      expect(keepsFocus(sender)).toBe(true);
+      await holds(sender);
     });
 
-    it('stays on the close button reached from "add access" with no key and no press', async () => {
+    it('is still on the button after a second refusal', async () => {
+      const { sender, send, refused, sent } = await start(flow, around);
+      await refused();
+      await send();
+      expect(keepsFocus(sender)).toBe(true);
+      await refused();
+      await holds(sender);
+      expect(sent()).toBe(2);
+    });
+
+    it('stays on the close button, reached with no key and no press', async () => {
       const { close, refused } = await start(flow, around);
-      await focus(screen.getByTestId('network-team-panel-add'));
       await focus(close);
       await refused();
       await holds(close);
     });
+  });
 
-    it('comes back when the dialog moved it from another button the save disabled', async () => {
-      const other = flow.button === 'network-team-panel-save' ? 'network-team-panel-resend' : 'network-team-panel-save';
-      const { sender, close, refused } = await start(flow, around, other);
-      await focus(close);
-      await refused();
-      await holds(sender);
-    });
+  it.each(PANEL_FLOWS)('stays on "add access" when the reader went on to it during $name', async (flow) => {
+    const { refused } = await start(flow, around);
+    const add = screen.getByTestId('network-team-panel-add');
+    await focus(add);
+    await refused();
+    await holds(add);
+  });
 
-    it('comes back when the dialog moved a focus "add access" lost', async () => {
-      const { sender, close, refused } = await start(flow, around);
-      const add = screen.getByTestId('network-team-panel-add');
-      await focus(add);
-      await lose(add);
-      await focus(close);
-      await refused();
-      await holds(sender);
-    });
+  it.each(FLOWS)('is named in Portuguese alone while it waits, in $name', async (flow) => {
+    const { sender } = await start(flow, around);
+    expect(sender.getAttribute('aria-label') ?? sender.textContent).toMatch(WORDS);
+    // The web's spinner has no name of its own; a device's takes the button's.
+    expect(within(sender).getByRole('progressbar').getAttribute('aria-label') ?? sender.textContent).toMatch(WORDS);
+  });
+
+  it.each(PANEL_FLOWS)('only the pressed button turns during $name', async (flow) => {
+    await start(flow, around);
+    const turning = PANEL_FLOWS.filter(({ button }) => screen.getByTestId(button).getAttribute('aria-busy') === 'true');
+    expect(turning.map(({ button }) => button)).toEqual([flow.button]);
   });
 }

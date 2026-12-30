@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Where the focus is after the access panel's save is refused: the fields stay usable while it waits. */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { createMemoryNetworkTeamPort } from '../network-team/memory-port';
 import { PT_BR_NETWORK_TEAM_COPY } from '../network-team/pt-BR';
@@ -36,14 +36,11 @@ async function moveTo(target: HTMLElement): Promise<void> {
   await waitFor(() => expect(document.activeElement).toBe(target));
 }
 
-async function save(): Promise<HTMLElement> {
+async function save(): Promise<void> {
   const button = screen.getByTestId('network-team-panel-save');
   await moveTo(button);
   fireEvent.click(button);
-  return button;
 }
-
-afterEach(() => vi.restoreAllMocks());
 
 it('stays on "add access" when the reader went there while the save waited', async () => {
   const { refuse } = await openPanel('network-team-invite-i-4-edit');
@@ -63,20 +60,4 @@ it('stays on the e-mail of a new invite when the reader went back to it', async 
   await moveTo(email);
   await refuse();
   await waitFor(() => expect(document.activeElement).toBe(email));
-});
-
-it('comes back to the button when the dialog itself caught the focus the button lost', async () => {
-  const { refuse } = await openPanel('network-team-invite-i-4-edit');
-  fireEvent.click(screen.getByTestId(/^network-team-access-0-.+-manager$/));
-  const saver = await save();
-  // In a browser the page still has the focus after the button lost it; jsdom says it has not.
-  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-  await act(async () => saver.blur());
-  await waitFor(() => {
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement).not.toBe(saver);
-    expect(document.activeElement?.contains(saver)).toBe(true);
-  });
-  await refuse();
-  await waitFor(() => expect(document.activeElement).toBe(saver));
 });

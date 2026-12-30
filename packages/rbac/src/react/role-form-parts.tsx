@@ -6,7 +6,6 @@ import { Box as LayoutBox } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 
 import type { RoleFormCopy } from './copy';
-import { useFocusAfterRefusal } from './refusal-alert';
 
 /** The role form's name and description fields, and its cancel / submit row. */
 
@@ -59,17 +58,13 @@ export function RoleFormFooter(props: {
   copy: RoleFormCopy;
   editing: boolean;
   busy: boolean;
-  /** The last save was refused, for a reason that is not the name's. */
-  refused: boolean;
   submittable: boolean;
   readOnly: boolean;
   start: ReactNode;
   cancelable: boolean;
-  /** False when nothing was sent. */
-  onSubmit: () => boolean;
+  onSubmit: () => void;
   onCancel: () => void;
 }): JSX.Element {
-  const { button, sent } = useFocusAfterRefusal(props.busy, props.refused);
   // No disabled Save beside it: an affordance that can never become usable
   // reads as something the reader is failing to satisfy, rather than as
   // something that was never theirs to do.
@@ -96,10 +91,9 @@ export function RoleFormFooter(props: {
         </Button>
       )}
       <Button
-        ref={button}
-        onClick={() => {
-          if (props.onSubmit()) sent();
-        }}
+        onClick={props.onSubmit}
+        // Loading keeps the focus, which a disabled button drops while the save runs.
+        loading={props.busy}
         disabled={!props.submittable}
         dataTestId="role-submit"
       >
