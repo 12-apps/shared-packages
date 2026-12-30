@@ -1,5 +1,5 @@
 /** The device's side of `platform.ts`: same names. */
-import type { ScreenLink } from './platform';
+import type { ScreenLink } from './types';
 
 /** No elements on a device: a heading is read out as one through its role, and the rest is plain text. */
 export const drawnAs = (element: 'b' | 'div' | 'h3' | 'h4'): { role?: 'heading'; 'aria-level'?: number } =>

@@ -64,9 +64,8 @@ describe('the archive confirmation on a device', () => {
 
   it('names its sections as headings, and says each sentence once', () => {
     panel([{ kind: 'admissions', count: 2 }], async () => undefined);
-    const named = screen.getAllByRole('heading').map((node) => `${node.getAttribute('aria-level') ?? node.tagName.slice(1)} ${node.textContent}`);
-    expect(named).toContain('3 «h.platformPendingTitle»');
-    expect(named).toContain('3 «h.platformAfterTitle»');
+    expect(screen.getByRole('heading', { level: 3, name: '«h.platformPendingTitle»' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: '«h.platformAfterTitle»' })).toBeTruthy();
     expect(screen.getAllByText('«h.blocker(admissions|2)»')).toHaveLength(1);
     expect(screen.getAllByText('«h.missing(1)»')).toHaveLength(1);
   });
