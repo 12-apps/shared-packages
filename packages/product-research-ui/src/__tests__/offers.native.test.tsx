@@ -58,7 +58,7 @@ describe('the native offers', () => {
     expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('R$ 42,90 ÷ 12 un = R$ 3,58');
   });
 
-  it('gives each caveat chip its whole width with the text at twice its size', () => {
+  it('gives each column that may hold a caveat the room of its longest chip', () => {
     const caveated = offer({ outsideDeliveryArea: true, suspectUnitPrice: true, shippingCents: null });
     render(
       <NativeScreen>
