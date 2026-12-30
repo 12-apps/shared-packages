@@ -171,12 +171,9 @@ function isReady(report: DeletionReport, password: string): boolean {
   return report.confirm === "google" ? report.freshSignIn : password.length > 0;
 }
 
+/** The page's one level-1 heading: a browser takes the level from `as`, a device from `aria-level`. */
 function Heading({ children }: { children: ReactNode }): JSX.Element {
-  return (
-    <Box component="h1" m={0} direction="column">
-      <Text variant="heading">{children}</Text>
-    </Box>
-  );
+  return <Text as="h1" variant="heading" aria-level={1}>{children}</Text>;
 }
 
 function LoadFailed({ ctx, retry }: { ctx: Ctx; retry: () => void }): JSX.Element {

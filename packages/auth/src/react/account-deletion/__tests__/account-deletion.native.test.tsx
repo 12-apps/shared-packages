@@ -56,15 +56,25 @@ describe("the Excluir minha conta page on a device", () => {
     const { DeleteAccountPage, sent, signOut } = onADevice(READY, scheduled, navigate);
     render(<DeleteAccountPage />);
     expect(await screen.findByText("Seu perfil")).toBeTruthy();
-    // The box carries the level; the text in it is the one a screen reader stops at.
-    expect(screen.getAllByRole("heading", { level: 1, name: "Excluir conta" })[0]?.getAttribute("aria-level")).toBe("1");
-    expect(screen.getByText("Excluir conta").getAttribute("role")).toBe("heading");
+    expect(screen.getByRole("heading", { level: 1 })).toBe(screen.getByText("Excluir conta"));
     expect(screen.getByText("Seus pedidos, sem seu nome")).toBeTruthy();
 
     await user.type(screen.getByLabelText("Sua senha"), "certa123{Enter}");
     await waitFor(() => expect(navigate).toHaveBeenCalledExactlyOnceWith("/"));
     expect(sent).toEqual([{ password: "certa123" }]);
     expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it("has exactly one heading, of level 1, on the page and on the pending screen", async () => {
+    const { DeleteAccountPage, PendingDeletionScreen } = onADevice(READY, scheduled);
+    const levels = (): (string | null)[] => screen.getAllByRole("heading").map((heading) => heading.getAttribute("aria-level"));
+    const { unmount } = render(<DeleteAccountPage />);
+    expect(levels()).toEqual(["1"]);
+    await screen.findByText("Seu perfil");
+    expect(levels()).toEqual(["1"]);
+    unmount();
+    render(<PendingDeletionScreen purgeAt="2026-12-04T15:00:00.000Z" />);
+    expect(levels()).toEqual(["1"]);
   });
 
   it("does not report a scheduled deletion as failed when the host passed no navigate", async () => {
