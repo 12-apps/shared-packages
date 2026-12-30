@@ -71,6 +71,12 @@ export interface AlertBaseFields {
   description?: string;
 
   /**
+   * What stands at the end of the alert, where `closable` draws its X; it is
+   * drawn in place of that X. A bare string is drawn as text.
+   */
+  action?: React.ReactNode;
+
+  /**
    * Whether to animate the alert on mount
    */
   animate?: boolean;

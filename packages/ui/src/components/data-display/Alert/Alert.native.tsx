@@ -15,6 +15,7 @@ import {
 import { resolveAlertProps, resolveAnnouncement, testIdFor, VARIANT_ICON } from './Alert.helpers';
 import {
   actionSlotStyle,
+  actionTextStyle,
   alertLook,
   closeButtonStyle,
   descriptionStyle,
@@ -201,7 +202,7 @@ function useDismiss(onClose: (() => void) | undefined): { open: boolean; gone: b
 
 export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   const {
-    variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, animate,
+    variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, action, animate,
     // `role`, `announce` and `aria-live` all leave here and are resolved
     // TOGETHER below, off `alertProps` — see `resolveAnnouncement`.
     role: _role, announce: _announce,
@@ -215,6 +216,10 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   const fadeIn = useFadeIn(animate);
   const dismiss = useDismiss(onClose);
   const announcement = resolveAnnouncement(alertProps, variant);
+
+  const close = closable ? <CloseButton label={closeLabel} ink={look.ink} onPress={dismiss.close} testID={testIdFor(testId, 'close')} /> : null;
+  // As on the web, an `action` stated as `null` leaves the X out too.
+  const end = action === undefined ? close : action && renderTextChildren(action, actionTextStyle(theme, look.ink));
 
   if (dismiss.gone) return null;
   return (
@@ -235,11 +240,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
           <AlertContent title={title} description={description} ink={look.ink} testId={testId}>
             {children}
           </AlertContent>
-          {closable ? (
-            <View style={actionSlotStyle(theme)}>
-              <CloseButton label={closeLabel} ink={look.ink} onPress={dismiss.close} testID={testIdFor(testId, 'close')} />
-            </View>
-          ) : null}
+          {end ? <View style={actionSlotStyle(theme)}>{end}</View> : null}
         </Animated.View>
       </OnPage>
     </Collapse>
