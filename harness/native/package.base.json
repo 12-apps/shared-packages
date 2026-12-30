@@ -7,6 +7,7 @@
   "$comment:what-this-proves": "The web harness renders the MUI build through Vite; this one resolves the SAME import paths through Metro's `react-native` export condition. `expo export --platform android` bundles for a native platform without an emulator, and scripts/check-bundle.mjs reads that bundle for what must and must not be in it (the native renderer's own strings, no @mui, no react-dom). `expo export --platform web` renders the native build through react-native-web in a browser, where Playwright asserts test ids, the resolved numbers and screenshots \u2014 the only way a container without a device can look at the result.",
   "$comment:harness-rbac": "@12-apps/rbac also draws its roles, roster and member screens (./react and ./manifest/web), mounted by src/RbacView.tsx at ?view=rbac.",
   "$comment:harness-auth-screens": "@12-apps/auth also draws its screens (./react, FUT-9320), mounted by src/AuthScreensSection.tsx at ?view=auth-screens.",
+  "$comment:harness-entitlements": "@12-apps/entitlements also draws its plan page, upsell and page lock (./react and ./manifest/web, FUT-9318), mounted by src/EntitlementsView.tsx at ?view=entitlements.",
   "harnessPackages": [
     "@12-apps/ui",
     "@12-apps/app-shell",
