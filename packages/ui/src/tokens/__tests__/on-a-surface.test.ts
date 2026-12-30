@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { decomposeColor } from '../color';
 import { inkOn, keptOn, losesOn, softOnGrounds, washAway } from '../hold-contrast';
-import { handedDown, pageAround, surfaceAround, wordGrounds } from '../page-around';
+import { handedDown, isFilled, pageAround, surfaceAround, wordGrounds } from '../page-around';
 import { augmentColor, discOnFill, inkOnFill, markInk, onGrounds, paletteRole, roleAsText, roleInk, solidGround, solidOnFill, solidRole, stepAsText, stopsOf, wordInk } from '../palette-role';
 import { heldTheme } from './held-theme';
 import { exactSeen } from './measure';
@@ -361,5 +361,11 @@ describe('a mark and a wash on a ground that moved', () => {
 
   it('a see-through ink over a ground that cannot be read stays as typed', () => {
     for (const ground of ['rgb(0 0 0 / 4%)', 'var(--x)']) expect(inkOn('rgba(0, 0, 0, 0.5)', ground)).toBe('rgba(0, 0, 0, 0.5)');
+  });
+});
+
+describe('isFilled', () => {
+  it('says so inside a ground a part describes or not, and never on the page (FUT-9516)', () => {
+    expect([{}, { grounds: ['#24507a'] }, { paintedOn: { grounds: [], typedOn: [] } }].map(isFilled)).toEqual([false, true, true]);
   });
 });
