@@ -21,7 +21,7 @@ import type { TenantDomainItem } from './context';
 import type { TenantDomainActiveCopy } from './copy';
 import { VerificationRecord } from './records';
 
-export type PointingCheck =
+type PointingCheck =
   | { state: 'ok'; hostnames: string[] }
   | { state: 'warn'; hostnames: string[]; not: string[] }
   | { state: 'unknown'; hostnames: string[] };
@@ -30,7 +30,7 @@ export type PointingCheck =
  * Where the domain's names point, name by name when the host sends `names`;
  * without them, the pair's folded answer stands for both names.
  */
-export function pointingCheck(domain: TenantDomainItem): PointingCheck {
+function pointingCheck(domain: TenantDomainItem): PointingCheck {
   const hostnames = domain.wwwHostname === null ? [domain.hostname] : [domain.hostname, domain.wwwHostname];
   const answers = hostnames.map((hostname) => {
     const own = domain.names?.find((name) => name.hostname === hostname);

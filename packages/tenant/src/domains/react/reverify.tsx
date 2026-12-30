@@ -251,4 +251,4 @@ export function useReVerifyFound(domain: TenantDomainItem, busy: boolean) {
 }
 
 /** What `useReVerifyFound` gives the row. */
-export type ReVerifyState = ReturnType<typeof useReVerifyFound>;
+type ReVerifyState = ReturnType<typeof useReVerifyFound>;

@@ -237,7 +237,7 @@ function RowHeading({ domain }: { domain: TenantDomainItem }): JSX.Element {
 }
 
 /** What one domain's row is handed. */
-export interface DomainRowProps {
+interface DomainRowProps {
   domain: TenantDomainItem;
   dnsTargets: string[];
   disabled: boolean;
