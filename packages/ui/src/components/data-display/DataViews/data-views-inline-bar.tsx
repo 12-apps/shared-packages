@@ -27,6 +27,7 @@ import { InlineKeyword } from "./data-views-search";
 import { useSearchOpen } from "./data-views-search-open";
 import { PillControl } from "./data-views-category-pill";
 import { isQuickActive } from "./data-views-overflow";
+import { hasBoundPill } from "./data-views-overflow.base";
 import { QuickChip } from "./data-views-quick-chip";
 import { RangePill } from "./data-views-range-pill";
 import type { QuickFilterConfig, RangeValue } from "./data-views-types";
@@ -98,11 +99,13 @@ function InlineControl<T extends Record<string, unknown>>({
   onClearField,
   onToggleQuick,
   onOpenChange,
+  holdsStill,
   testIdPrefix,
 }: {
   field: OverflowField<T>;
   onToggleQuick?: (quick: QuickFilterConfig) => void;
   onOpenChange?: (open: boolean) => void;
+  holdsStill: boolean;
   pills: Record<string, string[]>;
   ranges: Record<string, RangeValue>;
   onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
@@ -130,6 +133,7 @@ function InlineControl<T extends Record<string, unknown>>({
         onTogglePill={onTogglePill}
         onClearField={onClearField}
         onOpenChange={onOpenChange}
+        holdsStill={holdsStill}
         testIdPrefix={testIdPrefix}
       />
     );
@@ -141,6 +145,7 @@ function InlineControl<T extends Record<string, unknown>>({
         value={ranges[field.id] ?? {}}
         onChange={(range) => onChangeRange(field.id, range)}
         onOpenChange={onOpenChange}
+        holdsStill={holdsStill}
         testIdPrefix={testIdPrefix}
       />
     );
@@ -323,13 +328,15 @@ function FilterSlots<T extends Record<string, unknown>>({
   testIdPrefix: string;
 }): React.JSX.Element {
   const clear = useBarFrozen(onControlOpenChange);
-  const { moreRef, onClosed } = useFocusAfterClose(inline.map((field) => field.id));
+  const holdsStill = hasBoundPill(...inline, ...overflow);
+  const { moreRef, onClosed } = useFocusAfterClose(inline.map((field) => field.id), clear.frozen);
   return (
     <>
       {inline.map((field) => (
         <InlineControl
           key={field.id}
           field={field}
+          holdsStill={holdsStill}
           onOpenChange={(open) => {
             clear.onOpenChange(open);
             if (!open) onClosed(field.id);

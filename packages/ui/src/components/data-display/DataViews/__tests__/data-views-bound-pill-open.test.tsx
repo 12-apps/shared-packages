@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTheme, ThemeProvider } from "../../../../mui/styles";
@@ -54,7 +55,17 @@ function stubBarWidth(width: number): void {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 }
 
-function drawTable(width: number, scopes: string[] = []): void {
+interface Drawn {
+  scopes?: string[];
+  pills?: Record<string, string[]>;
+  fields?: FilterFieldConfig<Row>[];
+  columns?: DataViewColumn<Row>[];
+}
+
+function drawTable(
+  width: number,
+  { scopes = [], pills = {}, fields = [SITUACAO, PAGAMENTO], columns = COLUMNS }: Drawn = {},
+): void {
   stubBarWidth(width);
   const done = vi.fn(async () => ({ ok: true as const }));
   render(
@@ -63,12 +74,12 @@ function drawTable(width: number, scopes: string[] = []): void {
         persistence={{ create: done, update: done, remove: done }}
         router={{ syncViewParam: vi.fn(), refresh: vi.fn() }}
         rows={[{ id: "1", pedido: "Pedido 1", total: 1 }]}
-        columns={COLUMNS}
-        fields={[SITUACAO, PAGAMENTO]}
+        columns={columns}
+        fields={fields}
         rangeFields={[VALOR]}
         getRowId={(row) => row.id}
         views={[]}
-        initialState={{ search: "", pills: {}, ranges: {}, sortBy: [], visibleColumns: ["pedido"], scopes }}
+        initialState={{ search: "", pills, ranges: {}, sortBy: [], visibleColumns: ["pedido"], scopes }}
         testIdPrefix="p"
         inlineFilters
         scopes={SCOPES}
@@ -91,8 +102,8 @@ function press(control: HTMLElement): void {
 const dropFocus = (): void =>
   act(() => HTMLElement.prototype.blur.call(document.activeElement as HTMLElement));
 
-async function openMenu(): Promise<HTMLElement> {
-  press(pill());
+async function openMenu(control = pill()): Promise<HTMLElement> {
+  press(control);
   return screen.findByRole("menu");
 }
 const pick = (menu: HTMLElement, label: string): void => {
@@ -140,7 +151,7 @@ describe("a bound pill while its menu is open", () => {
   });
 
   it("keeps its names and its cross while the picks it opened with are taken off", async () => {
-    drawTable(WIDE, ["wait", "prep"]);
+    drawTable(WIDE, { scopes: ["wait", "prep"] });
     const menu = await openMenu();
     pick(menu, "Aguardando pgto");
     pick(menu, "Em preparo");
@@ -153,12 +164,97 @@ describe("a bound pill while its menu is open", () => {
   });
 });
 
+describe("the other controls of a bar with a bound pill", () => {
+  const paid = (): HTMLElement => screen.getByTestId("p-filter-pagamento");
+  const valor = (): HTMLElement => screen.getByTestId("p-range-total");
+  const cross = "p-filter-pagamento-clear";
+  const type = (value: string): void => {
+    fireEvent.change(screen.getByTestId("p-range-total-min"), { target: { value } });
+  };
+
+  it("keeps a counting pill bare through its picks, says the count at once, and draws it on close", async () => {
+    drawTable(WIDE);
+    const menu = await openMenu(paid());
+    pick(menu, "Pago");
+    pick(menu, "Em aberto");
+    expect(paid().textContent).toBe("Pagamento");
+    expect(paid()).toHaveAttribute("aria-label", "Pagamento (2)");
+    await waitFor(() => expect(within(paid()).queryByTestId(cross)).not.toBeInTheDocument());
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(paid().textContent).toBe("Pagamento (2)");
+    expect(paid()).not.toHaveAttribute("aria-label");
+    expect(within(paid()).getByTestId(cross)).toBeInTheDocument();
+  });
+
+  it("keeps the count and the cross a counting pill opened with", async () => {
+    drawTable(WIDE, { pills: { pagamento: ["pago", "aberto"] } });
+    const menu = await openMenu(paid());
+    pick(menu, "Pago");
+    expect(paid().textContent).toBe("Pagamento (2)");
+    expect(paid()).toHaveAttribute("aria-label", "Pagamento (1)");
+    pick(menu, "Em aberto");
+    expect(paid().textContent).toBe("Pagamento (2)");
+    expect(paid()).toHaveAttribute("aria-label", "Pagamento");
+    expect(within(paid()).getByTestId(cross)).toBeInTheDocument();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(paid().textContent).toBe("Pagamento");
+  });
+
+  it("keeps a range pill's text while its panel is open, and draws the window on close", async () => {
+    drawTable(WIDE);
+    press(valor());
+    type("10");
+    expect(valor().textContent).toBe("Valor");
+    await waitFor(() => expect(valor()).toHaveAttribute("aria-label", "Valor: ≥ R$ 10"));
+    fireEvent.keyDown(screen.getByTestId("p-range-total-min"), { key: "Escape" });
+    await waitFor(() => expect(valor().textContent).toBe("Valor: ≥ R$ 10"));
+    expect(valor()).not.toHaveAttribute("aria-label");
+  });
+
+  it("changes nothing on a bar with no bound pill", async () => {
+    drawTable(WIDE, { fields: [PAGAMENTO] });
+    const menu = await openMenu(paid());
+    pick(menu, "Pago");
+    expect(paid().textContent).toBe("Pagamento (1)");
+    expect(paid()).not.toHaveAttribute("aria-label");
+    expect(within(paid()).getByTestId(cross)).toBeInTheDocument();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    press(valor());
+    type("10");
+    await waitFor(() => expect(valor().textContent).toBe("Valor: ≥ R$ 10"));
+    expect(valor()).not.toHaveAttribute("aria-label");
+  });
+});
+
 describe("the keyboard's place when a filter's menu closes", () => {
   it.each(WAYS_OUT)("%s puts the focus on Mais when the pill went there", async (_name, leave) => {
     drawTable(NARROW);
     const menu = await openMenu();
     ["Aguardando pgto", "Em preparo", "Entregue"].forEach((label) => pick(menu, label));
     leave(menu);
+    await waitFor(() => expect(screen.queryByTestId("p-filter-situacao")).not.toBeInTheDocument());
+    await waitFor(() => expect(more()).toHaveFocus());
+  });
+
+  // The rows a pick brings back are drawn while the menu is open. Their render's
+  // own effects can still be waiting when the menu closes, and run inside the
+  // close: here the close comes from a layout effect, which is before them.
+  it.each(WAYS_OUT.slice(0, 2))("%s puts it there too when it lands on a render not yet settled", async (_name, leave) => {
+    let landing: (() => void) | null = null;
+    function Cell(): React.JSX.Element {
+      useLayoutEffect(() => {
+        const land = landing;
+        landing = null;
+        land?.();
+      });
+      return <span>Pedido 1</span>;
+    }
+    drawTable(NARROW, { columns: [{ id: "pedido", header: "Pedido", cell: () => <Cell /> }] });
+    const menu = await openMenu();
+    ["Aguardando pgto", "Em preparo"].forEach((label) => pick(menu, label));
+    landing = () => leave(menu);
+    pick(menu, "Entregue");
+    expect(landing).toBeNull();
     await waitFor(() => expect(screen.queryByTestId("p-filter-situacao")).not.toBeInTheDocument());
     await waitFor(() => expect(more()).toHaveFocus());
   });
@@ -185,8 +281,8 @@ describe("the keyboard's place when a filter's menu closes", () => {
 });
 
 describe("useFocusAfterClose", () => {
-  function Bar({ inline }: { inline: string[] }): React.JSX.Element {
-    const { moreRef, onClosed } = useFocusAfterClose(inline);
+  function Bar({ inline, frozen = false }: { inline: string[]; frozen?: boolean }): React.JSX.Element {
+    const { moreRef, onClosed } = useFocusAfterClose(inline, frozen);
     return (
       <>
         <button type="button" data-testid="other" onClick={() => onClosed("situacao")} />
@@ -209,6 +305,23 @@ describe("useFocusAfterClose", () => {
 
     // One close, one answer: a later redraw takes nothing.
     dropFocus();
+    rerender(<Bar inline={[]} />);
+    await waitFor(() => expect(document.body).toHaveFocus());
+  });
+  it("keeps the note through a render of the frozen bar, and answers it once", async () => {
+    const { rerender } = render(<Bar inline={["situacao"]} frozen />);
+    fireEvent.click(screen.getByTestId("other"));
+    dropFocus();
+    rerender(<Bar inline={["situacao"]} frozen />);
+    rerender(<Bar inline={[]} />);
+    await waitFor(() => expect(screen.getByTestId("more")).toHaveFocus());
+  });
+
+  it("forgets a close the bar kept its control through, whatever leaves later", async () => {
+    const { rerender } = render(<Bar inline={["situacao"]} frozen />);
+    fireEvent.click(screen.getByTestId("other"));
+    dropFocus();
+    rerender(<Bar inline={["situacao"]} />);
     rerender(<Bar inline={[]} />);
     await waitFor(() => expect(document.body).toHaveFocus());
   });

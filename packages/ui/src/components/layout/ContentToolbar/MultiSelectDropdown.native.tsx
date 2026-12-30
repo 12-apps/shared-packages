@@ -34,6 +34,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   noResultsLabel = EN_US_UI_LABELS.contentToolbar.noResults,
   layout = 'inline',
   namesSelection,
+  holdsStill = namesSelection,
   'data-testid': testId,
   onOpenChange,
 }: MultiSelectDropdownProps<TValue>): React.JSX.Element {
@@ -41,8 +42,8 @@ export function MultiSelectDropdown<TValue extends string = string>({
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
-  const holdsStill = namesSelection === true && layout === 'pill';
-  const { pillFace, holdFace, releaseFace } = useHeldPillFace(label, holdsStill, { selectedCount: selected.size, names });
+  const still = holdsStill === true && layout === 'pill';
+  const { pillFace, holdFace, releaseFace } = useHeldPillFace(label, still, { selectedCount: selected.size, names });
   const show = (): void => {
     setOpen(true);
     holdFace();
@@ -86,7 +87,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
         searchPlaceholder={searchPlaceholder}
         noResultsLabel={noResultsLabel}
         matchAnchorWidth={layout === 'stacked'}
-        staysPut={holdsStill}
+        staysPut={still}
         testId={testId}
       />
     </>

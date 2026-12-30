@@ -96,6 +96,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   noResultsLabel = EN_US_UI_LABELS.contentToolbar.noResults,
   layout = 'inline',
   namesSelection,
+  holdsStill = namesSelection,
   'data-testid': testId,
   onOpenChange,
 }: MultiSelectDropdownProps<TValue>): React.JSX.Element {
@@ -104,8 +105,8 @@ export function MultiSelectDropdown<TValue extends string = string>({
   const open = Boolean(anchorEl);
   const stacked = layout === 'stacked';
   const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
-  const holdsStill = namesSelection === true && layout === 'pill';
-  const { pillFace, holdFace, releaseFace } = useHeldPillFace(label, holdsStill, { selectedCount: selected.size, names });
+  const still = holdsStill === true && layout === 'pill';
+  const { pillFace, holdFace, releaseFace } = useHeldPillFace(label, still, { selectedCount: selected.size, names });
   // Reset the query each time the menu closes so it reopens showing everything.
   const close = (): void => {
     setAnchorEl(null);
@@ -118,7 +119,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   const clearDisabled = isClearDisabled(selected, extraOptions);
 
   const openMenu = (event: React.MouseEvent<HTMLElement>): void => {
-    setAnchorEl(holdsStill ? heldBox(event.currentTarget) : event.currentTarget);
+    setAnchorEl(still ? heldBox(event.currentTarget) : event.currentTarget);
     holdFace();
     onOpenChange?.(true);
   };

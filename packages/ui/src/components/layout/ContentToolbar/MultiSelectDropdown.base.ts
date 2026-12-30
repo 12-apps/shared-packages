@@ -68,6 +68,13 @@ export interface MultiSelectDropdownProps<TValue extends string = string> {
    * @default false
    */
   namesSelection?: boolean;
+  /**
+   * A `pill` that keeps, while its menu is open, the text, the count and the
+   * clear cross it opened with, and draws the new ones on close; its accessible
+   * name follows each pick. For a row that is not measured while a menu is open.
+   * @default `namesSelection`
+   */
+  holdsStill?: boolean;
   'data-testid'?: string;
   /**
    * Notified when the menu opens and closes.
@@ -156,17 +163,21 @@ export interface PillFace {
   names: PillNames | undefined;
 }
 
+/** What a pill reads: its names, or its label and how many are on. */
+const faceText = (label: string, { selectedCount, names }: PillFace): string =>
+  names?.text ?? (selectedCount > 0 ? `${label} (${selectedCount})` : label);
+
 /**
- * The face of a pill that names its selection, while its menu is open: the one it
- * `opened` with. Its names grow with every pick, and the row around it is not
- * measured again until the menu closes, so a pill that followed would push its
- * neighbours out of the row (FUT-8412). The accessible name takes no room, so it
+ * The face of a pill that holds still while its menu is open: the one it
+ * `opened` with. Its names, or its count and its cross, grow with a pick, and the
+ * row around it is not measured again until the menu closes, so a pill that
+ * followed would push its neighbours out of the row (FUT-8412). The accessible name takes no room, so it
  * says the picks at once.
  */
 export function heldPillFace(label: string, opened: PillFace | null, now: PillFace): PillFace {
   if (opened === null) return now;
-  const text = opened.names?.text ?? label;
-  const spoken = now.names?.fullName ?? now.names?.text ?? label;
+  const text = faceText(label, opened);
+  const spoken = now.names?.fullName ?? faceText(label, now);
   return { selectedCount: opened.selectedCount, names: { text, fullName: spoken === text ? undefined : spoken } };
 }
 
