@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FocusEventHandler, type RefObject, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type RefObject, type JSX, type ReactNode } from 'react';
 
 import type { DataViewsCopy } from '@12-apps/ui/data-display/DataViews';
 import { Input } from '@12-apps/ui/form/Input';
@@ -121,7 +121,7 @@ function inNetwork(
 /** The frame's search: its text (the URL's `q`) and where its focus goes when the frame gives way. */
 interface FrameSearch {
   url: ReturnType<typeof useUrlSearch>;
-  held: { onFocus: FocusEventHandler; onBlur: FocusEventHandler };
+  held: { onFocus: () => void; onBlur: (event: { currentTarget: unknown }) => void };
 }
 
 /**
@@ -147,9 +147,10 @@ function useHeldFocus(): [Held, FrameSearch['held']] {
         focused.current = true;
       },
       onBlur: (event) => {
-        const box = event.currentTarget;
+        // A device's box says nothing about being on screen, and hands focus to no other.
+        const box = event.currentTarget as { isConnected?: boolean } | null;
         setTimeout(() => {
-          if (box.isConnected) focused.current = false;
+          if (box?.isConnected !== false) focused.current = false;
         });
       },
     },
@@ -166,6 +167,8 @@ function useSearchHandoff(focused: Held, ownsSearch: boolean): void {
   useEffect(() => {
     if (ownsSearch || !focused.current) return;
     focused.current = false;
+    // Without a page there is no focus that falls to it.
+    if (typeof document === 'undefined') return;
     const active = document.activeElement;
     if (!active || active === document.body) focusRosterSearch();
   }, [focused, ownsSearch]);

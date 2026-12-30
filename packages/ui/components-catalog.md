@@ -901,7 +901,7 @@ Components for structuring and organizing page layouts.
 ### Dashboard
 **Purpose**: Composable page shell (breadcrumb, header, filters, body)
 **Use Cases**: Admin list/detail pages, data-table pages, any page with a title + filters
-**Features**: Opt-in dot-notation parts, context-shared state, order-independent slots, info popover, filter toggle, settings dialog, export menu, `Dashboard.Actions` (HeaderActions wired to the shell's own testIdPrefix), advanced more-filters; native: the root, `Header`, `Body`, `Spacer` and `Action` under the same test ids and slot order (the other parts are web-only)
+**Features**: Opt-in dot-notation parts, context-shared state, order-independent slots, info popover, filter toggle, settings dialog, export menu, `Dashboard.Actions` (HeaderActions wired to the shell's own testIdPrefix), advanced more-filters; native: the root, `Breadcrumb`, `Header`, `Body`, `Info`, `Export`, `Spacer` and `Action` under the same test ids and slot order (the other parts are web-only)
 **Native**: yes
 **Location**: `src/components/layout/Dashboard`
 **Docs**: `src/components/layout/Dashboard/Dashboard.md`

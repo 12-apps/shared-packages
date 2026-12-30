@@ -211,7 +211,7 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
         onDescription={setDescription}
       />
       {props.children}
-      <Text variant="heading" size="xs" as="p">
+      <Text variant="heading" size="xs">
         {copy.selectionCount(selected.size)}
       </Text>
       <Box dataTestId="role-permission-list" {...(props.frame ? {} : CAPPED_LIST)}>
@@ -243,12 +243,15 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
         copy={copy}
         editing={initial !== null}
         busy={busy}
+        refused={error !== null && nameError === null}
         readOnly={readOnly}
         submittable={canSubmit(props, name, selected)}
         start={props.footerStart}
         cancelable={props.cancelable !== false}
         onSubmit={() => {
-          if (check()) props.onSubmit(toValue(name, description, selected));
+          if (!check()) return false;
+          props.onSubmit(toValue(name, description, selected));
+          return true;
         }}
         onCancel={props.onCancel}
       />

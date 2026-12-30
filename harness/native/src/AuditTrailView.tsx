@@ -6,7 +6,7 @@ import { EN_US_DATA_VIEWS_COPY } from '@12-apps/ui/en-US';
 import * as React from 'react';
 
 /**
- * The trail of `@12-apps/audit` as Metro resolves it from the PUBLISHED tarball
+ * The audit page of `@12-apps/audit`, breadcrumb to export, as Metro resolves it from the PUBLISHED tarball
  * (FUT-7309): one source for both platforms, drawn by `@12-apps/ui` alone. The
  * android export bundling it is the proof that no MUI, emotion or react-dom
  * comes along, and it takes the native twin of the one file that reads a
@@ -44,7 +44,7 @@ const transport: AuditTransport = {
     Promise.resolve((url.endsWith('/actors') ? { data: [] } : PAGE) as T),
 };
 
-const { Viewer } = auditWebManifest.surface.create({
+const { page: AuditPage } = auditWebManifest.surface.create({
   apiBase: '/api/audit',
   vocabulary: defineAuditVocabulary({
     actions: { 'lamp.extinguish': { label: 'Lamp extinguished' } },
@@ -57,7 +57,7 @@ const { Viewer } = auditWebManifest.surface.create({
 export function AuditTrailView(): React.JSX.Element {
   return (
     <DataViewsCopyProvider copy={EN_US_DATA_VIEWS_COPY}>
-      <Viewer views={[]} />
+      <AuditPage breadcrumb={[{ label: 'Keepers' }]} views={[]} />
     </DataViewsCopyProvider>
   );
 }

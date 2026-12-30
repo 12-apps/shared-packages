@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+
+import type { Input } from '@12-apps/ui/form/Input';
 
 import { reportError } from './report-error';
 
@@ -69,7 +71,7 @@ export interface AccessDraft {
   locked: readonly boolean[];
   email: string;
   setEmail: (email: string) => void;
-  emailRef: RefObject<HTMLInputElement | null>;
+  emailRef: RefObject<ComponentRef<typeof Input> | null>;
   busy: boolean;
   /** The last act that did not land, by kind: a refusal, a lost answer, a known invite. */
   failure: AccessFailure | null;
@@ -141,7 +143,7 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
   );
   const [email, setEmail] = useState('');
   const { busy, failure, setFailure, run } = useWrite(options);
-  const emailRef = useRef<HTMLInputElement | null>(null);
+  const emailRef = useRef<ComponentRef<typeof Input> | null>(null);
 
   const offered = useMemo(
     () => new Set(offeredPlaces(tree, snapshot.viewer).map((place) => place.id)),

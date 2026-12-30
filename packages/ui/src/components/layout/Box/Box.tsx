@@ -254,6 +254,9 @@ const themeInside = (theme: Theme, layout: BoxBaseProps, style: React.CSSPropert
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
 const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 
+/** The box sets a `display` of its own, which the `hidden` attribute alone would lose to. */
+const hiddenSx = (hidden: boolean | undefined): SxProps<Theme>[] => (hidden ? [{ display: 'none' }] : []);
+
 /** The ink the words inherit, unless the caller names one. */
 const inkSx = (color: BoxProps['color'], theme: Theme, inside: Theme) => (color === undefined ? inheritedInkSx(theme, inside) : []);
 
@@ -278,7 +281,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const contents = themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor);
     const inside = useInside(contents, muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
-    const boxRef = useKeptEnd(layout.scroll === 'end', ref);
+    const boxRef = useKeptEnd(layout.scroll === 'end', ref, layout.revealKey);
     checkFlow(props);
     const merged: SxProps<Theme> = [
       layout.plain && { listStyle: 'none' },
@@ -300,6 +303,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...ringSx(layout, muiTheme, theme),
       ...belowSx(layout.below, muiTheme, gapsOf, gridBelow(layout)),
       ...showSx(layout.below, muiTheme),
+      ...hiddenSx(props.hidden),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 
