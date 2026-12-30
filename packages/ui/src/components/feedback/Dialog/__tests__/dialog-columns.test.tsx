@@ -83,6 +83,15 @@ describe('Dialog columns (web)', () => {
     ]);
   });
 
+  it('holds the paper still with no footer or content slot in it', () => {
+    draw(
+      <Dialog open showCloseButton={false} placement={placeByWidth({ columns: COLUMNS })}>
+        <div {...DIALOG_COLUMN.content}>choices</div>
+      </Dialog>,
+    );
+    expect(given(paper(), 'overflow', 900)).toBe('hidden');
+  });
+
   it('puts the media column over the footer and the content column beside both', () => {
     draw(dialog({ columns: COLUMNS }));
     expect(area('media')).toEqual(['1', '1']);

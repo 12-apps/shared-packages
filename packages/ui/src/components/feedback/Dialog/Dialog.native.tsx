@@ -82,9 +82,10 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, { hasTitle, hug }: { 
  * A placement's columns: each direct child named by `data-dialog-column` gets
  * the style around it. The others stay as they are, and no padded body is added.
  */
-function columnsOf(children: React.ReactNode, columns: NonNullable<DialogLook['columns']>): React.ReactNode {
+function columnsOf(theme: UiTheme, children: React.ReactNode, columns: NonNullable<DialogLook['columns']>): React.ReactNode {
   return React.Children.toArray(children).map((child) => {
-    if (!React.isValidElement<{ 'data-dialog-column'?: keyof typeof columns }>(child)) return child;
+    // Native draws a loose string only inside a `<Text>`.
+    if (!React.isValidElement<{ 'data-dialog-column'?: keyof typeof columns }>(child)) return renderTextChildren(child, dialogBodyTextStyle(theme));
     const name = child.props['data-dialog-column'];
     return name ? <View key={child.key} style={columns[name]}>{child}</View> : child;
   });
@@ -186,7 +187,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
                   dataTestId={testID}
                 />
               ) : null}
-              {bodyUnder(look, hug, columns ? columnsOf(children, columns) : bodyOf(theme, children, { hasTitle: Boolean(title), hug }))}
+              {bodyUnder(look, hug, columns ? columnsOf(theme, children, columns) : bodyOf(theme, children, { hasTitle: Boolean(title), hug }))}
             </DialogTitledContext.Provider>
           </View>
         );

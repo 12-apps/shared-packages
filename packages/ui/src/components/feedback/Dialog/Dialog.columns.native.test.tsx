@@ -4,6 +4,7 @@ import { Dimensions, View } from 'react-native';
 import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { DIALOG_PULSE } from './Dialog.metrics';
 import { Dialog } from './Dialog.native';
 import { DIALOG_COLUMN } from './Dialog.placement.metrics';
 import { placeByWidth, type DialogPlacementOptions } from './Dialog.placement.native';
@@ -22,6 +23,9 @@ function setWindow(width: number, height: number): void {
 afterEach(() => {
   setWindow(0, 0);
 });
+
+const ring = vi.hoisted(() => vi.fn<(props: object) => null>(() => null));
+vi.mock('../../../platform/pulse-ring.native', () => ({ PulseRing: ring }));
 
 const COLUMNS = { media: 340, wideMedia: 440, content: 420 };
 const LANDSCAPE: EdgeInsets = { top: 0, bottom: 21, left: 59, right: 59 };
@@ -119,6 +123,32 @@ describe('Dialog columns (native)', () => {
   it('wraps nothing without the option, whatever the children are named', () => {
     drawnAt(1280, {});
     expect(screen.getByTestId('media').parentElement).toBe(screen.getByTestId('d'));
+  });
+
+  it('draws a loose string child as text, where it stands', () => {
+    setWindow(900, 800);
+    render(
+      <Dialog open showCloseButton={false} dataTestId="d" placement={placeByWidth({ columns: COLUMNS })}>
+        loose words
+      </Dialog>,
+    );
+    const text = screen.getByText('loose words');
+    expect(text).not.toBe(screen.getByTestId('d'));
+    expect(text.parentElement).toBe(screen.getByTestId('d'));
+  });
+
+  it('hands the pulse ring its spread, duration, fade and alpha', () => {
+    render(
+      <Dialog open pulse showCloseButton={false} dataTestId="d" placement={placeByWidth({ columns: COLUMNS })}>
+        {columnChildren}
+      </Dialog>,
+    );
+    expect(ring.mock.lastCall?.[0]).toMatchObject({
+      spread: DIALOG_PULSE.spread,
+      durationMs: DIALOG_PULSE.durationMs,
+      fadeAt: DIALOG_PULSE.fadeAt,
+      opacity: DIALOG_PULSE.alpha,
+    });
   });
 
   it('adds no padded body around columns that hold no slot', () => {
