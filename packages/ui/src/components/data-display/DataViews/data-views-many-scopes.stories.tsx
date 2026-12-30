@@ -120,20 +120,35 @@ export const FourScopesInTheMorePanel: Story = {
 /** Five filters: the bound pill has no spare room to grow into. */
 export const BusyBar: Story = { args: { picked: [], busy: true } };
 
-/** Three picks made with the menu open: no neighbour is pushed out, then "Mais" takes the pill and the focus. */
-export const PicksHoldTheBar: Story = {
-  args: { picked: [], busy: true },
-  parameters: { realWindow: { width: 1000, height: 800 } },
+/** Opens the bound pill and makes three picks: it keeps its word and its width, so no neighbour is pushed out. */
+async function pickThree(canvasElement: HTMLElement): Promise<void> {
+  const page = within(canvasElement.ownerDocument.body);
+  const pill = await page.findByTestId("pedidos-filter-situacao");
+  const width = pill.getBoundingClientRect().width;
+  await userEvent.click(pill);
+  // An option is a menu item on the web and a checkbox on native.
+  const option = (name: string): HTMLElement =>
+    page.queryByRole("menuitem", { name }) ?? page.getByRole("checkbox", { name });
+  for (const name of ["Aguardando pgto", "Em preparo", "Entregue"]) {
+    await userEvent.click(await waitFor(() => option(name)));
+    await waitFor(() => expect(pill).toHaveAccessibleName(expect.stringContaining(name)));
+    await expect(pill).toHaveTextContent(/^Situação$/);
+    await expect(pill.getBoundingClientRect().width).toBeCloseTo(width, 0);
+  }
+}
+
+const OPEN_AT_1000: Story = { args: { picked: [], busy: true }, parameters: { realWindow: { width: 1000, height: 800 } } };
+
+/** Three picks made with the menu open leave the bar as it was. */
+export const PicksHoldTheBar: Story = { ...OPEN_AT_1000, play: ({ canvasElement }) => pickThree(canvasElement) };
+
+/** At the close "Mais" takes the pill, and the focus with it. Web only: native has no DOM focus. */
+export const TheFocusFollowsThePill: Story = {
+  ...OPEN_AT_1000,
+  tags: ["native-skip"],
   play: async ({ canvasElement }) => {
+    await pickThree(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
-    const pill = await page.findByTestId("pedidos-filter-situacao");
-    const width = pill.getBoundingClientRect().width;
-    await userEvent.click(pill);
-    for (const name of ["Aguardando pgto", "Em preparo", "Entregue"]) {
-      await userEvent.click(await page.findByRole("menuitem", { name }));
-      await expect(pill).toHaveTextContent(/^Situação$/);
-      await expect(pill.getBoundingClientRect().width).toBeCloseTo(width, 0);
-    }
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(page.getByTestId("pedidos-more-filters")).toHaveFocus());
     await expect(page.queryByTestId("pedidos-filter-situacao")).toBeNull();
