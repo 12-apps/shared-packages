@@ -9,7 +9,7 @@ export interface BoxHover {
   borderColor?: BoxBorderColor;
 }
 
-/** WHAT A BOX SAYS ABOUT THE POINTER OVER IT ABOUT ITS CHILDREN AS A GROUP AND ABOUT THE WORDS INSIDE. */
+/** WHAT A BOX SAYS ABOUT THE POINTER OVER IT, ABOUT ITS CHILDREN AS A GROUP, AND ABOUT THE WORDS INSIDE. */
 export interface BoxGroupProps extends WordsAroundProps {
   /**
    * What changes while a pointer that can hover (a mouse, a pen) is over the

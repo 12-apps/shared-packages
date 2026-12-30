@@ -967,8 +967,8 @@ export const WordsInside: Story = {
         <Text weight="bold">Mesa livre</Text>
         <Text size="sm">Pronta para o próximo cliente.</Text>
       </Box>
-      <Box bg="primary" text={{ color: 'primary', ink: 'onFill', noWrap: true }} radius="md" p={2} gap={1} width={240} overflow="hidden" dataTestId="words-fill">
-        <Text>Uma linha só, mesmo com um nome bem comprido</Text>
+      <Box bg="primary" text={{ color: 'primary', ink: 'onFill', noWrap: true }} radius="md" p={2} gap={1} dataTestId="words-fill">
+        <Text>Uma linha só, sem quebrar</Text>
       </Box>
     </Box>
   ),
