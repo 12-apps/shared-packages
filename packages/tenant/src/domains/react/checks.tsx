@@ -20,9 +20,9 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { TenantDomainItem } from './context';
-import { txtCopyOf, type TenantDomainActiveCopy } from './copy';
+import { txtCopyOf, type TenantDomainActiveCopy, type TenantDomainTxtCopy } from './copy';
 import { PairPointingRecord, PointingRecord, VerificationRecord } from './records';
-import { TakenDownBody, TxtMissingCount, txtStateOf } from './txt';
+import { TakenDownBody, TxtMissingCount, txtStateOf, type TxtState } from './txt';
 import { useDomainsScreen } from './context';
 
 type PointingCheck =
@@ -95,16 +95,15 @@ const hostnamesOf = (domain: TenantDomainItem) =>
  */
 function TxtMissingCheck({
   domain,
-  copy,
+  state,
+  words,
   platformAddress,
 }: {
   domain: TenantDomainItem;
-  copy: TenantDomainActiveCopy;
+  state: Exclude<TxtState, { kind: 'seen' }>;
+  words: TenantDomainTxtCopy;
   platformAddress?: string;
-}): JSX.Element | null {
-  const words = txtCopyOf(copy);
-  const state = txtStateOf(domain);
-  if (words === null || state.kind === 'seen') return null;
+}): JSX.Element {
   const down = state.kind === 'down';
   return (
     <CheckRow
@@ -193,6 +192,8 @@ export function ActiveChecks({
 }): JSX.Element {
   const pointing = pointingCheck(domain);
   const pair = domain.wwwHostname !== null;
+  const txt = txtStateOf(domain);
+  const words = txtCopyOf(copy);
   const pointingTitle =
     pointing.state === 'warn'
       ? copy.pointingNot(pointing.not)
@@ -203,8 +204,8 @@ export function ActiveChecks({
           : copy.pointingOne;
   return (
     <Stack gap={1.5} data-testid="domain-checks">
-      {txtStateOf(domain).kind !== 'seen' && txtCopyOf(copy) !== null ? (
-        <TxtMissingCheck domain={domain} copy={copy} platformAddress={platformAddress} />
+      {txt.kind !== 'seen' && words !== null ? (
+        <TxtMissingCheck domain={domain} state={txt} words={words} platformAddress={platformAddress} />
       ) : (
         <TxtCheck domain={domain} copy={copy} />
       )}

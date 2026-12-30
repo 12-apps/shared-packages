@@ -342,6 +342,19 @@ describe('a host that sends neither field, or a pack without the new words', () 
     expect(chip().textContent).toBe('«verificationFailed»');
   });
 
+  // Written out, not read from the package's list: a key dropped from that list must fail here.
+  it.each([
+    'txtMissingTitle', 'txtMissingDate', 'txtMissingBody', 'txtMissingHow', 'txtMissingChip', 'txtMissingDays',
+    'txtMissingStarted', 'txtMissingDue', 'takenDownChip', 'takenDownTitle', 'takenDownBody', 'takenDownHow',
+    'verifyFirstMiss', 'verifyStillMissing', 'verifyStillDown', 'verifyUnknown',
+  ])('a pack missing only %s draws today\'s row: the words come all together or not at all', (key) => {
+    const pack = packOf(true);
+    delete (pack.active as unknown as Record<string, unknown>)[key];
+    render(<Card copy={pack} domain={missing(DAY)} />);
+    expect(check('txt').dataset.state).toBe('ok');
+    expect(chip().textContent).toBe('«active»');
+  });
+
   it('a pack without the new words still boots; a word given wrong is refused, named', () => {
     const config = (active: Record<string, unknown>) => ({
       copy: { locales: { 'x-test': { ...packOf(false), active } }, defaultLocale: 'x-test' },
@@ -410,6 +423,22 @@ describe('Verificar answers in the row with what the verify saw', () => {
     fireEvent.click(screen.getByTestId('domain-verify'));
     host.settle();
     expect(answerShown()?.textContent).toContain('«verifyUnknown»');
+  });
+
+  // Amber while the domain is still up, red once it is down, neutral when the provider could not be asked.
+  it.each([
+    ['absent', 'a fresh row', () => item(), 'firstMiss', 'MuiAlert-colorWarning'],
+    ['absent', 'a counting row', () => missing(2 * DAY), 'stillMissing', 'MuiAlert-colorWarning'],
+    ['absent', 'a row taken down', () => down(), 'stillDown', 'MuiAlert-colorError'],
+    ['unknown', 'a fresh row', () => item(), 'unknown', 'MuiAlert-colorInfo'],
+  ] as const)('%s on %s: the %s answer in its tone', (txt, _row, domain, kind, tone) => {
+    atNow();
+    const { run, settle } = settlingHost({ txt });
+    render(<Card run={run} domain={domain()} />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    settle();
+    expect(answerShown()?.dataset.answer).toBe(kind);
+    expect(answerShown()?.className).toContain(tone);
   });
 
   it('present on a domain taken down: found, the domain back up', () => {

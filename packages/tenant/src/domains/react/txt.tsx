@@ -18,7 +18,7 @@ const TXT_GRACE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Where the domain's TXT record stands, as the row draws it. */
-type TxtState =
+export type TxtState =
   | { kind: 'seen' }
   | { kind: 'missing'; since: string; until: string }
   | { kind: 'down'; at: string };
