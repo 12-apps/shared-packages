@@ -7,16 +7,16 @@ import type { AccordionVariant } from './Accordion.base';
 import {
   ACCORDION_BORDERED,
   ACCORDION_GLASS,
-  ACCORDION_HOVER_ALPHA,
   ACCORDION_SEPARATED,
   ACCORDION_TRANSITION,
+  hoveredPanel,
 } from './Accordion.metrics';
 
 const BASE_TRANSITION = `all ${ACCORDION_TRANSITION.ms / 1000}s cubic-bezier(${ACCORDION_TRANSITION.bezier.join(', ')})`;
 
 // Deliberately unannotated: the inferred union of literals assigns to MUI's
 // `sx`, whereas a `CSSObject` return type does not survive being spread into it.
-export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant) => {
+export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant, disabled = false) => {
   switch (variant) {
     case 'glass':
       return {
@@ -82,7 +82,7 @@ export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant) 
       return {
         transition: BASE_TRANSITION,
         '&:hover': {
-          backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA),
+          backgroundColor: hoveredPanel(theme, disabled),
         },
       };
   }

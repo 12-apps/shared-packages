@@ -51,7 +51,7 @@ export const Accordion: React.FC<AccordionProps> = ({
         onChange={onChange}
         data-testid={testId}
         sx={{
-          ...accordionVariantStyles(theme, variant),
+          ...accordionVariantStyles(theme, variant, disabled),
           ...sx,
         }}
         {...props}

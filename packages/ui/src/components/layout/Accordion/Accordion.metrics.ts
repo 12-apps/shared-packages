@@ -1,5 +1,7 @@
 import type { AccordionVariant } from './Accordion.base';
-import type { PartPaint } from '../../../tokens/page-around';
+import { alpha } from '../../../tokens/color';
+import { paintedOver } from '../../../tokens/hold-contrast';
+import { isFilled, type PartPaint, type SurfaceKeys } from '../../../tokens/page-around';
 
 /**
  * THE NUMBERS BOTH `Accordion` RENDERERS DRAW WITH.
@@ -85,10 +87,25 @@ export const ACTIONS_PAPER: readonly number[] = [ACCORDION_ACTIONS.backgroundAlp
 
 /**
  * What a panel paints under its words, as `OnPage` takes it; `grey` is the theme's ground of a disabled one. The `default`
- * panel is the page's paper at rest and a wash under a pointer, so it says neither. Glass is glass while it is open,
+ * panel is the page's paper at rest and {@link hoveredPanel} under a pointer, so it says neither. Glass is glass while it is open,
  * disabled or not, and only an open panel shows its content.
  */
 export const accordionPaint = (variant: AccordionVariant, disabled: boolean, grey: string): PartPaint => {
   if (variant === 'glass') return { veil: true, paper: GLASS_PAPER };
   return disabled ? { layers: [[grey]] } : { veil: variant === 'default' };
+};
+
+interface PanelTheme extends SurfaceKeys {
+  palette: { action: { hover: string }; background: { paper: string } };
+}
+
+/**
+ * The `default` panel under a pointer. On the page the wash alone, over whatever the page is painted in. On a fill the
+ * wash over the panel's own paper: alone it would let the fill through, and the words written for the paper would not read.
+ * A disabled panel has no paper there, only its grey.
+ */
+export const hoveredPanel = (theme: PanelTheme, disabled: boolean): string => {
+  const { action, background } = theme.palette;
+  const wash = alpha(action.hover, ACCORDION_HOVER_ALPHA);
+  return isFilled(theme) && !disabled ? paintedOver([wash], [background.paper]).join() : wash;
 };

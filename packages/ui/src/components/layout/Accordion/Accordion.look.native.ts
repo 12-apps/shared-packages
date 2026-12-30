@@ -12,6 +12,7 @@ import {
   ACCORDION_RULE_ALPHA,
   ACCORDION_SEPARATED,
   ACCORDION_SUMMARY,
+  hoveredPanel,
 } from './Accordion.metrics';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -89,7 +90,7 @@ function separatedLook(theme: UiTheme): VariantLook {
 function defaultLook(theme: UiTheme): VariantLook {
   return {
     rest: { ...elevated(1), backgroundColor: theme.palette.background.paper, borderRadius: theme.radius.md },
-    pressed: { backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA) },
+    pressed: { backgroundColor: hoveredPanel(theme, false) },
     expanded: null,
   };
 }

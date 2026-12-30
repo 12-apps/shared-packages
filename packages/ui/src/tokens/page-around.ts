@@ -68,6 +68,9 @@ export const fillAround = (theme: SurfaceKeys): readonly string[] | undefined =>
 /** What a control's label stands on inside a filled surface, before any wash: the fill of the `Box` around, or the stops of a gradient Card. */
 export const controlFill = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : (theme.paintedOn?.fill ?? theme.paintedOn?.under));
 
+/** Whether something filled lies around: a `Box`, a gradient Card, or a fill its part does not describe. */
+export const isFilled = (theme: SurfaceKeys): boolean => Boolean(theme.grounds ?? theme.paintedOn);
+
 const washed = remember<object>(32);
 const unwashedOf = new WeakMap<object, object>();
 
