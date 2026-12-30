@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * What the screens keep legible on their own (FUT-7314): the panel's close
- * button leaves the title its line when the reader's text is large, and the
+ * button leaves the title its line when the reader's text is large, a
+ * blocker's shortcut goes under its words when both do not fit, and the
  * banner's refusal reads on the amber alert by night.
  */
 import { getContrastRatio } from '@12-apps/ui/tokens/color';
@@ -10,7 +11,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { createClosingScreens, createPlatformArchive, type TenantClosingBlocker } from '../lifecycle/react';
-import { HOSPITAL_PACK as copy, NAME, closingConfig, hostState, pin, platformConfig, query } from './lifecycle-react-fixtures';
+import { HOSPITAL_PACK as copy, NAME, closingConfig, hostState, pin, platformConfig, query, view } from './lifecycle-react-fixtures';
 
 /** The alert's amber over the dark page, as a browser paints it. */
 const AMBER_BY_NIGHT = 'rgb(50, 33, 7)';
@@ -35,6 +36,18 @@ it("keeps the close button's sides as they are when the text grows", () => {
   );
   const style = getComputedStyle(screen.getByTestId('archive-close'));
   expect([style.paddingLeft, style.paddingRight]).toEqual(['10px', '10px']);
+});
+
+it("puts a blocker's shortcut under its words, whole, when both do not fit", () => {
+  const blockers = [{ kind: 'admissions', count: 2, path: 'admissions' }];
+  const { ClosePage } = createClosingScreens(closingConfig(hostState({ view: query(view({ blockers })) }), vi.fn()));
+  render(<ClosePage slug="north" copy={copy} />);
+  const row = screen.getByTestId('close-blocker-admissions');
+  expect(getComputedStyle(row).flexWrap).toBe('wrap');
+  // The words start at their longest one, so the shortcut leaves the line only when that no longer fits.
+  expect(getComputedStyle(row.firstElementChild!)).toMatchObject({ flexBasis: 'min-content', flexGrow: '1' });
+  const go = getComputedStyle(screen.getByTestId('close-blocker-admissions-go'));
+  expect([go.paddingLeft, go.paddingRight]).toEqual(['5px', '5px']);
 });
 
 it("draws the banner's refusal in an ink that reads on the amber by night", async () => {

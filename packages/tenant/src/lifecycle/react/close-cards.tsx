@@ -35,6 +35,9 @@ interface BlockerRowProps {
   last: boolean;
 }
 
+/** The least room the blocker's words keep beside the shortcut; with less, the shortcut goes under them, whole. */
+const WORDS = 96;
+
 function BlockerRow({ blocker, slug, copy, last }: BlockerRowProps): JSX.Element {
   const { components, paths, navigate } = useClosingConfig();
   return (
@@ -43,19 +46,21 @@ function BlockerRow({ blocker, slug, copy, last }: BlockerRowProps): JSX.Element
       gap={1}
       align="center"
       justify="between"
+      wrap
       py={1}
       bordered={last ? undefined : 'bottom'}
       dataTestId={`close-blocker-${blocker.kind}`}
     >
-      <Box shrink={1}>
+      <Box basis="min-content" grow={1} shrink={1} minWidth={WORDS}>
         <Text>{copy.blocker(blocker.kind, blocker.count)}</Text>
       </Box>
       {blocker.path === undefined ? null : (
-        <Box shrink={0}>
+        <Box shrink={1}>
           <Button
             variant="text"
             size="sm"
             labelSize={13}
+            paddingX="px(5)"
             {...linkTo({
               Link: components.Link,
               to: `/${slug}/${blocker.path}`,
