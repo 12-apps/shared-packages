@@ -9,11 +9,13 @@ import {
   type BoxRing,
   type BoxSize,
   type BoxTransformOrigin,
+  type BoxPadding,
 } from './Box.base';
 import { flexAlign } from './box-align';
 import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
+import { parseRem } from './box-corner';
 import type { WithoutPx } from './box-px';
 import { writePx } from './box-px-write';
 import { alpha } from '../../../tokens/color';
@@ -58,10 +60,11 @@ export interface BoxLayout {
   gap?: number;
   rowGap?: number;
   columnGap?: number;
-  paddingTop?: number;
-  paddingRight?: number | BoxLengthExpression;
-  paddingBottom?: number;
-  paddingLeft?: number;
+  /** Spacing units resolved to px, or a `rem(N)` length as asked, which each renderer draws. */
+  paddingTop?: BoxPadding;
+  paddingRight?: BoxPadding | BoxLengthExpression;
+  paddingBottom?: BoxPadding;
+  paddingLeft?: BoxPadding;
   /** Spacing units resolved to px, or `auto` (the free room on that side). */
   marginTop?: number | 'auto';
   marginRight?: number | 'auto';
@@ -133,8 +136,9 @@ function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     // eslint-disable-next-line no-restricted-syntax -- two names by four sides, always.
     for (const [side, axis] of Object.entries(SIDE_AXIS)) {
       const units = [side.charAt(0), axis, ''].map((end) => props[`${letter}${end}` as keyof BoxBaseProps]).find((value) => value !== undefined);
-      // By type, what is no number is a margin's `auto`, or a `pr` expression, which native's `applyBelow` has taken out.
-      if (typeof units === 'number' || units) layout[name + capital(side)] = typeof units === 'number' ? theme.spacing(units) : units;
+      // `auto` is a margin's only, `rem(N)` a padding's and an expression `pr`'s, which native's `applyBelow` has taken out.
+      if (typeof units === 'number') layout[name + capital(side)] = theme.spacing(units);
+      else if (units === 'auto' || parseRem(units) !== null || isLengthExpression(units)) layout[name + capital(side)] = units;
     }
   }
   return layout as BoxLayout;
@@ -283,9 +287,11 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
+type NativePaddingKey = 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft';
+const PADDINGS: readonly NativePaddingKey[] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'flexBasis' | 'top' | 'paddingRight'>> {
-  paddingRight?: number;
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'flexBasis' | 'top' | NativePaddingKey>>, Partial<Record<NativePaddingKey, number>> {
   cursor?: 'pointer' | 'auto';
   minWidth?: BoxDimension;
   flexBasis?: BoxDimension;
@@ -315,6 +321,11 @@ function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxL
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
   const native = writePx(rest, (px) => px) as NativeBoxLayout;
+  // Native has no type scale in a style: a `rem(N)` padding is N dp.
+  PADDINGS.forEach((side) => {
+    const designPx = parseRem(rest[side]);
+    if (designPx !== null) native[side] = designPx;
+  });
   if (position === 'sticky' || position === 'static') SIDE_NAMES.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];

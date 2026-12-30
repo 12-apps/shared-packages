@@ -20,7 +20,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 
 | prop | type | notes |
 |---|---|---|
-| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p`. `pr` also takes a CSS length expression: [room at the screen's edge](#room-at-the-screens-edge) |
+| `p` `px` `py` `pt` `pr` `pb` `pl` | `number \| 'rem(N)'` | padding, in spacing units, or `'rem(12)'`, a length drawn at 12 design px that follows the type scale (native: 12dp), as `radius` spells it; the specific side wins over the axis, the axis over `p`. `pr` also takes a CSS length expression: [room at the screen's edge](#room-at-the-screens-edge) |
 | `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` `'auto'` | margin, same rules; `'auto'` takes the free room on that side, so `mt="auto"` pushes a box to the bottom of a column and `ml="auto"` to the end of a row. The parent must be a flex box on the web (`direction`, `align`, `justify` or `gap` set), or a grid: in a plain block CSS computes an auto top or bottom margin to 0 |
 | `gap` | `number` `'rem(N)'` | between children, in spacing units or in design px that follow the type scale (see [A gap in rem](#a-gap-in-rem)); makes the box a flex container |
 | `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
@@ -43,13 +43,13 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `minWidth` | `number` `'auto'` `'50%'` `'px(56.5)'` `'min-content'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content; `'min-content'` stops a wrapping label at its longest word, so it wraps between words and never inside one (web only: Yoga has no content-sized floor, so native draws the box as with no `minWidth`) |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
-| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `white` `always-light` `soft-success` `soft-warning` `soft-danger` `soft-info` or a palette slot | a surface, or the slot's `main`; `soft-<signal>` is the host's soft ground for that signal (see [below](#a-soft-ground)); `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
+| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `divider` `white` `always-light` `soft-success` `soft-warning` `soft-danger` `soft-info` or a palette slot | a surface, or the slot's `main`; `soft-<signal>` is the host's soft ground for that signal (see [below](#a-soft-ground)); `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `divider` is the theme's divider colour as a ground, so the `gap` between children (and an empty cell) reads as a line; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
 | `component` | an element name | what the box is on the web; see [`component`](#component) |
 | `tint` | `{ color: palette slot, 'text' or 'text-secondary', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`, the secondary ink for `text-secondary`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
 | `borderColor` | `divider` `field` `on-sunken` `text` `text-secondary` `text-disabled` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink, `text-secondary` the secondary ink, `text.secondary`, which the `secondary` palette slot is not, and `text-disabled` the disabled ink, `text.disabled`, for a card that is switched off; `on-sunken` is the edge of a `raised` card on the `sunken` ground: the host's `theme.uiSurfaces.borderOnSunken` on the web, the divider when it states none and on native; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
-| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is the fill a native solid `Button` paints at rest: a brand's colour (`primary`, `secondary`) as typed, a signal's stepped until its ink reads, for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
+| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is the fill a native solid `Button` paints at rest: a brand's colour (`primary`, `secondary`) as typed, a signal's stepped until its ink reads, for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `divider`, `transparent` and under a `tint` |
 | `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `on-sunken`, `text`, `text-secondary`, `text-disabled` and `transparent` |
 | `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text`, `text-secondary` and `text-disabled`; ignored on `divider`, `field`, `on-sunken` (a host's value may carry its own alpha) and `transparent`, without `bordered`, and on `outline` and `focusRing` |
 | `borderWidth` | `0` `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`). `0` takes off the border the browser gives a `BoxButton`, in forced colours too, where a `transparent` one shows |
@@ -78,6 +78,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
 | `position` | `relative` `absolute` `sticky` `static` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored. `static` is a box in its own place on both, for one that is `sticky` only at times |
+| `takesNoRoom` | `boolean` | a `sticky` box that takes [no room in the flow](#a-pinned-box-that-takes-no-room), pulled up by its own `height`; a `below` entry takes it too. Native: nothing |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset`. On a `sticky` box `top` also takes a [CSS expression](#under-a-bar-that-sticks) |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
@@ -194,6 +195,37 @@ links, fields and tab stops inside, never of the box: the browser scrolls the
 focused control into view, not its row. When one such box is inside another,
 the rule written to the page later wins, not the nearer box: set it on one of
 them. Native draws nothing for either.
+
+## A pinned box that takes no room
+
+A bar that comes into view over the content, without moving what is under it,
+is a sticky box with `takesNoRoom`. It needs a `height` (a number or `px(N)`),
+which is what it is pulled up by; `mb` yields to it. A `below` entry can turn
+it on or off per container width:
+
+```tsx
+<Box
+  position="sticky"
+  top={0}
+  zIndex={3}
+  height={57}
+  bg="default"
+  bordered="bottom"
+  below={{ from: 360, takesNoRoom: true, hidden: !shown }}
+>
+  …the bar
+</Box>
+```
+
+Under 360 the bar is in the flow and takes its own row; from 360 it lies over
+the content while `shown`. Web only.
+
+The pull is the bar's own height, so a parent's `gap` stays between its
+neighbours, and a column that may shrink the bar needs that turned off
+(`shrink={0}`), or what follows starts above it.
+
+Keep it out of a `share` box: `share` sizes the bar itself, so the pull no longer
+matches it and what follows is drawn over or under its place.
 
 ## Room at the screen's edge
 

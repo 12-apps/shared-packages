@@ -653,6 +653,49 @@ export const ActionGrounds: Story = {
   ),
 };
 
+/** `bg="divider"`: the theme's divider colour as a ground, so the gaps of a grid or a wrapping row read as lines. */
+export const DividerGround: Story = {
+  render: () => (
+    <Box columns={3} gap={0.125} bg="divider" width={320} dataTestId="ground-divider">
+      {['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis'].map((label) => (
+        <Box key={label} bg="paper" p={1.5}>
+          <Text>{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** A padding spelled `rem(N)` follows the type scale, as `radius` does; a number stays spacing units. */
+export const RemPadding: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      <Box bg="paper" bordered p="rem(12)" dataTestId="padding-rem">
+        <Text>12 px de desenho em rem</Text>
+      </Box>
+      <Box bg="paper" bordered pt="rem(68)" px={2} pb="rem(8)" dataTestId="padding-rem-top">
+        <Text>68 px no topo</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `takesNoRoom`: a sticky bar that lies over the content, which starts where the bar does and scrolls under it. */
+export const PinnedTakesNoRoom: Story = {
+  render: () => (
+    <Box scroll height={180} width={320} bordered dataTestId="pinned-scroller">
+      <Box position="sticky" top={0} zIndex={1} height={44} takesNoRoom justify="center" px={1.5} bg="paper" bordered="bottom" dataTestId="pinned-bar">
+        <Text weight="bold">Sobre o conteúdo</Text>
+      </Box>
+      {Array.from({ length: 8 }, (_, index) => (
+        <Box key={index} p={1.5} bg={index % 2 === 0 ? 'hover' : 'selected'}>
+          <Text>{`Linha ${index + 1}`}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 function KeptEndLog() {
   const [lines, setLines] = React.useState(8);
   return (
