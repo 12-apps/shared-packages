@@ -15,7 +15,8 @@ import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metri
 import { allRowKeys, drawnSections, rowKeyOf, tableRows, toggleSelection } from './Table.model';
 import { hasHideableColumns } from './Table.responsive';
 import type { ColumnConfig, TableDensity, TableLabels, TableProps, TableSection } from './Table.types.native';
-import { BodyRow, callerContent, cellScaleCap, HeaderRow } from './TableParts.native';
+import { callerContent } from './TableHeld.native';
+import { BodyRow, cellScaleCap, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { fitColumns } from './TableFit.native';
 import type { FixedColumn } from './TableFixed.native';

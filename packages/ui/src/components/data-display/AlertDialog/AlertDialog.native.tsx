@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, StyleSheet, Text as RNText, useWindowDimensions, View, type BlurEvent, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, useWindowDimensions, View, type BlurEvent, type TextStyle, type ViewStyle } from 'react-native';
 
 import {
   ALERT_DIALOG_CLOSE,
@@ -9,7 +9,7 @@ import {
   ALERT_DIALOG_PULSE,
   ALERT_DIALOG_TITLE,
 } from './AlertDialog.metrics';
-import { alertDialogLook, layerStyle, liftStyle, paperMaxWidth, type AlertDialogLook } from './AlertDialog.look.native';
+import { alertDialogLook, placementLook, type AlertDialogLook } from './AlertDialog.look.native';
 import type { AlertDialogProps } from './AlertDialog.types.native';
 import { AlertDialogBody } from './AlertDialogBody.native';
 import { AlertDialogFooter } from './AlertDialogFooter.native';
@@ -169,11 +169,17 @@ function Pulse({ radius, testID }: { radius: number; testID: string }): React.JS
   );
 }
 
-function CornerClose({ onPress, label, color, testID }: React.ComponentProps<typeof CloseButton>): React.JSX.Element {
+function CornerClose({
+  onPress,
+  label,
+  color,
+  testID,
+  stand,
+}: React.ComponentProps<typeof CloseButton> & { stand: ViewStyle | null }): React.JSX.Element {
   const theme = useUiTheme();
   const inset = theme.spacing(ALERT_DIALOG_CLOSE.insetUnits);
   return (
-    <View style={[styles.close, { top: inset, right: inset }]}>
+    <View style={[styles.close, { top: inset, right: inset }, stand]}>
       <CloseButton onPress={onPress} label={label} color={color} testID={testID} />
     </View>
   );
@@ -244,6 +250,7 @@ export function AlertDialog({
     onClose?.();
   };
   const row = { title, icon, variant, look, narrow, titleRef, testID };
+  const stand = placementLook(theme, insets, width, others);
 
   return (
     <ModalLayer
@@ -251,24 +258,24 @@ export function AlertDialog({
       onRequestDismiss={() => onClose?.()}
       onShow={onShow}
       backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(false) }}
-      layerStyle={layerStyle(theme, insets)}
-      liftStyle={(overlap) => liftStyle(theme, insets, overlap)}
+      layerStyle={stand.layer}
+      liftStyle={stand.lift}
     >
       <View
         {...paperProps}
         testID={testID}
         {...paperAria(ids, title, Boolean(description))}
-        style={[look.paper, { maxWidth: paperMaxWidth(theme, insets, width) }]}
+        style={[look.paper, stand.paper]}
       >
         {pulse ? <Pulse radius={look.radius} testID={`${testID}-pulse`} /> : null}
         <AlertDialogBody
           outer={scroller}
           {...{ shown, opening }}
           contentTestID={`${testID}-content`}
-          contentPadding={contentPadding(theme, title, showCloseButton)}
+          contentPadding={contentPadding(theme, title, showCloseButton)} sides={stand.sides}
           close={
             showCloseButton ? (
-              <CornerClose onPress={leave} label={closeLabel} color={look.close} testID={`${testID}-close-button`} />
+              <CornerClose stand={stand.close} onPress={leave} label={closeLabel} color={look.close} testID={`${testID}-close-button`} />
             ) : null
           }
           header={title ? <TitleRow {...row} withClose={showCloseButton} nativeID={ids.title} /> : null}

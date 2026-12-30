@@ -330,9 +330,9 @@ describe("the panel's fields (native)", () => {
     const rest = drawnGround(label);
     expect(decomposeColor(rest).values).toEqual(decomposeColor(theme.palette.background.paper).values);
     expect(getContrastRatio(seen(getComputedStyle(label).color, rest), rest)).toBeGreaterThanOrEqual(4.5);
-    // Pressed, the outline button lays its wash under the label, after the Pressable's short press-in delay.
+    // Pressed, the outline button draws a ring inside its edge, after the Pressable's short press-in delay (FUT-8231).
     fireEvent.mouseDown(trigger(), { button: 0, buttons: 1 });
-    await waitFor(() => expect(drawnGround(label)).not.toBe(rest));
+    await waitFor(() => expect(getComputedStyle(trigger()).boxShadow).toContain("inset"));
     const pressed = drawnGround(label);
     expect(getContrastRatio(seen(getComputedStyle(label).color, pressed), pressed)).toBeGreaterThanOrEqual(4.5);
   });
@@ -371,7 +371,7 @@ describe("the panel's fields (native)", () => {
     const rest = glyphOn(trigger(), "FilterAltRounded");
     expect(getContrastRatio(rest.fill, rest.ground)).toBeGreaterThanOrEqual(3);
     fireEvent.mouseDown(trigger(), { button: 0, buttons: 1 });
-    await waitFor(() => expect(glyphOn(trigger(), "FilterAltRounded").ground).not.toBe(rest.ground));
+    await waitFor(() => expect(getComputedStyle(trigger()).boxShadow).toContain("inset"));
     const pressed = glyphOn(trigger(), "FilterAltRounded");
     expect(getContrastRatio(pressed.fill, pressed.ground)).toBeGreaterThanOrEqual(3);
   });

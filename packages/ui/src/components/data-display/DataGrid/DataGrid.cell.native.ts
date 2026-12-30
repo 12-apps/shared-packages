@@ -9,6 +9,7 @@ import type React from 'react';
 
 import { plainText } from '../../../platform/text-children';
 import type { UiTheme } from '../../../tokens/theme';
+import { NO_CONTAINER, type ContainerWidths } from '../../layout/Box/box-below';
 import type { TableDensity } from '../Table/Table.base';
 import { TABLE_DENSITY_METRICS } from '../Table/Table.metrics';
 import {
@@ -21,7 +22,7 @@ import {
 } from '../Table/TableCell.native';
 import { cellTextStyle } from '../Table/TableParts.native';
 
-import { gridColumnPx, gridColumnWidth } from './DataGrid.layout';
+import { gridColumnPx, gridColumnWidth, widthNow } from './DataGrid.layout';
 import { GRID_CELL_PADDING } from './DataGrid.metrics';
 import { cellValue } from './DataGrid.rows';
 import type { GridColumn } from './DataGrid.types.native';
@@ -49,6 +50,8 @@ const gridReader = <T extends Record<string, unknown>>(): CellReader<GridFitColu
  * where it did not. `cap` is a virtual row's font-scale cap, where an amount
  * stays on one line, drawn at that scale. The width a fraction gives is read as its percent first,
  * so a fraction-wide column is a fixed one, as `layoutColumns` holds it.
+ * `containers` are the measured containers a column's `widthFrom` reads, so the
+ * floor is the one of the width the column has now.
  */
 export const fitGridColumns = <T extends Record<string, unknown>>(
   columns: readonly GridColumn<T>[],
@@ -56,9 +59,10 @@ export const fitGridColumns = <T extends Record<string, unknown>>(
   type: TableDensity,
   fontScale: number,
   cap?: number,
+  containers: ContainerWidths = NO_CONTAINER,
 ): (number | undefined)[] => {
   const shaped = columns.map(column => ({
-    width: gridColumnWidth(column.width),
+    width: gridColumnWidth(widthNow(column, containers)),
     minWidth: gridColumnPx(column.minWidth),
     type: column.type,
     column,

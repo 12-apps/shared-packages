@@ -1,7 +1,9 @@
 import type { ViewStyle } from 'react-native';
 
-import type { AlertDialogVariant } from './AlertDialog.base';
+import type { AlertDialogBaseProps, AlertDialogVariant } from './AlertDialog.base';
 import {
+  ALERT_DIALOG_CLOSE,
+  ALERT_DIALOG_FOOT,
   ALERT_DIALOG_GLOW,
   ALERT_DIALOG_MARGIN,
   ALERT_DIALOG_MAX_WIDTH,
@@ -35,6 +37,41 @@ export function layerStyle(theme: UiTheme, insets: Edges): ViewStyle & { padding
     paddingBottom: edge(insets.bottom),
     paddingLeft: edge(insets.left),
   };
+}
+
+/** At the foot the paper meets the window's bottom and sides; above it the room stays. */
+export function footLayerStyle(theme: UiTheme, insets: Edges): ViewStyle {
+  return {
+    flex: 1,
+    alignItems: 'stretch',
+    justifyContent: 'flex-end',
+    paddingTop: layerStyle(theme, insets).paddingTop,
+  };
+}
+
+/** The paper across the window's foot, clear of the safe area under it. */
+export function footPaperStyle(theme: UiTheme, insets: Edges): ViewStyle {
+  return {
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    paddingBottom: theme.spacing(ALERT_DIALOG_FOOT.bottomUnits) + insets.bottom,
+  };
+}
+
+/**
+ * The column's sides in a paper at the foot: no wider than the measure, and
+ * clear of the safe area. On the column, so the measure leaves the X in the
+ * paper's corner; the X takes the side inset of its own.
+ */
+export function footColumnSides(insets: Edges, windowWidth: number, contentMaxWidth?: number): ViewStyle {
+  const beyond = contentMaxWidth === undefined ? 0 : Math.max(0, (windowWidth - contentMaxWidth) / 2);
+  return { paddingLeft: Math.max(insets.left, beyond), paddingRight: Math.max(insets.right, beyond) };
+}
+
+/** With the keyboard up a paper at the foot stands on the keyboard. */
+export function footLiftStyle(theme: UiTheme, insets: Edges, overlap: number): ViewStyle | null {
+  if (overlap <= 0) return null;
+  return { paddingTop: insets.top + theme.spacing(ALERT_DIALOG_NATIVE.edgeGapUnits), paddingBottom: overlap };
 }
 
 /**
@@ -112,5 +149,31 @@ export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glo
     description: words(palette.text.secondary),
     icon: glyph(destructive ? palette.danger.main : palette.primary.main),
     close: glyph(neutralTones(theme).muted),
+  };
+}
+
+/** Where the layer and the paper stand, centred or at the foot. */
+export function placementLook(
+  theme: UiTheme,
+  insets: Edges,
+  windowWidth: number,
+  { placement, contentMaxWidth }: Pick<AlertDialogBaseProps, 'placement' | 'contentMaxWidth'>,
+): { layer: ViewStyle; lift: (overlap: number) => ViewStyle | null; paper: ViewStyle; sides: ViewStyle | null; close: ViewStyle | null } {
+  if (placement !== 'foot') {
+    return {
+      layer: layerStyle(theme, insets),
+      lift: (overlap) => liftStyle(theme, insets, overlap),
+      paper: { maxWidth: paperMaxWidth(theme, insets, windowWidth) },
+      sides: null,
+      close: null,
+    };
+  }
+  return {
+    layer: footLayerStyle(theme, insets),
+    lift: (overlap) => footLiftStyle(theme, insets, overlap),
+    paper: footPaperStyle(theme, insets),
+    sides: footColumnSides(insets, windowWidth, contentMaxWidth),
+    // The paper reaches the window's side, so the X clears the safe area itself.
+    close: { right: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits) + insets.right },
   };
 }

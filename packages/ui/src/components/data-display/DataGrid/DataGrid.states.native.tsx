@@ -15,7 +15,7 @@ import { Progress } from '../Progress/Progress.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 import { TABLE_INK } from '../Table/Table.ink';
-import { callerContent } from '../Table/TableParts.native';
+import { callerContent } from '../Table/TableHeld.native';
 
 import { GRID_PLACEHOLDER_HEIGHT } from './DataGrid.metrics';
 

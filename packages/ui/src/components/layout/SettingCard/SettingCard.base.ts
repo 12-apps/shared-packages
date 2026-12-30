@@ -134,6 +134,13 @@ export interface SettingCardBaseProps extends SettingSurfaceBaseProps {
   disabled?: boolean;
   /** Disables Save — for a draft the host knows is invalid. */
   saveDisabled?: boolean;
+  /**
+   * Each change of this value after mount drops the line a rejected save
+   * left — for a host whose draft went back to the saved value, so the refusal
+   * no longer applies. A save in flight is untouched and still reports its
+   * own outcome. Omit it and the line stays until the next save or close.
+   */
+  saveErrorClearKey?: number;
 }
 
 /** The most columns a `SettingGrid` lays out. */
