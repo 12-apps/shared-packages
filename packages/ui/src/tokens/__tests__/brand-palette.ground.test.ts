@@ -68,3 +68,23 @@ describe('a dark card, whose paper MUI lightens at elevation 1', () => {
     expect(checkThemeDefinition({ ...input, palette: stated }).filter(({ role }) => /^(primary|success)\.text$/.test(role))).toEqual([]);
   });
 });
+
+describe('the word solved is the word drawn', () => {
+  const DRAWN: readonly Pair[] = [['#71FA6E', '#AD9CAB'], ...GENERATED.slice(0, 300)];
+
+  it.each(MODES.flatMap((mode) => [4.5, 7].map((text) => ({ mode, text }))))('$mode at $text: `inkFor` keeps the ink of every role', ({ mode, text }) => {
+    const walked = DRAWN.flatMap(([primary, secondary]) => {
+      const solved = solveBrandPalette({ primary, secondary, mode, contrast: { text } });
+      const native = createUiTheme({ brandPalette: solved });
+      const web = createTheme(muiThemeOptionsFrom(native));
+      const inks = [solved.primary.text, solved.secondary.text, ...STATUSES.map((status) => solved[status].main)];
+      return (['primary', 'secondary', ...STATUSES] as const).flatMap((role, i) => {
+        const drawn = [inkFor(native, wordOf(native.palette[role === 'error' ? 'danger' : role])), inkFor(web, wordOf(web.palette[role]))];
+        // The secondary is solved for the banner too, where no word of the page stands: typed, it may read on the page already.
+        const kept = role === 'secondary' ? [inks[i], secondary] : [inks[i]];
+        return drawn.every((ink) => ink === drawn[0] && kept.includes(ink)) ? [] : [`${primary} ${secondary} ${role}: ${String(inks[i])} drawn ${drawn.join(' and ')}`];
+      });
+    });
+    expect(walked).toEqual([]);
+  });
+});

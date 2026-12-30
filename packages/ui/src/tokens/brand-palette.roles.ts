@@ -23,7 +23,7 @@ import {
   WASH,
 } from './brand-palette.constants';
 import type { Ground, Typed } from './brand-palette.ground';
-import { BLACK, cap, contrast, type Direction, hueGap, lch, minContrast, type Oklch, over, rgbToOklch, solve, solveAll, tone, turnAway, WHITE } from './brand-palette.math';
+import { BLACK, cap, contrast, type Direction, endOf, hueGap, lch, minContrast, type Oklch, over, rgbToOklch, solve, solveAll, tone, turnAway, WHITE, wordTone } from './brand-palette.math';
 import type {
   BrandPalette,
   BrandPaletteRole,
@@ -72,7 +72,7 @@ export function brandRole(colour: Typed, g: Ground, { text, nonText, brand }: Ui
   const mark = tone(hex, g.dir, nonText, g.surfaces);
   return {
     main: hex,
-    text: tone(hex, g.dir, text, [...g.surfaces, ...wordsOn]),
+    text: wordTone(hex, g.dir, text, [...g.surfaces, ...wordsOn]),
     mark,
     selectedText: tone(hex, g.dir, text, onAction),
     selectedMark: tone(hex, g.dir, nonText, onAction),
@@ -91,10 +91,10 @@ export function brandRole(colour: Typed, g: Ground, { text, nonText, brand }: Ui
  */
 function statusMain(hue: number, short: boolean, ground: string, brands: readonly Typed[], g: Ground, { text, nonText }: UiContrast): string {
   const from = STATUS_STOPS[g.mode].main;
-  const readable = { min: text, grounds: [...g.surfaces, ground] };
+  const readable = { min: text, grounds: [...g.surfaces, ground], word: true };
   const near = short ? brands.filter(({ H }) => hueGap(hue, H) < STATUS_HUE_GAP).map(({ hex }) => hex) : [];
   const apart = near.length > 0 ? solveAll(from, STATUS_CHROMA, hue, g.dir, [readable, { min: nonText, grounds: near }]) : null;
-  return apart ?? solve(from, STATUS_CHROMA, hue, g.dir, text, readable.grounds);
+  return apart ?? solveAll(from, STATUS_CHROMA, hue, g.dir, [readable]) ?? endOf(g.dir);
 }
 
 function statusRole(status: PaletteStatus, brands: readonly Typed[], g: Ground, min: UiContrast): StatusPaletteRole {
