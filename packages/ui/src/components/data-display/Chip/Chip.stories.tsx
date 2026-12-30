@@ -311,11 +311,11 @@ export const Inline: Story = {
 export const WrapLabel: Story = {
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16, width: 200 }}>
-      <Chip label="Ativo — DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" wrapLabel dataTestId="wrap-small" />
-      <Chip label="Ativo — DNS ainda não aponta para cá" color="warning" wrapLabel dataTestId="wrap-medium" />
+      <Chip label="Ativo, DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" wrapLabel dataTestId="wrap-small" />
+      <Chip label="Ativo, DNS ainda não aponta para cá" color="warning" wrapLabel dataTestId="wrap-medium" />
       <Chip label="loja-com-um-endereco-bem-comprido.example.com" variant="soft" wrapLabel dataTestId="wrap-word" />
       <Chip label="Ativo" size="sm" wrapLabel dataTestId="wrap-short" />
-      <Chip label="Ativo — DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" dataTestId="wrap-off" />
+      <Chip label="Ativo, DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" dataTestId="wrap-off" />
     </div>
   ),
 };

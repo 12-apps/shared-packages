@@ -34,6 +34,8 @@ describe('Box revealKey with a place', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     rerender(<Box revealKey={{ key: 2, align: 'start' }}>Loja</Box>);
     expect(scrollIntoView.mock.calls).toEqual([[{ block: 'start' }], [{ block: 'start' }]]);
+    rerender(<Box revealKey={{ key: 3, align: 'nearest' }}>Loja</Box>);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' });
   });
 });
 
