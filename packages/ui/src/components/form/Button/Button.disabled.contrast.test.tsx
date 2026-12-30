@@ -16,7 +16,7 @@ import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
-import { bestWorst, BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, faintOn, FAR_PAIRS, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { bestWorst, BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, faintOn, FAR_PAIRS, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, ONE_STEP, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook, written } from './__tests__/button-css';
 import { groundColor } from './Button.ground.styles';
 import type { ButtonProps } from './Button.types';
@@ -196,5 +196,18 @@ describe('a web Button on a ground that is not the page', () => {
       });
     });
     expect(wrong).toEqual([]);
+  });
+
+  it.each(MODES.flatMap((mode) => FAR_PAIRS.map((brand) => ({ mode, ...brand }))))('reads while it is on as high as any ink does on the worse stop of such a Card, at rest and under a pointer: $primary and $secondary, $mode', ({ mode, ...brand }) => {
+    const lower = [themeFor(mode, brand), solvedThemeFor(mode, brand)].flatMap((ui) => {
+      const grounds = [ui.palette.primary.main, ui.palette.secondary.main];
+      const theme = createTheme(muiThemeOptionsFrom(ui));
+      return UNFILLED.flatMap((variant) => COLORS.flatMap((color) => [isBare, isHovered].flatMap((isLit) => {
+        const { ink, fills } = lookOf(theme, { variant, color }, PARTS['gradient Card'], isLit);
+        const [{ low }, best] = [readingsAcross(ink, fills, grounds), bestWorst(fills, grounds)];
+        return low >= Math.min(4.5, best - ONE_STEP) ? [] : [`${isLit === isHovered ? 'hovered ' : ''}${variant} ${color} on ${grounds.join(' and ')}: ${low.toFixed(2)}, where one ink reads ${best.toFixed(2)}`];
+      })));
+    });
+    expect(lower).toEqual([]);
   });
 });

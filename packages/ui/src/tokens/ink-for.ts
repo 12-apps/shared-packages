@@ -89,7 +89,7 @@ export const plainSurfaces = (theme: InkTheme): readonly string[] => {
 };
 
 /** Every colour that may lie right under the ink. A layer no ratio can be read from is left out. */
-const groundsUnder = (theme: InkTheme, on: readonly InkLayer[]): string[] => [
+export const groundsUnder = (theme: InkTheme, on: readonly InkLayer[]): string[] => [
   ...new Set(on.reduce<readonly string[]>((grounds, layer) => {
     const colours = [layer].flat().filter(isReadable);
     return colours.length > 0 ? paintedOver(colours, grounds) : grounds;

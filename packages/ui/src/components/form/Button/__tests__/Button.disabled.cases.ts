@@ -142,6 +142,9 @@ export const readingsOn = (ink: string, fills: readonly string[], surface: strin
   return { low: Math.min(...each), high: Math.max(...each) };
 };
 
+/** What one step of lightness may cost a colour against the best of the greys, which move by a finer one. */
+export const ONE_STEP = 0.05;
+
 /** Every grey there is: what an ink reads at depends on its light alone, so they stand for every colour. */
 const GREYS = Array.from({ length: 256 }, (_, step) => `rgb(${step}, ${step}, ${step})`);
 

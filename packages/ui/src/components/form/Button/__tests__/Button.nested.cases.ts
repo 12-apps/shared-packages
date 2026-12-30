@@ -1,4 +1,4 @@
-import { FAINT_ENABLED, FAR_PAIRS, type Look, MODES, NEAR_STOPS, solvedThemeFor, surfacesOf, UNFILLED } from './Button.disabled.cases';
+import { FAINT_ENABLED, FAR_PAIRS, type Look, MODES, NEAR_STOPS, ONE_STEP, solvedThemeFor, surfacesOf, UNFILLED } from './Button.disabled.cases';
 import type { UiTheme } from '../../../../tokens/theme';
 import { GLASS } from '../../../data-display/Alert/Alert.metrics';
 import { BANNER_WASH_ALPHA } from '../../../data-display/Banner/Banner.metrics';
@@ -186,7 +186,7 @@ export interface Found {
 }
 
 /**
- * What reads wrong at the bottom of `nesting`: a label off under 2.8 or under the best there is, one on under 4.5, and one off as loud as the same one
+ * What reads wrong at the bottom of `nesting`: a label off under 2.8 or under the best there is, one on under 4.5 or, where no ink makes it, under the best there is, and one off as loud as the same one
  * on, on any one ground. On the page, and on what is see-through over it, one on has the ink it has on the bare page, which may be too faint to have a quieter one ({@link FAINT_ENABLED}).
  */
 export const foundIn = (nesting: readonly WebLayer[], paints: Paints, looks: Record<string, Look>, onPage: Record<string, Look>): Found => {
@@ -199,6 +199,7 @@ export const foundIn = (nesting: readonly WebLayer[], paints: Paints, looks: Rec
     const isRead = isOn && isPage ? look.ink === onPage[id]?.ink : low >= (isOn ? 4.5 : Math.min(2.8, bestOn(look, grounds)));
     if (isOn && !isPage && !isRead && bestOn(look, grounds) < 4.5) {
       found.noInk.push(`${id} ${low.toFixed(2)}`);
+      if (low < bestOn(look, grounds) - ONE_STEP) found.wrong.push(`${id} ${low.toFixed(2)}, where one ink reads ${bestOn(look, grounds).toFixed(2)}`);
       continue;
     }
     const isFaint = isPage && FAINT_ENABLED[paints.mode].includes(`${id.slice('on '.length)} of ${paints.theme.palette.primary.main.toLowerCase()}`);
