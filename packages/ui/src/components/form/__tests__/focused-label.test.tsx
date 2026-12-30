@@ -142,14 +142,22 @@ describe('what the focused label leaves alone', () => {
     ['on its outlined slot', { MuiInputLabel: { styleOverrides: { outlined: { '&.Mui-focused': HOST } } } }],
     ['as a function', { MuiFormLabel: { styleOverrides: { root: () => ({ '&.Mui-focused': HOST }) } } }],
     ['as a list', { MuiFormLabel: { styleOverrides: { root: [{ '&.Mui-focused': HOST }] } } }],
+    ['by the variant, in a function', { MuiInputLabel: { styleOverrides: { root: ({ ownerState }) => (ownerState.variant === 'outlined' ? { '&.Mui-focused': HOST } : {}) } } }],
+    ['as a variant', { MuiInputLabel: { variants: [{ props: { variant: 'outlined' }, style: { '&.Mui-focused': HOST } }] } }],
+    ['as a variant of an override', { MuiInputLabel: { styleOverrides: { root: { variants: [{ props: { variant: 'outlined' }, style: { '&.Mui-focused': HOST } }] } } } }],
+    ['nested', { MuiTextField: { styleOverrides: { root: { '& label': { '&.Mui-focused': HOST } } } } }],
     ['on the text field', { MuiTextField: { styleOverrides: { root: { '& label.Mui-focused': HOST } } } }],
     ['on the form control', { MuiFormControl: { styleOverrides: { root: { '& .MuiInputLabel-root.Mui-focused': HOST } } } }],
   ])('keeps it when the theme states it %s', (_spelling, components) => {
     expect(labelInk(<Input label="Street" />, hostTheme(components))).toBe('#123456');
   });
 
-  it('still holds the label where the host states another part of the focus', () => {
-    const theme = hostTheme({ MuiTextField: { styleOverrides: { root: { '& .MuiOutlinedInput-root.Mui-focused': HOST } } } });
+  it.each<[string, ThemeOptions['components']]>([
+    ['another part of the focus', { MuiTextField: { styleOverrides: { root: { '& .MuiOutlinedInput-root.Mui-focused': HOST } } } }],
+    ['the label in error', { MuiInputLabel: { styleOverrides: { root: { '&.Mui-focused.Mui-error': HOST } } } }],
+    ['the resting label', { MuiInputLabel: { styleOverrides: { root: HOST } } }],
+  ])('still holds the label where the host states only %s', (_part, components) => {
+    const theme = hostTheme(components);
     expect(labelInk(<Input label="Street" />, theme)).not.toBe('#123456');
     expect(exactSeen(labelInk(<Input label="Street" />, theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
   });
