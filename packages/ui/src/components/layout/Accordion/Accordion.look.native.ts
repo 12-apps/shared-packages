@@ -13,6 +13,7 @@ import {
   ACCORDION_SEPARATED,
   ACCORDION_SUMMARY,
   hoveredPanel,
+  markedIcon,
 } from './Accordion.metrics';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -155,7 +156,7 @@ export function summaryContentLook(roomy: boolean, childCount: number): ViewStyl
 
 /** The icon's ink: `primary` while open or pressed. */
 export const iconInk = (theme: UiTheme, state: AccordionState): string =>
-  state.expanded || state.pressed ? theme.palette.primary.main : theme.palette.text.secondary;
+  state.expanded || state.pressed ? markedIcon(theme) : theme.palette.text.secondary;
 
 const ruleLook = (theme: UiTheme): ViewStyle => ({
   borderTopWidth: ACCORDION_HAIRLINE,

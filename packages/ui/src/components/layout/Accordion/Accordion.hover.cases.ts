@@ -19,6 +19,9 @@ export const BUTTONS = (['outline', 'text'] as const).flatMap((variant) => [
 
 export const themeOf = (mode: Mode): UiTheme => solvedThemeFor(mode, NEAR_STOPS);
 
+/** A dark brand, whose `primary` is far from a night paper: the header's icon is drawn in it. */
+export const darkBrand = (mode: Mode): UiTheme => solvedThemeFor(mode, { primary: '#24507a', secondary: '#c9862b' });
+
 /** Every colour that may lie under the panel in `fill`. */
 export const groundsOf = (fill: Fill, { palette }: UiTheme): string[] => (fill === 'primary Box' ? [palette.primary.main] : [palette.primary.main, palette.secondary.main]);
 
@@ -28,3 +31,9 @@ export const tooFaint = (looks: Record<string, Look>, panel: string, grounds: re
     const low = Math.min(...grounds.map((ground) => readingsOn(ink, [panel], ground).low));
     return low >= (id.startsWith('on ') ? 4.5 : 2.8) ? [] : [`${id} ${low.toFixed(2)}`];
   });
+
+/** The header's icon, painted `ink`, where it reads under the theme's number for a mark, 3, over an opaque `panel`. */
+export const tooFaintIcon = (ink: string, panel: string): string[] => {
+  const { low } = readingsOn(ink, [], panel);
+  return low >= 3 ? [] : [`icon ${low.toFixed(2)}`];
+};

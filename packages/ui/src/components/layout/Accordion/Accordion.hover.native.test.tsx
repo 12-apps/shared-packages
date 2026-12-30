@@ -9,7 +9,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/index.native';
 import { Box } from '../Box/index.native';
 import { Card } from '../Card/index.native';
-import { BUTTONS, CELLS, type Fill, groundsOf, type Look, MODES, themeOf, tooFaint } from './Accordion.hover.cases';
+import { BUTTONS, CELLS, darkBrand, type Fill, groundsOf, type Look, MODES, themeOf, tooFaint, tooFaintIcon } from './Accordion.hover.cases';
 import { ACCORDION_HOVER_ALPHA } from './Accordion.metrics';
 import { Accordion, AccordionDetails, AccordionSummary } from './index.native';
 
@@ -37,6 +37,11 @@ const pressed = async (theme: UiTheme, inside: React.ReactElement): Promise<stri
   await waitFor(() => expect(ground()).not.toBe(rest));
   return ground();
 };
+/** The header's icon, as it is drawn now. */
+const icon = (): string => {
+  const drawn = screen.getByTestId('accordion-icon').querySelector('svg') as Element;
+  return drawn.getAttribute('color') ?? drawn.getAttribute('fill') ?? getComputedStyle(drawn).color;
+};
 const looks = (): Record<string, Look> => Object.fromEntries(BUTTONS.map(({ id }) => [id, { ink: getComputedStyle(within(screen.getByTestId(id)).getByText('Save')).color, fills: [] }]));
 
 describe('a native default Accordion being pressed', () => {
@@ -45,6 +50,12 @@ describe('a native default Accordion being pressed', () => {
     const panel = await pressed(theme, FILLED[fill]);
     // A native gradient Card paints its first stop flat.
     expect(tooFaint(looks(), panel, groundsOf(fill, theme).slice(0, 1))).toEqual([]);
+  });
+
+  it.each(CELLS)('keeps the icon of its header at the number for a mark in a $fill, $mode', async ({ mode, fill }) => {
+    const theme = darkBrand(mode);
+    const panel = await pressed(theme, FILLED[fill]);
+    expect([...tooFaintIcon(icon(), panel), ...tooFaintIcon(icon(), theme.palette.background.paper)]).toEqual([]);
   });
 
   it.each(MODES)('is the wash alone on the page: %s', async (mode) => {

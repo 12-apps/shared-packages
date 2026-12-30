@@ -19,6 +19,7 @@ import {
   ACCORDION_TRANSITION,
   accordionPaint,
   ACTIONS_PAPER,
+  markedIcon,
 } from './Accordion.metrics';
 import { accordionVariantStyles } from './Accordion.styles';
 import type { 
@@ -70,6 +71,7 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  const marked = markedIcon(theme);
 
   // Clone expandIcon to add data-testid if it's a valid React element
   const iconWithTestId = React.isValidElement(expandIcon)
@@ -91,12 +93,12 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
         },
         '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
           transform: `rotate(${ACCORDION_SUMMARY.iconTurnDeg}deg)`,
-          color: theme.palette.primary.main,
+          color: marked,
         },
         '&:hover': {
           backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA),
           '& .MuiAccordionSummary-expandIconWrapper': {
-            color: theme.palette.primary.main,
+            color: marked,
           },
         },
         '&.Mui-focusVisible': {
