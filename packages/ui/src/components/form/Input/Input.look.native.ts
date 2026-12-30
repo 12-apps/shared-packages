@@ -19,7 +19,7 @@ import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metr
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
-import { fillAround, isAsTyped } from '../../../tokens/page-around';
+import { fillAround, isAsTyped, type SurfaceKeys } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
@@ -275,7 +275,7 @@ export function fieldLook(
 }
 
 /** The focused label: held on the fill of the `Box` around, and on the page and the field's paper where there is none. */
-const focusedLabelInk = (theme: UiTheme): string =>
+const focusedLabelInk = (theme: UiTheme & SurfaceKeys): string =>
   isAsTyped(theme) && fillAround(theme) ? heldOnFill(theme, theme.palette.primary.main) : fieldLabelInk(theme);
 
 /**
