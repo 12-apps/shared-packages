@@ -3,6 +3,7 @@ import type { PGlite } from '@electric-sql/pglite';
 
 import type { Hosts } from './app';
 import { CHAT_MOUNT_PATH } from './chat-host';
+import { CONSENT_MOUNT_PATH } from './consent-host';
 import { ROUTING_MOUNT_PATH } from './routing-host';
 import { TENANT_NETWORK_MOUNT_PATH } from './tenant-network-host';
 import { DISCOUNTS_MOUNT_PATH } from './discounts-host';
@@ -167,6 +168,8 @@ function mountAccountSurfaces(app: Hono, hosts: Hosts): void {
   app.route(HEALTH_MOUNT_PATH, hosts.health.router);
   // @12-apps/postal-code (FUT-7333): /api/postal-code/:postalCode and /api/postal-code-search.
   app.route(POSTAL_CODE_MOUNT_PATH, hosts.postalCode.router);
+  // @12-apps/consent: /api/shop/marketing-consents and /api/shop/marketing-unsubscribe.
+  app.route(CONSENT_MOUNT_PATH, hosts.consent.router);
   // @12-apps/video-upload (FUT-7762): /api/uploads/video/**, beside storage's /api/uploads/image.
   app.route(VIDEO_UPLOAD_MOUNT_PATH, hosts.videoUpload.router);
   /**

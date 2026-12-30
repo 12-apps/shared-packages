@@ -129,3 +129,6 @@ packages/device-copy
 # digits) and on shared-helpers (the memory cache), so it is released after
 # both. It sits last because it is the newest.
 packages/br-lookup
+# `@12-apps/consent` peers on ui (its three screens) and on wiring (its manifest),
+# so it is released after both. It sits last because it is the newest.
+packages/consent

@@ -165,6 +165,45 @@ The two amounts count the cash leg differently:
 Write the flags and holds on your refusal's own transaction (or right after
 it): a capture used by another settle in between is the double count.
 
+### Several captures of one request (`recordStationEach`, `recordMany`, `flagMany`)
+
+A sale paid with several cards need not cost statements per card.
+
+- `legs.recordStationEach(clientId, captures, tx?)`: ONE statement records the
+  captures that are new and reads all of them back. It answers
+  `{ answers, statements }`, one answer per capture, in the order sent:
+  `{ ok: true, capture, created }` (the row as it now stands,
+  its hold and its refund flag included, so no read follows) or
+  `{ ok: false, reason }`. A capture refused stops no other, and nothing is
+  thrown for it: the caller's transaction goes on.
+- `ledger.recordMany(clientId, captures, tx?)`: the same for any source; a
+  refusal carries its `CaptureError`.
+- `ledger.flagMany(clientId, codes, reason, now?, tx?)`: `flag` for several
+  captures, in one update and, only when some were not flagged, one read.
+
+The rows and the answers are those of the single acts asked in the same order.
+A database error is thrown. When it is the one statement that failed, NONE of the
+new captures is on record, with or without a transaction; one capture at a time
+and with no transaction, those written before the error stay. Asking again is
+safe. On a caller's transaction the captures are written with it: a rollback
+takes the new ones back, so record them again after one.
+The rows already there are read, not locked: the bind still decides.
+
+Three cases cost more: a capture another request committed while this one
+waited on it (one more read), a terminal that is not the tenant's, and a legacy
+`JOURNAL` row the report completes. With terminals named, the directory is
+asked once for all of them, as in a single record.
+
+`statements` counts what was sent to the captures table, those cases included:
+0 when nothing was (no capture, or only another tenant's terminals), 1 as a
+rule, 2 when a capture was read again. It leaves out the directory's look-up of
+the terminals, which is the host's own.
+
+The Prisma store does it in one statement through `$queryRawUnsafe` (record)
+and `updateManyAndReturn` (flag, Prisma 6.2), on PostgreSQL. A client without
+them, or a store of your own without the optional `insertOrReadMany` and
+`flagManyIfNotLive`, answers the same one capture at a time.
+
 ### Captures held for a sale context (`ledger.hold`, `ledger.findHeld`, `legs.heldFor`)
 
 A capture a settle refused because the bill GREW is still good money: hold it
