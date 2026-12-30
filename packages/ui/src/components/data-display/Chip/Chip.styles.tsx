@@ -64,6 +64,8 @@ interface ChipStyleArgs {
   selected?: boolean;
   clickable?: boolean;
   disabled?: boolean;
+  /** It draws an avatar, whose disc takes its own colours. */
+  avatar?: boolean;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
@@ -133,7 +135,6 @@ const VARIANT_SX = {
 const coloursSx = (args: ChipStyleArgs): object => ({
   ...VARIANT_SX[args.variant ?? 'filled'](args),
   ...paintSx(args, 'rest'),
-  ...discSx(args),
   '&.MuiChip-clickable:hover': paintSx(args, 'pressed'),
   '&.Mui-focusVisible': {
     ...paintSx(args, (args.variant ?? 'filled') === 'filled' ? 'pressed' : 'rest'),
@@ -206,6 +207,7 @@ const inlineSx = (variant: ChipProps['variant']): SxProps<Theme> => ({
 /** What the props add over the chip's look, in order: the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const extras: [unknown, () => unknown][] = [
+    [args.avatar, () => discSx(args)],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
