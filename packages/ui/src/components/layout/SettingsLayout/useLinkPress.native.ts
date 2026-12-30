@@ -13,7 +13,7 @@ import { useMove } from '../../navigation/Link/useMove.native';
 export function useLinkPress(to: string): PressableProps {
   const external = !isOpenable(to);
   const { inert, href } = useLinkAddress(to, { external, disabled: false });
-  const move = useMove();
+  const move = useMove({ external });
   return {
     role: 'link',
     disabled: inert,

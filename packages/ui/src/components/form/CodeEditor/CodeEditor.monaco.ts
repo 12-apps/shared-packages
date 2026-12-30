@@ -4,7 +4,7 @@ import type { editor, Environment } from 'monaco-editor';
 
 import { bracketInks, heldChrome, monacoWordInks, syntaxInks } from './CodeEditor.inks';
 import { rgbaValues } from '../../../tokens/hold-contrast';
-import { uiInk, type UiInk } from '../../../tokens/ink';
+import { uiInk, type UiInk } from '../../../tokens/ui-ink';
 
 type EditorChrome = UiInk['codeEditor']['light'];
 

@@ -10,7 +10,8 @@ import { carriesLabel, formatTime, PHASE_INK, type Phase, type PhaseKey } from '
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingData } from './TimingDiagram.types';
 import type { TimingDiagramCopy } from '../../../copy';
-import { onMedia, sheen, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { onMedia, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 // Each phase's colour, from the theme's named timing set (`uiInk`).

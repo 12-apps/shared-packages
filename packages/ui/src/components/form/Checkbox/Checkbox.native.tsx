@@ -25,7 +25,7 @@ import {
   resolveCheckboxSize,
 } from './Checkbox.metrics';
 import type { CheckboxProps } from './Checkbox.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
@@ -181,7 +181,7 @@ function helperStyle(theme: UiTheme, error: boolean): TextStyle {
  */
 export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) => {
   const {
-    variant, label, error, helperText, loading, loadingLabel = EN_US_UI_LABELS.common.loading, ripple, glow, pulse: _pulse,
+    variant, label, error, helperText, loading, loadingLabel = EN_US_COMMON_LABELS.loading, ripple, glow, pulse: _pulse,
     indeterminate, disabled, size, checked, defaultChecked,
     onChange, onClick, onPress, style, controlPress, ...others
   } = resolveCheckboxProps(rawProps as CheckboxProps & TakesControlPress);

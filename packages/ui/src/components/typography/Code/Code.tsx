@@ -5,7 +5,7 @@ import IconButton from '@mui/material/IconButton/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_CODE_LABELS } from '../../../copy/en-US.code';
 import React, { useState } from 'react';
 
 import { blockGround, chipGround, chipHoverGround, codeInk, copyIconInk, gutterInk, highlightStops, inlineGround, languageInk } from './Code.inks';
@@ -266,8 +266,8 @@ export const Code = React.forwardRef<HTMLElement, CodeProps>(
       variant = 'inline',
       language,
       copyable = false,
-      copyLabel = EN_US_UI_LABELS.code.copy,
-      copiedLabel = EN_US_UI_LABELS.code.copied,
+      copyLabel = EN_US_CODE_LABELS.copy,
+      copiedLabel = EN_US_CODE_LABELS.copied,
       lineNumbers = false,
       size = 'md',
       children,

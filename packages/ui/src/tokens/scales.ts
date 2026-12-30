@@ -15,6 +15,8 @@ export * from './color';
 export { rem, rems, remPx, resetRootFontCache, sxRem } from './relative';
 // Every colour by role (FUT-2593): ink roles, neutral tones, the named sets.
 export * from './ink';
+export * from './ui-ink';
+export * from './absolute-ink.core';
 export * from './ink.core';
 // The contrast a theme declares (FUT-8028).
 export { resolveContrast, themeContrast, type UiContrast, type UiContrastOptions } from './contrast';

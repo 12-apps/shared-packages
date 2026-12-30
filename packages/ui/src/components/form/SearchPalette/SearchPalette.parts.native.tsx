@@ -28,7 +28,7 @@ import {
 import { LEAD_SIZE, MATCH_WEIGHT, SPINNER_SIZE } from './SearchPalette.metrics';
 import { resolveOpts, splitMatch, type PaletteState } from './SearchPalette.state';
 import type { SearchPaletteProps, SearchResultLead } from './SearchPalette.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeepsFocus, webRole } from '../../../platform/aria';
 import { PlaceholderField } from '../../../platform/placeholder-field.native';
@@ -91,7 +91,7 @@ export function PaletteInput<T>({ props, state }: PartProps<T>): React.JSX.Eleme
       </View>
       {isLoading ? (
         <ActivityIndicator
-          accessibilityLabel={EN_US_UI_LABELS.common.loading}
+          accessibilityLabel={EN_US_COMMON_LABELS.loading}
           color={theme.palette.primary.main}
           size={Platform.OS === 'ios' ? 'small' : SPINNER_SIZE}
         />

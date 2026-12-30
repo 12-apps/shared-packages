@@ -17,7 +17,8 @@ import React from 'react';
 import { areDetailsOpen, entranceDelayMs, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import type { TimelineItem } from './Timeline.types';
-import { onMedia, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { onMedia } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { OnPage } from '../../../platform/on-page';
 
