@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CONSENT_ACCEPT_PATH, CONSENT_STATUS_PATH } from '../../core/consent-wire';
 import type { ConsentStatus } from '../../core/consent-wire';
@@ -52,36 +52,69 @@ function readStale(payload: unknown): boolean {
 export interface UseTermsConsentOptions {
   /** Where the shell's surface is mounted. Defaults to `/api`. */
   apiBase?: string;
+  /** The `fetch` both calls go through. Defaults to the global one, read per call. */
+  fetchImpl?: typeof fetch;
+  /**
+   * Who is signed in: a key per user, `null` for nobody, `undefined` while that
+   * is not known yet.
+   *
+   * A sign-in that does not reload the page keeps this hook mounted, so the answer
+   * on screen would stay the previous reader's. Given this, a change of reader asks
+   * again and a sign-out clears the answer. Left out, the hook asks on mount only.
+   */
+  identity?: string | null;
 }
 
 export function useTermsConsent(options: UseTermsConsentOptions = {}): TermsConsent {
-  const apiBase = options.apiBase ?? '/api';
+  const { apiBase = '/api', fetchImpl, identity } = options;
   const [stale, setStale] = useState(false);
   const [accepting, setAccepting] = useState(false);
+  // Counts the changes of reader: an answer from an earlier turn is not this reader's.
+  const turn = useRef(0);
+  const known = useRef<string | null | undefined>(undefined);
 
   const refresh = useCallback(async () => {
+    const asked = turn.current;
+    const show = (next: boolean): void => {
+      if (asked === turn.current) setStale(next);
+    };
     try {
-      const response = await fetch(joinApiPath(apiBase, CONSENT_STATUS_PATH), {
+      const response = await (fetchImpl ?? fetch)(joinApiPath(apiBase, CONSENT_STATUS_PATH), {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       });
       if (!response.ok) return;
-      setStale(readStale(await response.json()));
+      show(readStale(await response.json()));
     } catch {
       // Never block the app on this check. A user who IS stale still meets the
       // guard's own error; a user who is not loses nothing.
-      setStale(false);
+      show(false);
     }
-  }, [apiBase]);
+  }, [apiBase, fetchImpl]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    const before = known.current;
+    // Not known yet, or the same reader as before.
+    if (identity === undefined || identity === before) return;
+    known.current = identity;
+    // The first reader known is not a change: the read on mount already went out
+    // with their cookie, and a page load costs one question.
+    if (before === undefined) return;
+    turn.current += 1;
+    setStale(false);
+    setAccepting(false);
+    if (identity !== null) void refresh();
+  }, [identity, refresh]);
+
   const accept = useCallback(async () => {
+    const asked = turn.current;
     setAccepting(true);
     try {
-      const response = await fetch(joinApiPath(apiBase, CONSENT_ACCEPT_PATH), {
+      const response = await (fetchImpl ?? fetch)(joinApiPath(apiBase, CONSENT_ACCEPT_PATH), {
         method: 'POST',
         credentials: 'same-origin',
       });
@@ -89,14 +122,14 @@ export function useTermsConsent(options: UseTermsConsentOptions = {}): TermsCons
       // 204, precisely so this cannot report success while leaving the user locked
       // out. Trust the status.
       if (!response.ok) return false;
-      setStale(false);
+      if (asked === turn.current) setStale(false);
       return true;
     } catch {
       return false;
     } finally {
-      setAccepting(false);
+      if (asked === turn.current) setAccepting(false);
     }
-  }, [apiBase]);
+  }, [apiBase, fetchImpl]);
 
   return { stale, accepting, accept, refresh };
 }
