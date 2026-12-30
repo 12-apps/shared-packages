@@ -7,7 +7,7 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
   — a caller should not have to learn that.
 */
 export { contrastText, inkOver };
-import type { BrandPalette, PaletteExtras, PaletteGreyAccent, UiSolvedColor } from './brand-palette.types';
+import type { PaletteExtras, PaletteGreyAccent, SolvedBrandColors, UiSolvedColor } from './brand-palette.types';
 import { brandRole } from './brand-role';
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
 import {
@@ -157,11 +157,11 @@ export type UiPaletteSeed = string | Partial<Omit<UiPaletteColor, keyof UiSolved
 export interface UiThemeOptions {
   mode?: UiThemeMode;
   /**
-   * Every colour, solved from two brand colours by `solveBrandPalette` of `@12-apps/ui/tokens/brand-palette`, and copied
-   * as it is. The mode and the contrast are the palette's. A role stated in `palette` wins over the solved one.
+   * Every colour, solved from two brand colours by `solveBrandPalette` or `solveBrandColors` of
+   * `@12-apps/ui/tokens/brand-palette`, and copied as it is. The mode and the contrast are the palette's. A role stated in `palette` wins over the solved one.
    * A `RangeError` where another `mode` or `contrast`, or a `palette.background`, is stated beside it.
    */
-  brandPalette?: BrandPalette;
+  brandPalette?: SolvedBrandColors;
   palette?: Partial<{
     primary: UiPaletteSeed;
     secondary: UiPaletteSeed;
@@ -322,7 +322,7 @@ export const NEUTRAL: UiPaletteColor = {
 
 /** The mode and the contrast of a theme: a solved palette brings its own, and its inks read on no other. */
 function basisOf({ brandPalette: solved, palette, ...options }: UiThemeOptions): Pick<UiTheme, 'mode' | 'contrast'> {
-  const from: Partial<BrandPalette> = solved ?? {};
+  const from: Partial<SolvedBrandColors> = solved ?? {};
   const mode = options.mode ?? from.mode ?? 'light';
   const contrast = resolveContrast(options.contrast ?? from.contrast);
   if (solved && (palette?.background || mode !== solved.mode || String(Object.values(contrast)) !== String(Object.values(solved.contrast)))) {

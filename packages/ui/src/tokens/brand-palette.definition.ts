@@ -1,6 +1,6 @@
 import { belowDeclaredIn, wordsNamed } from './brand-palette.check';
-import { solveBrandPalette } from './brand-palette.core';
 import type { BelowDeclared, BrandPaletteInput, BrandPaletteMode } from './brand-palette.types';
+import { solveBrandPalette } from './brand-palette.whole';
 import { createUiTheme, type UiPaletteColor, type UiPaletteSeed, type UiThemeOptions } from './theme';
 
 /**

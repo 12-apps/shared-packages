@@ -69,6 +69,11 @@ describe('a page that solves its palette', () => {
     expect(files).toEqual(expect.arrayContaining(['tokens/brand-palette.roles.ts', 'tokens/default-brand.ts']));
   });
 
+  it('loads no list of pairs and nothing that measures them with the colours alone', () => {
+    expect(reached(SOLVER)).not.toContain('tokens/brand-palette.check.ts');
+    expect(reached('tokens/brand-palette.whole.ts')).toEqual(expect.arrayContaining([SOLVER, 'tokens/brand-palette.check.ts']));
+  });
+
   it('and the public entry still brings the lint, which builds a theme', () => {
     expect(reached('tokens/brand-palette.ts')).toEqual(expect.arrayContaining([SOLVER, 'tokens/brand-palette.definition.ts', 'tokens/theme.ts']));
   });

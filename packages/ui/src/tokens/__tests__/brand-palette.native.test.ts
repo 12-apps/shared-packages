@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { solveBrandPalette } from '../brand-palette';
-import { solveBrandPalette as solve } from '../brand-palette.core';
 import * as native from '../brand-palette.native';
+import { solveBrandPalette as solve } from '../brand-palette.whole';
 
 describe('the solver as React Native loads it (FUT-9367)', () => {
   it('is there under its public name and under the native file, and it is the one solver', () => {

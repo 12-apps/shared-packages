@@ -1,4 +1,3 @@
-import { belowDeclaredIn, wordsNamed } from './brand-palette.check';
 import {
   BAND,
   ELEVATION,
@@ -26,7 +25,7 @@ import {
   statusRoles,
 } from './brand-palette.roles';
 import { uiPaletteOf } from './brand-palette.theme';
-import type { BrandPalette, BrandPaletteInput, BrandPaletteRole } from './brand-palette.types';
+import type { BrandPalette, BrandPaletteInput, BrandPaletteRole, SolvedBrandColors } from './brand-palette.types';
 import { resolveContrast, type UiContrast } from './contrast.core';
 import { DEFAULT_BRAND } from './default-brand';
 
@@ -38,8 +37,8 @@ import { DEFAULT_BRAND } from './default-brand';
  *     const theme = createUiTheme({ brandPalette });
  *
  * The two colours are painted as typed, always: the page moves a step where that makes both stand out, every word, mark,
- * line and status is solved on it at the contrast declared, and what no colour can bring to its number is told in
- * `belowDeclared`. Pure and deterministic, with no renderer behind it: a server and a service worker run it too.
+ * line and status is solved on it at the contrast declared. The colours are calculated here, once; `solveBrandPalette`
+ * (`./brand-palette.whole`) adds `belowDeclared`, which tells what no colour can bring to its number. Pure and deterministic, with no renderer behind it: a server and a service worker run it too.
  *
  * It is an entry of its own because it is only needed where a palette is solved: `createUiTheme` takes the result, so a
  * page that passes no brand colours does not load it.
@@ -96,11 +95,15 @@ function paintedIn(colour: Typed, { text: word, mark }: BrandPaletteRole, muted:
 }
 
 /**
- * Every colour of a theme from its two brand colours, for one mode and one contrast.
+ * Every colour of a theme from its two brand colours, for one mode and one contrast: `solveBrandPalette` without its
+ * `belowDeclared`. The colours are the same ones. It is for a page that paints a palette and does not read the report:
+ * it loads neither the list of the pairs nor what measures them. `createUiTheme({ brandPalette })` takes it as well.
+ *
+ * It does not tell that a pair reads under its number: where the colours are chosen or saved, use `solveBrandPalette`.
  *
  * @throws RangeError where a colour is not a 3 or 6 digit hex, or the mode is neither.
  */
-export function solveBrandPalette(input: BrandPaletteInput): BrandPalette {
+export function solveBrandColors(input: BrandPaletteInput): SolvedBrandColors {
   const { mode } = input;
   const defaults: { primary: string; secondary: string } | undefined = DEFAULT_BRAND[mode];
   if (!defaults) throw new RangeError(`@12-apps/ui: mode must be "light" or "dark", got "${String(mode)}".`);
@@ -129,5 +132,5 @@ export function solveBrandPalette(input: BrandPaletteInput): BrandPalette {
     selectedPillBorder: pillBorder(p, g, contrast),
     promo: promoLabel(status.warning, g, contrast),
   };
-  return { ...palette, uiPalette: uiPaletteOf(palette), belowDeclared: belowDeclaredIn(wordsNamed(palette), contrast) };
+  return { ...palette, uiPalette: uiPaletteOf(palette) };
 }

@@ -6,3 +6,4 @@
  */
 export * from './brand-palette.core';
 export * from './brand-palette.definition';
+export * from './brand-palette.whole';
