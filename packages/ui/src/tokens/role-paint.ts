@@ -1,7 +1,8 @@
 import type { UiSolvedColor } from './brand-palette.types';
-import { alpha, getContrastRatio, isReadable } from './color';
+import { alpha } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
+import { worstRatio } from './hold-contrast';
 import { inkFor, type InkLayer, type InkTheme } from './ink-for';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
 import { remember } from './remember';
@@ -22,15 +23,13 @@ export interface PaintedRole extends UiSolvedColor {
 }
 
 /** Whether the role still paints the `main` its other colours were made for: a host may have written another over it. */
-const isCurrent = ({ main, declared }: PaintedRole): boolean => declared?.to?.main === undefined || declared.to.main === main;
+const isCurrent = ({ main, declared }: PaintedRole): boolean => (declared?.to?.main ?? main) === main;
 
 /** The role's own tokens where a solved palette made them, which its `outline` tells: it is stated even as `null`. */
 const solvedOf = (role: PaintedRole): PaintedRole | undefined => (role.outline !== undefined && isCurrent(role) ? role : undefined);
 
-const inkOf = (role: PaintedRole): string | undefined => (isCurrent(role) ? role.ink : undefined);
-
 /** The role as a WORD on the page and the card. */
-export const roleWord = (role: PaintedRole): string => inkOf(role) ?? role.main;
+export const roleWord = (role: PaintedRole): string => (isCurrent(role) ? role.ink : undefined) ?? role.main;
 
 /** The role as a word on a selected or hovered row. */
 export const roleSelectedWord = (role: PaintedRole): string => solvedOf(role)?.selectedText ?? roleWord(role);
@@ -52,12 +51,10 @@ export const roleWordOnWash = (theme: InkTheme, role: PaintedRole, strength: num
 /** A layer a word may or may not have under it, such as a wash under the pointer: {@link roleWordOver} then holds the word on both. */
 export const maybeOver = (layer: string): InkLayer => [alpha(layer, 0), layer];
 
-/** `painted` where it reads as a mark on this theme's page and card, else the role's `ink`. */
+/** `painted` where it reads as a mark on this theme's page and card (a colour no ratio can be read from counts as one), else the role's `ink`. */
 const heldMark = (theme: GroundedTheme, role: PaintedRole, painted: string): string => {
-  const grounds = flatGrounds(theme);
-  if (![painted, ...grounds].every(isReadable)) return painted;
   const { nonText } = resolveContrast(theme.contrast);
-  return grounds.every((ground) => getContrastRatio(painted, ground) >= nonText) ? painted : roleWord(role);
+  return worstRatio(painted, flatGrounds(theme), nonText) >= nonText ? painted : roleWord(role);
 };
 
 const marks = remember<string>(100);
@@ -73,6 +70,9 @@ export const roleSelectedMark = (theme: GroundedTheme, role: PaintedRole): strin
 
 /** The role as a LINE round a control: a status solves one of its own. */
 export const roleLine = (theme: GroundedTheme, role: PaintedRole): string => solvedOf(role)?.border ?? roleMark(theme, role);
+
+/** The {@link roleLine} under the pointer: the role's darker shade, moved until it reads as a mark. */
+export const roleHoverLine = (theme: InkTheme, { main, dark = main }: PaintedRole & { dark?: string }): string => inkFor(theme, { ink: dark, as: 'nonText' });
 
 /** The role's faint TINT over the page. `strength` is the share of `main` an unsolved theme paints there. */
 export const roleWash = (role: PaintedRole, strength: number): string => {

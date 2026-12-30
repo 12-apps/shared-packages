@@ -8,11 +8,9 @@ import React, { lazy, Suspense, useState } from 'react';
 
 import { TEXTAREA_MIN_ROWS, TEXTAREA_PLACEHOLDER_OPACITY, TEXTAREA_SIZES } from './Textarea.metrics';
 import {
-  engagedLine,
   errorWord,
   focusRingStyles,
   getColorFromTheme,
-  hoveredErrorLine,
   paperGlass,
   placeholderWord,
   textareaEmphasisStyles } from './Textarea.styles';
@@ -41,6 +39,7 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { roleHoverLine } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
 import { helperInkSx } from '../../../tokens/helper-ink';
@@ -89,6 +88,7 @@ const StyledTextarea = styled(TextareaAutosize, {
   if (!theme) return {};
   const colorPalette = getColorFromTheme(theme, customColor);
   const pane = glass ? paperGlass(theme, 0.1) : undefined;
+  const focusRing = focusRingStyles(theme, colorPalette, error);
 
   // No min-height here: the box's height is counted in LINES of its own text
   // (`minRows`). A pixel floor broke that twice over — it ignored the font, and
@@ -99,7 +99,7 @@ const StyledTextarea = styled(TextareaAutosize, {
     width: '100%',
     fontFamily: theme.typography.fontFamily,
     borderRadius: fieldRadius(theme),
-    border: error ? `${FIELD_BORDER_WIDTH}px solid ${engagedLine(theme, colorPalette, true)}` : fieldBorder(theme),
+    border: error ? `${FIELD_BORDER_WIDTH}px solid ${focusRing.borderColor}` : fieldBorder(theme),
     backgroundColor: theme.palette.background.paper,
     color: typedInk(theme, glass),
     transition: 'all 0.3s ease',
@@ -113,19 +113,19 @@ const StyledTextarea = styled(TextareaAutosize, {
       opacity: TEXTAREA_PLACEHOLDER_OPACITY },
 
     '&:hover': {
-      borderColor: error ? hoveredErrorLine(theme) : engagedLine(theme, colorPalette),
+      borderColor: error ? roleHoverLine(theme, theme.palette.error) : focusRing.borderColor,
       backgroundColor: paperGlass(theme, 0.8) },
 
     // Focus is two pixels, like every other field's: the second is an inset
     // shadow, so the 1px resting border can thicken without the box moving.
     '&:focus': {
-      ...focusRingStyles(theme, colorPalette, error),
+      ...focusRing,
       backgroundColor: theme.palette.background.paper } };
 
   // Glass morphism effect
   return {
     ...baseStyles,
-    ...textareaEmphasisStyles({ theme, colorPalette, glass, gradient, glow, error }) };
+    ...textareaEmphasisStyles({ theme, colorPalette, glass, gradient, glow, focusRing }) };
 });
 
 const StyledLabel = styled(InputLabel, {

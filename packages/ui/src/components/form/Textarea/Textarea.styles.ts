@@ -2,7 +2,6 @@ import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { fieldEdge } from '../../../tokens/field-edge';
-import { resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { glassOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
@@ -99,11 +98,13 @@ export const placeholderWord = (theme: Theme, pane?: string): CSSObject => ({ co
 export const engagedLine = (theme: Theme, accent: PaintedRole, error?: boolean): string =>
   error ? roleLine(theme, theme.palette.error) : roleMark(theme, accent);
 
-/** The hovered edge of a field in error: the role's darker shade, walked until it clears 3:1 on the paper. */
-export const hoveredErrorLine = (theme: Theme): string => resolveFieldEdgeOnAll(theme.palette.error.dark, [theme.palette.background.paper]);
+interface FocusRing {
+  borderColor: string;
+  boxShadow: string;
+}
 
 /** A focused field: its 1px edge doubled inside the box, so nothing moves, under a halo that is decoration. */
-export const focusRingStyles = (theme: Theme, accent: PaintedRole, error?: boolean): CSSObject => {
+export const focusRingStyles = (theme: Theme, accent: PaintedRole, error?: boolean): FocusRing => {
   const line = engagedLine(theme, accent, error);
   return {
     borderColor: line,
@@ -126,17 +127,16 @@ export const textareaEmphasisStyles = ({
   glass,
   gradient,
   glow,
-  error,
+  focusRing,
 }: {
   theme: Theme;
   colorPalette: ResolvedPalette;
   glass?: boolean;
   gradient?: boolean;
   glow?: boolean;
-  error?: boolean;
+  /** Each `:focus` below replaces the box's own, so it carries the focus line too. */
+  focusRing: FocusRing;
 }): CSSObject => {
-// Each `:focus` below replaces the box's own, so it carries the focus line too.
-const focusRing = focusRingStyles(theme, colorPalette, error);
 const glassStyles = glass
   ? {
       backgroundColor: paperGlass(theme, 0.1),
