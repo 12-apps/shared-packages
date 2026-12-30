@@ -80,11 +80,11 @@ function matched(parts: readonly RefundPart[], rows: readonly RefundSeriesRow[])
 const sumOf = (parts: readonly RefundPart[]): number => parts.reduce((sum, part) => sum + part.cents, 0);
 const pendingOf = (parts: readonly RefundPart[]): RefundPart[] => parts.filter((part) => part.state === 'PENDING');
 
-/** The refunded total the snapshot tells; null when it cannot say. */
-function totalOf(snapshot: ChargeSnapshot): number | null {
+/** The refunded total the snapshot tells; 0 when it cannot say. */
+function totalOf(snapshot: ChargeSnapshot): number {
   if (snapshot.status === 'REFUNDED') return snapshot.amount.amountCents;
   const left = refundableCents(snapshot);
-  return left === null ? null : snapshot.amount.amountCents - left;
+  return left === null ? 0 : snapshot.amount.amountCents - left;
 }
 
 /** Money of the charge that moved through no row, by what the snapshot shows. */
@@ -103,7 +103,7 @@ function outsideOf(snapshot: ChargeSnapshot, rows: readonly RefundSeriesRow[]): 
   if (inside.some((row) => !isPart(row))) return { cents: 0, leaving: 0 };
   const parts = snapshot.refundParts ?? [];
   const { strangers, left } = matched(parts, inside);
-  const rest = Math.max(0, (totalOf(snapshot) ?? 0) - sumOf(parts));
+  const rest = Math.max(0, totalOf(snapshot) - sumOf(parts));
   const unexplained = addsUp(rest, left) ? 0 : rest;
   // On a paid charge the provider's total is all on its way.
   const leaving = sumOf(pendingOf(strangers)) + (snapshot.status === 'PAID' ? unexplained : 0);
@@ -126,8 +126,7 @@ function outsideBaseline(row: RefundSeriesRow, rows: readonly RefundSeriesRow[])
 /** What the snapshot alone proves back. A figure may hold a part still on its way, and a paid charge's is all on its way. */
 function provenBackCents(snapshot: ChargeSnapshot): number {
   const parts = snapshot.refundParts ?? [];
-  if (snapshot.status === 'REFUNDED') return snapshot.amount.amountCents;
-  const total = snapshot.status === 'PAID' ? 0 : (totalOf(snapshot) ?? 0);
+  const total = snapshot.status === 'PAID' ? 0 : totalOf(snapshot);
   return Math.max(returnedPartsCents(parts), total - sumOf(pendingOf(parts)));
 }
 

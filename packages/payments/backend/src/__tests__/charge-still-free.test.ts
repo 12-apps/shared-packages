@@ -200,6 +200,16 @@ describe('chargeStillFree: the snapshot\'s own parts', () => {
     expect(chargeStillFree(snapshot, [back])).toEqual(figures(1_000, 400, [UNEXPLAINED]));
   });
 
+  it('a total that holds only a part still on its way has nothing back yet', () => {
+    const snapshot = told(400, { refundParts: [named('x', 400, 'PENDING')] });
+    expect(chargeStillFree(snapshot, [])).toEqual(figures(0, 400, [UNEXPLAINED]));
+  });
+
+  it('a returned part is back even while its row waits for an answer and no total is told', () => {
+    const snapshot = charge({ refundParts: [named('r1', 1_000)] });
+    expect(chargeStillFree(snapshot, [row('a', 1_000, { ...asked, exhausted: true })])).toEqual(figures(1_000, 0, [UNANSWERED]));
+  });
+
   it('a refused row beside an unknown part of the same amount does not explain it', () => {
     const snapshot = told(1_000, { refundParts: [named('x', 1_000)] });
     expect(chargeStillFree(snapshot, [row('a', 1_000, { refusal: 'REFUSED', exhausted: true })])).toEqual(figures(1_000, 0, [UNEXPLAINED]));
@@ -238,7 +248,7 @@ describe('chargeStillFree: a total the rows do not explain', () => {
 
   it('a sibling first asked after the baseline cannot explain it', () => {
     const first = row('a', 700, settled('REFUNDED', { refundedBeforeCents: 1_000, refundedBeforeAt: iso(1) }));
-    const later = row('b', 1_000, { ...settled('REFUNDED'), settledAt: iso(12), refundedBeforeCents: 1_700, refundedBeforeAt: iso(9) });
+    const later = row('b', 1_000, { ...settled('REFUNDED'), settledAt: iso(12), refundedBeforeCents: 700, refundedBeforeAt: iso(9) });
     expect(chargeStillFree(told(0), [first, later])).toEqual(figures(2_700, 0, [UNEXPLAINED]));
   });
 
@@ -246,6 +256,24 @@ describe('chargeStillFree: a total the rows do not explain', () => {
     const first = row('a', 1_000, settled('REFUNDED', read));
     const second = row('b', 700, { ...settled('REFUNDED'), settledAt: iso(12), refundedBeforeCents: 1_400, refundedBeforeAt: iso(9) });
     expect(chargeStillFree(told(0), [first, second])).toEqual(figures(2_100, 0, [UNEXPLAINED]));
+  });
+
+  it('of an unexplained baseline, a sibling settled after it is not taken out', () => {
+    const first = row('a', 1_000, { ...settled('REFUNDED', read), settledAt: iso(12) });
+    const second = row('b', 700, { attempt: 0, nextAt: iso(20), refundedBeforeCents: 400, refundedBeforeAt: iso(9) });
+    expect(chargeStillFree(told(0), [first, second])).toEqual(figures(1_400, 700, [UNEXPLAINED]));
+  });
+
+  it('a refused sibling does not explain a baseline of its amount', () => {
+    const refused = row('a', 1_000, { ...read, refusal: 'REFUSED', exhausted: true });
+    const second = row('b', 700, settled('REFUNDED', { refundedBeforeCents: 1_000, refundedBeforeAt: iso(3) }));
+    expect(chargeStillFree(told(0), [refused, second])).toEqual(figures(1_700, 0, [UNEXPLAINED]));
+  });
+
+  it('a whole sibling explains any baseline', () => {
+    const whole = row('a', null, settled('REFUNDED', read));
+    const second = row('b', 700, { ...settled('ADOPTED'), settledAt: iso(12), refundedBeforeCents: CAPTURE, refundedBeforeAt: iso(9) });
+    expect(chargeStillFree(told(0), [whole, second])).toEqual(figures(CAPTURE, 0));
   });
 });
 
