@@ -583,8 +583,11 @@ shadow with the colours. A person who asked for less motion sees the shadow and
 no movement. A `doneRing` or a `halo` on the box plays on over it.
 
 On the web a strip under the lifted box keeps a pointer on its last px over it, so
-the box does not drop and rise again. A box with `overflow="hidden"` or `scroll`
-has no such strip: there a pointer resting on that edge makes it bob. With
+the box does not drop and rise again. A box that clips or scrolls has no such
+strip (`overflow="hidden"`, `overflowX`, `overflowY`, `scroll`): there a pointer
+resting on the last 3px makes it drop and rise again and again. Give the box
+`position="relative"` when it has an absolute child: without it, the lifted box
+becomes the frame that child is placed against, and the child shifts. With
 `flow="inline"` or `flow="none"` the box does not rise; leave `lift` out of it.
 
 ## The children as a group
@@ -661,6 +664,8 @@ A number is px. Each other corner has its own spelling:
 
 `corners` names the ones that differ from `radius`, each a step of the scale or px; the spellings above are
 for `radius` only. A `halo` and a `doneRing` follow the corners on the web, and the `radius` alone on native.
+A filled child stays square over the corners, as over a plain `radius`, unless the box has `overflow="hidden"`; a
+box with that and `hover.lift` is one that [clips](#lifted-under-the-pointer), with no strip under it.
 
 ## A gap in rem
 
