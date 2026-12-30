@@ -212,6 +212,8 @@ export interface HeldSolid {
   readonly main: string;
   readonly contrastText: string;
   readonly hover: string;
+  /** Of a solved role alone: the edge its fill has to draw to be seen on the grounds asked for, `null` where it needs none. */
+  readonly outline?: string | null;
 }
 
 const solid = (role: TypedRole, grounds: readonly string[], ratios: PairContrast, ends?: Ends): HeldSolid => {

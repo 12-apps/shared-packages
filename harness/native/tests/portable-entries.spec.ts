@@ -9,8 +9,9 @@ import { expect, test } from '@playwright/test';
  * and the `@12-apps/app-shell` root's `loadRouteChunk` settles with its loader;
  * `@12-apps/ui/utils` reveals a block 112 px with the 12 px gap and ships
  * `exportRows`, and `@12-apps/ui/tokens/layers` stacks 100 above the modal
- * layer (FUT-7868), and `@12-apps/ui/tokens/color` measures black on white at
- * 21 and holds text at 4.5 by default (FUT-8227).
+ * layer (FUT-7868); `@12-apps/ui/tokens/brand-palette` solves a palette with
+ * no renderer (FUT-9367), and `@12-apps/ui/tokens/color` measures black on white
+ * at 21 and holds text at 4.5 by default (FUT-8227).
  */
 test('the portable entries answer on the native build', async ({ page }) => {
   await page.goto('/');
@@ -22,6 +23,7 @@ test('the portable entries answer on the native build', async ({ page }) => {
 
   await expect(page.getByTestId('entries-reveal')).toHaveText('112 12 function');
   await expect(page.getByTestId('entries-layer')).toHaveText('100');
+  await expect(page.getByTestId('entries-brand-palette')).toHaveText('#1B263B');
   await expect(page.getByTestId('entries-contrast')).toHaveText('21 4.5');
 
   await expect(page.getByTestId('entries-role-label')).toHaveText('Operator');
