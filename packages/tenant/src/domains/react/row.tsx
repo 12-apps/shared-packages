@@ -287,7 +287,7 @@ export function DomainRow({
   const pending = domain.status !== 'ACTIVE';
   const row = useReveal(reveal, onRevealed);
   const live = pending ? undefined : copy.active;
-  const reVerify = useReVerifyFound(domain, busy);
+  const reVerify = useReVerifyFound(domain, busy, refusal !== null);
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
   const actions = (
     <DomainActions
@@ -295,7 +295,7 @@ export function DomainRow({
       pending={pending}
       busy={busy}
       disabled={disabled}
-      answer={answered?.reason ?? (reVerify.found ? 'found' : null)}
+      answer={answered?.reason ?? (reVerify.found ? 'found' : reVerify.notFound ? 'notfound' : null)}
       focusBack={reVerify.focusBack}
       onShowPlans={onShowPlans}
       onVerify={() => {
@@ -323,7 +323,7 @@ export function DomainRow({
           // The live row, as drawn (FUT-6499): its checks, what still needs doing, the
           // answer and the buttons, then where it answers.
           <>
-            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} />
+            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} txtMissing={reVerify.missing} />
             <RowRecords domain={domain} dnsTargets={dnsTargets} />
             <ReVerifyAnswer reVerify={reVerify} refusal={answered} />
             {told('other')}

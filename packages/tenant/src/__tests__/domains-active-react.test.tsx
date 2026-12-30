@@ -244,6 +244,67 @@ describe('a live domain: Verificar and its answers', () => {
     expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(0);
   });
 
+  it('a verify that did not find the TXT says so in the row, announced, and the TXT check turns a warning', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+    expect(check('txt').dataset.state).toBe('ok');
+    rerender(<Card />);
+    const missed = screen.getByTestId('domain-verify-notfound');
+    expect(missed.textContent).toContain('«verifyNotFound»');
+    expect(missed.getAttribute('role')).toBe('status');
+    expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(0);
+    expect(check('txt').dataset.state).toBe('warn');
+    expect(check('txt').textContent).toContain('«txtNotFound»');
+    expect(check('txt').textContent).not.toContain('«txtFound»');
+  });
+
+  it('a tap that never went busy, or a refused verify, claims nothing missing', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+    rerender(<Card busy />);
+    rerender(<Card errors={[refusal()]} />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+    expect(check('txt').dataset.state).toBe('ok');
+  });
+
+  it('the not-found answer keeps the focus in the row, and its close hands it back to Verificar', async () => {
+    const { rerender } = render(<Card />);
+    const verify = screen.getByTestId('domain-verify');
+    verify.focus();
+    fireEvent.click(verify);
+    rerender(<Card busy />);
+    rerender(<Card />);
+    expect(screen.getByTestId('domain-row').contains(document.activeElement)).toBe(true);
+    const close = screen.getByTestId('domain-verify-notfound-close');
+    expect(close.tagName).toBe('BUTTON');
+    expect(close.getAttribute('aria-label')).toBe('«close»');
+    close.focus();
+    fireEvent.click(close);
+    await waitFor(() => expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));
+    // Closing the answer does not make the record found: the check stays a warning.
+    expect(check('txt').dataset.state).toBe('warn');
+  });
+
+  it('a later verify that finds the TXT clears the warning and says found', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card />);
+    expect(check('txt').dataset.state).toBe('warn');
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card domain={item({ verifiedAt: '2026-12-29T10:00:00.000Z' })} />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+    expect(screen.getByTestId('domain-verify-found')).toBeTruthy();
+    expect(check('txt').dataset.state).toBe('ok');
+    expect(check('txt').textContent).toContain('«txtFound»');
+  });
+
   it('too many tries: the warning in the row, Verificar held until it is closed', async () => {
     const dismiss = vi.fn();
     render(<Card errors={[refusal('rate')]} dismiss={dismiss} />);
@@ -317,6 +378,23 @@ describe('a pack without the live row\'s words', () => {
     render(<Card copy={packOf(false)} />);
     expect(screen.queryAllByTestId('domain-checks')).toHaveLength(0);
     expect(screen.queryAllByTestId('domain-verify')).toHaveLength(0);
+  });
+
+  it('a pack without the not-found words boots, and a not-found verify keeps today\'s row', () => {
+    const older = packOf(true) as unknown as { active: Record<string, unknown> };
+    delete older.active.verifyNotFound;
+    delete older.active.txtNotFound;
+    const copy = older as unknown as TenantDomainsCopy;
+    expect(() =>
+      validateDomainsScreen({ copy: { locales: { 'x-test': copy }, defaultLocale: 'x-test' }, components }),
+    ).not.toThrow();
+    const { rerender } = render(<Card copy={copy} />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card copy={copy} busy />);
+    rerender(<Card copy={copy} />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+    expect(check('txt').dataset.state).toBe('ok');
+    expect(check('txt').textContent).toContain('«txtFound»');
   });
 
   it('boots without the group, and refuses a group missing a key, named', () => {

@@ -80,13 +80,32 @@ function CheckRow({
   );
 }
 
-/** The TXT check: when the record was last seen, keep it, and the record itself on demand. */
-function TxtCheck({ domain, copy }: { domain: TenantDomainItem; copy: TenantDomainActiveCopy }): JSX.Element {
+/**
+ * The TXT check: when the record was last seen, keep it, and the record itself
+ * on demand. A re-verify that did not find it (`missing`, FUT-9556) makes it a
+ * warning, titled so, until a later verify finds it; a pack without that title
+ * keeps the check as it was.
+ */
+function TxtCheck({
+  domain,
+  copy,
+  missing,
+}: {
+  domain: TenantDomainItem;
+  copy: TenantDomainActiveCopy;
+  missing: boolean;
+}): JSX.Element {
   const [open, setOpen] = useState(false);
   const region = useId();
   const seen = domain.verifiedAt === null ? copy.txtKeep : `${copy.txtSeen(domain.verifiedAt)} ${copy.txtKeep}`;
+  const notFound = missing ? copy.txtNotFound : undefined;
   return (
-    <CheckRow state="ok" title={copy.txtFound} detail={seen} testId="domain-check-txt">
+    <CheckRow
+      state={notFound === undefined ? 'ok' : 'warn'}
+      title={notFound ?? copy.txtFound}
+      detail={seen}
+      testId="domain-check-txt"
+    >
       <>
         <Box>
           <Button
@@ -116,11 +135,14 @@ export function ActiveChecks({
   domain,
   copy,
   platformAddress,
+  txtMissing = false,
 }: {
   domain: TenantDomainItem;
   copy: TenantDomainActiveCopy;
   /** The tenant's address on the platform, when the host gives it. */
   platformAddress?: string;
+  /** A re-verify of this row did not find the TXT record, and none found it since. */
+  txtMissing?: boolean;
 }): JSX.Element {
   const pointing = pointingCheck(domain);
   const pair = domain.wwwHostname !== null;
@@ -134,7 +156,7 @@ export function ActiveChecks({
           : copy.pointingOne;
   return (
     <Stack gap={1.5} data-testid="domain-checks">
-      <TxtCheck domain={domain} copy={copy} />
+      <TxtCheck domain={domain} copy={copy} missing={txtMissing} />
       <CheckRow
         state={pointing.state}
         title={pointingTitle}
