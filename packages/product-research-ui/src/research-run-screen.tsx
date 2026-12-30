@@ -13,13 +13,16 @@ import { useEffect, useState, type JSX } from 'react';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { BestOfferCard } from './best-offer-card';
 import type { ResearchApiClient } from './client';
 import { resolveMessages, type ResearchMessages } from './messages';
 import { OffersTable } from './offers-table';
+import { bannerPress, drawnAs } from './platform';
 import type { UseResearchRunChannel } from './run-channel';
 import { SourceStatusList } from './source-status';
 import type { ResearchRequestView, ResearchRunView, SourceSummary } from './types';
@@ -69,7 +72,7 @@ function QuerySummary({
   t: ResearchMessages;
 }): JSX.Element {
   return (
-    <Text variant="body" as="p" color="secondary" data-testid="research-query-summary">
+    <Text variant="body" {...drawnAs('p')} color="secondary" dataTestId="research-query-summary">
       “{request.term}”{request.brand !== null ? ` · ${request.brand}` : ''} ·{' '}
       {t.historyQuantity(request.quantity)}
       {request.region !== null ? ` · CEP ${request.region}` : ''}
@@ -99,28 +102,28 @@ function CompletedOutcome({
           variant="warning"
           title={t.degradedTitle}
           description={t.degradedBody}
-          data-testid="research-degraded"
+          dataTestId="research-degraded"
         />
       )}
       {best !== undefined && (
         <BestOfferCard offer={best} quantity={request.quantity} messages={messages} />
       )}
       {run.offers.length > 0 ? (
-        <Stack spacing={1}>
-          <Text variant="heading" as="h3" size="sm">
+        <Stack gap={1}>
+          <Text variant="heading" {...drawnAs('h3')} size="sm">
             {t.offersTitle}
           </Text>
           <OffersTable offers={run.offers} messages={messages} />
         </Stack>
       ) : (
         // EmptyState forwards no test id — the wrapper carries it.
-        <div data-testid="research-no-offers">
+        <Box dataTestId="research-no-offers">
           <EmptyState
             variant="minimal"
             title={t.offersEmptyTitle}
             description={t.offersEmptyBody}
           />
-        </div>
+        </Box>
       )}
     </>
   );
@@ -151,15 +154,15 @@ function PendingOutcome({
 }): JSX.Element {
   return (
     <>
-      <Text variant="body" as="p" role="status" data-testid="research-run-pending">
+      <Text variant="body" {...drawnAs('p')} role="status" dataTestId="research-run-pending">
         {phase === 'queued' ? t.runQueued : t.runRunning}
       </Text>
       {run !== null && run.offers.length > 0 && (
-        <Stack spacing={1} data-testid="research-partial-offers">
-          <Text variant="heading" as="h3" size="sm">
+        <Stack gap={1} dataTestId="research-partial-offers">
+          <Text variant="heading" {...drawnAs('h3')} size="sm">
             {t.offersPartialTitle}
           </Text>
-          <Text variant="caption" as="p" color="secondary">
+          <Text variant="caption" {...drawnAs('p')} color="secondary">
             {t.offersPartialNote}
           </Text>
           <OffersTable offers={run.offers} messages={messages} />
@@ -193,12 +196,39 @@ function RunOutcome({
         variant="danger"
         title={t.runFailedTitle}
         description={run?.error ?? ''}
-        data-testid="research-run-failed"
+        dataTestId="research-run-failed"
       />
     );
   }
   if (run === null || request === null) return null;
   return <CompletedOutcome run={run} request={request} messages={messages} t={t} />;
+}
+
+/**
+ * The research could not be read. With a word for it the banner holds a button
+ * that reads again; without one the whole banner is the press, in a browser only.
+ */
+function LoadFailed({
+  title,
+  retry,
+  reload,
+}: {
+  title: string;
+  retry: string | undefined;
+  reload: () => void;
+}): JSX.Element {
+  if (retry === undefined) {
+    return (
+      <Alert variant="danger" title={title} dataTestId="research-run-error" {...bannerPress(reload)} />
+    );
+  }
+  return (
+    <Alert variant="danger" title={title} dataTestId="research-run-error">
+      <Button variant="outline" color="neutral" size="sm" onClick={reload} dataTestId="research-run-retry">
+        {retry}
+      </Button>
+    </Alert>
+  );
 }
 
 export function ResearchRunScreen({
@@ -218,19 +248,12 @@ export function ResearchRunScreen({
     return <LoadingState dataTestId="research-run-loading" />;
   }
   if (phase === 'error') {
-    return (
-      <Alert
-        variant="danger"
-        title={error ?? t.runLoadFailed}
-        data-testid="research-run-error"
-        onClick={reload}
-      />
-    );
+    return <LoadFailed title={error ?? t.runLoadFailed} retry={t.runRetry} reload={reload} />;
   }
 
   const pending = phase === 'queued' || phase === 'running';
   return (
-    <Stack spacing={3} data-testid="research-run-screen">
+    <Stack gap={3} dataTestId="research-run-screen">
       {request !== null && <QuerySummary request={request} t={t} />}
       <SourceStatusList
         sources={sources}

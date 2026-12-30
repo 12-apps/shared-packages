@@ -11,12 +11,15 @@ import { useState, type JSX } from 'react';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
-import { Grid2 } from '@12-apps/ui/mui/Grid2';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { BoxForm } from '@12-apps/ui/layout/BoxForm';
+import { Columns } from '@12-apps/ui/layout/Columns';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { ResearchApiClient } from './client';
 import { resolveMessages, type ResearchMessages } from './messages';
+import { drawnAs } from './platform';
 
 export interface ResearchFormProps {
   client: ResearchApiClient;
@@ -39,6 +42,9 @@ interface FormValues {
   region: string;
 }
 
+/** The form's own width, in px, from which the fields stand two by two; under it, one a line. */
+const TWO_COLUMNS_FROM = 568;
+
 /** The four inputs; layout only — state stays with the form. */
 function FormFields({
   values,
@@ -50,46 +56,40 @@ function FormFields({
   t: ResearchMessages;
 }): JSX.Element {
   return (
-    <Grid2 container spacing={2}>
-      <Grid2 size={{ xs: 12, sm: 6 }}>
-        <Input
-          label={t.formTermLabel}
-          placeholder={t.formTermPlaceholder}
-          value={values.term}
-          onChange={(event) => onChange('term', event.target.value)}
-          fullWidth
-          data-testid="research-term"
-        />
-      </Grid2>
-      <Grid2 size={{ xs: 12, sm: 6 }}>
-        <Input
-          label={t.formBrandLabel}
-          value={values.brand}
-          onChange={(event) => onChange('brand', event.target.value)}
-          fullWidth
-          data-testid="research-brand"
-        />
-      </Grid2>
-      <Grid2 size={{ xs: 6, sm: 3 }}>
+    <Columns columns={[1, 1]} from={TWO_COLUMNS_FROM} gap={2}>
+      <Input
+        label={t.formTermLabel}
+        placeholder={t.formTermPlaceholder}
+        value={values.term}
+        onChange={(event) => onChange('term', event.target.value)}
+        fullWidth
+        dataTestId="research-term"
+      />
+      <Input
+        label={t.formBrandLabel}
+        value={values.brand}
+        onChange={(event) => onChange('brand', event.target.value)}
+        fullWidth
+        dataTestId="research-brand"
+      />
+      <Box columns={2} gap={2}>
         <Input
           label={t.formQuantityLabel}
           type="number"
           value={values.quantity}
           onChange={(event) => onChange('quantity', event.target.value)}
           fullWidth
-          data-testid="research-quantity"
+          dataTestId="research-quantity"
         />
-      </Grid2>
-      <Grid2 size={{ xs: 6, sm: 3 }}>
         <Input
           label={t.formRegionLabel}
           value={values.region}
           onChange={(event) => onChange('region', event.target.value)}
           fullWidth
-          data-testid="research-region"
+          dataTestId="research-region"
         />
-      </Grid2>
-    </Grid2>
+      </Box>
+    </Columns>
   );
 }
 
@@ -145,16 +145,8 @@ export function ResearchForm({
   };
 
   return (
-    <Stack
-      spacing={2}
-      component="form"
-      onSubmit={(event: React.FormEvent) => {
-        event.preventDefault();
-        void submit();
-      }}
-      data-testid="research-form"
-    >
-      <Text variant="heading" as="h2" size="md">
+    <BoxForm gap={2} onSend={() => void submit()} dataTestId="research-form">
+      <Text variant="heading" {...drawnAs('h2')} size="md">
         {t.formTitle}
       </Text>
       <FormFields
@@ -162,12 +154,12 @@ export function ResearchForm({
         onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
         t={t}
       />
-      {error && <Alert variant="danger" title={error} data-testid="research-form-error" />}
+      {error && <Alert variant="danger" title={error} dataTestId="research-form-error" />}
       <Stack direction="row">
         <Button type="submit" disabled={busy} dataTestId="research-submit">
           {busy ? t.formSubmitBusy : t.formSubmit}
         </Button>
       </Stack>
-    </Stack>
+    </BoxForm>
   );
 }
