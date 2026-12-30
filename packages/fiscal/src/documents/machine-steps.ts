@@ -72,7 +72,9 @@ export type DocumentInput =
       readonly payment: LinkedTransaction;
       readonly sequence: number;
       readonly eventXmlKey: string | null;
-    };
+    }
+  /** The store gave up a rejected contingency NFC-e instead of correcting it (FUT-9466): final, its number never voided. */
+  | { readonly kind: "GIVE_UP" };
 
 type InputOf<K extends DocumentEventKind> = Extract<DocumentInput, { kind: K }>;
 type Step = { readonly [K in DocumentEventKind]: (document: FiscalDocument, input: InputOf<K>) => Partial<FiscalDocument> };
@@ -267,4 +269,9 @@ export const STEPS: Step = {
   // `deadlineWarnedAt` is the transition's own time, set by `transition`.
   WARN: () => ({}),
   LINK_PAYMENT: () => ({}),
+  GIVE_UP: (document, input) => {
+    // An online rejection's number is owed an inutilization: it is never given up.
+    if (document.seriesKind !== "CONTINGENCY") refuse(document, input.kind, "only a rejected contingency NFC-e is given up");
+    return { status: "ABANDONED" };
+  },
 };
