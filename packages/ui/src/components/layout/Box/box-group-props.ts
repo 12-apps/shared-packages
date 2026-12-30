@@ -1,4 +1,5 @@
 import type { BoxBackground, BoxBorderColor } from './Box.base';
+import type { WordsAroundProps } from '../../../platform/words-around';
 
 /** What a box changes under the pointer, in the values `bg` and `borderColor` take. */
 export interface BoxHover {
@@ -8,8 +9,8 @@ export interface BoxHover {
   borderColor?: BoxBorderColor;
 }
 
-/** WHAT A BOX SAYS ABOUT THE POINTER OVER IT AND ABOUT ITS CHILDREN AS A GROUP. */
-export interface BoxGroupProps {
+/** WHAT A BOX SAYS ABOUT THE POINTER OVER IT ABOUT ITS CHILDREN AS A GROUP AND ABOUT THE WORDS INSIDE. */
+export interface BoxGroupProps extends WordsAroundProps {
   /**
    * What changes while a pointer that can hover (a mouse, a pen) is over the
    * box. A touch never turns it on. On native, only where the platform has a

@@ -117,9 +117,9 @@ class Depth extends React.Component<{ onDepth: (depth: number) => void }> {
   override render(): React.ReactNode { return null; }
 }
 const depthIn = (props: { text?: WordsAround }): number => {
-  let depth = 0;
-  draw(<Box {...props}><Depth onDepth={(found) => { depth = found; }} /></Box>).unmount();
-  return depth;
+  const found = { depth: 0 };
+  draw(<Box {...props}><Depth onDepth={(depth) => { found.depth = depth; }} /></Box>).unmount();
+  return found.depth;
 };
 
 describe('the tree', () => {
@@ -144,16 +144,16 @@ describe('the tree', () => {
   });
 
   it('draws no Text again for a container that draws again with the same words', () => {
-    let commits = 0;
+    const commits = { count: 0 };
     const Kept = React.memo(function Kept() {
-      return <React.Profiler id="words" onRender={() => { commits += 1; }}><Text>Ana</Text></React.Profiler>;
+      return <React.Profiler id="words" onRender={() => { commits.count += 1; }}><Text>Ana</Text></React.Profiler>;
     });
     const Page = ({ color }: { color: 'danger' | 'primary' }) => <ThemeProvider theme={theme}><Box text={{ color }}><Kept /></Box></ThemeProvider>;
     const { rerender } = render(<Page color="danger" />);
     rerender(<Page color="danger" />);
-    expect(commits).toBe(1);
+    expect(commits.count).toBe(1);
     rerender(<Page color="primary" />);
-    expect(commits).toBe(2);
+    expect(commits.count).toBe(2);
   });
 
   it('is in the server markup', () => {

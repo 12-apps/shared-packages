@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import * as React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Text } from '../../components/typography/Text/Text';
 import { ownWords, wordsInside } from '../words-around';
@@ -86,16 +86,14 @@ export type PartsOptions = {
 export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhere, wordless, notDrawn, letsThrough }: PartsOptions): void {
   const names = new Map<unknown, string>(parts.map(({ component, name }) => [component, name]));
   const through = new Set(letsThrough);
-  let said = false;
-  let drawn = new Map<string, React.ReactElement<{ children?: React.ReactNode }>>();
-  let probed: string | undefined;
+  const now = { said: false, drawn: new Map<string, React.ReactElement<{ children?: React.ReactNode }>>(), probed: undefined as string | undefined };
 
-  const Around = ({ children }: React.PropsWithChildren): React.ReactNode => wordsInside({ text: said ? SAID : undefined }, children);
+  const Around = ({ children }: React.PropsWithChildren): React.ReactNode => wordsInside({ text: now.said ? SAID : undefined }, children);
   /** A part the story writes stands inside the container; the story's own words stand outside it, as they would in a page. */
   const place = (element: React.ReactElement, name: string): React.ReactNode => {
-    drawn.set(name, element as React.ReactElement<{ children?: React.ReactNode }>);
-    if (name === probed) return <Around>{React.cloneElement(element, {}, <Text>{PROBE}</Text>)}</Around>;
-    if (probed !== undefined) return element;
+    now.drawn.set(name, element as React.ReactElement<{ children?: React.ReactNode }>);
+    if (name === now.probed) return <Around>{React.cloneElement(element, {}, <Text>{PROBE}</Text>)}</Around>;
+    if (now.probed !== undefined) return element;
     if (CALLERS.has(name)) return ownWords(element);
     return through.has(name) ? element : <Around>{element}</Around>;
   };
@@ -105,7 +103,7 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
   };
 
   const htmlOf = (Drawn: React.ComponentType, inside: boolean, read = () => document.body.innerHTML): string => {
-    said = inside;
+    now.said = inside;
     const { unmount } = render(frame(<Edge><Drawn /></Edge>));
     const html = settled(read());
     unmount();
@@ -142,12 +140,22 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
   const samples = Object.keys(stories).filter((file) => file.endsWith(SAMPLES));
   const folders = [...new Set(parts.map(({ folder }) => folder))];
 
+  /** Each sample that opens a part over the page, drawn alone and inside the container. */
+  const openOverlays = async (): Promise<{ sample: string; before: string; after: string }[]> => {
+    const opened = [];
+    for await (const [sample, Drawn] of storiesIn(samples)) {
+      if (sample.includes(' Open')) opened.push({ sample, before: htmlOf(Drawn, false), after: htmlOf(Drawn, true) });
+    }
+    return opened;
+  };
+
   describe('every exported part', () => {
     beforeEach(() => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       vi.spyOn(Math, 'random').mockReturnValue(0.4);
     });
+    afterEach(() => vi.restoreAllMocks());
 
     it.each(folders)('draws the same inside a container that says everything: %s', async (folder) => {
       const wanted = new Set(parts.filter((part) => part.folder === folder).map(({ name }) => name).filter((name) => !(name in notDrawn)));
@@ -160,10 +168,10 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
       const inside: string[] = [];
       for await (const [name, Drawn] of storiesIn(files)) {
         if (wanted.size === 0) break;
-        drawn = new Map();
+        now.drawn = new Map();
         const alone = htmlOf(Drawn, false);
         if (alone.includes('data-failed')) continue;
-        const fresh = [...drawn].filter(([part]) => wanted.has(part));
+        const fresh = [...now.drawn].filter(([part]) => wanted.has(part));
         const worded = hasWords(alone);
         if (!fresh.some(([part]) => worded || wordless.includes(part))) continue;
         const within = htmlOf(Drawn, true);
@@ -173,9 +181,9 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
           if (!worded && !wordless.includes(part)) continue;
           wanted.delete(part);
           if (typeof element.props.children === 'function' || element.props.children === undefined) continue;
-          probed = part;
+          now.probed = part;
           const [without, within] = [htmlOf(Drawn, false, probe), htmlOf(Drawn, true, probe)];
-          probed = undefined;
+          now.probed = undefined;
           if (without !== '') inside.push(part);
           if (without !== within) passed.push(part);
         }
@@ -185,15 +193,10 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
     }, 60_000);
 
     it('draws the same with its overlays open', async () => {
-      const opened: string[] = [];
-      for await (const [name, Drawn] of storiesIn(samples)) {
-        if (!name.includes(' Open')) continue;
-        const alone = htmlOf(Drawn, false);
-        expect(hasWords(alone) && !alone.includes('data-failed'), name).toBe(true);
-        expect(htmlOf(Drawn, true), name).toBe(alone);
-        opened.push(name);
-      }
-      expect(opened.length).toBeGreaterThan(4);
+      const overlays = await openOverlays();
+      expect(overlays.length).toBeGreaterThan(4);
+      expect(overlays.filter(({ before }) => !hasWords(before) || before.includes('data-failed'))).toEqual([]);
+      expect(overlays.map(({ after }) => after)).toEqual(overlays.map(({ before }) => before));
     }, 60_000);
   });
 }

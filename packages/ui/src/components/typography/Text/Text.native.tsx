@@ -28,7 +28,7 @@ import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { inLine, useWordsAround } from '../../../platform/words-around';
+import { inLine, saidBy, useWordsAround } from '../../../platform/words-around';
 import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -204,7 +204,11 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const around = useWordsAround();
     const {
       variant = 'body',
-      color = around.color ?? 'neutral',
+      // Read below, with what is around.
+      color: _color,
+      align: _align,
+      ink: _ink,
+      noWrap: _noWrap,
       size: ownSize = 'md',
       below,
       weight = 'normal',
@@ -213,19 +217,15 @@ export const Text = React.forwardRef<RNText, TextProps>(
       underline = false,
       strikethrough = false,
       fade,
-      align = around.align,
-      ink = around.ink,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
       // React Native always keeps a text's line breaks and indentation: accepted, never forwarded.
-      preserveLines,
+      preserveLines: _preserveLines,
       tabularNums,
       tracking,
       lineHeight,
       truncate,
       lines,
-      // Its own lines are what a `Text` says about where they break.
-      noWrap = preserveLines || lines !== undefined ? undefined : around.noWrap,
       // React Native balances no lines: accepted, never forwarded.
       balance: _balance,
       // React Native fades no change: accepted, never forwarded.
@@ -234,6 +234,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       style,
       ...others
     } = given;
+    const { color = 'neutral', align, ink, noWrap } = saidBy(given, around);
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const size = useSizeBelow(ownSize, below);

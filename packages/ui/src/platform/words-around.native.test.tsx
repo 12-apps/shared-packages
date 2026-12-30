@@ -142,9 +142,9 @@ class Depth extends React.Component<{ onDepth: (depth: number) => void }> {
   override render(): React.ReactNode { return null; }
 }
 const depthIn = (props: { text?: WordsAround }): number => {
-  let depth = 0;
-  draw(<Box {...props}><Depth onDepth={(found) => { depth = found; }} /></Box>).unmount();
-  return depth;
+  const found = { depth: 0 };
+  draw(<Box {...props}><Depth onDepth={(depth) => { found.depth = depth; }} /></Box>).unmount();
+  return found.depth;
 };
 
 describe('the native tree', () => {

@@ -342,8 +342,7 @@ const TableBody: React.FC<{
  * its width, `layoutColumns` gives each column one width, and the header and
  * every row draw their cells at it, so they line up. A table wider than the
  * screen scrolls sideways; with `containerHeight` the rows scroll under the
- * header, which stays put when `stickyHeader` is set. With `virtualScrolling`
- * and a numeric `containerHeight` only a window of rows is mounted.
+ * header, which stays put when `stickyHeader` is set. With `virtualScrolling` and a number only a window of rows is mounted.
  */
 export const Table: React.FC<TableProps> = own => {
   // Sections are read as one run of rows everywhere but in the body, which draws them apart.

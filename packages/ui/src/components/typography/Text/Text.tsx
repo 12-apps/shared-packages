@@ -27,7 +27,7 @@ import {
 import { inkOf } from './Text.ink';
 import type { TextBelow, TextFamily, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { inLine, useWordsAround } from '../../../platform/words-around';
+import { inLine, saidBy, useWordsAround } from '../../../platform/words-around';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -250,9 +250,6 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
   (given, ref) => {
     const around = useWordsAround();
     const { as = 'span', size = 'md', children, ...others } = given;
-    const { color = around.color, align = around.align, ink = around.ink, wrapAnywhere = around.wrapAnywhere, preserveLines, lines } = others;
-    // Its own lines are what a `Text` says about where they break.
-    const { noWrap = preserveLines || lines !== undefined ? undefined : around.noWrap } = others;
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
@@ -262,7 +259,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       <StyledText
         ref={ref}
         data-testid={testId}
-        look={{ ...others, textStep: size, color, align, ink, noWrap, wrapAnywhere }}
+        look={{ ...others, ...saidBy(others, around), textStep: size }}
         {...(as && { as })}
         {...props}
       >
