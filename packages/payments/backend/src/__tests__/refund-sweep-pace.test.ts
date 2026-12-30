@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ProviderRequestError } from '../core/errors';
 import { createRefundRetrier, type RefundRetrierGateway, type RefundRetrierHost } from '../core/refund-series';
 import type { RefundRetryStore, RefundSeriesKey } from '../core/refund-series-store';
@@ -22,6 +22,11 @@ function town(kind: StoreKind, knowsKinds = true) {
   const statements: string[] = [];
   /** What one read of a charge takes. */
   const reading = { ms: 0 };
+  /** What waits until it is let go: the provider's answer to a refund, or the host's write of `lost`. */
+  const held = new Set<'answer' | 'write'>();
+  const waiting: (() => void)[] = [];
+  const pass = (part: 'answer' | 'write') => (held.has(part) ? new Promise<void>((done) => waiting.push(done)) : undefined);
+  const letGo = () => waiting.splice(0).forEach((done) => done());
   const store = new Proxy(base.store, {
     get: (target, name: keyof RefundRetryStore) => (...given: never[]) => {
       statements.push(name);
@@ -32,6 +37,7 @@ function town(kind: StoreKind, knowsKinds = true) {
   const gateway: RefundRetrierGateway = {
     async refund(_merchant, provider, { providerChargeId }) {
       sent.push(providerChargeId);
+      await pass('answer');
       if (down.has(providerChargeId)) throw new ProviderRequestError(provider, 'answered 503', { httpStatus: 503 });
       return { provider, providerChargeId, providerRefundId: `r-${sent.length}`, status: 'REFUNDED', amount: { amountCents: CAPTURE, currency: 'BRL' } };
     },
@@ -46,6 +52,7 @@ function town(kind: StoreKind, knowsKinds = true) {
     attempted: async () => undefined,
     refunded: async (row) => {
       if (broken.has(row.providerChargeId)) throw new Error(`the host could not write ${row.providerChargeId}`);
+      if (row.providerChargeId === 'lost') await pass('write');
       told.push(row.providerChargeId);
       recorded.add(row.providerChargeId);
     },
@@ -77,7 +84,25 @@ function town(kind: StoreKind, knowsKinds = true) {
     return Infinity;
   };
   const untoldDue = async () => (await base.store.due(base.now(), 10_000)).filter((row) => row.settledAt !== null).length;
-  return { later: base.later, now: base.now, store: base.store, retrier, recorded, broken, down, reading, sent, told, statements, pay, minute, owe, waited, untoldDue };
+  return { later: base.later, now: base.now, store: base.store, retrier, recorded, broken, down, reading, held, letGo, sent, told, statements, pay, minute, owe, waited, untoldDue };
+}
+
+/** One paid refund whose host is to be told and one owed, both due; while `part` is held, only `meanwhile` is told. */
+async function heldBeside(kind: StoreKind, part: 'answer' | 'write', meanwhile: string) {
+  const pair = town(kind);
+  await pair.pay('lost', true);
+  pair.later(3 * MIN);
+  await pair.owe('owed');
+  pair.held.add(part);
+  const tick = pair.retrier.runDue();
+  try {
+    await vi.waitFor(() => expect([pair.sent, pair.told]).toEqual([['lost', 'owed'], [meanwhile]]));
+  } finally {
+    pair.held.clear();
+    pair.letGo();
+    await tick;
+  }
+  expect([...pair.told].sort()).toEqual(['lost', 'owed']);
 }
 
 describe.each(KINDS)('the sweep with paid refunds waiting to be told (%s store)', (kind) => {
@@ -178,6 +203,10 @@ describe.each(KINDS)('the sweep with paid refunds waiting to be told (%s store)'
     await sim.retrier.runDue();
     expect(sim.told).toHaveLength(4);
   });
+
+  it('a provider slow to answer a retry: the host of a paid refund is told meanwhile', () => heldBeside(kind, 'answer', 'lost'));
+
+  it('a host slow to write: the refund still owed is sent and told meanwhile', () => heldBeside(kind, 'write', 'owed'));
 
   it('a tick with nothing due is one statement, and so is the look of one with a retry and a telling', async () => {
     const sim = town(kind);
