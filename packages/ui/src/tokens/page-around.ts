@@ -22,6 +22,8 @@ interface PaintedGrounds {
   fill?: readonly string[];
   /** The number a plain word on {@link fill} is held at: a brand's own, or a text's. */
   as?: 'brand' | 'text';
+  /** What a fill whose words stay as typed is painted in (a gradient's stops): only a control's label is calculated on it. */
+  under?: readonly string[];
 }
 
 export interface Surfaced {
@@ -53,6 +55,8 @@ export interface SurfaceKeys {
   paintedOn?: PaintedGrounds;
   /** The paper of a part that stands on the page again inside a painted ground. */
   backOn?: readonly string[];
+  /** The see-through washes between the ground and the words, the lowest first: only a control's label is calculated on them. */
+  washes?: readonly string[];
 }
 
 /**
@@ -60,6 +64,30 @@ export interface SurfaceKeys {
  * writes over it included, until a paper takes it back ({@link backOnPage}); a gradient Card puts its own ground there.
  */
 export const fillAround = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : theme.paintedOn?.fill);
+
+/** What a control's label stands on inside a filled surface, before any wash: the fill of the `Box` around, or the stops of a gradient Card. */
+export const controlFill = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : (theme.paintedOn?.fill ?? theme.paintedOn?.under));
+
+const washed = remember<object>(32);
+const unwashedOf = new WeakMap<object, object>();
+
+/** `theme` with none of the washes laid on it: the very one they were laid on, unless a host has written over it since. */
+export const unwashed = <T extends SurfaceKeys>(theme: T): T => {
+  if (!theme.washes) return theme;
+  const known = unwashedOf.get(theme) as T | undefined;
+  if (known) return known;
+  const bare = { ...theme, washes: undefined };
+  unwashedOf.set(theme, bare);
+  return bare;
+};
+
+/** `theme` for what stands on a see-through `wash` laid on the ground around: every ink as it is there, and the wash for a control's label. */
+export const onWash = <T extends SurfaceKeys>(theme: T, wash: string): T =>
+  washed(wash, () => {
+    const inside = { ...theme, washes: [...(theme.washes ?? []), wash] };
+    unwashedOf.set(inside, unwashed(theme));
+    return inside;
+  }, theme) as T;
 
 /**
  * Whether `theme` was handed down by `Box`'s `wordsAsTyped`: a word there has the ink the theme typed, or the one `wordHere` calculates on the fill, and what
@@ -72,9 +100,10 @@ const pagesAgain = new WeakMap<object, object>();
 /**
  * `theme` as it is back on the page: {@link pageAround} itself, or, where a host spread the handed theme, that page with
  * every key the host changed (its own `contrast`, say); one with a palette of its own only leaves the fill it carries.
- * `theme` where nothing filled lies around.
+ * `theme`, without a wash laid on it, where nothing filled lies around.
  */
-export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
+export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(around: T): T => {
+  const theme = unwashed(around);
   const page = pageAround(theme) as T | undefined;
   const handed = handedAs.get(theme.palette) as T | undefined;
   if (page ? !handed || handed === theme : !isAsTyped(theme)) return page ?? theme;
@@ -89,16 +118,14 @@ export const backOnPage = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surf
 type Glazed = Surfaced & SurfaceKeys & { pageTheme?: Surfaced; palette: { background: { paper: string } } };
 
 const UNDESCRIBED: PaintedGrounds = { grounds: [], typedOn: [] };
-const ownFills = new WeakMap<object, object>();
+const ownFills = remember<object>(32);
 
-/** `theme` for what stands on a fill its part does not describe (a solid Button, a chosen Toggle): every word there is drawn as typed. */
-export const onOwnFill = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
-  const known = ownFills.get(theme) as T | undefined;
-  if (known) return known;
-  const own = { ...backOnPage(theme), paintedOn: UNDESCRIBED };
-  ownFills.set(theme, own);
-  return own;
-};
+/**
+ * `theme` for what stands on a fill its part does not describe (a solid Button, a chosen Toggle): every word there is drawn
+ * as typed. `under` is what that fill is painted in, where the part says so, for a control's label.
+ */
+export const onOwnFill = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T, under?: readonly string[]): T =>
+  ownFills(under?.join('|') ?? '', () => ({ ...backOnPage(theme), paintedOn: under ? { ...UNDESCRIBED, under } : UNDESCRIBED }), theme) as T;
 
 /** What a part paints under its words, where that is not a neutral paper of the page's. */
 export interface PartPaint {
@@ -116,6 +143,10 @@ export interface PartPaint {
   layers?: readonly (readonly string[])[];
   /** A fill of its own, which it does not describe: the words are drawn as typed anywhere. */
   fill?: boolean;
+  /** What that {@link fill} is painted in (a gradient's stops), for the label of a control on it. */
+  stops?: readonly string[];
+  /** The see-through colour a part that is {@link off} lays there, for the label of a control on it: every other word keeps its ink. */
+  wash?: string;
 }
 
 const underGlass = remember<object>(32);
@@ -133,11 +164,12 @@ const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['lay
 
 /** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
 export const paintedBy = <T extends Glazed>(theme: T, paint: PartPaint): T => {
-  const { off, veil, fill } = paint;
+  const { off, veil, fill, stops, wash } = paint;
   const layers = seeThrough(theme, paint);
   const around = fillAround(theme);
   if (layers && around && !fill) return onGlass(theme, around, layers);
-  if (fill || (veil && around)) return onOwnFill(theme);
+  if (fill || (veil && around)) return onOwnFill(theme, stops);
+  if (off && wash) return onWash(theme, wash);
   return off || veil ? theme : backOnPage(theme);
 };
 

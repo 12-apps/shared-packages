@@ -3,7 +3,7 @@ import { alpha, isReadable } from './color';
 import { resolveContrast } from './contrast.core';
 import { absoluteOver, inkOn, paintedOver, worstRatio } from './hold-contrast';
 import { cardSurfaces, type InkTheme, nearestHeld } from './ink-for';
-import { backOnPage, fillAround, isOnOwnFill } from './page-around';
+import { backOnPage, controlFill, isOnOwnFill } from './page-around';
 import { remember } from './remember';
 
 /**
@@ -44,7 +44,8 @@ export interface DisabledRequest {
 const answers = remember<string>(200);
 
 const groundsOf = (theme: DisabledTheme, { filled, on }: DisabledRequest): readonly string[] => {
-  const bare = on ?? fillAround(theme) ?? cardSurfaces(isOnOwnFill(theme) ? backOnPage(theme) : theme);
+  const around = (): readonly string[] => controlFill(theme) ?? cardSurfaces(isOnOwnFill(theme) ? backOnPage(theme) : theme);
+  const bare = on ?? (theme.washes ?? []).reduce((under, wash) => paintedOver([wash], under), around());
   return filled ? paintedOver([theme.palette.action.disabledBackground], bare) : bare;
 };
 

@@ -24,6 +24,7 @@ import { SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/paths.generated';
 import { webAria } from '../../../platform/aria';
+import { OnPage } from '../../../platform/on-page.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, darken, lighten } from '../../../tokens/color';
@@ -220,26 +221,28 @@ export function Banner({
       testID={testId}
       style={bannerSurface(theme, variant, stacked)}
     >
-      <View style={styles.main}>
-        <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
-          {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} /> : renderTextChildren(icon, { color: hue.main })}
+      <OnPage off wash={alpha(hue.main, BANNER_WASH_ALPHA)}>
+        <View style={styles.main}>
+          <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
+            {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} /> : renderTextChildren(icon, { color: hue.main })}
+          </View>
+          <BannerText title={title} description={description} ink={ink} testId={testId}>
+            {children}
+          </BannerText>
         </View>
-        <BannerText title={title} description={description} ink={ink} testId={testId}>
-          {children}
-        </BannerText>
-      </View>
-      {actions.length > 0 || dismissible ? (
-        <BannerTrailing
-          actions={actions}
-          dismissible={dismissible}
-          dismissLabel={dismissLabel}
-          onDismiss={dismiss}
-          variant={variant}
-          stacked={stacked}
-          ink={ink}
-          testId={testId}
-        />
-      ) : null}
+        {actions.length > 0 || dismissible ? (
+          <BannerTrailing
+            actions={actions}
+            dismissible={dismissible}
+            dismissLabel={dismissLabel}
+            onDismiss={dismiss}
+            variant={variant}
+            stacked={stacked}
+            ink={ink}
+            testId={testId}
+          />
+        ) : null}
+      </OnPage>
     </View>
   );
 }
