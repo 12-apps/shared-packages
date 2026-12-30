@@ -4,21 +4,16 @@ import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from
 import type { BoxBaseProps } from './Box.base';
 import { applyBelow, type ContainerWidths } from './box-below';
 import { isUnboxed } from './box-flow.native';
-import type { NativeBoxLayout } from './box-layout';
 import { HIDDEN } from './box-states.native';
-import { asDrawn, looking, lookout, tell, useWatch, watching, type Drawn } from './box-watch.native';
+import { asDrawn, closeUp, looking, lookout, still, tell, useWatch, watching, type Drawn, type Flow } from './box-watch.native';
 import type { RowReadable } from './row-fill.native';
 import { flatChildren, type FlatChild } from '../../../platform/flat-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /** HOW A BOX TREATS ITS CHILDREN AS A GROUP (native): the rule between them, the room they share, and a box with none. */
 
-type Direction = NonNullable<ViewStyle['flexDirection']>;
-
 const RULE = 1;
 const THICKNESS = { row: { width: RULE }, column: { height: RULE } } as const;
-/** The side of a rule that faces the child it belongs to. */
-const TOWARDS = { column: 'marginBottom', 'column-reverse': 'marginTop', row: 'marginEnd', 'row-reverse': 'marginStart' } as const;
 
 const SHARES = StyleSheet.create({
   // `flex` is taken back by name: react-native-web lets a child's own beat the three longhands.
@@ -81,8 +76,7 @@ function idleRules(rules: ReadonlyMap<string, View>): string[] {
 interface GroupProps {
   divided: boolean;
   items: readonly FlatChild[];
-  direction: Direction;
-  gap: number;
+  flow: Flow;
   widths: ContainerWidths;
 }
 
@@ -93,7 +87,7 @@ interface GroupProps {
  * rule never comes or goes in sight. The children stand in the same place with
  * the rules and without, so turning them on mounts none again.
  */
-function Group({ divided, items, direction, gap, widths }: GroupProps): React.JSX.Element {
+function Group({ divided, items, flow, widths }: GroupProps): React.JSX.Element {
   const rules = React.useRef(new Map<string, View>()).current;
   const end = React.useRef<View | null>(null);
   const [idle, setIdle] = React.useState<readonly string[]>([]);
@@ -103,8 +97,9 @@ function Group({ divided, items, direction, gap, widths }: GroupProps): React.JS
   };
   useWatch(() => asDrawn(end.current).parentElement, look, false);
   const line = [
-    { flexShrink: 0, alignSelf: 'stretch', backgroundColor: useUiTheme().palette.divider, [TOWARDS[direction]]: -gap } as const,
-    THICKNESS[direction.startsWith('row') ? 'row' : 'column'],
+    { flexShrink: 0, alignSelf: 'stretch', backgroundColor: useUiTheme().palette.divider } as const,
+    closeUp(flow.direction, flow.gap),
+    THICKNESS[flow.direction.startsWith('row') ? 'row' : 'column'],
   ];
   const keep = (key: string) => (view: View | null) => {
     markOwn(view);
@@ -121,11 +116,11 @@ function Group({ divided, items, direction, gap, widths }: GroupProps): React.JS
     <>
       {items.map(({ key, child }, index) => (
         <React.Fragment key={key}>
-          {ruled(child, index) ? <View ref={keep(key)} {...looking(look)} style={[line, idle.includes(key) ? HIDDEN : null]} /> : null}
+          {ruled(child, index) ? <View ref={keep(key)} {...looking(look)} style={idle.includes(key) ? still(flow) : line} /> : null}
           {child}
         </React.Fragment>
       ))}
-      {divided ? <View ref={markEnd} {...watching(look)} /> : null}
+      {divided ? <View ref={markEnd} {...watching(look, flow)} /> : null}
     </>
   );
 }
@@ -135,12 +130,11 @@ function Group({ divided, items, direction, gap, widths }: GroupProps): React.JS
  * the props WRITTEN, not by their values: `divided={on}` keeps the children in
  * the same place while it is `false`, so turning it never mounts them again.
  */
-export function groupChildren(children: React.ReactNode, props: BoxBaseProps, resolved: NativeBoxLayout, direction: Direction = 'column', widths: ContainerWidths): React.ReactNode {
+export function groupChildren(children: React.ReactNode, props: BoxBaseProps, flow: Flow, widths: ContainerWidths): React.ReactNode {
   if (!('divided' in props) && !('share' in props)) return children;
   const { divided = false, share } = props;
   const items = flatChildren(children).map(({ key, child }) => ({ key, child: sharing(child, share) }));
-  const { gap = 0, rowGap = gap, columnGap = gap } = resolved as { gap?: number; rowGap?: number; columnGap?: number };
-  return <Group divided={divided} items={items} direction={direction} gap={direction.startsWith('row') ? columnGap : rowGap} widths={widths} />;
+  return <Group divided={divided} items={items} flow={flow} widths={widths} />;
 }
 
 interface EmptyProbeProps {
@@ -148,10 +142,11 @@ interface EmptyProbeProps {
   counts: (view: Drawn) => boolean;
   /** A view straight inside the box, where the probe itself stands in the box's scroller. */
   mark: React.RefObject<View | null>;
+  flow: Flow;
 }
 
 /** Says whether a child stands before it, and tells a divided parent of the box. */
-function EmptyProbe({ onEmpty, counts, mark }: EmptyProbeProps): React.JSX.Element {
+function EmptyProbe({ onEmpty, counts, mark, flow }: EmptyProbeProps): React.JSX.Element {
   const ref = React.useRef<View>(null);
   const holder = (): Drawn | null | undefined => asDrawn(ref.current).parentElement;
   const boxOf = (): Drawn | null | undefined => (mark.current === null ? holder() : asDrawn(mark.current).parentElement);
@@ -170,7 +165,7 @@ function EmptyProbe({ onEmpty, counts, mark }: EmptyProbeProps): React.JSX.Eleme
     const box = boxOf();
     return () => void (box && EMPTIED.delete(box));
   }, []);
-  return <View ref={ref} {...watching(look)} />;
+  return <View ref={ref} {...watching(look, flow)} />;
 }
 
 /** What `hideWhenEmpty` gives a box. */
@@ -188,7 +183,7 @@ interface Emptiness {
   worn: (style: StyleProp<ViewStyle>) => Pick<ViewProps, 'style' | 'onLayout'>;
 }
 
-export function useEmpty(hides: boolean | undefined, hidden: boolean, children: React.ReactNode, inCells: boolean, measured: Pick<ViewProps, 'onLayout'>): Emptiness {
+export function useEmpty(hides: boolean | undefined, hidden: boolean, children: React.ReactNode, flow: Flow, measured: Pick<ViewProps, 'onLayout'>): Emptiness {
   const [empty, setEmpty] = React.useState(false);
   const mark = React.useRef<View>(null);
   const worn: Emptiness['worn'] = (style) => ({ style, ...measured });
@@ -197,7 +192,7 @@ export function useEmpty(hides: boolean | undefined, hidden: boolean, children: 
   const unseen = empty && !hidden && !none ? lookout() : undefined;
   return {
     away: hidden || empty || none,
-    probe: <EmptyProbe key="empty" onEmpty={setEmpty} counts={inCells ? isFilledCell : isChild} mark={mark} />,
+    probe: <EmptyProbe key="empty" onEmpty={setEmpty} counts={flow.grid ? isFilledCell : isChild} mark={mark} flow={flow} />,
     mark: <View ref={mark} style={HIDDEN} />,
     worn: unseen ? () => ({ style: unseen }) : worn,
   };

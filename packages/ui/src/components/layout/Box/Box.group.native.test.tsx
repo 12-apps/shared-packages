@@ -435,10 +435,12 @@ const turn = async (id: string, on: boolean): Promise<void> => {
 /** Whether the box takes no room: not laid out, or out of the flow and unseen. */
 const takesNoRoom = (id: string): boolean => styleOf(id).display === 'none' || (styleOf(id).position === 'absolute' && styleOf(id).opacity === '0');
 
-/** {@link line} without the views out of the flow: an unseen box, and the mark that spans the children. */
+/** Whether a view of the box's own is laid out with no size, to be moved by what stands before it. */
+const isStill = (node: Element): boolean => !node.hasAttribute('data-testid') && getComputedStyle(node).width === '0px' && getComputedStyle(node).height === '0px';
+/** {@link line} without the views that draw nothing. */
 const inFlow = (): string =>
   Array.from(screen.getByTestId('box').children)
-    .filter((node) => getComputedStyle(node).display !== 'none' && getComputedStyle(node).position !== 'absolute')
+    .filter((node) => getComputedStyle(node).display !== 'none' && getComputedStyle(node).position !== 'absolute' && !isStill(node))
     .map((node) => node.getAttribute('data-testid') ?? '|')
     .join(' ');
 
@@ -492,5 +494,32 @@ describe('Box (native): without the four props', () => {
   it('the children are the box\'s own, with nothing beside them', () => {
     render(<Box direction="row" gap={1} dataTestId="box"><Item id="a" /><Item id="b" /></Box>);
     expect(screen.getByTestId('box').childElementCount).toBe(2);
+  });
+});
+
+describe('Box (native), on a device: the views it adds that draw nothing', () => {
+  const own = (): CSSStyleDeclaration[] => Array.from(screen.getByTestId('box').children).filter((node) => !node.hasAttribute('data-testid')).map((node) => getComputedStyle(node));
+
+  it.each([
+    ['row', 'marginRight'],
+    ['row-reverse', 'marginLeft'],
+    ['column', 'marginBottom'],
+    ['column-reverse', 'marginTop'],
+  ] as const)('in a %s they are laid out with no size and no gap, so a child that comes or goes moves them', (direction, side) => {
+    asDevice();
+    render(<Box divided hideWhenEmpty direction={direction} gap={2} dataTestId="box"><Item id="a" /><Own id="b" /></Box>);
+    act(layOut);
+    expect(own().map((view) => [view.display, view.position, view.width, view.height, view[side]])).toEqual(Array(3).fill(['flex', 'relative', '0px', '0px', '-16px']));
+  });
+
+  it.each([
+    ['the free space goes between the children', { justify: 'between' }],
+    ['the children stand in a grid', { columns: 2 }],
+  ] as const)('where %s they take no part: the last one spans the box', (_where, props) => {
+    asDevice();
+    render(<Box hideWhenEmpty direction="row" {...props} dataTestId="box"><Item id="a" /><Own id="b" /></Box>);
+    act(layOut);
+    const last = own().at(-1);
+    expect([last?.position, last?.top, last?.bottom, last?.left, last?.right]).toEqual(['absolute', '0px', '0px', '0px', '0px']);
   });
 });

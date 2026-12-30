@@ -21,6 +21,7 @@ import { boxStates, HIDDEN } from './box-states.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { groupChildren, useEmpty } from './box-group.native';
+import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
 import { useKeptEnd } from './use-kept-end.native';
 import { flatChildren } from '../../../platform/flat-children';
@@ -332,16 +333,17 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   checkFlow({ ...props, component, onLayout });
-  const { away, probe: probeEmpty, mark: emptyMark, worn } = useEmpty(layout.hideWhenEmpty, hidden, children, grid !== null, layoutHandler);
+  // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
+  const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
+  const flow = flowOf(resolved, direction, grid !== null);
+  const { away, probe: probeEmpty, mark: emptyMark, worn } = useEmpty(layout.hideWhenEmpty, hidden, children, flow, layoutHandler);
   const { a11y, extraStyle } = boxStates(layout, away, resolved);
   const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
-  // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
-  const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
   const inner = (
     <ContainerScope name={layout.container} width={queryWidth}>
       <UiThemeContext.Provider value={contents}>
-        {grid === null ? groupChildren(fillRow(children, direction), layout, resolved, direction, inside) : gridChildren(children, grid, cells, inside, layout.align)}
+        {grid === null ? groupChildren(fillRow(children, direction), layout, flow, inside) : gridChildren(children, grid, cells, inside, layout.align)}
         {probeEmpty}
       </UiThemeContext.Provider>
     </ContainerScope>

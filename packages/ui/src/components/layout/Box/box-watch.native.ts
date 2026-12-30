@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, StyleSheet, type View, type ViewProps } from 'react-native';
+import { Platform, StyleSheet, type View, type ViewProps, type ViewStyle } from 'react-native';
 
 import { HIDDEN } from './box-states.native';
 
@@ -58,13 +58,43 @@ const styles = StyleSheet.create({
   lookout: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0, pointerEvents: 'none' },
 });
 
+type Direction = NonNullable<ViewStyle['flexDirection']>;
+/** The side of a view that faces what comes after it. */
+const TOWARDS = { column: 'marginBottom', 'column-reverse': 'marginTop', row: 'marginEnd', 'row-reverse': 'marginStart' } as const;
+
+/** Takes back the gap between a view and what comes after it. */
+export const closeUp = (direction: Direction, gap: number): ViewStyle => ({ [TOWARDS[direction]]: -gap });
+
+/** How the box places what it holds. */
+export interface Flow {
+  direction: Direction;
+  gap: number;
+  grid: boolean;
+  /** Whether a view with no size takes no room there: not where the free space is dealt out between the views, nor in a grid. */
+  free: boolean;
+}
+
+export const flowOf = (layout: ViewStyle, direction: Direction = 'column', grid = false): Flow => {
+  const { gap = 0, rowGap = gap, columnGap = gap, justifyContent = '' } = layout as { gap?: number; rowGap?: number; columnGap?: number; justifyContent?: string };
+  return { direction, gap: direction.startsWith('row') ? columnGap : rowGap, grid, free: !grid && !justifyContent.startsWith('space') };
+};
+
 const onDevice = (): boolean => Platform.OS !== 'web';
 
 /** A view the box adds that tells it, on a device, when it was moved or resized: a child came or went. */
 export const looking = (look: Look): Pick<ViewProps, 'onLayout'> => (onDevice() ? { onLayout: look } : {});
 
-/** The mark after the children. On a device it spans them, out of the flow, so it is resized with them. */
-export const watching = (look: Look): Pick<ViewProps, 'onLayout' | 'style'> => ({ ...looking(look), style: onDevice() ? [StyleSheet.absoluteFill, styles.untouched] : HIDDEN });
+/**
+ * A view of the box's own that draws nothing. A device still lays it out, with
+ * no size and no gap, so that it is moved when a child before it comes or goes.
+ */
+export const still = ({ direction, gap, free }: Flow): ViewStyle => (onDevice() && free ? { width: 0, height: 0, ...closeUp(direction, gap) } : HIDDEN);
+
+/** The mark after the children. Where it cannot stand among them, on a device it spans the box and is resized with it. */
+export const watching = (look: Look, flow: Flow): Pick<ViewProps, 'onLayout' | 'style'> => ({
+  ...looking(look),
+  style: onDevice() && !flow.free ? [StyleSheet.absoluteFill, styles.untouched] : still(flow),
+});
 
 /**
  * The whole look of an emptied box on a device. `display: none` lays nothing
