@@ -119,6 +119,13 @@ function targetOf(option: PlanOption | undefined, plan: ChangeDialogProps["plan"
   return { kind: "PLAN", plan: option.id, interval };
 }
 
+/** The confirm the change's terms word, and whether they hold it: none for no change, or terms with no confirm. */
+function confirmOf(target: PlanTarget | null, words: ChangeDialogProps["words"]): { label: string; held: boolean } | null {
+  const terms = target ? words.terms(target) : null;
+  if (!terms || terms.confirm === null) return null;
+  return { label: terms.confirm, held: terms.confirmDisabled === true || terms.loading === true };
+}
+
 /**
  * The change of plan or period. Mounted on each opening, so it always starts on
  * the period NOT paid today with the plan the account is on chosen. When that
@@ -132,9 +139,7 @@ export function ChangeDialog(props: ChangeDialogProps) {
 
   const option = options.find((candidate) => valueOf(candidate) === chosen);
   const target = targetOf(option, plan, interval);
-  const terms = target ? words.terms(target) : null;
-  const confirm = terms ? terms.confirm : null;
-  const held = terms?.confirmDisabled === true || terms?.loading === true;
+  const confirm = confirmOf(target, words);
 
   return (
     <Dialog
@@ -177,14 +182,14 @@ export function ChangeDialog(props: ChangeDialogProps) {
         </Stack>
       </DialogContent>
       <DialogActions alignment="left">
-        {confirm !== null && target ? (
+        {confirm && target ? (
           <Button
             loading={pending}
-            disabled={pending || held}
+            disabled={pending || confirm.held}
             onClick={() => onConfirm(target)}
             dataTestId="billing-confirm-change"
           >
-            {confirm}
+            {confirm.label}
           </Button>
         ) : null}
         <Button variant="outline" onClick={onClose} dataTestId="billing-back">

@@ -43,6 +43,7 @@ describe("the plan card's notice", () => {
 
   it("shows nothing more with no notice", () => {
     renderScreen();
-    expect(screen.queryByTestId("host-notice")).toBeNull();
+    expect(screen.getByTestId("billing-plan-card")).toBeTruthy();
+    expect(screen.queryAllByTestId("host-notice")).toHaveLength(0);
   });
 });
