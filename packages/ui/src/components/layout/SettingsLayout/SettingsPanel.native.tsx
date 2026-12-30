@@ -16,7 +16,7 @@ import {
 } from './SettingsLayout.shell.native';
 import { SettingsPane } from './SettingsPane.native';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
-import { useLinkPress } from './useLinkPress.native';
+import { leavesApp, useLinkPress } from './useLinkPress.native';
 import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
@@ -24,6 +24,7 @@ import { webAria } from '../../../platform/aria';
 import { asPage } from '../../../platform/as-page.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OneLink } from '../../navigation/Link/OneLink';
 import { rowPressWash } from '../RowButton/RowButton.native';
 
 interface BackProps {
@@ -33,8 +34,7 @@ interface BackProps {
   parts: SettingsFocusParts;
 }
 
-/** The way back to the area's index: a plain link, or the square button of the section's header. */
-function BackControl({ href, backLabel, testIdPrefix, parts, square }: BackProps & { square: boolean }): React.JSX.Element {
+function BoundBack({ href, backLabel, testIdPrefix, parts, square }: BackProps & { square: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const { text } = theme.palette;
@@ -62,6 +62,11 @@ function BackControl({ href, backLabel, testIdPrefix, parts, square }: BackProps
       {square ? null : <Text style={backLabelStyle(theme)}>{backLabel}</Text>}
     </Pressable>
   );
+}
+
+/** The way back to the area's index: a plain link, or the square button of the section's header. */
+function BackControl(props: BackProps & { square: boolean }): React.JSX.Element {
+  return <OneLink external={leavesApp(props.href)} drawn={props.parts.back}>{() => <BoundBack {...props} />}</OneLink>;
 }
 
 /** Where you are, and the way back beside it. */
