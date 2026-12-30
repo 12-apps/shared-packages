@@ -10,6 +10,7 @@ import {
   CHIP_FONT_SIZE,
   CHIP_RADIUS,
   CHIP_SIZES,
+  CHIP_WRAP_PADDING_Y,
   DELETE_ICON_ALPHA,
   DELETE_ICON_ON_COLOR_ALPHA,
   OUTLINED_BORDER_ALPHA,
@@ -225,6 +226,18 @@ export function chipLabelType(weight: ChipWeight | undefined, labelSize: number 
   return {
     ...(weight === undefined ? {} : { fontWeight: String(CHIP_LABEL_WEIGHTS[weight]) as TextStyle['fontWeight'] }),
     ...(labelSize === undefined ? {} : { fontSize: labelSize }),
+  };
+}
+
+/**
+ * `wrapLabel` on native: the pill grows with its label, from its own height up,
+ * and gives way to a row that has no room for it, as the web's does. An
+ * `inline` pill is as tall as its label already.
+ */
+export function chipWrapStyle(metrics: ChipSizeMetrics, inline: boolean): { container: ViewStyle; label: TextStyle } {
+  return {
+    container: { height: 'auto', flexShrink: 1, ...(inline ? {} : { minHeight: metrics.height }) },
+    label: { paddingTop: CHIP_WRAP_PADDING_Y, paddingBottom: CHIP_WRAP_PADDING_Y },
   };
 }
 
