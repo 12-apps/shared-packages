@@ -68,8 +68,19 @@ export const fillAround = (theme: SurfaceKeys): readonly string[] | undefined =>
 /** What a control's label stands on inside a filled surface, before any wash: the fill of the `Box` around, or the stops of a gradient Card. */
 export const controlFill = (theme: SurfaceKeys): readonly string[] | undefined => (theme.grounds ? undefined : (theme.paintedOn?.fill ?? theme.paintedOn?.under));
 
-/** Whether something filled lies around: a `Box`, a gradient Card, or a fill its part does not describe. */
-export const isFilled = (theme: SurfaceKeys): boolean => Boolean(theme.grounds ?? theme.paintedOn);
+interface HoverTheme extends SurfaceKeys {
+  palette: { action: { hover: string }; background: { paper: string } };
+}
+
+/**
+ * What a part paints under a pointer: `share` of the theme's hover wash. On the page the wash alone, over whatever the page
+ * is painted in. Inside something filled (a `Box`, a gradient Card, a fill its part does not describe) a part that is
+ * `paper` at rest lays it over that paper: alone it would let the fill through, and the words written for the paper would not read.
+ */
+export const hoverOver = (theme: HoverTheme, share: number, paper: boolean): string => {
+  const wash = alpha(theme.palette.action.hover, share);
+  return paper && (theme.grounds ?? theme.paintedOn) ? paintedOver([wash], [theme.palette.background.paper]).join() : wash;
+};
 
 const washed = remember<object>(32);
 const unwashedOf = new WeakMap<object, object>();

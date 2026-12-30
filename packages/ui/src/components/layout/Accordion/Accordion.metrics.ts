@@ -1,7 +1,5 @@
 import type { AccordionVariant } from './Accordion.base';
-import { alpha } from '../../../tokens/color';
-import { paintedOver } from '../../../tokens/hold-contrast';
-import { isFilled, type PartPaint, type SurfaceKeys } from '../../../tokens/page-around';
+import { hoverOver, type PartPaint } from '../../../tokens/page-around';
 
 /**
  * THE NUMBERS BOTH `Accordion` RENDERERS DRAW WITH.
@@ -95,17 +93,5 @@ export const accordionPaint = (variant: AccordionVariant, disabled: boolean, gre
   return disabled ? { layers: [[grey]] } : { veil: variant === 'default' };
 };
 
-interface PanelTheme extends SurfaceKeys {
-  palette: { action: { hover: string }; background: { paper: string } };
-}
-
-/**
- * The `default` panel under a pointer. On the page the wash alone, over whatever the page is painted in. On a fill the
- * wash over the panel's own paper: alone it would let the fill through, and the words written for the paper would not read.
- * A disabled panel has no paper there, only its grey.
- */
-export const hoveredPanel = (theme: PanelTheme, disabled: boolean): string => {
-  const { action, background } = theme.palette;
-  const wash = alpha(action.hover, ACCORDION_HOVER_ALPHA);
-  return isFilled(theme) && !disabled ? paintedOver([wash], [background.paper]).join() : wash;
-};
+/** The `default` panel under a pointer. A disabled one has no paper, only its grey. */
+export const hoveredPanel = (theme: Parameters<typeof hoverOver>[0], disabled: boolean): string => hoverOver(theme, ACCORDION_HOVER_ALPHA, !disabled);

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { decomposeColor } from '../color';
 import { inkOn, keptOn, losesOn, softOnGrounds, washAway } from '../hold-contrast';
-import { handedDown, isFilled, pageAround, surfaceAround, wordGrounds } from '../page-around';
+import { handedDown, hoverOver, pageAround, surfaceAround, wordGrounds } from '../page-around';
 import { augmentColor, discOnFill, inkOnFill, markInk, onGrounds, paletteRole, roleAsText, roleInk, solidGround, solidOnFill, solidRole, stepAsText, stopsOf, wordInk } from '../palette-role';
 import { heldTheme } from './held-theme';
 import { exactSeen } from './measure';
@@ -364,8 +364,11 @@ describe('a mark and a wash on a ground that moved', () => {
   });
 });
 
-describe('isFilled', () => {
-  it('says so inside a ground a part describes or not, and never on the page (FUT-9516)', () => {
-    expect([{}, { grounds: ['#24507a'] }, { paintedOn: { grounds: [], typedOn: [] } }].map(isFilled)).toEqual([false, true, true]);
+describe('the hover wash of a part', () => {
+  it('is laid over its paper inside a ground a part describes or not, and alone on the page (FUT-9516)', () => {
+    const palette = { action: { hover: '#000' }, background: { paper: '#fff' } };
+    const themes = [{}, { grounds: ['#24507a'] }, { paintedOn: { grounds: [], typedOn: [] } }].map((keys) => ({ palette, ...keys }));
+    expect(themes.map((theme) => hoverOver(theme, 0.1, false))).toEqual(Array(3).fill('rgba(0, 0, 0, 0.1)'));
+    expect(themes.map((theme) => inkOn(hoverOver(theme, 0.1, true), '#24507a'))).toEqual([inkOn('rgba(0, 0, 0, 0.1)', '#24507a'), ...Array(2).fill(inkOn('rgba(0, 0, 0, 0.1)', '#fff'))]);
   });
 });
