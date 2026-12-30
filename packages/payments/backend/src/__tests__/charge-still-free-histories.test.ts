@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+
+import { chargeStillFree } from '../index';
+import type { RefundSeriesRow } from '../core/refund-series-store';
+import type { ChargeSnapshot, RefundPart } from '../index';
+import { MIN, part, T0 } from './refund-part-world';
+
+/**
+ * FUT-9338: over many histories of one charge, the figure never promises what the provider would not give.
+ * A history moves money at a pretend provider and leaves behind what this package would store: rows, and a
+ * snapshot taken at ANY moment of it. The seed is fixed, so a failure is the same failure every time.
+ */
+
+const HISTORIES = 4_000;
+
+/** Mulberry32. */
+function seeded(seed: number): () => number {
+  const at = { state: seed };
+  return () => {
+    at.state = (at.state + 0x6d2b79f5) | 0;
+    const first = Math.imul(at.state ^ (at.state >>> 15), 1 | at.state);
+    const mixed = (first + Math.imul(first ^ (first >>> 7), 61 | first)) ^ first;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+const money = (amountCents: number) => ({ amountCents, currency: 'BRL' as const });
+
+interface History {
+  snapshot: ChargeSnapshot;
+  rows: RefundSeriesRow[];
+  /** What the provider would still give back, by every refund this package has a trace of. */
+  accepts: number;
+  story: string;
+}
+
+function historyOf(random: () => number): History {
+  const pick = (max: number) => Math.floor(random() * max);
+  const captured = 2_000 + pick(9_000);
+  const readBack = random() < 0.5;
+  const rows: RefundSeriesRow[] = [];
+  const parts: RefundPart[] = [];
+  const log: string[] = [`captured ${captured}`, readBack ? 'reports a total' : 'reports none'];
+  /** What left the provider, what of it in its panel, and what of that something stored has shown. */
+  const now = { gone: 0, outside: 0, seenOutside: 0 };
+
+  const snapshotNow = (): ChargeSnapshot => {
+    const total = readBack ? now.gone : parts.reduce((sum, each) => sum + each.cents, 0);
+    return {
+      provider: 'pagbank',
+      providerChargeId: 'CHAR_1',
+      method: 'CARD',
+      amount: money(captured),
+      status: total === 0 ? 'PAID' : total >= captured ? 'REFUNDED' : 'PARTIALLY_REFUNDED',
+      ...(readBack || total > 0 ? { refundedAmount: money(total) } : {}),
+      ...(parts.length > 0 ? { refundParts: [...parts] } : {}),
+    };
+  };
+  const land = (cents: number, recorded: boolean) => {
+    const real = Math.min(cents, captured - now.gone);
+    now.gone += real;
+    if (recorded && real > 0) parts.push({ id: `r${parts.length}`, cents: real, state: 'RETURNED', told: true });
+    return real;
+  };
+  const stored = { snapshot: snapshotNow() };
+
+  const steps = pick(7);
+  for (let step = 0; step < steps; step += 1) {
+    const at = (plus: number) => new Date(T0 + (step * 10 + plus) * MIN).toISOString();
+    if (random() < 0.2) {
+      // A refund made in the provider's panel; its odd cents never equal a row's.
+      const cents = land(1 + 2 * pick(400), !readBack);
+      now.outside += cents;
+      log.push(`panel ${cents}`);
+    } else {
+      const whole = random() < 0.15;
+      const amountCents = whole ? null : 2 * (50 + pick(900));
+      const how = ['WAITS', 'REFUSED', 'REFUNDED', 'TELLING', 'LOST_LANDED', 'LOST', 'ENDED', 'ENDED_LANDED', 'BY_HAND'][pick(9)]!;
+      const sent = !['WAITS', 'BY_HAND'].includes(how);
+      // A read-back provider's total is read just before a part is sent.
+      const baseline = readBack && sent && !whole ? { refundedBeforeCents: now.gone, refundedBeforeAt: at(0) } : {};
+      if (baseline.refundedBeforeAt) now.seenOutside = now.outside;
+      const lands = ['REFUNDED', 'TELLING', 'LOST_LANDED', 'ENDED_LANDED'].includes(how);
+      const asked = whole ? captured - now.gone : amountCents!;
+      // The provider refuses more than it holds.
+      if (lands && asked > captured - now.gone) continue;
+      if (lands) land(asked, !readBack && random() < 0.5);
+      const settled = { REFUNDED: 'REFUNDED', TELLING: 'REFUNDED', ENDED: 'ENDED', ENDED_LANDED: 'ENDED', BY_HAND: 'BY_HAND' }[how] as RefundSeriesRow['settledHow'];
+      rows.push({
+        ...part(`s${step}`, amountCents),
+        cause: null,
+        amountCents,
+        id: `s${step}`,
+        version: 1,
+        series: 1,
+        attempt: sent ? 1 : 0,
+        nextAt: how === 'WAITS' || how === 'TELLING' ? at(1) : null,
+        claimedAt: null,
+        exhausted: how === 'REFUSED' || how.startsWith('LOST'),
+        refusal: how === 'REFUSED' ? 'REFUSED' : how.startsWith('LOST') || how.startsWith('ENDED') ? 'UNKNOWN' : null,
+        reported: false,
+        settledAt: settled ? at(2) : null,
+        settledHow: settled ?? null,
+        lastSentCents: sent && !whole ? asked : null,
+        ...baseline,
+      });
+      log.push(`${how} ${amountCents ?? 'whole'}`);
+    }
+    if (random() < 0.4) {
+      stored.snapshot = snapshotNow();
+      now.seenOutside = now.outside;
+      log.push('snapshot');
+    }
+  }
+  // Money moved in the panel since the last trace of it is nowhere in what is stored: no figure can know it.
+  return { snapshot: stored.snapshot, rows, accepts: captured - now.gone + (now.outside - now.seenOutside), story: log.join(', ') };
+}
+
+describe('chargeStillFree over generated histories', () => {
+  it('returned + on the way + free never exceeds captured, and free never exceeds what the provider would accept', () => {
+    const random = seeded(9_338);
+    const seen = { free: 0, unknown: 0, known: 0 };
+    for (let index = 0; index < HISTORIES; index += 1) {
+      const { snapshot, rows, accepts, story } = historyOf(random);
+      const answer = chargeStillFree(snapshot, rows);
+      const why = `history ${index}: ${story} -> ${JSON.stringify(answer)}`;
+      expect(answer.returnedCents + answer.onTheWayCents + answer.freeCents, why).toBeLessThanOrEqual(answer.capturedCents);
+      expect(Math.min(answer.returnedCents, answer.onTheWayCents, answer.freeCents), why).toBeGreaterThanOrEqual(0);
+      expect(answer.freeCents, why).toBeLessThanOrEqual(accepts);
+      seen.free += answer.freeCents > 0 ? 1 : 0;
+      seen[answer.unknown ? 'unknown' : 'known'] += 1;
+    }
+    // The histories reach every kind of answer, or the bound above proves little.
+    expect(Math.min(seen.free, seen.unknown, seen.known)).toBeGreaterThan(HISTORIES / 10);
+  });
+});

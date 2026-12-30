@@ -59,7 +59,7 @@ const counted = <T extends object>(port: T, calls: string[], interruptions: Inte
 type PrismaRow = Awaited<ReturnType<RefundRetryDelegate['create']>>;
 
 /** The table behind the Prisma store: one row per part, and a write only over the version it read. */
-function refundTable(): RefundRetryDelegate {
+export function refundTable(): RefundRetryDelegate {
   const rows: PrismaRow[] = [];
   const due = (row: PrismaRow, now: Date) => row.settledAt === null && !row.exhausted && row.nextAt !== null && row.nextAt <= now;
   const at = (key: Pick<PrismaRow, 'provider' | 'providerChargeId' | 'subject'>) =>

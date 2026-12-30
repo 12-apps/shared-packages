@@ -47,10 +47,21 @@ function holdsBack(row: RefundSeriesRow | null, other: RefundSeriesRow, now: Dat
 const doubtBefore = (row: RefundSeriesRow | null, other: RefundSeriesRow): boolean =>
   inDoubt(other) && !(row !== null && inDoubt(row) && olderDoubt(row, other));
 
-/** The other series kept for the same charge (one read, over the reference's index). */
+/**
+ * Every series kept for one charge, settled or not: ONE read, over the reference's index. On a host's own
+ * transaction, give it the store made of that transaction's delegate.
+ */
+export async function refundRowsOfCharge(
+  store: Pick<RefundRetryStore, 'findByReference'>,
+  charge: Pick<RefundSeriesKey, 'merchant' | 'reference' | 'providerChargeId'>,
+): Promise<RefundSeriesRow[]> {
+  const rows = await store.findByReference(charge.merchant, charge.reference);
+  return rows.filter((row) => row.providerChargeId === charge.providerChargeId);
+}
+
+/** The other series kept for the same charge. */
 export async function siblingsOf(store: RefundRetryStore, row: Pick<RefundSeriesKey, 'merchant' | 'reference' | 'providerChargeId' | 'subject'>): Promise<RefundSeriesRow[]> {
-  const rows = await store.findByReference(row.merchant, row.reference);
-  return rows.filter((other) => other.providerChargeId === row.providerChargeId && other.subject !== row.subject);
+  return (await refundRowsOfCharge(store, row)).filter((other) => other.subject !== row.subject);
 }
 
 /** The siblings that hold `row` back now; none: it may go. */
@@ -162,6 +173,9 @@ export interface PartTurn {
 /** Settled as money back: the last ask of the row is answered, and its money accounted for. */
 export const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDED' || row.settledHow === 'ADOPTED';
 
+/** An ask of the row has no answer: this series' own, or one of a series before it. Its money may have moved. */
+export const asksStillOpen = (row: RefundSeriesRow): boolean => !moneyBack(row) && (row.refusal === 'UNKNOWN' || keepsAnAsk(row));
+
 /** The part was asked with nothing to read it back by, and no answer came: never sent blind again, whatever the claim. */
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
   stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== NEVER_SENT && !moneyBack(stored);
@@ -244,7 +258,7 @@ const heldRow = (claimed: RefundSeriesRow, earlier: RefundSeriesRow): RefundSeri
 });
 
 /** What siblings proven back account for in the charge's refunded total; one pending, unknown or settled by hand accounts for nothing. */
-const explainedCents = (siblings: readonly RefundSeriesRow[]): number =>
+export const explainedCents = (siblings: readonly RefundSeriesRow[]): number =>
   siblings
     .filter(moneyBack)
     .reduce((sum, other) => sum + (other.amountCents ?? 0), 0);
