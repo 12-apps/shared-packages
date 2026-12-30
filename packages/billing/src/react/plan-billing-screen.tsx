@@ -121,6 +121,7 @@ function ReadyView({
         formatMoney={formatMoney}
         formatDate={formatDate}
         identityRow={slots.identityRow}
+        planNotice={slots.planNotice}
         undoPending={undo.pending}
         onUndo={() => void undo.run()}
         onChangeCard={() => setCardStep({ kind: "replace" })}

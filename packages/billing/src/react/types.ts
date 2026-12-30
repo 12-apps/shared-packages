@@ -23,6 +23,21 @@ export interface HistoryRow {
   /** The host's own status key; `words.historyLine` turns it into words. */
   status: string;
   amountCents: number;
+  /** The row's status as a chip at its right, for a row whose status is the news (an upgrade waiting for its payment). */
+  badge?: HistoryBadge;
+  /** One thing to do about the row (pay it), as a button; it drops under the row when the row has no room for it. */
+  action?: HistoryAction;
+}
+
+/** A row's status chip. Red is never a badge's tone: a lapsed charge is neutral (ADR 0175). */
+export interface HistoryBadge {
+  label: string;
+  tone: "info" | "success" | "neutral";
+}
+
+export interface HistoryAction {
+  label: string;
+  onAction(): void;
 }
 
 /** Everything the screen shows. Every figure arrives computed; nothing is derived here. */
@@ -142,6 +157,8 @@ export interface PlanBillingSlots {
   chargeStatus: ReactNode;
   /** The host's billing-identity row of the first card; `null` when there is none. */
   identityRow: ReactNode;
+  /** A line of the host's inside the plan card, under the plan (a change waiting for its payment); absent or `null` for none. */
+  planNotice?: ReactNode;
 }
 
 export type PlanBillingView =

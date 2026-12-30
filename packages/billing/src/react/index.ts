@@ -12,6 +12,8 @@ export type {
   ChangeAlert,
   ChangeFact,
   ChangeTerms,
+  HistoryAction,
+  HistoryBadge,
   HistoryRow,
   PaymentSummary,
   PlanBillingScreenProps,
