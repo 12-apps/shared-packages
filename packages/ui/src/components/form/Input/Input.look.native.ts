@@ -20,6 +20,7 @@ import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-e
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { glassOf } from '../../../tokens/glass';
 import { paintedOver } from '../../../tokens/hold-contrast';
+import { remember } from '../../../tokens/remember';
 import { roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -101,6 +102,9 @@ export function horizontalBorderInset(variant: InputVariant, focused: boolean): 
 /** The variants whose own edge is the box, and so mark focus with a darker shade. */
 const SHADES_ON_FOCUS: ReadonlySet<InputVariant> = new Set<InputVariant>(['glass', 'gradient']);
 
+/** The edges of a focused field, walked once for a theme. */
+const focusedEdges = remember<string>(100);
+
 /**
  * What colour. Error and disabled outrank focus, as they do in MUI's source
  * order; a resting `filled` keeps MUI's own underline grey because the web
@@ -145,7 +149,7 @@ function focusedShadedEdge(theme: UiTheme, variant: InputVariant, shade: string)
   // `glass` washes the paper with itself, so its inside IS the paper.
   const inside = variant === 'gradient' ? paintedOver([roleWash(theme.palette.primary, INPUT_GRADIENT.fill.focused)], [paper]) : [];
   const [own = paper, ...others] = [...inside, paper];
-  return resolveFieldEdgeOnAll(shade, [own, ...others]);
+  return focusedEdges(`${own}|${shade}`, () => resolveFieldEdgeOnAll(shade, [own, ...others]), theme);
 }
 
 /** The fill behind the value. `outlined` and `underline` have none. */
