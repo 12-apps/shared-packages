@@ -4,6 +4,8 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
+import { Card } from '../Card/Card';
+import { Paragraph } from '../../typography/Paragraph/Paragraph';
 import { Text } from '../../typography/Text/Text';
 
 const breakOf = (id: string): string => getComputedStyle(screen.getByTestId(id)).overflowWrap;
@@ -29,13 +31,23 @@ describe('Box text.wrapAnywhere (web)', () => {
     expect(breakOf('box')).toBe('normal');
   });
 
-  it('is stopped by a Text that says no, which outside such a box writes nothing', () => {
+  const WORDS = [
+    ['Text', (props: { wrapAnywhere?: boolean; testID: string }) => <Text {...props}>loja</Text>],
+    ['Paragraph', (props: { wrapAnywhere?: boolean; testID: string }) => <Paragraph {...props}>loja</Paragraph>],
+  ] as const;
+
+  it.each(WORDS)('is stopped by a %s that says no, straight in the box and in a Card on it', (_name, words) => {
     render(
-      <>
-        <Box text={{ wrapAnywhere: true }}><Text wrapAnywhere={false} testID="inside">loja</Text></Box>
-        <Text wrapAnywhere={false} testID="outside">loja</Text>
-      </>,
+      <Box text={{ wrapAnywhere: true }}>
+        {words({ wrapAnywhere: false, testID: 'straight' })}
+        <Card>{words({ wrapAnywhere: false, testID: 'in-card' })}</Card>
+      </Box>,
     );
-    expect([breakOf('inside'), breakOf('outside')]).toEqual(['normal', '']);
+    expect([breakOf('straight'), breakOf('in-card')]).toEqual(['normal', 'normal']);
+  });
+
+  it.each(WORDS)('a %s writes its stated no outside such a box too, and nothing when it says nothing', (_name, words) => {
+    render(<>{words({ wrapAnywhere: false, testID: 'no' })}{words({ testID: 'unset' })}</>);
+    expect([breakOf('no'), breakOf('unset')]).toEqual(['normal', '']);
   });
 });

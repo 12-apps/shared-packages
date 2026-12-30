@@ -23,8 +23,9 @@ it('writes overflow-wrap: break-word, and leaves the attribute off the DOM', () 
   expect(screen.getByTestId('name')).not.toHaveAttribute('wrapAnywhere');
 });
 
-it('keeps true at anywhere, and false declaring nothing', () => {
-  render(<><Text wrapAnywhere dataTestId="on">x</Text><Text wrapAnywhere={false} dataTestId="off">x</Text></>);
+it('keeps true at anywhere, false at normal, and unset declaring nothing', () => {
+  render(<><Text wrapAnywhere dataTestId="on">x</Text><Text wrapAnywhere={false} dataTestId="off">x</Text><Text dataTestId="unset">x</Text></>);
   expect(screen.getByTestId('on')).toHaveStyle({ overflowWrap: 'anywhere' });
-  expect(getComputedStyle(screen.getByTestId('off')).overflowWrap).toBe('');
+  expect(getComputedStyle(screen.getByTestId('off')).overflowWrap).toBe('normal');
+  expect(getComputedStyle(screen.getByTestId('unset')).overflowWrap).toBe('');
 });

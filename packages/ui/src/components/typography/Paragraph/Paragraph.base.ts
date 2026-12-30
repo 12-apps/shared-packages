@@ -21,7 +21,7 @@ export interface ParagraphBaseProps {
   size?: SizeValue;
   /**
    * Break a long unbroken word, such as an address someone typed, instead of letting it widen the page: the same prop
-   * as `Text`'s, with the same values. React Native already breaks a word that does not fit, so there it changes nothing.
+   * as `Text`'s, with the same values: `false` keeps the words whole inside a box that breaks them. React Native already breaks a word that does not fit, so there it changes nothing.
    */
   wrapAnywhere?: boolean | 'break-word';
   children: React.ReactNode;

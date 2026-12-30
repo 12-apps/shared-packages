@@ -396,8 +396,9 @@ A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
   `Text`.
 - **`wrapAnywhere` is the exception.** The web box also writes it as its own
   `overflow-wrap`, which CSS hands down to everything inside: a bare string, a widget
-  the screen is given, a part of this package. A `Text` or a box inside that states
-  `wrapAnywhere={false}` keeps its words whole. Native breaks a long word anywhere already.
+  the screen is given, a part of this package. A `Text`, a `Paragraph` or a box inside
+  that states `wrapAnywhere={false}` keeps its words whole, inside a part of this
+  package too. Native breaks a long word anywhere already.
 
 **It reaches your own words, never the inside of a part of this package** (but for `wrapAnywhere`, above). The label
 of a `Button`, the message of an `Alert`, a dialog opened from inside the box: each

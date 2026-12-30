@@ -70,6 +70,8 @@ const StyledParagraph = styled(Typography, {
     margin: `0 0 ${PARAGRAPH_MARGIN_BOTTOM_EM}em 0`,
     transition: 'all 0.2s ease',
     ...(wrapAnywhere && { overflowWrap: wrapAnywhere === true ? 'anywhere' : wrapAnywhere }),
+    // A box's breaks come down in CSS, so a paragraph that says no writes it.
+    ...(wrapAnywhere === false && { overflowWrap: 'normal' }),
     ...sizeStyles(theme, customSize),
   };
 

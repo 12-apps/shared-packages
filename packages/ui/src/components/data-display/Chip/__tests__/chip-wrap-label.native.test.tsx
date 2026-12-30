@@ -15,7 +15,9 @@ describe('Chip wrapLabel (native)', () => {
   it.each([['sm', '24px'], ['md', '32px']] as const)('grows from its own height up and gives way in a row: %s', (size, minHeight) => {
     const { pill, label } = draw({ wrapLabel: true, size });
     expect([pill.height, pill.minHeight, pill.flexShrink, pill.maxWidth]).toEqual(['auto', minHeight, '1', '100%']);
-    expect([label.whiteSpace, label.paddingTop, label.paddingBottom]).toEqual(['', '2px', '2px']);
+    expect([label.paddingTop, label.paddingBottom]).toEqual(['2px', '2px']);
+    // react-native-web cuts a label to one line in its class names, never in its style.
+    expect(screen.getByTestId('chip-label').className).not.toMatch(/whiteSpace|textOverflow/u);
   });
 
   it('holds an inline pill to its label', () => {

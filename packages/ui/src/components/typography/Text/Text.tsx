@@ -255,8 +255,8 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     const testId = resolveTestId(others);
     // The drawing props go no further than `StyledText`, whose filter drops them.
     const props: Omit<typeof others, (typeof DRAWN)[number]> = withoutTestIdProps(others);
-    // A box that says `wrapAnywhere` hands it down in CSS too, so a text that says no has to write it.
-    const wholeWords = others.wrapAnywhere === false && Boolean(around.wrapAnywhere);
+    // A box's breaks come down in CSS, past a part that resets the words around, so a text that says no always writes it.
+    const wholeWords = others.wrapAnywhere === false;
     return (
       <StyledText
         ref={ref}
