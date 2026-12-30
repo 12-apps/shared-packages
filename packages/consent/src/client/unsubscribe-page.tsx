@@ -34,7 +34,7 @@ type Step = "ask" | "busy" | "done" | "bad" | "failed";
 
 function useTokenStore({ request, basePath }: ConsentTransport, token: string): string | null {
   const read = useQuery({
-    queryKey: ["storefront", "marketing-unsubscribe", token],
+    queryKey: ["consent", "unsubscribe", token],
     enabled: token !== "",
     queryFn: () => request<{ valid: boolean; storeName: string | null }>(`${basePath}/marketing-unsubscribe?token=${encodeURIComponent(token)}`),
   });

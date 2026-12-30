@@ -49,7 +49,7 @@ describe.each(variants)("%s", (_name, testId, Variant) => {
 
   it("is hidden, and reads nothing, where the store does not ask", () => {
     const { request, useStoreAsk } = draw({ ...asks, gateOn: false, signedIn: true });
-    expect(screen.queryByTestId(testId)).toBeNull();
+    expect(screen.queryAllByTestId(testId)).toHaveLength(0);
     expect(request).not.toHaveBeenCalled();
     expect(useStoreAsk).toHaveBeenCalledWith("store-a");
   });
@@ -64,7 +64,7 @@ describe.each(variants)("%s", (_name, testId, Variant) => {
   it("stays hidden for a signed-in buyer until the list is read, then asks one who has no row here", async () => {
     const list = held<unknown>();
     const { request } = draw({ ...asks, signedIn: true }, () => list.promise);
-    expect(screen.queryByTestId(testId)).toBeNull();
+    expect(screen.queryAllByTestId(testId)).toHaveLength(0);
     await list.resolve([row(true, "store-b")]);
     expect((await screen.findByRole<HTMLInputElement>("checkbox")).checked).toBe(false);
     expect(request.mock.calls).toEqual([["/base/marketing-consents"]]);
@@ -88,7 +88,7 @@ describe.each(variants)("%s", (_name, testId, Variant) => {
       </>,
     );
     await screen.findByTestId("other");
-    expect(screen.queryByTestId(testId)).toBeNull();
+    expect(screen.queryAllByTestId(testId)).toHaveLength(0);
   });
 });
 
@@ -98,13 +98,13 @@ describe("what only one variant asks", () => {
   it("the checkout's draws nothing, and asks nothing of the host, with no query client", () => {
     const useStoreAsk = vi.fn(() => asks);
     render(<OrderMarketingConsent {...props} tenantSlug="store-a" transport={transportOf().transport} useStoreAsk={useStoreAsk} />);
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(useStoreAsk).not.toHaveBeenCalled();
   });
 
   it("the checkout's waits for the store's name", () => {
     withClient(<OrderMarketingConsent {...props} tenantSlug="store-a" transport={transportOf().transport} useStoreAsk={() => ({ ...asks, name: undefined })} />);
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
 
   it.each([["no store", "", "Store A"], ["a store with no name yet", "store-a", undefined], ["an empty name", "store-a", ""]])(
@@ -112,7 +112,7 @@ describe("what only one variant asks", () => {
     (_case, tenantSlug, storeName) => {
       const useStoreAsk = vi.fn(() => asks);
       withClient(<SignupConsent {...props} tenantSlug={tenantSlug} storeName={storeName} transport={transportOf().transport} useStoreAsk={useStoreAsk} />);
-      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
       expect(useStoreAsk).not.toHaveBeenCalled();
     },
   );

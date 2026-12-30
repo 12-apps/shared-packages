@@ -151,8 +151,7 @@ async function provisionStored(pg: PGlite) {
   const payments = paymentsHost(prisma);
   const chat = chatHost(prisma);
   const marketplace = marketplaceHost(prisma);
-  const fiscal = fiscalHost(prisma);
-  return { rbac, audit, lifecycle, notifications, shift, research, billing, storage, payments, chat, marketplace, fiscal, messaging: messagingHost(prisma), consent: consentHost(prisma) };
+  return { rbac, audit, lifecycle, notifications, shift, research, billing, storage, payments, chat, marketplace, fiscal: fiscalHost(prisma), messaging: messagingHost(prisma), consent: consentHost(prisma) };
 }
 
 export async function provisionHosts(pg: PGlite): Promise<Hosts> {

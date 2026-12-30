@@ -51,7 +51,7 @@ describe("MarketingConsentSetting", () => {
     expect(screen.getByRole("heading", { name: "News from stores" })).toBeTruthy();
     expect(screen.getByText("Who may write to you.")).toBeTruthy();
     expect(screen.getByTestId("account-marketing-consent-store-a")).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
 
   it.each([true, false])("saves a tap (from on: %s): that switch waits, the other does not, and the list is read again", async (granted) => {
@@ -66,19 +66,19 @@ describe("MarketingConsentSetting", () => {
     await put.resolve(null);
     await waitFor(() => expect(toggle().disabled).toBe(false));
     expect(toggle().checked).toBe(!granted);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
 
   it("says a refused tap, keeps the switch as it was, and takes the words back at the next tap", async () => {
-    const { put } = account(true);
+    const page = account(true);
     await screen.findByTestId("account-marketing-consents");
     fireEvent.click(toggle());
-    await put.reject(refused(409));
+    await page.put.reject(refused(409));
     expect((await screen.findByRole("alert")).textContent).toBe("Not saved.");
     expect(toggle().disabled).toBe(false);
     expect(toggle().checked).toBe(true);
     fireEvent.click(toggle());
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
     expect((await screen.findByRole("alert")).textContent).toBe("Not saved.");
   });
 });

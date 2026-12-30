@@ -3,13 +3,13 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { ConsentTransport } from "./transport";
 
 /** One row of the buyer's list (`GET /marketing-consents`). */
-export interface AccountConsent {
+interface AccountConsent {
   tenantSlug: string;
   storeName: string;
   granted: boolean;
 }
 
-export const CONSENTS_KEY = ["storefront", "marketing-consents"] as const;
+export const CONSENTS_KEY = ["consent", "account"] as const;
 
 export function useAccountConsents({ request, basePath }: ConsentTransport, enabled = true): UseQueryResult<AccountConsent[]> {
   return useQuery({

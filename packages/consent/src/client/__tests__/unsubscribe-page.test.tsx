@@ -43,7 +43,7 @@ describe("UnsubscribePage", () => {
     expect(screen.getByRole("status")).toBe(screen.getByTestId("unsubscribe-bad"));
     expect(screen.getByRole("status").textContent).toBe("This link does not work.");
     expect([exit().getAttribute("href"), exit().textContent]).toEqual(["/my/news", "My news"]);
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -52,39 +52,39 @@ describe("UnsubscribePage", () => {
     expect(screen.getByTestId("unsubscribe-ask").textContent).toBe("Stop news from this store?");
     expect(await screen.findByText("Stop news from Store A?")).toBe(screen.getByTestId("unsubscribe-ask"));
     expect([confirm().disabled, confirm().textContent]).toEqual([false, "Stop"]);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryAllByRole("status")).toHaveLength(0);
     expect(request.mock.calls).toEqual([["/base/marketing-unsubscribe?token=a%20b%2Fc"]]);
   });
 
   it("busy, then done: posts the token once, then says so and leads home", async () => {
-    const { post, request } = open("t1");
+    const page = open("t1");
     await screen.findByText("Stop news from Store A?");
     fireEvent.click(confirm());
     expect(screen.getByTestId("unsubscribe-busy").textContent).toBe("Stop news from Store A?");
     expect(confirm().disabled).toBe(true);
-    expect(request.mock.calls.at(-1)).toEqual(["/base/marketing-unsubscribe", { method: "POST", body: { token: "t1" } }]);
-    await post.resolve({ unsubscribed: true });
+    expect(page.request.mock.calls.at(-1)).toEqual(["/base/marketing-unsubscribe", { method: "POST", body: { token: "t1" } }]);
+    await page.post.resolve({ unsubscribed: true });
     expect(await screen.findByRole("status")).toBe(screen.getByTestId("unsubscribe-done"));
     expect(screen.getByRole("status").textContent).toBe("No more news from Store A.");
     expect([exit().getAttribute("href"), exit().textContent]).toEqual(["/start", "Home"]);
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(page.request).toHaveBeenCalledTimes(2);
   });
 
   it("bad token: a 400 is the dead link", async () => {
-    const { post } = open("t1", async () => ({ valid: false, storeName: null }));
+    const page = open("t1", async () => ({ valid: false, storeName: null }));
     fireEvent.click(confirm());
-    await post.reject(refused(400));
+    await page.post.reject(refused(400));
     expect(await screen.findByTestId("unsubscribe-bad")).toBe(screen.getByRole("status"));
     expect(exit().getAttribute("href")).toBe("/my/news");
   });
 
   it.each([["failed, a 500", 500], ["offline, no status", undefined]])("%s: keeps the button for another try", async (_case, status) => {
-    const { post } = open("t1", () => Promise.reject(refused(status)));
+    const page = open("t1", () => Promise.reject(refused(status)));
     fireEvent.click(confirm());
-    await post.reject(refused(status));
+    await page.post.reject(refused(status));
     expect((await screen.findByTestId("unsubscribe-failed")).textContent).toBe("Try again.");
     await waitFor(() => expect(confirm().disabled).toBe(false));
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByTestId("unsubscribe-exit")).toBeNull();
+    expect(screen.queryAllByRole("status")).toHaveLength(0);
+    expect(screen.queryAllByTestId("unsubscribe-exit")).toHaveLength(0);
   });
 });

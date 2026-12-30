@@ -60,6 +60,13 @@ function buyerOf(c: Context): ConsentBuyer | null {
   return { userId, personal: !getCookie(c, CONSENT_IMPERSONATED_COOKIE), userAgent: userAgentOf(c.req.raw) };
 }
 
+/** The page's JSON, or the form a mail client posts for a one-click unsubscribe. */
+async function unsubscribeBody(request: WireRequest<unknown>): Promise<{ token: string; oneClick: boolean } | null> {
+  const token = request.request ? await oneClickToken(request.request) : undefined;
+  const parsed = token === undefined ? unsubscribePageBody.safeParse(request.body) : unsubscribeOneClickBody.safeParse({ token });
+  return parsed.success ? { token: parsed.data.token, oneClick: token !== undefined } : null;
+}
+
 /** The input a route's handler is given, or null when the package's schema refuses it. */
 async function inputOf(route: string, request: WireRequest<unknown>): Promise<Partial<WireRequest<unknown>> | null> {
   switch (route) {
@@ -74,12 +81,8 @@ async function inputOf(route: string, request: WireRequest<unknown>): Promise<Pa
       return parsed.success ? { query: parsed.data } : null;
     }
     case 'POST /marketing-unsubscribe': {
-      const oneClick = request.request ? await oneClickToken(request.request) : undefined;
-      const parsed =
-        oneClick === undefined
-          ? unsubscribePageBody.safeParse(request.body)
-          : unsubscribeOneClickBody.safeParse({ token: oneClick });
-      return parsed.success ? { body: { ...parsed.data, oneClick: oneClick !== undefined } } : null;
+      const body = await unsubscribeBody(request);
+      return body ? { body } : null;
     }
     default:
       return {};

@@ -19,16 +19,18 @@ export const refused = (status?: number): Error => Object.assign(new Error("refu
 
 /** A promise the test settles by hand; awaiting `resolve` or `reject` lets the screen take the answer. */
 export function held<T>() {
-  let yes!: (value: T) => void;
-  let no!: (error: unknown) => void;
+  const settle = {} as { resolve: (value: T) => void; reject: (error: unknown) => void };
   const promise = new Promise<T>((resolve, reject) => {
-    yes = resolve;
-    no = reject;
+    Object.assign(settle, { resolve, reject });
   });
   return {
     promise,
-    resolve: (value: T) => act(async () => yes(value)),
-    reject: (error: unknown) => act(async () => no(error)),
+    resolve: async (value: T) => {
+      await act(async () => settle.resolve(value));
+    },
+    reject: async (error: unknown) => {
+      await act(async () => settle.reject(error));
+    },
   };
 }
 
