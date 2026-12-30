@@ -1,12 +1,16 @@
-import { useState, type FormEvent, type JSX, type ReactNode } from "react";
+import { useContext, useState, type JSX, type ReactNode } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
-import { Box } from "@12-apps/ui/mui/Box";
 import { Button } from "@12-apps/ui/form/Button";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxForm } from "@12-apps/ui/layout/BoxForm";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
+import { Link } from "@12-apps/ui/navigation/Link";
 
+import { CardFitContext } from "./card-fit.base";
 import { useScreens } from "./context";
 import type { EmailAuthScreenReason } from "./copy";
+import { INBOX_BUTTON_DROP } from "./inbox-drop";
 import { inboxLink } from "./inbox-link";
 import { inboxLogo } from "./inbox-logos";
 import type { EmailAuth } from "../create-email-auth";
@@ -56,7 +60,7 @@ export interface SignupState {
   setEmail: (value: string) => void;
   setPassword: (value: string) => void;
   dismiss: () => void;
-  submit: (event: FormEvent) => Promise<void>;
+  submit: () => Promise<void>;
 }
 
 export interface SignupConfig {
@@ -207,8 +211,7 @@ function useSignup(config: SignupConfig): SignupState {
     else refusal.refuseWith(signedIn.reason);
   }
 
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault();
+  async function submit(): Promise<void> {
     if (pending || config.disabled || phone.blocking !== null) return;
     setPending(true);
     refusal.clear();
@@ -274,12 +277,29 @@ function SubmitButton({ form, gateClosed }: { form: SignupState; gateClosed: boo
 }
 
 /**
+ * White, not the brand's solid: the provider's own colours carry the button,
+ * and a multicolour mark on red is unreadable. An outlined button paints no
+ * ground of its own, so the ground lies behind it, exactly its size. An Alert
+ * also draws its button's border see-through, too faint to tell the button from
+ * the panel, so the edge is drawn over it here, in the secondary ink: it still
+ * reads when a press darkens the white. No touch and no screen reader meets it.
+ */
+function OnWhite({ children }: { children: ReactNode }): JSX.Element {
+  const place = { position: "absolute", top: INBOX_BUTTON_DROP, right: 0, bottom: 0, left: 0, radius: "field" } as const;
+  return (
+    <Box position="relative">
+      <Box {...place} bg="paper" />
+      <Box position="relative">{children}</Box>
+      <Box {...place} inert opacity={1} bordered borderColor="text-secondary" />
+    </Box>
+  );
+}
+
+/**
  * "Check your e-mail", and — when the address names its webmail — a button
  * that opens it on the message (`inbox-link.ts`). In a new tab, so this page
  * is still here for a person who comes back to read it again.
  */
-const WHITE_BUTTON = { "& .MuiButton-root": { bgcolor: "background.paper" } } as const;
-
 function VerificationSent({ email, host }: { email: string; host: string | null }): JSX.Element {
   const { copy, inboxSender } = useScreens();
   const inbox = copy.signUp.openInbox ? inboxLink(email, inboxSender, host) : null;
@@ -293,27 +313,24 @@ function VerificationSent({ email, host }: { email: string; host: string | null 
       description={copy.signUp.sentDescription(email)}
       data-testid="signup-verification-sent"
     >
-      {/* White, not the brand's solid: the provider's own colours carry the
-          button, and a multicolour mark on red is unreadable. The fill is set
-          from a wrapper because a Button's own `sx` replaces its size styles. */}
       {inbox && copy.signUp.openInbox ? (
-        <Box sx={WHITE_BUTTON}>
-          <Button
-            component="a"
-            href={inbox.href}
-            target="_blank"
-            rel="noopener noreferrer"
+        <OnWhite>
+          <Link
+            to={inbox.href}
+            external
+            appearance="button"
             variant="outline"
             color="neutral"
             icon={inboxLogo(inbox.provider)}
             iconPosition="left"
             fullWidth
+            wrapLabel
             dataTestId="signup-open-inbox"
             data-provider={inbox.provider}
           >
             {copy.signUp.openInbox(inbox.provider)}
-          </Button>
-        </Box>
+          </Link>
+        </OnWhite>
       ) : null}
     </Alert>
   );
@@ -322,6 +339,8 @@ function VerificationSent({ email, host }: { email: string; host: string | null 
 export function EmailSignupForm(props: SignupConfig): JSX.Element {
   const { copy } = useScreens();
   const form = useSignup(props);
+  // What a card hands its form where the fields scroll above the actions: a device. Nothing on the web.
+  const { body, fields } = useContext(CardFitContext);
 
   if (form.sent) return <VerificationSent email={form.email} host={form.inboxHost} />;
 
@@ -329,7 +348,7 @@ export function EmailSignupForm(props: SignupConfig): JSX.Element {
   const step: SignupStep = props.emailFirst && form.email === "" ? "email" : "details";
 
   return (
-    <form onSubmit={(event) => void form.submit(event)} data-testid="email-signup-form">
+    <BoxForm onSend={() => void form.submit()} dataTestId="email-signup-form">
       <FailureBanner
         title={copy.signUp.failureTitle}
         reason={form.reason}
@@ -337,15 +356,13 @@ export function EmailSignupForm(props: SignupConfig): JSX.Element {
         violationCodes={form.violationCodes}
         onDismiss={form.dismiss}
       />
-      {props.emailFirst ? (
-        <EmailInput form={form} last={step === "email"} />
-      ) : (
-        <>
-          <NameInput form={form} />
-          <EmailInput form={form} last={false} />
-        </>
-      )}
-      {step === "details" ? <SignupDetails form={form} config={props} /> : null}
+      <Box {...body}>
+        <Box {...fields}>
+          {props.emailFirst ? null : <NameInput form={form} />}
+          <EmailInput form={form} last={step === "email"} />
+          {step === "details" ? <SignupDetails form={form} config={props} /> : null}
+        </Box>
+      </Box>
       {props.renderActions ? (
         props.renderActions(submit, step)
       ) : (
@@ -356,6 +373,6 @@ export function EmailSignupForm(props: SignupConfig): JSX.Element {
           </>
         )
       )}
-    </form>
+    </BoxForm>
   );
 }

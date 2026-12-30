@@ -5,6 +5,7 @@ import type { FC } from 'react';
 import React from 'react';
 
 import type { AddressAutocompleteProps } from './AddressAutocomplete.types';
+import { focusedLabelStyles } from '../focused-label';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -16,6 +17,7 @@ import { rem } from '../../../tokens/relative';
 // is what the rest of the folder imports.
 const GlassTextField = styled(TextField)(({ theme }) => ({
   ...fieldControlStyles(theme),
+  ...focusedLabelStyles(theme),
   '& .MuiOutlinedInput-root': {
     borderRadius: fieldRadius(theme),
     background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.8)} 0%, ${alpha(theme.palette.background.paper, 0.6)} 100%)`,
@@ -38,7 +40,10 @@ const GlassTextField = styled(TextField)(({ theme }) => ({
 }));
 
 /** The plain variants: MUI's own field, on the theme's field radius. */
-const FieldTextField = styled(TextField)(({ theme }) => fieldTextFieldStyles(theme));
+const FieldTextField = styled(TextField)(({ theme, variant }) => ({
+  ...fieldTextFieldStyles(theme),
+  ...focusedLabelStyles(theme, variant === 'filled' ? 'mui-filled' : undefined),
+}));
 
 export type AddressTextFieldProps = Omit<TextFieldProps, 'variant'> & {
   addressVariant: AddressAutocompleteProps['variant'];

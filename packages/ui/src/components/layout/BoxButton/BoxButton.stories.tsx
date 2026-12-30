@@ -82,3 +82,17 @@ export const HoverShade: Story = {
     </Box>
   ),
 };
+
+/** `bordered borderWidth={0}`: the browser's own button border taken off, for a press that is only its words. Native has none to take. */
+export const NoBorder: Story = {
+  render: () => (
+    <Box p={2} direction="row" gap={2} align="center">
+      <BoxButton type="button" bordered borderWidth={0} bg="transparent" px={1} dataTestId="no-border">
+        <Text>Mostrar</Text>
+      </BoxButton>
+      <BoxButton type="button" bordered bg="transparent" px={1} dataTestId="with-border">
+        <Text>Mostrar</Text>
+      </BoxButton>
+    </Box>
+  ),
+};

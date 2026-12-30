@@ -152,6 +152,7 @@
   "social-login-button": "src/social-login-button/index.native.ts",
   "toggle-group-extras": "src/toggle-group-extras/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
+  "tokens/brand-palette": "src/tokens/brand-palette.native.ts",
   "tokens/color": "src/tokens/color.entry.native.ts",
   "tokens/layers": "src/tokens/layers.native.ts",
   "typography/Blockquote": "src/components/typography/Blockquote/index.native.ts",
