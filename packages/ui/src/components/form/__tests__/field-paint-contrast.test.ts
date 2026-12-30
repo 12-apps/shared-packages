@@ -9,7 +9,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { otpSlotSx } from '../InputOTP/InputOTP.styles';
 import { textColor, type LabelStyleFlags, labelStyles } from '../Label/Label.styles';
-import { errorWord, focusRingStyles, getColorFromTheme, paperGlass, placeholderWord } from '../Textarea/Textarea.styles';
+import { boxPaints, errorWord, focusRingStyles, getColorFromTheme, paperGlass, placeholderWord } from '../Textarea/Textarea.styles';
 
 /** Any brand: a saturated one, a pale one, a red, a bright green and one near black. */
 const SEEDS = ['#6366F1', '#F8D7A8', '#C0392B', '#00C853', '#1B263B'];
@@ -54,12 +54,12 @@ describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed
     });
 
     it('writes a Textarea’s placeholder and error in inks that read, on the box and on glass', () => {
-      expect(placeholderWord(theme).opacity).toBe(1);
+      expect(placeholderWord(theme, boxPaints(theme)).opacity).toBe(1);
       for (const share of [0.1, 0.2]) {
         const pane = paperGlass(theme, share);
-        expect(reads(placeholderWord(theme, pane).color, pane)).toBeGreaterThanOrEqual(text);
+        expect(reads(placeholderWord(theme, boxPaints(theme, true)).color, pane)).toBeGreaterThanOrEqual(text);
       }
-      expect(reads(placeholderWord(theme).color)).toBeGreaterThanOrEqual(text);
+      expect(reads(placeholderWord(theme, boxPaints(theme)).color)).toBeGreaterThanOrEqual(text);
       expect(reads(errorWord(theme))).toBeGreaterThanOrEqual(text);
     });
 
