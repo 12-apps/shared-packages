@@ -2,15 +2,16 @@ import type { ProviderFailureReporter } from './provider-failure';
 import type { RefundRefusal } from './refund-retry';
 import type { SeriesContext } from './refund-series-attempt';
 import { firstAttempt, firstFailedAnswer } from './refund-series-first';
-import { endSeries, findLive, openDueSeries, pressSeries, reopenByHand, runDue, seriesView, settleSeriesByHand } from './refund-series-steps';
+import { endSeries, findLive, openDueSeries, pressSeries, reopenByHand, runDue, runOneSeries, seriesView, settleSeriesByHand } from './refund-series-steps';
 import type { RefundSeriesKey, RefundSeriesRow, RefundRetryStore } from './refund-series-store';
 import type { RefundInput } from './refund-input';
 import type { ChargeSnapshot, MerchantRef, RefundSnapshot } from './types';
 
 /**
  * A store refund that a provider could not take yet, retried in the background
- * (FUT-4740). Attempt 1 is sent by the host's request (`firstAttempt`, the ONE
- * place it is sent); a "not yet" opens a series of 3 (T0, +5 min, +15 min), no
+ * (FUT-4740). Attempt 1 is sent by the host's request (`firstAttempt`), or by
+ * `runOne` once the host's own transaction reserved it (`openDue`); either way
+ * its row and claim are stored before the provider is asked (FUT-8466). A "not yet" opens a series of 3 (T0, +5 min, +15 min), no
  * answer a series of 4 (T0, +30 s, +5 min, +15 min); every later attempt is
  * CLAIMED behind the series row's version, consults the charge, and only then
  * sends ONE cancel. A refusal for good, or the last attempt, leaves a pending
@@ -77,6 +78,20 @@ export type FirstAttemptResult =
    */
   | { kind: 'NOT_YET' | 'UNKNOWN'; error: unknown; row: RefundSeriesRow | null };
 
+/** What `runOne` came to. */
+export interface RunOneResult {
+  /**
+   * This call claimed the series and ran its attempt. False: nothing was asked by this call (another caller holds
+   * the claim, the next attempt is not due, a sibling refund goes first, or there is no live series of the key).
+   */
+  ran: boolean;
+  /**
+   * The key's row after the call, settled or not. Read by `settledAt`, `settledHow`, `refusal` and `exhausted`; null
+   * when nothing is stored for this claim, or it was already over before the call.
+   */
+  row: RefundSeriesRow | null;
+}
+
 /** The series as a screen shows it. */
 export interface RefundSeriesView {
   series: number;
@@ -100,7 +115,18 @@ export interface RefundRetrier {
   failedAnswer?(key: RefundSeriesKey): Promise<FirstAttemptResult>;
   /** The sweep: run the attempts that are due. Answers how many were looked at. */
   runDue(limit?: number): Promise<number>;
-  /** "Tentar estornar de novo": a new series, attempt 1 now with a consult; a no-op while one runs. */
+  /**
+   * Run the ONE series of `key` now, with the claim, the read-back and the compare-and-set of `runDue` (FUT-8466):
+   * from a job after the commit that reserved it with `openDue`, or in the request where the host has no queue.
+   * What came of it reaches `host.refunded` and `host.attempted`, as from the sweep. Safe beside the sweep and
+   * called twice: only the claim's holder asks. It never presses: a series out of attempts stays for a person.
+   * Optional so a hand-written retrier keeps type-checking; `createRefundRetrier` has it.
+   */
+  runOne?(key: RefundSeriesKey): Promise<RunOneResult>;
+  /**
+   * "Tentar estornar de novo": a new series, attempt 1 now with a consult. A no-op while one runs, but for an
+   * attempt whose process died holding its claim: that one is read back, and sent only when nothing landed (FUT-8801).
+   */
   press(key: RefundSeriesKey): Promise<RefundSeriesView | null>;
   /** A series whose attempt 1 is due now, for the sweep (a refund held before the retry existed); false when the charge has one. */
   openDue(key: RefundSeriesKey): Promise<boolean>;
@@ -121,6 +147,7 @@ export function createRefundRetrier(deps: RefundRetrierDeps): RefundRetrier {
     firstAttempt: (key, input) => firstAttempt(ctx, key, input),
     failedAnswer: (key) => firstFailedAnswer(ctx, key),
     runDue: (limit) => runDue(ctx, limit),
+    runOne: (key) => runOneSeries(ctx, key),
     press: (key) => pressSeries(ctx, key),
     openDue: (key) => openDueSeries(ctx, key),
     reopenByHand: (key) => reopenByHand(ctx, key),

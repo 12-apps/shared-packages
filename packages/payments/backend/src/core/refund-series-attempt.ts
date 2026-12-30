@@ -103,6 +103,19 @@ const saidBy = (row: RefundSeriesRow): Said => ({
 });
 
 /**
+ * What a claimed attempt's row said of the asks before it. A part is marked just before its send, so its claim
+ * still says it; a whole charge is marked by the claim itself ({@link markedClaim}), so the row before it does.
+ */
+const saidBefore = (claimed: RefundSeriesRow, turn: PartTurn): Said => (isPart(claimed) ? saidBy(claimed) : { refusal: turn.before?.refusal ?? null });
+
+/**
+ * The refusal a claim is stored with (FUT-8466). A whole charge has one write before its send, the claim, so
+ * that write says a send may have started; a part says it in a write of its own, with its baseline.
+ */
+export const markedClaim = (row: Pick<RefundSeriesRow, 'amountCents'>, refusal: RefundRefusal | null): RefundRefusal | null =>
+  refusal ?? (isPart(row) ? null : 'UNKNOWN');
+
+/**
  * Decided before anything was sent: the store is not connected, or the provider cannot do it. The gateway
  * and every adapter throw these two before the cancel's own request, never after it (FUT-5306).
  */
@@ -176,7 +189,7 @@ async function answeredFailed(ctx: SeriesContext, claimed: RefundSeriesRow): Pro
  * part read back (a baseline is set) takes no answer and FAILED alike as "not known": the next
  * attempt reads back first, so asking again is safe (FUT-4951).
  */
-async function sendOne(ctx: SeriesContext, claimed: RefundSeriesRow, signal: AbortSignal, { cents, said, siblings }: Sending): Promise<void> {
+export async function sendOne(ctx: SeriesContext, claimed: RefundSeriesRow, signal: AbortSignal, { cents, said, siblings }: Sending): Promise<void> {
   // The deadline already fired during the consult: nothing is sent past it (B1).
   if (signal.aborted) return unsent(ctx, claimed, signal.reason, said);
   let snapshot: RefundSnapshot;
@@ -252,13 +265,13 @@ async function unread(ctx: SeriesContext, claimed: RefundSeriesRow, error: unkno
   // A blind part may have been sent before, by a claimant that died or with no answer: never resent unread (B2).
   // This attempt sent nothing, so the row keeps what it said: a part never sent still goes when pressed.
   const maybeSent = turn.before?.claimedAt != null || sentUnanswered(turn.stored);
-  await refusedAttempt(ctx, claimed, 'UNKNOWN', error, blindPart(claimed) && maybeSent, saidBy(claimed));
+  await refusedAttempt(ctx, claimed, 'UNKNOWN', error, blindPart(claimed) && maybeSent, saidBefore(claimed, turn));
 }
 
 /** ONE claimed attempt: still owed? consult, then one cancel (I2, I3); a part's `turn` for its siblings. */
 export async function attempt(ctx: SeriesContext, claimed: RefundSeriesRow, turn: PartTurn): Promise<void> {
   if (!(await ctx.host.stillOwed(claimed))) {
-    await settle(ctx, claimed, 'ENDED');
+    await settle(ctx, claimed, 'ENDED', { refusal: saidBefore(claimed, turn).refusal ?? null });
     return;
   }
   // ONE deadline for the consult and the cancel together: the attempt is over before its claim expires (B1).
@@ -268,7 +281,7 @@ export async function attempt(ctx: SeriesContext, claimed: RefundSeriesRow, turn
   const seen = await consult(ctx, claimed, signal);
   if (seen.kind === 'BACK') return adopt(ctx, claimed, seen.refundedCents);
   if (seen.kind === 'UNKNOWN') return unread(ctx, claimed, seen.error, turn);
-  if (!isPart(claimed)) return sendOne(ctx, claimed, signal, { cents: null, said: saidBy(claimed), siblings: [] });
+  if (!isPart(claimed)) return sendOne(ctx, claimed, signal, { cents: null, said: saidBefore(claimed, turn), siblings: [] });
   if (seen.readBack === null) return sendBlind(ctx, claimed, signal, turn);
   return sendPart(ctx, claimed, signal, { readBack: seen.readBack, readAt }, turn);
 }

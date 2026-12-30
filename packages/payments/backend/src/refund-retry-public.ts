@@ -27,6 +27,7 @@ export {
   type RefundRetrierGateway,
   type RefundRetrierHost,
   type RefundSeriesView,
+  type RunOneResult,
 } from './core/refund-series';
 export { endRefundSeriesFor } from './core/refund-series-end';
 /** What a captured charge can still give back, by the provider's read-back (FUT-4951). */

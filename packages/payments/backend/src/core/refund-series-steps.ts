@@ -1,6 +1,6 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, type RefundRetryState } from './refund-retry';
-import type { RefundSeriesView } from './refund-series';
-import { adopt, attempt, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
+import type { RefundSeriesView, RunOneResult } from './refund-series';
+import { adopt, attempt, claimExpiry, consult, deadline, markedClaim, report, settle, withState, type SeriesContext } from './refund-series-attempt';
 import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
@@ -79,19 +79,28 @@ async function close(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void
   return giveUp(ctx, claimed);
 }
 
-async function runRow(ctx: SeriesContext, row: RefundSeriesRow): Promise<void> {
+/** Reserved, and never asked: whoever runs it by its key need not wait for its time (the reserver's clock may be ahead). */
+const reserved = (row: RefundSeriesRow): boolean => row.attempt === 0 && !row.exhausted && row.claimedAt === null;
+
+/** Claim `row` and run what is due on it; false when nothing was, a sibling goes first, or another writer won the claim. */
+async function runRow(ctx: SeriesContext, row: RefundSeriesRow, byKey = false): Promise<boolean> {
   const now = ctx.clock();
-  const due = refundDueNow(row, now);
-  if (due === null) return;
+  const due = refundDueNow(row, now) ?? (byKey && reserved(row) ? 'NEXT' : null);
+  if (due === null) return false;
   // One doubt per charge (FUT-4951): a part held back by a sibling is deferred in one write, no attempt spent.
   const siblings = isPart(row) ? await siblingsOf(ctx.store, row) : [];
   const blockers = blockersOf(row, siblings, now);
-  if (blockers.length > 0) return void (await ctx.store.saveIf({ ...row, nextAt: deferredUntil(blockers, now) }, row.version));
-  const state = due === 'CLOSE' ? { ...row, claimedAt: now.toISOString() } : nextClaim(now, row);
+  if (blockers.length > 0) {
+    await ctx.store.saveIf({ ...row, nextAt: deferredUntil(blockers, now) }, row.version);
+    return false;
+  }
+  const next = nextClaim(now, row);
+  const state = due === 'CLOSE' ? { ...row, claimedAt: now.toISOString() } : { ...next, refusal: markedClaim(row, next.refusal) };
   // The claim's expiry is its `nextAt`, so the sweep finds a dead claimant.
   const claimed = await ctx.store.saveIf(withState(row, { ...state, nextAt: claimExpiry(now) }), row.version);
-  if (!claimed) return;
-  return due === 'CLOSE' ? close(ctx, claimed) : attempt(ctx, claimed, { siblings, before: row, stored: row });
+  if (!claimed) return false;
+  await (due === 'CLOSE' ? close(ctx, claimed) : attempt(ctx, claimed, { siblings, before: row, stored: row }));
+  return true;
 }
 
 /** The sweep: run the attempts that are due. Answers how many were looked at. */
@@ -101,10 +110,22 @@ export async function runDue(ctx: SeriesContext, limit = SWEEP_BATCH): Promise<n
   return rows.length;
 }
 
+/** Run the ONE series of `key` now, as the sweep would (FUT-8466); the row is read again, for the host to see how it ended. */
+export async function runOneSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<RunOneResult> {
+  const row = await findLive(ctx, key);
+  if (!row) return { ran: false, row: null };
+  const ran = await runRow(ctx, row, true);
+  const after = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
+  return { ran, row: ownRow(after, key) };
+}
+
 export async function findLive(ctx: SeriesContext, key: RefundSeriesKey): Promise<RefundSeriesRow | null> {
   const row = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
   return live(row, key) ? row : null;
 }
+
+/** A row marked before its send says UNKNOWN: while a part's send runs, or a whole charge's first, its answer is awaited, not lost. */
+const awaited = (row: RefundSeriesRow): boolean => row.refusal === 'UNKNOWN' && (isPart(row) || (row.series === 1 && row.attempt === 1));
 
 export function seriesView(ctx: SeriesContext, row: RefundSeriesRow | null): RefundSeriesView | null {
   if (!row || row.settledAt !== null) return null;
@@ -115,8 +136,7 @@ export function seriesView(ctx: SeriesContext, row: RefundSeriesRow | null): Ref
     of: attemptsOf(row),
     nextAt: inFlight ? null : row.nextAt,
     exhausted: row.exhausted,
-    // A part's row is marked before its send: while the send runs, its answer is awaited, not lost.
-    refusal: inFlight && isPart(row) && row.refusal === 'UNKNOWN' ? null : row.refusal,
+    refusal: inFlight && awaited(row) ? null : row.refusal,
     inFlight,
   };
 }
@@ -169,9 +189,10 @@ export async function waitForSiblings(ctx: SeriesContext, key: RefundSeriesKey, 
  * baseline, or sent with nothing to read it back by, keeps reading "ran out" until its read: a process
  * that dies before it leaves no false doubt, and no part the sweep would send blind again.
  */
-function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, { stored, current }: SeriesStart, refusal: RefundRetryState['refusal']) {
+export function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, { stored, current }: Pick<SeriesStart, 'stored' | 'current'>, refusal: RefundRetryState['refusal']) {
   const now = ctx.clock();
-  const state: RefundRetryState = { ...firstClaim(now, current), refusal, reported: false, nextAt: claimExpiry(now) };
+  const marked = markedClaim({ amountCents: key.amountCents ?? null }, refusal);
+  const state: RefundRetryState = { ...firstClaim(now, current), refusal: marked, reported: false, nextAt: claimExpiry(now) };
   if (!stored) return ctx.store.insert(newRow(key, state));
   const claimed = { ...stored, ...rowFields(key), ...state, of: undefined, ...baselineFor(stored, key) };
   const unread = isPart(claimed) && (baselineOf(claimed) !== null || sentUnanswered(stored)) ? { exhausted: true, nextAt: null } : {};
@@ -200,12 +221,22 @@ function pressedRefusal(key: RefundSeriesKey, { stored, current }: Pick<SeriesSt
   return lastAnswer(stored, 'UNKNOWN');
 }
 
+/**
+ * The running series a press found. Its claim expired with no answer: a process died holding it, and the money may
+ * be back. That attempt is run again now, read back first, instead of leaving the press to wait for a sweep (FUT-8801).
+ */
+async function claimantDied(ctx: SeriesContext, key: RefundSeriesKey, current: RefundSeriesRow | null): Promise<RefundSeriesRow | null> {
+  if (!current || current.claimedAt === null || claimHeld(current, ctx.clock())) return current;
+  await runRow(ctx, current);
+  return findLive(ctx, key);
+}
+
 /** "Tentar estornar de novo": a new series, attempt 1 now with a consult; a no-op while one runs (C21, C22). */
 export async function pressSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<RefundSeriesView | null> {
   const seen = await lookAt(ctx, key);
   if (seen.settled) return null;
   // A series still running (or an attempt in flight): the press answers it, never a second one.
-  if (seen.running) return seriesView(ctx, seen.current);
+  if (seen.running) return seriesView(ctx, await claimantDied(ctx, key, seen.current));
   const start = await startOf(ctx, key, seen);
   const refusal = pressedRefusal(key, seen);
   // Another series of the charge may have moved money: the press waits for it (one doubt per charge).
