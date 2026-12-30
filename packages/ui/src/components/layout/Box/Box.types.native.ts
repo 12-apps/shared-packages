@@ -34,6 +34,7 @@ export type {
   BoxOffset,
   BoxPosition,
   BoxRadius,
+  BoxReveal,
   BoxScrollMargin,
   BoxSpacingProps,
   BoxTint,

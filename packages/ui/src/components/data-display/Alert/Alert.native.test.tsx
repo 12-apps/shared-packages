@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Text as RNText } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { alertLook, descriptionStyle, messageTextStyle, titleStyle } from './Alert.look.native';
@@ -211,6 +211,35 @@ describe('Alert (native)', () => {
   it('renders no close button unless closable', () => {
     render(<Alert title="T" />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('draws an action where the X stands, in its place, with its size its own and the words giving way', () => {
+    render(
+      <Alert dataTestId="x" title="T" description="long words" closable closeLabel="fechar" action={<View testID="own" style={{ width: 40, height: 40 }} />} />,
+    );
+    const slot = screen.getByTestId('own').parentElement;
+    expect(slot).toBe(screen.getByTestId('x').lastElementChild);
+    expect(slot).toHaveStyle({ flexShrink: '0', maxWidth: '50%', marginLeft: 'auto', paddingLeft: '16px' });
+    expect(screen.queryAllByTestId('x-close')).toHaveLength(0);
+  });
+
+  it('draws a bare string action as text in the ink of the alert', () => {
+    render(<Alert dataTestId="x" title="T" action="Agora" />);
+    const words = screen.getByText('Agora');
+    expect(words).toHaveStyle({ color: look({}).ink, fontSize: '14px' });
+    expect(parseFloat(words.style.lineHeight)).toBeCloseTo(20.02);
+  });
+
+  it('draws no slot for a null action, closable or not, and the X for an undefined one', () => {
+    render(
+      <>
+        <Alert dataTestId="n" title="T" closable closeLabel="fechar" action={null} />
+        <Alert dataTestId="u" title="T" closable closeLabel="fechar" action={undefined} />
+      </>,
+    );
+    expect(screen.queryAllByTestId('n-close')).toHaveLength(0);
+    expect(screen.getByTestId('n').lastElementChild).toContainElement(screen.getByTestId('n-title'));
+    expect(screen.getByTestId('u-close')).toBeInTheDocument();
   });
 
   it('glows with the web shadow and brightness, and pulses with a hidden wash', () => {

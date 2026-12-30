@@ -27,7 +27,7 @@ import {
 import { inkOf } from './Text.ink';
 import type { TextBelow, TextFamily, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { inLine, saidBy, useWordsAround } from '../../../platform/words-around';
+import { inLine, keepsWhole, saidBy, useWordsAround } from '../../../platform/words-around';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -86,7 +86,7 @@ const DRAWN = [
  * as `textStep`: a type step, or a design px, which the styles turn into rem,
  * never a length they write as it came.
  */
-type TextLook = { textStep?: TextSize } & Pick<TextProps, (typeof DRAWN)[number]>;
+type TextLook = { textStep?: TextSize; wholeWords?: boolean } & Pick<TextProps, (typeof DRAWN)[number]>;
 
 // underline and strikethrough combine into one declaration rather than one
 // winning over the other.
@@ -103,7 +103,7 @@ type VariantStyles = CSSObject & { fontSize?: string };
 const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
   color: getColorFromTheme(theme, a),
   ...whiteSpaceOf(a),
-  overflowWrap: a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
+  overflowWrap: a.wholeWords ? 'normal' : a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
   fontSize: fontSizeFor(theme, a.textStep),
   lineHeight: a.lineHeight ?? stepFor(a.textStep)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],
@@ -255,11 +255,12 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     const testId = resolveTestId(others);
     // The drawing props go no further than `StyledText`, whose filter drops them.
     const props: Omit<typeof others, (typeof DRAWN)[number]> = withoutTestIdProps(others);
+    const wholeWords = keepsWhole(others.wrapAnywhere, around);
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
-        look={{ ...others, ...saidBy(others, around), textStep: size }}
+        look={{ ...others, ...saidBy(others, around), textStep: size, wholeWords }}
         {...(as && { as })}
         {...props}
       >
