@@ -204,8 +204,8 @@ describe("the other controls of a bar with a bound pill", () => {
     drawTable(WIDE);
     press(valor());
     type("10");
-    expect(valor().textContent).toBe("Valor");
     await waitFor(() => expect(valor()).toHaveAttribute("aria-label", "Valor: ≥ R$ 10"));
+    expect(valor().textContent).toBe("Valor");
     fireEvent.keyDown(screen.getByTestId("p-range-total-min"), { key: "Escape" });
     await waitFor(() => expect(valor().textContent).toBe("Valor: ≥ R$ 10"));
     expect(valor()).not.toHaveAttribute("aria-label");
@@ -240,21 +240,21 @@ describe("the keyboard's place when a filter's menu closes", () => {
   // own effects can still be waiting when the menu closes, and run inside the
   // close: here the close comes from a layout effect, which is before them.
   it.each(WAYS_OUT.slice(0, 2))("%s puts it there too when it lands on a render not yet settled", async (_name, leave) => {
-    let landing: (() => void) | null = null;
+    const landing: { run?: () => void } = {};
     function Cell(): React.JSX.Element {
       useLayoutEffect(() => {
-        const land = landing;
-        landing = null;
-        land?.();
+        const { run } = landing;
+        delete landing.run;
+        run?.();
       });
       return <span>Pedido 1</span>;
     }
     drawTable(NARROW, { columns: [{ id: "pedido", header: "Pedido", cell: () => <Cell /> }] });
     const menu = await openMenu();
     ["Aguardando pgto", "Em preparo"].forEach((label) => pick(menu, label));
-    landing = () => leave(menu);
+    landing.run = () => leave(menu);
     pick(menu, "Entregue");
-    expect(landing).toBeNull();
+    expect(landing.run).toBeUndefined();
     await waitFor(() => expect(screen.queryByTestId("p-filter-situacao")).not.toBeInTheDocument());
     await waitFor(() => expect(more()).toHaveFocus());
   });

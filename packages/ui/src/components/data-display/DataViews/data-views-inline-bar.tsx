@@ -330,6 +330,7 @@ function FilterSlots<T extends Record<string, unknown>>({
   const clear = useBarFrozen(onControlOpenChange);
   const holdsStill = hasBoundPill(...inline, ...overflow);
   const { moreRef, onClosed } = useFocusAfterClose(inline.map((field) => field.id), clear.frozen);
+  const shared = { pills, ranges, onTogglePill, onChangeRange, onToggleQuick, testIdPrefix };
   return (
     <>
       {inline.map((field) => (
@@ -341,13 +342,8 @@ function FilterSlots<T extends Record<string, unknown>>({
             clear.onOpenChange(open);
             if (!open) onClosed(field.id);
           }}
-          pills={pills}
-          ranges={ranges}
-          onTogglePill={onTogglePill}
-          onChangeRange={onChangeRange}
           onClearField={onClearField}
-          onToggleQuick={onToggleQuick}
-          testIdPrefix={testIdPrefix}
+          {...shared}
         />
       ))}
       <MoreFilters
@@ -358,12 +354,7 @@ function FilterSlots<T extends Record<string, unknown>>({
         anyApplied={activeFilterCount > 0}
         compact={compactControls}
         fields={overflow}
-        pills={pills}
-        ranges={ranges}
-        onTogglePill={onTogglePill}
-        onChangeRange={onChangeRange}
-        onToggleQuick={onToggleQuick}
-        testIdPrefix={testIdPrefix}
+        {...shared}
       />
       {activeFilterCount > 0 && !clearAllHidden && (
         <ClearAllControl
