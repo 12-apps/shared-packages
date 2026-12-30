@@ -88,9 +88,9 @@ export type BoxBorderColor = 'divider' | 'field' | 'on-sunken' | 'text' | 'text-
 export type BoxBorderStep = 'main' | 'light' | 'dark';
 /**
  * Which fill a palette `bg` paints: `main`, the role's own colour, or `solid`,
- * that colour stepped until the ink on it holds 4.5:1 (the fill a native solid
- * `Button` paints at rest), for a badge or a pill whose text takes `Text`'s
- * `ink="onSolid"`.
+ * the fill a native solid `Button` paints at rest (a brand's colour as typed, a
+ * signal's stepped until its ink reads), for a badge or a pill whose text takes
+ * `Text`'s `ink="onSolid"`.
  */
 export type BoxBackgroundStep = 'main' | 'solid';
 /** How thick `bordered` draws, in px: none (`0`), the hairline, a frame that reads from across a room, or a stripe down one edge. */

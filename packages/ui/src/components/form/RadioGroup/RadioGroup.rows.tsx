@@ -5,6 +5,7 @@ import React from 'react';
 import { DefaultRadios, type VariantProps } from './RadioGroup.variants';
 import { rem } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * The `rows` frame over the default radios' own DOM (MUI's `RadioGroup` of
@@ -31,13 +32,13 @@ export const rowsSx = (color: VariantProps['color'], descriptionsFrom: number | 
     '& .MuiFormControlLabel-label': { flex: 1, minWidth: 0 },
     '& .MuiFormControlLabel-label > div, & .MuiFormControlLabel-label > div > div': { width: '100%' },
     '& .MuiFormControlLabel-label > div > div': { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 },
-    '& .MuiFormControlLabel-label .MuiTypography-body1': { fontWeight: 700, color: 'text.primary' },
+    '& .MuiFormControlLabel-label .MuiTypography-body1': { fontWeight: 700, color: wordHere(theme, 'primary') },
     '& .MuiFormControlLabel-root:has(.Mui-checked)': {
       borderColor: main,
       bgcolor: alpha(main, theme.palette.action.selectedOpacity),
     },
     '& .MuiFormControlLabel-root.Mui-disabled': { bgcolor: theme.palette.action.hover },
-    '& .MuiFormControlLabel-root.Mui-disabled .MuiTypography-body1': { color: 'text.secondary' },
+    '& .MuiFormControlLabel-root.Mui-disabled .MuiTypography-body1': { color: wordHere(theme, 'secondary') },
     '& .MuiFormControlLabel-root.Mui-disabled .MuiTypography-caption': {
       fontWeight: 700,
       bgcolor: theme.palette.action.selected,

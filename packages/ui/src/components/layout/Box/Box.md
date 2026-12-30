@@ -44,7 +44,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `tint` | `{ color: palette slot, 'text' or 'text-secondary', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`, the secondary ink for `text-secondary`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
 | `borderColor` | `divider` `field` `on-sunken` `text` `text-secondary` `text-disabled` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink, `text-secondary` the secondary ink, `text.secondary`, which the `secondary` palette slot is not, and `text-disabled` the disabled ink, `text.disabled`, for a card that is switched off; `on-sunken` is the edge of a `raised` card on the `sunken` ground: the host's `theme.uiSurfaces.borderOnSunken` on the web, the divider when it states none and on native; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
-| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is that colour stepped until its ink holds 4.5:1 (the fill a native solid `Button` paints at rest), for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
+| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is the fill a native solid `Button` paints at rest: a brand's colour (`primary`, `secondary`) as typed, a signal's stepped until its ink reads, for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
 | `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `on-sunken`, `text`, `text-secondary`, `text-disabled` and `transparent` |
 | `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text`, `text-secondary` and `text-disabled`; ignored on `divider`, `field`, `on-sunken` (a host's value may carry its own alpha) and `transparent`, without `bordered`, and on `outline` and `focusRing` |
 | `borderWidth` | `0` `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`). `0` takes off the border the browser gives a `BoxButton`, in forced colours too, where a `transparent` one shows |
@@ -287,7 +287,12 @@ ink="onTint"`.
 ## Words on a fill
 
 State the fill with `bg`, never through `sx`, and name the ink with the fill's
-colour: `onFill` is then calculated on what the `Box` painted.
+colour: `onFill` is then calculated on what the `Box` painted. The plain inks need no
+name. The `Box` hands every ink down as the theme typed it and says which fill it
+painted; what writes straight on that fill (a label, a `Text` with no `color` or
+`secondary`, and on the web your own words that state no `color`) keeps the typed
+ink where it reads there at the declared contrast, and takes the nearest ink that
+does where it does not.
 
 ```tsx
 <Box bg="primary" p={2}>
@@ -295,9 +300,32 @@ colour: `onFill` is then calculated on what the `Box` painted.
 </Box>
 ```
 
-A host theme inside the `Box` keeps that fill. A `bg="paper"`, a `Card` that
-paints a paper, or anything opened over the page from it (a dialog, a menu, a
-popover) is on the page again.
+Paper inside a filled `Box` is a `Card` or a `Box` with `bg="paper"`. Those two,
+a part with an opaque paper of its own (a `Menubar`), and anything opened over the
+page (a dialog, a menu, a popover) are on the page again; a `glass` card is held
+on the mix of its paper and the fill.
+A see-through wash a part of the package lays on the fill (a `section` `Card`, a
+`Banner`, a chosen card of a `RadioGroup`) is counted with it.
+
+**A paper you paint yourself inside a filled `Box` keeps the fill's ink.** No one
+knows of a ground drawn with `sx`, a `style`, a raw `Paper` or a raw `View`: plain
+words and `Text` on it take the ink of the fill, and so do a label and a helper, so
+they can become unreadable, white on a white paper (on native a bare word is never
+drawn in a `View`, so there it is `Text`, a label or a helper). Put a `Box` with `bg="paper"`
+directly inside it, and its words have the page's inks again:
+
+```tsx
+<Box bg="danger">
+  <div style={{ backgroundColor: 'white' }}>
+    <Box bg="paper">Plain words and <Text>Text</Text> read as on the page</Box>
+  </div>
+</Box>
+```
+
+The `Box` paints the theme's paper over yours; with nothing else on that ground, use
+the `Box`, or a `Card`, in its place.
+
+A host theme inside the `Box` keeps the fill.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.
 

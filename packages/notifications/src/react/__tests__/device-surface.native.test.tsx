@@ -1,4 +1,4 @@
-import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -162,10 +162,15 @@ describe('a live card on a device', () => {
   });
 });
 
-/** The button, once the card has read what the device says. */
+/**
+ * The button, once the card has read what the device says. react-native-web hands
+ * a Pressable its new press handler in an effect that runs after the attribute
+ * changes: a click in between is refused, so the pending effects run first.
+ */
 async function readyToEnable(): Promise<HTMLElement> {
   const button = await screen.findByTestId('web-push-enable');
   await waitFor(() => expect(button.getAttribute('aria-disabled')).not.toBe('true'));
+  await act(async () => {});
   return button;
 }
 

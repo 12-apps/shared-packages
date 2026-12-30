@@ -15,8 +15,10 @@ import { BANNER_CHILDREN_CLASS, BANNER_TINT_S, bannerInk, bannerPartStyles, bann
 import { FOCUS } from '../Alert/Alert.metrics';
 import { BANNER_ACTION_FONT_SIZE, BANNER_CONTROL_MIN, bannerAnnouncement, bannerTestId } from './Banner.metrics';
 import type { BannerProps, BannerVariant } from './Banner.types';
+import { paneOf } from '../../../tokens/glass';
 import { inkOver } from '../../../tokens/ink-over';
 import { rem } from '../../../tokens/relative';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 
 
@@ -38,7 +40,8 @@ const StyledBanner = styled(Box, {
     borderRadius: theme.spacing(1),
     backgroundColor: alpha(colorPalette.main, 0.1),
     border: `1px solid ${alpha(colorPalette.main, 0.2)}`,
-    color: bannerInk(theme, colorPalette.main),
+    // The hue's ink, or the nearest one that reads where the wash lies on a fill (FUT-8028).
+    color: heldOnFill(theme, bannerInk(theme, colorPalette.main), paneOf(colorPalette.main, 0.1)),
     position: sticky ? 'sticky' : 'relative',
     top: sticky ? 0 : 'auto',
     zIndex: sticky ? theme.zIndex.appBar : 'auto',
@@ -97,7 +100,7 @@ const StyledBanner = styled(Box, {
       backgroundColor: alpha(theme.palette.background.paper, 0.1),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-      color: theme.palette.text.primary,
+      color: wordHere(theme, 'primary', paneOf(theme.palette.background.paper, 0.1)),
       
       '.banner-icon': {
         color: colorPalette.main,

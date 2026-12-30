@@ -9,7 +9,7 @@ import {
   type DensityLevel,
 } from '@12-apps/ui/tokens';
 
-import { themePalette } from './theme-palette';
+import { statedReading, themePalette } from './theme-palette';
 
 // `AppThemeOptions` and its supporting types live in `./theme-options` — see
 // that module's own docblock for why. The publicly re-exported ones (this
@@ -139,6 +139,7 @@ function densityAppTheme(
 
   const theme = createTheme({
     palette: themePalette(mode, options),
+    ...statedReading(options),
     fieldRadius,
     ...densityOptions,
     fieldHeight: height,
@@ -181,6 +182,7 @@ export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptio
   const { fieldHeight = DEFAULT_FIELD_HEIGHT } = options;
   return createTheme({
     palette: themePalette(mode, options),
+    ...statedReading(options),
     fieldRadius,
     fieldHeight,
     // The field corner and height first, the host's own overrides over them.
