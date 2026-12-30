@@ -24,6 +24,7 @@ import {
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { chipColours, type ChipColours, type ChipLook } from './Chip.paint';
 import { AVATAR_DEFAULTS } from '../Avatar/Avatar.helpers';
+import { isOurAvatar } from '../Avatar/Avatar.mark';
 import { avatarPaint } from '../Avatar/Avatar.paint';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
@@ -76,7 +77,7 @@ export const discOf = (face?: ReactElement): ChipDisc | undefined => {
   const { type, props } = face as ReactElement<Record<string, unknown>>;
   if (OWN_LOOK.some((prop) => props[prop])) return undefined;
   // While it loads, its ground is a shimmer.
-  if ((type as { displayName?: string }).displayName === 'Avatar') return props.loading ? undefined : { avatar: String(props.color ?? AVATAR_DEFAULTS.color) };
+  if (isOurAvatar(type)) return props.loading ? undefined : { avatar: String(props.color ?? AVATAR_DEFAULTS.color) };
   const plain = typeof type === 'string' ? type !== 'img' : type === Avatar;
   return plain && !props.color ? 'chip' : undefined;
 };

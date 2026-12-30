@@ -43,6 +43,9 @@ const VARIANTS = ['filled', 'soft', 'outlined'] as const;
 const nothing = (): void => undefined;
 
 const Portrait = ({ className }: { className?: string }) => <b className={className} style={{ backgroundColor: 'rgb(9, 8, 7)' }}>A</b>;
+/** A caller's component with our name, and one that also copies our statics, as a wrapping helper does. */
+const Namesake = Object.assign((props: { className?: string }) => <Portrait {...props} />, { displayName: 'Avatar' });
+const Wrapped = Object.assign((props: { className?: string }) => <Portrait {...props} />, Avatar);
 /** Avatars that state their own look, or that the chip cannot read. */
 const OWN_DISCS = {
   'an Avatar with a picture': <Avatar src="a.png" />,
@@ -53,6 +56,8 @@ const OWN_DISCS = {
   'an element with a style': <span style={{ backgroundColor: 'rgb(4, 5, 6)' }}>A</span>,
   'an img': <img src="a.png" alt="" />,
   "a component of the caller's": <Portrait />,
+  "a component of the caller's named Avatar": <Namesake />,
+  "a component of the caller's with our Avatar's statics": <Wrapped />,
 };
 /** What the chip under the house one is given for a colour. */
 const muiColour = (color: ChipLook['color']) => (color === 'danger' ? 'error' : color === 'neutral' ? 'default' : color);
