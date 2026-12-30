@@ -173,6 +173,10 @@ const ROUTER = { useNavigate, useLocation, useParams, useHref, openExternal: (ur
 <Link to="https://example.com/settings" external appearance="button">Open the settings</Link>
 ```
 
+An `external` link calls none of the router's hooks, so it also works where the
+provider is mounted above the router: a terms window or an error screen the app
+draws before its routes. A path of the app needs the router there.
+
 A link opens only what `isOpenable` allows, and renders inert (no `href`,
 nothing moves) otherwise. In the app, only a path is allowed: a scheme
 (`https:`, `javascript:`) or `//host`, `/\host` or `\\host` leaves the app.

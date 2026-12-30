@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle } from 'react-native';
+import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle, type View } from 'react-native';
 
 import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
 import { isOpenable } from './Link.safe';
 import type { LinkProps } from './Link.types.native';
+import { OneLink } from './OneLink';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -54,7 +55,7 @@ interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> 
 
 /** The press: `onClick`, then the move. */
 function usePress(to: string, { inert, external, needsRouter, replace, state, onClick }: PressOptions) {
-  const move = useMove(needsRouter);
+  const move = useMove({ external, needsRouter });
   return (event: GestureResponderEvent) => {
     if (inert) return;
     onClick?.(event);
@@ -67,14 +68,7 @@ function usePress(to: string, { inert, external, needsRouter, replace, state, on
 /** Only a path of the app is the navigator's: an outside address is the system's, a refused one goes nowhere. */
 const isNavigators = (to: string, external: boolean): boolean => !external && isOpenable(to);
 
-/**
- * The native `Link`. A press moves through the navigator the host bound with
- * `NavigationProvider`; under react-native-web the text is also an anchor with
- * the bound `href`, so a browser can still open it elsewhere. `external` and
- * a refused `to` behave as on the web (`isOpenable`), and need no provider: a
- * device has no address bar to follow an in-app path, so that one throws.
- */
-export function Link({
+function DrawnLink({
   to,
   external = false,
   replace,
@@ -93,8 +87,9 @@ export function Link({
   onClick,
   children,
   'aria-label': ariaLabel,
+  drawn,
   ...ids
-}: LinkProps): React.JSX.Element {
+}: LinkProps & { drawn: React.RefObject<View | null> }): React.JSX.Element {
   const theme = useUiTheme();
   const needsRouter = isNavigators(to, external);
   const { inert, href } = useLinkAddress(to, { external, disabled, needsRouter });
@@ -107,6 +102,7 @@ export function Link({
   if (appearance === 'button') {
     return (
       <Button
+        ref={drawn}
         variant={variant}
         color={color}
         size={size}
@@ -132,6 +128,7 @@ export function Link({
 
   return (
     <RNText
+      ref={drawn}
       role="link"
       aria-label={ariaLabel}
       accessibilityHint={hint}
@@ -146,6 +143,18 @@ export function Link({
       <LinkWords look={look}>{children}</LinkWords>
     </RNText>
   );
+}
+
+/**
+ * The native `Link`. A press moves through the navigator the host bound with
+ * `NavigationProvider`; under react-native-web the text is also an anchor with
+ * the bound `href`, so a browser can still open it elsewhere. `external` and
+ * a refused `to` behave as on the web (`isOpenable`) and need no provider; an
+ * `external` one calls no hook of the router either. A device has no address
+ * bar to follow an in-app path, so with no provider that one throws.
+ */
+export function Link(props: LinkProps): React.JSX.Element {
+  return <OneLink<View> external={props.external === true}>{(drawn) => <DrawnLink {...props} drawn={drawn} />}</OneLink>;
 }
 
 (Link as TooltipHoldRuled).takesTooltipHold = true;
