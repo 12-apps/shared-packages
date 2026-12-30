@@ -13,7 +13,7 @@ import { CollapseToggle, LogoBar, MenuList } from './NavigationMenu.shell';
 import { slideIn } from './NavigationMenu.styles';
 import type { NavigationMenuItem } from './NavigationMenu.types';
 import { renderMenuItem } from './NavigationMenuItem';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_NAVIGATION_MENU_LABELS } from '../../../copy/en-US.navigation-menu';
 import { sxRem } from '../../../tokens/relative';
 
 const DividerRule: FC = () => (
@@ -46,8 +46,8 @@ const CollapseControl: FC<{
   onToggle: () => void;
 }> = ({
   collapsed,
-  label = EN_US_UI_LABELS.navigationMenu.collapse,
-  expandLabel = EN_US_UI_LABELS.navigationMenu.expand,
+  label = EN_US_NAVIGATION_MENU_LABELS.collapse,
+  expandLabel = EN_US_NAVIGATION_MENU_LABELS.expand,
   onToggle,
 }) => (
   // Collapsed, the control is its icon alone, so the name has to be given.

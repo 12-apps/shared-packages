@@ -7,7 +7,9 @@ import React from 'react';
 import type { CarouselItem, CarouselProps } from './Carousel.types';
 import { onMedia, shadowInk } from '../../../tokens/ink';
 import { OnPage } from '../../../platform/on-page';
+import type { PartPaint } from '../../../tokens/page-around';
 import { rems } from '../../../tokens/relative';
+import { wordHere, wordInside } from '../../../tokens/words-on-fill';
 import { PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 export interface CarouselSlideProps {
@@ -15,6 +17,8 @@ export interface CarouselSlideProps {
   index: number;
   isActive: boolean;
   variant: NonNullable<CarouselProps['variant']>;
+  /** What lies under the slide's words, as `slideGround` states it. */
+  ground: PartPaint;
   clickable: boolean;
   onSelect: (item: CarouselItem, index: number) => void;
 }
@@ -22,20 +26,22 @@ export interface CarouselSlideProps {
 /**
  * A slide's caption. Over an image it is white with a shadow so it stays legible
  * against whatever the photograph happens to be; on a bare surface it uses the
- * ordinary text colours.
+ * ordinary text colours, held on the fill around where one shows through. `ink` is
+ * for the words of `content` that name none, over a frame's wash.
  */
-const SlideCaption: React.FC<Pick<CarouselItem, 'title' | 'description' | 'content' | 'image'>> = ({
+const SlideCaption: React.FC<Pick<CarouselItem, 'title' | 'description' | 'content' | 'image'> & { ink?: string }> = ({
   title,
   description,
   content,
   image,
+  ink,
 }) => (
-  <Box sx={{ position: 'relative', zIndex: 1, textAlign: 'center', p: 3 }}>
+  <Box sx={{ position: 'relative', zIndex: 1, textAlign: 'center', p: 3, ...(ink && { color: ink }) }}>
     {title && (
       <Typography
         variant="h5"
         sx={(theme) => ({
-          color: image ? onMedia(theme) : 'text.primary',
+          color: image ? onMedia(theme) : wordHere(theme, 'primary'),
           textShadow: image ? `0 ${rems(theme, 2, 4)} ${shadowInk(theme, 0.5)}` : 'none',
           mb: 1,
         })}
@@ -48,7 +54,7 @@ const SlideCaption: React.FC<Pick<CarouselItem, 'title' | 'description' | 'conte
       <Typography
         variant="body1"
         sx={(theme) => ({
-          color: image ? onMedia(theme) : 'text.secondary',
+          color: image ? onMedia(theme) : wordHere(theme, 'secondary'),
           textShadow: image ? `0 ${rems(theme, 1, 2)} ${shadowInk(theme, 0.5)}` : 'none',
         })}
       >
@@ -65,6 +71,7 @@ export const CarouselSlide: React.FC<CarouselSlideProps> = ({
   index,
   isActive,
   variant,
+  ground,
   clickable,
   onSelect,
 }) => {
@@ -100,12 +107,13 @@ export const CarouselSlide: React.FC<CarouselSlideProps> = ({
         />
       )}
 
-      <OnPage off={variant !== 'cards'} fill={Boolean(item.image)}>
+      <OnPage {...ground} fill={Boolean(item.image)}>
         <SlideCaption
           title={item.title}
           description={item.description}
           content={item.content}
           image={item.image}
+          ink={ground.veil && !item.image ? wordInside(theme, ground) : undefined}
         />
       </OnPage>
     </Box>
@@ -141,6 +149,7 @@ export interface CarouselTrackProps {
   items: CarouselItem[];
   activeIndex: number;
   variant: NonNullable<CarouselProps['variant']>;
+  ground: PartPaint;
   animation: NonNullable<CarouselProps['animation']>;
   transition: React.ElementType;
   /** Transition length in ms; 0 under reduced motion. */
@@ -163,6 +172,7 @@ export const CarouselTrack: React.FC<CarouselTrackProps> = ({
   items,
   activeIndex,
   variant,
+  ground,
   animation,
   transition: Transition,
   timeout,
@@ -208,6 +218,7 @@ export const CarouselTrack: React.FC<CarouselTrackProps> = ({
             index={index}
             isActive={index === activeIndex}
             variant={variant}
+            ground={ground}
             clickable={clickable}
             onSelect={onSelect}
           />

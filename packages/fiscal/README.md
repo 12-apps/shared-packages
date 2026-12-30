@@ -164,12 +164,13 @@ PENDING ─SUBMIT→ SUBMITTED ─AUTHORIZE→ AUTHORIZED ─CANCEL→ CANCELLED
                      ├─DENY→ DENIED   ├─REJECT→ REJECTED   └─RETRY→ SUBMITTED
 PENDING | SUBMITTED ─REPLACE→ REPLACED
 PENDING ─SIGN_OFFLINE→ CONTINGENCY ─AUTHORIZE | DENY | REJECT | RETRY→ …
+REJECTED (contingency) ─RESIGN→ CONTINGENCY   └─GIVE_UP→ ABANDONED
 ```
 
 Every step yields an event carrying the fiscal service's raw answer, with any
 secret-named key scrubbed. `CANCELLED` is reached only from `AUTHORIZED`, and
-nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
-(a property suite walks random sequences).
+nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`,
+and nothing at all leaves `ABANDONED` (a property suite walks random sequences).
 
 - **The counters are the package's, and so is their store.**
   `createPrismaFiscalStore({ prisma })` runs over the host's Prisma client
@@ -205,9 +206,9 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   `issue` and `reserveBlock` throw `ISSUER_CHANGED` when the CNPJ changed
   after they read the profile: nothing was numbered, so the caller asks again
   and gets the new CNPJ.
-  **Known limit:** an offline note SEFAZ rejected, whose correction changes the
-  total or the buyer, has no way out: `resendContingency` cannot change them,
-  and its number is never voided.
+  An offline note SEFAZ rejected, whose correction changes the total or the
+  buyer, cannot be resent (`resendContingency` cannot change them): the store
+  gives it up with `giveUpContingency` and issues the sale again (FUT-9466).
   **An offline note SEFAZ rejected does not hold the change (FUT-9146).** It
   stays `REJECTED` with SEFAZ's code under the old `issuerCnpj`, its number
   never voided; the host lists it as a problem to resolve, with or without a
@@ -262,6 +263,18 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   that changes the total or the buyer's document — what the DANFE the buyer
   holds prints and its QR encodes — is refused (`RESEND_CHANGES_PRINTED_FIELDS`):
   that sale needs a new note, issued by a person.
+- **A rejected contingency NFC-e may be given up (FUT-9466).**
+  `giveUpContingency({ ownerId, documentId })` closes it as `ABANDONED`, a
+  final status (in `FINAL_STATUSES`) through an event `GIVE_UP`: it is no
+  longer the subject's live document (`isLive` is false), so `issue` numbers a
+  new one for the sale. Its number is never voided (`numberVoid` stays null,
+  the sweep never settles it) and its block counts it as used, never as a
+  gap. Only a rejected contingency NFC-e is given up; anything else, an online
+  rejection among them, is `TRANSITION_REFUSED`. A second call answers the
+  `ABANDONED` document unchanged and writes no second event. The migration
+  `20261229120000_fiscal_contingency_give_up` widens the status and event
+  kind checks and leaves `ABANDONED` rows out of the one-live-document index;
+  every row an earlier release writes still passes.
 - **A buyer's return is an NF-e of entry.** An NFC-e has no return purpose,
   so the return is a model-55 document with `purpose: "RETURN"`,
   `operation: "IN"` (`tpNF` 0) and the NFC-e's key in `referencedDocuments`

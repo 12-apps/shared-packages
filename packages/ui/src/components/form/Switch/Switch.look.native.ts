@@ -26,7 +26,7 @@ import {
 import { tapReach } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
 import { type Glass, glassOf, inkOnGlass } from '../../../tokens/glass';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { inkOver } from '../../../tokens/theme';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';

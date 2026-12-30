@@ -1,5 +1,5 @@
 import { decomposeColor, mix, recomposeColor } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 
 /**
  * The `field` tone's two colours, as plain strings over the palette both

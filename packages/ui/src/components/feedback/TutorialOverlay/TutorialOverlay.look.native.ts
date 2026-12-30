@@ -3,7 +3,8 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import type { TutorialBox } from './TutorialOverlay.placement';
 import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 

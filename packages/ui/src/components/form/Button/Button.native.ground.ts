@@ -4,7 +4,7 @@ import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESS
 import type { GroundablePaint } from './Button.types.native';
 import { background } from '../../layout/Box/box-colors';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
