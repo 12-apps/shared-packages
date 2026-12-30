@@ -31,6 +31,12 @@ describe('BoxButton (web)', () => {
     expect(screen.getByRole('button', { name: 'Bold', pressed: true, expanded: false })).toBeInTheDocument();
   });
 
+  it('takes off the border the browser gives a button, at borderWidth 0', () => {
+    render(<BoxButton bordered borderWidth={0} dataTestId="bare">Mostrar</BoxButton>);
+    const { borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth } = getComputedStyle(screen.getByTestId('bare'));
+    expect([borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth]).toEqual(['0px', '0px', '0px', '0px']);
+  });
+
   it('gives its ref the button', () => {
     const ref = React.createRef<HTMLButtonElement>();
     render(<BoxButton ref={ref} dataTestId="b" />);

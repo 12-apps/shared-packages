@@ -26,7 +26,8 @@ body ink on `raised` and `Text color="success" ink="onTint"` on
 (`Box.soft-ground.contrast.test.ts`).
 
 A bare one is the browser's grey button: on a dark page declare
-`color-scheme: dark`, or set its `bg`.
+`color-scheme: dark`, or set its `bg`. It has the browser's 2px border too: `bordered borderWidth={0}` takes it
+off. Not a `transparent` one, which a browser in forced colours draws.
 
 A button with a look of its own is `Button`; a list row that is one button,
 with its chrome reset, is `RowButton`. Native: see [NATIVE-NOTES.md](./NATIVE-NOTES.md).
