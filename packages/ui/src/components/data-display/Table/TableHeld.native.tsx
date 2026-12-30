@@ -2,8 +2,9 @@
  * What a caller draws in a native Table or DataGrid, and how a cell holds it to its column.
  */
 import * as React from 'react';
-import { View, type TextStyle, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
+import { HolderTypeContext, type HolderType } from '../../../platform/holder-type.native';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { flatten } from '../../../platform/text-runs';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -37,21 +38,16 @@ const holdLoneText = (content: React.ReactNode): React.ReactNode => {
 };
 
 /** The style a caller's bare text takes in a cell or a custom row: the cell's own type at the table's density. */
-export const cellTextStyle = (theme: UiTheme, density: TableDensity): TextStyle => ({
+export const cellTextStyle = (theme: UiTheme, density: TableDensity): HolderType['style'] => ({
   ...muiTypeStyle(theme, 'body2', TABLE_DENSITY_METRICS[density].fontSize * theme.density.factor),
   color: theme.palette.text.primary,
 });
 
-/**
- * A caller's cell or row output, safe for a View: React Native throws on a bare string or
- * number there, so text runs are wrapped in a Text and elements render as given.
- */
-export const callerContent = (
-  content: React.ReactNode,
-  theme: UiTheme,
-  density: TableDensity,
-  lines?: number,
-  maxScale?: number,
+type Drawn = [content: React.ReactNode, theme: UiTheme, density: TableDensity, lines?: number, maxScale?: number];
+
+const draw = (
+  [content, theme, density, lines, maxScale]: Drawn,
+  laid: (drawn: React.ReactNode) => React.ReactNode,
 ): React.ReactNode => {
   if (content === null || content === undefined || typeof content === 'boolean') return null;
   const text = plainText(content);
@@ -63,12 +59,22 @@ export const callerContent = (
     );
   }
   // The text runs among a caller's elements take the same cap, so a fixed row's text never outgrows it (FUT-8673).
-  return renderTextChildren(content, cellTextStyle(theme, density), undefined, maxScale);
+  const style = cellTextStyle(theme, density);
+  return (
+    <HolderTypeContext.Provider value={{ style, maxFontScale: maxScale }}>
+      {laid(renderTextChildren(content, style, undefined, maxScale))}
+    </HolderTypeContext.Provider>
+  );
 };
+
+/**
+ * A caller's cell or row output, safe for a View: React Native throws on a bare string or
+ * number there, so text runs are wrapped in a Text and elements render as given.
+ */
+export const callerContent = (...drawn: Drawn): React.ReactNode => draw(drawn, content => content);
 
 /**
  * {@link callerContent} for a cell or a header, which lays what it holds in a row: its lone text is held to it
  * (see {@link holdLoneText}). Never for a slot that is a column, where the hold would cut a text's height.
  */
-export const callerCell: typeof callerContent = (content, ...drawn) =>
-  plainText(content) === null ? holdLoneText(callerContent(content, ...drawn)) : callerContent(content, ...drawn);
+export const callerCell = (...drawn: Drawn): React.ReactNode => draw(drawn, holdLoneText);

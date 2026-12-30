@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+
+import { useListSearch } from '@12-apps/app-shell/react/server-data-views';
 
 const WRITE_AFTER_MS = 250;
 
@@ -8,7 +9,7 @@ const WRITE_AFTER_MS = 250;
  * and the address (so the roster's read) follows after a pause, back on page 1.
  */
 export function useUrlSearch(): [string, (value: string) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useListSearch();
   const inUrl = params.get('q') ?? '';
   const [text, setText] = useState(inUrl);
   const written = useRef(inUrl);
@@ -29,7 +30,8 @@ export function useUrlSearch(): [string, (value: string) => void] {
       written.current = value;
       setParams(
         (current) => {
-          const next = new URLSearchParams(current);
+          // Copied through its text: React Native's params cannot be copied from an object.
+          const next = new URLSearchParams(current.toString());
           if (value) next.set('q', value);
           else next.delete('q');
           next.delete('page');

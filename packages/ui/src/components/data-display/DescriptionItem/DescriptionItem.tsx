@@ -9,6 +9,7 @@ import {
 import { DESCRIPTION_ITEM_LABEL_GAP, DESCRIPTION_ITEM_ROW_GAP, FLEX_ALIGN } from './DescriptionItem.metrics';
 import { rem } from '../../../tokens/relative';
 import { Text } from '../../typography/Text/Text';
+import { ownWords } from '../../../platform/words-around';
 
 export interface DescriptionItemProps extends DescriptionItemBaseProps {
   /**
@@ -76,7 +77,7 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
   const isHorizontal = orientation === 'horizontal';
   const testId = makeTestId(dataTestId);
 
-  return (
+  return ownWords(
     <Box
       className={className}
       sx={containerSx(isHorizontal, align)}

@@ -10,8 +10,8 @@ import type { BoxBelow } from './box-below-entry';
 const HIDES_EMPTY = 'data-hides-empty';
 export const emptyMark = (hides: boolean | undefined): false | undefined | Record<string, ''> => hides && { [HIDES_EMPTY]: '' };
 
-/** A child that is drawn. The markup of a server has a `<style>` before each child, which is none. */
-const DRAWN = `:not(style):not([${HIDES_EMPTY}]:empty)`;
+/** A child that is drawn. The markup of a server has a `<style>` before each child, which is none; nor is a `hidden` one. */
+const DRAWN = `:not(style):not([hidden]):not([${HIDES_EMPTY}]:empty)`;
 /** Every child drawn after another drawn one. A component that renders nothing is not in the page at all. */
 const FOLLOWERS = `& > ${DRAWN} ~ ${DRAWN}`;
 

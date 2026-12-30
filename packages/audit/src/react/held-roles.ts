@@ -1,14 +1,28 @@
 /**
- * Letting go of the actor line's role holds a laid-out table cannot fit.
+ * Asking the laid-out table which actor lines it has room to hold.
  *
  * The line itself (the held "word · ROLE" piece) is drawn in
- * `actor-columns.tsx`; this is the part that asks the browser, apart so the
- * column declarations stay free of layout reads.
+ * `actor-columns.tsx`, and the choice of which to let go is `release-held.ts`;
+ * this is the part that reads the browser's layout, apart so the column
+ * declarations stay free of it. React Native has a twin that does nothing
+ * (`held-roles.native.ts`).
  */
-import { useEffect } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
-/** The attribute {@link releaseHeldRoles} sets on a line whose hold it lets go. */
-export const AUDIT_RELEASED_ATTR = 'data-audit-released';
+import { releaseHeldLines, type HeldLine } from './release-held';
+
+/** The lines a frame's table draws now, each added while it is mounted. */
+type HeldLines = Set<HeldLine>;
+
+/**
+ * A ref for a piece both platforms draw: each hands over its own kind of
+ * element, and only a browser, where it is an `HTMLElement`, runs this file.
+ */
+type DrawnRef = (element: unknown) => void;
+
+/** The lines of the frame round a cell; `null` where no frame measures the table. */
+export const HeldLinesContext = createContext<HeldLines | null>(null);
 
 /** Whether the table is wider than the box it sits in, so it scrolls sideways. */
 function tableOverflows(frame: HTMLElement): boolean {
@@ -16,69 +30,78 @@ function tableOverflows(frame: HTMLElement): boolean {
   return !!table && table.getBoundingClientRect().width > frame.getBoundingClientRect().width + 0.5;
 }
 
-/**
- * Lets go of the held "word · ROLE" pieces a table cannot fit, widest first,
- * until it no longer scrolls sideways, and holds every other piece as before.
- *
- * A held piece cannot wrap, so the widest one sets the column's narrowest
- * width. Whether the table still fits depends on every other column's words
- * and the type's size, which only the laid-out table knows: no rule on the
- * piece's length matches it (measured: a 46-character email scrolled a 906 px
- * table while a wider 53-character name fit a 940 px one). So the table is
- * asked. A released line breaks inside the name at the column's edge, the
- * role still on the word's tail; a table that fits keeps every hold, exactly
- * as it was drawn before.
- */
-export function releaseHeldRoles(frame: HTMLElement): void {
-  const lines = [...frame.querySelectorAll<HTMLElement>('[data-audit-actor-line]')];
-  for (const line of lines) line.removeAttribute(AUDIT_RELEASED_ATTR);
-  if (!tableOverflows(frame)) return;
-  const held = lines
-    .map((line) => ({ line, piece: line.querySelector<HTMLElement>('[data-audit-keep-whole]') }))
-    .filter(({ piece }) => piece !== null && getComputedStyle(piece).whiteSpace === 'nowrap')
-    .map(({ line, piece }) => ({ line, width: piece?.getBoundingClientRect().width ?? 0 }))
-    .sort((a, b) => b.width - a.width);
-  for (const { line } of held) {
-    line.setAttribute(AUDIT_RELEASED_ATTR, '');
-    if (!tableOverflows(frame)) return;
-  }
+/** Releases what `frame`'s table cannot fit, now and on every change of its size, until the returned call. */
+function keepReleased(frame: HTMLElement, lines: HeldLines): (() => void) | undefined {
+  if (typeof ResizeObserver === 'undefined') return undefined;
+  let pending = 0;
+  const run = (): void => {
+    pending = 0;
+    releaseHeldLines(() => tableOverflows(frame), lines);
+  };
+  const schedule = (): void => {
+    if (!pending) pending = requestAnimationFrame(run);
+  };
+  const observer = new ResizeObserver(schedule);
+  observer.observe(frame);
+  const watchTable = (): void => {
+    const table = frame.querySelector('table');
+    if (table) observer.observe(table);
+  };
+  watchTable();
+  // The table mounts after the frame (the first page loads, a view changes).
+  const rows = new MutationObserver(() => {
+    watchTable();
+    schedule();
+  });
+  rows.observe(frame, { childList: true, subtree: true });
+  schedule();
+  return () => {
+    observer.disconnect();
+    rows.disconnect();
+    if (pending) cancelAnimationFrame(pending);
+  };
 }
 
 /**
- * Keeps {@link releaseHeldRoles} answering for `frame` while it is mounted:
- * again whenever the frame or its table changes size (a narrower screen, a
- * new page of rows, another type size). Once per frame, outside the resize
- * callback, so its own changes never loop.
+ * For the box round the table: the ref that measures it, and the lines to
+ * provide to its cells. Answers again whenever the box or its table changes
+ * size (a narrower screen, a new page of rows, another type size), once per
+ * frame and outside the resize callback, so its own changes never loop.
  */
-export function useReleaseHeldRoles(frame: HTMLElement | null): void {
-  useEffect(() => {
-    if (!frame || typeof ResizeObserver === 'undefined') return undefined;
-    let pending = 0;
-    const run = (): void => {
-      pending = 0;
-      releaseHeldRoles(frame);
+export function useHeldRoles(): { lines: HeldLines; frameRef: DrawnRef } {
+  const [frame, frameRef] = useState<HTMLElement | null>(null);
+  const lines = useMemo<HeldLines>(() => new Set(), []);
+  useEffect(() => (frame ? keepReleased(frame, lines) : undefined), [frame, lines]);
+  return { lines, frameRef: frameRef as DrawnRef };
+}
+
+/**
+ * For one line: whether its held piece is let go, and the ref of the line. The
+ * held piece is the line's last element. `roleAlone` is true on a device only
+ * (the native twin), where the role is held without the name's last word.
+ */
+export function useHeldRole(): { released: boolean; roleAlone: boolean; lineRef: DrawnRef } {
+  const lines = useContext(HeldLinesContext);
+  const [released, setReleased] = useState(false);
+  const line = useRef<HTMLElement | null>(null);
+  const lineRef = useCallback<DrawnRef>((element) => {
+    line.current = element as HTMLElement | null;
+  }, []);
+  useLayoutEffect(() => {
+    if (!lines) return undefined;
+    const held: HeldLine = {
+      width: () => {
+        const piece = line.current?.lastElementChild;
+        // A piece whose hold does not apply is text like the rest, not a box.
+        return piece && getComputedStyle(piece).display === 'inline-block' ? piece.getBoundingClientRect().width : null;
+      },
+      // The table is read again right after, so the line is drawn before this returns.
+      release: (next) => flushSync(() => setReleased(next)),
     };
-    const schedule = (): void => {
-      if (!pending) pending = requestAnimationFrame(run);
-    };
-    const observer = new ResizeObserver(schedule);
-    observer.observe(frame);
-    const watchTable = (): void => {
-      const table = frame.querySelector('table');
-      if (table) observer.observe(table);
-    };
-    watchTable();
-    // The table mounts after the frame (the first page loads, a view changes).
-    const rows = new MutationObserver(() => {
-      watchTable();
-      schedule();
-    });
-    rows.observe(frame, { childList: true, subtree: true });
-    schedule();
+    lines.add(held);
     return () => {
-      observer.disconnect();
-      rows.disconnect();
-      if (pending) cancelAnimationFrame(pending);
+      lines.delete(held);
     };
-  }, [frame]);
+  }, [lines]);
+  return { released, roleAlone: false, lineRef };
 }

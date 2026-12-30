@@ -54,6 +54,8 @@ export interface GridColumn<T = any> {
   width?: number;
   minWidth?: number;
   maxWidth?: number;
+  /** Native only: room for this many characters at the reader's text size. The web's table widens a column to its longest word by itself and ignores it */
+  minChars?: number;
   /** Another `width` from a container width up, as in `Box` `below`: `{ from: 800, container: 'page', size: '30%' }` */
   widthFrom?: { from: number | `px(${number})`; container?: string; size: number | string };
   /** Column is initially hidden */

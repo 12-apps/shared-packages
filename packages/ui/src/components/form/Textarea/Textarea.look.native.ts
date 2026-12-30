@@ -14,6 +14,8 @@ import { edgeOnPaint, roleWordOnPaint } from '../../../tokens/painted-ground';
 import { type PaintedRole, roleHalo, roleLine, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { TextWeight } from '../../typography/Text/Text.base';
+import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { wordHere } from '../../../tokens/words-on-fill';
 
 /** WHAT A NATIVE `Textarea` PAINTS, AND HOW TALL IT IS, AS ARITHMETIC. */
@@ -139,12 +141,12 @@ export function textareaPlaceholderInk(theme: UiTheme, disabled: boolean): strin
 }
 
 /** The web's static label: body type at a medium weight, in the text's own ink. */
-export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
+export function textareaLabelStyle(theme: UiTheme, error: boolean, weight?: TextWeight): TextStyle {
   return {
     color: error ? roleWordOnPaint(theme, theme.palette.danger) : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE,
-    fontWeight: TEXTAREA_LABEL.fontWeight,
+    fontWeight: weight ? (String(TEXT_WEIGHTS[weight]) as TextStyle['fontWeight']) : TEXTAREA_LABEL.fontWeight,
     lineHeight: INPUT_LINE_HEIGHT,
     marginBottom: theme.spacing(TEXTAREA_LABEL.gap),
   };

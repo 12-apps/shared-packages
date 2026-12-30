@@ -14,6 +14,7 @@ import {
 import type { HeadingProps } from './Heading.types.native';
 import { NATIVE_TEXT_ALIGN } from '../Text/Text.metrics';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { inLine, useWordsAround } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { HeadingLevel } from '../../../tokens/heading-scale';
 import { inkFor, wordOf } from '../../../tokens/ink-for';
@@ -61,22 +62,21 @@ export function headingStyle(theme: UiTheme, a: HeadingStyleArgs): TextStyle {
 }
 
 export const Heading = React.forwardRef<RNText, HeadingProps>(
-  (
-    {
+  (given, ref) => {
+    const around = useWordsAround();
+    const {
       level = HEADING_DEFAULT_LEVEL,
       size,
-      color = HEADING_DEFAULT_COLOR,
+      color = around.color ?? HEADING_DEFAULT_COLOR,
       weight = HEADING_DEFAULT_WEIGHT,
       gradient = false,
-      align,
+      align = around.align,
       children,
       style,
       onClick,
       onPress,
       ...others
-    },
-    ref,
-  ) => {
+    } = given;
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     // The rank is `level`'s; the drawn step is `size`'s, falling back to the
@@ -105,7 +105,7 @@ export const Heading = React.forwardRef<RNText, HeadingProps>(
         onPress={handlePress}
         {...rest}
       >
-        {children}
+        {inLine(around, children)}
       </RNText>
     );
   },

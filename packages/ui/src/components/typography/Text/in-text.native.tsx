@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Text } from './Text.native';
+import { ownWords } from '../../../platform/words-around';
 
 /**
  * A slot as React Native can render it: React Native refuses text outside a
@@ -16,7 +17,7 @@ export function inText(node: React.ReactNode): React.ReactNode {
   let run = '';
   let runs = 0;
   const flush = () => {
-    if (run !== '') out.push(<Text key={`text-${runs}`}>{run}</Text>);
+    if (run !== '') out.push(<React.Fragment key={`text-${runs}`}>{ownWords(<Text>{run}</Text>)}</React.Fragment>);
     runs += 1;
     run = '';
   };

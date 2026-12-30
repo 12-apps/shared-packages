@@ -7,7 +7,8 @@
 import type { JSX } from 'react';
 
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
-import { Box } from '@12-apps/ui/mui/Box';
+import { AppFrame } from '@12-apps/ui/layout/AppFrame';
+import { Box } from '@12-apps/ui/layout/Box';
 
 import { useClosingConfig } from './context';
 import type { TenantLifecycleCopy } from './copy';
@@ -29,16 +30,20 @@ export function TenantGoneScreenBody({ refusal, otherSlugs, onSignOut, copy, swi
   const target = switchTarget(otherSlugs);
   const closed = refusal === 'closed';
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', px: 2 }} data-testid={`${testIdWord}-gone-screen`}>
-      <EmptyState
-        title={closed ? copy.refusedClosedTitle : copy.refusedClosingTitle}
-        description={closed ? copy.refusedClosedBody : copy.refusedClosingBody}
-        primaryAction={
-          target === null
-            ? { label: copy.signOut, onClick: onSignOut }
-            : { label: copy.switchTenant, onClick: () => navigate(target) }
-        }
-      />
-    </Box>
+    <AppFrame dataTestId={`${testIdWord}-gone-screen`}>
+      <AppFrame.Main as="div" p={0}>
+        <Box grow={1} minHeight="100%" direction="column" align="center" justify="center" px={2}>
+          <EmptyState
+            title={closed ? copy.refusedClosedTitle : copy.refusedClosingTitle}
+            description={closed ? copy.refusedClosedBody : copy.refusedClosingBody}
+            primaryAction={
+              target === null
+                ? { label: copy.signOut, onClick: onSignOut }
+                : { label: copy.switchTenant, onClick: () => navigate(target) }
+            }
+          />
+        </Box>
+      </AppFrame.Main>
+    </AppFrame>
   );
 }

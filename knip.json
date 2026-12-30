@@ -88,6 +88,15 @@
         "src/vite/index.ts"
       ]
     },
+    "packages/audit": {
+      "entry": [
+        "src/index.ts",
+        "// The native twin of `src/react/held-roles.ts`, read only by Metro and by",
+        "// the extensions of vitest.native.config.ts.",
+        "src/react/held-roles.native.ts",
+        "vitest.native.config.ts"
+      ]
+    },
     "packages/auth": {
       "entry": [
         "src/index.ts",
@@ -170,6 +179,8 @@
         "// The published subpaths, each reached by a CONSUMER import.",
         "src/*/index.ts",
         "src/network/react.tsx",
+        "// The device's side of `platform.ts`: only Metro resolves it.",
+        "src/lifecycle/react/platform.native.ts",
         "src/manifest/*.ts",
         "// `./e2e` named as SOURCE (its `exports` target is built output); the",
         "// steps are reached by playwright-bdd's glob, never by an import.",
@@ -311,6 +322,21 @@
         "src/index.ts"
       ]
     },
+    "packages/consent": {
+      "entry": [
+        "src/index.ts",
+        "// The published subpaths, each reached only by a host's import.",
+        "src/token.ts",
+        "src/client/tick.ts",
+        "src/client/box.tsx",
+        "src/client/account-setting.tsx",
+        "src/client/unsubscribe-page.tsx",
+        "src/manifest.ts",
+        "src/manifest-server.ts",
+        "// Run by a host's prisma sync, never imported.",
+        "scripts/*.mjs"
+      ]
+    },
     "packages/video-upload": {
       "entry": [
         "src/index.ts",
@@ -435,6 +461,7 @@
         "@12-apps/audit",
         "@12-apps/auth",
         "@12-apps/chat",
+        "@12-apps/consent",
         "@12-apps/discounts",
         "@12-apps/entitlements",
         "@12-apps/entity-lifecycle",

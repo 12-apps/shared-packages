@@ -28,3 +28,9 @@ export function parseCorner(radius: unknown): ParsedCorner | null {
   if (!Number.isFinite(value) || value < 0) return null;
   return { unit: (match[3] as 'x' | '%' | undefined) ?? 'rem', value };
 }
+
+/** The design px a `rem(N)` spells, or `null` for any other value: how a padding says a rem length. */
+export function parseRem(value: unknown): number | null {
+  const parsed = parseCorner(value);
+  return parsed?.unit === 'rem' ? parsed.value : null;
+}

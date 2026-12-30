@@ -10,6 +10,7 @@ import {
   ViewDialogs,
   ViewMutationErrorAlert,
 } from "./data-views-table-parts.native";
+import { ownWords } from "../../../platform/words-around";
 
 export type { DataViewsTableBaseProps } from "./data-views-table-base.core";
 
@@ -32,7 +33,7 @@ export function DataViewsTableBase<T extends Record<string, unknown>>(
 
   // Forwarded as a whole, as on the web: a destructure restated in the JSX is
   // where a newly added prop silently stops being passed on.
-  return (
+  return ownWords(
     <>
       <ViewMutationErrorAlert
         error={ctl.mutationError}

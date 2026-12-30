@@ -245,6 +245,19 @@ export const LongContent: Story = {
   ),
 };
 
+/** An address someone typed, in a narrow column: it breaks instead of leaving the box. */
+export const LongWord: Story = {
+  render: () => (
+    <Box sx={{ width: 220 }}>
+      <Paper sx={{ p: 2 }}>
+        <Paragraph wrapAnywhere>
+          Enviamos um link para uma.pessoa.com.nome.comprido@empresa-de-exemplo.com.br
+        </Paragraph>
+      </Paper>
+    </Box>
+  ),
+};
+
 export const WithCustomStyling: Story = {
   render: () => (
     <Stack spacing={3}>

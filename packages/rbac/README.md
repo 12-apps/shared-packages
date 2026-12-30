@@ -15,7 +15,7 @@ all host-supplied data.
 | Import | Contents |
 | --- | --- |
 | `@12-apps/rbac` | core + composition (`composePermissions`) + governance + this package's own `RBAC_PERMISSIONS` |
-| `@12-apps/rbac/react` | `RbacProvider`, `useCan`, `usePermission`, `<Can>`, and the packaged admin screens |
+| `@12-apps/rbac/react` | `RbacProvider`, `useCan`, `usePermission`, `<Can>`, and the packaged admin screens, for the web and for React Native (`react-native` condition) |
 | `@12-apps/rbac/react/permissions` | the permission check alone (`RbacProvider`, `useCan`, `usePermission`, `useRbacPermissions`, `<Can>`), plain React with a `react-native` condition: the entry a screen that runs on every device imports |
 | `@12-apps/rbac/react/labels` | the label composer alone (`createRbacLabels`, `RbacLabels`, `RbacLabelVocabulary`), plain TypeScript with a `react-native` condition: the entry a screen that runs on every device imports to name a role or a permission outside the packaged screens |
 | `@12-apps/rbac/react/store-chain` | a store's network port and its copy alone (`createStoreChainPort`, `PT_BR_STORE_CHAIN_COPY`, `EN_US_STORE_CHAIN_COPY`, their types and `RbacTransport`), plain TypeScript with a `react-native` condition: the entry a host screen that runs on every device imports to bind a store's Equipe to its network |
@@ -362,7 +362,7 @@ const permissions = await rbac.getPermissions(userId, tenantId);
 
 A screen that must also run under React Native imports the check from
 `@12-apps/rbac/react/permissions` instead. `@12-apps/rbac/react` carries the
-MUI admin screens, which reach the DOM; the `permissions` entry re-exports only
+admin screens and everything they draw with; the `permissions` entry re-exports only
 the provider, the hooks and `<Can>`, imports nothing but `react`, and declares a
 `react-native` export condition. It is the same context, not a copy: a provider
 mounted from either entry feeds a hook read from the other, so a host keeps its
@@ -373,6 +373,49 @@ import { usePermission } from '@12-apps/rbac/react/permissions';
 
 const canRefund = usePermission('orders:refund');
 ```
+
+## React Native: the same admin screens
+
+`createWebRbac` and `rbacWebManifest` resolve on a device too, under the same
+import paths and with the same names. The screens are one source drawn with
+`@12-apps/ui`; Metro picks the native entry by its `react-native` condition,
+and that entry imports no router, so `react-router-dom` is not needed there.
+
+```tsx
+import { createWebRbac, PT_BR_RBAC_WEB_COPY } from '@12-apps/rbac/react';
+
+const { page: TeamAndRoles, MemberScreen } = createWebRbac({
+  apiBase: 'https://api.example.com/api/admin/acme', // absolute: a device has no page origin
+  tenantSlug: 'acme',
+  catalog,
+  copy: PT_BR_RBAC_WEB_COPY,
+  transport, // your session's own fetch
+  navigate: { member: (userId) => navigation.navigate('Member', { userId }) },
+});
+
+const Member = ({ route }) => <MemberScreen userId={route.params.userId} />;
+```
+
+What differs from the web, because a device has no address bar:
+
+- **The member comes by prop.** `MemberScreen` takes an optional `userId`. On
+  the web the route parameter still answers and the prop is not needed. With
+  neither, the screen says the person was not found and asks the server for
+  nothing.
+- **Search, filters, order and page live in memory.** They are kept while the
+  reader changes tab or opens a member and comes back, as long as the surface
+  that `createWebRbac` returned stays the same. They are **lost when the
+  screens unmount** for good or the app restarts; on the web they are in the
+  URL. A list must unmount within one second of the reader opening a member or
+  a role's holders from it: one still mounted after that counts as never left.
+  When the app's own navigation leaves the lists, both tabs start afresh the
+  next time. Call `createWebRbac` once, outside a component, so they are not lost at
+  each render.
+- **Breadcrumb links need `NavigationProvider`** from `@12-apps/ui`, as any
+  link does on a device. A crumb with no address is plain text.
+
+A device app installs what `@12-apps/ui` needs there: `react-native`,
+`react-native-svg` and `react-native-safe-area-context`.
 
 ## Portability: a toy second host (a blog)
 

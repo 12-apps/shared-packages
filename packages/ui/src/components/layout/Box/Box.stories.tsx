@@ -4,6 +4,7 @@ import React from 'react';
 import { Box } from './Box';
 import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
+import { Heading } from '../../typography/Heading/Heading';
 import { Text } from '../../typography/Text/Text';
 import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
@@ -568,6 +569,21 @@ function FadedDemo() {
 /** `grayscale="faded"` with `transition="filter"`: a part out of reach until an earlier one is done. */
 export const GrayscaleFaded: Story = { render: () => <FadedDemo /> };
 
+function HiddenDemo(): React.JSX.Element {
+  const [away, setAway] = React.useState(true);
+  return (
+    <Box gap={2} p={2} align="start">
+      <Box hidden={away} bg="paper" bordered radius="md" p={2} dataTestId="hidden">
+        <Text>Convite por link</Text>
+      </Box>
+      <Button onClick={() => setAway(!away)}>{away ? 'Mostrar' : 'Esconder'}</Button>
+    </Box>
+  );
+}
+
+/** `hidden`: not drawn and out of reach, and still mounted, so what it holds keeps its state. */
+export const Hidden: Story = { render: () => <HiddenDemo /> };
+
 /** `shadow`: every step, and a box with none. */
 export const Shadows: Story = {
   render: () => (
@@ -633,6 +649,49 @@ export const ActionGrounds: Story = {
       <Box role="status" bg="inverse" radius="md" p={1.5} dataTestId="status-band">
         <Text ink="inverseDefault" weight="semibold">Sem conexão: mostrando os últimos dados</Text>
       </Box>
+    </Box>
+  ),
+};
+
+/** `bg="divider"`: the theme's divider colour as a ground, so the gaps of a grid or a wrapping row read as lines. */
+export const DividerGround: Story = {
+  render: () => (
+    <Box columns={3} gap={0.125} bg="divider" width={320} dataTestId="ground-divider">
+      {['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis'].map((label) => (
+        <Box key={label} bg="paper" p={1.5}>
+          <Text>{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** A padding spelled `rem(N)` follows the type scale, as `radius` does; a number stays spacing units. */
+export const RemPadding: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      <Box bg="paper" bordered p="rem(12)" dataTestId="padding-rem">
+        <Text>12 px de desenho em rem</Text>
+      </Box>
+      <Box bg="paper" bordered pt="rem(68)" px={2} pb="rem(8)" dataTestId="padding-rem-top">
+        <Text>68 px no topo</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `takesNoRoom`: a sticky bar that lies over the content, which starts where the bar does and scrolls under it. */
+export const PinnedTakesNoRoom: Story = {
+  render: () => (
+    <Box scroll height={180} width={320} bordered dataTestId="pinned-scroller">
+      <Box position="sticky" top={0} zIndex={1} height={44} takesNoRoom justify="center" px={1.5} bg="paper" bordered="bottom" dataTestId="pinned-bar">
+        <Text weight="bold">Sobre o conteúdo</Text>
+      </Box>
+      {Array.from({ length: 8 }, (_, index) => (
+        <Box key={index} p={1.5} bg={index % 2 === 0 ? 'hover' : 'selected'}>
+          <Text>{`Linha ${index + 1}`}</Text>
+        </Box>
+      ))}
     </Box>
   ),
 };
@@ -946,6 +1005,28 @@ export const PxSizes: Story = {
       <Box direction="row" align="center" gap={1}>
         <Box width={24} height={24} shrink={0} radius="full" bg="success" dataTestId="design-size" />
         <Text>Etapa conferida</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `text`: the look of the words inside, said once. A `Text` that states its own keeps it, and the nearer box wins. */
+export const WordsInside: Story = {
+  render: () => (
+    <Box direction="row" gap={2} wrap align="start">
+      <Box text={{ align: 'center', color: 'secondary' }} bordered radius="md" p={2} gap={1} width={240} dataTestId="words-secondary">
+        <Heading level="h4">Pedido enviado</Heading>
+        <Text>Acompanhe a entrega por aqui.</Text>
+        <Text color="success">Pago</Text>
+        <Box text={{ align: 'end' }}><Text>Chega hoje</Text></Box>
+        <Button>Ver o pedido</Button>
+      </Box>
+      <Box bg="soft-success" text={{ color: 'success', ink: 'onTint' }} radius="md" p={2} gap={1} width={240} dataTestId="words-soft">
+        <Text weight="bold">Mesa livre</Text>
+        <Text size="sm">Pronta para o próximo cliente.</Text>
+      </Box>
+      <Box bg="primary" text={{ color: 'primary', ink: 'onFill', noWrap: true }} radius="md" p={2} gap={1} dataTestId="words-fill">
+        <Text>Uma linha só, sem quebrar</Text>
       </Box>
     </Box>
   ),

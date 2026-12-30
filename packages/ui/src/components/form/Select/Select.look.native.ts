@@ -75,9 +75,9 @@ export function menuStyle(theme: UiTheme, maxHeight: number): ViewStyle {
 }
 
 /** One `MenuItem`: 48px tall at least, 6px by 16px of padding, washed when selected. */
-export function optionStyle(theme: UiTheme, selected: boolean, disabled: boolean): ViewStyle {
+export function optionStyle(theme: UiTheme, selected: boolean, disabled: boolean, touchRow: boolean): ViewStyle {
   return {
-    minHeight: SELECT_MENU.itemMinHeight,
+    minHeight: touchRow ? SELECT_MENU.touchRowMinHeight : SELECT_MENU.itemMinHeight,
     justifyContent: 'center',
     paddingVertical: SELECT_MENU.itemPaddingVertical,
     paddingHorizontal: SELECT_MENU.itemPaddingHorizontal,
@@ -97,3 +97,10 @@ export function optionTextStyle(theme: UiTheme): TextStyle {
     lineHeight: INPUT_LINE_HEIGHT,
   };
 }
+
+/** `tickChosen`: the label takes the row's room and the tick stands at its end. */
+export const TICKED_ROW = {
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
+  label: { flexGrow: 1, flexShrink: 1 },
+  tick: { paddingLeft: SELECT_MENU.tick.gap, fontWeight: `${SELECT_MENU.tick.weight}` },
+} as const satisfies Record<string, ViewStyle | TextStyle>;

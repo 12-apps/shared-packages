@@ -10,6 +10,7 @@ import { Card } from '../../layout/Card/Card';
 import { Text } from '../../typography/Text/Text';
 
 import type { StepCardItem, StepCardListProps, StepCardState } from './StepCardList.types';
+import { ownWords } from '../../../platform/words-around';
 
 /** Material's `Check` glyph, drawn in place so the list pulls in no icon chunk. */
 const CHECK_PATH = 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z';
@@ -290,7 +291,7 @@ export function StepCardList({
   useEffect(() => {
     drawn.current = true;
   }, []);
-  return (
+  return ownWords(
     <Box
       component="ol"
       aria-label={ariaLabel}

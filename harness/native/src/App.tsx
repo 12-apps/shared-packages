@@ -7,11 +7,14 @@ import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
+import { AuditTrailView } from './AuditTrailView';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { RbacView } from './RbacView';
 import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
+import { DialogPlacementSection } from './DialogPlacementSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FeatureFlagsSection } from './FeatureFlagsSection';
 import { FormKinds } from './FormKinds';
@@ -21,10 +24,12 @@ import { NotificationsSection } from './NotificationsSection';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ShellSection } from './ShellSection';
+import { TenantLifecycleView } from './TenantLifecycleView';
 import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
 import { ProductResearchView } from './ProductResearchView';
+import { AuthScreensSection } from './AuthScreensSection';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -33,29 +38,36 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications', 'rbac']);
 
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element> = {
   camera: () => <CameraSection />,
+  rbac: () => <RbacView />,
   autocomplete: () => <AutocompleteSections />,
   'creatable-select': () => <CreatableSelectSections />,
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
+  'audit-trail': () => <AuditTrailView fontScale={Number(queryParam('fontScale')) || undefined} />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  'dialog-placement': () => <DialogPlacementSection />,
   route: () => <RouteSections />,
   shell: (mode) => <ShellSection mode={mode} />,
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
+  'auth-screens': () => <AuthScreensSection />,
   'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
+  'tenant-lifecycle': () => <TenantLifecycleView screen={queryParam('screen') ?? 'page'} state={queryParam('state')} />,
 };
 
 // The research's caveats open over the screen, at the root's host too.
 PORTAL_VIEWS.add('product-research');
+// The close's dialog and the archive's panel do too.
+PORTAL_VIEWS.add('tenant-lifecycle');
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' }): React.JSX.Element {
@@ -91,9 +103,12 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `PortalHost` mounted at the root, and `?view=tutorial` the tour over its
  * targets, under one too.
  * `?view=creatable-select` is the CreatableSelect's, the same way.
+ * `?view=rbac` is the roles, the roster and one member of
+ * `@12-apps/rbac/react`, the same way.
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=dialog-placement` is a `Dialog` placed by the window's width.
  * `?view=route` is a route that crashes and a list with no address bar
  * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=shell` is the shell of an app (`@12-apps/app-shell/react`), whose
@@ -102,15 +117,19 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
+ * `?view=audit-trail` renders the trail of `@12-apps/audit` alone.
  * `?view=product-research` renders the research screens of
  * `@12-apps/product-research-ui`, `&read=fails` a research that cannot be read.
+ * `?view=tenant-lifecycle` renders the lifecycle screens of `@12-apps/tenant`:
+ * the close page, `&screen=platform` the archive, `&screen=gone` the refusal.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
  * mounted at the root. `?view=notifications` is the bell, the panel and the
  * preferences screen of `@12-apps/notifications/react`, the same way.
  * `?view=feature-flags` is the management screen of
- * `@12-apps/feature-flags/react`. The toast container and the
+ * `@12-apps/feature-flags/react`. `?view=auth-screens` renders the screens of
+ * `@12-apps/auth/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */

@@ -8,7 +8,7 @@ import {
   contentTypeOf,
   pickAvatarContent,
 } from './Avatar.helpers';
-import { avatarStatusDotStyle } from './Avatar.look.native';
+import { avatarInk, avatarStatusDotStyle } from './Avatar.look.native';
 import { GROUP_MAX, GROUP_OVERLAP, avatarAccent, statusColor } from './Avatar.metrics';
 import {
   AvatarSurface,
@@ -49,6 +49,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
     icon,
     bordered,
     color,
+    fill,
     src,
     alt,
     children,
@@ -91,6 +92,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       variant,
       size,
       color,
+      fill,
       glow,
       bordered,
       clickable,
@@ -99,13 +101,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       imgSrc: imageError ? undefined : src,
       alt,
       ariaLabel: alt || EN_US_AVATAR_LABELS.name,
-      content: contentNode({
-        pick,
-        children,
-        fallback,
-        icon,
-        ink: avatarAccent(theme, color).contrastText,
-      }),
+      content: contentNode({ pick, children, fallback, icon, ink: avatarInk(theme, color, imageError ? undefined : fill) }),
       contentType: contentTypeOf(pick),
       testID: avatarId,
       idFor,

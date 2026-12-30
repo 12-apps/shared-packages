@@ -1,4 +1,5 @@
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { TextWeight } from '../../typography/Text/Text.base';
 
 /**
  * What a `Textarea` is on both renderers: the props the web and the native
@@ -30,6 +31,12 @@ export interface TextareaSharedProps {
    * Label for the textarea
    */
   label?: string;
+
+  /**
+   * The weight of the label, by the names `Text`'s `weight` takes. Medium (500)
+   * when unset.
+   */
+  labelWeight?: TextWeight;
 
   /**
    * How many lines of its own text the box opens at, in every variant.

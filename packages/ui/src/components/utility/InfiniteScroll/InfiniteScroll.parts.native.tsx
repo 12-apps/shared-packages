@@ -9,6 +9,7 @@ import { Progress } from '../../data-display/Progress/Progress.native';
 import { Text } from '../../typography/Text/Text.native';
 
 import { INFINITE_SCROLL, INFINITE_SCROLL_SPACING } from './InfiniteScroll.metrics';
+import { ownWords } from '../../../platform/words-around';
 
 /** A design px on the theme's type scale, as the web's `rem` draws it. */
 export const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
@@ -20,7 +21,7 @@ const centred = (theme: UiTheme) => ({
 /** The spinner and `loadingText` beside it; a long line wraps rather than leaving the row. */
 export const DefaultLoader: React.FC<{ loadingText: string }> = ({ loadingText }) => {
   const theme = useUiTheme();
-  return (
+  return ownWords(
     <View style={[styles.row, centred(theme)]}>
       <Progress variant="circular" circularSize={dp(theme, INFINITE_SCROLL.loaderSize)} />
       <Text
@@ -35,7 +36,7 @@ export const DefaultLoader: React.FC<{ loadingText: string }> = ({ loadingText }
 
 export const DefaultEndMessage: React.FC<{ endText: string }> = ({ endText }) => {
   const theme = useUiTheme();
-  return (
+  return ownWords(
     <View style={[styles.row, centred(theme)]}>
       <Text size="sm" color="secondary" align="center" style={styles.shrink}>
         {endText}
