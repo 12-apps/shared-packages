@@ -47,10 +47,20 @@ export async function exportedParts(entries: Record<string, string>, modules: Mo
 
 /** The ids React and the libraries count up: they say how many were drawn before, not what is drawn. */
 const settled = (html: string): string =>
-  html.replace(/<script[^>]*><\/script>|\bid="[^"]*"|url\([^)]*\)/g, '').replace(/[:«]r[0-9a-z]+[:»]|_r_[0-9a-z]+_|\br[0-9a-z]{1,3}(?=\b)/g, 'ID').replace(/\b(mui|radix)-\d+\b/g, 'ID');
+  html.replace(/\brandom=\d+/g, '').replace(/url\([^)]*\)/g, '').replace(/[:«]r[0-9a-z]+[:»]|_r_[0-9a-z]+_|\br[0-9a-z]{1,3}(?=\b)/g, 'ID').replace(/\b(mui|radix)-\d+\b/g, 'ID');
 /** For a story that never draws the same class names twice: it writes one of those ids in its styles. */
 const unhashed = (html: string): string => html.replace(/\bcss-\w+/g, 'css');
-const hasWords = (html: string): boolean => />[^<>{}]*\p{L}{2,}[^<>{}]*</u.test(html.replace(/<style[\s\S]*?<\/style>/g, ''));
+const isWord = (node: Node): boolean => node.nodeType === Node.TEXT_NODE && /\p{L}{2,}/u.test(node.textContent ?? '');
+
+/** The page as it stands, and whether a word is on it. */
+type Page = { html: string; worded: boolean };
+function pageNow(): Page {
+  const page = document.body.cloneNode(true) as HTMLElement;
+  for (const script of page.querySelectorAll('script')) if (script.textContent === '') script.remove();
+  for (const named of page.querySelectorAll('[id]')) named.removeAttribute('id');
+  const worded = [page, ...page.querySelectorAll('*')].some((one) => one.localName !== 'style' && [...one.childNodes].some(isWord));
+  return { html: settled(page.innerHTML), worded };
+}
 
 /** A story that cannot draw here says so, and its parts still ask for one that can. */
 class Edge extends React.Component<React.PropsWithChildren, { failed: boolean }> {
@@ -89,28 +99,30 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
   const now = { said: false, drawn: new Map<string, React.ReactElement<{ children?: React.ReactNode }>>(), probed: undefined as string | undefined };
 
   const Around = ({ children }: React.PropsWithChildren): React.ReactNode => wordsInside({ text: now.said ? SAID : undefined }, children);
-  /** A part the story writes stands inside the container; the story's own words stand outside it, as they would in a page. */
+  /** A part the story writes stands inside the container, whether or not it lets it through; the story's own words stand outside it, as they would in a page. */
   const place = (element: React.ReactElement, name: string): React.ReactNode => {
     now.drawn.set(name, element as React.ReactElement<{ children?: React.ReactNode }>);
     if (name === now.probed) return <Around>{React.cloneElement(element, {}, <Text>{PROBE}</Text>)}</Around>;
     if (now.probed !== undefined) return element;
     if (CALLERS.has(name)) return ownWords(element);
-    return through.has(name) ? element : <Around>{element}</Around>;
+    return <Around>{element}</Around>;
   };
   written.as = (element, type, key) => {
     const name = names.get(type);
-    return name === undefined ? element : <React.Fragment key={key}>{place(element, name)}</React.Fragment>;
+    // A part the package keeps to itself, or a helper of the story: only an exported part can stand in a caller's box.
+    if (name === undefined) return isComponent(type) ? <React.Fragment key={key}>{ownWords(element)}</React.Fragment> : element;
+    return <React.Fragment key={key}>{place(element, name)}</React.Fragment>;
   };
 
-  const htmlOf = (Drawn: React.ComponentType, inside: boolean, read = () => document.body.innerHTML): string => {
+  const drawnAs = <Read,>(Drawn: React.ComponentType, inside: boolean, read: () => Read): Read => {
     now.said = inside;
     const { unmount } = render(frame(<Edge><Drawn /></Edge>));
-    const html = settled(read());
+    const page = read();
     unmount();
     cleanup();
-    return html;
+    return page;
   };
-  const probe = (): string => [...document.body.querySelectorAll('*')].find((one) => one.childElementCount === 0 && one.textContent === PROBE)?.outerHTML ?? '';
+  const probe = (): string => settled([...document.body.querySelectorAll('*')].find((one) => one.childElementCount === 0 && one.textContent === PROBE)?.outerHTML ?? '');
 
   const componentOf = (story: Story, meta: Meta): React.ComponentType => {
     const args = { ...meta.args, ...story.args };
@@ -141,10 +153,10 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
   const folders = [...new Set(parts.map(({ folder }) => folder))];
 
   /** Each sample that opens a part over the page, drawn alone and inside the container. */
-  const openOverlays = async (): Promise<{ sample: string; before: string; after: string }[]> => {
+  const openOverlays = async (): Promise<{ sample: string; before: Page; after: Page }[]> => {
     const opened = [];
     for await (const [sample, Drawn] of storiesIn(samples)) {
-      if (sample.includes(' Open')) opened.push({ sample, before: htmlOf(Drawn, false), after: htmlOf(Drawn, true) });
+      if (sample.includes(' Open')) opened.push({ sample, before: drawnAs(Drawn, false, pageNow), after: drawnAs(Drawn, true, pageNow) });
     }
     return opened;
   };
@@ -159,32 +171,33 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
 
     it.each(folders)('draws the same inside a container that says everything: %s', async (folder) => {
       const wanted = new Set(parts.filter((part) => part.folder === folder).map(({ name }) => name).filter((name) => !(name in notDrawn)));
-      const files = [
+      const own = [
         ...Object.keys(stories).filter((file) => folderOf(file).replace(/\/(stories|__stories__)$/, '') === folder),
         ...new Set([...wanted].flatMap((name) => elsewhere[name] ?? [])),
-        ...samples,
       ];
       const passed: string[] = [];
+      const unread = new Set(wanted);
       const inside: string[] = [];
-      for await (const [name, Drawn] of storiesIn(files)) {
-        if (wanted.size === 0) break;
+      // Every story of the folder, not the first that draws each part: a label, an end or an error is often in one story only.
+      for await (const [name, Drawn] of storiesIn([...own, ...samples])) {
+        if (wanted.size === 0 && !own.some((file) => name.startsWith(file))) break;
         now.drawn = new Map();
-        const alone = htmlOf(Drawn, false);
-        if (alone.includes('data-failed')) continue;
-        const fresh = [...now.drawn].filter(([part]) => wanted.has(part));
-        const worded = hasWords(alone);
-        if (!fresh.some(([part]) => worded || wordless.includes(part))) continue;
-        const within = htmlOf(Drawn, true);
-        const steady = within === alone || htmlOf(Drawn, false) === alone ? String : unhashed;
-        expect(steady(within), name).toBe(steady(alone));
-        for (const [part, element] of fresh) {
-          if (!worded && !wordless.includes(part)) continue;
+        const alone = drawnAs(Drawn, false, pageNow);
+        if (alone.html.includes('data-failed')) continue;
+        const drawn = [...now.drawn].filter(([part]) => unread.has(part) || wanted.has(part));
+        const within = drawnAs(Drawn, true, pageNow).html;
+        const steady = within === alone.html || drawnAs(Drawn, false, pageNow).html === alone.html ? String : unhashed;
+        expect.soft(steady(within), name).toBe(steady(alone.html));
+        for (const [part, element] of drawn) {
+          if (!alone.worded && !wordless.includes(part)) continue;
           wanted.delete(part);
-          if (typeof element.props.children === 'function' || element.props.children === undefined) continue;
+          if (!unread.has(part) || typeof element.props.children === 'function' || element.props.children === undefined) continue;
           now.probed = part;
-          const [without, within] = [htmlOf(Drawn, false, probe), htmlOf(Drawn, true, probe)];
+          const [without, within] = [drawnAs(Drawn, false, probe), drawnAs(Drawn, true, probe)];
           now.probed = undefined;
-          if (without !== '') inside.push(part);
+          if (without === '') continue;
+          unread.delete(part);
+          inside.push(part);
           if (without !== within) passed.push(part);
         }
       }
@@ -195,8 +208,8 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
     it('draws the same with its overlays open', async () => {
       const overlays = await openOverlays();
       expect(overlays.length).toBeGreaterThan(4);
-      expect(overlays.filter(({ before }) => !hasWords(before) || before.includes('data-failed'))).toEqual([]);
-      expect(overlays.map(({ after }) => after)).toEqual(overlays.map(({ before }) => before));
+      expect(overlays.filter(({ before }) => !before.worded || before.html.includes('data-failed'))).toEqual([]);
+      expect(overlays.map(({ after }) => after.html)).toEqual(overlays.map(({ before }) => before.html));
     }, 60_000);
   });
 }
