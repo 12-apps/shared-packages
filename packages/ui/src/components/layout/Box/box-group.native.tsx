@@ -160,10 +160,12 @@ function EmptyProbe({ onEmpty, counts, mark, flow }: EmptyProbeProps): React.JSX
     tell(box.parentElement);
   };
   useWatch(holder, look, counts === isFilledCell);
-  // A box that no longer hides when empty is a child of its parent again. The box of a probe is the same as long as it is mounted.
+  // A box that no longer hides when empty is a child of its parent again, which is told: only the box may have rendered. The box of a probe is the same as long as it is mounted.
   React.useLayoutEffect(() => {
     const box = boxOf();
-    return () => void (box && EMPTIED.delete(box));
+    return () => {
+      if (box && EMPTIED.delete(box)) tell(box.parentElement);
+    };
   }, []);
   return <View ref={ref} {...watching(look, flow)} />;
 }

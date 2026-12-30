@@ -488,6 +488,32 @@ describe.each([{ where: 'in a browser', platform: (): void => undefined }, { whe
     }
     expect(drawn).toEqual(['a | c', 'a | inner | c', 'a | c']);
   });
+
+  /** An empty box that goes on hiding or not, or is not there, by the state of what draws it. */
+  const Inner = (): React.JSX.Element | null => {
+    const [now, setNow] = React.useState<'hides' | 'stays' | 'none'>('hides');
+    become = setNow;
+    return now === 'none' ? null : <Box hideWhenEmpty={now === 'hides'} dataTestId="inner"><Nothing /></Box>;
+  };
+  let become: (now: 'hides' | 'stays' | 'none') => void = () => undefined;
+
+  it('divided: a box that no longer hides when empty gets its rule, though the parent does not render', () => {
+    platform();
+    render(<Box divided dataTestId="box"><Item id="a" /><Inner /><Item id="c" /></Box>);
+    const drawn = [inFlow()];
+    for (const now of ['stays', 'hides'] as const) {
+      act(() => become(now));
+      drawn.push(inFlow());
+    }
+    expect(drawn).toEqual(['a | c', 'a | inner | c', 'a | c']);
+  });
+
+  it('divided: an emptied box that is taken away leaves no rule behind', () => {
+    platform();
+    render(<Box divided dataTestId="box"><Item id="a" /><Inner /><Item id="c" /></Box>);
+    act(() => become('none'));
+    expect(inFlow()).toBe('a | c');
+  });
 });
 
 describe('Box (native): what listens to the children is let go', () => {
