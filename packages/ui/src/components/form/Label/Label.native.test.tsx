@@ -4,9 +4,14 @@ import { AccessibilityInfo, Platform, Pressable, Text as RNText, TextInput, type
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Label, type LabelProps } from './index.native';
+import { LABEL_ALPHA } from './Label.metrics';
+import { labelInk } from './Label.styles.native';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
+import { paintedOver } from '../../../tokens/hold-contrast';
+import { roleWash } from '../../../tokens/role-paint';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
 import { Chip } from '../../data-display/Chip/index.native';
 import { Tooltip } from '../../data-display/Tooltip/index.native';
@@ -403,6 +408,19 @@ describe('Label (native): how it is drawn', () => {
   it('has no padding when minimal', () => {
     draw({ variant: 'minimal' });
     expect(label()).toHaveStyle({ paddingTop: '0px', paddingLeft: '0px' });
+  });
+
+  it.each([4.5, 7])('holds the word of a filled label on its own tint, text at %s', (text) => {
+    for (const mode of ['light', 'dark'] as const) {
+      const held = createUiTheme({ mode, contrast: { text }, palette: { primary: '#6366f1', secondary: '#8b5cf6' } });
+      const { paper, default: page } = held.palette.background;
+      for (const color of ['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const) {
+        const ink = labelInk(held, { variant: 'filled', color });
+        for (const ground of paintedOver([roleWash(held.palette[color], LABEL_ALPHA.filled)], [paper, page])) {
+          expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text);
+        }
+      }
+    }
   });
 
   it('writes a gradient, its mark too, in its first stop, neutral borrowing primary', () => {

@@ -12,7 +12,7 @@ import {
 } from './Label.metrics';
 import { glassOf } from '../../../tokens/glass';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { type PaintedRole, roleBannerLine, roleHalo, roleWash, roleWashWord, roleWord } from '../../../tokens/role-paint';
+import { type PaintedRole, roleBannerLine, roleHalo, roleWash, roleWord, roleWordOnWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
@@ -32,7 +32,7 @@ export function labelInk(theme: UiTheme, look: LabelLook): string {
   if (!role) return look.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary');
   // A `filled` label's word stands on the role's own tint, any other on what lies around it.
   return look.variant === 'filled'
-    ? heldOnFill(theme, roleWashWord(role), roleWash(role, LABEL_ALPHA.filled))
+    ? heldOnFill(theme, roleWordOnWash(theme, role, LABEL_ALPHA.filled), roleWash(role, LABEL_ALPHA.filled))
     : heldOnFill(theme, roleWord(role));
 }
 

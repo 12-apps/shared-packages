@@ -17,6 +17,7 @@ import {
   roleWash,
   roleWashWord,
   roleWord,
+  roleWordOnWash,
   roleWordOver,
 } from '../role-paint';
 import { DIALOG_LIFT, dialogPaper } from '../dialog-paper';
@@ -106,6 +107,20 @@ describe('what a role is painted as', () => {
   describe.each(CASES)('a word over a lifted paper: $primary, $mode, text at $text', ({ mode, text, primary }) => {
     const solved = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) });
     const unsolved = createUiTheme({ mode, contrast: { text }, palette: { primary } });
+
+    it('holds the word on its own tint, over the page and the card, and keeps a solved one', () => {
+      for (const theme of [solved, unsolved]) {
+        const { background } = theme.palette;
+        for (const name of [...BRANDS, ...STATUSES]) {
+          const role = theme.palette[name];
+          const word = roleWordOnWash(theme, role, 0.1);
+          if (theme === solved) expect(word).toBe(roleWashWord(role));
+          for (const ground of paintedOver([roleWash(role, 0.1)], [background.paper, background.default])) {
+            expect(exactSeen(word, ground)).toBeGreaterThanOrEqual(text);
+          }
+        }
+      }
+    });
 
     it('keeps an ink that reads there, and moves the others until they do', () => {
       for (const theme of [solved, unsolved]) {

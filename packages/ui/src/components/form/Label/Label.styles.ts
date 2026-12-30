@@ -12,8 +12,8 @@ import {
   roleLine,
   roleSelectedWord,
   roleWash,
-  roleWashWord,
   roleWord,
+  roleWordOnWash,
 } from '../../../tokens/role-paint';
 import { accentFor, rem } from '../../../tokens/scales';
 import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
@@ -53,6 +53,10 @@ const roleOf = (theme: Theme, { error, disabled, color }: LabelStyleFlags): Pain
   return disabled || color === 'neutral' ? undefined : accentFor(theme, color);
 };
 
+/** The role as the word of a label tinted with `share` of it: what lies around the label shows through the tint. */
+const tintedWord = (theme: Theme, role: PaintedRole, share: number): string =>
+  heldOnFill(theme, roleWordOnWash(theme, role, share), roleWash(role, share));
+
 /**
  * The text colour, which error and disabled override before the palette is
  * consulted at all. Resolved once and threaded through — the variant styles
@@ -62,9 +66,7 @@ export const textColor = (theme: Theme, flags: LabelStyleFlags): string => {
   const role = roleOf(theme, flags);
   if (role) {
     // A `filled` label's word stands on the role's own tint, any other on what lies around it.
-    return flags.variant === 'filled'
-      ? heldOnFill(theme, roleWashWord(role), roleWash(role, LABEL_ALPHA.filled))
-      : heldOnFill(theme, roleWord(role));
+    return flags.variant === 'filled' ? tintedWord(theme, role, LABEL_ALPHA.filled) : heldOnFill(theme, roleWord(role));
   }
   return flags.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary');
 };
@@ -110,10 +112,10 @@ interface SurfaceInput {
  * the `onClick ? {…} : {}` in every arm was saying.
  */
 const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
-  filled: ({ theme, flags, tint }) => ({
+  filled: ({ theme, flags, role, tint, ink }) => ({
     backgroundColor: tint(LABEL_ALPHA.filled),
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
-    '&:hover': flags.clickable ? { backgroundColor: tint(0.15) } : {},
+    '&:hover': flags.clickable ? { color: role ? tintedWord(theme, role, 0.15) : ink, backgroundColor: tint(0.15) } : {},
   }),
 
   outlined: ({ theme, flags, role, tint, ink }) => ({
@@ -121,7 +123,7 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
       ? {
-          color: role ? heldOnFill(theme, roleWashWord(role), roleWash(role, 0.05)) : ink,
+          color: role ? tintedWord(theme, role, 0.05) : ink,
           borderColor: role ? roleLine(theme, role) : ink,
           backgroundColor: tint(0.05),
         }

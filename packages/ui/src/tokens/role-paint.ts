@@ -44,6 +44,10 @@ export const roleWashWord = (role: PaintedRole): string => solvedOf(role)?.washI
  */
 export const roleWordOver = (theme: InkTheme, role: PaintedRole, ...ground: readonly InkLayer[]): string => inkFor(theme, { ink: roleWord(role), on: ground });
 
+/** The role as a word on its own {@link roleWash}: the solved ink as it is, else {@link roleWord} held on `strength` of `main`. */
+export const roleWordOnWash = (theme: InkTheme, role: PaintedRole, strength: number): string =>
+  solvedOf(role) ? roleWashWord(role) : roleWordOver(theme, role, roleWash(role, strength));
+
 /** `painted` where it reads as a mark on this theme's page and card, else the role's `ink`. */
 const heldMark = (theme: GroundedTheme, role: PaintedRole, painted: string): string => {
   const grounds = flatGrounds(theme);
