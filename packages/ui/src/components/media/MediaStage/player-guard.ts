@@ -1,21 +1,79 @@
-import type { VideoGuard } from './guard';
-import { createStallTimer } from './stall-timer';
-import type { MediaFailReason } from './types';
-import { loadYouTubeApi, PLAYER_STATE } from './youtube-api';
-import type { YouTubeApi, YouTubePlayer, YouTubePlayerEvent, YouTubePlayerOptions } from './youtube-api';
-import { isYouTubeVideoId } from './youtube-url';
+import type { StageFailReason } from './MediaStage.base';
+import { createStallClock, type ScreenSight } from './stall-clock';
 
-interface YouTubeGuardOptions {
+/**
+ * `VideoEmbed` has the same two. They are written here again, not imported: a chunk
+ * both use is small enough for an app's bundler to fold into its entry, and then a page
+ * with no player downloads it. `__tests__/youtube-player.test.ts` keeps them equal.
+ */
+export const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+export const isVideoId = (videoId: string): boolean => VIDEO_ID.test(videoId);
+
+/** `onStateChange`'s `data`. */
+export const PLAYER_STATE = { unstarted: -1, ended: 0, playing: 1, paused: 2, buffering: 3, cued: 5 } as const;
+
+/** The slice of `YT.Player` the guard drives: the real one on the web, a stand-in for the one in the web view's page on a device. */
+export interface YouTubePlayer {
+  destroy: () => void;
+  mute: () => void;
+  /** Undocumented but long-stable: unloads a player module (`captions`, `cc`). Optional: a stub may lack it. */
+  unloadModule?: (name: string) => void;
+  playVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  /** Seconds, 0 until the player knows it. A live stream reports a real one that does not follow the playhead. Optional: a stub may lack it. */
+  getDuration?: () => number;
+  getPlayerState: () => number;
+}
+
+export interface YouTubePlayerEvent {
+  target: YouTubePlayer;
+  data: number;
+}
+
+export interface YouTubePlayerEvents {
+  onReady: (event: YouTubePlayerEvent) => void;
+  onStateChange: (event: YouTubePlayerEvent) => void;
+  onError: (event: YouTubePlayerEvent) => void;
+}
+
+/** What the player is built with, besides its events. Plain data, so it can cross into a web view. */
+export interface YouTubePlayerSetup {
+  videoId: string;
+  host: string;
+  width: string;
+  height: string;
+  playerVars: Record<string, string | number>;
+}
+
+/** Where the player lives: the one part of an attempt that is the platform's. */
+export interface PlayerPlace {
+  sight: ScreenSight;
+  /** The origin of the page the player is in, which it answers to. */
+  origin: () => string;
+  /** Gets the provider's API. Resolves with what builds the player, or rejects when it cannot be reached. */
+  load: () => Promise<(setup: YouTubePlayerSetup, events: YouTubePlayerEvents) => YouTubePlayer>;
+  /** Takes the player out of the tab order and the accessibility tree. */
+  quiet: (player: YouTubePlayer) => void;
+  /** Removes whatever the API left behind. */
+  clear: () => void;
+}
+
+export interface PlayerGuardOptions {
   /** Milliseconds without progress before the video is a stall (or offline, before the player is ready). A function is read each time the timer is armed. */
   stallMs: number | (() => number);
   /** Called at most once, after the player has been destroyed. */
-  onFail: (reason: MediaFailReason) => void;
-  /** Called when the video starts or stops showing frames, so the slot can swap its poster for the player. */
+  onFail: (reason: StageFailReason) => void;
+  /** Called when the video starts or stops showing clean frames, so a poster can be swapped for the player. */
   onPlaying?: (playing: boolean) => void;
 }
 
-/** The player's host, as the privacy-enhanced domain: it sets no cookie until the viewer plays. */
-const PLAYER_HOST = 'https://www.youtube-nocookie.com';
+/**
+ * Path words of `/embed/` that fit an id's shape and are no video: an embedded
+ * playlist and a channel's current live.
+ */
+const RESERVED = new Set(['videoseries', 'live_stream']);
 /** How often the playhead is read: YouTube has no `timeupdate`. */
 const PROGRESS_MS = 500;
 /** The poster goes up this long before the last frame: more than one playhead read, so the black frame and spinner at the wrap are never seen. */
@@ -32,7 +90,7 @@ const WRAP_GRACE_MS = 5000;
 const OVERLAY_SETTLE_MS = 4500;
 
 /** `onError`'s codes: 2 invalid id, 5 HTML5 player error, 100 removed or private, 101 and 150 embedding not allowed. */
-function reasonOfCode(code: number): MediaFailReason {
+function reasonOfCode(code: number): StageFailReason {
   if (code === 2) return 'invalid';
   if (code === 100) return 'unavailable';
   if (code === 101 || code === 150) return 'embed-blocked';
@@ -44,7 +102,7 @@ function reasonOfCode(code: number): MediaFailReason {
  * annotations, no captions, no related videos from other channels, inline on a
  * phone, and a one-video playlist so the loop restarts without the end screen.
  */
-function playerVars(videoId: string): Record<string, string | number> {
+function playerVars(videoId: string, origin: string): Record<string, string | number> {
   return {
     autoplay: 1,
     mute: 1,
@@ -59,7 +117,7 @@ function playerVars(videoId: string): Record<string, string | number> {
     loop: 1,
     playlist: videoId,
     enablejsapi: 1,
-    origin: window.location.origin,
+    origin,
   };
 }
 
@@ -117,29 +175,21 @@ function silenceCaptions(target: YouTubePlayer): void {
 }
 
 /** Mutes, turns the captions off, takes the frame out of the tab order and starts the video. */
-function prepareFrame(target: YouTubePlayer): void {
+function prepare(target: YouTubePlayer, quiet: PlayerPlace['quiet']): void {
   target.mute();
   silenceCaptions(target);
-  const frame = target.getIframe();
-  // The slot takes no focus: out of the tab order and out of the accessibility tree.
-  frame.tabIndex = -1;
-  frame.setAttribute('aria-hidden', 'true');
+  quiet(target);
   target.playVideo();
 }
 
-/** The API replaces the element it is given with an iframe, so it gets a fresh one inside `host`. */
-function mountPlayer(api: YouTubeApi, host: HTMLElement, videoId: string, events: YouTubePlayerOptions['events']): YouTubePlayer {
-  const target = host.ownerDocument.createElement('div');
-  host.appendChild(target);
-  return new api.Player(target, {
-    videoId,
-    host: PLAYER_HOST,
-    width: '100%',
-    height: '100%',
-    playerVars: playerVars(videoId),
-    events,
-  });
-}
+const setupOf = (videoId: string, origin: string): YouTubePlayerSetup => ({
+  videoId,
+  // The privacy-enhanced domain: it sets no cookie until the viewer plays.
+  host: PLAYER_ORIGIN,
+  width: '100%',
+  height: '100%',
+  playerVars: playerVars(videoId, origin),
+});
 
 interface PlayheadHooks {
   onProgress: () => void;
@@ -225,17 +275,15 @@ function createPlayhead(hooks: PlayheadHooks, current: () => YouTubePlayer | nul
 }
 
 /**
- * Plays a YouTube video muted and looping inside `host`, and reports the first
+ * Plays a YouTube video muted and looping in `place`, and reports the first
  * sign that it will not. The same contract as `guardVideo`: ONE ID, ONE GUARD,
  * ONE VERDICT. The player's error codes, the API not loading and the stall timer
  * race; the first releases the player, then calls `onFail` once, and every later
- * signal finds the guard done and is dropped. `release` is silent and also covers
- * a player still loading: when the API arrives afterwards, nothing is created.
- *
- * `host` must be an empty element React does not manage (the API replaces the
- * element it is given with an iframe); the guard empties it on release.
+ * signal finds the guard done and is dropped. The release it returns is silent and
+ * also covers a player still loading: when the API arrives afterwards, nothing is
+ * created.
  */
-export function guardYouTube(host: HTMLElement, videoId: string, options: YouTubeGuardOptions): VideoGuard {
+export function guardPlayer(place: PlayerPlace, videoId: string, options: PlayerGuardOptions): () => void {
   let done = false;
   let ready = false;
   let player: YouTubePlayer | null = null;
@@ -243,7 +291,7 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
   const hooks = { onProgress: () => stall.arm(), onEarly: (up: boolean) => view.setPlaying(!up), onWrap: () => view.setPlaying(true) };
   const playhead = createPlayhead(hooks, () => player);
 
-  const finish = (reason: MediaFailReason | null): void => {
+  const finish = (reason: StageFailReason | null): void => {
     if (done) return;
     done = true;
     stall.dispose();
@@ -252,12 +300,13 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     const current = player;
     player = null;
     if (current !== null) attempt(() => current.destroy());
-    // Whatever the API left (destroy is not there before the player is ready): no iframe, no sound.
-    while (host.firstChild !== null) host.removeChild(host.firstChild);
+    // Whatever the API left (destroy is not there before the player is ready): no frame, no sound.
+    place.clear();
     if (reason !== null) options.onFail(reason);
   };
 
-  const stall = createStallTimer(
+  const stall = createStallClock(
+    place.sight,
     options.stallMs,
     // Before the player is ready nothing reached YouTube: that is being offline. After, it is a video that does not move.
     () => finish(ready ? 'stall' : 'offline'),
@@ -270,7 +319,7 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     if (done) return;
     ready = true;
     const target = event.target;
-    attempt(() => prepareFrame(target));
+    attempt(() => prepare(target, place.quiet));
     playhead.mark(target);
     playhead.start();
   };
@@ -294,17 +343,17 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
 
   const onError = (event: YouTubePlayerEvent): void => finish(reasonOfCode(event.data));
 
-  if (!isYouTubeVideoId(videoId)) {
+  if (!isVideoId(videoId) || RESERVED.has(videoId)) {
     // A malformed id gives no signal in some engines and an error 2 in others: it is the same fact, so it is reported at once.
     finish('invalid');
-    return { release: () => finish(null) };
+    return () => undefined;
   }
   stall.arm();
-  loadYouTubeApi().then(
-    (api) => {
+  place.load().then(
+    (build) => {
       if (done) return;
       try {
-        player = mountPlayer(api, host, videoId, { onReady, onStateChange, onError });
+        player = build(setupOf(videoId, place.origin()), { onReady, onStateChange, onError });
       } catch {
         finish('error');
       }
@@ -312,5 +361,5 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     () => finish('offline'),
   );
 
-  return { release: () => finish(null) };
+  return () => finish(null);
 }

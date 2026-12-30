@@ -372,3 +372,34 @@ export const Responsive: Story = {
     },
   },
 };
+
+/** The question inside a side panel: it rises from the panel's foot and its veil covers the panel alone. */
+function FootOfAPanel(): React.JSX.Element {
+  const [panel, setPanel] = React.useState<HTMLDivElement | null>(null);
+  const [open, setOpen] = React.useState(false);
+  const close = () => setOpen(false);
+  return (
+    <div ref={setPanel} style={{ position: 'relative', width: 'min(100%, 640px)', height: 480 }}>
+      <Button onClick={() => setOpen(true)}>Leave the panel</Button>
+      <AlertDialog
+        open={open}
+        placement="foot"
+        contentMaxWidth={480}
+        container={panel}
+        emphasis="cancel"
+        title="Leave this product behind?"
+        description="What you chose is lost."
+        cancelText="Keep choosing"
+        confirmText="Leave"
+        onClose={close}
+        onCancel={close}
+        onConfirm={close}
+      />
+    </div>
+  );
+}
+
+export const AtTheFoot: Story = {
+  parameters: { layout: 'padded' },
+  render: () => <FootOfAPanel />,
+};

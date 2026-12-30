@@ -80,7 +80,7 @@ export function brandRole(colour: Typed, g: Ground, { text, nonText, brand }: Ui
     washInk: tone(hex, g.dir, text, [wash]),
     bannerWash: bannerOf(hex, g),
     bannerBorder: over(hex, g.paper, BANNER_LINE),
-    outline: minContrast(hex, g.surfaces) < nonText ? mark : null,
+    outline: minContrast(hex, g.flat) < nonText ? mark : null,
     ...filled(hex, colour, brand),
   };
 }
@@ -129,7 +129,7 @@ export function favouriteRoles(brands: readonly Typed[], g: Ground, { nonText }:
   const { hue } = turnAway(FAVOURITE.anchor, FAVOURITE.band, brands.map(({ H }) => H), STATUS_HUE_GAP);
   const first = solve(FAVOURITE.from[g.mode], FAVOURITE.chroma, hue, g.dir, nonText, [g.paper]);
   const favouriteWash = over(first, g.paper, FAVOURITE.wash);
-  return { favourite: tone(first, g.dir, nonText, [g.paper, g.page, favouriteWash, ...overPhotos(g.paper, DISC_OPACITY)]), favouriteWash };
+  return { favourite: tone(first, g.dir, nonText, [...g.surfaces, favouriteWash, ...overPhotos(g.paper, DISC_OPACITY)]), favouriteWash };
 }
 
 /** MUI's grey ladder in the primary's hue: a stop that would miss its ink (see {@link BrandPalette.grey}) walks until it carries it. */

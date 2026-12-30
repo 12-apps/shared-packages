@@ -50,7 +50,7 @@ function losses(paper: HTMLElement, theme: Theme): Array<{ name: string; now: nu
   });
 }
 
-const slide = <CarouselSlide item={{ id: 'a', title: 'Alpha', content: 'x' }} index={0} isActive clickable={false} variant="cards" onSelect={noop} />;
+const slide = <CarouselSlide item={{ id: 'a', title: 'Alpha', content: 'x' }} index={0} isActive clickable={false} variant="cards" ground={{}} onSelect={noop} />;
 const EDGED: typeof SURFACES = [...SURFACES, ['Carousel slide', slide]];
 
 describe.each([['plain', plain], ['night', night]] as const)('the edge of a raised surface, %s theme', (_theme, theme) => {

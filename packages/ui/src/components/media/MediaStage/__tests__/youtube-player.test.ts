@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { MediaFailReason } from '../types';
-import { guardYouTube } from '../youtube-guard';
+import * as videoEmbed from '../../VideoEmbed/VideoEmbed.core';
+import type { StageFailReason } from '../MediaStage.base';
+import { isVideoId, PLAYER_ORIGIN } from '../player-guard';
+import { guardYouTube } from '../youtube-player';
 import { FakePlayer, installFakeYouTube, removeFakeYouTube } from './fake-youtube';
 
 const ID = 'dQw4w9WgXcQ';
@@ -29,11 +31,11 @@ afterEach(async () => {
 
 /** Starts a guard and lets the (already available) API resolve into a player. */
 async function start(id = ID) {
-  const failSpy = vi.fn<(reason: MediaFailReason) => void>();
+  const failSpy = vi.fn<(reason: StageFailReason) => void>();
   const playingSpy = vi.fn<(playing: boolean) => void>();
   const made = guardYouTube(host, id, { stallMs: STALL_MS, onFail: failSpy, onPlaying: playingSpy });
   await vi.advanceTimersByTimeAsync(0);
-  return { guard: made, onFail: failSpy, onPlaying: playingSpy, player: FakePlayer.instances[0] };
+  return { release: made, onFail: failSpy, onPlaying: playingSpy, player: FakePlayer.instances[0] };
 }
 
 /** A little over the guard's settle time: YouTube's own title bar is gone by then. */
@@ -54,7 +56,7 @@ describe('guardYouTube', () => {
   });
 
   it('starts the wait over when the player stops before it is over, and shows nothing after release', async () => {
-    const { guard, player, onPlaying } = await start();
+    const { release, player, onPlaying } = await start();
     player?.ready();
     player?.emitState(1);
     await vi.advanceTimersByTimeAsync(3000);
@@ -62,7 +64,7 @@ describe('guardYouTube', () => {
     player?.emitState(1);
     await vi.advanceTimersByTimeAsync(3000);
     expect(onPlaying).not.toHaveBeenCalled();
-    guard.release();
+    release();
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     expect(onPlaying).not.toHaveBeenCalled();
   });
@@ -370,12 +372,12 @@ describe('guardYouTube', () => {
   });
 
   it('release is silent, destroys the player, removes the frame and ignores later events', async () => {
-    const { guard, player, onFail, onPlaying } = await start();
+    const { release, player, onFail, onPlaying } = await start();
     player?.ready();
     player?.emitState(1);
     onPlaying.mockClear();
-    guard.release();
-    guard.release();
+    release();
+    release();
     expect(player?.destroy).toHaveBeenCalledTimes(1);
     expect(host.childNodes).toHaveLength(0);
     player?.emitError(100);
@@ -386,20 +388,20 @@ describe('guardYouTube', () => {
   });
 
   it('leaves no timer behind once released, after a start was shown', async () => {
-    const { guard, player } = await start();
+    const { release, player } = await start();
     player?.ready();
     player?.emitState(1);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     expect(vi.getTimerCount()).toBeGreaterThan(0);
-    guard.release();
+    release();
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it('creates no player when released while the API is still loading', async () => {
     removeFakeYouTube();
     const onFail = vi.fn();
-    const guard = guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
-    guard.release();
+    const release = guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
+    release();
     installFakeYouTube();
     (window as unknown as { onYouTubeIframeAPIReady?: () => void }).onYouTubeIframeAPIReady?.();
     await vi.advanceTimersByTimeAsync(1000);
@@ -409,23 +411,23 @@ describe('guardYouTube', () => {
   });
 
   it('still removes the iframe when destroy is not there yet (a player released before it is ready)', async () => {
-    const { guard, player } = await start();
+    const { release, player } = await start();
     player?.destroy.mockImplementation(() => {
       throw new TypeError('player.destroy is not a function');
     });
-    guard.release();
+    release();
     expect(host.childNodes).toHaveLength(0);
   });
 
   it('reports the API not loading as offline at once, and a later retry gets a clean attempt', async () => {
     removeFakeYouTube();
-    const onFail = vi.fn<(reason: MediaFailReason) => void>();
+    const onFail = vi.fn<(reason: StageFailReason) => void>();
     guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
     document.querySelector('script')?.dispatchEvent(new Event('error'));
     await vi.advanceTimersByTimeAsync(0);
     expect(onFail).toHaveBeenCalledExactlyOnceWith('offline');
 
-    const second = vi.fn<(reason: MediaFailReason) => void>();
+    const second = vi.fn<(reason: StageFailReason) => void>();
     guardYouTube(host, ID, { stallMs: STALL_MS, onFail: second });
     expect(document.querySelectorAll('script')).toHaveLength(1);
     installFakeYouTube();
@@ -437,9 +439,18 @@ describe('guardYouTube', () => {
 
   it('reports a script that never answers as offline within the stall budget', async () => {
     removeFakeYouTube();
-    const onFail = vi.fn<(reason: MediaFailReason) => void>();
+    const onFail = vi.fn<(reason: StageFailReason) => void>();
     guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
     await vi.advanceTimersByTimeAsync(STALL_MS);
     expect(onFail).toHaveBeenCalledExactlyOnceWith('offline');
+  });
+});
+
+describe('what it holds in common with VideoEmbed', () => {
+  it('is the same origin and the same rule for an id', () => {
+    expect(PLAYER_ORIGIN).toBe(videoEmbed.PLAYER_ORIGIN);
+    for (const id of [ID, 'abc_DEF-123', '', 'short', `${ID}x`, 'dQw4w9WgXc!', `${ID}\n`]) {
+      expect(isVideoId(id), id).toBe(videoEmbed.isVideoId(id));
+    }
   });
 });

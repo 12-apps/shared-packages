@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { LIGHTNESS_STEP, NEUTRALS, PAGE_BAND } from '../brand-palette.constants';
 import { groundOf, typed } from '../brand-palette.ground';
+import { solveBrandPalette } from '../brand-palette';
+import { roleInk } from '../palette-role';
+import { raisedEdgeColor } from '../raised-paper.core';
+import { createUiTheme } from '../theme';
 import { GENERATED, MODES, type Pair } from './brand-palette.pairs';
+import { exactSeen } from './measure';
 
 const SETTINGS = MODES.flatMap((mode) => [1.3, 3, 4.5].map((nonText) => ({ mode, nonText })));
 
@@ -25,5 +30,23 @@ describe('the ground two fills are given (FUT-9367)', () => {
       for (const each of by) expect(each).toBeCloseTo(by[0] ?? NaN, 9);
       expect((by[0] ?? NaN) / LIGHTNESS_STEP).toBeCloseTo(Math.round((by[0] ?? NaN) / LIGHTNESS_STEP), 6);
     }
+  });
+});
+
+/** Invented brands: a deep, a vivid, an earthy and a grey one, each too dark to be a word on a dark card as typed. */
+const BRANDS: readonly Pair[] = [['#243B6B', '#7A2E4D'], ['#8A1C7C', '#1F6F5C'], ['#6B4A2B', '#31572C'], ['#4A4A4A', '#5C5470']];
+const STATUSES = ['success', 'warning', 'error', 'info'] as const;
+
+describe('a dark card, whose paper MUI lightens at elevation 1', () => {
+  it.each([4.5, 7].flatMap((text) => BRANDS.map(([one, other]) => ({ text, one, other }))))('carries every word at $text and every mark at 3 for $one and $other', ({ text, one, other }) => {
+    const solved = solveBrandPalette({ primary: one, secondary: other, mode: 'dark', contrast: { text } });
+    const { palette } = createUiTheme({ brandPalette: solved });
+    const card = raisedEdgeColor(solved.background.paper, 1);
+    const least = (inks: readonly string[]): number => Math.min(...inks.map((ink) => exactSeen(ink, card)));
+    const words = [roleInk({ palette }, palette.primary), roleInk({ palette }, palette.secondary), ...STATUSES.map((status) => solved[status].main), solved.text.primary, solved.text.secondary];
+    const marks = [solved.primary.mark, solved.secondary.mark, ...STATUSES.map((status) => solved[status].border), solved.text.disabled, solved.border, solved.focus, solved.favourite];
+    expect(least(words)).toBeGreaterThanOrEqual(text);
+    expect(least(marks)).toBeGreaterThanOrEqual(3);
+    expect(solved.belowDeclared.filter(({ ground }) => ground.startsWith('background.'))).toEqual([]);
   });
 });

@@ -233,6 +233,7 @@ const WEB: Record<string, Row[]> = {
   InstallPrompt: line,
   InteractiveTooltip: line,
   InverseTheme: asItHolds,
+  KeepTogether: [[{ children: 'a b' }, 'shares']],
   Label: [
     [{ children: 'Mesa 4' }, 'shares'],
     [{ helperText: '' }, 'shares'],
@@ -387,6 +388,10 @@ const WEB: Record<string, Row[]> = {
   UsableModal: nothingInPlace,
   UserAvatar: shares,
   UserMenu: line,
+  MediaStage: line,
+  StageEmbed: line,
+  StageImage: line,
+  StageVideo: line,
   VideoEmbed: line,
   VirtualGrid: line,
   VirtualList: line,

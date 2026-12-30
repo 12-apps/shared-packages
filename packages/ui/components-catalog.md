@@ -1067,6 +1067,14 @@ Device capabilities a screen draws, with one implementation per platform.
 **Location**: `src/components/media/VideoEmbed`
 **Docs**: `src/components/media/VideoEmbed/VideoEmbed.md`
 
+### MediaStage
+**Purpose**: The pieces of a muted display nobody touches: a black box, a still or its blurred ground, a looping video, a provider's player (web AND React Native)
+**Use Cases**: A signage screen, a kiosk or a menu board that draws its own slide, instead of `<img>`, `<video>` or an `<iframe>` in the screen. A whole slide with fit, poster and one failure signal is `@12-apps/media-player`, built from these; a video a person chose to watch is `VideoEmbed`
+**Features**: `MediaStage`, `StageImage` (`treatment="backdrop"`, `hidden`), `StageVideo` (`poster`), `StageEmbed` (`provider`, `videoId`, `onShown`); `fit`, `alt`, `stallSeconds`; `onFail(reason)` at most once per source, after the media was released. Draws on Chrome 90. Native: `react-native-webview` (optional peer)
+**Native**: yes
+**Location**: `src/components/media/MediaStage`
+**Docs**: `src/components/media/MediaStage/MediaStage.md`
+
 ### HtmlFrame
 **Purpose**: One whole HTML document, shown and nothing more (web AND React Native)
 **Use Cases**: Previewing the e-mail a template will send or a page about to be printed, instead of an `<iframe srcDoc>` in the screen. Not for a page at an address, nor a video (`VideoEmbed`)
@@ -1223,6 +1231,14 @@ Components for text formatting and display.
 **Native**: yes
 **Location**: `src/components/typography/InlineText`
 **Docs**: `src/components/typography/InlineText/InlineText.md`
+
+### KeepTogether
+**Purpose**: A few words of a longer text held on one line (web AND React Native)
+**Use Cases**: A name and its role (`Souza · DRIVER`), a number and its unit, a short `field: value`, inside a `Text`
+**Features**: `from` and `container` hold only from a `Box container`'s width, in the words of `Box` `below`; `held={false}` lets go without unmounting, for a caller that measured no room. Words wider than the whole line wrap, never run past the edge. Native joins the words with no-break spaces
+**Native**: yes
+**Location**: `src/components/typography/KeepTogether`
+**Docs**: `src/components/typography/KeepTogether/KeepTogether.md`
 
 ### Text
 **Purpose**: Inline text with formatting
@@ -1449,6 +1465,7 @@ const CustomCard = ({ children, ...props }) => (
 | File upload from your own control (a tile, a menu item) | FilePicker + the control | UploadButton drawn over a custom face |
 | Scan a QR or a barcode with the camera | QrCamera | — |
 | Play a YouTube video on the page | VideoEmbed | — |
+| Play a muted, looping picture or video nobody touches | MediaStage | VideoEmbed (sound, controls) |
 | Preview an e-mail or another HTML document | HtmlFrame | — |
 | Photo upload in progress | UploadProgress (at the photo) + FormHold | Button `progress` (the action that waits) |
 | Async data states | AsyncStateContainer | LoadingState, ErrorState, EmptyState |
