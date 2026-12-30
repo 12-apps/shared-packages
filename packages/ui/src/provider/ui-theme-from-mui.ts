@@ -6,6 +6,7 @@ import { cssLengthToPx, cssTrackingToEm } from '../tokens/css-units';
 import { resolveDensityFactor } from '../tokens/density.core';
 import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldRadius } from '../tokens/field-radius';
+import type { PaletteExtras } from '../tokens/brand-palette.types';
 import type { UiPaletteColor, UiTheme } from '../tokens/theme';
 import { FONT_WEIGHTS, TYPE_SIZES, WEB_FONT_FAMILY, WEB_MONOSPACE_FONT_FAMILY, type UiHeadingStep } from '../tokens/type-tables';
 import { HEADING_LEVELS, headingMetrics, type HeadingLevel } from '../tokens/typography';
@@ -26,15 +27,31 @@ import { HEADING_LEVELS, headingMetrics, type HeadingLevel } from '../tokens/typ
  * the native side would silently depend on one.
  */
 
-const slot = (color: PaletteColor): UiPaletteColor => ({
-  main: color.main,
-  light: color.light,
-  dark: color.dark,
-  contrastText: color.contrastText,
-  ...(color.hover ? { hover: color.hover } : {}),
-  ...(color.ink ? { ink: color.ink } : {}),
-  ...(color.declared ? { declared: color.declared } : {}),
-});
+/** The `keys` that `from` states. */
+export const pick = <T extends object, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> =>
+  Object.fromEntries(keys.flatMap((key) => (from[key] === undefined ? [] : [[key, from[key]]]))) as Pick<T, K>;
+
+/** What a solved palette states beside its roles: {@link PaletteExtras}. */
+export const EXTRAS = [
+  'border',
+  'band',
+  'shelf',
+  'elevation',
+  'common',
+  'focus',
+  'scrim',
+  'shadow',
+  'shadowTint',
+  'scrimTint',
+  'favourite',
+  'favouriteWash',
+  'selectedPillBorder',
+  'promo',
+] as const satisfies readonly (keyof PaletteExtras)[];
+
+/** A solved role has every field it was solved with; of any other, the ones this package reads. */
+const slot = (color: PaletteColor): UiPaletteColor =>
+  color.outline === undefined ? pick(color, ['main', 'light', 'dark', 'contrastText', 'hover', 'ink', 'declared']) : { ...color };
 
 function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
   return Object.fromEntries(
@@ -70,33 +87,15 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       info: slot(palette.info),
       danger: slot(palette.error),
       neutral: accentFor(theme, 'neutral'),
-      text: {
-        primary: palette.text.primary,
-        secondary: palette.text.secondary,
-        disabled: palette.text.disabled,
-      },
-      background: { default: palette.background.default, paper: palette.background.paper },
+      text: pick(palette.text, ['primary', 'secondary', 'disabled']),
+      background: pick(palette.background, ['default', 'paper']),
       divider: palette.divider,
-      action: {
-        active: palette.action.active,
-        hover: palette.action.hover,
-        selected: palette.action.selected,
-        disabled: palette.action.disabled,
-        disabledBackground: palette.action.disabledBackground,
-        focus: palette.action.focus,
-      },
-      grey: {
-        50: palette.grey[50],
-        100: palette.grey[100],
-        200: palette.grey[200],
-        300: palette.grey[300],
-        400: palette.grey[400],
-        500: palette.grey[500],
-        600: palette.grey[600],
-        700: palette.grey[700],
-        800: palette.grey[800],
-        900: palette.grey[900],
-      },
+      action: pick(palette.action, ['active', 'hover', 'selected', 'disabled', 'disabledBackground', 'focus']),
+      grey: pick(palette.grey, [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+      // The extras are read off a palette that states a `band`. A solved one always does, and a host that builds its own
+      // MUI theme may state one too, and then gets its own extras back. On any other, `common` and the grey accents are
+      // MUI's own, so they are left out.
+      ...(palette.band === undefined ? {} : { ...pick(palette, EXTRAS), grey: { ...palette.grey } }),
     },
     spacing: (units: number) => units * unit,
     spacingUnit: unit,
@@ -112,13 +111,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       weights: FONT_WEIGHTS,
       heading: headingSteps(theme),
     },
-    zIndex: {
-      appBar: theme.zIndex.appBar,
-      drawer: theme.zIndex.drawer,
-      modal: theme.zIndex.modal,
-      snackbar: theme.zIndex.snackbar,
-      tooltip: theme.zIndex.tooltip,
-    },
+    zIndex: pick(theme.zIndex, ['appBar', 'drawer', 'modal', 'snackbar', 'tooltip']),
     breakpoints: { ...theme.breakpoints.values },
     ...(theme.contrast ? { contrast: theme.contrast } : {}),
     ...(theme.captionFade === undefined ? {} : { captionFade: theme.captionFade }),

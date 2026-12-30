@@ -2,7 +2,7 @@ import { alpha, isReadable } from './color';
 import { resolveContrast, type UiContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 import { type Surfaced, type SurfaceKeys, wordGrounds } from './page-around';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
 import { remember } from './remember';

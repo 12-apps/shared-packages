@@ -4,7 +4,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import { surfaceGround, tileGround, type Ground } from './mapGround';
 import { CONTROL_FACE, MARKER } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
-import { uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
 import { rem } from '../../../tokens/relative';
 
 const cssGradient = ([from, to]: Ground): string =>

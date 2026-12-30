@@ -1,4 +1,4 @@
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_TIMELINE_LABELS } from '../../../copy/en-US.timeline';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
@@ -49,7 +49,7 @@ export const Timeline: FC<TimelineProps> = ({
   alternating = false,
   onItemClick,
   labels: labelOverrides }) => {
-  const labels = resolveLabels(EN_US_UI_LABELS.timeline, labelOverrides);
+  const labels = resolveLabels(EN_US_TIMELINE_LABELS, labelOverrides);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [expandedItems, setExpandedItems] = React.useState<ReadonlySet<string>>(new Set());
 

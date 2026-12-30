@@ -2,7 +2,8 @@ import { alpha, type CSSObject, type Theme } from '@mui/material/styles/index.js
 
 import { fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
-import { fieldWell, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { fieldWell } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
 import { FONT_PX, METRICS, PANEL_SHADOW, SHEET_MAX_HEIGHT, TINT_ALPHA, rowIndentPx } from './PickerSheet.metrics';

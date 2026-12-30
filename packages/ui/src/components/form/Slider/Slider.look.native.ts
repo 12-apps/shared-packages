@@ -4,7 +4,8 @@ import type { SliderBaseProps } from './Slider.base';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { inkFadedWith } from '../../../tokens/glass';
-import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { inkOver, type UiTheme } from '../../../tokens/theme';
 import { wordHere } from '../../../tokens/words-on-fill';
 
