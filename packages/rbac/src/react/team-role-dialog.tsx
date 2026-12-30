@@ -10,7 +10,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import type { RbacApiClient, TeamMemberWire } from './api';
 import type { TeamRoleDialogCopy } from './copy';
 import type { RbacLabels } from './labels';
-import { RefusalAlert } from './refusal-alert';
+import { RefusalAlert, useFocusAfterRefusal } from './refusal-alert';
 import type { RefusalAction } from './team-screen-parts';
 import type { RbacRefusal } from './transport';
 
@@ -139,6 +139,7 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
     systemRoles,
     availableCustomRoles,
   );
+  const { button, sent } = useFocusAfterRefusal(busy, refusal !== null);
 
   const group = (
     title: string,
@@ -191,7 +192,11 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
             {copy.cancelAction}
           </Button>
           <Button
-            onClick={() => props.onSave([...kept, ...selected])}
+            ref={button}
+            onClick={() => {
+              sent();
+              props.onSave([...kept, ...selected]);
+            }}
             disabled={!valid || busy}
             dataTestId="role-edit-save"
           >
@@ -206,6 +211,8 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
 interface RoleEditDialogProps extends Omit<RoleEditBodyProps, 'member'> {
   /** The member being edited, or null when the dialog is closed. */
   member: MemberWithRoles | null;
+  /** The close button's name. */
+  closeLabel?: string;
 }
 
 export function RoleEditDialog(props: RoleEditDialogProps): JSX.Element {
@@ -217,6 +224,7 @@ export function RoleEditDialog(props: RoleEditDialogProps): JSX.Element {
       title={member ? copy.title(member.name ?? member.email) : copy.fallbackTitle}
       size="sm"
       showCloseButton
+      closeLabel={props.closeLabel}
       dataTestId="role-edit-dialog"
     >
       {member && <RoleEditBody {...props} member={member} />}

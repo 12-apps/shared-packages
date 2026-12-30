@@ -253,6 +253,7 @@ function MemberRoles(props: {
       availableCustomRoles={props.customRoles}
       labels={screen.labels}
       copy={screen.copy.teamRoleDialog}
+      closeLabel={screen.copy.closeLabel}
       busy={editor.busy}
       refusal={editor.refusal}
       refusalTitle={screen.copy.teamScreen.errorTitle}

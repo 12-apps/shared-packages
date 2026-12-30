@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MenuSelect } from '../menu';
+import { OpensAbove } from '../MenuSelect.stories';
 import { listMenuProps } from '../Select.list';
 
 import { RAISED_POPUP } from '../../../../utils/raised-paper';
@@ -70,5 +71,12 @@ describe('MenuSelect: its open list', () => {
     expect(container.innerHTML).not.toMatch(/maxheight|placement|tickchosen|touchrows/i);
     expect(complaint).not.toHaveBeenCalled();
     complaint.mockRestore();
+  });
+
+  it('keeps the choice in the story whose list opens above', () => {
+    render(<>{OpensAbove.render?.({ options: [] }, {} as never)}</>);
+    expect(screen.getByRole('combobox')).toHaveTextContent('Segunda-feira');
+    fireEvent.click(within(open()).getByRole('option', { name: 'Terça-feira' }));
+    expect(screen.getByRole('combobox', { hidden: true })).toHaveTextContent('Terça-feira');
   });
 });

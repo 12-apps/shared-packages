@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Dashboard } from './Dashboard.native';
 import { nextFrame } from '../../../platform/focused-field.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
 import type { NavigationBinding } from '../../navigation/Link/Link.base';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 import { PortalHost } from '../../utility/Portal/index.native';
@@ -48,6 +49,13 @@ describe('Dashboard.Breadcrumb (native)', () => {
     mount(<Dashboard.Breadcrumb items={[{ label: 'Loja' }, { label: 'Equipe', href: '/equipe' }, { label: 'Ana' }]} />);
     expect(screen.getByText('Loja')).toBeTruthy();
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Equipe']);
+  });
+
+  it("draws the current crumb in the body's ink and the others in the muted one, as on the web", () => {
+    mount(<Dashboard.Breadcrumb items={[{ label: 'Equipe', href: '/equipe' }, { label: 'Ana' }]} />);
+    const { text } = createUiTheme().palette;
+    expect(screen.getByText('Ana')).toHaveStyle({ color: text.primary });
+    expect(screen.getByText('Equipe')).toHaveStyle({ color: text.secondary });
   });
 
   it('is put above the header, as on the web', () => {

@@ -25,6 +25,7 @@ interface DemoProps {
   'aria-label'?: string;
   helperText?: string;
   placeholder?: string;
+  placement?: 'top' | 'bottom';
   disabled?: boolean;
   error?: boolean;
 }
@@ -108,7 +109,7 @@ export const OpensAbove: Story = {
   args: { options: DAYS },
   render: () => (
     <Box minHeight={320} justify="end">
-      <MenuSelect dataTestId="menu-select" label="Dia" options={DAYS} defaultValue="seg" placement="top" />
+      <MenuSelectDemo label="Dia" options={DAYS} initial="seg" placement="top" />
     </Box>
   ),
 };

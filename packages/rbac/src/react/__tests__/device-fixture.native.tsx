@@ -33,6 +33,8 @@ export interface DeviceHost extends WebRbac {
   asked: string[];
   /** Every write: method and path. */
   sent: string[];
+  /** The server itself, for a test that answers some of it on its own. */
+  transport: RbacTransport;
 }
 
 function answer(asked: string): unknown {
@@ -86,7 +88,7 @@ export function device(config: Partial<RbacWebConfig> = {}): DeviceHost {
     formatters: { date: (iso) => iso.slice(0, 10), dateTime: (iso) => iso.slice(0, 16) },
     ...config,
   } as RbacWebConfig);
-  return { ...surface, asked, sent };
+  return { ...surface, asked, sent, transport };
 }
 
 function memory(): UiStorage {

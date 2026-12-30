@@ -22,6 +22,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { Popover } from '../../data-display/Popover/Popover.native';
 import { HeaderButton } from '../../form/HeaderButton/HeaderButton.native';
+import { CurrentCrumbInk } from '../../navigation/Breadcrumbs/Breadcrumbs.current.native';
 import { Breadcrumbs } from '../../navigation/Breadcrumbs/Breadcrumbs.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 
@@ -34,20 +35,23 @@ export const DashboardBreadcrumb = ({
   ariaLabel = EN_US_UI_LABELS.dashboard.breadcrumb,
   style,
 }: DashboardBreadcrumbProps): React.JSX.Element => {
+  const theme = useUiTheme();
   const { testIdPrefix } = useDashboardContext();
   return (
-    <Breadcrumbs
-      items={items}
-      ariaLabel={ariaLabel}
-      copy={NO_MENU}
-      size="sm"
-      separatorType="arrow"
-      showHomeIcon={false}
-      maxItems={items.length}
-      mobileMaxItems={items.length}
-      dataTestId={`${testIdPrefix}-breadcrumb`}
-      style={[{ paddingHorizontal: 0, paddingVertical: 0 }, style]}
-    />
+    <CurrentCrumbInk.Provider value={theme.palette.text.primary}>
+      <Breadcrumbs
+        items={items}
+        ariaLabel={ariaLabel}
+        copy={NO_MENU}
+        size="sm"
+        separatorType="arrow"
+        showHomeIcon={false}
+        maxItems={items.length}
+        mobileMaxItems={items.length}
+        dataTestId={`${testIdPrefix}-breadcrumb`}
+        style={[{ paddingHorizontal: 0, paddingVertical: 0 }, style]}
+      />
+    </CurrentCrumbInk.Provider>
   );
 };
 DashboardBreadcrumb.displayName = 'Dashboard.Breadcrumb';

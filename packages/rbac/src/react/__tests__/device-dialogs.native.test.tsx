@@ -1,4 +1,4 @@
-import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createElement, useEffect, useState, type ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -92,6 +92,86 @@ describe('the role editor on a device', () => {
     expect(reveals).toEqual([1]);
     fireEvent.click(screen.getByTestId('refuse'));
     expect(reveals).toEqual([1, 2]);
+  });
+});
+
+/** A press by keyboard or finger, from a button that holds the focus as Tab leaves it. */
+async function pressFocused(save: HTMLElement): Promise<void> {
+  await act(async () => {
+    // eslint-disable-next-line test-flakiness/no-focus-check -- jsdom has no Tab; the result is awaited below.
+    save.focus();
+  });
+  await waitFor(() => expect(document.activeElement).toBe(save));
+  fireEvent.click(save);
+}
+
+/** What a browser does to the focused button a save disables; jsdom leaves the focus on it. */
+async function loseFocus(save: HTMLElement): Promise<void> {
+  expect(save.getAttribute('aria-disabled')).toBe('true');
+  await act(async () => {
+    save.blur();
+  });
+  await waitFor(() => expect(document.activeElement).not.toBe(save));
+}
+
+/** A server whose refusals wait for `refuse()`. */
+function slowRefusal(config: Parameters<typeof device>[0] = {}) {
+  const waiting: (() => void)[] = [];
+  const sent: string[] = [];
+  const { transport } = device(config);
+  const host = device({
+    ...config,
+    transport: {
+      ...transport,
+      send: (path, method) => {
+        sent.push(`${method} ${path}`);
+        return new Promise((resolve) => waiting.push(() => resolve({ ok: false, ...REFUSED })));
+      },
+    },
+  });
+  const refuse = async (): Promise<void> => {
+    await act(async () => waiting.shift()?.());
+  };
+  return { host, sent, refuse };
+}
+
+describe('the save button of a dialog on a device', () => {
+  it('holds the focus again once the role change is refused, and sends once while it waits', async () => {
+    const { host, sent, refuse } = slowRefusal();
+    mount(<host.TeamScreen />);
+    fireEvent.click(await screen.findByTestId('team-actions-u-ana'));
+    fireEvent.click(await screen.findByTestId('team-action-edit-roles'));
+    const dialog = within(await screen.findByTestId('role-edit-dialog'));
+    expect(dialog.getByRole('button', { name: PT_BR_RBAC_WEB_COPY.closeLabel })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('role-opt-HEAD_LIBRARIAN'));
+
+    for (const times of [1, 2]) {
+      await pressFocused(screen.getByTestId('role-edit-save'));
+      fireEvent.click(screen.getByTestId('role-edit-save'));
+      expect(sent).toHaveLength(times);
+      await loseFocus(screen.getByTestId('role-edit-save'));
+      await refuse();
+      expect(await screen.findByText(REFUSED.error)).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('role-edit-save')));
+    }
+  });
+
+  it('holds the focus again once a new role is refused, and sends once while it waits', async () => {
+    const { host, sent, refuse } = slowRefusal();
+    mount(<host.RolesScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: PT_BR_RBAC_WEB_COPY.rolesList.newRoleAction }));
+    const dialog = within(await screen.findByTestId('role-dialog'));
+    expect(dialog.getByRole('button', { name: PT_BR_RBAC_WEB_COPY.closeLabel })).toBeTruthy();
+    fireEvent.change(screen.getByTestId('role-name'), { target: { value: 'Caixa' } });
+    fireEvent.click(screen.getByTestId('perm-copies:read'));
+
+    await pressFocused(screen.getByTestId('role-submit'));
+    fireEvent.click(screen.getByTestId('role-submit'));
+    expect(sent).toHaveLength(1);
+    await loseFocus(screen.getByTestId('role-submit'));
+    await refuse();
+    expect(await screen.findByTestId('role-form-error')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('role-submit')));
   });
 });
 
