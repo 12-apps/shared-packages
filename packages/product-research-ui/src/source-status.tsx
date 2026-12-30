@@ -17,13 +17,14 @@
 import type { JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { CaveatChip } from './caveat-chip';
 import { redactQueryStrings, truncateForRow } from './format';
 import { resolveMessages, type ResearchMessages } from './messages';
 import type { SourceStatView, SourceSummary } from './types';
+import { drawnAs } from './platform';
 
 export interface SourceStatusListProps {
   /** The configured roster — the rows shown before stats exist. */
@@ -204,9 +205,9 @@ function SourceStatusRowView({
   // reason up to the ceiling, the row line truncates that further to fit.
   const reason = recorded === null ? null : truncateForRow(recorded, REASON_HINT_MAX);
   return (
-    <Stack spacing={0.25} data-testid={`source-status-${row.key}`}>
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-        <Text variant="body" as="span" size="sm">
+    <Stack gap={0.25} maxWidth="100%" dataTestId={`source-status-${row.key}`}>
+      <Stack direction="row" gap={0.75} align="center" wrap>
+        <Text variant="body" {...drawnAs('span')} size="sm">
           {row.name}
         </Text>
         {row.stat !== null ? (
@@ -218,9 +219,9 @@ function SourceStatusRowView({
       {reason !== null && (
         <Text
           variant="caption"
-          as="p"
+          {...drawnAs('p')}
           color="secondary"
-          data-testid={`source-status-reason-${row.key}`}
+          dataTestId={`source-status-reason-${row.key}`}
         >
           {t.statusFailureReason(truncateForRow(reason, REASON_ROW_MAX))}
         </Text>
@@ -239,11 +240,11 @@ export function SourceStatusList({
   const rows = buildRows(sources, stats, running);
 
   return (
-    <Stack spacing={0.5} data-testid="source-status-list">
-      <Text variant="caption" as="p" color="secondary">
+    <Stack gap={0.5} dataTestId="source-status-list">
+      <Text variant="caption" {...drawnAs('p')} color="secondary">
         {t.statusTitle}
       </Text>
-      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+      <Stack direction="row" gap={1} wrap>
         {rows.map((row) => (
           <SourceStatusRowView key={row.key} row={row} t={t} running={running} />
         ))}
