@@ -1,7 +1,7 @@
 import type { AvatarSize, AvatarStatus } from './Avatar.base';
 import { solidAtRest } from '../../form/Button/Button.hover';
 import { controlPaint, type FillRole, type FillTheme, isBrand } from '../../../tokens/brand-fill';
-import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 

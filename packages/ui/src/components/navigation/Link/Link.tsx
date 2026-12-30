@@ -27,7 +27,7 @@ interface RouterClickOptions {
  * the browser's.
  */
 function useRouterClick(to: LinkProps['to'], { replace, state, disabled, external, onClick }: RouterClickOptions) {
-  const binding = useLinkBinding('Link', false);
+  const binding = useLinkBinding('Link', { external, needsRouter: false });
   const navigate = binding.useNavigate();
   const openExternal = openerOf(binding);
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -120,7 +120,8 @@ export const linkTapStyles =
  * anchor: its `href` is `to`, and every click is the browser's.
  *
  * `external` opens an address outside the app instead: a new-tab anchor whose
- * plain click goes to the host's `openExternal` when it binds one. A `to` the
+ * plain click goes to the host's `openExternal` when it binds one. It needs no
+ * router, so it also works where the provider is above the router. A `to` the
  * link may not open (`isOpenable`: a scheme or `//host` in the app,
  * `javascript:` anywhere) renders an inert link with no `href`.
  */

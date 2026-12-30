@@ -22,7 +22,7 @@ import {
 import { megaColumns, resolveNavigationProps, type ResolvedNavigationProps } from './NavigationMenu.metrics';
 import type { NavigationMenuItem as Item, NavigationMenuProps } from './NavigationMenu.types.native';
 import { NavigationMenuItem } from './NavigationMenuItem.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_NAVIGATION_MENU_LABELS } from '../../../copy/en-US.navigation-menu';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { asPage } from '../../../platform/as-page.native';
@@ -61,8 +61,8 @@ interface CollapseControlProps {
 
 function CollapseControl({
   look,
-  label = EN_US_UI_LABELS.navigationMenu.collapse,
-  expandLabel = EN_US_UI_LABELS.navigationMenu.expand,
+  label = EN_US_NAVIGATION_MENU_LABELS.collapse,
+  expandLabel = EN_US_NAVIGATION_MENU_LABELS.expand,
   onToggle,
 }: CollapseControlProps): React.JSX.Element {
   const theme = useUiTheme();

@@ -49,6 +49,15 @@ describe('Panel (web)', () => {
     expect(screen.getByRole('region', { name: 'Pick one' })).toBe(screen.getByTestId('p'));
   });
 
+  it('leaves room inside the scrolling body for the raised label of its first field', () => {
+    render(<Panel title="Pick one" dataTestId="p" />);
+    const body = getComputedStyle(screen.getByTestId('p-body'));
+    expect(body.overflowY).toBe('auto');
+    expect(body.paddingTop).toBe('8px');
+    // The header gives up as much as the body takes, so the gap between them stays 16 px.
+    expect(getComputedStyle(screen.getByTestId('p').firstElementChild as Element).paddingBottom).toBe('8px');
+  });
+
   it('holds a submit that has no onSubmit to run', () => {
     render(<Panel title="Pick one" dataTestId="p" submit={{ label: 'Use' }} />);
     expect(screen.getByTestId('p-submit')).toBeDisabled();

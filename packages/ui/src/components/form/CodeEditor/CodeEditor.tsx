@@ -14,7 +14,7 @@ import { EditorToolbar } from './CodeEditorToolbar';
 
 import { frameStops, loadingInk, placeholderInk } from './CodeEditor.inks';
 import { onPage } from '../../../platform/on-page';
-import { uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem, remPx } from '../../../tokens/relative';

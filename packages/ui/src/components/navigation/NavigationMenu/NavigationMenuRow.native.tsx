@@ -159,7 +159,7 @@ function ButtonRow(props: RowProps): React.JSX.Element {
 function LinkRow({ to, external, ...props }: RowProps & { to: string; external: boolean }): React.JSX.Element {
   const { item, onPress } = props;
   const { href } = useLinkAddress(to, { external, disabled: Boolean(item.disabled) });
-  const move = useMove();
+  const move = useMove({ external });
   const newTab = item.target === '_blank';
   const inBrowser = Platform.OS === 'web';
   return (

@@ -6,9 +6,10 @@ import { solveBrandPalette, type BrandPalette } from '../brand-palette';
 import { DISC_OPACITY, NEUTRALS, PAGE_BAND, PROMO_OPACITY } from '../brand-palette.constants';
 import { over, rgbToOklch } from '../brand-palette.math';
 import type { UiContrastOptions } from '../contrast.core';
+import { raisedEdgeColor } from '../raised-paper.core';
 import { DEFAULT_BRAND } from '../theme';
 import { DIGESTS } from './brand-palette.digests';
-import { digestOf, flat, GENERATED, MODES, PAIRS } from './brand-palette.pairs';
+import { digestOf, flat, GENERATED, MODES, type Pair, PAIRS } from './brand-palette.pairs';
 import { exactSeen } from './measure';
 
 /** Each test here holds the thread for seconds: the runner's worker answers its host only between turns, and gives up after a minute without one. */
@@ -60,7 +61,7 @@ type Asked = readonly [ink: string, number: number, grounds: readonly string[]];
 
 /** The ticket's own table, written out here: what each ink is held at, and on what. The solver's list is not read. */
 const askedAt = (text: number, nonText: number, brand: number): Asked[] => {
-  const plain = ['background.default', 'background.paper'];
+  const plain = ['background.default', 'background.paper', 'raised paper'];
   const fills = (role: string): string[] => [`${role}.main`, `${role}.dark`, `${role}.light`];
   const row = ['action.selected', 'action.hover'];
   return [
@@ -98,9 +99,13 @@ const askedAt = (text: number, nonText: number, brand: number): Asked[] => {
 
 const [BLACK, WHITE] = ['#000000', '#FFFFFF'];
 
+/** The paper a card shows: by night MUI lays its white over it at elevation 1. */
+const cardOf = ({ mode, background }: BrandPalette): string => (mode === 'dark' ? raisedEdgeColor(background.paper, 1) : background.paper);
+
 /** Every colour by its path, with what lies over a photograph as it shows on a black one and on a white one. */
 const seenIn = (palette: BrandPalette): Map<string, string> =>
   new Map([
+    ['raised paper', cardOf(palette)] as const,
     ...flat(palette).map(([path, value]) => [path, String(value)] as const),
     ['disc black', over(palette.background.paper, BLACK, DISC_OPACITY)],
     ['disc white', over(palette.background.paper, WHITE, DISC_OPACITY)],
@@ -140,6 +145,16 @@ describe('for any two colours, at any declared contrast', () => {
       ].flatMap((fault) => (fault ? [`${one} ${other}: ${fault}`] : []));
     });
     expect({ count: faults.length, first: faults.slice(0, 3) }).toEqual({ count: 0, first: [] });
+  }, A_THOUSAND_PAIRS);
+
+  it.each(MODES.flatMap((mode) => [4.5, 7].map((text) => ({ mode, text }))))('$mode at $text: the ink of a wash reads its number on the wash as painted, never told short', ({ mode, text }) => {
+    const brands: Pair[] = [['#1D4ED8', '#0F766E'], ...GENERATED.filter((_, at) => at % 4 === 0)];
+    const under = brands.flatMap(([primary, secondary]) => {
+      const palette = solveBrandPalette({ primary, secondary, mode, contrast: { text } });
+      return [palette.primary, palette.secondary].filter(({ wash, washInk }) => !/^#[0-9A-F]{6}$/i.test(wash) || exactSeen(washInk, wash) < text)
+        .map(({ main, wash, washInk }) => `${main}: ${washInk} on ${wash}`);
+    });
+    expect(under).toEqual([]);
   }, A_THOUSAND_PAIRS);
 
   it('still hovers a fill no ink reaches its number on, never under what the fill itself reads', () => {

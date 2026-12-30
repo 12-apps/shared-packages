@@ -328,6 +328,24 @@ describe.each(STORES)("contingency blocks on the %s store", (_name, makeStore) =
     expect((await service.issue({ ownerId: "owner-1", subjectId: "order-1", issuingPointId: "register-1", model: "NFCE" })).id).toBe(recorded.id);
   });
 
+  it("never counts a given-up station note as a gap, nor voids its number (FUT-9466)", async () => {
+    const { service, script, inutilized, later } = await setup(makeStore);
+    script.transmit = "reject";
+    await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a", size: 10 });
+    const first = await service.recordSigned({ ownerId: "owner-1", subjectId: "order-1", signedXml: stationNote(1).xml, holder: "station-a" });
+    await service.recordSigned({ ownerId: "owner-1", subjectId: "order-2", signedXml: stationNote(2).xml, holder: "station-a" });
+    await service.transmitContingency(10);
+    const abandoned = await service.giveUpContingency({ ownerId: "owner-1", documentId: first.id });
+    expect(abandoned).toMatchObject({ status: "ABANDONED", numberVoid: null });
+    later(60_000);
+    const before = new Date(Date.parse("2026-11-20T15:31:00.000Z")).toISOString();
+    expect(await service.listKnownGaps({ before })).toEqual([]);
+    expect((await service.voidKnownGaps({ before })).failures).toEqual([]);
+    await service.sweep(10);
+    expect(inutilized).toEqual([]);
+    expect(await service.getDocument("owner-1", first.id)).toMatchObject({ status: "ABANDONED", numberVoid: null });
+  });
+
   it("voids the known gaps once: below the highest handed in, and the rest of a block its holder closed", async () => {
     const { service, inutilized, later } = await setup(makeStore);
     await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a", size: 10 });

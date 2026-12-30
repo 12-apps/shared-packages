@@ -9,7 +9,7 @@ import { CurrentCrumbInk } from './Breadcrumbs.current.native';
 import { barStyle, listStyle, type CrumbLook } from './Breadcrumbs.look.native';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA, separatorGap } from './Breadcrumbs.metrics';
 import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types.native';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US.breadcrumbs';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize, type IconName } from '../../../icons/Icon.types';
 import { resolveTestId } from '../../../platform/test-id';
@@ -93,7 +93,7 @@ export const Breadcrumbs = React.forwardRef<View, BreadcrumbsProps>(function Bre
     <View
       ref={ref}
       role="navigation"
-      aria-label={ariaLabel || EN_US_UI_LABELS.breadcrumbs.navigation}
+      aria-label={ariaLabel || EN_US_BREADCRUMBS_LABELS.navigation}
       testID={testID || 'breadcrumbs'}
       style={[barStyle(look, elevation), style]}
     >

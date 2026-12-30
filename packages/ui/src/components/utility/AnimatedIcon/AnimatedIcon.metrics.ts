@@ -1,6 +1,6 @@
 import type { AnimationSize, AnimationVariant, ShadowStyle, SurfaceMotion } from './AnimatedIcon.base';
 import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import type { UiShadow } from '../../../tokens/shadow';
 import type { UiPalette } from '../../../tokens/theme';
 
