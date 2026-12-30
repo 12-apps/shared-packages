@@ -15,6 +15,9 @@ export const ALERT_DIALOG_PAPER = {
   destructiveTintAlpha: 0.05,
 } as const;
 
+/** At the foot: the room under the buttons' own padding, above the safe area. */
+export const ALERT_DIALOG_FOOT = { bottomUnits: 1 } as const;
+
 /** `glass`: a 0.1 wash over a 20px blur. */
 export const ALERT_DIALOG_GLASS = { backgroundAlpha: 0.1, blurPx: 20 } as const;
 
