@@ -29,6 +29,7 @@ import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
+import { disabledPaint } from './Button.native.off';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
@@ -45,7 +46,6 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { alpha, blend } from '../../../tokens/color';
-import { disabledInk } from '../../../tokens/disabled-ink';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
@@ -162,23 +162,6 @@ export function paintFor(
     default:
       return solidPaint(theme, color, palette);
   }
-}
-
-/**
- * MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. Its label is in the
- * range the theme declares, on the fill or the bare page under it; on a soft ground, `on` is that ground.
- */
-function disabledPaint(theme: UiTheme, variant: ButtonVariant, on?: string): Paint {
-  const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
-  return {
-    container: filled
-      ? { backgroundColor: theme.palette.action.disabledBackground, borderWidth: 0 }
-      : variant === 'outline'
-        ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
-        : { backgroundColor: 'transparent' },
-    pressed: {},
-    label: { color: disabledInk(theme, { filled, on: on === undefined ? undefined : [on] }) },
-  };
 }
 
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
