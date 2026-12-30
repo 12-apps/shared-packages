@@ -19,7 +19,7 @@ const nothing = (): Promise<never> => new Promise(() => undefined);
 const services: AddressServices = { getPredictions: nothing, getDetails: nothing, reverseGeocode: nothing, getCurrentPosition: nothing };
 const FOCUSED: [string, React.ReactElement, () => void][] = [
   ['Input', <Input key="i" label="Street" testID="field" />, () => fireEvent.focus(screen.getByTestId('field'))],
-  ['Select', <Select key="s" label="Street" dataTestId="select" options={[{ value: 'a', label: 'A' }]} />, () => fireEvent.click(screen.getByTestId('select'))],
+  ['Select', <Select key="s" label="Street" dataTestId="select" options={[{ value: 'a', label: 'A' }]} />, () => fireEvent.click(screen.getByTestId('select-select'))],
   ['PhoneInput', <PhoneInput key="p" copy={{ ...PHONE_COPY, label: 'Street' }} />, () => fireEvent.focus(screen.getByTestId('phone-input-field'))],
   ['address field', <AddressAutocomplete key="a" copy={ADDRESS_COPY} label="Street" onSelect={() => undefined} />, () => fireEvent.focus(screen.getByTestId('address-input'))],
 ];
