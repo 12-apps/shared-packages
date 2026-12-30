@@ -12,9 +12,9 @@
  * package-shipped default sneaking back fails these cases rather than
  * satisfying them.
  */
-import { render, renderHook, screen, waitFor } from '@testing-library/react';
+import { configure, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { JSX } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   clubLocaleCopy,
@@ -25,6 +25,12 @@ import {
 import { createWebAppShell } from '../create-web-app-shell';
 
 const VERSION = '2026-08-25';
+
+// The consent gate loads its surface on demand; `terms-consent.test.tsx` says why both lines are needed.
+beforeAll(async () => {
+  await import('../consent/terms-consent-surface');
+});
+configure({ asyncUtilTimeout: 5_000 });
 
 /** A shell config with everything required and nothing rendered by default. */
 function shellConfig(
