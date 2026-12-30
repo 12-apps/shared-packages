@@ -10,7 +10,7 @@ import {
   getStrengthLabel,
   requirementRows,
 } from './PasswordStrength.scoring';
-import { containerPaint, meterPaints, metMark, pillPaint, requirementGround } from './PasswordStrength.look';
+import { containerPaint, metMark, pillPaint, requirementGround, tipInk } from './PasswordStrength.look';
 import { GradientFill, StrengthMeter, tonePalette } from './PasswordStrength.meter.native';
 import { MOTION, PILL, REQUIREMENT, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
@@ -29,7 +29,6 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
-import { roleWordOnPaint } from '../../../tokens/painted-ground';
 import { CHIP_FONT_SIZE, CHIP_RADIUS, CHIP_SIZES } from '../../data-display/Chip/Chip.metrics';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
@@ -218,7 +217,7 @@ function Suggestions({ copy, value, requirements }: Omit<RequirementsProps, 'ani
         {tips.map((tip) => (
           <Text
             key={tip}
-            style={[muiTypeStyle(theme, 'caption'), { marginLeft: theme.spacing(2), color: roleWordOnPaint(theme, theme.palette.warning, meterPaints(theme)) }]}
+            style={[muiTypeStyle(theme, 'caption'), { marginLeft: theme.spacing(2), color: tipInk(theme) }]}
           >
             • {tip}
           </Text>

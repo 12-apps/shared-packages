@@ -5,9 +5,8 @@ import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React from 'react';
 
-import { meterPaints } from './PasswordStrength.look';
+import { tipInk } from './PasswordStrength.look';
 import { strengthGlyph } from './PasswordStrength.metrics';
-import { roleWordOnPaint } from '../../../tokens/painted-ground';
 
 const STRENGTH_ICONS = { Warning: WarningIcon, Security: SecurityIcon, CheckCircle: SuccessIcon };
 
@@ -30,7 +29,7 @@ export const SuggestionsList = React.forwardRef<
     </Typography>
     <Box sx={{ mt: 1 }}>
       {suggestions.map((tip) => (
-        <Typography key={tip} variant="caption" display="block" sx={{ ml: 2, color: (theme) => roleWordOnPaint(theme, theme.palette.warning, meterPaints(theme)) }}>
+        <Typography key={tip} variant="caption" display="block" sx={{ ml: 2, color: tipInk }}>
           • {tip}
         </Typography>
       ))}

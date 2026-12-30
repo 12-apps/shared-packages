@@ -3,7 +3,7 @@ import { glassOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { backOnPage, isAsTyped } from '../../../tokens/page-around';
 import { inkOnPaint, markOnPaint, type Paints } from '../../../tokens/painted-ground';
-import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
+import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleWashWord, roleWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the meter reads of a theme, on either renderer. */
 type StrengthTheme = InkTheme & {
@@ -21,6 +21,12 @@ export const containerPaint = ({ palette: { background, divider } }: StrengthThe
 
 /** The meter's own paper as a paint, which lets a fill around it through. */
 export const meterPaints = (theme: StrengthTheme): Paints => [containerPaint(theme).stops.map(glassOf)];
+
+/** The ink of a tip: a role's word on the meter's own paper, so it is held at the number of a text whatever fill comes through. */
+export const tipInk = (theme: StrengthTheme & { palette: { warning: PaintedRole } }): string => {
+  const { warning } = theme.palette;
+  return isAsTyped(theme) ? inkOnPaint(theme, { ink: roleWord(warning), paints: meterPaints(theme), typed: warning.main, as: 'text' }) : roleWord(warning);
+};
 
 /** The part of a meter still empty. */
 const track = ({ palette }: StrengthTheme, share: number): string => glassOf({ color: palette.action.disabled, share });
