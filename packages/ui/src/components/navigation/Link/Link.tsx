@@ -8,7 +8,7 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { openerOf, useLinkBinding } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -117,7 +117,7 @@ const RESTING_LINE: CSSObject = { textDecorationColor: 'currentcolor' };
 
 /** An underlined link stands in rows a table tints under the mouse, so its ink holds on that tint too. */
 const linkInk = (theme: Theme, underline: boolean | undefined): string =>
-  inkFor(theme, { ink: theme.palette.primary.main, on: underline ? [theme.palette.action.hover] : [] });
+  inkFor(theme, { ...wordOf(theme.palette.primary), on: underline ? [theme.palette.action.hover] : [] });
 
 /** How a text link is drawn: its line, and the room `minTapHeight` gives it. */
 const textLook = (underline: boolean | undefined, tapFloor: LinkProps['minTapHeight']) => ({

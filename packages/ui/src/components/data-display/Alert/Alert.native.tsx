@@ -30,6 +30,7 @@ import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { paintedBy } from '../../../tokens/page-around';
 import { OnPage } from '../../../platform/on-page.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -207,9 +208,10 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
     'aria-atomic': ariaAtomic, 'aria-live': _ariaLive, closable, closeLabel, style, ...others
   } = resolveAlertProps(alertProps);
   const theme = useUiTheme();
+  const ground = { veil: variant === 'glass', fill: variant === 'gradient' };
   const testId = resolveTestId(others, 'alert') as string;
   const rest = withoutTestIdProps(others);
-  const look = alertLook(theme, { variant, color, glow, pulse });
+  const look = alertLook(paintedBy(theme, ground), { variant, color, glow, pulse });
   const fadeIn = useFadeIn(animate);
   const dismiss = useDismiss(onClose);
   const announcement = resolveAnnouncement(alertProps, variant);
@@ -217,7 +219,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   if (dismiss.gone) return null;
   return (
     <Collapse open={dismiss.open} onCollapsed={dismiss.onCollapsed}>
-      <OnPage veil={variant === 'glass'} fill={variant === 'gradient'}>
+      <OnPage {...ground}>
         <Animated.View
           ref={ref}
           role={announcement.role as Role}

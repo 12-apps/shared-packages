@@ -24,10 +24,11 @@ const glassPadding = (theme: Theme): string => rem(theme, 4);
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
     const neutral = controlNeutral(theme);
-    return { ...neutral, contrastText: theme.palette.getContrastText(neutral.main) };
+    return { ...neutral, hover: neutral.dark, contrastText: theme.palette.getContrastText(neutral.main) };
   }
 
-  return theme.palette[color === 'danger' ? 'error' : (color as 'primary')] ?? theme.palette.primary;
+  const role = theme.palette[color === 'danger' ? 'error' : (color as 'primary')] ?? theme.palette.primary;
+  return { ...role, hover: role.hover ?? role.dark };
 };
 
 /** The glass frame's radius: the field radius plus its padding, the buttons' margin and its border. */

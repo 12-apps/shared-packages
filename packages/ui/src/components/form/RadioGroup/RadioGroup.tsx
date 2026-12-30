@@ -17,6 +17,7 @@ import {
   testId,
 } from './RadioGroup.variants';
 import type { VariantProps } from './RadioGroup.variants';
+import { helperInkSx } from '../../../tokens/helper-ink';
 
 const DEFAULTS = {
   variant: 'default',
@@ -101,7 +102,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
       {helperText && (
         <FormHelperText
           error={error}
-          sx={{ mt: 1 }}
+          sx={[{ mt: 1 }, helperInkSx]}
           data-testid={testId(dataTestId, 'helper-text')}
         >
           {helperText}

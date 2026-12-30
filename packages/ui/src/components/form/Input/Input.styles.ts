@@ -17,8 +17,10 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { absoluteInk } from '../../../tokens/ink';
+import { fillAround, isAsTyped } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 type InputVariant = NonNullable<InputProps['variant']>;
 
@@ -208,6 +210,25 @@ export const outlinedStyles = (theme: Theme): CSSObject => ({
     borderColor: theme.palette.error.main,
   },
 });
+
+/** The variants with a ground of their own under what is typed. */
+const paintsField = (variant?: InputVariant): boolean => variant === 'filled' || variant === 'glass' || variant === 'gradient';
+
+/**
+ * The words of a field in a filled `Box`, held on that fill: the label, the helper text, and what is typed where the
+ * field paints no ground of its own. A floating label brings a paper of its own when it lifts.
+ */
+export const wordsAroundStyles = (theme: Theme, variant?: InputVariant, floating?: boolean): CSSObject => {
+  if (!isAsTyped(theme) || !fillAround(theme)) return {};
+  const typed = paintsField(variant) ? {} : { '& .MuiInputBase-root:not(.Mui-disabled)': { color: wordHere(theme, 'primary') } };
+  const quiet = { '&:not(.Mui-error):not(.Mui-disabled)': { color: wordHere(theme, 'secondary') } };
+  if (floating) return { ...typed, '& .MuiFormHelperText-root': quiet };
+  return {
+    ...typed,
+    '& .MuiInputLabel-root, & .MuiFormHelperText-root': quiet,
+    '& .MuiInputLabel-root.Mui-focused:not(.Mui-error):not(.Mui-disabled)': { color: heldOnFill(theme, theme.palette.primary.main) },
+  };
+};
 
 /**
  * The warning tone, drawn where `error` draws (the outline, the label, the

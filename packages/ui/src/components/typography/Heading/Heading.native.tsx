@@ -16,14 +16,17 @@ import { NATIVE_TEXT_ALIGN } from '../Text/Text.metrics';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { HeadingLevel } from '../../../tokens/heading-scale';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { wordHere } from '../../../tokens/words-on-fill';
 
-/** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
-const colorOf = (theme: UiTheme, color: ColorValue): string =>
-  color === 'neutral' ? theme.palette.text.primary : theme.palette[color].main;
+/** The gradient's first stop, or the web `getColorFromTheme`'s mapping: neutral is body ink, every other colour its slot's main. */
+const colorOf = (theme: UiTheme, { color, gradient }: Pick<HeadingStyleArgs, 'color' | 'gradient'>): string => {
+  const plain = color === 'neutral' ? { ink: wordHere(theme, 'primary') } : wordOf(theme.palette[color]);
+  return inkFor(theme, gradient ? { ink: headingGradientStops(theme, color)[0] } : plain);
+};
 
 export interface HeadingStyleArgs {
   /** The step to DRAW — `size ?? level`, already resolved to a name the scale has. */
@@ -52,7 +55,7 @@ export function headingStyle(theme: UiTheme, a: HeadingStyleArgs): TextStyle {
     lineHeight: step.fontSize * step.lineHeight,
     letterSpacing: step.letterSpacing === undefined ? undefined : step.letterSpacing * step.fontSize,
     fontWeight: String(headingWeight(a.weight, step.normalWeight)) as TextStyle['fontWeight'],
-    color: inkFor(theme, { ink: a.gradient ? headingGradientStops(theme, a.color)[0] : colorOf(theme, a.color) }),
+    color: colorOf(theme, a),
     ...(a.align ? { textAlign: NATIVE_TEXT_ALIGN[a.align] } : {}),
   };
 }

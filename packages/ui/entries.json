@@ -195,6 +195,7 @@
   "utility/TopLayer": "src/components/utility/TopLayer/index.ts",
   "utility/copyText": "src/components/utility/copyText/index.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.ts",
+  "media/MediaStage": "src/components/media/MediaStage/index.ts",
   "media/QrCamera": "src/components/media/QrCamera/index.ts",
   "media/VideoEmbed": "src/components/media/VideoEmbed/index.ts",
   "media/HtmlFrame": "src/components/media/HtmlFrame/index.ts",
