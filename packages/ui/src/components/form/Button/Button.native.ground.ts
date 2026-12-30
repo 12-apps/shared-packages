@@ -9,6 +9,10 @@ import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
+/** The ground a button of `variant` stands on; none for one with a fill of its own, which reads on that. */
+export const groundUnder = (theme: UiTheme, variant: ButtonVariant, name: SoftGroundName): string | undefined =>
+  readsGround(variant) ? background(theme, name) : undefined;
+
 /** What the variant paints before the ground is known, read from the paint `paintFor` chose. `null` where `ground` changes nothing. */
 function groundedParts(theme: UiTheme, variant: ButtonVariant, neutral: boolean, palette: UiPaletteColor, paint: GroundablePaint, named: SoftGroundName | undefined): Grounded | null {
   if (named === undefined || !readsGround(variant)) return null;

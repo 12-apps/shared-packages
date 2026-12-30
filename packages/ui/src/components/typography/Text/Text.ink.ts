@@ -5,7 +5,7 @@ import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 import { WHITE } from '../../../tokens/absolutes';
 import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import { isReadable, mix } from '../../../tokens/color';
-import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core';
+import { type ContrastLevel, resolveContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter, wordOf } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
@@ -115,7 +115,7 @@ export const washGrounds = (source: InkSource): string[] => washed(source, plain
  * further from the typed colour than the page and the paper ask, at the default number, where a step more would only
  * read lower on the fill.
  */
-function heldForPage(ink: string, source: InkSource, { onWash, isRole, known, as = 'text' }: { onWash: boolean; isRole: boolean; known?: string; as?: keyof UiContrast }): string {
+function heldForPage(ink: string, source: InkSource, { onWash, isRole, known, as = 'text' }: { onWash: boolean; isRole: boolean; known?: string; as?: ContrastLevel }): string {
   const theme = themeOf(source);
   const held = inkFor(backOnPage(theme), { ink, known, ofRole: isRole, on: [onWash ? washGrounds(source) : [], source.under ?? []].filter((layer) => layer.length > 0), as, quiet: source.quiet });
   const fill = fillAround(theme);
@@ -129,7 +129,7 @@ function heldForPage(ink: string, source: InkSource, { onWash, isRole, known, as
 }
 
 /** `main` held on every ground of {@link washGrounds}, at the theme's number for what it draws: a label's, or an icon's (`nonText`). */
-export const holdOnWash = (main: string, source: InkSource, as: keyof UiContrast = 'text'): string => heldForPage(main, source, { onWash: true, isRole: true, as });
+export const holdOnWash = (main: string, source: InkSource, as: ContrastLevel = 'text'): string => heldForPage(main, source, { onWash: true, isRole: true, as });
 
 /** The ink a text starts from, and what lies under it over the plain surfaces. */
 interface InkPlan {

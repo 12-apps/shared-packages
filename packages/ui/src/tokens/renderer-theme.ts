@@ -34,6 +34,8 @@ export interface RendererPalette {
     selected: string;
     disabled: string;
     disabledBackground: string;
+    disabledOnFill?: string;
+    disabledOnPage?: string;
     focus: string;
   };
   grey: Record<50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900, string>;

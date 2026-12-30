@@ -10,7 +10,7 @@ import type { SurfaceKeys } from './page-around';
  * its defaults are in `./contrast.core.ts`. MUI's own `contrastThreshold` is
  * not set from it: that one only picks an ink and never moves the fill.
  */
-export { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
+export { type ContrastLevel, type DisabledLabelRange, resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 
 declare module '@mui/material/styles' {
   interface Theme {
@@ -78,6 +78,12 @@ declare module '@mui/material/styles' {
     ground?: UiSolvedColor['ground'];
     border?: UiSolvedColor['border'];
     hue?: UiSolvedColor['hue'];
+  }
+  interface TypeAction {
+    /** The label of a control that is off, on `disabledBackground`: see `./disabled-ink`. */
+    disabledOnFill?: string;
+    /** The label of a control that is off, on the bare page: see `./disabled-ink`. */
+    disabledOnPage?: string;
   }
   // What a solved palette states beside its roles (`./brand-palette.types`'s `PaletteExtras`); any other theme has none.
   interface Palette {

@@ -1,5 +1,5 @@
 import { alpha, darken, getContrastRatio, isReadable, lighten } from './color';
-import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
+import { type ContrastLevel, resolveContrast, type UiContrastOptions } from './contrast.core';
 import { type DeclaredRole, declaredPair, hoverOf, statesInk, tintStep } from './declared-role';
 import { paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './absolute-ink.core';
@@ -101,7 +101,7 @@ export const solvedPaint = (role: FillRole, min: number): SolidPaint | undefined
 const paints = remember<SolidPaint>(500);
 
 /** The solid of a brand `role`: its colour as typed, the ink on it held at the theme's number for `as`, and the fill it hovers on. Read off a role its theme resolved; calculated for any other. */
-export const brandPaint = (theme: FillTheme, role: FillRole, as: keyof UiContrast = 'brand'): SolidPaint => {
+export const brandPaint = (theme: FillTheme, role: FillRole, as: ContrastLevel = 'brand'): SolidPaint => {
   const min = resolveContrast(theme.contrast)[as];
   const solved = solvedPaint(role, min);
   if (solved) return solved;
@@ -121,7 +121,7 @@ export const brandPaint = (theme: FillTheme, role: FillRole, as: keyof UiContras
  * What a control paints for the palette role `color`: a brand's own solid ({@link brandPaint}), and for a signal, whose
  * fill is the package's to move, what the control says in `signal`, or the role as it is.
  */
-export const controlPaint = <T = SolidPaint>(theme: FillTheme, color: string, role: FillRole, signal?: () => T, as?: keyof UiContrast): SolidPaint | T => {
+export const controlPaint = <T = SolidPaint>(theme: FillTheme, color: string, role: FillRole, signal?: () => T, as?: ContrastLevel): SolidPaint | T => {
   if (isBrand(color)) return brandPaint(theme, role, as);
   const { main, contrastText: ink, dark = main, hover = dark } = role;
   return signal ? signal() : { fill: main, ink, hover };

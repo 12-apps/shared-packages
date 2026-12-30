@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { ANY_SEED, READS_FOR_SURE } from './any-seed';
 import { exactSeen } from './measure';
-import type { UiContrastOptions } from '../contrast.core';
 import { createUiTheme, type UiTheme } from '../theme';
 
 /** One brand solid as a component paints it, and which of the theme's numbers its ink answers to. */
@@ -17,7 +16,7 @@ export interface Painted {
 const best = (fill: string): number => Math.max(exactSeen('#000000', fill), exactSeen('#ffffff', fill));
 
 /** What is wrong with `painted` for a brand typed as `seed`, or nothing. */
-const faultOf = (seed: string, { what, fill, ink, hover, as }: Painted, contrast: Required<UiContrastOptions>): string | undefined => {
+const faultOf = (seed: string, { what, fill, ink, hover, as }: Painted, contrast: Record<'text' | 'large' | 'nonText' | 'brand', number>): string | undefined => {
   const read = exactSeen(String(ink), seed);
   const asked = contrast[as];
   if (fill !== seed) return `${seed} ${what}: painted ${String(fill)}`;

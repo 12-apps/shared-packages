@@ -405,6 +405,14 @@ web and native, `theme.contrast` on a bare MUI theme. `text` (4.5) is for words,
 control's label on a primary or secondary fill (unset, it equals `text`). A number
 outside 1 to 21 is ignored and the default stands.
 
+`disabledLabel: { min: 2.8, aim: 3, max: 3.2 }` is a range, for the label of a
+control that is off: quiet, and still read. It follows none of the numbers above.
+`disabledInk` (`@12-apps/ui/tokens`) calculates the ink from it, on
+`action.disabledBackground`, on the bare surfaces or on the ground it is told:
+the first time a label that is off is drawn, once per theme. A host that wants its
+own states `action.disabledOnFill` and `action.disabledOnPage`; one that reads out
+of the range is calculated past. `action.disabled` and `text.disabled` stay as they were.
+
 - Never write a ratio in a component: ask the token that holds the ink.
 - The `main` a host types for `primary` and `secondary` is painted as typed. When
   a label does not read on it, the ink changes, never the fill.

@@ -26,16 +26,18 @@ const SEEDS = {
   white: '#ffffff',
 };
 
+const OFF = { min: 2.8, aim: 3, max: 3.2 };
+
 describe('the contrast a theme declares', () => {
   it('is 4.5 for text and for a brand label, and 3 for the other two when the host states none', () => {
-    expect(resolveContrast()).toEqual({ text: 4.5, large: 3, nonText: 3, brand: 4.5 });
+    expect(resolveContrast()).toEqual({ text: 4.5, large: 3, nonText: 3, brand: 4.5, disabledLabel: OFF });
   });
 
   it('takes any subset, the rest keeping their default', () => {
-    expect(resolveContrast({ text: 7 })).toEqual({ text: 7, large: 3, nonText: 3, brand: 7 });
-    expect(resolveContrast({ large: 4.5, nonText: 4 })).toEqual({ text: 4.5, large: 4.5, nonText: 4, brand: 4.5 });
-    expect(resolveContrast({ text: 1, large: 21 })).toEqual({ text: 1, large: 21, nonText: 3, brand: 1 });
-    expect(resolveContrast({ text: 7, brand: 3 })).toEqual({ text: 7, large: 3, nonText: 3, brand: 3 });
+    expect(resolveContrast({ text: 7 })).toEqual({ text: 7, large: 3, nonText: 3, brand: 7, disabledLabel: OFF });
+    expect(resolveContrast({ large: 4.5, nonText: 4 })).toEqual({ text: 4.5, large: 4.5, nonText: 4, brand: 4.5, disabledLabel: OFF });
+    expect(resolveContrast({ text: 1, large: 21 })).toEqual({ text: 1, large: 21, nonText: 3, brand: 1, disabledLabel: OFF });
+    expect(resolveContrast({ text: 7, brand: 3 })).toEqual({ text: 7, large: 3, nonText: 3, brand: 3, disabledLabel: OFF });
   });
 
   it.each([111, 21.01, 0.99, 0, -3, Number.NaN, Number.POSITIVE_INFINITY])('%s is no ratio, so each number keeps its default', (none) => {
@@ -45,7 +47,7 @@ describe('the contrast a theme declares', () => {
 
   it('is read off a MUI theme, and a bare one reads as the defaults', () => {
     expect(themeContrast(createTheme())).toEqual(resolveContrast());
-    expect(themeContrast(createTheme({ contrast: { text: 7 } }))).toEqual({ text: 7, large: 3, nonText: 3, brand: 7 });
+    expect(themeContrast(createTheme({ contrast: { text: 7 } }))).toEqual({ text: 7, large: 3, nonText: 3, brand: 7, disabledLabel: OFF });
   });
 });
 
@@ -106,7 +108,7 @@ describe.each([
 
 describe('createUiTheme({ contrast })', () => {
   it('resolves it once, and both bridges carry it', () => {
-    const contrast = { text: 7, large: 3, nonText: 3, brand: 3 };
+    const contrast = { text: 7, large: 3, nonText: 3, brand: 3, disabledLabel: OFF };
     const ui = createUiTheme({ contrast: { text: 7, brand: 3 } });
     expect(ui.contrast).toEqual(contrast);
     const mui = createTheme(muiThemeOptionsFrom(ui));

@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { worstRatio } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { softGround } from '../../../button-extras';
 import { Button } from './Button';
@@ -136,16 +138,18 @@ describe('Button on a soft ground (web)', () => {
     expect([typeof named.ground, typeof valued.ground]).toEqual(['string', 'function']);
   });
 
-  it('keeps the disabled look', () => {
+  it('keeps a disabled label quiet: inside the range of the theme on that ground, and never the live ink', () => {
     render(
       <>
-        <Button variant="outline" disabled dataTestId="plain">Atendido</Button>
         <Button variant="outline" disabled ground={softGround('soft-success')} dataTestId="held">Atendido</Button>
         <Button variant="outline" ground={softGround('soft-success')} dataTestId="live">Atendido</Button>
       </>,
     );
     const ink = (id: string): string => getComputedStyle(screen.getByTestId(id)).color;
-    expect(ink('held')).toBe(ink('plain'));
+    const { min, max } = resolveContrast(theme.contrast).disabledLabel;
+    const ratio = worstRatio(ink('held'), [groundColor(theme, 'soft-success')], 0);
+    expect(ratio).toBeGreaterThanOrEqual(min);
+    expect(ratio).toBeLessThanOrEqual(max);
     expect(ink('held')).not.toBe(ink('live'));
   });
 

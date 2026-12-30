@@ -1,12 +1,12 @@
 import type { FillRole } from './brand-fill';
-import type { UiContrast } from './contrast.core';
+import type { ContrastLevel } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
 import { inkFor, type InkTheme } from './ink-for';
 import { fillAround, isAsTyped, paintedBy, type PartPaint } from './page-around';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
-export const numberOn = (palette: InkTheme['palette'], painted: string): keyof UiContrast => {
+export const numberOn = (palette: InkTheme['palette'], painted: string): ContrastLevel => {
   const { primary, secondary } = palette as { primary?: FillRole; secondary?: FillRole };
   return [primary, secondary].some((brand) => brand !== undefined && [brand.main, tintOf(brand)].includes(painted)) ? 'brand' : 'text';
 };

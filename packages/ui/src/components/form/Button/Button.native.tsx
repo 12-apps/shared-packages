@@ -45,6 +45,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { alpha, blend } from '../../../tokens/color';
+import { disabledInk } from '../../../tokens/disabled-ink';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
@@ -163,8 +164,11 @@ export function paintFor(
   }
 }
 
-/** MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. */
-function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
+/**
+ * MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. Its label is in the
+ * range the theme declares, on the fill or the bare page under it; on a soft ground, `on` is that ground.
+ */
+function disabledPaint(theme: UiTheme, variant: ButtonVariant, on?: string): Paint {
   const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
   return {
     container: filled
@@ -173,7 +177,7 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
         ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
         : { backgroundColor: 'transparent' },
     pressed: {},
-    label: { color: theme.palette.action.disabled },
+    label: { color: disabledInk(theme, { filled, on: on === undefined ? undefined : [on] }) },
   };
 }
 
@@ -259,10 +263,10 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
+  // `ground` (FUT-7256): the live paint held on the soft ground it is told, and the greyed label calculated on it.
   const own = paintFor(theme, variant, color, palette, active);
-  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined };
-  const paint = greyed ? disabledPaint(theme, variant) : live.paint;
+  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
+  const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
