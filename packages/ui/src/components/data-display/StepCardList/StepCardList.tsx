@@ -4,6 +4,7 @@ import Box from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useId, useRef } from 'react';
 
+import { wordOnLiftedCard } from '../../../tokens/lifted-word';
 import { rem, sxRem } from '../../../tokens/relative';
 import { roleLine, roleMark, roleSelectedWord, roleWord } from '../../../tokens/role-paint';
 import { withStepInk } from '../../../tokens/role-step';
@@ -93,7 +94,7 @@ function changeWordSx(theme: Theme): SxProps<Theme> {
     flexShrink: 0,
     alignSelf: 'center',
     // `primary.main` on the hovered card's `action.hover` wash read 4.14:1 light and 3.74:1 night (FUT-6400).
-    color: roleSelectedWord(withStepInk(theme, theme.palette.primary)),
+    color: wordOnLiftedCard(theme, roleSelectedWord(withStepInk(theme, theme.palette.primary))),
     typography: 'body2',
     fontWeight: 600,
     py: 1,
