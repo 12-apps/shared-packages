@@ -1,26 +1,29 @@
 import * as React from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, Text as RNText, View, useWindowDimensions } from 'react-native';
 
-import type { SelectItem } from './Select.helpers';
-import { menuStyle, optionStyle, optionTextStyle } from './Select.look.native';
+import { isHeld, type HeldValue, type SelectItem } from './Select.helpers';
+import { menuStyle, optionStyle, optionTextStyle, TICKED_ROW } from './Select.look.native';
 import { SELECT_MENU } from './Select.metrics';
-import type { SelectValue } from './Select.types.native';
+import type { SelectListProps, SelectValue } from './Select.types.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
-import { webRole } from '../../../platform/aria';
+import { webAria, webRole } from '../../../platform/aria';
 import { onEachFrame } from '../../../platform/each-frame.native';
 import { moveKeyboardFocus } from '../../../platform/focus.native';
 import { usePageLock } from '../../../platform/page-lock.native';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import { Popover } from '../../data-display/Popover/Popover.native';
 import { POPOVER_EDGE_GAP } from '../../data-display/Popover/Popover.metrics';
 
 const UNDER: AnchorOrigin = { vertical: 'bottom', horizontal: 'left' };
 const FROM_TOP: AnchorOrigin = { vertical: 'top', horizontal: 'left' };
 
-interface OptionListProps {
+interface OptionListProps extends SelectListProps {
   items: SelectItem[];
-  value: SelectValue;
+  value: HeldValue;
+  /** Any number of rows may be chosen, and each says whether it is. */
+  multiple: boolean;
   /** The field's accessible name, for the layer the list is drawn in. */
   label: string | undefined;
   triggerRef: React.RefObject<View | null>;
@@ -32,11 +35,9 @@ interface OptionListProps {
   onClose: () => void;
 }
 
-const isChosen = (item: SelectItem, value: SelectValue): boolean => String(item.value) === String(value);
-
 /** The option the focus goes to when the list opens, as in MUI's menu: the chosen one, or the first that can be. */
-function firstFocus(items: SelectItem[], value: SelectValue): number {
-  const chosen = items.findIndex((item) => !item.disabled && isChosen(item, value));
+function firstFocus(items: SelectItem[], value: HeldValue): number {
+  const chosen = items.findIndex((item) => !item.disabled && isHeld(value, item.value));
   return chosen === -1 ? items.findIndex((item) => !item.disabled) : chosen;
 }
 
@@ -90,6 +91,60 @@ function useFocusBack(triggerRef: React.RefObject<View | null>): void {
   }, [triggerRef]);
 }
 
+interface OptionRowProps extends SelectListProps {
+  item: SelectItem;
+  selected: boolean;
+  multiple: boolean;
+  theme: UiTheme;
+  itemRef: React.Ref<View> | undefined;
+  testID: string | undefined;
+  onPick: (item: SelectItem) => void;
+}
+
+/**
+ * How a row says whether it is chosen. A browser's `option` says both with
+ * `aria-selected`. A device says "selected" and is silent on the rest, so where
+ * any number may be chosen a row there is a `checkbox`, read checked or not checked.
+ */
+const chosenState = (multiple: boolean, selected: boolean): object =>
+  multiple && Platform.OS !== 'web'
+    ? { role: 'checkbox', 'aria-checked': selected }
+    : { role: 'option', 'aria-selected': selected };
+
+/** One row: its label, and its tick when it is chosen and the list ticks. */
+function OptionRow({ item, selected, multiple, theme, itemRef, testID, onPick, tickChosen = false, touchRows = false }: OptionRowProps): React.JSX.Element {
+  const text = optionTextStyle(theme);
+  return (
+    <Pressable
+      ref={itemRef}
+      {...chosenState(multiple, selected)}
+      aria-disabled={item.disabled}
+      disabled={item.disabled}
+      testID={testID}
+      onPress={() => onPick(item)}
+      style={[optionStyle(theme, selected, item.disabled, touchRows), tickChosen ? TICKED_ROW.row : null]}
+    >
+      <RNText style={tickChosen ? [text, TICKED_ROW.label] : text}>{item.label}</RNText>
+      {tickChosen && selected ? (
+        <RNText style={[text, TICKED_ROW.tick]} aria-hidden accessibilityElementsHidden importantForAccessibility="no">
+          {SELECT_MENU.tick.mark}
+        </RNText>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** Where the list opens, and the most it may take: never past the window's room. */
+function listPlace({ placement, maxHeight }: SelectListProps, windowHeight: number) {
+  const room = windowHeight - SELECT_MENU.maxHeightInset;
+  const above = placement === 'top';
+  return {
+    anchorOrigin: above ? FROM_TOP : UNDER,
+    transformOrigin: above ? UNDER : FROM_TOP,
+    height: maxHeight === undefined ? room : Math.min(maxHeight, room),
+  };
+}
+
 /**
  * The open list: MUI's `Menu`, over the page. The native `Popover` draws it in a
  * `Modal` and places it, so nothing on the page can cover or clip it. In a browser
@@ -97,7 +152,7 @@ function useFocusBack(triggerRef: React.RefObject<View | null>): void {
  * to close: the `Modal`, its focus trap and the page's lock go at once.
  */
 export function OptionList(props: OptionListProps): React.JSX.Element {
-  const { items, value, triggerRef, testIdFor, onPick } = props;
+  const { items, value, multiple, triggerRef, testIdFor, onPick, tickChosen, touchRows } = props;
   const theme = useUiTheme();
   const window = useWindowDimensions();
   const field = useAnchorRect(true, triggerRef);
@@ -108,15 +163,15 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
   useFocusBack(triggerRef);
   const room = window.width - 2 * POPOVER_EDGE_GAP;
   const width = field === null ? undefined : Math.min(field.width, room);
-  const textStyle = optionTextStyle(theme);
+  const place = listPlace(props, window.height);
 
   return (
     <Popover
       open
       variant="bare"
       anchorEl={triggerRef.current}
-      anchorOrigin={UNDER}
-      transformOrigin={FROM_TOP}
+      anchorOrigin={place.anchorOrigin}
+      transformOrigin={place.transformOrigin}
       maxWidth={window.width}
       onClose={props.onClose}
       aria-label={props.label}
@@ -124,28 +179,25 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
       testID={props.testID}
     >
       <View
-        style={[menuStyle(theme, window.height - SELECT_MENU.maxHeightInset), { width }]}
+        style={[menuStyle(theme, place.height), { width }]}
         {...webRole('listbox')}
+        {...(multiple ? webAria({ 'aria-multiselectable': true }) : {})}
       >
         <ScrollView keyboardShouldPersistTaps="handled">
-          {items.map((item, index) => {
-            const selected = isChosen(item, value);
-            return (
-              <Pressable
-                key={`${item.placeholder ? 'placeholder' : 'option'}-${item.value}`}
-                ref={index === first ? firstRef : undefined}
-                role="option"
-                aria-selected={selected}
-                aria-disabled={item.disabled}
-                disabled={item.disabled}
-                testID={item.placeholder ? undefined : testIdFor(item.value)}
-                onPress={() => onPick(item)}
-                style={optionStyle(theme, selected, item.disabled)}
-              >
-                <RNText style={textStyle}>{item.label}</RNText>
-              </Pressable>
-            );
-          })}
+          {items.map((item, index) => (
+            <OptionRow
+              key={`${item.placeholder ? 'placeholder' : 'option'}-${item.value}`}
+              item={item}
+              selected={isHeld(value, item.value)}
+              multiple={multiple}
+              theme={theme}
+              itemRef={index === first ? firstRef : undefined}
+              testID={item.placeholder ? undefined : testIdFor(item.value)}
+              onPick={onPick}
+              tickChosen={tickChosen}
+              touchRows={touchRows}
+            />
+          ))}
         </ScrollView>
       </View>
     </Popover>

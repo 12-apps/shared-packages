@@ -10,6 +10,7 @@ import { useColorScheme, View } from 'react-native';
 import { AuthScreensSection } from './AuthScreensSection';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { RbacView } from './RbacView';
 import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
@@ -34,11 +35,12 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications', 'rbac']);
 
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element> = {
   camera: () => <CameraSection />,
+  rbac: () => <RbacView />,
   autocomplete: () => <AutocompleteSections />,
   'creatable-select': () => <CreatableSelectSections />,
   'select-list': () => <SelectListSections />,
@@ -93,6 +95,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `PortalHost` mounted at the root, and `?view=tutorial` the tour over its
  * targets, under one too.
  * `?view=creatable-select` is the CreatableSelect's, the same way.
+ * `?view=rbac` is the roles, the roster and one member of
+ * `@12-apps/rbac/react`, the same way.
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.

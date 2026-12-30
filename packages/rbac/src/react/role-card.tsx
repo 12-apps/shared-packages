@@ -2,11 +2,12 @@
 
 import type { JSX } from 'react';
 
-import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
-
 import type { KindCardProps } from '@12-apps/ui/data-display/CardKit';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { BaseCard } from '@12-apps/ui/data-display/DataViews';
+import { Icon } from '@12-apps/ui/icons';
+import BadgeOutlined from '@12-apps/ui/icons/glyphs/BadgeOutlined';
+import { Box } from '@12-apps/ui/layout/Box';
 
 import { RoleActionsMenu, type RoleMenuContext } from './role-actions-menu';
 import { roleKindLabel, type RoleRow } from './role-grid-config';
@@ -31,7 +32,11 @@ export function RoleCard({
       testId={`role-card-${row.id}`}
       title={row.displayName}
       subtitle={row.displayDescription ?? copy.emptyValue}
-      imageFallback={<BadgeOutlinedIcon sx={{ fontSize: 40, opacity: 0.35 }} />}
+      imageFallback={
+        <Box opacity={0.35}>
+          <Icon glyph={BadgeOutlined} size="px(40)" />
+        </Box>
+      }
       menu={<RoleActionsMenu row={row} context={context} />}
     >
       <Chip

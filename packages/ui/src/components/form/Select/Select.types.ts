@@ -1,8 +1,8 @@
 import type { SelectProps as MuiSelectProps } from '@mui/material/Select/index.js';
 
-import type { SelectBaseProps } from './Select.base';
+import type { SelectBaseProps, SelectListProps } from './Select.base';
 
-export type { SelectBaseProps, SelectOption, SelectValue, SelectVariant } from './Select.base';
+export type { SelectBaseProps, SelectListProps, SelectOption, SelectValue, SelectVariant } from './Select.base';
 
 /**
  * The web `Select`: the shared contract, plus everything MUI's `Select`
@@ -25,5 +25,6 @@ export interface SelectProps
 /**
  * `MenuSelect`'s props: `Select`'s, less the two that only the searchable path
  * reads. A menu that never searches should not accept `searchable` and ignore it.
+ * And what it may say of its open list, which a search box has none of.
  */
-export type MenuSelectProps = Omit<SelectProps, 'searchable' | 'noOptionsText'>;
+export type MenuSelectProps = Omit<SelectProps, 'searchable' | 'noOptionsText'> & SelectListProps;

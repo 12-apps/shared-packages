@@ -211,7 +211,7 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
         onDescription={setDescription}
       />
       {props.children}
-      <Text variant="heading" size="xs" as="p">
+      <Text variant="heading" size="xs">
         {copy.selectionCount(selected.size)}
       </Text>
       <Box dataTestId="role-permission-list" {...(props.frame ? {} : CAPPED_LIST)}>
