@@ -286,10 +286,11 @@ function RbacAdminTabs({ parts }: { parts: SurfaceParts }): JSX.Element {
   const { kept } = parts.device;
   // Back from a member on a device: the tab the lists were left on.
   const [tab, setTab] = useState<TabKey>(kept?.holding && kept.tab === 'team' ? 'team' : 'roles');
-  const show = holdWhileAway(kept, (next: TabKey) => {
-    if (kept) kept.tab = next;
-    setTab(next);
-  });
+  const show = holdWhileAway(kept, setTab);
+  // From what is on screen, not from a press: the first tab opens with none.
+  useEffect(() => {
+    if (kept) kept.tab = tab;
+  }, [kept, tab]);
   return (
     <Stack gap={2}>
       <Stack direction="row" gap={1} role="tablist">
@@ -300,7 +301,7 @@ function RbacAdminTabs({ parts }: { parts: SurfaceParts }): JSX.Element {
             role="tab"
             aria-selected={tab === entry.key}
             dataTestId={`rbac-tab-${entry.key}`}
-            onClick={() => show(entry.key)}
+            onClick={() => entry.key !== tab && show(entry.key)}
           >
             {entry.label}
           </Button>

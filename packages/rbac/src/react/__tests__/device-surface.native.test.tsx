@@ -24,7 +24,7 @@ async function searchFor(words: string, host: DeviceHost): Promise<void> {
 /** An app's own navigation: the roster, the member it opens, and a screen of the app's. */
 function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen'): { host: DeviceHost; App: () => JSX.Element } {
   const app = { show: (screen: string): unknown => screen };
-  const host = device({ navigate: { member: (userId) => app.show(userId) } });
+  const host = device({ navigate: { member: (userId) => app.show(userId), roleMembers: () => app.show('u-ana') } });
   const Lists = host[lists];
   function App(): JSX.Element {
     const [at, setAt] = useState('team');
@@ -90,6 +90,34 @@ describe('the lists on a device', () => {
     fireEvent.click(screen.getByTestId('go-home'));
     fireEvent.click(screen.getByTestId('go-team'));
     expect(await screen.findByText('Voluntário')).toBeTruthy();
+  });
+
+  it('comes back to the roles when a role was opened from them, whatever tab was open before', async () => {
+    const { App } = appOver('page');
+    mount(<App />);
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await screen.findByText('Ana Prado');
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+
+    fireEvent.click(await screen.findByText('Voluntário'));
+    expect(await screen.findByText('2026-01-02')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+  });
+
+  it('takes a press on the open tab for no way out', async () => {
+    const { host, App } = appOver('page');
+    mount(<App />);
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await searchFor('ana', host);
+    fireEvent.click(screen.getByTestId('rbac-tab-team'));
+
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('rbac-tab-team'));
+    expect((await searchBox()).value).toBe('');
   });
 
   it('starts afresh when the app left the list some other way', async () => {

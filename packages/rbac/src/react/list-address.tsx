@@ -21,7 +21,7 @@ export interface KeptSearches {
   saved: Map<string, string>;
   /** The list on screen is being left through one of those ways. */
   holding: boolean;
-  /** The tab the lists were left on, for when they come back. */
+  /** The tab on screen, or the last one that was: where the lists come back. */
   tab?: string;
 }
 
