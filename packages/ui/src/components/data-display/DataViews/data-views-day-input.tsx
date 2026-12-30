@@ -29,7 +29,7 @@
  */
 import TextField from '@mui/material/TextField/index.js';
 import React, { useId } from 'react';
-import { focusedLabelStyles } from '../../form/focused-label';
+import { FIELD_LABEL_SLOTS } from '../../form/FieldLabel';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
 
@@ -141,6 +141,7 @@ export function DayBoundInput({
 
   return (
     <TextField
+      slots={FIELD_LABEL_SLOTS}
       size="small"
       type="text"
       id={id}
@@ -159,7 +160,7 @@ export function DayBoundInput({
       InputLabelProps={{ shrink: true }}
       inputProps={dayInputProps(testId, [impossible ? `${id}-helper-text` : undefined, describedBy])}
       fullWidth={fill}
-      sx={[{ width: fill ? '100%' : sxRem(165) }, fieldTextFieldStyles, (theme) => focusedLabelStyles(theme)]}
+      sx={[{ width: fill ? '100%' : sxRem(165) }, fieldTextFieldStyles]}
     />
   );
 }

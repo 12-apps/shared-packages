@@ -2,13 +2,14 @@
  * THE FOCUSED LABEL (FUT-8240). MUI paints it in `primary.main`, a fill: the package's own indigo reads 4.47:1 as a
  * word on white. Every field that floats a label holds it at the contrast the theme declares, on what the field paints.
  */
+import TextField from '@mui/material/TextField';
 import { ThemeProvider, createTheme, rgbToHex, type Theme, type ThemeOptions } from '@mui/material/styles';
 import { fireEvent, render } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { cloneElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import { blend } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
 import { roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -18,7 +19,9 @@ import { DataViewsCopyProvider } from '../../data-display/DataViews/data-views-c
 import { DayBoundInput } from '../../data-display/DataViews/data-views-day-input';
 import { NumberBoundInput } from '../../data-display/DataViews/data-views-number-input';
 import { RangePresets } from '../../data-display/DataViews/data-views-preset-chips';
+import { Box } from '../../layout/Box/Box';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
+import { MUI_FILLED } from '../focused-label';
 import { Input } from '../Input/Input';
 import { FILLED_WASH, INPUT_GRADIENT } from '../Input/Input.metrics';
 import { Input as OutlinedInput } from '../Input/outlined';
@@ -123,9 +126,42 @@ describe.each<[string, ReactElement]>([
     const { ui, mui } = themeAt({ mode, text, primary });
     const { paper } = ui.palette.background;
     const ink = labelInk(field, mui);
-    const grey = mode === 'light' ? blend(paper, '#000000', 0.06) : blend(paper, '#ffffff', 0.09);
-    [paper, grey].forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text));
+    [paper, greyOn(paper, mode)].forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text));
   });
+});
+
+/** The most one ink reaches on every ground at once: a brand's fill stays as typed, and a middle one leaves no room for 7. */
+const best = (grounds: string[]): number => Math.max(...['#000', '#fff'].map((ink) => Math.min(...grounds.map((ground) => exactSeen(ink, ground)))));
+/** MUI's own `filled` grey over an opaque ground, as MUI writes it. */
+const greyOn = (ground: string, mode: 'light' | 'dark'): string => (mode === 'light' ? blend(ground, '#000000', 0.06) : blend(ground, '#ffffff', 0.09));
+
+describe.each<[string, ReactElement, boolean?]>([
+  ...Object.entries(FIELDS),
+  ['PhoneInput filled', <PhoneInput key="phone" variant="filled" copy={{ ...PHONE_COPY, label: 'Street' }} />, true],
+  ['address field, filled', <AddressTextField key="address" addressVariant="filled" label="Street" />, true],
+])('the focused label of %s inside a filled Box', (_name, field, grey = false) => {
+  it.each(casesOf(['#6366F1']))('reads at $text on what lies under it by $mode', ({ mode, text, primary }) => {
+    const { ui, mui } = themeAt({ mode, text, primary });
+    const fill = ui.palette.primary.main;
+    const grounds = grey ? [fill, greyOn(fill, mode)] : [fill];
+    const ink = labelInk(<Box bg="primary">{field}</Box>, mui);
+    grounds.forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(Math.min(text, best(grounds))));
+  });
+});
+
+it.each(['light', 'dark'] as const)('writes a lifted floating label inside a filled Box as on the page, by %s', (mode) => {
+  const { mui } = themeAt({ mode, text: 4.5, primary: '#818CF8' });
+  const field = <Input floating label="Street" />;
+  expect(labelInk(<Box bg="primary">{field}</Box>, mui)).toBe(labelInk(field, mui));
+});
+
+it.each(['light', 'dark'] as const)('counts the grey that MUI paints in a focused filled field, by %s', (mode) => {
+  const { mui } = themeAt({ mode, text: 4.5, primary: '#6366F1' });
+  const { container } = render(<ThemeProvider theme={mui}><AddressTextField addressVariant="filled" label="Street" /></ThemeProvider>);
+  fireEvent.focusIn(container.querySelector('input') as HTMLElement);
+  const { of, share } = MUI_FILLED[mode];
+  const painted = drawnColor(container.querySelector('.MuiFilledInput-root.Mui-focused') as HTMLElement, 'background-color');
+  expect(painted).toBe(rgbToHex(alpha(of === 'black' ? '#000000' : '#ffffff', share)).toLowerCase());
 });
 
 describe('what the focused label leaves alone', () => {
@@ -161,14 +197,65 @@ describe('what the focused label leaves alone', () => {
     ['as a variant of an override', { MuiInputLabel: { styleOverrides: { root: { variants: [{ props: { variant: 'outlined' }, style: { '&.Mui-focused': HOST } }] } } } }],
     ['nested', { MuiTextField: { styleOverrides: { root: { '& label': { '&.Mui-focused': HOST } } } } }],
     ['on the text field', { MuiTextField: { styleOverrides: { root: { '& label.Mui-focused': HOST } } } }],
+    ['by the names of the text field and its label', { MuiTextField: { styleOverrides: { root: { '& label.MuiInputLabel-root': HOST } } } }],
+    ['twice over, with no word of the focus', { MuiInputLabel: { styleOverrides: { root: { '&&': HOST } } } }],
     ['on the form control', { MuiFormControl: { styleOverrides: { root: { '& .MuiInputLabel-root.Mui-focused': HOST } } } }],
   ])('keeps it when the theme states it %s', (_spelling, components) => {
     expect(labelInk(<Input label="Street" />, hostTheme(components))).toBe('#123456');
   });
 
+  it.each<[string, ReactElement]>([
+    ["the label's own sx", <Input key="a" label="Street" InputLabelProps={{ sx: { '&.Mui-focused': HOST } }} />],
+    ["the label's own sx, as a function", <Input key="b" label="Street" InputLabelProps={{ sx: () => ({ '&.Mui-focused': HOST }) }} />],
+    ["the field's sx", <Input key="c" label="Street" sx={{ '& .Mui-focused': HOST }} />],
+    ["the field's sx, by the label's name", <Input key="f" label="Street" sx={{ '& label.Mui-focused': HOST }} />],
+    ["an address field's label sx", <AddressTextField key="d" addressVariant="outlined" label="Street" InputLabelProps={{ sx: { '&.Mui-focused': HOST } }} />],
+    ["an address field's slot", <AddressTextField key="e" addressVariant="glass" label="Street" slotProps={{ inputLabel: { sx: { '&.Mui-focused': HOST } } }} />],
+  ])('keeps the colour a caller states through %s', (_spelling, field) => {
+    // An `sx` on the field weighs what MUI's own rule does, and the later of the two in the page wins: draw the label first.
+    labelInk(<Input label="Street" />, theme);
+    expect(labelInk(field, theme)).toBe('#123456');
+  });
+
+  it('keeps the role a caller names for the label', () => {
+    expect(labelInk(<Input label="Street" InputLabelProps={{ color: 'secondary' }} />, theme)).toBe(hex(theme.palette.secondary.main));
+    expect(labelInk(<AddressTextField addressVariant="outlined" label="Street" color="secondary" />, theme)).toBe(hex(theme.palette.secondary.main));
+  });
+
+  const SECOND = { defaultProps: { color: 'secondary' } } as const;
+  it.each<[string, string, ThemeOptions['components']]>([
+    ['MuiFormLabel', 'Input', { MuiFormLabel: SECOND }],
+    ['MuiInputLabel', 'Input', { MuiInputLabel: SECOND }],
+    ['MuiTextField', 'PhoneInput', { MuiTextField: SECOND }],
+    ['MuiTextField', 'day filter', { MuiTextField: SECOND }],
+    ['MuiFormControl', 'Select', { MuiFormControl: SECOND }],
+  ])('keeps the role the theme gives %s by default, on %s', (_part, name, components) => {
+    expect(labelInk(FIELDS[name] as ReactElement, hostTheme(components))).toBe(hex(theme.palette.secondary.main));
+  });
+
+  it("keeps a default sx of the host's label", () => {
+    expect(labelInk(<Input label="Street" />, hostTheme({ MuiInputLabel: { defaultProps: { sx: { '&.Mui-focused': HOST } } } }))).toBe('#123456');
+  });
+
+  // The number filter takes no error.
+  it.each(Object.entries(FIELDS).filter(([name]) => name !== 'number filter'))('leaves %s in the error colour whatever is stated for the focus', (_name, field) => {
+    const stated = hostTheme({ MuiInputLabel: { styleOverrides: { root: { '&.Mui-focused:not(.Mui-error)': HOST } } } });
+    const { container, unmount } = render(<ThemeProvider theme={stated}>{cloneElement(field, { error: true } as object)}</ThemeProvider>);
+    fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"], select') as HTMLElement);
+    expect(drawnColor(container.querySelector('label.Mui-focused.Mui-error') as HTMLElement)).toBe(hex(roleWord(theme.palette.error)));
+    unmount();
+  });
+
+  it('writes a disabled label as MUI does', () => {
+    const { container } = render(<ThemeProvider theme={theme}><Input label="Street" disabled /></ThemeProvider>);
+    const plain = render(<ThemeProvider theme={theme}><TextField label="Street" disabled /></ThemeProvider>);
+    expect(drawnColor(container.querySelector('label') as HTMLElement)).toBe(drawnColor(plain.container.querySelector('label') as HTMLElement));
+  });
+
   it.each<[string, ThemeOptions['components']]>([
     ['another part of the focus', { MuiTextField: { styleOverrides: { root: { '& .MuiOutlinedInput-root.Mui-focused': HOST } } } }],
     ['the label in error', { MuiInputLabel: { styleOverrides: { root: { '&.Mui-focused.Mui-error': HOST } } } }],
+    ['a size, in a function', { MuiInputLabel: { styleOverrides: { root: () => ({ fontSize: 15 }) } } }],
     ['the resting label', { MuiInputLabel: { styleOverrides: { root: HOST } } }],
   ])('still holds the label where the host states only %s', (_part, components) => {
     const theme = hostTheme(components);

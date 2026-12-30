@@ -22,16 +22,14 @@ import type { PhoneInputCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
 import { roleBannerWash, roleGradient, roleMark, roleWash } from '../../../tokens/role-paint';
+import { FIELD_LABEL_SLOTS } from '../FieldLabel';
 import { fieldWordStyles, frostedFieldStyles, frostedMenuStyles } from '../frosted-field';
 
 // Country data with expanded support
 
 // Styled components
 /** The plain variant: MUI's own field, on the theme's field radius. */
-const FieldTextField = styled(TextField)(({ theme, variant }) => [
-  fieldTextFieldStyles(theme),
-  ...fieldWordStyles(theme, variant === 'filled' ? 'mui-filled' : undefined),
-]);
+const FieldTextField = styled(TextField)(({ theme }) => [fieldTextFieldStyles(theme), ...fieldWordStyles(theme)]);
 
 const GlassTextField = styled(TextField)(({ theme }) => [frostedFieldStyles(theme), ...fieldWordStyles(theme)]);
 
@@ -94,6 +92,7 @@ const PhoneField: React.FC<{
   onCountryOpen,
   onCountryOpenViaKeyboard }) => (
       <TextFieldComponent
+        slots={FIELD_LABEL_SLOTS}
         variant={variant === 'glass' ? 'outlined' : variant}
         label={label}
         placeholder={placeholder}

@@ -27,7 +27,7 @@ import {
   type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
-import { focusedLabelStyles } from '../focused-label';
+import { LabelledFieldContext } from '../FieldLabel';
 import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
@@ -75,7 +75,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     '& .MuiFilledInput-root': filledStyles(theme),
     ...placeholderStyles(theme, fieldWash(theme, variant), floating),
     ...errorWordStyles(theme, floating),
-    ...(warning ? warningStyles(theme, floating) : focusedLabelStyles(theme, variant, floating)),
+    ...(warning ? warningStyles(theme, floating) : {}),
     ...valueTypeStyles(valueType),
   }));
 }
@@ -246,36 +246,38 @@ function inputRenderer(
     const id = props.id ?? generatedId;
     const fieldRef = useInputRef(ref, inputRef, focusOnMount === true);
     return (
-      <StyledTextField
-        inputRef={fieldRef}
-        variant={muiVariantFor(variant)}
-        look={{
-          variant, size, floating, glow, pulse, loading, warning: isWarning(tone, error), valueType: { align, weight, tabularNums },
-        }}
-        label={label}
-        error={error}
-        helperText={helperText}
-        fullWidth={fullWidth}
-        {...interactionProps(loading, onClick, props.disabled)}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onKeyDown={submitOnEnter(onSubmit, onKeyDown)}
-        inputProps={{
-          'data-testid': dataTestId,
-          ...fieldAttributesOf({ inputMode, readOnly, maxLength, pattern, autoCapitalize }),
-          ...inputProps,
-          ...inputAriaOf({ id, helperText, label: ariaLabel, describedBy: ariaDescribedBy, busy: ariaBusy }),
-        }}
-        InputProps={{
-          startAdornment: startAdornment && (
-            <InputAdornment position="start">{startAdornment}</InputAdornment>
-          ),
-          endAdornment: <EndAdornment loading={loading} endAdornment={endAdornment} />,
-        }}
-        {...SIZE_MAP[size]}
-        {...props}
-        id={id}
-      />
+      <LabelledFieldContext.Provider value={{ variant, floating }}>
+        <StyledTextField
+          inputRef={fieldRef}
+          variant={muiVariantFor(variant)}
+          look={{
+            variant, size, floating, glow, pulse, loading, warning: isWarning(tone, error), valueType: { align, weight, tabularNums },
+          }}
+          label={label}
+          error={error}
+          helperText={helperText}
+          fullWidth={fullWidth}
+          {...interactionProps(loading, onClick, props.disabled)}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={submitOnEnter(onSubmit, onKeyDown)}
+          inputProps={{
+            'data-testid': dataTestId,
+            ...fieldAttributesOf({ inputMode, readOnly, maxLength, pattern, autoCapitalize }),
+            ...inputProps,
+            ...inputAriaOf({ id, helperText, label: ariaLabel, describedBy: ariaDescribedBy, busy: ariaBusy }),
+          }}
+          InputProps={{
+            startAdornment: startAdornment && (
+              <InputAdornment position="start">{startAdornment}</InputAdornment>
+            ),
+            endAdornment: <EndAdornment loading={loading} endAdornment={endAdornment} />,
+          }}
+          {...SIZE_MAP[size]}
+          {...props}
+          id={id}
+        />
+      </LabelledFieldContext.Provider>
     );
   };
 }

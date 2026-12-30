@@ -24,7 +24,7 @@ import { useTheme } from "@mui/material/styles/index.js";
 import React, { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { EN_US_DATA_VIEWS_COPY } from "../../../en-US.data-display";
-import { focusedLabelStyles } from "../../form/focused-label";
+import { FIELD_LABEL_SLOTS } from "../../form/FieldLabel";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { presetsFitOneLine } from "./data-views-preset-fit";
 import { isPresetActive, resolvePreset } from "./data-views-range-presets";
@@ -153,6 +153,7 @@ function PresetSelect({
   const active = presets.find((preset) => isPresetActive(preset, value))?.id ?? "";
   return (
     <TextField
+      slots={FIELD_LABEL_SLOTS}
       select
       size="small"
       fullWidth
@@ -166,7 +167,6 @@ function PresetSelect({
       SelectProps={{ native: true }}
       InputLabelProps={{ shrink: true }}
       inputProps={{ "data-testid": `${testId}-presets-select` }}
-      sx={(theme) => focusedLabelStyles(theme)}
     >
       <option value="">{copy?.none}</option>
       {presets.map((preset) => (

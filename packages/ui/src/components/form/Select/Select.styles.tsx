@@ -11,7 +11,7 @@ import {
   selectInputSize,
 } from './Select.metrics';
 import type { SelectProps } from './Select.types';
-import { focusedLabelStyles } from '../focused-label';
+import { LabelledFieldContext } from '../FieldLabel';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
@@ -158,7 +158,6 @@ const StyledFormControl = styled(FormControl, {
   ...fieldControlStyles(theme, fieldSize),
   ...placeholderStyles(theme, customVariant === 'default' ? undefined : fieldWash(theme, customVariant)),
   ...errorWordStyles(theme),
-  ...focusedLabelStyles(theme, customVariant),
   ...(glow ? glowStyles(theme) : {}),
   ...(pulse ? pulseStyles(theme, fieldSize) : {}),
   '& .MuiOutlinedInput-root': {
@@ -183,7 +182,11 @@ export interface SelectFieldControlProps extends FormControlProps {
  * declaration build refuses to write (TS2742).
  */
 export const SelectFieldControl = React.forwardRef<HTMLDivElement, SelectFieldControlProps>(
-  (props, ref) => <StyledFormControl ref={ref} {...props} />,
+  (props, ref) => (
+    <LabelledFieldContext.Provider value={{ variant: props.customVariant }}>
+      <StyledFormControl ref={ref} {...props} />
+    </LabelledFieldContext.Provider>
+  ),
 );
 
 SelectFieldControl.displayName = 'SelectFieldControl';

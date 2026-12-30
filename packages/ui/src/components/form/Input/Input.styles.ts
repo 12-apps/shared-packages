@@ -238,7 +238,7 @@ export const fieldWash = (theme: Theme, variant?: InputVariant): string | undefi
  * The words of a field with no tone, held on the fill of a `Box` around: the value and what sits beside it (over the
  * field's own `wash`), the label at rest and the helper text. Anywhere else MUI's own inks are the theme's, so nothing is
  * written. A `floating` label brings a paper of its own when it lifts, and keeps MUI's ink there. A disabled field keeps
- * MUI's; the rules of focus, error and warning win over these.
+ * MUI's; the rules of error and warning win over these, and `FieldLabel` holds the focused label.
  */
 const wordsOnFill = (theme: Theme, wash?: string, floating?: boolean): CSSObject => {
   const quiet = wordHere(theme, 'secondary');
@@ -246,8 +246,8 @@ const wordsOnFill = (theme: Theme, wash?: string, floating?: boolean): CSSObject
   return {
     '& .MuiInputBase-input:not(.Mui-disabled)': { color: wordHere(theme, 'primary', wash) },
     '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: wordHere(theme, 'secondary', wash) },
-    '& .MuiInputLabel-root:not(.Mui-disabled), & .MuiFormHelperText-root:not(.Mui-disabled)': { color: quiet },
-    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled)': { color: theme.palette.text.secondary } } : {}),
+    '& .MuiInputLabel-root:not(.Mui-disabled):where(:not(.Mui-focused)), & .MuiFormHelperText-root:not(.Mui-disabled)': { color: quiet },
+    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled):where(:not(.Mui-focused))': { color: theme.palette.text.secondary } } : {}),
   };
 };
 

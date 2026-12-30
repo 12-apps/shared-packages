@@ -7,6 +7,7 @@ import React from 'react';
 import type { AddressAutocompleteProps } from './AddressAutocomplete.types';
 
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
+import { FIELD_LABEL_SLOTS } from '../FieldLabel';
 import { fieldWordStyles, frostedFieldStyles } from '../frosted-field';
 
 // Kept module-local on purpose: the inferred type of a styled() component cannot
@@ -15,10 +16,7 @@ import { fieldWordStyles, frostedFieldStyles } from '../frosted-field';
 const GlassTextField = styled(TextField)(({ theme }) => [frostedFieldStyles(theme), ...fieldWordStyles(theme)]);
 
 /** The plain variants: MUI's own field, on the theme's field radius. */
-const FieldTextField = styled(TextField)(({ theme, variant }) => [
-  fieldTextFieldStyles(theme),
-  ...fieldWordStyles(theme, variant === 'filled' ? 'mui-filled' : undefined),
-]);
+const FieldTextField = styled(TextField)(({ theme }) => [fieldTextFieldStyles(theme), ...fieldWordStyles(theme)]);
 
 export type AddressTextFieldProps = Omit<TextFieldProps, 'variant'> & {
   addressVariant: AddressAutocompleteProps['variant'];
@@ -26,9 +24,11 @@ export type AddressTextFieldProps = Omit<TextFieldProps, 'variant'> & {
 
 // 'glass' is not a MUI variant: it renders the outlined field with the frosted
 // treatment on top.
-export const AddressTextField: FC<AddressTextFieldProps> = ({ addressVariant, ...props }) =>
-  addressVariant === 'glass' ? (
-    <GlassTextField variant="outlined" {...props} />
+export const AddressTextField: FC<AddressTextFieldProps> = ({ addressVariant, slots, ...props }) => {
+  const labelled = { ...FIELD_LABEL_SLOTS, ...slots };
+  return addressVariant === 'glass' ? (
+    <GlassTextField variant="outlined" {...props} slots={labelled} />
   ) : (
-    <FieldTextField variant={addressVariant} {...props} />
+    <FieldTextField variant={addressVariant} {...props} slots={labelled} />
   );
+};

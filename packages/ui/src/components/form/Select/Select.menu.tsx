@@ -1,5 +1,4 @@
 import FormHelperText from '@mui/material/FormHelperText/index.js';
-import InputLabel from '@mui/material/InputLabel/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
 import MuiSelect from '@mui/material/Select/index.js';
 import React from 'react';
@@ -12,6 +11,7 @@ import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
 import { helperInkSx } from '../../../tokens/helper-ink';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
+import { FieldLabel } from '../FieldLabel';
 
 /**
  * `wrapOptions` on a menu row. MUI gives the menu the field's width as its
@@ -112,9 +112,9 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
         data-testid={dataTestId}
       >
         {label && (
-          <InputLabel id={labelId} htmlFor={selectId}>
+          <FieldLabel id={labelId} htmlFor={selectId}>
             {label}
-          </InputLabel>
+          </FieldLabel>
         )}
         <MuiSelect
           id={selectId}
