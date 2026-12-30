@@ -177,3 +177,48 @@ export interface PlanBillingScreenProps {
   onUndoChange(): Promise<void>;
   onRetry(): Promise<void>;
 }
+
+/**
+ * Where an upgrade's payment stands (FUT-9463), bound by the host from its own
+ * event: the Pix to pay (its copy-and-paste text), the Pix being opened, the
+ * card being charged, then paid, declined or the Pix expired.
+ */
+export type UpgradePaymentStage =
+  | { stage: "pix"; qrText: string }
+  | { stage: "pix-opening" }
+  | { stage: "card-running" }
+  | { stage: "ok" }
+  | { stage: "declined" }
+  | { stage: "expired" };
+
+/** An open upgrade's Pix, in the host's words: the amount, until when, the QR's alt text and the copy button. */
+export interface UpgradePixWords {
+  amount: string;
+  wait: string;
+  qrAlt: string;
+  copyCode: string;
+  copied: string;
+}
+
+/** Every word of the payment step, with the host's figures already put in. */
+export interface UpgradePaymentWords {
+  titles: Record<UpgradePaymentStage["stage"], string>;
+  pix: UpgradePixWords;
+  pixOpening: string;
+  card: { body: string; hint: string };
+  /** Paid: what changed, how it was paid, and the next charge when there is one. */
+  ok: { title: string; description: string; next: { label: string; value: string } | null };
+  declined: { title: string; description: string };
+  expired: { title: string; description: string };
+  actions: { retry: string; changeCard: string; newPix: string; done: string; close: string };
+}
+
+export interface UpgradePaymentStepProps {
+  stage: UpgradePaymentStage;
+  words: UpgradePaymentWords;
+  /** The host's card form: saved, the upgrade is asked again on the new card. */
+  cardForm(onSaved: () => void, onCancel: () => void): ReactNode;
+  /** A declined card or a lapsed Pix: the same upgrade asked again (a new charge). */
+  onAskAgain(): void;
+  onClose(): void;
+}
