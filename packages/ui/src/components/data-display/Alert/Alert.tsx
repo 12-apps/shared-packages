@@ -13,7 +13,7 @@ import { pointerInkStyles } from './Alert.ink';
 import { resolveAlertProps, resolveAnnouncement, testIdFor } from './Alert.helpers';
 import { placeIcon } from './Alert.icon';
 import { resolveIconPlacement } from './Alert.placement';
-import type { AlertPalette } from './Alert.metrics';
+import { alertPaint, type AlertPalette } from './Alert.metrics';
 import {
   ACTIVE,
   GLOW,
@@ -325,7 +325,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
 
   return (
     <Collapse in={open && !isClosing} timeout={COLLAPSE_MS}>
-      <OnPage veil={variant === 'glass'} fill={variant === 'gradient'}>
+      <OnPage {...alertPaint(variant)}>
         <StyledAlert
           ref={ref}
           data-testid={dataTestId}

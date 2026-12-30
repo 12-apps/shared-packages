@@ -1,6 +1,7 @@
 import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
+import type { PartPaint } from '../../../tokens/page-around';
 import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
 import { edgeStrength } from '../../../tokens/raised-paper.core';
@@ -60,6 +61,12 @@ export const CLOSE_BUTTON = { padding: 5, iconSize: 18, opacity: 0.7, washAlpha:
 export const SEMANTIC_SURFACE = { tint: { light: 0.9, dark: 0.8 }, ink: 0.6, borderAlpha: 0.35 } as const;
 /** `glass`: 85% paper under a 20px blur, a 0.4 divider hairline. */
 export const GLASS = { backgroundAlpha: 0.85, borderAlpha: 0.4, blur: 20, saturatePercent: 180 } as const;
+
+const GLASS_PAPER: readonly number[] = [GLASS.backgroundAlpha];
+
+/** What an Alert paints under its words, as `OnPage` takes it: every other variant's paper is its own. */
+export const alertPaint = (variant: string | undefined): PartPaint =>
+  variant === 'glass' ? { veil: true, paper: GLASS_PAPER } : { fill: variant === 'gradient' };
 /**
  * `gradient`: on the web the hue's light and dark ends, each moved toward white
  * (light mode) or black (dark mode) only as far as the mode's ink needs

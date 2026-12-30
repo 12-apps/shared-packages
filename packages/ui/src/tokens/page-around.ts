@@ -137,9 +137,9 @@ export interface PartPaint {
    * on the page they are calculated on the page, as around the part.
    */
   veil?: boolean;
-  /** The see-through paper of a {@link veil}, where the part says how opaque it is (at rest, and lifted): over a fill its words are calculated on the mix. */
+  /** The see-through paper of a {@link veil}, where the part says how opaque it is (at rest, and lifted): over a fill its words are calculated on the mix, over a gradient Card its controls' labels. */
   paper?: readonly number[];
-  /** What it paints see-through under its words, the lowest layer first, each as every colour it may have: over a fill its words are calculated on the mix. */
+  /** What it paints see-through under its words, the lowest layer first, each as every colour it may have: calculated on as {@link paper} is. None at all: the part paints nothing. */
   layers?: readonly (readonly string[])[];
   /** A fill of its own, which it does not describe: the words are drawn as typed anywhere. */
   fill?: boolean;
@@ -151,23 +151,31 @@ export interface PartPaint {
 
 const underGlass = remember<object>(32);
 
+type Layers = NonNullable<PartPaint['layers']>;
+
+/** `layers` laid over the `ground` around, on top of the washes `theme` already carries there. */
+const mixedOver = (theme: Glazed, ground: readonly string[], layers: Layers): readonly string[] => {
+  const mix = [...(theme.washes ?? []).map((wash) => [wash]), ...layers].reduce<readonly string[]>((under, layer) => paintedOver(layer, under), ground);
+  return [...new Set(mix)];
+};
+
 /** `theme` for what stands on see-through `layers` over the `fill` around: the inks as typed, and that mix to calculate on. */
-const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: readonly (readonly string[])[]): T =>
-  underGlass(layers.map((layer) => layer.join()).join('|'), () => {
-    const mix = layers.reduce<readonly string[]>((under, layer) => paintedOver(layer, under), fill);
-    return { ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: [...new Set(mix)], as: theme.paintedOn?.as } };
-  }, theme) as T;
+const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: Layers): T =>
+  underGlass(layers.map((layer) => layer.join()).join('|'), () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: mixedOver(theme, fill, layers), as: theme.paintedOn?.as } }), theme) as T;
 
 /** What a part lets a fill through: the layers it states, or its see-through paper. */
 const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
   layers ?? (paper && [paper.map((share) => alpha(theme.palette.background.paper, share))]);
 
-/** `theme` for a part that lets the fill around show: on the mix, where it says what it lays there, and as typed where it does not. */
+/**
+ * `theme` for a part that lets the fill, or the gradient Card, around it show: calculated on the mix, where it says what it
+ * lays there. Where it does not, no one can tell what lies there: its words stay as typed, and a control's label is the page's.
+ */
 const throughToFill = <T extends Glazed>(theme: T, paint: PartPaint): T | undefined => {
-  const around = fillAround(theme);
-  if (!around) return undefined;
+  const [fill, ground] = [fillAround(theme), controlFill(theme)];
+  if (!ground) return undefined;
   const layers = seeThrough(theme, paint);
-  if (layers) return onGlass(theme, around, layers);
+  if (layers) return fill ? onGlass(theme, fill, layers) : onOwnFill(theme, mixedOver(theme, ground, layers));
   return paint.veil ? onOwnFill(theme, paint.stops) : undefined;
 };
 

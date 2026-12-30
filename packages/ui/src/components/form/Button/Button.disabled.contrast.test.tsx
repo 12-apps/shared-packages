@@ -2,7 +2,6 @@
  * THE LABEL OF A WEB BUTTON THAT IS OFF READS IN THE RANGE THE THEME DECLARES (FUT-9516), on every variant, mode and
  * surface, disabled or loading. Read off what the button writes in the page.
  */
-import { __unsafe_useEmotionCache as useEmotionCache } from '@emotion/react';
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -18,23 +17,11 @@ import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
 import { BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook, written } from './__tests__/button-css';
 import { groundColor } from './Button.ground.styles';
 import type { ButtonProps } from './Button.types';
 
 afterEach(cleanup);
-
-const COLOUR = /rgba?\([^)]*\)|#[\da-f]{3,8}/giu;
-
-/** The last `property` of the rules `applies` picks; a browser weighs `.Mui-disabled` over the bare class, so those are asked first. */
-const written = (css: string, property: string, applies: (selector: string) => boolean): string | undefined => {
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)/gu)].filter(([, selector = '']) => applies(selector.trim()));
-  const found = rules.flatMap(([, , body = '']) => [...body.matchAll(new RegExp(`(?:^|;)\\s*${property}:([^;]+)`, 'gu'))].map((match) => match[1] ?? ''));
-  return found[found.length - 1];
-};
-
-const isOff = (selector: string): boolean => /^\.css-[\w-]+\.Mui-disabled$/u.test(selector);
-const isBare = (selector: string): boolean => /^\.css-[\w-]+$/u.test(selector);
-const isHovered = (selector: string): boolean => /^\.css-[\w-]+:hover$/u.test(selector);
 
 /** Each part a button is laid in, as this renderer draws it. */
 const PARTS: Record<Part, (button: React.ReactElement) => React.ReactElement> = {
@@ -54,18 +41,6 @@ const PARTS: Record<Part, (button: React.ReactElement) => React.ReactElement> = 
   Banner: (button) => <Banner variant="info" dismissLabel="Close">{button}</Banner>,
 };
 
-/** Empties Emotion's sheet when a look is over: a rule left there is read again by every later look, thousands of them here. */
-function ForgetsItsRules(): null {
-  const cache = useEmotionCache();
-  React.useEffect(() => () => {
-    if (!cache) return;
-    cache.sheet.flush();
-    cache.inserted = {};
-    cache.registered = {};
-  }, [cache]);
-  return null;
-}
-
 /** What the button writes inside what `within` draws around it: off, or in the state `isLit` picks, over its rest. */
 function lookOf(theme: Theme, props: Partial<ButtonProps>, within = (button: React.ReactElement) => button, isLit = isOff): Look {
   render(
@@ -74,13 +49,10 @@ function lookOf(theme: Theme, props: Partial<ButtonProps>, within = (button: Rea
       {within(<Button {...props} dataTestId="b">Salvar</Button>)}
     </ThemeProvider>,
   );
-  const css = emittedCss(screen.getByTestId('b'));
-  cleanup();
   const lit = Boolean(props.disabled || props.loading) || isLit === isHovered;
-  const read = (property: string): string | undefined => (lit ? written(css, property, isLit) : undefined) ?? written(css, property, isBare);
-  const image = written(css, 'background', isBare)?.match(COLOUR);
-  const fill = read('background-color');
-  return { ink: read('color') ?? '', fills: image ? [...image] : fill && fill !== 'transparent' ? [fill] : [] };
+  const look = paintedLook(screen.getByTestId('b'), lit ? isLit : isBare);
+  cleanup();
+  return look;
 }
 
 /** `variant` off in every colour; loading, which wears the same class, in one. */
