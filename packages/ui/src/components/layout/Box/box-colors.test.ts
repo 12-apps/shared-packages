@@ -5,7 +5,7 @@ import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/
 import { laidOver } from '../../../tokens/hold-contrast';
 import { carryFill, isAsTyped, surfaceAround, type SurfaceKeys, unwashed } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
-import { createUiTheme } from '../../../tokens/theme';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The colours FUT-9157 adds to the one resolver both renderers draw from, per scheme. */
@@ -65,7 +65,7 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
       const inside = contentTheme(theme, layer, wash);
       expect(inside).toEqual({ ...theme, washes: [wash] });
       expect(contentTheme(theme, layer, wash)).toBe(inside);
-      expect(unwashed(inside)).toBe(theme);
+      expect(unwashed<UiTheme & SurfaceKeys>(inside)).toBe(theme);
       expect(contentTheme(inside, { bg: 'paper' }, '#ffffff')).toBe(page);
     }
   });

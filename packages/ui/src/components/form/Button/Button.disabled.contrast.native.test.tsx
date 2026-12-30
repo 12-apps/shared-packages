@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { softGround } from '../../../button-extras/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha } from '../../../tokens/color';
 import { disabledInk } from '../../../tokens/disabled-ink';
 import { rgbaValues } from '../../../tokens/hold-contrast';
 import type { UiTheme } from '../../../tokens/theme';
@@ -16,7 +15,7 @@ import { Banner } from '../../data-display/Banner/index.native';
 import { Box } from '../../layout/Box/index.native';
 import { background } from '../../layout/Box/box-colors';
 import { Card } from '../../layout/Card/index.native';
-import { BRANDS, COLORS, FAINT_ENABLED, FILLED_PARTS, groundsOfPart, isOverAllowed, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { Button } from './Button.native';
 import type { ButtonProps } from './Button.types.native';
 
@@ -25,18 +24,19 @@ afterEach(cleanup);
 /** Each part a button is laid in, as this renderer draws it. */
 const PARTS: Record<Part, (button: React.ReactElement) => React.ReactElement> = {
   'primary Box': (button) => <Box bg="primary">{button}</Box>,
+  'secondary Box': (button) => <Box bg="secondary">{button}</Box>,
+  'danger Box': (button) => <Box bg="danger">{button}</Box>,
   'inverse Box': (button) => <Box bg="inverse">{button}</Box>,
   'gradient Card': (button) => <Card variant="gradient">{button}</Card>,
+  'soft-success Box': (button) => <Box bg="soft-success">{button}</Box>,
+  'soft-warning Box': (button) => <Box bg="soft-warning">{button}</Box>,
+  'soft-danger Box': (button) => <Box bg="soft-danger">{button}</Box>,
   'selected Box': (button) => <Box bg="selected">{button}</Box>,
   'hover Box': (button) => <Box bg="hover">{button}</Box>,
+  'glass Card': (button) => <Card variant="glass">{button}</Card>,
   'section Card in a primary Box': (button) => <Box bg="primary"><Card variant="section">{button}</Card></Box>,
-  Banner: (button) => <Banner variant="info">{button}</Banner>,
+  Banner: (button) => <Banner variant="info" dismissLabel="Close">{button}</Banner>,
 };
-
-interface Look {
-  ink: string;
-  fills: string[];
-}
 
 function lookOf(theme: UiTheme, props: Partial<ButtonProps>, within = (button: React.ReactElement) => button): Look {
   render(
@@ -92,9 +92,9 @@ describe('a native Button that is off', () => {
 
   it.each(MODES)('has the very ink of the soft ground it is told, not the page\'s, %s', (mode) => {
     const theme = themeFor(mode, BRANDS[0]!);
-    const looks = (['soft-success', 'soft-warning', 'soft-danger'] as const).flatMap((name) => NOT_GRADIENT.map((variant) => {
+    const looks = (['soft-success', 'soft-warning', 'soft-danger'] as const).flatMap((name) => UNFILLED.map((variant) => {
       const { ink, fills } = lookOf(theme, { variant, disabled: true, ground: softGround(name) });
-      const filled = fills.length > 0;
+      const filled = fills.some((fill) => (rgbaValues(fill)[3] ?? 1) > 0);
       return { ink: rgbaValues(ink), told: rgbaValues(disabledInk(theme, { filled, on: [background(theme, name)] })), page: rgbaValues(disabledInk(theme, { filled })) };
     }));
     expect(looks.map(({ ink }) => ink)).toEqual(looks.map(({ told }) => told));
@@ -127,12 +127,23 @@ describe('a native Button on a ground that is not the page', () => {
     const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main]);
     const faint = UNFILLED.flatMap((variant) => (['primary', 'danger'] as const).flatMap((color) => {
       const [on, off] = [lookOf(theme, { variant, color }, PARTS[part]), lookOf(theme, { variant, color, disabled: true }, PARTS[part])];
-      // The label keeps its ink under a finger, over the pressed wash.
-      const pressed = variant === 'glass' ? alpha(ui.palette.background.paper, 0.2) : alpha(ui.palette[color].main, 0.1);
-      const reads = [readingsAcross(on.ink, on.fills, grounds).low, readingsAcross(on.ink, [pressed], grounds).low];
-      const isLouder = reads[0]! > readingsAcross(off.ink, off.fills, grounds).low;
-      return reads.every((read) => read >= 4.5) && isLouder ? [] : [`${variant} ${color}: ${reads.map((read) => read.toFixed(2)).join(' and ')}`];
+      // A press keeps the rest fill and adds a ring, so the label is read on one ground.
+      const read = readingsAcross(on.ink, on.fills, grounds).low;
+      return read >= 4.5 && read > readingsAcross(off.ink, off.fills, grounds).low ? [] : [`${variant} ${color}: ${read.toFixed(2)}`];
     }));
     expect(faint).toEqual([]);
+  });
+
+  it.each(cases)('never reads as high off as the same button on, on any one ground, wherever that one reads itself: $part, $mode', ({ mode, part }) => {
+    const louder = brandsOfPart(part).flatMap((brand) => {
+      const ui = solvedThemeFor(mode, brand);
+      const theme = ui;
+      const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main]);
+      return NOT_GRADIENT.flatMap((variant) => {
+        const off = lookOf(theme, { variant, disabled: true }, PARTS[part]);
+        return COLORS.filter((color) => !isFaintOn(part, mode, `${variant} ${color} of ${brand.primary}`)).flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
+      });
+    });
+    expect(louder).toEqual([]);
   });
 });

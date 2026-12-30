@@ -32,7 +32,7 @@ import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { pressedLook } from './Button.native.press';
+import { heldHere, pressedLook } from './Button.native.press';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
@@ -48,7 +48,6 @@ import { alpha, blend } from '../../../tokens/color';
 import { disabledInk } from '../../../tokens/disabled-ink';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
-import { labelHere } from '../../../tokens/words-on-fill';
 
 interface Paint {
   container: ViewStyle;
@@ -163,13 +162,6 @@ export function paintFor(
     default:
       return solidPaint(theme, color, palette);
   }
-}
-
-/** `paint` on a filled `Box` or a gradient Card: the label of a variant with no fill of its own reads there, at rest and pressed, as on the web. */
-function heldHere(theme: UiTheme, variant: ButtonVariant, paint: Paint): Paint {
-  if (variant === 'solid' || variant === 'gradient') return paint;
-  const [ink, rest, lit] = [paint.label.color, paint.container.backgroundColor, paint.pressed.backgroundColor] as [string, string, string];
-  return { ...paint, label: { color: labelHere(theme, ink, [rest === 'transparent' ? alpha(lit, 0) : rest, lit]) } };
 }
 
 /**

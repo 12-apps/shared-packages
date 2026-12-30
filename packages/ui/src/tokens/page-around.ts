@@ -162,13 +162,21 @@ const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: re
 const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
   layers ?? (paper && [paper.map((share) => alpha(theme.palette.background.paper, share))]);
 
+/** `theme` for a part that lets the fill around show: on the mix, where it says what it lays there, and as typed where it does not. */
+const throughToFill = <T extends Glazed>(theme: T, paint: PartPaint): T | undefined => {
+  const around = fillAround(theme);
+  if (!around) return undefined;
+  const layers = seeThrough(theme, paint);
+  if (layers) return onGlass(theme, around, layers);
+  return paint.veil ? onOwnFill(theme, paint.stops) : undefined;
+};
+
 /** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
 export const paintedBy = <T extends Glazed>(theme: T, paint: PartPaint): T => {
   const { off, veil, fill, stops, wash } = paint;
-  const layers = seeThrough(theme, paint);
-  const around = fillAround(theme);
-  if (layers && around && !fill) return onGlass(theme, around, layers);
-  if (fill || (veil && around)) return onOwnFill(theme, stops);
+  if (fill) return onOwnFill(theme, stops);
+  const overFill = throughToFill(theme, paint);
+  if (overFill) return overFill;
   if (off && wash) return onWash(theme, wash);
   return off || veil ? theme : backOnPage(theme);
 };

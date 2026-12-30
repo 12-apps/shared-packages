@@ -2,6 +2,7 @@
  * THE LABEL OF A WEB BUTTON THAT IS OFF READS IN THE RANGE THE THEME DECLARES (FUT-9516), on every variant, mode and
  * surface, disabled or loading. Read off what the button writes in the page.
  */
+import { __unsafe_useEmotionCache as useEmotionCache } from '@emotion/react';
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
-import { BRANDS, COLORS, FAINT_ENABLED, FILLED_PARTS, groundsOfPart, isOverAllowed, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { groundColor } from './Button.ground.styles';
 import type { ButtonProps } from './Button.types';
 
@@ -38,23 +39,37 @@ const isHovered = (selector: string): boolean => /^\.css-[\w-]+:hover$/u.test(se
 /** Each part a button is laid in, as this renderer draws it. */
 const PARTS: Record<Part, (button: React.ReactElement) => React.ReactElement> = {
   'primary Box': (button) => <Box bg="primary">{button}</Box>,
+  'secondary Box': (button) => <Box bg="secondary">{button}</Box>,
+  'danger Box': (button) => <Box bg="danger">{button}</Box>,
   'inverse Box': (button) => <Box bg="inverse">{button}</Box>,
   'gradient Card': (button) => <Card variant="gradient">{button}</Card>,
+  'soft-success Box': (button) => <Box bg="soft-success">{button}</Box>,
+  'soft-warning Box': (button) => <Box bg="soft-warning">{button}</Box>,
+  'soft-danger Box': (button) => <Box bg="soft-danger">{button}</Box>,
   'selected Box': (button) => <Box bg="selected">{button}</Box>,
   'hover Box': (button) => <Box bg="hover">{button}</Box>,
+  'glass Card': (button) => <Card variant="glass">{button}</Card>,
   'section Card in a primary Box': (button) => <Box bg="primary"><Card variant="section">{button}</Card></Box>,
-  Banner: (button) => <Banner variant="info">{button}</Banner>,
+  Banner: (button) => <Banner variant="info" dismissLabel="Close">{button}</Banner>,
 };
 
-interface Look {
-  ink: string;
-  fills: string[];
+/** Empties Emotion's sheet when a look is over: a rule left there is read again by every later look, thousands of them here. */
+function ForgetsItsRules(): null {
+  const cache = useEmotionCache();
+  React.useEffect(() => () => {
+    if (!cache) return;
+    cache.sheet.flush();
+    cache.inserted = {};
+    cache.registered = {};
+  }, [cache]);
+  return null;
 }
 
 /** What the button writes inside what `within` draws around it: off, or in the state `isLit` picks, over its rest. */
 function lookOf(theme: Theme, props: Partial<ButtonProps>, within = (button: React.ReactElement) => button, isLit = isOff): Look {
   render(
     <ThemeProvider theme={theme}>
+      <ForgetsItsRules />
       {within(<Button {...props} dataTestId="b">Salvar</Button>)}
     </ThemeProvider>,
   );
@@ -120,7 +135,7 @@ describe('a web Button that is off', () => {
 
   it.each(MODES)('has the very ink of the soft ground it is told, not the page\'s, %s', (mode) => {
     const theme = createTheme(muiThemeOptionsFrom(themeFor(mode, BRANDS[0]!)));
-    const looks = (['soft-success', 'soft-warning', 'soft-danger'] as const).flatMap((name) => NOT_GRADIENT.map((variant) => {
+    const looks = (['soft-success', 'soft-warning', 'soft-danger'] as const).flatMap((name) => UNFILLED.map((variant) => {
       const { ink, fills } = lookOf(theme, { variant, disabled: true, ground: softGround(name) });
       const filled = fills.length > 0;
       return { ink: rgbaValues(ink), told: rgbaValues(disabledInk(theme, { filled, on: [groundColor(theme, name)] })), page: rgbaValues(disabledInk(theme, { filled })) };
@@ -174,5 +189,27 @@ describe('a web Button on a ground that is not the page', () => {
       return reads.every((read) => read >= 4.5) && isLouder ? [] : [`${variant} ${color}: ${reads.map((read) => read.toFixed(2)).join(' and ')}`];
     }));
     expect(faint).toEqual([]);
+  });
+
+  it.each(cases)('never reads as high off as the same button on, on any one ground, wherever that one reads itself: $part, $mode', ({ mode, part }) => {
+    const louder = brandsOfPart(part).flatMap((brand) => {
+      const ui = solvedThemeFor(mode, brand);
+      const theme = createTheme(muiThemeOptionsFrom(ui));
+      const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main, ui.palette.secondary.main]);
+      return NOT_GRADIENT.flatMap((variant) => {
+        const off = lookOf(theme, { variant, disabled: true }, PARTS[part]);
+        return COLORS.filter((color) => !isFaintOn(part, mode, `${variant} ${color} of ${brand.primary}`)).flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
+      });
+    });
+    expect(louder).toEqual([]);
+  });
+
+  it.each(MODES)('starts from the ink of the label that is on where a gradient Card has stops too far apart, %s', (mode) => {
+    // Black reads better on these two together; white, the body ink by night, still reads on both and would pass it on the first.
+    const theme = createTheme(muiThemeOptionsFrom(themeFor(mode, { primary: '#cc3b30', secondary: '#e07c30' })));
+    const grounds = [theme.palette.primary.main, theme.palette.secondary.main];
+    const louder = UNFILLED.flatMap((variant) =>
+      louderOff(lookOf(theme, { variant }, PARTS['gradient Card']), lookOf(theme, { variant, disabled: true }, PARTS['gradient Card']), grounds).map((said) => `${variant}: ${said}`));
+    expect(louder).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
-import { CARD_SECTION_BACKGROUND } from '../../../layout/Card/Card.metrics';
+import { background } from '../../../layout/Box/box-colors';
+import { CARD_GLASS, CARD_SECTION_BACKGROUND } from '../../../layout/Card/Card.metrics';
 import { alpha } from '../../../../tokens/color';
 import { inkOn, paintedOver, worstRatio } from '../../../../tokens/hold-contrast';
 import { raisedEdgeColor } from '../../../../tokens/raised-paper.core';
@@ -29,6 +30,7 @@ const NEUTRAL = {
 
 export const MODES = ['light', 'dark'] as const;
 type Mode = (typeof MODES)[number];
+type Brand = (typeof BRANDS)[number];
 
 export const themeFor = (mode: Mode, brand: (typeof BRANDS)[number], contrast?: UiContrastOptions): UiTheme => {
   const { page, paper, raised, sunken } = NEUTRAL[mode];
@@ -66,6 +68,10 @@ export const FAINT_ENABLED: Record<Mode, string[]> = {
   dark: ['ghost secondary of #ffe45c', 'text secondary of #ffe45c'],
 };
 
+/** The enabled words too faint to have a quieter one in `part`. A filled part holds its words, so there none is; `outline` in a near-black brand reads 2.97 on the lighter wash of a selected row by night. */
+export const isFaintOn = (part: Part, mode: Mode, name: string): boolean =>
+  WASHED_PARTS.some((washed) => washed === part) && (FAINT_ENABLED[mode].includes(name) || (part === 'selected Box' && mode === 'dark' && name === 'outline secondary of #ffe45c'));
+
 /** Two stops one ink reads on: those of the first of {@link BRANDS} lie too far apart for a word at 4.5. */
 export const NEAR_STOPS = { primary: '#24507a', secondary: '#5a2a6b' };
 
@@ -74,19 +80,26 @@ export const UNFILLED = ['glass', 'outline', 'ghost', 'text'] as const;
 export const NOT_GRADIENT = ['solid', ...UNFILLED] as const;
 
 /** What a button is laid in, by name; each renderer's test draws it with its own components. */
-export const FILLED_PARTS = ['primary Box', 'inverse Box'] as const;
-export const WASHED_PARTS = ['selected Box', 'hover Box', 'section Card in a primary Box', 'Banner'] as const;
+export const FILLED_PARTS = ['primary Box', 'secondary Box', 'danger Box', 'inverse Box'] as const;
+export const WASHED_PARTS = ['soft-success Box', 'soft-warning Box', 'soft-danger Box', 'selected Box', 'hover Box', 'glass Card', 'section Card in a primary Box', 'Banner'] as const;
 export type Part = (typeof FILLED_PARTS)[number] | (typeof WASHED_PARTS)[number] | 'gradient Card';
 
 /** Every colour `part` paints under a button, on each surface it may be laid on. `stops` is what the renderer draws a gradient in. */
-export const groundsOfPart = (part: Part, mode: Mode, { palette }: UiTheme, stops: readonly string[]): readonly string[] => {
+export const groundsOfPart = (part: Part, mode: Mode, theme: UiTheme, stops: readonly string[]): readonly string[] => {
+  const { palette } = theme;
   const surfaces = Object.values(surfacesOf(mode));
   const painted: Record<Part, () => readonly string[]> = {
     'primary Box': () => [palette.primary.main],
+    'secondary Box': () => [palette.secondary.main],
+    'danger Box': () => [palette.danger.main],
     'inverse Box': () => paintedOver([palette.text.primary], surfaces),
     'gradient Card': () => stops,
+    'soft-success Box': () => [background(theme, 'soft-success')],
+    'soft-warning Box': () => [background(theme, 'soft-warning')],
+    'soft-danger Box': () => [background(theme, 'soft-danger')],
     'selected Box': () => paintedOver([palette.action.selected], surfaces),
     'hover Box': () => paintedOver([palette.action.hover], surfaces),
+    'glass Card': () => paintedOver([alpha(palette.background.paper, CARD_GLASS.backgroundAlpha.rest)], surfaces),
     'section Card in a primary Box': () => paintedOver(Object.values(CARD_SECTION_BACKGROUND[mode]), [palette.primary.main]),
     Banner: () => paintedOver([alpha(palette.info.main, 0.1)], surfaces),
   };
@@ -98,6 +111,22 @@ export const readingsAcross = (ink: string, fills: readonly string[], grounds: r
   const each = grounds.map((ground) => readingsOn(ink, fills, ground));
   return { low: Math.min(...each.map(({ low }) => low)), high: Math.max(...each.map(({ high }) => high)) };
 };
+
+/** The brands a gradient Card is asked about: on stops too far apart (the first of {@link BRANDS}) no ink keeps the order on both, until the Card moves its stops (FUT-8193). */
+const isFar = ({ primary, secondary }: Brand): boolean => worstRatio(primary, [secondary], 0) > 3.2 / 2.8;
+export const brandsOfPart = (part: Part): Brand[] => (part === 'gradient Card' ? [...BRANDS, NEAR_STOPS].filter((brand) => !isFar(brand)) : BRANDS);
+
+export interface Look {
+  ink: string;
+  fills: string[];
+}
+
+/** The grounds on which a label that is off reads as high as the same one on, or higher: each is asked alone, a reader sees one at a time. */
+export const louderOff = (on: Look, off: Look, grounds: readonly string[]): string[] =>
+  grounds.flatMap((ground) => {
+    const [lit, dead] = [readingsOn(on.ink, on.fills, ground).low, readingsOn(off.ink, off.fills, ground).high];
+    return dead < lit ? [] : [`off ${dead.toFixed(2)}, on ${lit.toFixed(2)} on ${ground}`];
+  });
 
 /** What a label reads at over `fills` laid on `surface`: the lowest, and the highest. */
 export const readingsOn = (ink: string, fills: readonly string[], surface: string): { low: number; high: number } => {

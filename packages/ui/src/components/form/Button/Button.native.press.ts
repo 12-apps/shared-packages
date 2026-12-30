@@ -2,6 +2,8 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { ButtonVariant } from './Button.base';
 import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
+import type { UiTheme } from '../../../tokens/theme';
+import { labelHere } from '../../../tokens/words-on-fill';
 
 /** What a press reads of a button's paint. */
 interface PressablePaint {
@@ -30,4 +32,11 @@ export function pressedLook(paint: PressablePaint, own: PressablePaint, variant:
   if (paint !== own || variant === 'solid' || variant === 'gradient' || !paintsMark()) return paint.pressed;
   const { backgroundColor: _wash, ...pressed } = own.pressed;
   return { ...pressed, boxShadow: pressMark(line, `${PRESS_RING_WIDTH}px`, String(own.label.color)) };
+}
+
+/** `paint` on a filled `Box` or a gradient Card: the label of a variant with no fill of its own reads there at rest, as on the web, and on the pressed wash too where the device paints that ({@link pressedLook}). */
+export function heldHere<P extends PressablePaint & { container: ViewStyle }>(theme: UiTheme, variant: ButtonVariant, paint: P): P {
+  if (variant === 'solid' || variant === 'gradient') return paint;
+  const [ink, rest, lit] = [paint.label.color, paint.container.backgroundColor, paint.pressed.backgroundColor] as [string, string, string];
+  return { ...paint, label: { color: labelHere(theme, ink, paintsMark() ? rest : [rest, lit]) } };
 }

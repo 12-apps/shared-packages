@@ -1,4 +1,5 @@
 import type { FillRole } from './brand-fill';
+import { alpha } from './color';
 import type { ContrastLevel } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
@@ -20,13 +21,16 @@ export const heldOnFill = (theme: InkTheme, ink: string, wash?: string | Glass):
   return fill ? inkFor(theme, { ink, on: wash === undefined ? [fill] : [fill, typeof wash === 'string' ? wash : glassOf(wash)], as: theme.paintedOn?.as }) : ink;
 };
 
+/** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
+const drawn = (ink: string, wash: InkLayer): InkLayer => [wash].flat().map((layer) => (layer === 'transparent' ? alpha(ink, 0) : layer));
+
 /**
  * `ink` for the label of a control that paints nothing under it, or a see-through `wash`, on a filled `Box` or a gradient
  * Card: itself where it makes the theme's number for text there, else the nearest one that does. Anywhere else, `onPage`.
  */
 export const labelHere = (theme: InkTheme, ink: string, wash?: InkLayer, onPage = ink): string => {
   const fill = isAsTyped(theme) && controlFill(theme);
-  return fill ? inkFor(theme, { ink, on: [fill, ...(theme.washes ?? []), ...(wash === undefined ? [] : [wash])] }) : onPage;
+  return fill ? inkFor(theme, { ink, on: [fill, ...(theme.washes ?? []), ...(wash === undefined ? [] : [drawn(ink, wash)])] }) : onPage;
 };
 
 /**

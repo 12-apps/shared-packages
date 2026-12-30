@@ -105,16 +105,16 @@ const outlineInk = (theme: Theme, palette: ColorPalette): string =>
   holdContrast(palette.main, pageGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
 
 /** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
-const quietWashInk = (theme: Theme, palette: ColorPalette): string => {
+const quietWashInk = (theme: Theme, palette: ColorPalette, wash: string): string => {
   const ink = quietInk(theme, palette);
-  return labelHere(theme, ink, alpha(palette.main, WASH), inkOverWash(ink, palette.main, paper(theme), WASH, absoluteInk(theme)));
+  return labelHere(theme, ink, wash, inkOverWash(ink, palette.main, paper(theme), WASH, absoluteInk(theme)));
 };
 
 /** What `ghost` and `text` share: a label on the bare ground, and a wash of the button's colour under the pointer. */
-const quiet = (theme: Theme, palette: ColorPalette): CSSObject => ({
+const quiet = (theme: Theme, palette: ColorPalette, wash = alpha(palette.main, WASH)): CSSObject => ({
   backgroundColor: 'transparent',
   color: labelHere(theme, quietInk(theme, palette)),
-  '&:hover': { backgroundColor: alpha(palette.main, WASH), color: quietWashInk(theme, palette) },
+  '&:hover': { backgroundColor: wash, color: quietWashInk(theme, palette, wash) },
 });
 
 /** A brand's solid is its colour as typed ({@link controlPaint}); a signal's fill moves until its label reads. */
@@ -149,14 +149,15 @@ const VARIANT_STYLES: Record<
   // Its hover draws from the same role, so it does not dim to grey 800 on a dark ground.
   outline: (theme, palette, color) => {
     const ink = color === 'neutral' ? theme.palette.text.primary : outlineInk(theme, palette);
+    const wash = alpha(ink, WASH);
     return {
       backgroundColor: 'transparent',
       color: labelHere(theme, ink),
       border: color === 'neutral' ? fieldBorder(theme) : `1px solid ${palette.main}`,
       '&:hover': {
-        backgroundColor: alpha(ink, WASH),
+        backgroundColor: wash,
         // Label and border are held at AA / 3:1 over the wash (FUT-6356).
-        color: labelHere(theme, ink, alpha(ink, WASH), inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme))),
+        color: labelHere(theme, ink, wash, inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme))),
         borderColor: edgeOnSurfaces(
           color === 'neutral' ? theme.palette.text.secondary : palette.dark,
           [paper(theme), blend(paper(theme), ink, WASH)],
@@ -171,24 +172,31 @@ const VARIANT_STYLES: Record<
     ...quiet(theme, palette),
     ...(theme.palette.mode === 'dark' ? { outline: `1px solid var(${RAISED_EDGE_VAR}, transparent)` } : {}),
   }),
-  text: (theme, palette) => ({
-    ...quiet(theme, palette),
-    border: `none`,
-    '&.active': { backgroundColor: alpha(palette.main, WASH), color: labelHere(theme, quietInk(theme, palette), alpha(palette.main, WASH)) },
-  }),
+  text: (theme, palette) => {
+    const wash = alpha(palette.main, WASH);
+    return {
+      ...quiet(theme, palette, wash),
+      border: `none`,
+      '&.active': { backgroundColor: wash, color: labelHere(theme, quietInk(theme, palette), wash) },
+    };
+  },
   // The label is read through a thin paper on the ground, so it is held as a
   // coloured outline's is (FUT-4894: `main` read 3.11:1 on light paper).
-  glass: (theme, palette) => ({
-    backgroundColor: alpha(paper(theme), 0.1),
-    backdropFilter: `blur(${rem(theme, 20)})`,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    color: labelHere(theme, outlineInk(theme, palette), alpha(paper(theme), 0.1)),
-    '&:hover': {
-      backgroundColor: alpha(paper(theme), 0.2),
-      color: labelHere(theme, outlineInk(theme, palette), alpha(paper(theme), 0.2), inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme))),
-      transform: `translateY(${rem(theme, -2)})`,
-    },
-  }),
+  glass: (theme, palette) => {
+    const [rest, lit] = [alpha(paper(theme), 0.1), alpha(paper(theme), 0.2)];
+    const ink = outlineInk(theme, palette);
+    return {
+      backgroundColor: rest,
+      backdropFilter: `blur(${rem(theme, 20)})`,
+      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+      color: labelHere(theme, ink, rest),
+      '&:hover': {
+        backgroundColor: lit,
+        color: labelHere(theme, ink, lit, inkOverWash(ink, paper(theme), paper(theme), 0.2, absoluteInk(theme))),
+        transform: `translateY(${rem(theme, -2)})`,
+      },
+    };
+  },
   gradient: (theme, palette, color) => ({
     background: gradientFor(theme, color, palette),
     color: gradientInk(theme, color, palette),

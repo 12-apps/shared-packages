@@ -200,40 +200,48 @@ const BannerBody: React.FC<{
   title?: BannerProps['title'];
   description?: BannerProps['description'];
   dataTestId?: string;
+  variant: BannerVariant;
   children?: React.ReactNode;
-}> = ({ displayIcon, title, description, dataTestId, children }) => (
-  <Box className="banner-main">
-    {displayIcon && (
-      <Box className="banner-icon" aria-hidden="true" data-testid={testIdFor(dataTestId, 'icon')}>
-        {displayIcon}
-      </Box>
-    )}
+}> = ({ displayIcon, title, description, dataTestId, variant, children }) => {
+  const theme = useTheme();
+  return (
+    <Box className="banner-main">
+      {displayIcon && (
+        <Box className="banner-icon" aria-hidden="true" data-testid={testIdFor(dataTestId, 'icon')}>
+          {displayIcon}
+        </Box>
+      )}
 
-    <Box className="banner-content">
-      {title && (
-        <Typography
-          className="banner-title"
-          variant="subtitle2"
-          component="div"
-          data-testid={testIdFor(dataTestId, 'title')}
-        >
-          {title}
-        </Typography>
-      )}
-      {description && (
-        <Typography
-          className="banner-description"
-          variant="body2"
-          component="div"
-          data-testid={testIdFor(dataTestId, 'message')}
-        >
-          {description}
-        </Typography>
-      )}
-      {children && <Box className={BANNER_CHILDREN_CLASS}>{children}</Box>}
+      <Box className="banner-content">
+        {title && (
+          <Typography
+            className="banner-title"
+            variant="subtitle2"
+            component="div"
+            data-testid={testIdFor(dataTestId, 'title')}
+          >
+            {title}
+          </Typography>
+        )}
+        {description && (
+          <Typography
+            className="banner-description"
+            variant="body2"
+            component="div"
+            data-testid={testIdFor(dataTestId, 'message')}
+          >
+            {description}
+          </Typography>
+        )}
+        {children && (
+          <Box className={BANNER_CHILDREN_CLASS}>
+            <OnPage off wash={bannerWash(theme, variant)}>{children}</OnPage>
+          </Box>
+        )}
+      </Box>
     </Box>
-  </Box>
-);
+  );
+};
 
 const BannerTrailing: React.FC<{
   actions?: BannerProps['actions'];
@@ -300,7 +308,6 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
     ref,
   ) => {
     const dataTestId = rawTestId ?? camelTestId ?? testID ?? 'banner';
-    const theme = useTheme();
     const [visible, setVisible] = React.useState(true);
 
     const handleDismiss = React.useCallback(() => {
@@ -335,8 +342,9 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
           title={title}
           description={description}
           dataTestId={dataTestId}
+          variant={variant}
         >
-          {children && <OnPage off wash={bannerWash(theme, variant)}>{children}</OnPage>}
+          {children}
         </BannerBody>
 
         <BannerTrailing

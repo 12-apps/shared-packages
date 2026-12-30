@@ -44,6 +44,14 @@ const paperOf = (theme: Theme, variant: 'default' | 'destructive'): string => {
 const ratio = (ink: string, ground: string): number => exactRatio(rgbValues(inkOn(ink, ground)), rgbValues(ground));
 const inkOf = (part: string): string => getComputedStyle(screen.getByTestId(`dlg-${part}`)).color;
 
+/** The colour a browser gives a button that is off: this DOM takes the last rule that matches, a browser the one that names most classes. */
+const offInkOf = (part: string): string => {
+  const button = screen.getByTestId(`dlg-${part}-button`);
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule): rule is CSSStyleRule => 'selectorText' in rule);
+  const written = rules.filter(({ selectorText, style }) => style.color && button.matches(selectorText)).map(({ selectorText, style }) => ({ color: style.color, weight: selectorText.split('.').length }));
+  return written.reduce((won, rule) => (rule.weight >= won.weight ? rule : won), { color: '', weight: 0 }).color;
+};
+
 afterEach(cleanup);
 
 describe.each(Object.entries(THEMES))('AlertDialog in %s', (_name, theme) => {
@@ -83,7 +91,7 @@ describe.each(Object.entries(THEMES))('the action buttons of an AlertDialog that
     const paper = variant === 'destructive' ? paperOf(theme, variant) : theme.palette.background.paper;
     const filled = inkOn(theme.palette.action.disabledBackground, paper);
     for (const [part, ground] of [[emphasis, filled], [emphasis === 'confirm' ? 'cancel' : 'confirm', paper]] as const) {
-      const read = ratio(inkOf(`${part}-button`), ground);
+      const read = ratio(offInkOf(part), ground);
       expect(read).toBeGreaterThanOrEqual(2.8);
       expect(read).toBeLessThanOrEqual(3.2);
     }
