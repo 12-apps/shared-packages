@@ -73,3 +73,88 @@ for (const width of [320, 390]) {
     await expect(page.getByTestId('lifecycle-note')).toHaveText('went to /w/south');
   });
 }
+
+/** Doubles every text drawn so far, once each, as a phone does whose font size is at its largest. */
+const doubleText = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const fresh = Array.from(document.querySelectorAll<HTMLElement>('[dir="auto"], input, textarea')).filter((one) => !one.dataset.doubled);
+    const sizes = fresh.map((one) => {
+      const { fontSize, lineHeight } = getComputedStyle(one);
+      return { font: Number.parseFloat(fontSize) * 2, line: Number.parseFloat(lineHeight) * 2 };
+    });
+    fresh.forEach((one, index) => {
+      const { font, line } = sizes[index]!;
+      one.dataset.doubled = 'yes';
+      one.style.setProperty('font-size', `${String(font)}px`, 'important');
+      if (!Number.isNaN(line)) one.style.setProperty('line-height', `${String(line)}px`, 'important');
+    });
+  });
+
+/** The texts that a box around them cuts: sideways by any box, up or down by a box that does not scroll. */
+const cutTexts = (page: Page): Promise<string[]> =>
+  page.locator('[dir="auto"]:visible').evaluateAll((all) =>
+    all
+      .filter((text) => {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const drawn = range.getBoundingClientRect();
+        let scrolls = false;
+        for (let box: Element | null = text; box !== null && box !== document.body; box = box.parentElement) {
+          const { overflowX, overflowY } = getComputedStyle(box);
+          const edge = box.getBoundingClientRect();
+          if (overflowX !== 'visible' && (drawn.left < edge.left - 1 || drawn.right > edge.right + 1)) return true;
+          if (overflowY === 'auto' || overflowY === 'scroll') scrolls = true;
+          if (!scrolls && overflowY !== 'visible' && (drawn.top < edge.top - 1 || drawn.bottom > edge.bottom + 1)) return true;
+        }
+        return false;
+      })
+      .map((text) => text.textContent ?? ''),
+  );
+
+/** Nothing is cut, the page does not scroll sideways, and a finger gets to each of the buttons. */
+const holdsDoubled = async (page: Page, buttons: readonly string[]): Promise<void> => {
+  await doubleText(page);
+  expect(await cutTexts(page)).toEqual([]);
+  expect(await rightEdge(page)).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  for (const button of buttons) await page.getByTestId(button).click({ trial: true });
+};
+
+test('keeps every word and every button with the text doubled at 320 px', async ({ page }, testInfo) => {
+  const shot = async (name: string): Promise<void> => testInfo.attach(name, { body: await page.screenshot(), contentType: 'image/png' });
+
+  await open(page, 320, '');
+  await expect(page.getByTestId('close-act')).toBeVisible();
+  await holdsDoubled(page, ['close-data-export', 'close-workspace-open']);
+  await shot('doubled-page');
+  await page.getByTestId('close-workspace-open').click();
+  await page.getByLabel('Why').fill('We moved away');
+  await page.getByLabel('Name of the workspace').fill('North workspace');
+  await holdsDoubled(page, []);
+  await shot('doubled-dialog');
+  await page.getByTestId('close-workspace-dialog').getByRole('button', { name: 'Close the workspace' }).click();
+  await expect(page.getByTestId('close-closing')).toBeVisible();
+  await holdsDoubled(page, ['closing-banner-reopen', 'close-reopen']);
+  await shot('doubled-closing');
+
+  await open(page, 320, '&state=blocked');
+  await expect(page.getByTestId('close-blocker-orders-go')).toBeVisible();
+  await holdsDoubled(page, ['close-blocker-orders-go', 'close-blocker-invoices-go']);
+  await shot('doubled-blocked');
+
+  await open(page, 320, '&screen=platform&state=refused');
+  await page.getByTestId('archive-open').click();
+  await page.getByLabel('Why').fill('Asked by phone');
+  await holdsDoubled(page, ['archive-close', 'archive-back', 'archive-confirm']);
+  await shot('doubled-panel');
+  await page.getByTestId('archive-confirm').click();
+  await expect(page.getByTestId('archive-error')).toBeVisible();
+  await holdsDoubled(page, ['archive-close', 'archive-back', 'archive-confirm']);
+  await shot('doubled-refused');
+
+  await open(page, 320, '&screen=gone');
+  await expect(page.getByRole('button', { name: 'Enter another workspace' })).toBeVisible();
+  await holdsDoubled(page, []);
+  await page.getByRole('button', { name: 'Enter another workspace' }).click({ trial: true });
+  await shot('doubled-gone');
+});
