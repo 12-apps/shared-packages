@@ -2,7 +2,7 @@
  * THE FOCUSED LABEL (FUT-8240). MUI paints it in `primary.main`, a fill: the package's own indigo reads 4.47:1 as a
  * word on white. Every field that floats a label holds it at the contrast the theme declares, on what the field paints.
  */
-import { ThemeProvider, createTheme, rgbToHex, type Theme } from '@mui/material/styles';
+import { ThemeProvider, createTheme, rgbToHex, type Theme, type ThemeOptions } from '@mui/material/styles';
 import { fireEvent, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -127,9 +127,30 @@ describe('what the focused label leaves alone', () => {
     expect(labelInk(<Input label="Street" tone="warning" />, theme)).toBe(hex(theme.palette.warning.main));
   });
 
+  const HOST = { color: '#123456' };
+  const hostTheme = (components: ThemeOptions['components']): Theme =>
+    createTheme(muiThemeOptionsFrom(createUiTheme()), { components });
+
   it.each(Object.entries(FIELDS))("keeps a host theme's own colour on %s", (_name, field) => {
-    const root = { '&&.Mui-focused': { color: '#123456' } };
-    const host = createTheme(muiThemeOptionsFrom(createUiTheme()), { components: { MuiFormLabel: { styleOverrides: { root } } } });
-    expect(labelInk(field, host)).toBe('#123456');
+    const root = { '&.Mui-focused': HOST };
+    expect(labelInk(field, hostTheme({ MuiFormLabel: { styleOverrides: { root } } }))).toBe('#123456');
+  });
+
+  it.each<[string, ThemeOptions['components']]>([
+    ['doubled', { MuiFormLabel: { styleOverrides: { root: { '&&.Mui-focused': HOST } } } }],
+    ['on the input label', { MuiInputLabel: { styleOverrides: { root: { '&.Mui-focused': HOST } } } }],
+    ['on its outlined slot', { MuiInputLabel: { styleOverrides: { outlined: { '&.Mui-focused': HOST } } } }],
+    ['as a function', { MuiFormLabel: { styleOverrides: { root: () => ({ '&.Mui-focused': HOST }) } } }],
+    ['as a list', { MuiFormLabel: { styleOverrides: { root: [{ '&.Mui-focused': HOST }] } } }],
+    ['on the text field', { MuiTextField: { styleOverrides: { root: { '& label.Mui-focused': HOST } } } }],
+    ['on the form control', { MuiFormControl: { styleOverrides: { root: { '& .MuiInputLabel-root.Mui-focused': HOST } } } }],
+  ])('keeps it when the theme states it %s', (_spelling, components) => {
+    expect(labelInk(<Input label="Street" />, hostTheme(components))).toBe('#123456');
+  });
+
+  it('still holds the label where the host states another part of the focus', () => {
+    const theme = hostTheme({ MuiTextField: { styleOverrides: { root: { '& .MuiOutlinedInput-root.Mui-focused': HOST } } } });
+    expect(labelInk(<Input label="Street" />, theme)).not.toBe('#123456');
+    expect(exactSeen(labelInk(<Input label="Street" />, theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
   });
 });
