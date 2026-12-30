@@ -30,8 +30,8 @@ import { useState, type JSX } from 'react';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
@@ -59,14 +59,14 @@ function RequestBanners({
 }): JSX.Element | null {
   if (openRequest !== null) {
     return (
-      <Alert severity="info" data-testid="plan-request-open">
+      <Alert variant="info" data-testid="plan-request-open">
         {copy.requestReceived({ plan: openRequest.requestedPlanKey })}
       </Alert>
     );
   }
   if (error !== null) {
     return (
-      <Alert severity="error" data-testid="plan-request-error">
+      <Alert variant="danger" data-testid="plan-request-error">
         {error.message}
       </Alert>
     );
@@ -175,7 +175,9 @@ function CurrentPlanLine({
   return (
     <Text as="div" color="secondary" size="sm">
       {copy.currentPlanPrefix}
-      <strong data-testid="plan-name">{plan.name}</strong>
+      <Text as="strong" size="sm" color="secondary" weight="bold" dataTestId="plan-name">
+        {plan.name}
+      </Text>
       {coveredBy !== null && lead !== undefined ? (
         <>
           {lead}
@@ -208,7 +210,7 @@ function PlanHeader({
   return (
     <Box>
       <Heading level="h2">{title}</Heading>
-      <Box sx={{ mt: 0.5 }}>
+      <Box mt={0.5}>
         <CurrentPlanLine plan={plan} copy={copy} />
       </Box>
     </Box>
@@ -234,10 +236,10 @@ export function PlanScreen({ config }: { config: ResolvedWebConfig }): JSX.Eleme
   const canRequest = mayAsk(config, requestRead, openRequest);
 
   return (
-    <Stack spacing={3} data-testid="plan-page">
+    <Stack gap={3} data-testid="plan-page">
       <Box>
         <Heading level="h2">{copy.title}</Heading>
-        <Box sx={{ mt: 0.5 }}>
+        <Box mt={0.5}>
           <CurrentPlanLine plan={plan} copy={copy} />
         </Box>
       </Box>
@@ -289,7 +291,7 @@ export function PlansScreen({ config }: { config: ResolvedWebConfig }): JSX.Elem
   const canRequest = mayAsk(config, requestRead, openRequest);
 
   return (
-    <Stack spacing={3} data-testid="plans-page">
+    <Stack gap={3} data-testid="plans-page">
       <PlanHeader title={copy.title} plan={plan} copy={copy} />
       <RequestBanners openRequest={openRequest} error={askError} copy={copy} />
       <TierCards
@@ -316,7 +318,7 @@ export function PlanFeaturesScreen({ config }: { config: ResolvedWebConfig }): J
   const { plan, fallback } = usePlanShell(config);
   if (plan === null) return fallback ?? <LoadingState dataTestId="plan-loading" />;
   return (
-    <Stack spacing={3} data-testid="plan-features-page">
+    <Stack gap={3} data-testid="plan-features-page">
       <PlanHeader title={copy.statusHeading} plan={plan} copy={copy} />
       <CurrentStatus
         features={plan.features}
@@ -349,18 +351,22 @@ export function PlanSummary({ config }: { config: ResolvedWebConfig }): JSX.Elem
   ).length;
 
   return (
-    <Stack spacing={1} data-testid="plan-summary">
+    <Stack gap={1} data-testid="plan-summary">
       <PlanHeader title={copy.title} plan={plan} copy={copy} />
-      <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
+      {/* The space is the second link's margin, not a gap: once the row wraps,
+          a gap would also push the lines apart. */}
+      <Stack direction="row" gap={0} wrap>
         {config.plansPath === null ? null : (
           <Text as="span" size="sm" data-testid="plan-summary-plans">
             <Link to={config.plansPath}>{copy.summaryPlansLink}</Link>
           </Text>
         )}
         {config.featuresPath === null ? null : (
-          <Text as="span" size="sm" data-testid="plan-summary-features">
-            <Link to={config.featuresPath}>{copy.summaryFeaturesLink({ blocked })}</Link>
-          </Text>
+          <Box direction="column" ml={config.plansPath === null ? 0 : 2}>
+            <Text as="span" size="sm" data-testid="plan-summary-features">
+              <Link to={config.featuresPath}>{copy.summaryFeaturesLink({ blocked })}</Link>
+            </Text>
+          </Box>
         )}
       </Stack>
     </Stack>

@@ -21,7 +21,7 @@
 import { useEffect, useState, type JSX } from 'react';
 
 import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { UpsellReason } from '../plan-wire';
@@ -104,7 +104,7 @@ function UpsellDialogBody({
   const Link = config.LinkComponent;
 
   return (
-    <Stack spacing={2}>
+    <Stack gap={2}>
       <Text as="div">{config.copy.upsell.reasons[prompt.reason].body}</Text>
       <QuotaLine quota={prompt.quota} config={config} />
       <PlanPitchLine planName={planName} config={config} />

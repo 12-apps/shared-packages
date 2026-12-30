@@ -16,21 +16,33 @@
  */
 import type { ComponentType, JSX } from 'react';
 
+import { BoxLink } from '@12-apps/ui/layout/BoxLink';
+
 import type { EntitlementsWebCopy, ResolvedEntitlementsWebCopy } from './copy';
 import { EN_US_ENTITLEMENTS_WEB_COPY } from './en-US';
 import type { EntitlementsLinkProps, ResolvedWebConfig, WebEntitlementsConfig } from './web-config';
+import { linkTarget } from './link-target';
 import { PlanCompareDialog, type PlanCompareProps } from './plan-compare-dialog';
 import { PlanFeaturesScreen, PlanScreen, PlanSummary, PlansScreen } from './plan-page';
 import { UpsellPromptHost } from './upsell-host';
 import { UpgradeButton, type UpgradeButtonProps } from './upgrade-button';
 import { createWithEntitlement, type EntitlementGate } from './with-entitlement';
 
-/** The default link: a plain anchor that keeps every prop it is given. */
+type AnchorProps = Omit<EntitlementsLinkProps, 'to'> &
+  ReturnType<typeof linkTarget> & { underline: 'always' };
+
+/** Typed by the host contract, a browser's anchor: a device gives `onClick` its own press event. */
+const Anchor = BoxLink as ComponentType<AnchorProps>;
+
+/**
+ * The default link: an underlined anchor that keeps every prop it is given. A
+ * browser loads the address; a device goes there through the host's router.
+ */
 function PlainAnchor({ to, children, ...rest }: EntitlementsLinkProps): JSX.Element {
   return (
-    <a href={to} {...rest}>
+    <Anchor underline="always" {...linkTarget(to)} {...rest}>
       {children}
-    </a>
+    </Anchor>
   );
 }
 
