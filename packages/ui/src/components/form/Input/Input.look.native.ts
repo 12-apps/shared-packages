@@ -20,6 +20,7 @@ import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-e
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { glassOf } from '../../../tokens/glass';
 import { paintedOver } from '../../../tokens/hold-contrast';
+import { edgeOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
 import { roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
@@ -115,8 +116,7 @@ const focusedEdges = remember<string>(100);
  * showed nothing at all (FUT-8116). In a tone that shade is walked until it
  * clears 3:1 on both sides of the edge ({@link focusedShadedEdge}).
  */
-function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
-  if (state.disabled) return theme.palette.action.disabled;
+function pageEdge(theme: UiTheme, variant: InputVariant, state: FieldState): string {
   const shadesOnFocus = state.focused && SHADES_ON_FOCUS.has(variant);
   const tone = toneOf(theme, state);
   if (tone) return shadesOnFocus ? focusedShadedEdge(theme, variant, tone.dark) : roleLine(theme, tone);
@@ -124,6 +124,20 @@ function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState
   if (variant === 'gradient' && state.focused) return focusedShadedEdge(theme, variant, primary.dark);
   if (variant === 'gradient' || state.focused) return roleMark(theme, primary);
   return restingEdge(theme, variant);
+}
+
+/** The shade the edge had before it was held on anything: no fill around a field may leave it reading lower than this. */
+function typedEdge(theme: UiTheme, variant: InputVariant, state: FieldState): string {
+  const role = toneOf(theme, state) ?? (state.focused || variant === 'gradient' ? theme.palette.primary : undefined);
+  if (!role) return restingEdge(theme, variant);
+  return state.focused && SHADES_ON_FOCUS.has(variant) && (variant === 'gradient' || role !== theme.palette.primary) ? role.dark : role.main;
+}
+
+/** {@link pageEdge}, held inside a filled `Box` on the fill outside the field and on what the field paints inside. */
+function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
+  if (state.disabled) return theme.palette.action.disabled;
+  const inside = backgroundFor(theme, variant, state);
+  return edgeOnPaint(theme, pageEdge(theme, variant, state), inside ? [inside] : [], typedEdge(theme, variant, state));
 }
 
 /** The edge of a field nobody is in and nothing is wrong with. */
@@ -163,16 +177,18 @@ function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState)
         share: state.focused ? INPUT_GLASS.background.focused : INPUT_GLASS.background.rest,
       });
     case 'gradient':
-      // The first stop of the web's 135° fill; React Native core has no gradient.
+      // The first stop of the web's 135° fill; React Native core has no gradient. A disabled field keeps the see-through
+      // tint its disabled inks were read on: a solved tint is opaque, and they fade into it.
+      if (state.disabled) return glassOf({ color: theme.palette.primary.main, share: INPUT_GRADIENT.fill.rest });
       return roleWash(theme.palette.primary, state.focused ? INPUT_GRADIENT.fill.focused : INPUT_GRADIENT.fill.rest);
     default:
       return undefined;
   }
 }
 
-/** The tint a variant paints under its words, at the strength of a focused field: the farthest it moves from what lies around. */
-export const fieldWash = (theme: UiTheme, variant: InputVariant): string | undefined =>
-  backgroundFor(theme, variant, { focused: true, error: false, disabled: false });
+/** Every tint a variant paints under its words, at rest and focused: they keep one ink through both. */
+export const fieldPaints = (theme: UiTheme, variant: InputVariant): Paints =>
+  [[false, true].flatMap((focused) => backgroundFor(theme, variant, { focused, error: false, disabled: false }) ?? [])];
 
 /**
  * The theme's one field radius: `filled` rounds its top two corners with it,
@@ -254,7 +270,7 @@ export function fieldLook(
   const sides = BORDER_SIDES[variant];
   const horizontal = sides === 'all' ? inset : 0;
   const ground = backgroundFor(theme, variant, state);
-  const wash = fieldWash(theme, variant);
+  const paints = fieldPaints(theme, variant);
 
   return {
     box: {
@@ -272,19 +288,19 @@ export function fieldLook(
       fontFamily: theme.typography.fontFamily,
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
-      color: state.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary', wash),
+      color: state.disabled ? theme.palette.text.disabled : wordOnPaint(theme, theme.palette.text.primary, paints),
       paddingTop: padding.top - (sides === 'all' ? inset : 0),
       paddingBottom: padding.bottom - inset,
       paddingHorizontal: 0,
       ...NO_BROWSER_OUTLINE,
     },
-    placeholder: placeholderInk(theme, state.disabled, wash),
+    placeholder: placeholderInk(theme, state.disabled, paints),
   };
 }
 
 /** The words beside the value, in the quiet ink. A disabled field keeps the ink they had. */
 export const adornmentStyle = (theme: UiTheme, variant: InputVariant, disabled: boolean): TextStyle => ({
-  color: disabled ? theme.palette.text.secondary : wordHere(theme, 'secondary', fieldWash(theme, variant)),
+  color: disabled ? theme.palette.text.secondary : wordOnPaint(theme, theme.palette.text.secondary, fieldPaints(theme, variant)),
   fontFamily: theme.typography.fontFamily,
 });
 

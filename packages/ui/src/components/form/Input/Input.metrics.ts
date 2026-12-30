@@ -3,9 +3,9 @@ import { decomposeColor, recomposeColor } from '../../../tokens/color';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { type Paints, wordOnPaint } from '../../../tokens/painted-ground';
 import type { UiTheme } from '../../../tokens/theme';
 import { SIZE_VALUES, type SizeValue } from '../../../tokens/vocabulary';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * THE NUMBERS BOTH `Input` RENDERERS DRAW WITH.
@@ -161,8 +161,8 @@ export function fadedInk(ink: string, opacity: number): string {
 }
 
 /** The placeholder's colour: the quiet ink of a word, and on a disabled field the field's ink faded by MUI's opacity. */
-export function placeholderInk(theme: UiTheme, disabled = false, wash?: string): string {
-  if (!disabled) return wordHere(theme, 'secondary', wash);
+export function placeholderInk(theme: UiTheme, disabled = false, paints: Paints = []): string {
+  if (!disabled) return wordOnPaint(theme, theme.palette.text.secondary, paints);
   return fadedInk(
     theme.palette.text.primary,
     theme.mode === 'dark' ? PLACEHOLDER_OPACITY.dark : PLACEHOLDER_OPACITY.light,
