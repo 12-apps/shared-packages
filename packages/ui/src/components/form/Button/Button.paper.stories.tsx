@@ -25,19 +25,19 @@ export const OnItsOwnPaper: Story = {
     <Box gap={2} dataTestId="story-paper">
       {(['hover', 'soft-danger', 'soft-warning', 'soft-success'] as const).map((bg) => (
         <Box key={bg} direction="row" gap={1} p={2} bg={bg} radius="md" align="center" wrap>
-          <Button variant="solid">Confirmar</Button>
-          <Button variant="outline">Reabrir</Button>
+          <Button variant="solid">Confirm</Button>
+          <Button variant="outline">Reopen</Button>
           <Button variant="outline" ground={paperGround()} dataTestId={`paper-${bg}`}>
-            Reabrir
+            Reopen
           </Button>
           <Button variant="outline" ground={paperGround({ wash: 0.08 })}>
-            Recibo
+            Receipt
           </Button>
           <Button variant="outline" color="neutral" ground={paperGround()}>
-            Mais
+            More
           </Button>
           <Button variant="outline" ground={paperGround()} disabled>
-            Reabrir
+            Reopen
           </Button>
         </Box>
       ))}
