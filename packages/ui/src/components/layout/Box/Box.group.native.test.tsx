@@ -420,8 +420,8 @@ function asDevice(): void {
 function inNothing(view: Element | null): boolean {
   return view !== null && (getComputedStyle(view).display === 'none' || inNothing(view.parentElement));
 }
-const layOut = (): void => {
-  for (const view of document.querySelectorAll('*')) {
+const layOut = (views: Iterable<Element> = document.querySelectorAll('*')): void => {
+  for (const view of views) {
     const heard = (view as { __reactLayoutHandler?: (event: object) => void }).__reactLayoutHandler;
     if (heard && !inNothing(view)) heard({ nativeEvent: { layout: { x: 0, y: 0, width: 1, height: 1 } } });
   }
@@ -430,7 +430,7 @@ const layOut = (): void => {
 /** Turns a child by its own state, and lets the platform say so. */
 const turn = async (id: string, on: boolean): Promise<void> => {
   await act(async () => switches.get(id)?.(on));
-  if (Platform.OS !== 'web') act(layOut);
+  if (Platform.OS !== 'web') act(() => layOut());
 };
 /** Whether the box takes no room: not laid out, or out of the flow and unseen. */
 const takesNoRoom = (id: string): boolean => styleOf(id).display === 'none' || (styleOf(id).position === 'absolute' && styleOf(id).opacity === '0');
@@ -490,6 +490,48 @@ describe.each([{ where: 'in a browser', platform: (): void => undefined }, { whe
   });
 });
 
+describe('Box (native): what listens to the children is let go', () => {
+  const list = (): React.JSX.Element => <Box divided dataTestId="box"><Item id="a" /><Box hideWhenEmpty dataTestId="inner"><Own id="b" /></Box></Box>;
+
+  it('one observer for each box that asks, however often it renders, and none after it', () => {
+    const live = new Set<object>();
+    vi.stubGlobal('MutationObserver', class {
+      observe(): void {
+        live.add(this);
+      }
+      disconnect(): void {
+        live.delete(this);
+      }
+    });
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const { rerender, unmount } = render(list());
+    const counted = [live.size];
+    rerender(list());
+    rerender(list());
+    counted.push(live.size);
+    unmount();
+    expect([...counted, live.size]).toEqual([2, 2, 0]);
+  });
+
+  it('a parent that rendered many times looks no more often than one that rendered once', async () => {
+    asDevice();
+    const { rerender } = render(list());
+    const looked = vi.spyOn(Element.prototype, 'nextElementSibling', 'get');
+    onTestFinished(() => looked.mockRestore());
+    const looks = async (): Promise<number> => {
+      await turn('b', true);
+      await turn('b', false);
+      const times = looked.mock.calls.length;
+      looked.mockClear();
+      return times;
+    };
+    const once = await looks();
+    for (let time = 0; time < 5; time += 1) rerender(list());
+    looked.mockClear();
+    expect([once > 0, await looks()]).toEqual([true, once]);
+  });
+});
+
 describe('Box (native): without the four props', () => {
   it('the children are the box\'s own, with nothing beside them', () => {
     render(<Box direction="row" gap={1} dataTestId="box"><Item id="a" /><Item id="b" /></Box>);
@@ -508,7 +550,7 @@ describe('Box (native), on a device: the views it adds that draw nothing', () =>
   ] as const)('in a %s they are laid out with no size and no gap, so a child that comes or goes moves them', (direction, side) => {
     asDevice();
     render(<Box divided hideWhenEmpty direction={direction} gap={2} dataTestId="box"><Item id="a" /><Own id="b" /></Box>);
-    act(layOut);
+    act(() => layOut());
     expect(own().map((view) => [view.display, view.position, view.width, view.height, view[side]])).toEqual(Array(3).fill(['flex', 'relative', '0px', '0px', '-16px']));
   });
 
@@ -518,8 +560,27 @@ describe('Box (native), on a device: the views it adds that draw nothing', () =>
   ] as const)('where %s they take no part: the last one spans the box', (_where, props) => {
     asDevice();
     render(<Box hideWhenEmpty direction="row" {...props} dataTestId="box"><Item id="a" /><Own id="b" /></Box>);
-    act(layOut);
+    act(() => layOut());
     const last = own().at(-1);
     expect([last?.position, last?.top, last?.bottom, last?.left, last?.right]).toEqual(['absolute', '0px', '0px', '0px', '0px']);
+  });
+
+  it('where the last one spans a box that keeps its size, a rule that moves says a child went', async () => {
+    asDevice();
+    render(<Box divided direction="row" justify="between" dataTestId="box"><Item id="a" /><Own id="b" on /><Item id="c" /></Box>);
+    expect(inFlow()).toBe('a | b | c');
+    await act(async () => switches.get('b')?.(false));
+    const rules = Array.from(screen.getByTestId('box').children).filter((node) => !node.hasAttribute('data-testid')).slice(0, -1);
+    act(() => layOut(rules));
+    expect(inFlow()).toBe('a | c');
+  });
+
+  it.each([
+    ['has no child at all', {}, null],
+    ['its own `below` hides', { below: { phoneOrTouch: true, hidden: true } }, <Nothing key="nothing" />],
+  ] as const)('a box that %s waits for none: it is not laid out', (_why, props, child) => {
+    asDevice();
+    render(<Box hideWhenEmpty {...props} dataTestId="box">{child}</Box>);
+    expect(styleOf('box').display).toBe('none');
   });
 });
