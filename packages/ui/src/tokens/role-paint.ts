@@ -1,8 +1,8 @@
 import type { UiSolvedColor } from './brand-palette.types';
-import { alpha, getContrastRatio, isReadable } from './color';
+import { alpha } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
-import { inkOn, laidOver } from './hold-contrast';
+import { inkOn, laidOver, worstRatio } from './hold-contrast';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
 
 /**
@@ -26,10 +26,8 @@ const isCurrent = ({ main, declared }: PaintedRole): boolean => declared?.to?.ma
 /** The role's own tokens where a solved palette made them, which its `outline` tells: it is stated even as `null`. */
 const solvedOf = (role: PaintedRole): PaintedRole | undefined => (role.outline !== undefined && isCurrent(role) ? role : undefined);
 
-const inkOf = (role: PaintedRole): string | undefined => (isCurrent(role) ? role.ink : undefined);
-
 /** The role as a WORD on the page and the card. */
-export const roleWord = (role: PaintedRole): string => inkOf(role) ?? role.main;
+export const roleWord = (role: PaintedRole): string => (isCurrent(role) && role.ink) || role.main;
 
 /** The role as a word on a selected or hovered row. */
 export const roleSelectedWord = (role: PaintedRole): string => solvedOf(role)?.selectedText ?? roleWord(role);
@@ -37,18 +35,15 @@ export const roleSelectedWord = (role: PaintedRole): string => solvedOf(role)?.s
 /** The role as a word on its own tint ({@link roleWash}, {@link roleBannerWash}). */
 export const roleWashWord = (role: PaintedRole): string => solvedOf(role)?.washInk ?? roleWord(role);
 
-/** `painted` where it reads as a mark on this theme's page and card, else the role's `ink`. */
-const heldMark = (theme: GroundedTheme, role: PaintedRole, painted: string): string => {
-  const grounds = flatGrounds(theme);
-  if (![painted, ...grounds].every(isReadable)) return painted;
-  const { nonText } = resolveContrast(theme.contrast);
-  return grounds.every((ground) => getContrastRatio(painted, ground) >= nonText) ? painted : roleWord(role);
-};
-
-/** The role as a MARK: an icon, a focus ring. A solved status has no other mark than its `main`, which reads as a word. */
+/**
+ * The role as a MARK: an icon, a focus ring. A solved status has no other mark than its `main`, which reads as a word. An
+ * unsolved role is its `main` where that reads as a mark on this theme's page and card, else its `ink`.
+ */
 export const roleMark = (theme: GroundedTheme, role: PaintedRole): string => {
   const solved = solvedOf(role);
-  return solved ? (solved.mark ?? solved.main) : heldMark(theme, role, role.main);
+  if (solved?.mark) return solved.mark;
+  const { nonText } = resolveContrast(theme.contrast);
+  return solved || worstRatio(role.main, flatGrounds(theme), nonText) >= nonText ? role.main : roleWord(role);
 };
 
 /** The role as a mark on a selected or hovered row. */

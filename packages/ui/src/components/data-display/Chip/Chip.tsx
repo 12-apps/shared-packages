@@ -123,7 +123,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
-      sx={chipStyles({ variant, color, selected, clickable, disabled, disc: discOf(face), tapFloor, weight, labelSize, inline, dashed, deletes: deletesFromRoot(deletable, onDelete) })}
+      sx={chipStyles({ variant, color, selected, clickable, disc: discOf(face), tapFloor, weight, labelSize, inline, dashed, deletes: deletesFromRoot(disabled, deletable, onDelete) })}
       {...props}
     />
   );

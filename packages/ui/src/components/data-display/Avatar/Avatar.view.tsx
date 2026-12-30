@@ -144,7 +144,7 @@ const glowPulseStyles = (
 // The view's own props, in one prop: one name to keep off the element.
 const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: AvatarViewProps }>(
   ({ theme, look: { variant, size, color, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
-    const palette = avatarPaint(theme, color);
+    const { ground, words } = avatarPaint(theme, color);
     return {
       ...boxStyles(theme, size),
       fontSize: rem(theme, glyphPx(size)),
@@ -153,15 +153,15 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
-      backgroundColor: imageError ? errorPaint(theme).fill : palette.main,
-      color: imageError ? errorPaint(theme).ink : palette.contrastText,
-      ...interactiveStyles(theme, clickable, palette.main),
-      ...loadingStyles(showSpinner, palette.main),
+      backgroundColor: imageError ? errorPaint(theme).fill : ground,
+      color: imageError ? errorPaint(theme).ink : words,
+      ...interactiveStyles(theme, clickable, ground),
+      ...loadingStyles(showSpinner, ground),
       ...variantRadius(variant, theme),
       ...borderedStyles(bordered, theme),
-      ...glowPulseStyles(theme, glow, pulse, palette.main),
+      ...glowPulseStyles(theme, glow, pulse, ground),
       '&:focus-visible': {
-        outline: `${rem(theme, FOCUS_RING.width)} solid ${alpha(palette.main, FOCUS_RING.alpha)}`,
+        outline: `${rem(theme, FOCUS_RING.width)} solid ${alpha(ground, FOCUS_RING.alpha)}`,
         outlineOffset: rem(theme, FOCUS_RING.offset),
       },
     };

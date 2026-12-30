@@ -12,16 +12,18 @@ import {
   CHIP_DELETE_TARGET_PX,
   CHIP_TAP_FLOOR_PX,
   CHIP_EDGE_PX,
-  CHIP_FOCUS_RING,
+  CHIP_FOCUS_HALO_PX,
+  CHIP_FOCUS_RING_PX,
   CHIP_TRANSITION_EASING,
-  CHIP_TRANSITION_MS,
+  CHIP_TRANSITION_S,
   CHIP_TRANSITION_PROPERTIES,
   HOVER_LIFT_PX,
-  HOVER_SHADOW,
+  HOVER_SHADOW_ALPHA,
+  HOVER_SHADOW_BLUR_PX,
+  HOVER_SHADOW_Y_PX,
 } from './Chip.metrics';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { chipColours, type ChipLook } from './Chip.paint';
-import { AVATAR_DEFAULTS } from '../Avatar/Avatar.helpers';
 import { isOurAvatar } from '../Avatar/Avatar.mark';
 import { avatarPaint } from '../Avatar/Avatar.paint';
 import { shadowInk } from '../../../tokens/ink';
@@ -36,13 +38,10 @@ export const makeKeyDownHandler =
   (args: ChipKeyArgs & { onClick?: () => void; onDelete?: () => void }) =>
   (event: KeyboardEvent): void => {
     const action = chipKeyAction(event.key, args);
-    if (action === null) return;
+    if (!action) return;
     event.preventDefault();
-    if (action === 'delete') {
-      args.onDelete?.();
-      return;
-    }
-    args.onClick?.();
+    if (action === 'delete') args.onDelete?.();
+    else args.onClick?.();
   };
 
 export const avatarFor = (
@@ -62,8 +61,8 @@ export const avatarFor = (
 /** What an avatar can state its own look with; `sx`, `style` and `className` cannot be read, so they count. */
 const OWN_LOOK = ['src', 'srcSet', 'sx', 'style', 'className'];
 
-/** What an avatar's disc is painted from: the chip's own colours, or the colour of our `Avatar`. */
-type ChipDisc = 'chip' | { avatar: string };
+/** What an avatar's disc is painted from: `chip`, the chip's own colours, or the colour of our `Avatar`. */
+type ChipDisc = string;
 
 /**
  * The disc the chip paints, over the grey MUI's chip gives every avatar. Our `Avatar` keeps its own ground and ink; a
@@ -75,14 +74,13 @@ export const discOf = (face?: ReactElement): ChipDisc | undefined => {
   const { type, props } = face as ReactElement<Record<string, unknown>>;
   if (OWN_LOOK.some((prop) => props[prop])) return undefined;
   // While it loads, its ground is a shimmer.
-  if (isOurAvatar(type)) return props.loading ? undefined : { avatar: String(props.color ?? AVATAR_DEFAULTS.color) };
+  if (isOurAvatar(type)) return props.loading ? undefined : String(props.color);
   const plain = typeof type === 'string' ? type !== 'img' : type === Avatar;
   return plain && !props.color ? 'chip' : undefined;
 };
 
 interface ChipStyleArgs extends ChipLook {
   clickable: boolean;
-  disabled?: boolean;
   /** The disc of its avatar, where the chip paints it ({@link discOf}). */
   disc?: ChipDisc;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
@@ -118,21 +116,19 @@ const paintSx = (theme: Theme, { inline, dashed, ...look }: ChipStyleArgs, state
   };
 };
 
-/** A keyboard-focus outline in `ink`, {@link CHIP_FOCUS_RING}'s width and offset. */
-const outlineSx = (theme: Theme, ink: string): object => ({
-  outlineStyle: 'solid',
-  outlineWidth: rem(theme, CHIP_FOCUS_RING.width),
-  outlineColor: ink,
-  outlineOffset: rem(theme, CHIP_FOCUS_RING.offset),
-});
+/** A keyboard-focus outline in `ink`, as wide as it is far off the box ({@link CHIP_FOCUS_RING_PX}). */
+const outlineSx = (theme: Theme, ink: string): object => {
+  const px = rem(theme, CHIP_FOCUS_RING_PX);
+  return { outlineStyle: 'solid', outlineWidth: px, outlineColor: ink, outlineOffset: px };
+};
 
 /**
- * The two-tone focus ring ({@link CHIP_FOCUS_RING}): the ink inside a halo of the page surface, so it reads at 3:1 or more
+ * The two-tone focus ring ({@link CHIP_FOCUS_HALO_PX}): the ink inside a halo of the page surface, so it reads at 3:1 or more
  * on any chip and any ground. `edge` is a shadow the chip keeps under it.
  */
 const focusRing = (theme: Theme, edge?: string): object => ({
   ...outlineSx(theme, theme.palette.text.primary),
-  boxShadow: shadows(edge, `0 0 0 ${rem(theme, CHIP_FOCUS_RING.halo)} ${theme.palette.background.paper}`),
+  boxShadow: shadows(edge, `0 0 0 ${rem(theme, CHIP_FOCUS_HALO_PX)} ${theme.palette.background.paper}`),
 });
 
 const shadows = (...layers: (string | undefined)[]): string | undefined => layers.filter(Boolean).join(', ') || undefined;
@@ -145,11 +141,7 @@ const edgeShadow = (theme: Theme, look: ChipLook): string | undefined => {
 
 /** An avatar's disc: its own colours, or the hovered solid of the chip's, neutral too, under the ink that reads on it. */
 const discSx = (theme: Theme, disc: ChipDisc, color: ChipLook['color']): object => {
-  if (disc !== 'chip') {
-    const { main, contrastText } = avatarPaint(theme, disc.avatar);
-    return { '& .MuiChip-avatar': { color: contrastText, backgroundColor: main } };
-  }
-  const { ground, words } = chipColours(theme, { variant: 'filled', color }, 'pressed');
+  const { words, ground } = disc === 'chip' ? chipColours(theme, { variant: 'filled', color }, 'pressed') : avatarPaint(theme, disc);
   return { '& .MuiChip-avatar': { color: words, backgroundColor: ground } };
 };
 
@@ -174,20 +166,20 @@ const inlineSx = (theme: Theme, { variant }: ChipLook): object => {
 };
 
 /** What the props add over the chip's look, in order: the focus ring last. */
-const chipExtras = (args: ChipStyleArgs): (false | Styles)[] => {
-  const { clickable, disabled, disc, tapFloor, weight, labelSize, inline, deletes } = args;
+const chipExtras = (args: ChipStyleArgs): unknown[] => {
+  const { clickable, disc, tapFloor, weight, labelSize, inline, deletes } = args;
   return [
-    !!disc && ((theme) => discSx(theme, disc, args.color)),
+    disc && ((theme: Theme) => discSx(theme, disc, args.color)),
     // Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height.
-    !!tapFloor && clickable && ((theme) => ({ [theme.breakpoints.down('sm')]: { minHeight: rem(theme, CHIP_TAP_FLOOR_PX) } })),
+    tapFloor && clickable && ((theme: Theme) => ({ [theme.breakpoints.down('sm')]: { minHeight: rem(theme, CHIP_TAP_FLOOR_PX) } })),
     // The native label reads the same weights.
-    !!weight && (() => ({ '& .MuiChip-label': { fontWeight: CHIP_LABEL_WEIGHTS[weight] } })),
+    weight && { '& .MuiChip-label': { fontWeight: CHIP_LABEL_WEIGHTS[weight] } },
     // On the root, as MUI sets its own 13px, so the label inherits it.
-    labelSize !== undefined && ((theme) => ({ fontSize: rem(theme, labelSize) })),
-    !!inline && ((theme) => inlineSx(theme, args)),
+    labelSize !== undefined && ((theme: Theme) => ({ fontSize: rem(theme, labelSize) })),
+    inline && ((theme: Theme) => inlineSx(theme, args)),
     // Every chip whose root takes focus. MUI marks it with a ground change alone, 1.3:1 to 1.4:1 against the resting
     // chip (FUT-9291). An accented soft chip keeps its own ring in the ink (FUT-4461).
-    !disabled && (clickable || !!deletes) && !ringsInInk(args) && ((theme) => ({ '&.Mui-focusVisible': focusRing(theme, edgeShadow(theme, args)) })),
+    (clickable || deletes) && !ringsInInk(args) && ((theme: Theme) => ({ '&.Mui-focusVisible': focusRing(theme, edgeShadow(theme, args)) })),
   ];
 };
 
@@ -220,17 +212,13 @@ const deleteSx = (theme: Theme): object => {
 };
 
 /** The lift a clickable chip takes under the pointer, with its shadow, per mode: the same numbers the native chip reads. */
-const liftSx = (theme: Theme, edge?: string): object => {
-  const { offsetY, blur, alphaDark, alphaLight } = HOVER_SHADOW;
-  const ink = shadowInk(theme, theme.palette.mode === 'dark' ? alphaDark : alphaLight);
-  return {
+const liftSx = (theme: Theme, edge?: string): object => ({
     '&:hover': {
       transform: `translateY(${rem(theme, -HOVER_LIFT_PX)})`,
-      boxShadow: shadows(edge, `0 ${rems(theme, offsetY, blur)} ${ink}`),
+      boxShadow: shadows(edge, `0 ${rems(theme, HOVER_SHADOW_Y_PX, HOVER_SHADOW_BLUR_PX)} ${shadowInk(theme, HOVER_SHADOW_ALPHA[theme.palette.mode])}`),
     },
     '&:active': { transform: 'translateY(0px)' },
-  };
-};
+});
 
 const chipLook = (args: ChipStyleArgs): Styles => (theme) => {
   const edge = edgeShadow(theme, args);
@@ -245,13 +233,13 @@ const chipLook = (args: ChipStyleArgs): Styles => (theme) => {
       ...(ringsInInk(args) && outlineSx(theme, chipColours(theme, args, 'rest').words)),
     },
     boxShadow: edge,
-    ...(args.clickable && !args.disabled && liftSx(theme, edge)),
+    ...(args.clickable && liftSx(theme, edge)),
     // Its own selector: the `& .MuiChip-deleteIcon` key above sets the
     // glyph's ink, and a second key of the same name would replace it.
     '& .MuiChip-deleteIcon[role="button"]': deleteSx(theme),
     // Named properties, never `all`: the focus ring (outline, its offset and the
     // halo's box-shadow) appears at full width in one frame, not grown over 200ms.
-    transition: CHIP_TRANSITION_PROPERTIES.map((property) => `${property} ${CHIP_TRANSITION_MS / 1000}s ${CHIP_TRANSITION_EASING}`).join(', '),
+    transition: CHIP_TRANSITION_PROPERTIES.map((property) => `${property} ${CHIP_TRANSITION_S}s ${CHIP_TRANSITION_EASING}`).join(', '),
   };
 };
 

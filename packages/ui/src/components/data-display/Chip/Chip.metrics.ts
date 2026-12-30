@@ -106,8 +106,10 @@ export const CHIP_EDGE_PX = 1;
 
 /** The lift a clickable chip takes on hover, and the shadow under it. */
 export const HOVER_LIFT_PX = 1;
-export const HOVER_SHADOW = { offsetY: 4, blur: 12, alphaLight: 0.15, alphaDark: 0.3 } as const;
-export const CHIP_TRANSITION_MS = 200;
+export const HOVER_SHADOW_Y_PX = 4;
+export const HOVER_SHADOW_BLUR_PX = 12;
+export const HOVER_SHADOW_ALPHA = { light: 0.15, dark: 0.3 } as const;
+export const CHIP_TRANSITION_S = 0.2;
 export const CHIP_TRANSITION_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 /**
  * What the transition animates: the state grounds and inks, and the hover lift.
@@ -133,10 +135,11 @@ export { TAP_FLOOR_PX as CHIP_TAP_FLOOR_PX } from '../../../platform/tap-reach';
 
 /**
  * The two-tone keyboard-focus ring, in design px: an ink (`text.primary`) outline
- * `width` wide, `offset` off the box, inside a page-surface (`background.paper`)
- * halo reaching `halo` out, the Carousel's ring. The ink sits on the halo, so it
+ * {@link CHIP_FOCUS_RING_PX} wide and as far off the box, inside a page-surface (`background.paper`)
+ * halo reaching {@link CHIP_FOCUS_HALO_PX} out, the Carousel's ring. The ink sits on the halo, so it
  * clears 3:1 on any ground, light or dark. A clickable chip draws it round its
  * pill (FUT-9291), the delete control round its glyph (FUT-6468); an accented soft
  * chip draws the outline alone, in its ink (FUT-4461).
  */
-export const CHIP_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
+export const CHIP_FOCUS_RING_PX = 2;
+export const CHIP_FOCUS_HALO_PX = 6;

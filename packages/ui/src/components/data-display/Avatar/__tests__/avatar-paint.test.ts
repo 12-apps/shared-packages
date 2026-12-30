@@ -12,11 +12,11 @@ describe.each(['light', 'dark'] as const)("an Avatar's ground and ink, %s", (mod
   const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
 
   it.each(Object.entries(SLOTS))('%s is the %s of the palette', (color, slot) => {
-    const { main, contrastText } = theme.palette[slot];
-    expect(avatarPaint(theme, color)).toEqual({ main, contrastText });
+    const { main: ground, contrastText: words } = theme.palette[slot];
+    expect(avatarPaint(theme, color)).toEqual({ ground, words });
   });
 
   it('gives each status its own ground', () => {
-    expect(new Set(Object.keys(SLOTS).map((color) => avatarPaint(theme, color).main)).size).toBe(4);
+    expect(new Set(Object.keys(SLOTS).map((color) => avatarPaint(theme, color).ground)).size).toBe(4);
   });
 });

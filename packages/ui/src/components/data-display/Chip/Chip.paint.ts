@@ -49,11 +49,8 @@ export interface ChipTheme extends InkTheme {
 
 type Roles = Partial<Record<Exclude<ChipColor, 'neutral'> | 'error', PaintedRole & FillRole>>;
 
-const roleOf = ({ palette }: ChipTheme, color: ChipColor): (PaintedRole & FillRole) | undefined => {
-  if (color === 'neutral') return undefined;
-  const roles = palette as Roles;
-  return color === 'danger' ? (roles.error ?? roles.danger) : roles[color];
-};
+const roleOf = ({ palette }: ChipTheme, color: ChipColor): (PaintedRole & FillRole) | undefined =>
+  color === 'neutral' ? undefined : (palette as Roles)[color === 'danger' && 'error' in palette ? 'error' : color];
 
 /** `ink` held where a chip stands, over the ground it paints itself. */
 const held = (theme: ChipTheme, ink: string, as: keyof UiContrast, ground: string | undefined): string => {
@@ -71,27 +68,32 @@ const STEP: WashStep = { rest: SOFT_GROUND_ALPHA, pressed: SOFT_HOVER_ALPHA };
  */
 const edgeOf = ({ main, outline, declared }: PaintedRole): string | undefined => (declared?.to?.main === main && outline) || undefined;
 
+/**
+ * `action.selected`, and under a press `typed`, the theme's other wash. The opaque ones a solved palette states differ in
+ * hue and hardly in light, so there it is a step toward the `ink` written on it.
+ */
+const picked = ({ palette: { action } }: ChipTheme, pressed: boolean, ink: string, typed = action.hover): string => {
+  if (!pressed) return action.selected;
+  return isTranslucent(action.selected) ? typed : pressedGround(action.selected, ink, STEP);
+};
+
 /** A ground, the ink of the words on it, and the ink of the border and the glyphs, where that is not the words' own. */
 type Drawn = [ground: string | undefined, word: string, mark?: string, edge?: string];
+
+const outlined = (theme: ChipTheme, role: PaintedRole | undefined, pressed: boolean, selected?: boolean): Drawn => {
+  const { text, action } = theme.palette;
+  const word = role ? roleSelectedWord(role) : text.primary;
+  const bare = pressed ? action.hover : undefined;
+  return [selected ? picked(theme, pressed, word) : bare, word, role ? roleSelectedMark(theme, role) : text.secondary];
+};
 
 const drawn = (theme: ChipTheme, { variant, color, selected }: ChipLook, pressed: boolean): Drawn => {
   const { text: { primary, secondary }, action } = theme.palette;
   const role = roleOf(theme, color);
-  /**
-   * `action.selected`, and under a press `typed`, the theme's other wash. The opaque ones a solved palette states differ in
-   * hue and hardly in light, so there it is a step toward the `ink` written on it.
-   */
-  const picked = (ink: string, typed: 'hover' | 'focus'): string => {
-    if (!pressed) return action.selected;
-    return isTranslucent(action.selected) ? action[typed] : pressedGround(action.selected, ink, STEP);
-  };
-  if (variant === 'outlined') {
-    const word = role ? roleSelectedWord(role) : primary;
-    const bare = pressed ? action.hover : undefined;
-    return [selected ? picked(word, 'hover') : bare, word, role ? roleSelectedMark(theme, role) : secondary];
-  }
-  if (variant === 'soft') return role ? [pressed ? rolePressedWash(role, STEP) : roleWash(role, STEP.rest), roleWashWord(role)] : [picked(secondary, 'hover'), secondary];
-  if (!role) return [picked(primary, 'focus'), primary, secondary];
+  if (variant === 'outlined') return outlined(theme, role, pressed, selected);
+  const soft = variant === 'soft';
+  if (!role) return soft ? [picked(theme, pressed, secondary), secondary] : [picked(theme, pressed, primary, action.focus), primary, secondary];
+  if (soft) return [pressed ? rolePressedWash(role, STEP) : roleWash(role, STEP.rest), roleWashWord(role)];
   // A filled chip: the role's `main` exactly as the theme states it, under the role's own ink.
   const { fill, hover, ink } = controlPaint(theme, color, role);
   return [pressed ? hover : fill, ink, undefined, edgeOf(role)];
