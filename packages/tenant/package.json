@@ -14,7 +14,10 @@
     "./react": "./src/react/index.ts",
     "./domains": "./src/domains/index.ts",
     "./domains/react": "./src/domains/react/index.ts",
-    "./lifecycle/react": "./src/lifecycle/react/index.ts",
+    "./lifecycle/react": {
+      "react-native": "./src/lifecycle/react/index.native.ts",
+      "default": "./src/lifecycle/react/index.ts"
+    },
     "./export": "./src/export/index.ts",
     "./inherit": "./src/inherit/index.ts",
     "./network": "./src/network/index.ts",

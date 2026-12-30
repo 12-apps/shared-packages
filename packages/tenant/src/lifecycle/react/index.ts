@@ -10,8 +10,9 @@
  * - `createPlatformArchive`: the platform's archive confirmation (in the
  *   host's side panel / bottom sheet) and its settings card.
  *
- * Needs `react`, `@12-apps/ui` and `@mui/icons-material` (optional peers);
- * `@12-apps/tenant/react` keeps needing none of them.
+ * Needs `react` and `@12-apps/ui` (optional peers); `@12-apps/tenant/react`
+ * keeps needing neither. On a device the same screens, by
+ * `index.native.ts`.
  */
 export {
   createClosingScreens,
