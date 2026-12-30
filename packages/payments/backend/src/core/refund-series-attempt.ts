@@ -68,13 +68,16 @@ export function settle(ctx: SeriesContext, row: RefundSeriesRow, how: RefundSeri
  * Settle a series whose money is back: no answer is missing any more, and no sibling's baseline is dated after it.
  * A whole charge the host has yet to record is looked at once more by the sweep (`refund-series-told.ts`).
  */
-const settleBack = (ctx: SeriesContext, row: RefundSeriesRow, how: 'REFUNDED' | 'ADOPTED', siblings: readonly RefundSeriesRow[], extra: Partial<RefundSeriesRow> = {}) =>
-  settle(ctx, row, how, {
+const settleBack = (ctx: SeriesContext, row: RefundSeriesRow, how: 'REFUNDED' | 'ADOPTED', siblings: readonly RefundSeriesRow[], extra: Partial<RefundSeriesRow> = {}) => {
+  const now = ctx.clock();
+  return settle(ctx, row, how, {
     ...extra,
     refusal: row.refusal === 'UNKNOWN' ? null : row.refusal,
-    settledAt: instantAfter(ctx.clock(), siblings),
-    nextAt: ctx.hostRecords && !isPart(row) ? claimExpiry(ctx.clock()) : null,
+    settledAt: instantAfter(now, siblings),
+    // Never further from the settling than a claim lasts: further, a caller is telling the host.
+    nextAt: ctx.hostRecords && !isPart(row) ? claimExpiry(now) : null,
   });
+};
 
 /** The money is back without a cancel of ours: recorded with what the consult saw, then the series settled (S6). */
 export async function adopt(ctx: SeriesContext, row: RefundSeriesRow, refundedCents: number | null, siblings: readonly RefundSeriesRow[] = []): Promise<void> {

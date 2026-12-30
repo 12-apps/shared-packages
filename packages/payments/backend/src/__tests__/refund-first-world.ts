@@ -200,7 +200,7 @@ interface Told {
   settled: boolean;
 }
 
-export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
+export function world(kind: StoreKind, options: { readBack?: boolean; /** The host's calls stop at the gate too, and once told it owes nothing. */ recording?: boolean } = {}) {
   const provider = scriptedProvider(options.readBack ?? true);
   const table = fakeTable();
   const base: RefundRetryStore = kind === 'memory' ? createMemoryRefundRetryStore() : createPrismaRefundRetryStore(table.plain);
@@ -237,11 +237,12 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
       }
       toldCents.push(refundedCents);
       told.push({ subject: row.subject, adopted, settled: ((await store.find(row.provider, row.providerChargeId, row.subject))?.settledAt ?? null) !== null });
+      if (options.recording) owed.now = false;
     },
   };
   const now = () => new Date(time.at);
   const boot = (gate: () => Promise<void>, over: RefundRetryStore = store): RefundRetrier =>
-    createRefundRetrier({ gateway: gated(provider.gateway, gate, true), store: gated(over, gate), host, now });
+    createRefundRetrier({ gateway: gated(provider.gateway, gate, true), store: gated(over, gate), host: options.recording ? gated(host, gate) : host, now });
   /** A retrier whose ports `spy` watches; its host only listens. */
   const bootOver = (spy: <T extends object>(port: T) => T): RefundRetrier =>
     createRefundRetrier({
@@ -252,6 +253,7 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
     });
   /** Two calls never share an instant. */
   const passes = async () => void (time.at += 1);
+  const bootLive = (over: RefundRetryStore): RefundRetrier => boot(passes, over);
   const live = boot(passes);
 
   /** A host reserves the refund in its own transaction: the row is due, nothing is asked. */
@@ -307,7 +309,7 @@ export function world(kind: StoreKind, options: { readBack?: boolean } = {}) {
       await live.runDue();
     }
   };
-  return { ...provider, table, store, host, stored, told, toldCents, hostDown, owed, storeDown, now, live, boot, bootOver, passes, reserve, start, onTheWire, later, sweepFor };
+  return { ...provider, table, store, host, stored, told, toldCents, hostDown, owed, storeDown, now, live, boot, bootLive, bootOver, passes, reserve, start, onTheWire, later, sweepFor };
 }
 
 /** What a host asks for: the whole charge, or a part of it, with the cents that go back. */
