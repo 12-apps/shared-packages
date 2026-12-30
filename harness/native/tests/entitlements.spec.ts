@@ -44,11 +44,19 @@ const overlaps = (page: Page, testId: string): Promise<string[]> =>
     );
   });
 
-/** The height a finger can press of the link in `testId`, or of the link it names. */
+/** The height a finger can press of the link in `testId`, or of the link it names: what else lies over it takes the press. */
 const pressHeight = async (page: Page, testId: string): Promise<number> => {
   const named = page.getByTestId(testId);
   const link = (await named.getAttribute('role')) === 'link' ? named : named.getByRole('link');
-  return (await link.boundingBox())!.height;
+  return link.evaluate((one) => {
+    one.scrollIntoView({ block: 'center' });
+    const box = one.getBoundingClientRect();
+    const takes = (y: number): boolean => one.contains(document.elementFromPoint(box.left + box.width / 2, y));
+    let [top, bottom] = [box.top + box.height / 2, box.top + box.height / 2];
+    while (takes(top - 1)) top -= 1;
+    while (takes(bottom + 1)) bottom += 1;
+    return bottom - top;
+  });
 };
 
 /** The plan surface on the native build: the page, its summary, the upsell, the comparison and the page lock. */
@@ -73,6 +81,7 @@ for (const width of [320, 390]) {
 
   test(`follows its links through the router at ${String(width)} px`, async ({ page }) => {
     await open(page, width);
+    await page.getByTestId('plan-status-toggle').click(); // with a row right under the link's
     expect(await pressHeight(page, 'plan-switch-fog.horn')).toBeGreaterThanOrEqual(40);
     await page.getByTestId('plan-switch-fog.horn').getByRole('link').click();
     await expect(note(page)).toHaveText('went to /settings/horn');
@@ -121,6 +130,20 @@ test('gives the cards of a row one height', async ({ page }) => {
   expect(new Set(boxes.map((box) => Math.round(box!.height))).size).toBe(1);
 });
 
+for (const width of [320, 360, 390]) {
+  test(`keeps a feature's name, limit and chip apart with the text doubled at ${String(width)} px`, async ({ page }, testInfo) => {
+    await open(page, width);
+    await page.getByTestId('plan-status-toggle').click();
+    await expect(page.getByTestId('plan-feature-watch.log')).toBeVisible();
+    await doubleText(page);
+    await testInfo.attach('doubled-names', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    for (const feature of ['watch.log', 'fog.horn', 'watch.relief', 'watch.radio', 'watch.roster']) {
+      expect(await overlaps(page, `plan-feature-${feature}`)).toEqual([]);
+    }
+    expect(await rightEdge(page)).toBeLessThanOrEqual(width);
+  });
+}
+
 test('keeps every word inside the page with the text doubled at 320 px', async ({ page }, testInfo) => {
   const holds = async (name: string, buttons: readonly string[]): Promise<void> => {
     await doubleText(page);
@@ -134,7 +157,6 @@ test('keeps every word inside the page with the text doubled at 320 px', async (
   await page.getByTestId('plan-status-toggle').click();
   await expect(page.getByTestId('plan-feature-watch.log')).toBeVisible();
   await holds('doubled-status', ['plan-status-toggle']);
-  for (const feature of ['watch.log', 'fog.horn', 'watch.relief']) expect(await overlaps(page, `plan-feature-${feature}`)).toEqual([]);
   await open(page, 320, '&screen=summary');
   await expect(page.getByTestId('plan-summary-features')).toBeVisible();
   await holds('doubled-summary', []);

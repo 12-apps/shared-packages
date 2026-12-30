@@ -122,7 +122,11 @@ function hasSomethingToSay(feature: TenantFeatureView): boolean {
   return !feature.enabled || feature.requiredPlan !== null;
 }
 
-/** The room a name keeps beside its limit and chip, in px: a long word of it at a phone's largest text. */
+/**
+ * The room a name keeps beside its limit and chip, in px. A word wider than what
+ * it gets breaks inside it: the web keeps room for the longest word, Yoga has no
+ * such floor.
+ */
 const NAME_ROOM = 120;
 
 function FeatureRow({
@@ -151,7 +155,6 @@ function FeatureRow({
       <Box direction="row" align="center" justify="between" wrap gap={1.5} rowGap={0.5}>
         <Box
           direction="column"
-          align="start"
           grow={1}
           shrink={1}
           basis={NAME_ROOM}

@@ -62,6 +62,8 @@ const PLAN: TenantPlanPayload = {
     { feature: 'watch.log', description: 'Digital watch log', enabled: true, note: '', reason: 'enabled', limit: null, used: null, requiredPlan: null, requiredPlanLabel: null },
     { feature: 'fog.horn', description: 'Automatic fog horn', enabled: false, note: 'You switched this off.', reason: 'disabled-by-tenant', limit: null, used: null, requiredPlan: null, requiredPlanLabel: null },
     { feature: 'watch.relief', description: 'Relief schedule', enabled: false, note: 'Not included', reason: 'not-entitled', limit: null, used: null, requiredPlan: 'station', requiredPlanLabel: 'Station' },
+    { feature: 'watch.radio', description: 'Radiotelecommunications between keepers', enabled: false, note: 'Not included', reason: 'not-entitled', limit: null, used: null, requiredPlan: 'station', requiredPlanLabel: 'Station' },
+    { feature: 'watch.roster', description: 'Interchangeability of keepers', enabled: true, note: '', reason: 'enabled', limit: 12, used: 3, requiredPlan: null, requiredPlanLabel: null },
   ],
 };
 
