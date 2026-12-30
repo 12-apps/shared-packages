@@ -22,7 +22,7 @@ name: Release watchdog
 # the next merge, because recover-orphans.mjs only runs inside cd.yml and cd.yml
 # only runs after a merge: tenant-v1.27.1 sat orphaned from 17:21Z to 18:39Z on
 # 2026-12-30 for exactly that reason. scripts/release-heal.mjs now starts cd.yml
-# for an orphan within the hour, once per tag, and cd.yml's own recover-orphans
+# for an orphan within the hour, up to 3 times per tag, and cd.yml's own recover-orphans
 # does the deleting as it always has. The header of that script has the guards.
 
 on:
@@ -32,8 +32,8 @@ on:
     - cron: '0 9 * * *'
     # Hourly, at :17 to stay off the top of the hour every other schedule on
     # GitHub crowds onto. Heals only: an orphan is reported by the daily run and
-    # by the release that made it, so this one alerts only when a heal's one
-    # retry has just failed (the alert step's `if` below). Without that, a
+    # by the release that made it, so this one alerts only when a tag's third
+    # heal attempt has just failed (the alert step's `if` below). Without that, a
     # package that stays stuck would post to Slack 24 times a day.
     - cron: '17 * * * *'
   # So a human who suspects a stuck package can ask immediately instead of
@@ -107,7 +107,7 @@ jobs:
       #
       # `inputs.dry_run` is empty on a schedule, so only a person asking for a
       # dry run gets one.
-      - name: Heal an orphaned tag (start CD, once per tag)
+      - name: Heal an orphaned tag (start CD, up to 3 times per tag)
         id: heal
         if: always()
         env:

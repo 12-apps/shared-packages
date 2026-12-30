@@ -28,13 +28,15 @@
 //     its way, and its own recover-orphans will heal the tag. A dispatch would
 //     only queue behind it in `cd-main`, and then start a second release on
 //     main that has nothing left to do.
-//   - One retry per tag. The dispatched run is titled `CD heal <tags>`
-//     (cd.yml's run-name), so the Actions run history IS the record: a
-//     completed heal run naming the tag whose conclusion is not `success` means
-//     the tag has had its retry. It is not dispatched for again, and the
-//     watchdog alerts once instead. Without this, a package that genuinely
-//     cannot publish would start a CD every hour, for ever. The next merge's
-//     CD still re-cuts it, exactly as before this script existed.
+//   - At most HEAL_MAX_ATTEMPTS (3) attempts per tag, the owner's choice on
+//     2026-12-30. The dispatched run is titled `CD heal <tags>` (cd.yml's
+//     run-name), so the Actions run history IS the record: each completed heal
+//     run naming the tag is one attempt spent, whatever its conclusion. A tag
+//     with 3 is not dispatched for again, and the watchdog alerts once instead.
+//     One dispatch per tag per hourly run, so the attempts land on 3 separate
+//     runs. Without the cap, a package that genuinely cannot publish would
+//     start a CD every hour, for ever. The next merge's CD still re-cuts it,
+//     exactly as before this script existed.
 //
 // RELEASE_AUTO_RECOVER=false turns this off with the rest of the auto-healing.
 // RELEASE_HEAL_DRY_RUN=true prints the decision and sends no POST: the live
@@ -48,7 +50,7 @@ import { ageMinutes, orphanMinAge, publishDirs, releaseState } from "./lib/relea
  * @typedef {{ name: string, tag: string, version: string }} Orphan
  * @typedef {{ id: number, status: string, conclusion: string | null, display_title: string,
  *   html_url: string, updated_at: string }} Run
- * @typedef {{ tag: string, run: Run }} Exhausted
+ * @typedef {{ tag: string, run: Run, attempts: number }} Exhausted
  * @typedef {{
  *   dispatch: string[],
  *   young: Array<{ tag: string, age: number }>,
@@ -61,11 +63,14 @@ import { ageMinutes, orphanMinAge, publishDirs, releaseState } from "./lib/relea
 /** The title prefix cd.yml's `run-name` gives a dispatched run. */
 const HEAL_TITLE = "CD heal ";
 
+/** How many heal runs one tag may get before the watchdog gives up and alerts. */
+export const HEAL_MAX_ATTEMPTS = 3;
+
 /**
  * The tags a heal run's title names, as whole tokens.
  *
  * Tokens and not a substring test: `CD heal tenant-v1.27.10` contains
- * `tenant-v1.27.1`, and a substring match would spend the retry of a tag that
+ * `tenant-v1.27.1`, and a substring match would spend an attempt of a tag that
  * never had one.
  *
  * @param {string} title
@@ -83,24 +88,26 @@ export function healTitleTags(title) {
  * `ages[tag]` is minutes since the tag's GitHub Release was published, or null
  * when there is no Release (old enough, as in recover-orphans.mjs). `activeRuns`
  * are cd.yml runs on main; any whose status is not `completed` blocks the
- * dispatch. `failedHealRuns` are completed heal runs whose conclusion is not
- * `success`. `since` is when the previous watchdog run started (ISO), or null:
- * a failed heal that completed after it is one no run has alerted on yet.
+ * dispatch. `healRuns` are cd.yml's dispatched runs; each completed one naming
+ * a tag is one of its HEAL_MAX_ATTEMPTS. `since` is when the previous watchdog
+ * run started (ISO), or null: a tag whose last attempt completed after it is
+ * one no run has alerted on yet.
  *
  * @param {{ orphans: Orphan[], ages: Record<string, number | null>, activeRuns: Run[],
- *   failedHealRuns: Run[], minAge: number, since?: string | null }} input
+ *   healRuns: Run[], minAge: number, since?: string | null }} input
  * @returns {Decision}
  */
-export function healDecision({ orphans, ages, activeRuns, failedHealRuns, minAge, since = null }) {
+export function healDecision({ orphans, ages, activeRuns, healRuns, minAge, since = null }) {
   const blockedBy = activeRuns.find((run) => run.status !== "completed") ?? null;
   /** @type {Decision} */
   const decision = { dispatch: [], young: [], exhausted: [], newlyExhausted: [], blockedBy };
 
   for (const { tag } of orphans) {
-    const failed = failedHealFor(tag, failedHealRuns);
-    if (failed) {
-      decision.exhausted.push({ tag, run: failed });
-      if (completedSince(failed, since)) decision.newlyExhausted.push({ tag, run: failed });
+    const attempts = healAttempts(tag, healRuns);
+    if (attempts.length >= HEAL_MAX_ATTEMPTS) {
+      const spent = { tag, run: attempts[0], attempts: attempts.length };
+      decision.exhausted.push(spent);
+      if (completedSince(spent.run, since)) decision.newlyExhausted.push(spent);
       continue;
     }
     const age = ages[tag] ?? null;
@@ -114,17 +121,18 @@ export function healDecision({ orphans, ages, activeRuns, failedHealRuns, minAge
 }
 
 /**
- * The completed heal run naming this tag that did not succeed, or null: the
- * tag's one retry, already spent.
+ * The completed heal runs naming this tag, newest first: the attempts it has
+ * already spent. A run still going is not counted here; it blocks the dispatch
+ * as an active run instead.
  *
  * @param {string} tag
  * @param {Run[]} runs
- * @returns {Run | null}
+ * @returns {Run[]}
  */
-function failedHealFor(tag, runs) {
+function healAttempts(tag, runs) {
   const spent = (/** @type {Run} */ run) =>
-    run.status === "completed" && run.conclusion !== "success" && healTitleTags(run.display_title).includes(tag);
-  return runs.find(spent) ?? null;
+    run.status === "completed" && healTitleTags(run.display_title).includes(tag);
+  return runs.filter(spent).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
 }
 
 /**
@@ -168,7 +176,7 @@ function api(path, init = {}) {
  * A workflow's runs, or a thrown error naming the HTTP status.
  *
  * Thrown rather than read as "no runs": an empty answer here means "nothing is
- * running" and "no retry spent", which are the two answers that DISPATCH.
+ * running" and "no attempt spent", which are the two answers that DISPATCH.
  * Failing to read must never be mistaken for either.
  *
  * @param {string} workflow
@@ -244,8 +252,8 @@ function describe(decision) {
   const lines = [];
   for (const { tag, run } of decision.exhausted) {
     lines.push(
-      `**exhausted**: ${tag} had its one automatic retry in ${run.html_url} (${run.conclusion}); not ` +
-        `dispatching again. The next merge's CD will still re-cut it (recover-orphans.mjs).`,
+      `**exhausted**: ${tag} had its ${HEAL_MAX_ATTEMPTS} automatic attempts, the last ${run.html_url} ` +
+        `(${run.conclusion}); not dispatching again. The next merge's CD will still re-cut it (recover-orphans.mjs).`,
     );
   }
   for (const { tag, age } of decision.young) {
@@ -281,9 +289,8 @@ async function observe() {
   for (const { tag } of orphans) ages[tag] = await releaseAge(tag);
   const activeRuns = await workflowRuns("cd.yml", "branch=main&per_page=20");
   const healRuns = await workflowRuns("cd.yml", "event=workflow_dispatch&branch=main&per_page=50");
-  const failedHealRuns = healRuns.filter((run) => run.status === "completed" && run.conclusion !== "success");
-  const base = { orphans, ages, activeRuns, failedHealRuns, minAge: orphanMinAge() };
-  // The previous watchdog run is only worth asking about when a retry is spent.
+  const base = { orphans, ages, activeRuns, healRuns, minAge: orphanMinAge() };
+  // The previous watchdog run is only worth asking about when a tag is exhausted.
   const since = healDecision(base).exhausted.length > 0 ? await previousWatchdogStart() : null;
   return healDecision({ ...base, since });
 }
@@ -323,7 +330,7 @@ async function main() {
   handOver(decision);
   for (const { tag, run } of decision.newlyExhausted) {
     console.log(
-      `::error::${tag} is still orphaned after its one automatic retry failed (${run.html_url}). ` +
+      `::error::${tag} is still orphaned after ${HEAL_MAX_ATTEMPTS} automatic attempts, the last ${run.html_url}. ` +
         `The watchdog will not dispatch for it again; the next merge's CD will still re-cut it.`,
     );
   }

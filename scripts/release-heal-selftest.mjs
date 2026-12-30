@@ -4,7 +4,7 @@ import { apiLog, check, failures, finish, HEAL, heal, minutesAgo } from "./lib/r
 
 /**
  * Proves scripts/release-heal.mjs starts CD for an orphan ONLY when it is safe
- * to, and at most once per tag.
+ * to, and at most three times per tag.
  *
  * The script deletes nothing — recover-orphans.mjs inside CD stays the only
  * deleter — but what it starts is a RELEASE, unattended, every hour. Each way
@@ -15,7 +15,7 @@ import { apiLog, check, failures, finish, HEAL, heal, minutesAgo } from "./lib/r
  *     its last defence — so this script must apply the same guard first;
  *   - dispatching while a CD is already running or queued races a merge's
  *     release on main, which is the auth-v1.22.0 / PROT-82 shape;
- *   - dispatching again after the one retry failed turns a genuinely broken
+ *   - dispatching again after the third attempt failed turns a genuinely broken
  *     package into a CD every hour, forever, with a Slack post each time;
  *   - the kill switch and the dry run must send NOTHING, or neither can be
  *     trusted to look at production with.
@@ -39,6 +39,23 @@ const FAILED_HEAL = {
   html_url: "https://github.example/12-apps/shared-packages/actions/runs/52800000001",
   updated_at: minutesAgo(20),
 };
+
+/**
+ * `count` completed heal runs for `title`, newest first; the newest is
+ * FAILED_HEAL itself (20 minutes ago), each older one an hour earlier.
+ *
+ * @param {number} count
+ * @param {{ title?: string, newestMinutesAgo?: number }} [options]
+ */
+function attempts(count, { title = FAILED_HEAL.display_title, newestMinutesAgo = 20 } = {}) {
+  return Array.from({ length: count }, (_, i) => ({
+    ...FAILED_HEAL,
+    id: FAILED_HEAL.id - i,
+    html_url: FAILED_HEAL.html_url.replace(/\d+$/, `${FAILED_HEAL.id - i}`),
+    display_title: title,
+    updated_at: minutesAgo(newestMinutesAgo + 60 * i),
+  }));
+}
 
 // ── The script exists and exports its decision ─────────────────────────────
 /** @type {((input: object) => { dispatch: string[] }) | null} */
@@ -118,15 +135,23 @@ for (const status of ["in_progress", "queued", "pending", "waiting"]) {
   );
 }
 
-// ── The loop guard: one retry per tag, then an alert ───────────────────────
-const exhausted = await heal({ plan: ORPHAN, scenario: { ...OLD, dispatchRuns: [FAILED_HEAL] } });
+// ── The loop guard: up to 3 attempts per tag, then an alert ────────────────
+for (const count of [0, 1, 2]) {
+  const tried = await heal({ plan: ORPHAN, scenario: { ...OLD, dispatchRuns: attempts(count) } });
+  check(
+    `a tag with ${count} earlier heal run(s) is dispatched for again`,
+    tried.dispatches.length === 1 && /alert=false/.test(tried.outputs),
+    `the owner chose up to 3 attempts per tag. API saw:\n    ${apiLog(tried)}\n    outputs: ${tried.outputs}`,
+  );
+}
+const exhausted = await heal({ plan: ORPHAN, scenario: { ...OLD, dispatchRuns: attempts(3) } });
 check(
-  "a tag whose heal run already failed is not dispatched again",
+  "a tag with 3 earlier heal runs is not dispatched for again",
   exhausted.dispatches.length === 0,
   `a genuinely broken package would otherwise start a CD every hour, forever. API saw:\n    ${apiLog(exhausted)}`,
 );
 check(
-  "and the alert is raised, naming the tag and the failed run",
+  "and the alert is raised, naming the tag and its newest failed run",
   /alert=true/.test(exhausted.outputs) &&
     exhausted.handedOver.split("\n").some((line) => line === `HEAL_EXHAUSTED=${TAG}=${FAILED_HEAL.html_url}`),
   `release-alert.mjs reads HEAL_EXHAUSTED; the step output gates the hourly alert.\n    outputs: ${exhausted.outputs}\n    env: ${exhausted.handedOver}`,
@@ -137,12 +162,12 @@ check(
   `the reader needs to know the package is not abandoned. Output:\n    ${exhausted.output}`,
 );
 
-// Not for the first time: the previous watchdog run already saw this failure.
+// Not for the first time: the previous watchdog run already saw the third attempt fail.
 const seenBefore = await heal({
   plan: ORPHAN,
   scenario: {
     ...OLD,
-    dispatchRuns: [{ ...FAILED_HEAL, updated_at: minutesAgo(90) }],
+    dispatchRuns: attempts(3, { newestMinutesAgo: 90 }),
     watchdogRuns: [
       { id: 999, created_at: minutesAgo(1) },
       { id: 998, created_at: minutesAgo(61) },
@@ -150,7 +175,7 @@ const seenBefore = await heal({
   },
 });
 check(
-  "a failed heal the previous watchdog run already reported does not alert again",
+  "an exhausted tag the previous watchdog run already reported does not alert again",
   seenBefore.dispatches.length === 0 && /alert=false/.test(seenBefore.outputs),
   `the hourly run alerts the FIRST time the guard trips, or Slack gets 24 posts a day.\n    outputs: ${seenBefore.outputs}`,
 );
@@ -158,29 +183,30 @@ check(
 // The tag is matched as a whole token, not as a substring.
 const lookalike = await heal({
   plan: ORPHAN,
-  scenario: { ...OLD, dispatchRuns: [{ ...FAILED_HEAL, display_title: "CD heal tenant-v1.27.10" }] },
+  scenario: { ...OLD, dispatchRuns: attempts(3, { title: "CD heal tenant-v1.27.10" }) },
 });
 check(
-  "a failed heal for tenant-v1.27.10 does not use up tenant-v1.27.1's retry",
+  "3 heal runs for tenant-v1.27.10 do not use up tenant-v1.27.1's attempts",
   lookalike.dispatches.length === 1,
-  `a substring match would block a tag that never had its retry. API saw:\n    ${apiLog(lookalike)}`,
+  `a substring match would block a tag that never had an attempt. API saw:\n    ${apiLog(lookalike)}`,
 );
 
-// A SUCCESSFUL heal run is not a spent retry.
+// An attempt is a dispatch, whatever it concluded: a tag still orphaned after
+// a green heal run is not fixed by a fourth.
 const succeeded = await heal({
   plan: ORPHAN,
-  scenario: { ...OLD, dispatchRuns: [{ ...FAILED_HEAL, conclusion: "success" }] },
+  scenario: { ...OLD, dispatchRuns: attempts(3).map((run, i) => (i === 0 ? { ...run, conclusion: "success" } : run)) },
 });
 check(
-  "a heal run that succeeded does not count as the tag's failed retry",
-  succeeded.dispatches.length === 1,
-  `only a completed run whose conclusion is not success spends it. API saw:\n    ${apiLog(succeeded)}`,
+  "a heal run that succeeded still counts as one of the tag's 3 attempts",
+  succeeded.dispatches.length === 0,
+  `the cap bounds the CDs one tag can start, not only the red ones. API saw:\n    ${apiLog(succeeded)}`,
 );
 
-// Two orphans, one exhausted: the other still gets its retry.
+// Two orphans, one exhausted: the other still gets its attempts.
 const mixed = await heal({
   plan: { ...ORPHAN, auth: { tag: "auth-v1.22.0", versions: ["1.21.0"] } },
-  scenario: { ...OLD, dispatchRuns: [FAILED_HEAL] },
+  scenario: { ...OLD, dispatchRuns: attempts(3) },
 });
 const mixedBody = mixed.dispatches[0] ? JSON.parse(mixed.dispatches[0].body || "{}") : {};
 check(
@@ -242,7 +268,7 @@ check(
 // ── The pure decision, directly ────────────────────────────────────────────
 if (typeof healDecision === "function") {
   const orphans = [{ name: "@selftest/tenant", tag: TAG, version: "1.27.1" }];
-  const base = { orphans, ages: { [TAG]: 120 }, activeRuns: [], failedHealRuns: [], minAge: 30 };
+  const base = { orphans, ages: { [TAG]: 120 }, activeRuns: [], healRuns: [], minAge: 30 };
   check("healDecision: old, idle → dispatch the tag", healDecision(base).dispatch.join() === TAG, "");
   check(
     "healDecision: an age of null (no Release) → dispatch",
@@ -260,10 +286,15 @@ if (typeof healDecision === "function") {
     "",
   );
   check(
-    "healDecision: a failed heal for the tag → nothing",
-    healDecision({ ...base, failedHealRuns: [FAILED_HEAL] }).dispatch.length === 0,
+    "healDecision: 2 heal runs for the tag → dispatch",
+    healDecision({ ...base, healRuns: attempts(2) }).dispatch.join() === TAG,
+    "",
+  );
+  check(
+    "healDecision: 3 heal runs for the tag → nothing, exhausted",
+    healDecision({ ...base, healRuns: attempts(3) }).dispatch.length === 0,
     "",
   );
 }
 
-finish("release-heal.mjs dispatches CD once per orphan, only when it is safe to");
+finish("release-heal.mjs dispatches CD up to 3 times per orphan, only when it is safe to");

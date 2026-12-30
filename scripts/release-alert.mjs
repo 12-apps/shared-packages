@@ -68,8 +68,8 @@ function bullet(items, describe) {
 }
 
 /**
- * The tags whose hourly heal (scripts/release-heal.mjs) already spent its one
- * retry, with the run that failed — or nothing.
+ * The tags whose hourly heal (scripts/release-heal.mjs) already spent its 3
+ * attempts, with the newest run — or nothing.
  *
  * @param {Array<{ tag: string, url: string }>} healExhausted
  */
@@ -77,14 +77,14 @@ function healSection(healExhausted) {
   if (healExhausted.length === 0) return "";
   return [
     "",
-    "### The hourly heal's one retry failed",
+    "### The hourly heal's 3 attempts failed",
     "",
-    "The watchdog started CD once for each of these and that run failed too,",
-    "so it will not start another: a package that cannot publish would",
+    "The watchdog started CD 3 times for each of these and the tag is still",
+    "orphaned, so it will not start another: a package that cannot publish would",
     "otherwise get a CD every hour. The next merge's CD still deletes the",
     "orphaned tag and re-cuts it (`scripts/recover-orphans.mjs`).",
     "",
-    bullet(healExhausted, (h) => `\`${h.tag}\` — failed heal run: ${h.url}`),
+    bullet(healExhausted, (h) => `\`${h.tag}\` — last heal run: ${h.url}`),
   ].join("\n");
 }
 
@@ -290,8 +290,8 @@ for (const { name, tag, version } of everyOrphan.filter(({ name: n }) => accepte
   );
 }
 const orphans = everyOrphan.filter(({ name }) => !accepted.has(name));
-// Tags the hourly heal (scripts/release-heal.mjs) already retried once, as
-// `tag=failedRunUrl` tokens. Reported, never counted as a problem by itself: the
+// Tags the hourly heal (scripts/release-heal.mjs) already tried 3 times, as
+// `tag=lastRunUrl` tokens. Reported, never counted as a problem by itself: the
 // tag is still an orphan, and `orphans` above already makes this an alert.
 const healExhausted = [...handedOver("HEAL_EXHAUSTED")].map((token) => {
   const at = token.indexOf("=");
@@ -341,14 +341,14 @@ if (!anyProblem) {
       : orphans.length > 0
         ? "tagged, but never published to npm"
         : "published to npm, but never tagged";
-  // The heal's failed retry goes IN the headline, because the headline is all
+  // The heal's spent attempts go IN the headline, because the headline is all
   // Slack and the commit status receive: the reader must learn the automatic
-  // retry is spent, where it failed, and that the next merge still heals it.
+  // attempts are spent, where the last one ran, and that the next merge still heals it.
   const healNote =
     healExhausted.length > 0
-      ? ` The hourly heal's one retry failed for ${healExhausted
-          .map((h) => `${h.tag} (${h.url})`)
-          .join(", ")}; it will not retry again, and the next merge's CD will still re-cut it.`
+      ? ` The hourly heal's 3 attempts failed for ${healExhausted
+          .map((h) => `${h.tag} (last: ${h.url})`)
+          .join(", ")}; it will not try again, and the next merge's CD will still re-cut it.`
       : "";
   const headline =
     (stuck.length > 0

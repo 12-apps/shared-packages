@@ -29,7 +29,7 @@ name: CD
 # merge. It is the same job on the same branch — `main`, enforced by the job's
 # `if` — and it queues in the same `cd-main` group, so it can never run beside
 # a merge's release. The run is titled `CD heal <tags>`, which is the record
-# the watchdog reads to give each tag ONE retry. Nobody dispatches it by hand
+# the watchdog reads to give each tag at most 3 attempts. Nobody dispatches it by hand
 # (PROT-82): a person who wants a stuck package healed dispatches the watchdog.
 #
 # Two kinds of branch release. `main` is every package's release branch.
@@ -53,7 +53,7 @@ on:
         required: true
 
 # The tags go in the title because the title is what the Actions run list
-# returns: release-heal.mjs finds a tag's failed retry there, with no other store.
+# returns: release-heal.mjs counts a tag's attempts there, with no other store.
 run-name: ${{ github.event_name == 'workflow_dispatch' && format('CD heal {0}', inputs.tag) || 'CD' }}
 
 permissions:

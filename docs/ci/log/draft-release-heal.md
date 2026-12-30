@@ -1,6 +1,6 @@
 ### E-draft — Heal an orphaned release tag within the hour, not at the next merge
 **Date:** 2026-12-30 · **Ticket:** FUT-9564 · **Status:** Draft — selftest proof; live check pending after merge
-**Mechanism:** release heal (release-watchdog → `cd.yml` dispatch) · **Status:** Open — not a decision; verdict at the first real orphan after merge, or on 2027-01-31 if none occurs. Revert if a tag gets more than one heal run, or two releases run on main at once; rollback is reverting this PR (or setting the repository variable `RELEASE_AUTO_RECOVER=false`, which stops both the dispatch and the deletion at once).
+**Mechanism:** release heal (release-watchdog → `cd.yml` dispatch) · **Status:** Open — not a decision; verdict at the first real orphan after merge, or on 2027-01-31 if none occurs. Revert if a tag gets more than 3 heal runs, or two releases run on main at once; rollback is reverting this PR (or setting the repository variable `RELEASE_AUTO_RECOVER=false`, which stops both the dispatch and the deletion at once).
 
 **Question:** can a package whose publish failed get its version re-cut and
 published within the hour, with nobody merging anything and nobody deleting a
@@ -14,10 +14,11 @@ tag by hand?
   alert step runs on the daily schedule and on a dispatch as before, and on the
   hourly schedule only when the heal reports `alert=true`.
 - `scripts/release-heal.mjs` (new) finds the orphans with `releaseState()`, and
-  makes ONE `workflow_dispatch` of `cd.yml` on `main` with `tag=<tags>` when the
+  makes ONE `workflow_dispatch` per run of `cd.yml` on `main` with `tag=<tags>` when the
   three guards pass: the Release is at least `RELEASE_ORPHAN_MIN_AGE_MIN` old (no
   Release counts as old enough), no `cd.yml` run on main is anything but
-  `completed`, and the tag has no failed heal run yet. It deletes nothing.
+  `completed`, and the tag has had fewer than `HEAL_MAX_ATTEMPTS` (3) heal runs.
+  It deletes nothing.
   `RELEASE_AUTO_RECOVER=false` dispatches nothing; `RELEASE_HEAL_DRY_RUN=true`
   prints the decision and sends no POST.
 - `cd.yml` gains `workflow_dispatch` with a `tag` input, the run title
@@ -46,26 +47,31 @@ session could not clear it by hand. The owner asked for it directly: whenever a
 release gets stuck, an automatic job deletes it and runs it again.
 
 **Design:** the watchdog DECIDES, CD's `recover-orphans.mjs` DELETES (it stays
-the only code that deletes a tag or a Release), one retry per tag, then an
-alert. The retry record is the Actions run history and nothing else: a completed
-`workflow_dispatch` run of `cd.yml` on main whose `display_title` names the tag
-(matched as a whole token, so `tenant-v1.27.10` does not spend
-`tenant-v1.27.1`'s retry) and whose `conclusion` is not `success`. "First time"
-for the hourly alert is "that run completed after the previous watchdog run
-started"; when that cannot be read, it alerts (a repeat over a miss).
+the only code that deletes a tag or a Release), up to 3 attempts per tag, one
+per hourly run, then an alert. The owner chose 3 over 1 on 2026-12-30 ("Tentar
+até 3 vezes", "try up to 3 times"). The attempt record is the Actions run history and nothing else:
+each completed `workflow_dispatch` run of `cd.yml` on main whose
+`display_title` names the tag (matched as a whole token, so `tenant-v1.27.10`
+does not spend `tenant-v1.27.1`'s attempts) counts as one, whatever its
+conclusion, so the cap bounds the CDs a tag can start. "First time" for the
+hourly alert is "the tag's newest heal run completed after the previous watchdog
+run started"; when that cannot be read, it alerts (a repeat over a miss).
 
 **Method and result (local):** `node scripts/release-heal-selftest.mjs` runs the
 real script over a fake `git` and `npm` and a stub GitHub API on
 `GITHUB_API_URL`, as `recover-orphans-selftest.mjs` does. Before the script
-existed it failed 18 checks; with it, 31 checks pass: old orphan + no CD → one
+existed it failed 18 checks; with it, 35 checks pass: old orphan + no CD → one
 dispatch carrying the tag; a younger Release → none; no Release → a dispatch; a
-CD `in_progress`/`queued`/`pending`/`waiting` → none; a failed heal for the tag
-→ no dispatch, `alert=true` and the hand-off naming the run; the same failure
-already seen by the previous watchdog run → `alert=false`; a look-alike tag →
-still dispatched; `RELEASE_AUTO_RECOVER=false` → none; `RELEASE_HEAL_DRY_RUN=true`
+CD `in_progress`/`queued`/`pending`/`waiting` → none; 0, 1 or 2 earlier heal
+runs for the tag → a dispatch; 3 → no dispatch, `alert=true` and the hand-off
+naming the newest run; 3 of which one succeeded → still none; the same
+exhaustion already seen by the previous watchdog run → `alert=false`; 3 runs for
+a look-alike tag → still dispatched; `RELEASE_AUTO_RECOVER=false` → none; `RELEASE_HEAL_DRY_RUN=true`
 → the decision printed and no POST; an unreadable runs list → none and red; a
-refused POST → red. Counterexample: with the age check removed from
-`healDecision`, two checks go red; restored, all pass. `recover-orphans`,
+refused POST → red. Counterexamples: with the age check removed from
+`healDecision`, two checks go red; with the attempt cap removed, seven go red,
+and with `>` in place of `>=` (a fourth attempt allowed) the same seven; restored,
+all pass. `recover-orphans`,
 `recover-orphans-age-guard`, `release-alert` and `cd-announce` selftests pass;
 actionlint 1.7.7 passes on both workflows (no shellcheck on the machine, so the
 inline shell was checked by running the Announce filter by hand).
@@ -79,8 +85,8 @@ inline shell was checked by running the Announce filter by hand).
    next :17), against the 78 minutes of 2026-12-30 that needed a merge.
 
 **Regression watch:**
-- Dispatch storms: more than one `CD heal` run per tag, or one per hour for the
-  same tag, means the loop guard is not reading the run history.
+- Dispatch storms: more than 3 `CD heal` runs per tag, or more than one in the
+  same hour for the same tag, means the loop guard is not reading the run history.
 - Duplicate Slack alerts: more than one hourly alert per exhausted tag; the
   daily 09:00 run still alerts once a day for any orphan, as before.
 - A dispatched run racing a merge's `cd-main`: two `cd.yml` runs `in_progress`
@@ -89,5 +95,5 @@ inline shell was checked by running the Announce filter by hand).
   running" guard covers a merge whose CD is queued; a merge whose push CI is
   still running is not yet visible to it.
 - A heal run's `recover-orphans.mjs` deletes every old orphan, including one
-  whose retry is spent; the guard stops the watchdog dispatching for it, not CD
+  whose attempts are spent; the guard stops the watchdog dispatching for it, not CD
   deleting it.

@@ -108,11 +108,12 @@ versions already up there become readable too.
 A publish that fails leaves an orphaned tag (the tag exists, npm does not have
 the version), and `scripts/recover-orphans.mjs` heals it at the start of the next
 CD run. So that nobody waits for the next merge, the release watchdog runs every
-hour at :17 and, through `scripts/release-heal.mjs`, starts `cd.yml` once for an
+hour at :17 and, through `scripts/release-heal.mjs`, starts `cd.yml` for an
 orphan whose GitHub Release is at least 30 minutes old when no CD is running.
-Each tag gets one retry: if that `CD heal <tag>` run fails too, the watchdog does
-not start another, alerts once (Slack and the `release/delivery` commit status)
-with the failed run's URL, and leaves the tag to the next merge's CD. The
+Each tag gets up to 3 attempts, one per hourly run: once 3 `CD heal <tag>` runs
+have finished and the tag is still orphaned, the watchdog does not start
+another, alerts once (Slack and the `release/delivery` commit status) with the
+last run's URL, and leaves the tag to the next merge's CD. The
 watchdog itself deletes nothing. `RELEASE_AUTO_RECOVER=false` (a repository
 variable) turns healing off; dispatching the watchdog with `dry_run: true` prints
 what it would start and starts nothing.
