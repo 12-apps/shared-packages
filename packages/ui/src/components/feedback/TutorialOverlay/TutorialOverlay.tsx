@@ -9,7 +9,7 @@ import React from 'react';
 import { asPage } from '../../../platform/as-page';
 
 import { scrim, sheen } from '../../../tokens/ink';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { rem, remPx, rems } from '../../../tokens/relative';
 
 import { dimsThePage, resolveTutorialProps, ringsTheTarget } from './TutorialOverlay.base';

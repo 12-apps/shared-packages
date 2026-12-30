@@ -155,6 +155,9 @@ function TrackSlot({
   );
 }
 
+/** Whether a card's `href` leaves the app: it names a scheme. */
+const goesOutside = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href);
+
 /** Everything the row derives from its props and its list before it renders. */
 function useRowShell(card: BaseListCardProps, scope: ListScope) {
   const actionable = isActionable(card.state);
@@ -170,8 +173,8 @@ function useRowShell(card: BaseListCardProps, scope: ListScope) {
     acts: card.onClick != null && card.href == null && actionable,
     arrival: useArrival(card.emphasis),
     disclosure: useDisclosure(card),
-    // A card that navigates does so with its press, through the host's navigator.
-    move: useMove(),
+    // A card that navigates does so with its press, through the host's navigator. One with no address needs none.
+    move: useMove({ external: card.href == null || goesOutside(card.href) }),
   };
 }
 type RowShell = ReturnType<typeof useRowShell>;
@@ -319,7 +322,7 @@ function pressOf(card: BaseListCardProps, shell: RowShell): (() => void) | undef
   if (shell.acts) return card.onClick;
   const href = card.href;
   if (href == null || !shell.actionable) return undefined;
-  const external = /^[a-z][a-z0-9+.-]*:/i.test(href);
+  const external = goesOutside(href);
   return isOpenable(href, { external }) ? () => shell.move(href, external) : undefined;
 }
 

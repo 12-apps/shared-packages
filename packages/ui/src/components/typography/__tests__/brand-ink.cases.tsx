@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { HERE, hexOf, inkOfText, lowest, over, SCHEMES, style, type Brand, type Built, type Mode, type Part, type Renderer } from './family-ink.cases';
 import { alpha, darken, decomposeColor, lighten } from '../../../tokens/color';
 import { ANY_SEED, heldForAnySeed, FEW_SEEDS, READS_FOR_SURE, type Drawn, type Setting } from '../../../tokens/__tests__/any-seed';
+import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 import { quoteInks } from '../Blockquote/Blockquote.inks';
 import { codeInk, gutterInk, languageInk } from '../Code/Code.inks';
@@ -35,6 +36,9 @@ const turnBetween = (a: string, b: string): number => {
   const apart = Math.abs(hueOf(a).hue - hueOf(b).hue);
   return Math.min(apart, 360 - apart);
 };
+
+/** What a role's own word stands on: the page, the paper and, by night, the paper of a raised Card, which MUI lightens. */
+const underWords = (mode: Mode, page: string, paper: string): string[] => [page, paper, ...(mode === 'dark' ? [raisedEdgeColor(paper, 1)] : [])].map(hexOf);
 
 const shareOf = (color: string): number => decomposeColor(color).values[3] ?? 1;
 
@@ -77,20 +81,21 @@ export function brandInkCases({ parts, themed }: Renderer): void {
     const { theme } = seeded(seed, setting);
     const { primary, text, background, action } = theme.palette;
     const { flat, washed } = groundsOf(theme);
+    const words = underWords(setting.mode, background.default, background.paper);
     const source = { mode: setting.mode, text, paper: background.paper, page: background.default, role: primary, washes: [action.hover, action.selected], theme };
     const quote = washed(primary.main, 0.05);
     const inline = washed(primary.main, 0.08);
     const inks = quoteInks(theme, 'default', primary.main);
     return [
-      { what: 'main', ink: inkOf('primary', 'main', source), on: flat, typed: primary.main },
-      { what: 'onPage', ink: inkOf('primary', 'onPage', source), on: flat, typed: primary.main },
+      { what: 'main', ink: inkOf('primary', 'main', source), on: words, typed: primary.main },
+      { what: 'onPage', ink: inkOf('primary', 'onPage', source), on: words, typed: primary.main },
       { what: 'light', ink: inkOf('primary', 'light', source), on: flat, typed: primary.light },
       { what: 'dark', ink: inkOf('primary', 'dark', source), on: flat, typed: primary.dark },
       { what: 'onWash', ink: inkOf('primary', 'onWash', source), on: flat },
       { what: 'onTint', ink: inkOf('primary', 'onTint', source), on: washed(primary.main, 0.08, 0.18) },
       { what: 'onFill', ink: inkOf('primary', 'onFill', source), on: flat, typed: primary.contrastText },
       { what: 'onSolid', ink: inkOf('primary', 'onSolid', source), on: flat, typed: primary.contrastText },
-      { what: 'caption', ink: inkOf('primary', 'main', { ...source, quiet: true }), on: flat },
+      { what: 'caption', ink: inkOf('primary', 'main', { ...source, quiet: true }), on: words },
       { what: 'inline code', ink: codeInk(theme, 'inline'), on: inline, typed: setting.mode === 'dark' ? primary.main : primary.dark },
       { what: 'line number', ink: gutterInk(theme, 'inline'), on: inline },
       { what: 'language', ink: languageInk(theme, 'highlight'), on: [background.paper] },
@@ -106,8 +111,8 @@ export function brandInkCases({ parts, themed }: Renderer): void {
     'the Text family, rendered',
     (seed, setting) => {
       const { theme, wrap } = seeded(seed, setting);
-      const { flat, washed } = groundsOf(theme);
-      const { primary } = theme.palette;
+      const { washed } = groundsOf(theme);
+      const { primary, background } = theme.palette;
       const fills = FILLS.map(([role, step, ink]) => ({ role, step, ink, what: `${role} ${ink} on ${step}` }));
       const view = render(wrap(<NavigationProvider binding={HERE}>
         <Text color="primary">text</Text>
@@ -120,7 +125,7 @@ export function brandInkCases({ parts, themed }: Renderer): void {
         {fills.map(({ role, step, ink, what }) => <Box key={what} dataTestId={what} bg={role} bgStep={step}><Text color={role} ink={ink}>{what}</Text></Box>)}
       </NavigationProvider>));
       const on: Record<string, string[]> = { code: washed(primary.main, 0.08), quote: washed(primary.main, 0.05), ...Object.fromEntries(fills.map(({ what }) => [what, [String(style(what).backgroundColor)]])) };
-      const drawn = ['text', 'caption', 'paragraph', 'heading', 'link', 'code', 'quote', ...fills.map(({ what }) => what)].map((what) => ({ what, ink: inkOfText(what), on: on[what] ?? flat }));
+      const drawn = ['text', 'caption', 'paragraph', 'heading', 'link', 'code', 'quote', ...fills.map(({ what }) => what)].map((what) => ({ what, ink: inkOfText(what), on: on[what] ?? underWords(setting.mode, background.default, background.paper) }));
       view.unmount();
       return drawn;
     },
@@ -154,7 +159,7 @@ export function brandInkCases({ parts, themed }: Renderer): void {
     const washed = [...under, ...under.flatMap((ground) => [layer(action.hover, ground), layer(action.selected, ground), over(0.1, body, hexOf(ground))])];
     const tinted = (...shares: number[]): string[] => flat.flatMap((ground) => shares.map((share) => over(share, brand.primary, ground)));
     const stands: Record<string, [typed: string, grounds: string[]]> = {
-      ...Object.fromEntries(['main', 'onPage', 'caption', 'faded', 'paragraph', 'heading', 'link'].map((words) => [words, [primary.main, flat]])),
+      ...Object.fromEntries(['main', 'onPage', 'caption', 'faded', 'paragraph', 'heading', 'link'].map((words) => [words, [primary.main, underWords(mode, page, paper)]])),
       onWash: [primary.main, washed],
       onTint: [mode === 'dark' ? primary.light : primary.dark, tinted(0.08, 0.18)],
       code: [mode === 'dark' ? primary.main : primary.dark, tinted(0.08)],

@@ -45,6 +45,10 @@ export const FISCAL_DOCUMENT_MODELS: readonly FiscalDocumentModel[] = [...SEFAZ_
  * - `CANCELLED`: an authorised document cancelled at SEFAZ.
  * - `REPLACED`: its sale moved to another document (the contingency one);
  *   its number is settled apart (`numberVoid`).
+ * - `ABANDONED`: a contingency NFC-e SEFAZ rejected, given up by the store
+ *   instead of corrected and resent (FUT-9466). Final and no longer live: the
+ *   sale may be issued again. Its number is never voided (the buyer holds its
+ *   DANFE), and it is never counted as a gap of its block.
  */
 export type FiscalDocumentStatus =
   | "PENDING"
@@ -54,7 +58,8 @@ export type FiscalDocumentStatus =
   | "DENIED"
   | "CONTINGENCY"
   | "CANCELLED"
-  | "REPLACED";
+  | "REPLACED"
+  | "ABANDONED";
 
 export const FISCAL_DOCUMENT_STATUSES: readonly FiscalDocumentStatus[] = [
   "PENDING",
@@ -65,6 +70,7 @@ export const FISCAL_DOCUMENT_STATUSES: readonly FiscalDocumentStatus[] = [
   "CONTINGENCY",
   "CANCELLED",
   "REPLACED",
+  "ABANDONED",
 ];
 
 /** Which of the issuing point's series the number came from. */
@@ -104,10 +110,11 @@ export interface DocumentTotals {
  * one SEFAZ rejected (its number is voided and the sale is issued again) —
  * unless a lookup had found it authorised (its protocol is kept). A
  * REJECTED contingency NFC-e stays live: the buyer holds its DANFE, and the
- * store corrects and resends it under the same number.
+ * store corrects and resends it under the same number — until the store gives
+ * it up (ABANDONED), when the sale may be issued again.
  */
 export function isLive(document: Pick<FiscalDocument, "status" | "seriesKind" | "protocol">): boolean {
-  if (document.status === "REPLACED") return false;
+  if (document.status === "REPLACED" || document.status === "ABANDONED") return false;
   // An online rejection with a protocol known (a lookup found it SEFAZ's) is still the sale's.
   return !(document.status === "REJECTED" && document.seriesKind === "ONLINE" && document.protocol === null);
 }
@@ -191,7 +198,8 @@ export type DocumentEventKind =
   | "RESIGN"
   | "RELEASE"
   | "WARN"
-  | "LINK_PAYMENT";
+  | "LINK_PAYMENT"
+  | "GIVE_UP";
 
 /**
  * One transition, as stored. `answer` is what the fiscal service answered,

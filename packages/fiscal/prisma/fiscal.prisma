@@ -95,7 +95,7 @@ model FiscalDocument {
   series         Int
   number         Int
   keyCode        String    @map("key_code")
-  // PENDING | SUBMITTED | AUTHORIZED | REJECTED | DENIED | CONTINGENCY | CANCELLED | REPLACED
+  // PENDING | SUBMITTED | AUTHORIZED | REJECTED | DENIED | CONTINGENCY | CANCELLED | REPLACED | ABANDONED
   status         String
   // The SaleForDocument as sent. Never a secret.
   sale           Json

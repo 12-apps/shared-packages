@@ -3,7 +3,8 @@ import { alpha, type CSSObject, type Theme } from '@mui/material/styles/index.js
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
-import { absoluteInk, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { absoluteInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import {
   ACCENT_ALPHA,

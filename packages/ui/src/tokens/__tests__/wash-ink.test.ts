@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { blend } from '../color';
 import { inkOnPrimaryWash } from '../wash-ink';
 import { inkOverWash, softOnGrounds } from '../hold-contrast';
-import { ABSOLUTE_INK } from '../ink.core';
+import { ABSOLUTE_INK } from '../absolute-ink.core';
 import type { UiThemeOptions } from '../theme';
 import { heldTheme } from './held-theme';
 import { exactSeen } from './measure';

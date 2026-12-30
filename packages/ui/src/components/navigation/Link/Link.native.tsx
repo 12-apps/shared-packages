@@ -54,7 +54,7 @@ interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> 
 
 /** The press: `onClick`, then the move. */
 function usePress(to: string, { inert, external, needsRouter, replace, state, onClick }: PressOptions) {
-  const move = useMove(needsRouter);
+  const move = useMove({ external, needsRouter });
   return (event: GestureResponderEvent) => {
     if (inert) return;
     onClick?.(event);
@@ -71,8 +71,9 @@ const isNavigators = (to: string, external: boolean): boolean => !external && is
  * The native `Link`. A press moves through the navigator the host bound with
  * `NavigationProvider`; under react-native-web the text is also an anchor with
  * the bound `href`, so a browser can still open it elsewhere. `external` and
- * a refused `to` behave as on the web (`isOpenable`), and need no provider: a
- * device has no address bar to follow an in-app path, so that one throws.
+ * a refused `to` behave as on the web (`isOpenable`) and need no provider; an
+ * `external` one needs no router either. A device has no address bar to follow
+ * an in-app path, so with no provider that one throws.
  */
 export function Link({
   to,
