@@ -312,7 +312,8 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, layout.scale) };
+  const boxLayout = resolveBoxLayout(layout, theme);
+  const base: NativeBoxLayout = { ...nativeBoxLayout(boxLayout), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, boxLayout.scale) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);

@@ -580,7 +580,12 @@ platform with a pointer (react-native-web, a tablet with a mouse).
 `lift` draws the box 3px higher, over the theme's shadow 3 in place of its own
 `shadow`. Nothing around it moves. `transition="lift"` eases the rise and the
 shadow with the colours. A person who asked for less motion sees the shadow and
-no movement.
+no movement. A `doneRing` or a `halo` on the box plays on over it.
+
+On the web a strip under the lifted box keeps a pointer on its last px over it, so
+the box does not drop and rise again. A box with `overflow="hidden"` or `scroll`
+has no such strip: there a pointer resting on that edge makes it bob. With
+`flow="inline"` or `flow="none"` the box does not rise; leave `lift` out of it.
 
 ## The children as a group
 
