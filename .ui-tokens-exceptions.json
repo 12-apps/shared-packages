@@ -743,13 +743,11 @@
   "packages/ui/src/components/form/UploadButton/UploadButton.parts.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.look.native.ts — colour-mix ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.look.native.ts — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Accordion/Accordion.look.native.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.stories.tsx — passed-colour ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.styles.ts — colour-mix ×8": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.styles.ts — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.tsx — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.tsx — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Accordion/Accordion.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Box/box-colors.ts — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Box/box-done-ring.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Box/box-grid.ts — raw-number-length ×1": {

@@ -12,7 +12,7 @@ import { Button } from '../../form/Button';
 import { Box } from '../Box';
 import { Card } from '../Card';
 import { emittedCss } from '../SettingCard/__tests__/emitted-css';
-import { BUTTONS, CELLS, darkBrand, type Fill, groundsOf, type Look, MODES, themeOf, tooFaint, tooFaintIcon } from './Accordion.hover.cases';
+import { BUTTONS, CELLS, type Fill, groundsOf, type Look, MODES, themeOf, tooFaint, tooFaintIcon } from './Accordion.hover.cases';
 import { ACCORDION_HOVER_ALPHA } from './Accordion.metrics';
 import { Accordion, AccordionDetails, AccordionSummary } from './index';
 
@@ -51,14 +51,14 @@ describe('a web default Accordion under a pointer', () => {
   });
 
   it.each(CELLS)('keeps the icon of its header at the number for a mark in a $fill, $mode', ({ mode, fill }) => {
-    const theme = darkBrand(mode);
+    const theme = themeOf(mode);
     draw(theme, FILLED[fill](panel()));
     const { hovered: pointed, open } = icons();
     expect([...tooFaintIcon(pointed, hovered()), ...tooFaintIcon(open, theme.palette.background.paper)]).toEqual([]);
   });
 
   it.each(MODES)('draws that icon in the brand on the page: %s', (mode) => {
-    const theme = darkBrand(mode);
+    const theme = themeOf(mode);
     draw(theme, panel());
     expect(icons().hovered).toBe(theme.palette.primary.main);
   });

@@ -1,7 +1,5 @@
 import type { AccordionVariant } from './Accordion.base';
-import { alpha } from '../../../tokens/color';
-import { inkFor, type InkTheme } from '../../../tokens/ink-for';
-import { controlFill, hoverOver, isOnOwnFill, type PartPaint } from '../../../tokens/page-around';
+import { hoverOver, type PartPaint } from '../../../tokens/page-around';
 
 /**
  * THE NUMBERS BOTH `Accordion` RENDERERS DRAW WITH.
@@ -97,14 +95,3 @@ export const accordionPaint = (variant: AccordionVariant, disabled: boolean, gre
 
 /** The `default` panel under a pointer. A disabled one has no paper, only its grey. */
 export const hoveredPanel = (theme: Parameters<typeof hoverOver>[0], disabled: boolean): string => hoverOver(theme, ACCORDION_HOVER_ALPHA, !disabled);
-
-/**
- * The header's icon while the panel is open or under a pointer: `primary`, and inside a fill (where the `default` panel keeps
- * its paper) the nearest shade of it that makes the theme's number for a mark on that paper, washed or not.
- */
-export const markedIcon = (theme: InkTheme & Parameters<typeof hoverOver>[0] & { palette: { primary: { main: string } } }): string => {
-  const { primary, background } = theme.palette;
-  if (!isOnOwnFill(theme) || controlFill(theme)) return primary.main;
-  const wash = hoverOver(theme, ACCORDION_HOVER_ALPHA, false);
-  return inkFor(theme, { ink: primary.main, on: [[background.paper, hoveredPanel(theme, false)], [alpha(wash, 0), wash]], as: 'nonText' });
-};

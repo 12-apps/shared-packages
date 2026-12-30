@@ -9,7 +9,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/index.native';
 import { Box } from '../Box/index.native';
 import { Card } from '../Card/index.native';
-import { BUTTONS, CELLS, darkBrand, type Fill, groundsOf, type Look, MODES, themeOf, tooFaint, tooFaintIcon } from './Accordion.hover.cases';
+import { BUTTONS, CELLS, type Fill, groundsOf, type Look, MODES, themeOf, tooFaint, tooFaintIcon } from './Accordion.hover.cases';
 import { ACCORDION_HOVER_ALPHA } from './Accordion.metrics';
 import { Accordion, AccordionDetails, AccordionSummary } from './index.native';
 
@@ -53,7 +53,7 @@ describe('a native default Accordion being pressed', () => {
   });
 
   it.each(CELLS)('keeps the icon of its header at the number for a mark in a $fill, $mode', async ({ mode, fill }) => {
-    const theme = darkBrand(mode);
+    const theme = themeOf(mode);
     const panel = await pressed(theme, FILLED[fill]);
     expect([...tooFaintIcon(icon(), panel), ...tooFaintIcon(icon(), theme.palette.background.paper)]).toEqual([]);
   });

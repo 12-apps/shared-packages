@@ -6,7 +6,7 @@ import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
 import { holdContrast, worstRatio } from './hold-contrast';
 import { groundsUnder, inkFor, type InkLayer, type InkTheme } from './ink-for';
-import { controlFill, fillAround, isAsTyped, paintedBy, type PartPaint } from './page-around';
+import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { remember } from './remember';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
@@ -48,6 +48,17 @@ export const labelHere = (theme: InkTheme, ink: string, wash?: InkLayer, onPage 
     const shade = holdContrast(alpha(ink, 1), grounds, Infinity, ABSOLUTE_INK);
     return worstRatio(onPage, grounds, 0) > worstRatio(shade, grounds, 0) ? onPage : shade;
   }, theme);
+};
+
+/**
+ * `ink` for an icon on a part that keeps the page's paper inside a filled `Box` or a gradient Card, and lays `share` of the
+ * hover wash there under a pointer: the nearest shade that makes the theme's number for a mark on that paper, washed or not.
+ * Anywhere else, a see-through part inside a fill included, it is `ink`.
+ */
+export const markOnPaper = (theme: InkTheme & Parameters<typeof hoverOver>[0], ink: string, share: number): string => {
+  if (!isOnOwnFill(theme) || controlFill(theme)) return ink;
+  const wash = hoverOver(theme, share, false);
+  return inkFor(theme, { ink, on: [[theme.palette.background.paper, hoverOver(theme, share, true)], [alpha(wash, 0), wash]], as: 'nonText' });
 };
 
 /**

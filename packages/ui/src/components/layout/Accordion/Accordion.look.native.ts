@@ -13,13 +13,13 @@ import {
   ACCORDION_SEPARATED,
   ACCORDION_SUMMARY,
   hoveredPanel,
-  markedIcon,
 } from './Accordion.metrics';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+import { markOnPaper } from '../../../tokens/words-on-fill';
 
 /** What a panel's paint depends on. `pressed` stands in for the web's hover. */
 export interface AccordionState {
@@ -156,7 +156,7 @@ export function summaryContentLook(roomy: boolean, childCount: number): ViewStyl
 
 /** The icon's ink: `primary` while open or pressed. */
 export const iconInk = (theme: UiTheme, state: AccordionState): string =>
-  state.expanded || state.pressed ? markedIcon(theme) : theme.palette.text.secondary;
+  state.expanded || state.pressed ? markOnPaper(theme, theme.palette.primary.main, ACCORDION_HOVER_ALPHA) : theme.palette.text.secondary;
 
 const ruleLook = (theme: UiTheme): ViewStyle => ({
   borderTopWidth: ACCORDION_HAIRLINE,

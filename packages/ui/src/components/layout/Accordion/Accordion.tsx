@@ -8,6 +8,7 @@ import React from 'react';
 
 import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
+import { markOnPaper } from '../../../tokens/words-on-fill';
 
 import {
   ACCORDION_ACTIONS,
@@ -19,7 +20,6 @@ import {
   ACCORDION_TRANSITION,
   accordionPaint,
   ACTIONS_PAPER,
-  markedIcon,
 } from './Accordion.metrics';
 import { accordionVariantStyles } from './Accordion.styles';
 import type { 
@@ -71,7 +71,7 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
   ...props
 }) => {
   const theme = useTheme();
-  const marked = markedIcon(theme);
+  const marked = markOnPaper(theme, theme.palette.primary.main, ACCORDION_HOVER_ALPHA);
 
   // Clone expandIcon to add data-testid if it's a valid React element
   const iconWithTestId = React.isValidElement(expandIcon)
