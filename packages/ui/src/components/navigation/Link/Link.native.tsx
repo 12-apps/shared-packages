@@ -16,11 +16,11 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 
-/** MUI's `Link` on `body1`: the primary ink, a line only when asked (a device has no hover to show one on). */
+/** MUI's `Link` on `body1`: the primary ink, a line only when asked (a device has no hover to show one on). An underlined one takes the web's ink, held on a table row's tint. */
 export function linkTextStyle(theme: UiTheme, disabled: boolean, underline = false): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body1'),
-    color: disabled ? theme.palette.text.disabled : inkFor(theme, { ink: theme.palette.primary.main }),
+    color: disabled ? theme.palette.text.disabled : inkFor(theme, { ink: theme.palette.primary.main, on: underline ? [theme.palette.action.hover] : [] }),
     textDecorationLine: underline ? 'underline' : 'none',
   };
 }

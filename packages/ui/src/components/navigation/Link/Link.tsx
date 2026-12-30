@@ -115,6 +115,10 @@ export const linkTapStyles =
 /** `underline`: the line in the words' own ink; MUI's is that ink at 0.4, too faint to be seen as a line. */
 const RESTING_LINE: CSSObject = { textDecorationColor: 'currentcolor' };
 
+/** An underlined link stands in rows a table tints under the mouse, so its ink holds on that tint too. */
+const linkInk = (theme: Theme, underline: boolean | undefined): string =>
+  inkFor(theme, { ink: theme.palette.primary.main, on: underline ? [theme.palette.action.hover] : [] });
+
 /** How a text link is drawn: its line, and the room `minTapHeight` gives it. */
 const textLook = (underline: boolean | undefined, tapFloor: LinkProps['minTapHeight']) => ({
   underline: underline ? ('always' as const) : ('hover' as const),
@@ -167,7 +171,7 @@ export function Link({
       href={target}
       {...newTab}
       {...textLook(underline, tapFloor)}
-      color={disabled ? 'text.disabled' : inkFor(theme, { ink: theme.palette.primary.main })}
+      color={disabled ? 'text.disabled' : linkInk(theme, underline)}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       onClick={handleClick}

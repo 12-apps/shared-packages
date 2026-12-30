@@ -3,6 +3,8 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Link } from './Link';
+import { UiProvider } from '../../../provider';
+import { expectHeldFrom } from '../../../tokens/__tests__/held-from';
 import { Button } from '../../form/Button/Button';
 
 describe('Link underline (web)', () => {
@@ -18,8 +20,20 @@ describe('Link underline (web)', () => {
     expect(lined.textDecorationColor.toLowerCase()).toBe('currentcolor');
     const plain = getComputedStyle(screen.getByTestId('plain'));
     expect(plain.textDecorationLine || plain.textDecoration).not.toContain('underline');
-    expect(lined.color).toBe(plain.color);
     expect(screen.getByTestId('lined')).not.toHaveAttribute('underline');
+  });
+});
+
+describe('Link underline ink (web)', () => {
+  // The paper under a table row's hover tint: 4% black in light, 8% white in dark.
+  it.each([['light', '#f5f5f5'], ['dark', '#252525']] as const)('reads on a row under the mouse, %s', (mode, tinted) => {
+    render(
+      <UiProvider theme={{ mode }}>
+        <Link to="/x" underline dataTestId="lined">Pedido</Link>
+        <Link to="/x" dataTestId="plain">Pedido</Link>
+      </UiProvider>,
+    );
+    expectHeldFrom(getComputedStyle(screen.getByTestId('lined')).color, getComputedStyle(screen.getByTestId('plain')).color, [tinted]);
   });
 });
 
