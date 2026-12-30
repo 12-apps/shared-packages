@@ -20,7 +20,7 @@ import {
 } from './Stepper.metrics';
 import type { Step, StepperProps } from './Stepper.types.native';
 import type { StepperLabels } from '../../../copy/labels';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_STEPPER_LABELS } from '../../../copy/en-US.stepper';
 import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -197,7 +197,7 @@ export function Stepper({
   ...ids
 }: StepperProps): React.JSX.Element {
   const theme = useUiTheme();
-  const labels = resolveLabels(EN_US_UI_LABELS.stepper, labelOverrides);
+  const labels = resolveLabels(EN_US_STEPPER_LABELS, labelOverrides);
   const canClick = clickable ?? variant === 'non-linear';
 
   return (

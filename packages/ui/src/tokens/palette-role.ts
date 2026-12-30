@@ -4,7 +4,7 @@ import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { type DeclaredRole, declaredPair, hoverOf, inkOfSeed, statesInk, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 import { inkFor, plainSurfaces } from './ink-for';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';
@@ -60,6 +60,7 @@ interface SolidShades {
   dark?: string;
   light?: string;
   hover?: string;
+  outline?: string | null;
   declared?: DeclaredRole;
 }
 
@@ -126,15 +127,32 @@ function solidOnPage<T extends SolidShades>(theme: SolidTheme, role: T): T & Hel
   return calculatedRole(role, { ...steps, ...held }) as T & HeldSolid;
 }
 
-/** Whether `role` is a brand's as its theme resolved it: its `main` is painted as typed on any ground (`./brand-fill`). */
-const isExact = (role: SolidShades): boolean => role.declared?.exact === true;
+/**
+ * Whether `role` is painted as typed on any ground: a brand's as its theme resolved it (`./brand-fill`), and a solved
+ * status for as long as it paints what it was solved `to`.
+ */
+const isExact = ({ main, contrastText, declared }: SolidShades): boolean =>
+  declared?.exact === 'solved' ? declared.to?.main === main && declared.to.contrastText === contrastText : declared?.exact === true;
+
+/** The grounds a role is painted on where they are not the page's own. */
+const groundsUnder = (theme: SolidTheme): readonly string[] | undefined => theme.heldOn ?? surfaceAround(theme)?.grounds;
+
+/** An exact role as it is painted on `grounds`: its fill never moves, so a solved one's `outline` answers for them. Its own is the page's and the card's. */
+const exactOn = <T extends SolidShades>(theme: SolidTheme, role: T, grounds = groundsUnder(theme)): T & HeldSolid => {
+  const own = brandRole(theme, role);
+  const on = grounds ?? (role.declared?.to?.main === role.main ? undefined : flatGrounds(theme));
+  if (role.outline === undefined || !on) return own;
+  const { nonText } = resolveContrast(theme.contrast);
+  const outline = worstRatio(own.main, on, nonText) >= nonText ? null : holdContrast(own.main, on, nonText, { ...ABSOLUTE_INK, ...themeEnds(theme) });
+  return { ...own, outline };
+};
 
 /**
  * {@link solidOnPage}, held once more on a surface that hands the page's roles down (a Box filled with one): a fill or
  * a hover that sinks into it further than the typed one did takes the nearest pair that does not ({@link solidOver}).
  */
 export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
-  if (isExact(role)) return brandRole(theme, role);
+  if (isExact(role)) return exactOn(theme, role);
   const onPage = solidOnPage(theme, role);
   const moved = theme.heldOn ? undefined : surfaceAround(theme);
   return moved ? overGrounds(theme, role, onPage, moved) : onPage;
@@ -157,7 +175,7 @@ const overGrounds = <T extends SolidShades>(theme: SolidTheme, role: T, held: T 
  * then stood on neither. The `hover` stays with the Buttons it is laid under.
  */
 export function solidGround<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
-  if (isExact(role)) return brandRole(theme, role);
+  if (isExact(role)) return exactOn(theme, role);
   const onPage = solidOnPage(theme, role);
   const moved = surfaceAround(theme);
   if (!moved) return onPage;
@@ -175,7 +193,7 @@ const fillUnder = (theme: SolidTheme, fill: SolidShades): MovedGrounds => {
 
 /** {@link solidRole} for a disc drawn over the solid fill of another role (a count on a selected pill): held on that fill, at rest and hovered. */
 export const solidOnFill = <T extends SolidShades>(theme: SolidTheme, role: T, fill: SolidShades): T & HeldSolid =>
-  isExact(role) ? brandRole(theme, role) : overGrounds(theme, role, solidRole(theme, role), fillUnder(theme, fill));
+  isExact(role) ? exactOn(theme, role, fillUnder(theme, fill).grounds) : overGrounds(theme, role, solidRole(theme, role), fillUnder(theme, fill));
 
 /**
  * A pale disc and its ink on the solid fill of a role: as they are, unless the fill moved and the disc is lost on it.
@@ -355,10 +373,12 @@ const textOf = (theme: TextTheme, role: TextRole): string => {
  */
 export const roleAsText = (theme: TextTheme, role: TextRole): string => textOf(...heldText(theme, role));
 
-/** The brand's own token where the page is the ground, and {@link roleAsText} on `grounds` a theme states. */
+/** The brand's own token where the page is the ground (a solved role's is the word it was solved as), and {@link roleAsText} on `grounds` a theme states. */
 export const roleInk = (theme: TextTheme, role: TextRole): string => {
   const [held, own] = heldText(theme, role);
-  return held.heldOn ? textOf(held, own) : own.main;
+  if (held.heldOn) return textOf(held, own);
+  const { main, ink = main, outline, declared } = own;
+  return outline !== undefined && declared?.to?.main === main ? ink : main;
 };
 
 /** A `Text`'s `light` or `dark` step as it is typed, and held at the text minimum on the `grounds` a theme states. */

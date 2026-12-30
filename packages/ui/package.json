@@ -104,6 +104,14 @@
       "types": "./dist/types/tokens/layers.d.ts",
       "default": "./dist/tokens/layers.js"
     },
+    "./tokens/brand-palette": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/brand-palette.native.d.ts",
+        "default": "./dist/native/tokens/brand-palette.js"
+      },
+      "types": "./dist/types/tokens/brand-palette.d.ts",
+      "default": "./dist/tokens/brand-palette.js"
+    },
     "./provider": {
       "react-native": {
         "types": "./dist/types-native/provider/index.native.d.ts",

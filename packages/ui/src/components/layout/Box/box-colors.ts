@@ -5,7 +5,7 @@ import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';

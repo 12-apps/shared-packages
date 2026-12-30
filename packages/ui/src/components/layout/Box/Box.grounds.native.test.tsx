@@ -7,7 +7,7 @@ import { Box } from './Box.native';
 import type { BoxProps } from './Box.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** A colour as react-native-web writes it into the page, so `#fff` and `rgb(255, 255, 255)` compare equal. */

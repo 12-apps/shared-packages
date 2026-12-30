@@ -1,5 +1,5 @@
 import { darken, lighten } from '../../../tokens/color';
-import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { pxAsDp, type BoxPx } from '../../layout/Box/box-px';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';

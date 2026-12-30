@@ -17,7 +17,8 @@ import { useMenuItemState } from './NavigationMenuItem.hooks';
 import { hasBadge } from './NavigationMenu.metrics';
 import { navItemButtonStyles, pulseGlow } from './NavigationMenu.styles';
 import type { NavigationMenuItem } from './NavigationMenu.types';
-import { onMedia, shadowInk, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { onMedia, shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import { onPage } from '../../../platform/on-page';
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_INFINITE_SCROLL_LABELS } from '../../../copy/en-US.infinite-scroll';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Alert } from '../../data-display/Alert/Alert.native';
@@ -46,7 +46,7 @@ export const DefaultEndMessage: React.FC<{ endText: string }> = ({ endText }) =>
 
 export const DefaultError: React.FC<{ error: Error; errorText?: string }> = ({
   error,
-  errorText = EN_US_UI_LABELS.infiniteScroll.loadFailed,
+  errorText = EN_US_INFINITE_SCROLL_LABELS.loadFailed,
 }) => {
   const theme = useUiTheme();
   return (

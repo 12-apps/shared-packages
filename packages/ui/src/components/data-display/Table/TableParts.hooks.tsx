@@ -1,4 +1,4 @@
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_TABLE_LABELS } from '../../../copy/en-US.table';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { rowReactKey } from '../../../utils/row-identity';
 import type React from 'react';
@@ -73,7 +73,7 @@ export const useTableRowRenderer = ({
   labels: labelOverrides,
   rowTestId,
 }: RowRendererProps) => {
-  const labels = useMemo(() => resolveLabels(EN_US_UI_LABELS.table, labelOverrides), [labelOverrides]);
+  const labels = useMemo(() => resolveLabels(EN_US_TABLE_LABELS, labelOverrides), [labelOverrides]);
   const getRowKey = useRowKey(rowKeyExtractor);
   const isRowSelected = useCallback(
     (rowKey: string | number) => selectedRows.includes(rowKey),

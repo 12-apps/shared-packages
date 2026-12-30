@@ -5,7 +5,7 @@
  * hairline instead: the colour the whole paper had, at the same elevation.
  */
 import { blend, getContrastRatio } from './color';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 
 /** MUI's own `getOverlayAlpha`, for an elevation of 1 or more: the native half cannot import it. */
 export const overlayAlpha = (elevation: number): number => Math.round((4.5 * Math.log(elevation + 1) + 2) * 10) / 1000;

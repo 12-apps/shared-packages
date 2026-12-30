@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import type { TextStyle } from 'react-native';
 
 import { BUTTON_SPINNER_SIZE } from './Button.metrics';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { childTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useOptionSlot } from '../../layout/ChoiceRow/option-slot.native';
@@ -23,7 +23,7 @@ import { useOptionSlot } from '../../layout/ChoiceRow/option-slot.native';
 export function Spinner({
   color,
   testID,
-  label = EN_US_UI_LABELS.common.loading,
+  label = EN_US_COMMON_LABELS.loading,
 }: {
   color: string;
   testID: string;
