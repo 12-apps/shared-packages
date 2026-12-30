@@ -50,13 +50,39 @@ const under = (binding: NavigationBinding, part: React.ReactNode): React.JSX.Ele
 );
 
 const copy = { showMore: 'Mostrar mais', moreItems: 'Mais itens' };
+const back = (to: string, sectionTitle?: string): React.JSX.Element => (
+  <SettingsLayout
+    groups={[{ id: 'g', label: 'Loja', items: [{ id: 'a', label: 'A' }] }]}
+    activeItemId="a"
+    navVariant="drilldown"
+    indexHref={to}
+    backLabel="Ajuda"
+    sectionTitle={sectionTitle}
+    testIdPrefix="s"
+  >
+    {null}
+  </SettingsLayout>
+);
+/** The settings rail, whose rows are links, needs a wide window; the way back, a narrow one. */
+const WIDE = 1280;
+const NARROW = 390;
+/** A trail whose menu hides `Ajuda`, an outside address, and `Loja`, at `to`. */
+const trail = (to: string): React.JSX.Element => (
+  <Breadcrumbs
+    copy={copy}
+    maxItems={3}
+    items={[{ label: 'Início' }, { label: 'Ajuda', href: HELP }, { label: 'Loja', href: to }, { label: 'D' }, { label: 'E' }]}
+  />
+);
 /** Each part that takes an address, drawn with `to` as that address. */
-const PARTS: readonly (readonly [string, (to: string) => React.JSX.Element])[] = [
-  ['a menu row', (to) => <NavigationMenu items={[{ id: 'help', label: 'Ajuda', href: to }]} />],
-  ['a settings chip', (to) => <SettingsSectionChips items={[{ id: 'help', label: 'Ajuda', href: to }]} ariaLabel="Seções" testIdPrefix="s" />],
-  ['a settings row', (to) => <SettingsLayout groups={[{ id: 'g', label: 'Loja', items: [{ id: 'help', label: 'Ajuda', href: to }] }]} testIdPrefix="s" />],
-  ['a crumb', (to) => <Breadcrumbs copy={copy} items={[{ label: 'Ajuda', href: to }, { label: 'Aqui' }]} />],
-  ['a list card', (to) => <BaseListCard testId="card" title="Ajuda" href={to} />],
+const PARTS: readonly (readonly [string, number, (to: string) => React.JSX.Element])[] = [
+  ['a menu row', WIDE, (to) => <NavigationMenu items={[{ id: 'help', label: 'Ajuda', href: to }]} />],
+  ['a settings chip', WIDE, (to) => <SettingsSectionChips items={[{ id: 'help', label: 'Ajuda', href: to }]} ariaLabel="Seções" testIdPrefix="s" />],
+  ['a settings row', WIDE, (to) => <SettingsLayout groups={[{ id: 'g', label: 'Loja', items: [{ id: 'help', label: 'Ajuda', href: to }] }]} testIdPrefix="s">{null}</SettingsLayout>],
+  ['a crumb', WIDE, (to) => <Breadcrumbs copy={copy} items={[{ label: 'Ajuda', href: to }, { label: 'Aqui' }]} />],
+  ['a list card', WIDE, (to) => <BaseListCard testId="card" title="Ajuda" href={to} />],
+  ['a settings way back', NARROW, (to) => back(to)],
+  ['a settings way back beside a title', NARROW, (to) => back(to, 'Seção')],
 ];
 
 const setWidth = (width: number): void => {
@@ -65,8 +91,6 @@ const setWidth = (width: number): void => {
 };
 
 beforeEach(() => {
-  // Wide enough for the settings rail, whose rows are links.
-  setWidth(1280);
   vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 });
 afterEach(() => vi.restoreAllMocks());
@@ -99,12 +123,14 @@ describe('Link (native) above the navigator', () => {
 });
 
 describe('the native parts that take an address, above the navigator', () => {
-  it.each(PARTS)('%s draws an address outside the app', (_part, draw) => {
+  it.each(PARTS)('%s draws an address outside the app', (_part, width, draw) => {
+    setWidth(width);
     render(under(above, draw(HELP)));
     expect(screen.getAllByRole('link', { name: /Ajuda/ })).toHaveLength(1);
   });
 
-  it.each(PARTS)('%s changes between an outside address and a path with no error from React', (_part, draw) => {
+  it.each(PARTS)('%s changes between an outside address and a path with no error from React', (_part, width, draw) => {
+    setWidth(width);
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender } = render(under(working, draw(HELP)));
     rerender(under(working, draw('/ajuda')));
@@ -113,19 +139,44 @@ describe('the native parts that take an address, above the navigator', () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it('a settings way back draws an address outside the app', () => {
-    setWidth(390);
-    render(
-      under(above, <SettingsLayout groups={[{ id: 'g', label: 'Loja', items: [{ id: 'a', label: 'A' }] }]} activeId="a" navVariant="drilldown" indexHref={HELP} backLabel="Voltar" testIdPrefix="s" />),
-    );
-    expect(screen.getByTestId('s-back')).toHaveAttribute('href', HELP);
-  });
-
   it('a trail that hides an outside address in its menu opens it from there', () => {
-    const items = [{ label: 'Início' }, { label: 'Ajuda', href: HELP }, { label: 'C' }, { label: 'D' }, { label: 'E' }];
-    render(under(above, <Breadcrumbs copy={copy} items={items} maxItems={3} />));
+    render(under(above, trail(HELP)));
     fireEvent.click(screen.getByRole('button', { name: copy.showMore }));
     fireEvent.click(screen.getByText('Ajuda'));
     expect(Linking.openURL).toHaveBeenCalledExactlyOnceWith(HELP);
+  });
+
+  it('a trail that hides an outside address and a path of the app opens each in its place', () => {
+    const navigate = vi.fn();
+    render(under({ ...working, useNavigate: () => navigate }, trail('/loja')));
+    fireEvent.click(screen.getByRole('button', { name: copy.showMore }));
+    fireEvent.click(screen.getByText('Loja'));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/loja');
+    fireEvent.click(screen.getByRole('button', { name: copy.showMore }));
+    fireEvent.click(screen.getByText('Ajuda'));
+    expect(Linking.openURL).toHaveBeenCalledExactlyOnceWith(HELP);
+  });
+});
+
+describe('the native parts that hold state, when their address changes', () => {
+  it('a list card stays open', () => {
+    const card = (href?: string) => under(working, <BaseListCard testId="card" title="Ajuda" href={href}>Detalhes</BaseListCard>);
+    const { rerender } = render(card());
+    const toggle = (): HTMLElement => screen.getByTestId('card-disclose');
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    rerender(card('/ajuda'));
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    const row = screen.getByTestId('card');
+    rerender(card(HELP));
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('card')).toBe(row);
+  });
+
+  it("a trail's menu stays open", () => {
+    const { rerender } = render(under(working, trail(HELP)));
+    fireEvent.click(screen.getByRole('button', { name: copy.showMore }));
+    rerender(under(working, trail('/loja')));
+    expect(screen.getByText('Loja')).toBeInTheDocument();
   });
 });

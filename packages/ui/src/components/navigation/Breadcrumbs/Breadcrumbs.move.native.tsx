@@ -3,7 +3,7 @@ import * as React from 'react';
 import type { BreadcrumbItem, BreadcrumbPressEvent } from './Breadcrumbs.types.native';
 import { isRouterClick } from '../Link/Link.helpers';
 import { isOpenable } from '../Link/Link.safe';
-import { linkKey, useHrefOf, useLinkBinding } from '../Link/navigation-context';
+import { useHrefOf, useLinkBinding } from '../Link/navigation-context';
 import { useMove, type Move } from '../Link/useMove.native';
 
 /** Where a crumb goes: a path of the app, or an address outside it. */
@@ -23,34 +23,26 @@ export function crumbTarget(href: string | undefined): CrumbTarget | undefined {
 }
 
 interface MoveScopeProps {
-  /** Where what is inside goes; `undefined` for a crumb with no move of its own. */
-  targets: readonly (CrumbTarget | undefined)[];
-  /** The in-app path whose bound address the child draws, when it draws one. */
-  path?: string;
+  /** Where the crumb goes; `undefined` for one with no move of its own. */
+  target: CrumbTarget | undefined;
   children: (move: Move | undefined, href: string | undefined) => React.ReactNode;
 }
 
-function BoundMove({ external, path, children }: Omit<MoveScopeProps, 'targets'> & { external: boolean }): React.JSX.Element {
+function BoundMove({ target: { to, external }, children }: MoveScopeProps & { target: CrumbTarget }): React.JSX.Element {
   const move = useMove({ external });
-  const bound = useHrefOf(useLinkBinding('useHref', { external }), path ?? '/');
-  return <>{children(move, path === undefined ? undefined : bound)}</>;
+  const bound = useHrefOf(useLinkBinding('useHref', { external }), to);
+  return <>{children(move, bound)}</>;
 }
 
 /**
- * Hands its child the way to move. It reads the host's `NavigationProvider`
- * only when something inside has a target, so a trail that moves by `onClick`
- * alone needs no provider, and the router's hooks only when one of the targets
- * is a path of the app.
+ * Hands a crumb the way to move and the address it draws. It reads the host's
+ * `NavigationProvider` only for a crumb that has a target, so a trail that
+ * moves by `onClick` alone needs no provider. Whoever mounts it is keyed by
+ * whether the target is external (`linkKey`), as the router's hooks run only
+ * for a path of the app.
  */
-export function MoveScope({ targets, path, children }: MoveScopeProps): React.JSX.Element {
-  const moving = targets.filter((target) => target !== undefined);
-  if (moving.length === 0) return <>{children(undefined, undefined)}</>;
-  const external = moving.every((target) => target.external);
-  return (
-    <BoundMove key={linkKey(external)} external={external} path={path}>
-      {children}
-    </BoundMove>
-  );
+export function MoveScope({ target, children }: MoveScopeProps): React.JSX.Element {
+  return target ? <BoundMove target={target}>{children}</BoundMove> : <>{children(undefined, undefined)}</>;
 }
 
 /**
@@ -60,10 +52,10 @@ export function MoveScope({ targets, path, children }: MoveScopeProps): React.JS
 export function pressCrumb(
   item: BreadcrumbItem,
   event: BreadcrumbPressEvent,
-  { target, move }: { target: CrumbTarget | undefined; move: Move | undefined },
+  { target, move }: { target: CrumbTarget | undefined; move: Move | null | undefined },
 ): void {
   item.onClick?.(event);
-  if (target === undefined || move === undefined || !isRouterClick(event)) return;
+  if (target === undefined || !move || !isRouterClick(event)) return;
   event.preventDefault();
   move(target.to, target.external);
 }
