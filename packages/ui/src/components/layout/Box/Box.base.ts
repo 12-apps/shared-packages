@@ -6,8 +6,11 @@ import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
+import type { BoxSpacingProps } from './box-spacing';
 import type { BoxColumns, BoxTrack } from './box-track';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
+
+export type { BoxMargin, BoxPadding, BoxSpacingProps } from './box-spacing';
 
 /**
  * THE LAYOUT PRIMITIVE BOTH RENDERERS SHARE.
@@ -32,10 +35,11 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * no surfaces, so there `raised` paints `background.paper` and `sunken`
  * `background.default`, which is what the web paints when the host names none.
  * `selected` and `hover` are the theme's own `action.selected` and
- * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `soft-<signal>` is the signal's soft ground
+ * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `divider` is the theme's divider colour,
+ * so the gaps between children read as lines. `soft-<signal>` is the signal's soft ground
  * (`softSignal`): its `main` at 8% flattened on the paper, opaque; `soft-danger` is the `error` signal.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'white' | 'always-light' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'divider' | 'white' | 'always-light' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, the body ink (`text`) or the secondary ink (`text-secondary`), for {@link BoxTint}. */
@@ -96,8 +100,6 @@ export type BoxBorderStep = 'main' | 'light' | 'dark';
 export type BoxBackgroundStep = 'main' | 'solid';
 /** How thick `bordered` draws, in px: none (`0`), the hairline, a frame that reads from across a room, or a stripe down one edge. */
 export type BoxBorderWidth = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8;
-/** A margin: spacing units, or `auto`, which takes the free room on that side (pushes the box to the far end). */
-export type BoxMargin = number | 'auto';
 /** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
 export type BoxTransformOrigin =
   | 'center' | 'top' | 'bottom' | 'left' | 'right'
@@ -115,33 +117,6 @@ export interface BoxRing {
   color?: BoxBorderColor;
   /** How far outside the border the ring starts; `0` touches it. */
   offset?: number;
-}
-
-export interface BoxSpacingProps {
-  p?: number;
-  px?: number;
-  py?: number;
-  pt?: number;
-  /**
-   * Spacing units, or a CSS length expression ({@link BoxLengthExpression}):
-   * `pr="var(--edge-room, 0px)"`. Native draws none: `px` or `p` gives that side there.
-   */
-  pr?: number | BoxLengthExpression;
-  pb?: number;
-  pl?: number;
-  m?: BoxMargin;
-  mx?: BoxMargin;
-  my?: BoxMargin;
-  mt?: BoxMargin;
-  mr?: BoxMargin;
-  mb?: BoxMargin;
-  ml?: BoxMargin;
-  /** Between children. Setting it makes the box a flex container. */
-  gap?: number;
-  /** Between rows of a wrapping box only; wins over `gap` on that axis. Makes the box a flex container. */
-  rowGap?: number;
-  /** Between the children along a row only; wins over `gap` on that axis. Makes the box a flex container. */
-  columnGap?: number;
 }
 
 export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps {
@@ -217,12 +192,14 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * ink as the theme writes it, which may be translucent, for a band on the
    * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
    * with no alpha, for a layer that floats over other content (a toast).
+   * `divider` is the theme's divider colour as a ground: behind a grid or a row
+   * with a `gap`, the gaps (and an empty cell) read as lines.
    * `white`, and `always-light`, its name by role, is white by day and by night. Theme inks do not read on it at night: it holds a code or an image, not `Text`. A `soft-<signal>` ground takes the inks Box.md names.
    */
   bg?: BoxBackground;
   /**
    * The step of a palette `bg` to fill with (see {@link BoxBackgroundStep}); `main` by default. Nothing for the
-   * surfaces, the ink and soft grounds, `selected`, `hover` and `transparent`, and nothing under a `tint`.
+   * surfaces, the ink and soft grounds, `selected`, `hover`, `divider` and `transparent`, and nothing under a `tint`.
    */
   bgStep?: BoxBackgroundStep;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
@@ -336,6 +313,14 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * there: on any other box, and on native, an expression writes nothing.
    */
   top?: BoxOffset | BoxLengthExpression;
+  /**
+   * A `sticky` box that takes no room in the flow: what follows starts where
+   * the box does and scrolls under it, so a bar that comes and goes moves
+   * nothing. It is pulled up by its own `height`, a number or `px(N)`, which it
+   * needs; it wins over `mb`. Web only: native draws a sticky box in place, and
+   * there it keeps its room (see NATIVE-NOTES). A `below` entry takes it too.
+   */
+  takesNoRoom?: boolean;
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
@@ -391,9 +376,9 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

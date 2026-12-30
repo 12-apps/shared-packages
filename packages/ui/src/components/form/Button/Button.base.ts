@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { BoxBorderStyle } from '../../layout/Box/Box.base';
 import type { BoxPx } from '../../layout/Box/box-px';
 import type { TextSize } from '../../typography/Text/Text.base';
 
@@ -245,6 +246,19 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
    * that caps it).
    */
   wrapLabel?: boolean;
+
+  /**
+   * `pill`: fully round ends, whatever the theme's field radius. The progress
+   * fill, the pulse and the keyboard ring follow the same ends.
+   */
+  shape?: 'pill';
+
+  /**
+   * How the button's border line is drawn, as `Box`'s `borderStyle`: `dashed`
+   * for an "add another" action. It shows where the variant draws a border
+   * (`outline`, `glass`), at rest, hovered, held, disabled and loading.
+   */
+  borderStyle?: BoxBorderStyle;
 
   /**
    * The button as a square of this many design px (`44`: a stepper's "+"),

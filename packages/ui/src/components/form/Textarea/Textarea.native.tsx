@@ -71,7 +71,7 @@ function useAtCap(maxHeight: number | undefined): {
 export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, ref) => {
   const {
     variant, color, size, error, disabled, required, readOnly, minRows, maxRows,
-    label, helperText, 'aria-describedby': describedBy,
+    label, labelWeight, helperText, 'aria-describedby': describedBy,
     onChange, onFocus, onBlur, ...others
   } = withDefaults(rawProps, DEFAULTS) as TextareaProps & typeof DEFAULTS;
 
@@ -91,7 +91,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
 
   return (
     <View style={styles.root} testID={testId === undefined ? undefined : `${testId}-wrapper`}>
-      <Line text={label || undefined} style={textareaLabelStyle(theme, error)} onPress={pressLabel} />
+      <Line text={label || undefined} style={textareaLabelStyle(theme, error, labelWeight)} onPress={pressLabel} />
       <RNTextInput
         {...withoutTestIdProps(others)}
         ref={field}

@@ -16,8 +16,8 @@
 import { useCallback, useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import type {
   DataViewExport,
@@ -43,7 +43,7 @@ import {
   stateFromFilters,
 } from './grid-config';
 import { auditViewsWithActorAction } from './actor-columns';
-import { useReleaseHeldRoles } from './held-roles';
+import { HeldLinesContext, useHeldRoles } from './held-roles';
 import { toAuditRows } from './grid-rows';
 import { StandaloneAuditTable, type AuditTableComponent } from './grid-table';
 import { useActorOptions, useAuditPage } from './use-audit-data';
@@ -90,7 +90,7 @@ function LoadError({
   onRetry: () => void;
 }): JSX.Element {
   return (
-    <Stack spacing={1} data-testid="audit-log-error">
+    <Stack gap={1} dataTestId="audit-log-error">
       <Text variant="body" as="p">
         {labels.errorTitle}
       </Text>
@@ -200,7 +200,7 @@ function serverFor(
  * answers to the table's own width, which a host's sidebar makes unrelated to
  * the screen's. Without it, nothing wraps the table: the default layout is the
  * one hosts have today. A held "word · ROLE" piece the table cannot fit is
- * let go (`releaseHeldRoles`), so the table never scrolls sideways for one.
+ * let go (`held-roles.ts`), so the table never scrolls sideways for one.
  */
 function TableFrame({ measured, children }: { measured: boolean; children: ReactNode }): JSX.Element {
   if (!measured) return <>{children}</>;
@@ -209,12 +209,13 @@ function TableFrame({ measured, children }: { measured: boolean; children: React
 
 /** The size container itself, which also lets go of the role holds its table cannot fit. */
 function MeasuredFrame({ children }: { children: ReactNode }): JSX.Element {
-  const [frame, setFrame] = useState<HTMLElement | null>(null);
-  useReleaseHeldRoles(frame);
+  const { lines, frameRef } = useHeldRoles();
   return (
-    <Box ref={setFrame} data-testid="audit-log-table-frame" sx={{ containerType: 'inline-size', width: '100%', minWidth: 0 }}>
-      {children}
-    </Box>
+    <HeldLinesContext.Provider value={lines}>
+      <Box ref={frameRef} container="audit-log-table" width="100%" minWidth={0} dataTestId="audit-log-table-frame">
+        {children}
+      </Box>
+    </HeldLinesContext.Provider>
   );
 }
 
@@ -282,14 +283,14 @@ export function AuditViewer(props: AuditViewerProps): JSX.Element {
       // The grid's own wrapper already carries `audit-log-empty` (and
       // `-filtered` when something is narrowing the list, which is a different
       // sentence it writes itself). This id names the REASON inside it.
-      <Text variant="body" as="p" data-testid="audit-log-empty-reason">
+      <Text variant="body" as="p" dataTestId="audit-log-empty-reason">
         {emptyReason(labels, error, loading)}
       </Text>
     ),
   };
 
   return (
-    <Stack spacing={2} data-testid="audit-log">
+    <Stack gap={2} dataTestId="audit-log">
       {error ? (
         <LoadError
           labels={labels}

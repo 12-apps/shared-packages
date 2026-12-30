@@ -45,7 +45,10 @@ export interface AuditScreenProps {
    * page's own name in a second place.
    */
   breadcrumb?: AuditCrumb[];
-  /** Render a crumb's link through the host's router. Defaults to `<a>`. */
+  /**
+   * Render a crumb's link through the host's router. Defaults to `<a>`. On a
+   * device a crumb moves through `@12-apps/ui`'s `NavigationProvider` instead.
+   */
   renderLink?: (item: AuditCrumb, children: ReactNode) => ReactNode;
   /** Element type for the `[i]`-adjacent chrome a host routes (unused today). */
   linkComponent?: ElementType;
@@ -153,7 +156,7 @@ export function AuditScreen(props: AuditScreenProps & { parts: AuditScreenParts 
       </Dashboard.Header>
       <Dashboard.Body>
         {notice ? (
-          <Text variant="caption" as="p" data-testid="audit-log-export-notice">
+          <Text variant="caption" as="p" dataTestId="audit-log-export-notice">
             {notice}
           </Text>
         ) : null}

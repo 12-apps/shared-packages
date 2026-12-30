@@ -169,7 +169,7 @@ const VARIANT_STYLES: Record<
   }),
   text: (theme, palette) => ({
     ...quiet(theme, palette),
-    border: `none`,
+    border: 0,
     '&.active': { backgroundColor: alpha(palette.main, WASH), color: quietInk(theme, palette) },
   }),
   // The label is read through a thin paper on the ground, so it is held as a

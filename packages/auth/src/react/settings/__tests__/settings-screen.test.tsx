@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -86,6 +86,18 @@ describe("the platform settings screen", () => {
     await waitFor(() => {
       expect(screen.queryByText(PT_BR_SETTINGS.verificationInertNote)).toBeNull();
     });
+  });
+
+  it("lets the words give way to the switch, which stays inside its card at a large type size", async () => {
+    const { Screen } = screenFor(METHOD_ON);
+    render(<Screen />);
+    const row = await screen.findByTestId("toggle-require-verification");
+    expect(getComputedStyle(row.firstElementChild as HTMLElement).minWidth).toMatch(/^0(px|rem)?$/);
+    // A clipped row can be scrolled by a script, and then stays shifted.
+    expect(getComputedStyle(row).overflow).not.toBe("hidden");
+    // The switch's unseen input is three thumbs wide, one past the control, until the touch area arrives.
+    await within(row).findByTestId("toggle-require-verification-switch-tap-area");
+    expect(getComputedStyle(within(row).getByTestId("toggle-require-verification-switch")).width).toBe("200%");
   });
 
   it("sends only the switch that moved", async () => {

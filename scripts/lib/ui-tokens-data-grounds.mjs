@@ -7,6 +7,7 @@
  * change to this check, reviewed as one; a colour the theme states never is.
  */
 export const DATA_GROUNDS = {
+  "packages/ui/src/components/data-display/Avatar/Avatar.ink.ts": "initials on the colour its host gave as `fill`",
   "packages/ui/src/components/data-display/Carousel/Carousel.paint.native.ts": "a photo under the controls",
   "packages/ui/src/components/data-display/Lightbox/Lightbox.paint.native.ts": "a photo under the controls",
   "packages/ui/src/components/data-display/HeatMap/heat-map-colors.ts": "a cell coloured by its value",

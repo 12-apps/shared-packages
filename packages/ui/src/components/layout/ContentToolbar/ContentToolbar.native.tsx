@@ -10,6 +10,7 @@ import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Box } from '../Box/Box.native';
 import { useCompact } from '../useCompact/useCompact.native';
+import { ownWords } from '../../../platform/words-around';
 
 /** The web's `edgeAlign` pull: a text button's inner padding, in spacing units. */
 const EDGE_PULL = -1.5;
@@ -284,7 +285,7 @@ export function ContentToolbar({
   // Exclusive: nothing ticked shows no Select All; something ticked shows only the selection.
   const showSelection = !exclusiveSelection || hasSelection;
   const showControls = !exclusiveSelection || !hasSelection;
-  return (
+  return ownWords(
     <Box
       direction="row"
       align="center"
