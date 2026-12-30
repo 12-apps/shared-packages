@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Label, type LabelProps } from './index.native';
 import { LABEL_ALPHA } from './Label.metrics';
-import { labelInk } from './Label.styles.native';
+import { labelInk, type LabelLook } from './Label.styles.native';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
@@ -411,11 +411,12 @@ describe('Label (native): how it is drawn', () => {
   });
 
   it.each([4.5, 7])('holds the word of a filled label on its own tint, text at %s', (text) => {
+    const look = { variant: 'filled', size: 'md', weight: 'medium', transform: 'none', align: 'left', error: false, disabled: false, glow: false } as const;
     for (const mode of ['light', 'dark'] as const) {
       const held = createUiTheme({ mode, contrast: { text }, palette: { primary: '#6366f1', secondary: '#8b5cf6' } });
       const { paper, default: page } = held.palette.background;
       for (const color of ['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const) {
-        const ink = labelInk(held, { variant: 'filled', color });
+        const ink = labelInk(held, { ...look, color } satisfies LabelLook);
         for (const ground of paintedOver([roleWash(held.palette[color], LABEL_ALPHA.filled)], [paper, page])) {
           expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text);
         }
