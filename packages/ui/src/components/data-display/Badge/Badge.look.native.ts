@@ -17,8 +17,9 @@ import {
   badgePalette,
   type BadgeSizeMetrics,
 } from './Badge.metrics';
+import { isBrand } from '../../../tokens/brand-fill';
 import { alpha } from '../../../tokens/color';
-import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 export interface BadgePaint {
@@ -33,8 +34,9 @@ export interface BadgePaint {
 function variantPaint(
   theme: UiTheme,
   variant: BadgeVariant,
-  accent: UiPaletteColor,
+  color: ColorValue,
 ): BadgePaint {
+  const accent = badgePalette(theme, color);
   const filled = (background: string, ink: string): BadgePaint => ({
     box: { backgroundColor: background },
     ink,
@@ -44,7 +46,7 @@ function variantPaint(
   switch (variant) {
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { ...filled(accent.main, '#fff'), uppercase: true };
+      return { ...filled(accent.main, isBrand(color) ? accent.contrastText : '#fff'), uppercase: true };
     case 'glass':
       return {
         box: {
@@ -122,7 +124,7 @@ export function badgeAnchorStyle(position: BadgePosition): ViewStyle {
 export function badgeBoxStyle(theme: UiTheme, a: BadgeBoxArgs): ViewStyle {
   const metrics = BADGE_SIZES[a.size];
   const accent = badgePalette(theme, a.color);
-  const paint = variantPaint(theme, a.variant, accent);
+  const paint = variantPaint(theme, a.variant, a.color);
   const dot = a.variant === 'dot';
 
   return {
@@ -160,7 +162,7 @@ export function badgeTextStyle(
   color: ColorValue,
 ): TextStyle {
   const metrics = BADGE_SIZES[size];
-  const paint = variantPaint(theme, variant, badgePalette(theme, color));
+  const paint = variantPaint(theme, variant, color);
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize: metrics.fontSize,

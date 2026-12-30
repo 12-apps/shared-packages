@@ -36,12 +36,13 @@ async function reached(entry: string): Promise<string[]> {
 }
 
 describe.each([
-  { group: `${GROUP}ToggleGroup.tsx`, extras: 'toggle-group-extras/index.ts', drawing: `${GROUP}ToggleGroup.tint.ts` },
-  { group: `${GROUP}ToggleGroup.native.tsx`, extras: 'toggle-group-extras/index.native.ts', drawing: `${GROUP}ToggleGroup.tint.native.ts` },
-])('$group ships without toggle-group-extras (FUT-7262)', ({ group, extras, drawing }) => {
+  { group: `${GROUP}ToggleGroup.tsx`, extras: 'toggle-group-extras/index.ts', drawing: `${GROUP}ToggleGroup.tint.ts`, maths: ['tokens/tint.ts', 'tokens/ink-for.ts'] },
+  // The native theme calculates its own inks when it is made, so only the tint's part of the maths can stay out.
+  { group: `${GROUP}ToggleGroup.native.tsx`, extras: 'toggle-group-extras/index.native.ts', drawing: `${GROUP}ToggleGroup.tint.native.ts`, maths: ['tokens/tint.ts'] },
+])('$group ships without toggle-group-extras (FUT-7262)', ({ group, extras, drawing, maths }) => {
   it('reaches no tint nor its contrast maths, which toggle-group-extras does', async () => {
     const [modules, extraModules] = await Promise.all([reached(group), reached(extras)]);
-    const tintOnly = [extras, drawing, 'tokens/ink-for.ts'];
+    const tintOnly = [extras, drawing, ...maths];
     expect(extraModules).toEqual(expect.arrayContaining(tintOnly));
     expect(modules).toContain(`${GROUP}ToggleGroup.metrics.ts`);
     expect(modules.filter((id) => tintOnly.includes(id))).toEqual([]);

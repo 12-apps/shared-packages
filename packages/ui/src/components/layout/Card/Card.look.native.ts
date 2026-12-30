@@ -17,6 +17,7 @@ import {
 import { alpha } from '../../../tokens/color';
 import { BLACK, WHITE, drop, halo, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT THE NATIVE `Card` PAINTS — the arithmetic, with no JSX in sight.
@@ -125,7 +126,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
           ),
         },
         hover: {
-          backgroundColor: lifted ? theme.palette.primary.dark : theme.palette.primary.main,
+          backgroundColor: lifted ? (theme.palette.primary.hover ?? theme.palette.primary.dark) : theme.palette.primary.main,
         },
       };
     case 'neumorphic':
@@ -139,9 +140,9 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
   }
 }
 
-/** The ink a card's own text inherits: `gradient` flips it, everything else is body ink. */
+/** The ink a card's own text inherits: `gradient` flips it, everything else is body ink, held on a fill it lets through. */
 export const cardInk = (theme: UiTheme, variant: CardVariant): string =>
-  variant === 'gradient' ? theme.palette.primary.contrastText : theme.palette.text.primary;
+  variant === 'gradient' ? theme.palette.primary.contrastText : wordHere(theme, 'primary');
 
 export interface CardLookArgs {
   variant: CardVariant;

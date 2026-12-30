@@ -8,7 +8,10 @@ type Sx = Record<string, unknown>;
 
 export interface ChosenPalette {
   main: string;
+  /** The step a `tinted` option writes its label from. */
   dark: string;
+  /** The step under the pointer, the theme's `hover` where it has one. */
+  hover: string;
   contrastText: string;
 }
 
@@ -38,9 +41,9 @@ export function selectedSx(theme: Theme, palette: ChosenPalette, gradient: boole
   const fill = (from: string): Sx => ({ backgroundColor: from, color: palette.contrastText });
   const drawn = (from: string): Sx => ({
     ...fill(from),
-    ...(gradient && { background: `linear-gradient(135deg, ${from}, ${palette.dark})` }),
+    ...(gradient && { background: `linear-gradient(135deg, ${from}, ${palette.hover})` }),
   });
-  return chosenSx(theme, palette.main, drawn(palette.main), drawn(steady ? palette.main : palette.dark), fill(palette.main));
+  return chosenSx(theme, palette.main, drawn(palette.main), drawn(steady ? palette.main : palette.hover), fill(palette.main));
 }
 
 /**

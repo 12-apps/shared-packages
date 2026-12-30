@@ -1,6 +1,7 @@
 import type React from 'react';
 
 import type { DataGridCopy } from '../../../copy';
+import type { BoxContainerLine } from '../../layout/Box/box-below-entry';
 
 export type GridSizeMode = 'auto' | 'fixed' | 'fill';
 export type GridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -10,6 +11,19 @@ export type PaginationMode = 'client' | 'server';
 export type SortMode = 'client' | 'server';
 export type FilterMode = 'client' | 'server';
 export type EditMode = 'none' | 'cell' | 'row';
+
+/**
+ * A column's `width` once a container is wide enough, as in `Box` `below`: a
+ * share of the table on a desktop, the text's own width in a narrow one.
+ */
+export interface GridColumnWidthFrom {
+  /** The container's width from which it applies: design px through the type scale, or `'px(800)'`, that very px. */
+  from: BoxContainerLine;
+  /** The `Box container` to measure. Unset, the nearest one; with none round the grid, `width` stays. */
+  container?: string;
+  /** What `width` becomes there, in the same words. */
+  size: number | string;
+}
 
 export interface GridColumn<T = Record<string, unknown>> {
   /** Unique column id (stable across renders) */
@@ -28,6 +42,8 @@ export interface GridColumn<T = Record<string, unknown>> {
   width?: number | string;
   minWidth?: number | string;
   maxWidth?: number | string;
+  /** Another `width` where the grid has the room: see {@link GridColumnWidthFrom}. */
+  widthFrom?: GridColumnWidthFrom;
   /** Column is initially hidden */
   hidden?: boolean;
   /** Pin to left/right (sticky) */

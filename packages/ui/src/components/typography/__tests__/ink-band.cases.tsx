@@ -2,8 +2,10 @@ import { render } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { HERE, hexOf, inkOfText, style, type Part, type Renderer } from './family-ink.cases';
+import { HERE, hexOf, inkOfText, lowest, style, type Part, type Renderer } from './family-ink.cases';
 import { alpha } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { paintedOver } from '../../../tokens/hold-contrast';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 
 /** Invented brands: a pale one and a dark one. */
@@ -13,8 +15,9 @@ const MODES = ['light', 'dark'] as const;
 const CASES = (['inverse', 'inverse-opaque', 'primary', 'danger'] as const).flatMap((bg) => MODES.flatMap((mode) => [PALE, DARK].map((brand) => [bg, mode, brand] as const)));
 
 /**
- * Run by the web and the native twin: on a Box in the body ink, in a role's fill or white by night, a word keeps the ink
- * the theme typed, where one moved to read on the page could read lower (FUT-8230).
+ * Run by the web and the native twin: on a Box in the body ink, in a role's fill or white by night, a word that names a
+ * role keeps the ink the theme typed, where one moved to read on the page could read lower (FUT-8230); the body and the
+ * muted ink keep theirs where it reads on that fill, and are the nearest one that does where it does not (FUT-8028).
  */
 export function inkBandCases({ parts, themed }: Renderer): void {
   const { Text, Paragraph, Heading, Link, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
@@ -39,12 +42,20 @@ export function inkBandCases({ parts, themed }: Renderer): void {
   const inksAt = (at: string, names = PAGE): string[] => names.map((name) => inkOfText(`${name} ${at}`));
 
   describe('a word on a Box that is no page (FUT-8230)', () => {
-    it.each(CASES)('is drawn as the theme typed it: %s, %s, %o', (bg, mode, brand) => {
+    it.each(CASES)('is drawn as the theme typed it, and a body or a muted word reads on the fill: %s, %s, %o', (bg, mode, brand) => {
       const { theme, wrap } = themed(mode, {}, brand);
       const { primary, text } = theme.palette;
-      render(wrap(<NavigationProvider binding={HERE}>{words('outside')}<Box bg={bg}><Box p={1} bg="hover"><Box bg="transparent">{words('on it')}</Box></Box></Box></NavigationProvider>));
-      const typed = [primary.main, primary.light, primary.dark, mode === 'dark' ? primary.light : primary.dark, text.secondary, text.primary, primary.main, primary.main, primary.main];
-      expect(inksAt('on it', PAGE.slice(0, 9)).map(hexOf)).toEqual(typed.map(hexOf));
+      render(wrap(<NavigationProvider binding={HERE}>{words('outside')}<Box bg={bg} dataTestId="fill"><Box p={1} bg="hover" dataTestId="wash"><Box bg="transparent">{words('on it')}</Box></Box></Box></NavigationProvider>));
+      const typed = [primary.main, primary.light, primary.dark, mode === 'dark' ? primary.light : primary.dark, primary.main, primary.main, primary.main];
+      expect(inksAt('on it', ['main', 'light', 'dark', 'onTint', 'paragraph', 'heading', 'link']).map(hexOf)).toEqual(typed.map(hexOf));
+      // The theme states no contrast, so a brand's fill and any other ask the same number.
+      const { text: asked } = resolveContrast();
+      const under = paintedOver([style('wash').backgroundColor], [style('fill').backgroundColor]);
+      for (const [name, ink] of [['muted', text.secondary], ['body', text.primary]] as const) {
+        const drawn = inkOfText(`${name} on it`);
+        if (lowest(ink, under) >= asked) expect(hexOf(drawn)).toBe(hexOf(ink));
+        else expect(lowest(drawn, under)).toBeGreaterThanOrEqual(asked);
+      }
       expect(inkOfText('caption on it').replace(/\s/g, '')).toBe(alpha(primary.main, 0.8).replace(/\s/g, ''));
     });
 

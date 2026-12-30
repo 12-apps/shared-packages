@@ -13,6 +13,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { TextWeight } from '../../typography/Text/Text.base';
 import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** WHAT A NATIVE `Textarea` PAINTS, AND HOW TALL IT IS, AS ARITHMETIC. */
 export interface TextareaState {
@@ -132,7 +133,7 @@ const GROWS_IN_A_BROWSER: TextStyle =
 /** The web's static label: body type at a medium weight, in the text's own ink. */
 export function textareaLabelStyle(theme: UiTheme, error: boolean, weight?: TextWeight): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.primary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE,
     fontWeight: weight ? (String(TEXT_WEIGHTS[weight]) as TextStyle['fontWeight']) : TEXTAREA_LABEL.fontWeight,
@@ -144,7 +145,7 @@ export function textareaLabelStyle(theme: UiTheme, error: boolean, weight?: Text
 /** The web's `FormHelperText` outside a `FormControl`: caption type, no inset. */
 export function textareaHelperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.secondary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,
     lineHeight: HELPER_TEXT.fontSize * HELPER_TEXT.lineHeight,

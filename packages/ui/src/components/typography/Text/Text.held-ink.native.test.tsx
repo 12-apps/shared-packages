@@ -36,9 +36,9 @@ describe('Text (native): the held inks (FUT-9036)', () => {
     expect(getContrastRatio(badge, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('takes the other ink where the theme\'s contrastText falls short on the fill (white at 3.68:1 on a blue)', () => {
+  it('takes the dark ink where white falls short on the fill (3.68:1 on a blue)', () => {
     const { badge, fill } = drawn('light', '#3B82F6');
-    expect(createUiTheme({ palette: { primary: '#3B82F6' } }).palette.primary.contrastText).toBe('#fff');
+    expect(createUiTheme({ palette: { primary: '#3B82F6' } }).palette.primary.contrastText).toBe('rgba(0, 0, 0, 0.87)');
     expect(getContrastRatio(badge, fill)).toBeGreaterThanOrEqual(4.5);
   });
 

@@ -3,6 +3,7 @@ import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import React, { useCallback } from 'react';
 
+import { asPage } from '../../../platform/as-page';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { rem, sxRem } from '../../../tokens/relative';
 import { resolveLabels } from '../../../utils/resolve-labels';
@@ -97,7 +98,7 @@ const useWebCalendar = (props: ResolvedCalendarProps, ref: React.ForwardedRef<HT
   return { calendar, setRoot, bounds, picker, noteKeyTarget, dayContext };
 };
 
-export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>((componentProps, ref) => {
+export const Calendar = asPage(React.forwardRef<HTMLDivElement, CalendarProps>((componentProps, ref) => {
   const props = resolveCalendarProps(componentProps);
   const { monthsToShow, locale, renderHeader, renderFooter, className, ariaLabel } = props;
 
@@ -171,7 +172,7 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>((compone
       )}
     </Paper>
   );
-});
+}));
 
 Calendar.displayName = 'Calendar';
 

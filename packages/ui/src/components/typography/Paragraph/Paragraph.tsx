@@ -1,4 +1,4 @@
-import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import React from 'react';
@@ -15,25 +15,26 @@ import {
 } from './Paragraph.metrics';
 import type { ParagraphProps } from './Paragraph.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
-    return inkFor(theme, { ink: theme.palette.text.primary });
+    return inkFor(theme, { ink: wordHere(theme, 'primary') });
   }
 
-  const colorMap: Record<string, string> = {
-    primary: theme.palette.primary.main,
-    secondary: theme.palette.secondary.main,
-    success: theme.palette.success.main,
-    warning: theme.palette.warning.main,
-    info: theme.palette.info.main,
-    danger: theme.palette.error.main,
+  const colorMap: Record<string, PaletteColor> = {
+    primary: theme.palette.primary,
+    secondary: theme.palette.secondary,
+    success: theme.palette.success,
+    warning: theme.palette.warning,
+    info: theme.palette.info,
+    danger: theme.palette.error,
   };
 
-  return inkFor(theme, { ink: colorMap[color] || theme.palette.text.primary });
+  return inkFor(theme, colorMap[color] ? wordOf(colorMap[color]) : { ink: wordHere(theme, 'primary') });
 };
 
 // Derived from the shared metrics, not restated: the native `Paragraph` reads
@@ -88,12 +89,12 @@ const StyledParagraph = styled(Typography, {
     muted: {
       ...baseStyles,
       // The secondary ink, quieter as far as the theme's contrast allows.
-      color: inkFor(theme, { ink: theme.palette.text.secondary, quiet: true }),
+      color: inkFor(theme, { ink: wordHere(theme, 'secondary'), quiet: true }),
       fontWeight: PARAGRAPH_FONT_WEIGHT,
     },
     small: {
       ...baseStyles,
-      color: inkFor(theme, { ink: theme.palette.text.secondary }),
+      color: inkFor(theme, { ink: wordHere(theme, 'secondary') }),
       fontSize: sizeOverride(theme, customSize, SMALL_FONT_SIZE),
       fontWeight: PARAGRAPH_FONT_WEIGHT,
       lineHeight: SMALL_LINE_HEIGHT,

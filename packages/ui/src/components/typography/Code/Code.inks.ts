@@ -3,6 +3,7 @@ import { alpha } from '../../../tokens/color';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { inkFor, type InkTheme } from '../../../tokens/ink-for';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /** What the inks read of a theme: MUI's on the web, `UiTheme` on native. */
 type CodeTheme = InkTheme &
@@ -56,10 +57,13 @@ const inkOfCode = ({ palette }: CodeTheme, variant: string): string => {
 
 /**
  * The code's own ink, held on its ground at the theme's contrast (FUT-8230): the primary's dark step
- * by day and its main by night for `inline`, the body ink for a block (white on the dark ground).
+ * by day and its main by night for `inline`, the body ink for a block (white on the dark ground). The wash of `inline`
+ * lets a filled `Box` through, so it is held on that too.
  */
-export const codeInk = (theme: CodeTheme, variant: string): string =>
-  inkFor(theme, { ink: inkOfCode(theme, variant), on: [groundOf(theme, variant)] });
+export const codeInk = (theme: CodeTheme, variant: string): string => {
+  const ink = inkFor(theme, { ink: inkOfCode(theme, variant), on: [groundOf(theme, variant)] });
+  return variant === 'inline' ? heldOnFill(theme, ink, inlineGround(theme)) : ink;
+};
 
 /** A line number: the muted ink. */
 export const gutterInk = (theme: CodeTheme, variant: string): string =>

@@ -102,6 +102,23 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
     expect([around.fontWeight, inline.fontWeight]).toEqual(['400', '600']);
   });
 
+  test('KeepTogether wraps held words wider than the line, never past its edge', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openGallery(page);
+    const [past, lines] = await page.getByTestId('text-keep-together').evaluate((line: HTMLElement) => {
+      // The reader's largest type: react-native-web writes px, so the root font alone moves nothing.
+      line.style.fontSize = '32px';
+      line.style.lineHeight = '40px';
+      const words = document.createRange();
+      words.selectNodeContents(line);
+      const edge = line.getBoundingClientRect();
+      const right = Math.max(...Array.from(words.getClientRects(), (piece) => piece.right));
+      return [Math.floor(right - edge.right), edge.height / 40];
+    });
+    expect(past).toBeLessThanOrEqual(0);
+    expect(lines).toBeGreaterThan(3);
+  });
+
   test('Button stands, pads and types each size like the web', async ({ page }) => {
     await openGallery(page);
     for (const [size, metrics] of Object.entries(BUTTON_SIZES)) {
@@ -117,8 +134,9 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
 
   test('Button variants paint from the palette', async ({ page }) => {
     await openGallery(page);
-    // FUT-4894: white on the default primary is 4.47:1, so the solid rest fill is held one 4% step darker, to AA.
-    await expect(page.getByTestId('button-variant-solid')).toHaveCSS('background-color', 'rgb(95, 97, 231)');
+    // The brand is painted as typed: white on it is 4.47:1, under AA, so the label takes the dark ink instead (FUT-8028).
+    await expect(page.getByTestId('button-variant-solid')).toHaveCSS('background-color', PRIMARY);
+    await expect(page.getByTestId('button-variant-solid').getByText('solid', { exact: true })).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(page.getByTestId('button-variant-outline')).toHaveCSS('border-top-color', PRIMARY);
     await expect(page.getByTestId('button-variant-outline')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.getByTestId('button-color-danger')).toHaveCSS('background-color', 'rgb(211, 47, 47)');

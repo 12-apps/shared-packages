@@ -10,6 +10,7 @@ import type { MenuSelectProps, SelectProps } from './Select.types';
 
 import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
+import { helperInkSx } from '../../../tokens/helper-ink';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 /**
@@ -130,7 +131,7 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
           {renderMenuItems(options, placeholder, dataTestId, wrapOptions)}
         </MuiSelect>
         {helperText && (
-          <FormHelperText id={helperTextId} error={error}>
+          <FormHelperText id={helperTextId} error={error} sx={helperInkSx}>
             {helperText}
           </FormHelperText>
         )}

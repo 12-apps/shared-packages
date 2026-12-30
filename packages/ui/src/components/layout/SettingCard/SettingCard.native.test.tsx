@@ -276,6 +276,30 @@ describe('saving (native)', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
+  it('drops the failure`s line when `saveErrorClearKey` changes, and stays open (FUT-9469)', async () => {
+    const { rerender } = render(card({ onSave: failing, defaultOpen: true, saveErrorClearKey: 0 }));
+    await press('c-save');
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+    rerender(card({ onSave: failing, defaultOpen: true, saveErrorClearKey: 0 }));
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+    rerender(card({ onSave: failing, defaultOpen: true, saveErrorClearKey: 1 }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(id('c-save')).not.toHaveAttribute('aria-describedby');
+    expect(stateOf()).toBe('open');
+  });
+
+  it('keeps the failure`s line through an <Activity> hide and reveal with the same key (FUT-9469 R1)', async () => {
+    const tree = (mode: 'visible' | 'hidden') => (
+      <React.Activity mode={mode}>{card({ onSave: failing, defaultOpen: true, saveErrorClearKey: 4 })}</React.Activity>
+    );
+    const { rerender } = render(tree('visible'));
+    await press('c-save');
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+    rerender(tree('hidden'));
+    rerender(tree('visible'));
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+  });
+
   it('shows the host`s sentence, a handler that throws included', async () => {
     const onSave = () => {
       throw new Error('conflict');
