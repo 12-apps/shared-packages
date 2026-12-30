@@ -17,6 +17,7 @@ import { usePhoneInput } from './PhoneInput.hooks';
 import { resolvePhoneInputProps, resolveValidation } from './PhoneInput.logic';
 import { PHONE_INPUT_MENU, PHONE_INPUT_TEXT } from './PhoneInput.metrics';
 import type { CountryData,PhoneInputProps } from './PhoneInput.types';
+import { focusedLabelStyles } from '../focused-label';
 import type { PhoneInputCopy } from '../../../copy';
 
 import { fieldEdge } from '../../../tokens/field-edge';
@@ -28,10 +29,14 @@ import { rem, sxRem } from '../../../tokens/relative';
 
 // Styled components
 /** The plain variant: MUI's own field, on the theme's field radius. */
-const FieldTextField = styled(TextField)(({ theme }) => fieldTextFieldStyles(theme));
+const FieldTextField = styled(TextField)(({ theme, variant }) => ({
+  ...fieldTextFieldStyles(theme),
+  ...focusedLabelStyles(theme, variant === 'filled' ? 'mui-filled' : undefined),
+}));
 
 const GlassTextField = styled(TextField)(({ theme }) => ({
   ...fieldControlStyles(theme),
+  ...focusedLabelStyles(theme),
   '& .MuiOutlinedInput-root': {
     borderRadius: fieldRadius(theme),
     background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.8)} 0%, ${alpha(theme.palette.background.paper, 0.6)} 100%)`,
@@ -46,10 +51,7 @@ const GlassTextField = styled(TextField)(({ theme }) => ({
       background: theme.palette.background.paper,
       boxShadow: `0 0 0 ${rem(theme, 2)} ${alpha(theme.palette.primary.main, 0.25)}` },
     '& fieldset': {
-      border: 'none' } },
-  '& .MuiInputLabel-root': {
-    '&.Mui-focused': {
-      color: theme.palette.primary.main } } }));
+      border: 'none' } } }));
 
 const CountrySelector = styled(Box)(({ theme }) => ({
   display: 'flex',

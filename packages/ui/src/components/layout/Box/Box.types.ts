@@ -2,10 +2,10 @@ import type { BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
 import type * as React from 'react';
 
 import { BOX_BASE_KEYS, type BoxBaseProps, type BoxRadius, type BoxViewportHeight } from './Box.base';
-import type { BoxCorner } from './box-corner';
+import type { BoxCorner, BoxRemGap } from './box-corner';
 import type { BoxElement } from './box-element';
 
-export type { BoxCorner } from './box-corner';
+export type { BoxCorner, BoxRemGap } from './box-corner';
 export type { BoxLengthExpression } from './box-expression';
 export type { BoxHover } from './box-group-props';
 export type { BoxShadow } from './box-look';
@@ -51,8 +51,8 @@ export type WithCssMaxHeight<P> = Omit<P, 'maxHeight'> & { maxHeight?: MuiBoxPro
  */
 export type BoxProps = WithCssMaxHeight<BoxBaseProps> & Omit<MuiBoxProps, (typeof BOX_BASE_KEYS)[number] | 'children'>;
 
-/** `P` with a `radius` that also takes a {@link BoxCorner}. */
-export type WithCorner<P> = Omit<P, 'radius'> & { radius?: BoxRadius | number | BoxCorner };
+/** `P` with a `radius` that also takes a {@link BoxCorner}, and a `gap` that also takes a {@link BoxRemGap}. */
+export type WithCorner<P> = Omit<P, 'radius' | 'gap'> & { radius?: BoxRadius | number | BoxCorner; gap?: number | BoxRemGap };
 
 /**
  * One mapped object type out of an intersection. TypeScript gives an inline
