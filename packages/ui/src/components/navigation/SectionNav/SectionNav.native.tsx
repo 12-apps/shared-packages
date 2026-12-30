@@ -9,6 +9,7 @@ import { countRoom, raisedCap } from './SectionNav.room';
 import { SectionNavSlot } from './SectionNav.slot.native';
 import type { SectionNavProps } from './SectionNav.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { asPage } from '../../../platform/as-page.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -42,7 +43,7 @@ function useBarWidth(needs: boolean, windowWidth: number): [number, (event: Layo
  * parent and the bar still takes `sectionNavBarInset` of the column. The strip
  * lets a touch beside the button through to the page.
  */
-export function SectionNav({
+export const SectionNav = asPage(function SectionNav({
   label,
   destinations,
   primary,
@@ -112,9 +113,8 @@ export function SectionNav({
       })}
     </View>
   );
-}
+});
 
-SectionNav.displayName = 'SectionNav';
 (SectionNav as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({

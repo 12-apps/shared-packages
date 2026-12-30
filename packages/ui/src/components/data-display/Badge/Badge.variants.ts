@@ -29,6 +29,10 @@ const pill = (theme: Theme, sizeStyles: BadgeSizeStyles): CSSObject => ({
 const inkOnMain = (theme: Theme, colorPalette: BadgePalette): string =>
   colorPalette.contrastText || theme.palette.getContrastText?.(colorPalette.main) || absoluteInk(theme).white;
 
+/** The run a `gradient` chip is filled with; a brand's ends on its hover, the shade its own ink is held on. */
+export const gradientFill = ({ main, dark, hover, brand }: BadgePalette): string =>
+  `linear-gradient(135deg, ${main} 0%, ${(brand ? hover : dark) || main} 100%)`;
+
 const BADGE_VARIANTS: Record<
   string,
   (theme: Theme, colorPalette: BadgePalette, sizeStyles: BadgeSizeStyles) => CSSObject
@@ -50,8 +54,8 @@ const BADGE_VARIANTS: Record<
         ...pill(theme, sizeStyles),
         borderRadius: '50%' }),
   gradient: (theme, colorPalette, sizeStyles) => ({
-        background: `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`,
-        color: onMedia(theme),
+        background: gradientFill(colorPalette),
+        color: colorPalette.brand ? inkOnMain(theme, colorPalette) : onMedia(theme),
         ...pill(theme, sizeStyles) }),
   glass: (theme, colorPalette, sizeStyles) => ({
         backgroundColor: alpha(colorPalette.main, GLASS_BACKGROUND_ALPHA),

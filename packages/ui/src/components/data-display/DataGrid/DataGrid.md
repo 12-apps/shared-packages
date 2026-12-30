@@ -54,6 +54,8 @@ export interface GridColumn<T = any> {
   width?: number;
   minWidth?: number;
   maxWidth?: number;
+  /** Another `width` from a container width up, as in `Box` `below`: `{ from: 800, container: 'page', size: '30%' }` */
+  widthFrom?: { from: number | `px(${number})`; container?: string; size: number | string };
   /** Column is initially hidden */
   hidden?: boolean;
   /** Pin to left/right (sticky) */

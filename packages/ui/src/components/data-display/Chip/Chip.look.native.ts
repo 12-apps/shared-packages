@@ -56,7 +56,7 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   const accent = theme.palette[color];
   return {
     container: { backgroundColor: accent.main },
-    pressed: { backgroundColor: accent.dark },
+    pressed: { backgroundColor: accent.hover ?? accent.dark },
     label: { color: accent.contrastText },
     deleteColor: alpha(accent.contrastText, DELETE_ICON_ON_COLOR_ALPHA),
   };

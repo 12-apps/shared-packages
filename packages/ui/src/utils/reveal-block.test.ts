@@ -76,6 +76,21 @@ describe("revealBlock", () => {
     expect(scrollBy).not.toHaveBeenCalled();
   });
 
+  it("does not take a block that itself scrolls for its own scroller", () => {
+    const block = document.createElement("div");
+    block.style.overflowY = "auto";
+    Object.defineProperty(block, "scrollHeight", { value: 2000 });
+    Object.defineProperty(block, "clientHeight", { value: 200 });
+    block.getBoundingClientRect = () => rect(700, 900);
+    const own = vi.fn();
+    block.scrollBy = own as unknown as typeof block.scrollBy;
+    document.body.append(block);
+    revealBlock(block);
+    expect(own).not.toHaveBeenCalled();
+    expect(scrollBy).toHaveBeenCalledWith({ top: 112, behavior: "smooth" });
+    block.remove();
+  });
+
   it("measures nothing for a block with no box: no ancestor style, no inset", () => {
     place(0, 0);
     const styles = vi.spyOn(window, "getComputedStyle");
@@ -210,5 +225,146 @@ describe("followBlock", () => {
     vi.advanceTimersByTime(500);
     expect(observers[0]?.disconnect).toHaveBeenCalled();
     tall.remove();
+  });
+});
+
+describe("revealBlock with align: start", () => {
+  let scrollBy: ReturnType<typeof vi.spyOn>;
+  let box: HTMLElement;
+
+  beforeEach(() => {
+    scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: 1000, configurable: true });
+    setMotion(false);
+    box = document.createElement("div");
+    document.body.append(box);
+  });
+
+  afterEach(() => {
+    box.remove();
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function place(top: number): void {
+    box.getBoundingClientRect = () => rect(top, top + 100);
+  }
+
+  it("moves a block already in view up to the top inset, a gap under it", () => {
+    place(300);
+    revealBlock(box, { align: "start", topInset: 57 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 300 - 57 - 12, behavior: "smooth" });
+  });
+
+  it("scrolls back up to a block above the view, and takes a gap of 0", () => {
+    place(-200);
+    revealBlock(box, { align: "start", gap: 0 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: -200, behavior: "smooth" });
+  });
+
+  it("does not move when the block's top is already there", () => {
+    place(57);
+    revealBlock(box, { align: "start", topInset: 57, gap: 0 });
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("jumps under reduced motion", () => {
+    setMotion(true);
+    place(300);
+    revealBlock(box, { align: "start", gap: 0 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 300, behavior: "auto" });
+  });
+
+  it("asks a function top inset with the block's top in the page's content", () => {
+    place(300);
+    const topInset = vi.fn((blockTop: number) => (blockTop > 1200 ? 57 : 0));
+    revealBlock(box, { align: "start", topInset, gap: 0 });
+    expect(topInset).toHaveBeenCalledWith(1300);
+    expect(scrollBy).toHaveBeenCalledWith({ top: 243, behavior: "smooth" });
+  });
+
+  it("asks it with the block's top in a scrolling pane's content", () => {
+    const pane = document.createElement("div");
+    pane.style.overflowY = "auto";
+    Object.defineProperty(pane, "scrollHeight", { value: 2000 });
+    Object.defineProperty(pane, "clientHeight", { value: 400 });
+    Object.defineProperty(pane, "scrollTop", { value: 250 });
+    pane.getBoundingClientRect = () => rect(100, 500);
+    const paneScroll = vi.fn();
+    pane.scrollBy = paneScroll as unknown as typeof pane.scrollBy;
+    document.body.append(pane);
+    pane.append(box);
+    place(400);
+    const topInset = vi.fn(() => 40);
+    revealBlock(box, { align: "start", topInset, gap: 0 });
+    expect(topInset).toHaveBeenCalledWith(550);
+    expect(paneScroll).toHaveBeenCalledWith({ top: 260, behavior: "smooth" });
+    pane.remove();
+  });
+
+  it("leaves the page behind a fixed layer where it is, when nothing inside it scrolls", () => {
+    const dialog = document.createElement("div");
+    dialog.style.position = "fixed";
+    document.body.append(dialog);
+    dialog.append(box);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(scrollBy).not.toHaveBeenCalled();
+    // Without `start` the call is left as it was.
+    place(900);
+    revealBlock(box);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    dialog.remove();
+  });
+
+  function overflowing(height: number): { pane: HTMLElement; paneScroll: ReturnType<typeof vi.fn> } {
+    const pane = document.createElement("div");
+    pane.style.overflowY = "auto";
+    Object.defineProperty(pane, "scrollHeight", { value: 2000 });
+    Object.defineProperty(pane, "clientHeight", { value: height });
+    pane.getBoundingClientRect = () => rect(0, height);
+    const paneScroll = vi.fn();
+    pane.scrollBy = paneScroll as unknown as typeof pane.scrollBy;
+    return { pane, paneScroll };
+  }
+
+  it("does not scroll a pane around a fixed layer that was not portalled out of it", () => {
+    const { pane: shell, paneScroll } = overflowing(600);
+    const layer = document.createElement("div");
+    layer.style.position = "fixed";
+    layer.append(box);
+    shell.append(layer);
+    document.body.append(shell);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(paneScroll).not.toHaveBeenCalled();
+    expect(scrollBy).not.toHaveBeenCalled();
+    shell.remove();
+  });
+
+  it("scrolls the overflowing pane inside a fixed layer", () => {
+    const inside = overflowing(600);
+    const layer = document.createElement("div");
+    layer.style.position = "fixed";
+    inside.pane.append(box);
+    layer.append(inside.pane);
+    document.body.append(layer);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(inside.paneScroll).toHaveBeenCalledWith({ top: 288, behavior: "smooth" });
+    layer.remove();
+  });
+
+  it("scrolls a fixed layer that is its own scroller", () => {
+    const { pane: layer, paneScroll } = overflowing(600);
+    layer.style.position = "fixed";
+    layer.append(box);
+    document.body.append(layer);
+    place(300);
+    revealBlock(box, { align: "start" });
+    expect(paneScroll).toHaveBeenCalledWith({ top: 288, behavior: "smooth" });
+    layer.remove();
   });
 });

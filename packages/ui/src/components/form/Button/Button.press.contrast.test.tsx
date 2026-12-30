@@ -38,13 +38,17 @@ const touched = (active: boolean): Record<string, number> => ({ '': 0, [`:has(${
 const clicked = (active: boolean): Record<string, number> => ({
   ...HOVERED,
   ...touched(active),
+  [`:where(:has(${PRESS})):hover`]: 1,
   ...(active ? {} : { [`:where(:has(${PRESS}):not(.active)):hover`]: 1 }),
 });
+
+/** A rule, or the rules of an `@supports` the browsers of today all answer. */
+const supported = (rule: CSSRule): CSSRule[] => (rule.cssText.startsWith('@supports') ? Array.from((rule as CSSGroupingRule).cssRules) : [rule]);
 
 /** The value of `property` that wins among the rules `cls` emits at these suffixes: the heaviest, then the last. */
 const winner = (cls: string, suffixes: Record<string, number>, property: string): string | undefined =>
   Array.from(document.styleSheets)
-    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .flatMap((sheet) => Array.from(sheet.cssRules).flatMap(supported))
     .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.style.getPropertyValue(property) !== '')
     .map((rule) => ({ weight: suffixes[rule.selectorText.replace(`.${cls}`, '')], value: rule.style.getPropertyValue(property) }))
     .filter((rule): rule is { weight: number; value: string } => rule.weight !== undefined)
@@ -139,5 +143,10 @@ describe.each(['light', 'dark'] as const)('a held button whose caller paints it,
     const wash = painted.rest.fill;
     expect(wash).not.toBe('transparent');
     expect(painted.held.map(({ fill }) => fill)).toEqual([wash, wash]);
+  });
+
+  it.each(['outline', 'ghost', 'glass'] as const)('a selected %s button, which draws no wash at rest, wears its rest look under a mouse too', (variant) => {
+    const { rest, held } = paints(theme, { variant, active: true });
+    expect(held).toEqual([{ ...rest, ripple: 'transparent' }, { ...rest, ripple: 'transparent' }]);
   });
 });

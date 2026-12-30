@@ -6,6 +6,7 @@ import type { ElementType, ReactNode } from 'react';
 import type { SectionNavCopy } from '../../../copy';
 import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { rem } from '../../../tokens/scales';
+import { asPage } from '../../../platform/as-page';
 
 import { destinationState, isMenu, quietNamer } from './SectionNav.helpers';
 import {
@@ -29,6 +30,7 @@ import type {
   SectionNavProps,
 } from './SectionNav.types';
 import type { SectionNavBadge } from './SectionNav.types';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /** The row's words, stacked: the label over its description. */
 const ROW_WORDS_SX = { display: 'flex', flexDirection: 'column', minWidth: 0 } as const;
@@ -325,7 +327,7 @@ function RailDestination({
  * sidebar it stands in for. `compact` draws every row as its icon for a
  * column 64px wide; the words stay the rows' names.
  */
-export function SectionNavRail({
+export const SectionNavRail = asPage(function SectionNavRail({
   label,
   destinations,
   primary,
@@ -345,7 +347,7 @@ export function SectionNavRail({
       component="nav"
       aria-label={label}
       data-testid={dataTestId}
-      sx={{
+      sx={(theme) => ({
         display: 'flex',
         flexDirection: 'column',
         gap: 0.25,
@@ -353,8 +355,8 @@ export function SectionNavRail({
         overflowY: 'auto',
         px: 1,
         py: 1.5,
-        bgcolor: 'background.paper',
-      }}
+        ...ownPaper(theme),
+      })}
     >
       {back ? (
         <RailBack back={back} linkComponent={linkComponent} testId={`${dataTestId}-back`} compact={compact} />
@@ -393,4 +395,4 @@ export function SectionNavRail({
       ) : null}
     </Box>
   );
-}
+});

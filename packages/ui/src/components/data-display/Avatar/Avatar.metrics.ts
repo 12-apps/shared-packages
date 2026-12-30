@@ -1,5 +1,6 @@
 import type { AvatarSize, AvatarStatus } from './Avatar.base';
 import { solidAtRest } from '../../form/Button/Button.hover';
+import { controlPaint, type FillRole, type FillTheme, isBrand } from '../../../tokens/brand-fill';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -101,6 +102,12 @@ export interface AvatarAccent {
   contrastText: string;
 }
 
+/** A brand behind the initials: its colour as typed, under the ink that reads on it as text ({@link controlPaint}). */
+export function brandAccent(theme: FillTheme, color: 'primary' | 'secondary', role: FillRole): AvatarAccent {
+  const { fill, ink } = controlPaint(theme, color, role, undefined, 'text');
+  return { main: fill, contrastText: ink };
+}
+
 /**
  * The accent behind the initials. `danger`, NOT `error` — the web map was keyed
  * on MUI's word while the prop took the house one, so `danger` matched nothing
@@ -109,6 +116,7 @@ export interface AvatarAccent {
 export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
   if (color === 'neutral') return { main: NEUTRAL_RAMP[700], contrastText: ABSOLUTE_INK.white };
   const accent = theme.palette[color];
+  if (isBrand(color)) return brandAccent(theme, color, accent);
   return { main: accent.main, contrastText: accent.contrastText || ABSOLUTE_INK.white };
 }
 

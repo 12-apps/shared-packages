@@ -6,6 +6,7 @@ import type { TabPanelProps } from './Tabs.types.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const styles = StyleSheet.create({
   panel: { width: '100%' },
@@ -33,7 +34,7 @@ interface PanelBodyProps extends Pick<TabPanelProps, 'children' | 'loadingCompon
 /** What the panel holds. Text, given bare as content or as the placeholder, needs its own `Text` on a device. */
 function PanelBody({ children, loading, loadingComponent }: PanelBodyProps): React.JSX.Element {
   const theme = useUiTheme();
-  const body = { ...muiTypeStyle(theme, 'body1'), color: theme.palette.text.primary };
+  const body = { ...muiTypeStyle(theme, 'body1'), color: wordHere(theme, 'primary') };
   if (!loading) return <>{renderTextChildren(children, body)}</>;
   return loadingComponent ? <>{renderTextChildren(loadingComponent, body)}</> : <PanelSpinner />;
 }

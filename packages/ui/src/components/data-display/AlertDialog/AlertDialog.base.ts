@@ -27,6 +27,19 @@ export interface AlertDialogBaseProps {
   pulse?: boolean;
 
   /**
+   * Where the paper sits: in the middle, or at the foot, as wide as its place
+   * with the top corners rounded. On the web a `container` given with `'foot'`
+   * also holds the veil to that element.
+   */
+  placement?: 'center' | 'foot';
+
+  /**
+   * With `placement="foot"`, the widest the content gets (design px), centred
+   * in a paper that is wider.
+   */
+  contentMaxWidth?: number;
+
+  /**
    * Title of the dialog
    */
   title?: string;

@@ -4,7 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { SoftGroundName } from './Button.base';
 import { glowOnGround, GROUND_SIGNAL, isGround, paintOnGround, readsGround, unmeasuredColor, type Grounded, type GroundedPaint } from './Button.ground';
 import { heldFocusRing } from './Button.held';
-import { QUIET_PRESS, QUIET_PRESS_HOVER } from './Button.ripple';
+import { QUIET_PRESS } from './Button.ripple';
 import { GLOW_BRIGHTNESS } from './Button.styles';
 import { buttonInk, type ColorPalette } from './Button.variants';
 import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED } from './Button.metrics';
@@ -85,7 +85,6 @@ export function buttonGroundStyles(theme: Theme, variant: string | undefined, pa
     ...(active === undefined ? {} : { '&.active': active }),
     // The ground is known, so the press is a wash the label was held on, in place of the ring.
     [QUIET_PRESS]: {},
-    [QUIET_PRESS_HOVER]: {},
     '& .MuiTouchRipple-ripple': { color: alpha(paint.pressTint, BUTTON_WASH_ALPHA / RIPPLE_OPACITY) },
     '@media (hover: hover)': { '&:hover': { backgroundColor: litFill, color: paint.litInk, ...edgeOf(paint.litEdge) } },
     '@media (hover: none)': {

@@ -1488,6 +1488,14 @@
       "types": "./dist/types/components/utility/lazyComponent/index.d.ts",
       "default": "./dist/utility/lazyComponent.js"
     },
+    "./media/MediaStage": {
+      "react-native": {
+        "types": "./dist/types-native/components/media/MediaStage/index.native.d.ts",
+        "default": "./dist/native/media/MediaStage.js"
+      },
+      "types": "./dist/types/components/media/MediaStage/index.d.ts",
+      "default": "./dist/media/MediaStage.js"
+    },
     "./media/QrCamera": {
       "react-native": {
         "types": "./dist/types-native/components/media/QrCamera/index.native.d.ts",
@@ -1535,6 +1543,14 @@
       },
       "types": "./dist/types/components/typography/InlineText/index.d.ts",
       "default": "./dist/typography/InlineText.js"
+    },
+    "./typography/KeepTogether": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/KeepTogether/index.native.d.ts",
+        "default": "./dist/native/typography/KeepTogether.js"
+      },
+      "types": "./dist/types/components/typography/KeepTogether/index.d.ts",
+      "default": "./dist/typography/KeepTogether.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",

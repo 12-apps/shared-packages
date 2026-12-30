@@ -18,6 +18,7 @@ import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The step's colour pair: `danger` is the theme's own, `neutral` comes off the grey ramp as on the web. */
 export function stepPaletteOf(theme: UiTheme, color: WorkflowStepColor): StepPalette {
@@ -145,10 +146,10 @@ function contentText(theme: UiTheme): { title: TextStyle; description: TextStyle
     title: {
       ...muiTypeStyle(theme, 'body1', TITLE_FONT_SIZE),
       fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`,
-      color: theme.palette.text.primary,
+      color: wordHere(theme, 'primary'),
       marginBottom: theme.spacing(0.5),
     },
-    description: { ...muiTypeStyle(theme, 'body1', DESCRIPTION_FONT_SIZE), color: theme.palette.text.secondary },
+    description: { ...muiTypeStyle(theme, 'body1', DESCRIPTION_FONT_SIZE), color: wordHere(theme, 'secondary') },
   };
 }
 

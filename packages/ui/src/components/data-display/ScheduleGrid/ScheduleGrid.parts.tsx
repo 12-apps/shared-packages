@@ -3,6 +3,8 @@ import Box from '@mui/material/Box/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type * as React from 'react';
 
+import { asPage } from '../../../platform/as-page';
+
 import type { ScheduleGridLabels } from './ScheduleGrid.labels';
 import { ghostOf, isOver, shortcutsOf, type CellAbilities, type DragPlace, type GridDrag } from './schedule-grid-drag';
 import { isOpen } from './schedule-grid-model';
@@ -235,7 +237,7 @@ interface HeaderProps {
 }
 
 /** The days, their counts and the total column's header — pinned while the grid scrolls. */
-export function GridHeader({ columns, totalLabel, corner, rowSx, testId }: HeaderProps): React.JSX.Element {
+export const GridHeader = asPage(function GridHeader({ columns, totalLabel, corner, rowSx, testId }: HeaderProps): React.JSX.Element {
   return (
     <Box role="row" sx={[rowSx, headerRowSx]} data-testid={`${testId}-header`}>
       {/* Above the names: a cell of the header row, with nothing to head but the host's corner words. */}
@@ -271,7 +273,7 @@ export function GridHeader({ columns, totalLabel, corner, rowSx, testId }: Heade
       ) : null}
     </Box>
   );
-}
+});
 
 interface BodyProps {
   grid: ScheduleGridProps;

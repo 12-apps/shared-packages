@@ -8,6 +8,7 @@ import {
   TOGGLE_SIZES,
   TOGGLE_SOFT_WASH,
 } from './Toggle.metrics';
+import { brandRamp, inkHeldOn } from '../../../tokens/brand-ramp';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
@@ -27,6 +28,7 @@ const floatAnimation = (theme: Theme) => keyframes`
 interface TogglePalette {
   main: string;
   dark: string;
+  hover?: string;
   light: string;
   contrastText: string;
 }
@@ -54,11 +56,12 @@ export const getColorFromTheme = (theme: Theme, color: string): TogglePalette =>
   };
 
   const fallback = theme.palette.primary;
-  const palette = colorMap[color] || fallback;
+  const palette = brandRamp(theme, colorMap[color] ? color : 'primary', colorMap[color] || fallback);
 
   return {
     main: palette?.main || fallback.main,
     dark: shade(palette, 'dark', fallback),
+    hover: palette?.hover,
     light: shade(palette, 'light', fallback),
     contrastText: palette?.contrastText || absoluteInk(theme).white,
   };
@@ -133,7 +136,7 @@ export const baseStyles = (
     },
 
     '&:hover': {
-      backgroundColor: colorPalette.dark,
+      backgroundColor: colorPalette.hover ?? colorPalette.dark,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(colorPalette.main, 0.4)}`,
     },
@@ -186,13 +189,15 @@ interface ToggleEffects {
   glow?: boolean;
 }
 
-// gradient and glow both target `.Mui-selected`; with both on, the later spread
-// wins, so glow's animation replaces gradient's.
+// The solid's rule for `.Mui-selected`, its ink included, is replaced whole by gradient's and by glow's: each states
+// what it needs. With both on, the later spread wins, so glow's animation replaces gradient's.
 export const effectStyles = (
   theme: Theme,
   colorPalette: TogglePalette,
   { glass, gradient, glow }: ToggleEffects,
-): CSSObject => ({
+): CSSObject => {
+  const stops = [colorPalette.light, colorPalette.main, colorPalette.hover ?? colorPalette.dark];
+  return {
   ...(glass && {
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
     backdropFilter: `blur(${rem(theme, 20)})`,
@@ -201,7 +206,8 @@ export const effectStyles = (
 
   ...(gradient && {
     '&.Mui-selected': {
-      background: `linear-gradient(135deg, ${colorPalette.light}, ${colorPalette.main}, ${colorPalette.dark})`,
+      background: `linear-gradient(135deg, ${stops.join(', ')})`,
+      color: inkHeldOn(theme, colorPalette.contrastText, stops, absoluteInk(theme)),
       backgroundSize: '200% 200%',
       animation: `${floatAnimation(theme)} 3s ease-in-out infinite`,
       border: 'none',
@@ -218,4 +224,5 @@ export const effectStyles = (
       boxShadow: `0 0 ${rem(theme, 15)} ${alpha(colorPalette.main, 0.6)}`,
     },
   }),
-});
+};
+};

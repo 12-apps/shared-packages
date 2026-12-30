@@ -1,7 +1,8 @@
 import type { HeadingWeight } from './Heading.base';
 import { HEADING_SCALE, type HeadingLevel } from '../../../tokens/heading-scale';
 import { NEUTRAL_RAMP } from '../../../tokens/ink.core';
-import { FONT_WEIGHTS, type UiTheme } from '../../../tokens/theme';
+import type { UiTheme } from '../../../tokens/theme';
+import { FONT_WEIGHTS } from '../../../tokens/type-tables';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**

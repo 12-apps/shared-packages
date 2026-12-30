@@ -38,6 +38,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The props that turn the checkbox off. */
 const checkboxTakesNoPress = ({ disabled, loading }: Pick<CheckboxProps, 'disabled' | 'loading'>): boolean =>
@@ -148,7 +149,7 @@ function CheckboxBox(props: BoxProps): React.JSX.Element {
 /** MUI's `FormControlLabel` label, in `body2` and the error hue when it errs. */
 function labelStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.primary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: CHECKBOX_LABEL.fontSize,
     marginLeft: CHECKBOX_LABEL.marginLeft,
@@ -160,7 +161,7 @@ function labelStyle(theme: UiTheme, error: boolean): TextStyle {
 /** `FormHelperText`, four spacing units in and half a unit down. */
 function helperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.secondary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: CHECKBOX_HELPER.fontSize,
     lineHeight: CHECKBOX_HELPER.fontSize * CHECKBOX_HELPER.lineHeight,

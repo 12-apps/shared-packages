@@ -3,8 +3,10 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { SliderBaseProps } from './Slider.base';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { alpha, darken, lighten } from '../../../tokens/color';
+import { inkFadedWith } from '../../../tokens/glass';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { inkOver, type UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Slider` PAINTS.
@@ -198,7 +200,7 @@ export function markLabelStyle(look: SliderLook, active: boolean): TextStyle {
   const { theme, flags, main, vertical } = look;
   const fontSize = labelScaleFor(flags.size).markFont;
   return {
-    color: active ? main : theme.palette.text.secondary,
+    color: active ? main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize,
     lineHeight: fontSize * 1.43,
@@ -212,6 +214,13 @@ export function markLabelStyle(look: SliderLook, active: boolean): TextStyle {
 function bubbleFill({ flags, main, light }: SliderLook): string {
   return flags.gradient ? light : main;
 }
+
+/** How much of a glass bubble, its text included, is laid over what is behind it. */
+const GLASS_BUBBLE_OPACITY = 0.9;
+
+/** The ink on a glass bubble, which is faded with its text. */
+const glassBubbleInk = ({ theme, main, contrastText }: SliderLook): string =>
+  inkFadedWith(theme, contrastText, { color: main, share: GLASS_BUBBLE_OPACITY }, ABSOLUTE_INK);
 
 /** The room a bubble may be drawn in, and where in it the thumb's middle is. */
 export interface BubbleRoom {
@@ -277,7 +286,7 @@ export function bubbleStyle(look: SliderLook, room: BubbleRoom, width: number): 
     backgroundColor: bubbleFill(look),
     boxShadow: `${ELEVATION_SHADOWS[2]}, 0 0 10px ${alpha(main, 0.2)}`,
     // On the whole, or the point would show through the disc it overlaps.
-    ...(flags.glass && !flags.gradient && { opacity: 0.9 }),
+    ...(flags.glass && !flags.gradient && { opacity: GLASS_BUBBLE_OPACITY }),
   };
 }
 
@@ -302,7 +311,7 @@ export function bubbleTextStyle(look: SliderLook): TextStyle {
   const { theme, flags, main, light, contrastText } = look;
   const { fontPx } = labelScaleFor(flags.size);
   return {
-    color: inkOver([flags.gradient ? light : main], contrastText),
+    color: flags.glass && !flags.gradient ? glassBubbleInk(look) : inkOver([flags.gradient ? light : main], contrastText),
     fontFamily: theme.typography.fontFamily,
     fontSize: fontPx,
     lineHeight: fontPx * 1.2,
@@ -320,7 +329,7 @@ const LABEL_SHRINKS_FIRST = 1_000_000;
 export function headerTextStyle(theme: UiTheme, part: 'label' | 'value', beside = false): TextStyle {
   const label = part === 'label';
   return {
-    color: label ? theme.palette.text.primary : theme.palette.text.secondary,
+    color: wordHere(theme, label ? 'primary' : 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: 14,
     lineHeight: 14 * 1.43,

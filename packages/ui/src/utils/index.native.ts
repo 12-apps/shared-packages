@@ -14,5 +14,6 @@ export {
   type RevealBox,
   type RevealInset,
   type RevealOptions,
+  type RevealTopInset,
 } from './reveal-block.core';
 export { withDefaults } from './withDefaults';
