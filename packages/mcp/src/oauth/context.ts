@@ -67,6 +67,14 @@ export const DEFAULT_OAUTH_PATHS: McpOauthPaths = {
   protectedResourceMetadata: "/.well-known/oauth-protected-resource",
 };
 
+/** Who an access token is about to be issued to. */
+export interface AccessTokenSubject {
+  email: string;
+  subject: string;
+  clientId: string;
+  scopes: readonly string[];
+}
+
 /** How a connection's liveness is recorded on a successful grant. */
 export interface McpConnectionRecording {
   /**
@@ -133,6 +141,19 @@ export interface McpOauthConfig {
    */
   loginCallbackParam?: string;
   accessTokenTtlSeconds?: number;
+  /**
+   * The host's own claims for the access token about to be signed, asked at EVERY
+   * issue: the code grant and each refresh. So a claim is never older than the token,
+   * and `accessTokenTtlSeconds` bounds how stale it gets. `verifyAccessToken` hands
+   * them back as `claims`, after the signature is checked.
+   *
+   * A throw refuses the issue rather than sending a token without them; on a refresh
+   * the presented token stays usable, so the client can retry. Omitted, tokens carry
+   * no such member. Values are readable by the client: never put a secret here.
+   */
+  accessTokenClaims?: (
+    subject: AccessTokenSubject,
+  ) => Promise<Readonly<Record<string, string>>> | Readonly<Record<string, string>>;
   refreshTokenTtlMs?: number;
   /**
    * How long a just-rotated refresh token keeps answering with the successor it
@@ -229,6 +250,7 @@ export interface McpOauthContext {
   loginPath: string;
   loginCallbackParam: string;
   accessTokenTtlSeconds: number;
+  accessTokenClaims?: McpOauthConfig["accessTokenClaims"];
   refreshTokenTtlMs: number;
   refreshRotationGraceMs: number;
   codeReplay: CodeReplayStore;
@@ -296,6 +318,7 @@ export function resolveMcpOauthConfig(config: McpOauthConfig): McpOauthContext {
     clientIdMetadataDocuments: Boolean(config.clientIdMetadataDocuments),
     ...(config.consent ? { consent: config.consent } : {}),
     ...(config.isAccessTokenActive ? { isAccessTokenActive: config.isAccessTokenActive } : {}),
+    ...(config.accessTokenClaims ? { accessTokenClaims: config.accessTokenClaims } : {}),
     resolveSession: config.resolveSession,
     // Mounting is the opt-in, so the gate defaults to ON; a host that ships the
     // surface dark passes its own flag (the origin host: `MCP_BEARER_ENABLED`).

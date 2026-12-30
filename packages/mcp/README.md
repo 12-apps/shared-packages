@@ -108,6 +108,23 @@ session with no nonce is sent to the consent UI with `reauthenticate=1` and no
 ticket or code. Show a sign-out/sign-in instruction instead of looping through a
 login page that considers the user already authenticated.
 
+## The host's own claims in the access token
+
+`accessTokenClaims` adds a string map to each access token, asked at the code
+grant and again at every refresh, so a value in it is never older than the token:
+
+```ts
+createApiMcpOauth({
+  // …
+  accessTokenClaims: async ({ email }) => ({ reach: await reachOf(email) }),
+});
+```
+
+`verifyAccessToken` returns them as `claims` once the signature, issuer, audience
+and expiry held. A token issued before the option was set has no `claims`; decide
+what that means in the host. The token is signed, not encrypted: its holder can
+read it. If the callback throws, no token is issued and a refresh can be retried.
+
 `GET authorize` validates the exact registered callback and PKCE request, then
 redirects to the configured same-origin UI with a five-minute signed `request`
 ticket. It issues no code. The ticket contains the original authorization query

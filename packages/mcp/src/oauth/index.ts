@@ -31,6 +31,7 @@ export {
 export {
   DEFAULT_OAUTH_PATHS,
   resolveMcpOauthConfig,
+  type AccessTokenSubject,
   type McpConnectionRecording,
   type McpOauthConfig,
   type McpOauthContext,
