@@ -25,13 +25,12 @@ vi.mock('../../../../tokens/remember', async (original) => {
 
 vi.mock('../../../../tokens/color', async (original) => {
   const real = await original<typeof import('../../../../tokens/color')>();
-  return {
-    ...real,
-    getContrastRatio: (...pair: Parameters<typeof real.getContrastRatio>): number => {
-      made.ratios += 1;
-      return real.getContrastRatio(...pair);
-    },
+  /** The two ways a ratio is read: of two colours, and of two luminances (`hold-contrast`). */
+  const counted = <A extends unknown[]>(ratio: (...pair: A) => number) => (...pair: A): number => {
+    made.ratios += 1;
+    return ratio(...pair);
   };
+  return { ...real, getContrastRatio: counted(real.getContrastRatio), ratioOf: counted(real.ratioOf) };
 });
 
 const FIELDS: [string, Partial<InputProps>][] = [
