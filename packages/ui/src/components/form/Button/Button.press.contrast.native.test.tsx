@@ -7,6 +7,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import { Platform } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -121,4 +122,27 @@ it('a disabled button draws no ring when it is touched', () => {
   const button = screen.getByTestId('b');
   fireEvent.mouseDown(button);
   expect(lookOf(button).mark).not.toContain('inset');
+});
+
+describe('on Android', () => {
+  const own = { OS: Platform.OS, Version: Platform.Version };
+  const run = (OS: string, Version: number | string): void => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: OS });
+    Object.defineProperty(Platform, 'Version', { configurable: true, value: Version });
+  };
+  afterEach(() => run(own.OS, own.Version));
+
+  it.each(VARIANTS)('%s: before version 10, which paints no inset shadow, a press is still seen', async (variant) => {
+    run('android', 28);
+    const { rest, held } = await looks(createUiTheme({ mode: 'light' }), { variant, color: 'primary' });
+    expect(held.fill).not.toBe(rest.fill);
+    expect(held.mark).not.toContain('inset');
+  });
+
+  it.each(VARIANTS)('%s: from version 10 on it is the ring', async (variant) => {
+    run('android', 29);
+    const { rest, held } = await looks(createUiTheme({ mode: 'light' }), { variant, color: 'primary' });
+    expect(held.fill).toBe(rest.fill);
+    expect(held.mark).toContain('inset');
+  });
 });

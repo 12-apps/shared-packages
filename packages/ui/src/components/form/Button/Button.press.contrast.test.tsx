@@ -31,14 +31,28 @@ const UNKNOWN = ['#000000', '#3b3b3b', '#767676', '#b9c4a0', '#7a1f3d', '#ffffff
 
 afterEach(cleanup);
 
-/** The last value of `property` among the rules `cls` emits at exactly `suffix`. */
-const styled = (cls: string, suffix: string, property: string): string | undefined =>
+/** What the browser matches while the button is in a state, with each suffix's weight over the button's own class. */
+const REST: Record<string, number> = { '': 0 };
+const HOVERED = { ...REST, ':hover': 1 };
+const touched = (active: boolean): Record<string, number> => ({ '': 0, [`:has(${PRESS})`]: 2, ...(active ? { '.active': 1 } : {}) });
+const clicked = (active: boolean): Record<string, number> => ({
+  ...HOVERED,
+  ...touched(active),
+  ...(active ? {} : { [`:where(:has(${PRESS}):not(.active)):hover`]: 1 }),
+});
+
+/** The value of `property` that wins among the rules `cls` emits at these suffixes: the heaviest, then the last. */
+const winner = (cls: string, suffixes: Record<string, number>, property: string): string | undefined =>
   Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
-    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText === `.${cls}${suffix}`)
-    .map((rule) => rule.style.getPropertyValue(property))
-    .filter(Boolean)
-    .pop();
+    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.style.getPropertyValue(property) !== '')
+    .map((rule) => ({ weight: suffixes[rule.selectorText.replace(`.${cls}`, '')], value: rule.style.getPropertyValue(property) }))
+    .filter((rule): rule is { weight: number; value: string } => rule.weight !== undefined)
+    .sort((one, other) => one.weight - other.weight)
+    .pop()?.value;
+
+const pick = (from: Record<string, number>, suffix: string): Record<string, number> =>
+  Object.fromEntries(Object.entries(from).map(([own, weight]) => [`${own}${suffix}`, weight]));
 
 interface Painted {
   ink: string;
@@ -46,7 +60,7 @@ interface Painted {
 }
 
 /** What a button paints at rest, and the word over the ground of a press begun from rest and from the hover. */
-function paints(theme: ReturnType<typeof createTheme>, props: ButtonProps): { rest: Painted; held: Array<Painted & { ripple: string }> } {
+function paints(theme: ReturnType<typeof createTheme>, props: ButtonProps): { rest: Painted; hover: Painted; held: Array<Painted & { ripple: string }> } {
   render(
     <ThemeProvider theme={theme}>
       <Button {...props} dataTestId="b">
@@ -55,19 +69,19 @@ function paints(theme: ReturnType<typeof createTheme>, props: ButtonProps): { re
     </ThemeProvider>,
   );
   const cls = String(screen.getByTestId('b').className.split(/\s+/u).find((name) => name.startsWith('css-')));
-  const rest = { ink: String(styled(cls, '', 'color')), fill: String(styled(cls, '', 'background-color')) };
-  const hover = { ink: styled(cls, ':hover', 'color') ?? rest.ink, fill: styled(cls, ':hover', 'background-color') ?? rest.fill };
-  const pressed = `:has(${PRESS})`;
-  const held = [rest, hover].map((from) => {
-    const ink = styled(cls, pressed, 'color') ?? from.ink;
-    return {
-      ink,
-      fill: styled(cls, pressed, 'background-color') ?? from.fill,
-      ripple: styled(cls, `${pressed} .MuiTouchRipple-ripple`, 'color') ?? styled(cls, ` ${PRESS}`, 'color') ?? ink,
-    };
+  const painted = (state: Record<string, number>): Painted => ({
+    ink: String(winner(cls, state, 'color')),
+    fill: String(winner(cls, state, 'background-color')),
   });
+  const active = props.active === true;
+  const held = [touched(active), clicked(active)].map((state) => {
+    const own = painted(state);
+    return { ...own, ripple: winner(cls, { ...pick(state, ` ${PRESS}`), ...pick(state, ' .MuiTouchRipple-ripple') }, 'color') ?? own.ink };
+  });
+  const rest = painted(active ? { '': 0, '.active': 1 } : REST);
+  const hover = painted(HOVERED);
   cleanup();
-  return { rest, held };
+  return { rest, hover, held };
 }
 
 const under = (color: string, ground: string): string => (color === 'transparent' ? ground : inkOn(color, ground));
@@ -100,5 +114,30 @@ describe.each(['light', 'dark'] as const)('a held button, %s', (mode) => {
       });
       expect(readings).toEqual([]);
     });
+  });
+});
+
+describe.each(['light', 'dark'] as const)('a held button whose caller paints it, %s', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+  const own = { color: 'rgb(250, 240, 230)', backgroundColor: 'rgb(18, 52, 86)' };
+  const lit = { color: 'rgb(255, 255, 255)', backgroundColor: 'rgb(30, 70, 110)' };
+
+  it.each(VARIANTS)('%s: a touch keeps the ink and the fill of its `sx`', (variant) => {
+    const { rest, held } = paints(theme, { variant, sx: own });
+    expect(rest).toEqual({ ink: own.color, fill: own.backgroundColor });
+    expect(held[0]).toEqual({ ...rest, ripple: 'transparent' });
+  });
+
+  it.each(VARIANTS)('%s: a mouse keeps the hover of its `sx`', (variant) => {
+    const { hover, held } = paints(theme, { variant, sx: { ...own, '&:hover': lit } });
+    expect(hover).toEqual({ ink: lit.color, fill: lit.backgroundColor });
+    expect(held[1]).toEqual({ ...hover, ripple: 'transparent' });
+  });
+
+  it('a selected text button keeps its wash', () => {
+    const painted = paints(theme, { variant: 'text', active: true });
+    const wash = painted.rest.fill;
+    expect(wash).not.toBe('transparent');
+    expect(painted.held.map(({ fill }) => fill)).toEqual([wash, wash]);
   });
 });
