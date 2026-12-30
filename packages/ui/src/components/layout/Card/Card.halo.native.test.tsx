@@ -31,7 +31,7 @@ afterEach(() => {
 describe('Card (native): halo', () => {
   it('draws no ring and still clips when it is left out', async () => {
     await show({ halo: undefined });
-    expect(screen.queryByTestId('card-halo')).toBeNull();
+    expect(screen.queryAllByTestId('card-halo')).toHaveLength(0);
     expect(styleOf().overflowX).toBe('hidden');
   });
 

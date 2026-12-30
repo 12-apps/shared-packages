@@ -168,9 +168,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     hoverScale: _hoverScale,
     accent,
     accentSide,
-    dashed,
-    halo,
-    surface,
+    dashed, halo, surface,
     overflow,
     as,
     ...restProps
