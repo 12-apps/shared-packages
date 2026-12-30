@@ -107,4 +107,14 @@ describe("the Excluir minha conta page on a device", () => {
     await user.click(screen.getByRole("link", { name: "Ver pedido" }));
     expect(navigate).toHaveBeenCalledExactlyOnceWith("/pedidos/1");
   });
+
+  it("opens what would be given up through the host's navigate", async () => {
+    const user = userEvent.setup();
+    const navigate = vi.fn();
+    const forfeits = [{ kind: "credit", label: "Loja", amount: "R$ 18,50", href: "/creditos" }];
+    const { DeleteAccountPage } = onADevice({ ...READY, forfeits }, scheduled, navigate);
+    render(<DeleteAccountPage forfeitAction={() => "Ver crédito"} />);
+    await user.click(await screen.findByRole("link", { name: "Ver crédito" }));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith("/creditos");
+  });
 });
