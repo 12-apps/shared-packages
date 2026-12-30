@@ -16,7 +16,7 @@ import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
-import { BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { bestWorst, BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, faintOn, FAR_PAIRS, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook, written } from './__tests__/button-css';
 import { groundColor } from './Button.ground.styles';
 import type { ButtonProps } from './Button.types';
@@ -171,7 +171,7 @@ describe('a web Button on a ground that is not the page', () => {
       const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main, ui.palette.secondary.main]);
       return NOT_GRADIENT.flatMap((variant) => {
         const off = lookOf(theme, { variant, disabled: true }, PARTS[part]);
-        return COLORS.filter((color) => !isFaintOn(part, mode, `${variant} ${color} of ${brand.primary}`)).flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
+        return COLORS.filter((color) => !isFaintOn(part, mode, `${variant} ${color} of ${brand.primary}`)).flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds, faintOn(part)).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
       });
     });
     expect(louder).toEqual([]);
@@ -184,5 +184,17 @@ describe('a web Button on a ground that is not the page', () => {
     const louder = UNFILLED.flatMap((variant) =>
       louderOff(lookOf(theme, { variant }, PARTS['gradient Card']), lookOf(theme, { variant, disabled: true }, PARTS['gradient Card']), grounds).map((said) => `${variant}: ${said}`));
     expect(louder).toEqual([]);
+  });
+
+  it.each(MODES.flatMap((mode) => FAR_PAIRS.map((brand) => ({ mode, ...brand }))))('is read on both stops of a gradient Card that neither white nor black serves: $primary and $secondary, $mode', ({ mode, ...brand }) => {
+    const wrong = [themeFor(mode, brand), solvedThemeFor(mode, brand)].flatMap((ui) => {
+      const grounds = [ui.palette.primary.main, ui.palette.secondary.main];
+      return NOT_GRADIENT.flatMap((variant) => {
+        const { ink, fills } = lookOf(createTheme(muiThemeOptionsFrom(ui)), { variant, disabled: true }, PARTS['gradient Card']);
+        const [{ low, high }, best] = [readingsAcross(ink, fills, grounds), bestWorst(fills, grounds)];
+        return low >= Math.min(2.8, best) && high <= 3.2 ? [] : [`${variant} on ${grounds.join(' and ')}: ${low.toFixed(2)} to ${high.toFixed(2)}, where one ink reads ${best.toFixed(2)}`];
+      });
+    });
+    expect(wrong).toEqual([]);
   });
 });

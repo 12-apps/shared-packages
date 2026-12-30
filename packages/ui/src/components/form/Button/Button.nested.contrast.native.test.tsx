@@ -16,7 +16,7 @@ import { Box } from '../../layout/Box/index.native';
 import { Card } from '../../layout/Card/index.native';
 import { Sidebar } from '../../layout/Sidebar/index.native';
 import { type Look, MODES } from './__tests__/Button.disabled.cases';
-import { DRAWN, foundIn, type Layer, NESTINGS, NO_INK, said, themeOf } from './__tests__/Button.nested.cases';
+import { DRAWN, foundIn, type Layer, NESTINGS, NO_INK, said, STOPS, themeOf } from './__tests__/Button.nested.cases';
 import { Button } from './Button.native';
 
 afterEach(cleanup);
@@ -64,14 +64,14 @@ const looksIn = (nesting: readonly Layer[], theme: UiTheme): Record<string, Look
   return looks;
 };
 
-const found = (nesting: readonly Layer[], mode: Mode, stops: 'near' | 'far'): ReturnType<typeof foundIn> => {
+const found = (nesting: readonly Layer[], mode: Mode, stops: keyof typeof STOPS): ReturnType<typeof foundIn> => {
   const theme = themeOf(mode, stops);
   // A native gradient Card paints its first stop flat.
   return foundIn(nesting, { theme, mode, stops: [theme.palette.primary.main] }, looksIn(nesting, theme), looksIn([], theme));
 };
 
 describe('a native Button in every nesting of grounds', () => {
-  it.each(MODES.flatMap((mode) => (['near', 'far'] as const).flatMap((stops) => NESTINGS.map((nesting) => ({ mode, stops, nesting, name: said(nesting) })))))('reads on and off: $name, $mode, $stops stops', ({ mode, stops, nesting, name }) => {
+  it.each(MODES.flatMap((mode) => (['near', 'far', 'opposite'] as const).flatMap((stops) => NESTINGS.map((nesting) => ({ mode, stops, nesting, name: said(nesting) })))))('reads on and off: $name, $mode, $stops stops', ({ mode, stops, nesting, name }) => {
     const { wrong, noInk } = found(nesting, mode, stops);
     expect({ wrong, isDeclared: noInk.length > 0 }, noInk.join('; ')).toEqual({ wrong: [], isDeclared: NO_INK.native[stops][mode].includes(name) });
   });

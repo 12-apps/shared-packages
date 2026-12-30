@@ -113,20 +113,26 @@ export const readingsAcross = (ink: string, fills: readonly string[], grounds: r
   return { low: Math.min(...each.map(({ low }) => low)), high: Math.max(...each.map(({ high }) => high)) };
 };
 
-/** The brands a gradient Card is asked about: on stops too far apart (the first of {@link BRANDS}) no ink keeps the order on both, until the Card moves its stops (FUT-8193). */
-const isFar = ({ primary, secondary }: Brand): boolean => worstRatio(primary, [secondary], 0) > 3.2 / 2.8;
-export const brandsOfPart = (part: Part): Brand[] => (part === 'gradient Card' ? [...BRANDS, NEAR_STOPS].filter((brand) => !isFar(brand)) : BRANDS);
+/** Stops on both sides of the middle: neither white nor black makes 2.8 on the two, and only an ink between them is read on both. */
+export const FAR_PAIRS = [
+  { primary: '#ffe45c', secondary: '#101010' },
+  { primary: '#101010', secondary: '#f5f5f5' },
+  { primary: '#f2b632', secondary: '#1d2b4f' },
+];
+/** Between such stops a label that is on may itself read no higher than the range of one that is off, which then has no room to be quieter (FUT-8193 moves the stops). */
+export const faintOn = (part: Part): number => (part === 'gradient Card' ? 3.2 : 0);
+export const brandsOfPart = (part: Part): Brand[] => (part === 'gradient Card' ? [...BRANDS, NEAR_STOPS, ...FAR_PAIRS.slice(1)] : BRANDS);
 
 export interface Look {
   ink: string;
   fills: string[];
 }
 
-/** The grounds on which a label that is off reads as high as the same one on, or higher: each is asked alone, a reader sees one at a time. */
-export const louderOff = (on: Look, off: Look, grounds: readonly string[]): string[] =>
+/** The grounds on which a label that is off reads as high as the same one on, or higher: each is asked alone, a reader sees one at a time. One on that reads at `faint` or less there is not asked. */
+export const louderOff = (on: Look, off: Look, grounds: readonly string[], faint = 0): string[] =>
   grounds.flatMap((ground) => {
     const [lit, dead] = [readingsOn(on.ink, on.fills, ground).low, readingsOn(off.ink, off.fills, ground).high];
-    return dead < lit ? [] : [`off ${dead.toFixed(2)}, on ${lit.toFixed(2)} on ${ground}`];
+    return dead < lit || lit <= faint ? [] : [`off ${dead.toFixed(2)}, on ${lit.toFixed(2)} on ${ground}`];
   });
 
 /** What a label reads at over `fills` laid on `surface`: the lowest, and the highest. */
@@ -135,3 +141,9 @@ export const readingsOn = (ink: string, fills: readonly string[], surface: strin
   const each = under.map((ground) => worstRatio(inkOn(ink, ground), [ground], 0));
   return { low: Math.min(...each), high: Math.max(...each) };
 };
+
+/** Every grey there is: what an ink reads at depends on its light alone, so they stand for every colour. */
+const GREYS = Array.from({ length: 256 }, (_, step) => `rgb(${step}, ${step}, ${step})`);
+
+/** The most any ink at all reads at on its worst one of `grounds`, over `fills`. */
+export const bestWorst = (fills: readonly string[], grounds: readonly string[]): number => Math.max(...GREYS.map((ink) => readingsAcross(ink, fills, grounds).low));

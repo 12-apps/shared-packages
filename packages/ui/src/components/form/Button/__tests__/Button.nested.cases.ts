@@ -1,4 +1,4 @@
-import { type Look, MODES, NEAR_STOPS, solvedThemeFor, surfacesOf, UNFILLED } from './Button.disabled.cases';
+import { FAINT_ENABLED, FAR_PAIRS, type Look, MODES, NEAR_STOPS, solvedThemeFor, surfacesOf, UNFILLED } from './Button.disabled.cases';
 import type { UiTheme } from '../../../../tokens/theme';
 import { GLASS } from '../../../data-display/Alert/Alert.metrics';
 import { BANNER_WASH_ALPHA } from '../../../data-display/Banner/Banner.metrics';
@@ -51,9 +51,9 @@ const reading = ({ ink, fills }: Look, grounds: readonly Rgba[]): number => {
   return Math.min(...under.map((each) => ratio(parsed(ink), each)));
 };
 
-/** Whether some ink makes 4.5 on all `grounds` at once: what an ink reads at depends on its light alone, so the greys stand for all. */
-const isReadable = (look: Look, grounds: readonly Rgba[]): boolean =>
-  Array.from({ length: 256 }, (_, step) => step).some((step) => reading({ ...look, ink: `rgb(${step}, ${step}, ${step})` }, grounds) >= 4.5);
+/** The most any ink makes on the worst of `grounds`: what an ink reads at depends on its light alone, so the greys stand for all. */
+const bestOn = (look: Look, grounds: readonly Rgba[]): number =>
+  Math.max(...Array.from({ length: 256 }, (_, step) => reading({ ...look, ink: `rgb(${step}, ${step}, ${step})` }, grounds)));
 
 /** `colour`, a six-digit hex, seen through at `share`. */
 const at = (colour: string, share: number): string => `rgba(${parsed(colour).slice(0, 3).join(', ')}, ${share})`;
@@ -105,8 +105,8 @@ const KINDS = ['gradient Card', 'primary Box', 'selected Box', 'glass Card', 'gl
 /** Every other part that paints see-through, laid in the two grounds that are no page. */
 const OTHERS = ['inverse Box', 'section Card', 'Banner', 'glass Sidebar', 'glass Accordion', 'disabled Accordion', 'default Accordion', 'Accordion actions', 'bare FixedLayer'] as const;
 const WEB_OTHERS = ['glass Table', 'gradient Table', 'minimal Table', 'glass radio card', 'chosen radio card', 'glass toast'] as const;
-/** Held to the screen, over the page, wherever it is written. */
-const HELD_TO_SCREEN: readonly string[] = ['bare FixedLayer', 'glass toast'];
+/** Held to the screen, over the page, wherever it is written; or a paper of its own, which nothing shows through. */
+const PAGE_AGAIN: readonly string[] = ['bare FixedLayer', 'glass toast', 'default Accordion'];
 const NO_PAGE: readonly string[] = ['gradient Card', 'primary Box', 'inverse Box'];
 /** Three deep: a second glass, a wash and a fill between a ground that is no page and the button. */
 const DEEP: readonly (readonly Layer[])[] = [
@@ -118,6 +118,8 @@ const DEEP: readonly (readonly Layer[])[] = [
   ['primary Box', 'selected Box', 'glass Card'],
   ['primary Box', 'Banner', 'glass Card'],
   ['primary Box', 'glass Alert', 'gradient Card'],
+  ['primary Box', 'glass Card', 'glass Card'],
+  ['gradient Card', 'glass Card', 'glass Card'],
 ];
 
 const inEach = <L extends string>(parts: readonly L[]): (L | Layer)[][] => (['gradient Card', 'primary Box'] as const).flatMap((outer) => parts.map((part) => [outer, part]));
@@ -138,16 +140,19 @@ const groundsUnder = (nesting: readonly WebLayer[], paints: Paints): Rgba[] =>
 
 /** Two stops no ink reads on together: a gradient Card in them is the declared exception, closed by FUT-8193. */
 const FAR_STOPS = { primary: '#24507a', secondary: '#c9862b' };
-export const STOPS = { near: NEAR_STOPS, far: FAR_STOPS };
+/** The opposite ones lie on both sides of the middle: neither white nor black reads on the two. */
+export const STOPS = { near: NEAR_STOPS, far: FAR_STOPS, opposite: FAR_PAIRS[0]! };
 
 /**
  * THE DECLARED EXCEPTIONS: the nestings where the colours that may lie under one label are so far apart that no ink at all
  * makes 4.5 on them all. A cell that leaves the list, or enters it, turns the table red.
  */
 /** A glass Card's paper, at rest and lifted, and the Button's own on it: a mid blue where white falls just short on the lighter one. */
-const LIFTED_GLASS = ['glass Card in Banner in primary Box'];
+const LIFTED_GLASS = ['glass Card in Banner in primary Box', 'glass Card in glass Card in primary Box'];
+/** Native draws a gradient Card in its first stop, the same blue as a primary Box. */
+const NATIVE_GLASS = [...LIFTED_GLASS, 'glass Card in glass Card in gradient Card'];
 /** The near stops seen through thin glass, under the thicker paper of a glass Button with a pointer on it. */
-const HOVERED_GLASS = ['glass Card', 'glass Sidebar', 'glass Accordion', 'glass Table', 'glass radio card'].map((part) => `${part} in gradient Card`);
+const HOVERED_GLASS = ['glass Card', 'glass Card in glass Card', 'glass Sidebar', 'glass Accordion', 'glass Table', 'glass radio card'].map((part) => `${part} in gradient Card`);
 /** The far stops, bare or through a thin part, as the web draws them. FUT-8193 closes these. */
 const FAR_GRADIENT = [
   ...['Banner', 'section Card', 'gradient Table', 'minimal Table', 'chosen radio card'].map((part) => `${part} in gradient Card`),
@@ -155,8 +160,8 @@ const FAR_GRADIENT = [
   ...['gradient Card', 'primary Box', 'selected Box', 'glass Card', 'glass Alert', 'glass Alert in primary Box'].map((outer) => `gradient Card in ${outer}`),
 ];
 export const NO_INK: Record<'web' | 'native', Record<keyof typeof STOPS, Record<Mode, readonly string[]>>> = {
-  web: { near: { light: [...LIFTED_GLASS, ...HOVERED_GLASS], dark: [] }, far: { light: [...LIFTED_GLASS, ...FAR_GRADIENT], dark: FAR_GRADIENT } },
-  native: { near: { light: LIFTED_GLASS, dark: [] }, far: { light: LIFTED_GLASS, dark: [] } },
+  web: { near: { light: [...LIFTED_GLASS, ...HOVERED_GLASS], dark: [] }, far: { light: [...LIFTED_GLASS, ...FAR_GRADIENT], dark: FAR_GRADIENT }, opposite: { light: FAR_GRADIENT, dark: [...FAR_GRADIENT, 'Accordion actions in gradient Card'] } },
+  native: { near: { light: NATIVE_GLASS, dark: [] }, far: { light: NATIVE_GLASS, dark: [] }, opposite: { light: [], dark: [] } },
 };
 
 /** The buttons drawn in every nesting at once, by test id. */
@@ -170,7 +175,7 @@ export const DRAWN = [
 
 /** Whether every ground of `nesting` is the page's own, or a see-through one on it. */
 const isOnPage = (nesting: readonly string[]): boolean =>
-  !nesting.slice(Math.max(...HELD_TO_SCREEN.map((held) => nesting.lastIndexOf(held))) + 1).some((layer) => NO_PAGE.includes(layer));
+  !nesting.slice(Math.max(...PAGE_AGAIN.map((held) => nesting.lastIndexOf(held))) + 1).some((layer) => NO_PAGE.includes(layer));
 
 /** What a cell of the table comes to. */
 export interface Found {
@@ -181,8 +186,8 @@ export interface Found {
 }
 
 /**
- * What reads wrong at the bottom of `nesting`: a label off under 2.8, one on under 4.5, and one off as loud as the same one
- * on, on any one ground. On the page, and on what is see-through over it, one on has the ink it has on the bare page.
+ * What reads wrong at the bottom of `nesting`: a label off under 2.8 or under the best there is, one on under 4.5, and one off as loud as the same one
+ * on, on any one ground. On the page, and on what is see-through over it, one on has the ink it has on the bare page, which may be too faint to have a quieter one ({@link FAINT_ENABLED}).
  */
 export const foundIn = (nesting: readonly WebLayer[], paints: Paints, looks: Record<string, Look>, onPage: Record<string, Look>): Found => {
   const grounds = groundsUnder(nesting, paints);
@@ -191,12 +196,13 @@ export const foundIn = (nesting: readonly WebLayer[], paints: Paints, looks: Rec
   for (const [id, look] of Object.entries(looks)) {
     const isOn = id.startsWith('on ');
     const low = reading(look, grounds);
-    const isRead = isOn && isPage ? look.ink === onPage[id]?.ink : low >= (isOn ? 4.5 : 2.8);
-    if (isOn && !isPage && !isRead && !isReadable(look, grounds)) {
+    const isRead = isOn && isPage ? look.ink === onPage[id]?.ink : low >= (isOn ? 4.5 : Math.min(2.8, bestOn(look, grounds)));
+    if (isOn && !isPage && !isRead && bestOn(look, grounds) < 4.5) {
       found.noInk.push(`${id} ${low.toFixed(2)}`);
       continue;
     }
-    const twin = isOn ? looks[id.replace('on ', 'off ')] : undefined;
+    const isFaint = isPage && FAINT_ENABLED[paints.mode].includes(`${id.slice('on '.length)} of ${paints.theme.palette.primary.main.toLowerCase()}`);
+    const twin = isOn && !isFaint ? looks[id.replace('on ', 'off ')] : undefined;
     if (!isRead) found.wrong.push(`${id} ${low.toFixed(2)}`);
     if (twin && grounds.some((ground) => reading(twin, [ground]) >= reading(look, [ground]))) found.wrong.push(`${id} is no louder than off`);
   }

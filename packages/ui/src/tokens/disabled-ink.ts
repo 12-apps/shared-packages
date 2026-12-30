@@ -1,7 +1,7 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, isReadable } from './color';
 import { type DisabledLabelRange, resolveContrast } from './contrast.core';
-import { absoluteOver, inkOn, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
+import { absoluteOver, holdContrast, inkOn, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
 import { cardSurfaces, type InkTheme, nearestHeld } from './ink-for';
 import { backOnPage, controlFill, isOnOwnFill } from './page-around';
 import { remember } from './remember';
@@ -68,7 +68,11 @@ interface Around {
   lit: string | undefined;
 }
 
-/** `from`, or white or black where that cannot be read, laid thicker and thicker by the walk of every other ink ({@link nearestHeld}). */
+/**
+ * `from`, or white or black where that cannot be read, laid thicker and thicker by the walk of every other ink
+ * ({@link nearestHeld}). On stops so far apart that neither end is read on both, the shade between them that
+ * reads best on its worst one takes their place, and is laid as thin as the range asks.
+ */
 function solvedOn(grounds: readonly string[], range: DisabledLabelRange, from: string, { isNamed, lit }: Around): string {
   const { reads, lands } = rangeOn(grounds, range);
   const quieten = (solid: string): string => {
@@ -78,9 +82,12 @@ function solvedOn(grounds: readonly string[], range: DisabledLabelRange, from: s
     // Grounds too far apart for the aim take the minimum on the worst, which passes the maximum least; where that lands no better, those a caller names (a gradient's stops) keep the aim.
     return lands(aimed) || (isNamed && !lands(least)) ? aimed : least;
   };
-  const quiet = quieten(worstRatio(from, grounds, 0) >= range.min ? from : absoluteOver(grounds, ABSOLUTE_INK));
+  const isRead = (solid: string): boolean => worstRatio(solid, grounds, 0) >= range.min;
+  // No shade makes an endless ratio, so the walk answers with the best there is.
+  const end = absoluteOver(grounds, ABSOLUTE_INK);
+  const quiet = quieten([from, end].find(isRead) ?? holdContrast(end, grounds, Infinity, ABSOLUTE_INK));
   // On stops too far apart, the ink of the label that is on, quietened, is the one that stays under it on both.
-  return lit && !lands(quiet) && worstRatio(lit, grounds, 0) >= range.min ? quieten(lit) : quiet;
+  return lit && !lands(quiet) && isRead(lit) ? quieten(lit) : quiet;
 }
 
 /**

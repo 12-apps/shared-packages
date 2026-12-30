@@ -21,7 +21,7 @@ import { Card } from '../../layout/Card';
 import { Sidebar } from '../../layout/Sidebar';
 import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook } from './__tests__/button-css';
 import { type Look, MODES } from './__tests__/Button.disabled.cases';
-import { DRAWN, foundIn, type Found, NO_INK, said, themeOf, WEB_NESTINGS, type WebLayer } from './__tests__/Button.nested.cases';
+import { DRAWN, foundIn, type Found, NO_INK, said, STOPS, themeOf, WEB_NESTINGS, type WebLayer } from './__tests__/Button.nested.cases';
 import { Button } from './Button';
 
 afterEach(cleanup);
@@ -64,7 +64,7 @@ const LAYERS: Record<WebLayer, Within> = {
 type Mode = (typeof MODES)[number];
 
 /** The buttons as they are drawn inside `nesting`, at rest and under a pointer. */
-const looksIn = (nesting: readonly WebLayer[], mode: Mode, stops: 'near' | 'far'): Record<string, Look>[] => {
+const looksIn = (nesting: readonly WebLayer[], mode: Mode, stops: keyof typeof STOPS): Record<string, Look>[] => {
   render(
     <ThemeProvider theme={createTheme(muiThemeOptionsFrom(themeOf(mode, stops)))}>
       <ForgetsItsRules />
@@ -76,7 +76,7 @@ const looksIn = (nesting: readonly WebLayer[], mode: Mode, stops: 'near' | 'far'
   return looks;
 };
 
-const found = (nesting: readonly WebLayer[], mode: Mode, stops: 'near' | 'far'): ReturnType<typeof foundIn> => {
+const found = (nesting: readonly WebLayer[], mode: Mode, stops: keyof typeof STOPS): ReturnType<typeof foundIn> => {
   const theme = themeOf(mode, stops);
   const painted = { theme, mode, stops: [theme.palette.primary.main, theme.palette.secondary.main] };
   const onPage = looksIn([], mode, stops);
@@ -85,7 +85,7 @@ const found = (nesting: readonly WebLayer[], mode: Mode, stops: 'near' | 'far'):
 };
 
 describe('a web Button in every nesting of grounds', () => {
-  it.each(MODES.flatMap((mode) => (['near', 'far'] as const).flatMap((stops) => WEB_NESTINGS.map((nesting) => ({ mode, stops, nesting, name: said(nesting) })))))('reads on and off: $name, $mode, $stops stops', ({ mode, stops, nesting, name }) => {
+  it.each(MODES.flatMap((mode) => (['near', 'far', 'opposite'] as const).flatMap((stops) => WEB_NESTINGS.map((nesting) => ({ mode, stops, nesting, name: said(nesting) })))))('reads on and off: $name, $mode, $stops stops', ({ mode, stops, nesting, name }) => {
     const { wrong, noInk } = found(nesting, mode, stops);
     expect({ wrong, isDeclared: noInk.length > 0 }, noInk.join('; ')).toEqual({ wrong: [], isDeclared: NO_INK.web[stops][mode].includes(name) });
   });
