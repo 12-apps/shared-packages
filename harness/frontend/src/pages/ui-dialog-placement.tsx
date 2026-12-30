@@ -3,7 +3,25 @@ import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialo
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+
+const placementFor = (query: URLSearchParams) =>
+  placeByWidth(
+    query.get('body') === 'columns'
+      ? { columns: { media: 340, content: 420 }, footerHidden: query.get('fold') === '1' }
+      : { topOffset: 40, endWidth: 420 },
+  );
+
+/** The two named columns and their own close button. */
+function Columns({ lines, own, onClose }: { lines: ReactNode[]; own: boolean; onClose: () => void }) {
+  return (
+    <>
+      <Box {...DIALOG_COLUMN.close}><Button onClick={onClose}>Close</Button></Box>
+      <Box {...DIALOG_COLUMN.media} data-testid="placement-media">{lines.slice(0, 30)}</Box>
+      <Box {...DIALOG_COLUMN.content} data-testid="placement-content" style={own ? { overflowY: 'auto' } : undefined}>{lines.slice(30)}</Box>
+    </>
+  );
+}
 
 /**
  * FUT-9457's `placement` through the PUBLISHED web build, from its own subpath.
@@ -31,18 +49,12 @@ export function UiDialogPlacementPage() {
         aria-label={columns ? 'Lemonade' : undefined}
         onClose={close}
         dataTestId="placement-dialog"
-        placement={placeByWidth(columns ? { columns: { media: 340, content: 420 }, footerHidden: query.get('fold') === '1' } : { topOffset: 40, endWidth: 420 })}
+        placement={placementFor(query)}
       >
         {body === 'raw' && lines}
         {body === 'column' && <Box data-testid="placement-column" style={{ flex: '1 1 auto', overflowY: 'auto' }}>{lines}</Box>}
         {!body && <DialogContent>{lines}</DialogContent>}
-        {columns && (
-          <>
-            <Box {...DIALOG_COLUMN.close}><Button onClick={close}>Close</Button></Box>
-            <Box {...DIALOG_COLUMN.media} data-testid="placement-media">{lines.slice(0, 30)}</Box>
-            <Box {...DIALOG_COLUMN.content} data-testid="placement-content" style={query.get('own') ? { overflowY: 'auto' } : undefined}>{lines.slice(30)}</Box>
-          </>
-        )}
+        {columns && <Columns lines={lines} own={query.has('own')} onClose={close} />}
         <DialogActions>
           <Button onClick={close}>Add</Button>
         </DialogActions>
