@@ -78,6 +78,11 @@ describe('BoxButton (native)', () => {
     });
   });
 
+  it('draws no border at borderWidth 0', () => {
+    render(<BoxButton bordered borderWidth={0} dataTestId="bare">Mostrar</BoxButton>);
+    expect(screen.getByTestId('bare').style.borderTopWidth).toBe('0px');
+  });
+
   it('is announced as disabled and does nothing then, disabled or inert', () => {
     const onClick = vi.fn();
     render(

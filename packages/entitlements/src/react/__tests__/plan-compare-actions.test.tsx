@@ -6,14 +6,13 @@
  * survive), one row or one whole row each, no action without compared rows, and
  * the optional subtitle, footnote and illustration.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { ComparisonTier, TenantPlanPayload } from '../../plan-wire';
 import { createWebEntitlements } from '../create-web-entitlements';
 import { openPlanCompare, type PlanCompareProps } from '../plan-compare-dialog';
-import { fitsOneRow } from '../plan-compare-each';
 import { PT_BR_ENTITLEMENTS_WEB_COPY } from '../pt-BR';
 import type { EntitlementsLinkProps, WebEntitlementsConfig } from '../web-config';
 
@@ -104,23 +103,17 @@ describe('the link adapter contract', () => {
 });
 
 describe('one row, or one whole row each', () => {
-  it('fits side by side only while the longest label fits one line in a column', () => {
-    const base = { gap: 8, count: 2, buttonPadding: 24 };
-    // 2 x (100 + 24) + 8 = 256
-    expect(fitsOneRow({ ...base, width: 256, longestLabel: 100 })).toBe(true);
-    expect(fitsOneRow({ ...base, width: 255, longestLabel: 100 })).toBe(false);
-    // The longest label decides, not the average: columns are equal.
-    expect(fitsOneRow({ ...base, width: 256, longestLabel: 130 })).toBe(false);
-    expect(fitsOneRow({ ...base, width: 0, longestLabel: 500 })).toBe(true);
-    expect(fitsOneRow({ ...base, count: 1, width: 124, longestLabel: 100 })).toBe(true);
-  });
-
-  it('draws the row layout where nothing can be measured', async () => {
+  it('offers every upgrade, in the payload order, as equal choices of one group', async () => {
     mount([FREE, tier('pro', 'Pro'), MAX]);
-    await screen.findByTestId('plan-compare-learn-max');
-    expect(screen.getByTestId('plan-compare-each').firstElementChild?.getAttribute('data-layout')).toBe(
-      'row',
-    );
+    const max = await screen.findByTestId('plan-compare-learn-max');
+    const row = screen.getByTestId('plan-compare-each');
+    const links = within(row).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Conhecer o Pro', 'Conhecer o Max']);
+    expect(links[1]).toBe(max);
+    // Side by side, in columns of one width: neither plan is drawn smaller.
+    const { display, gridTemplateColumns } = getComputedStyle(row);
+    expect(display).toBe('grid');
+    expect(gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))');
   });
 });
 

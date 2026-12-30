@@ -11,7 +11,7 @@ import { useState, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { createPlanApi } from './plan-api';
@@ -25,6 +25,34 @@ interface UpgradeTarget {
   feature?: string;
 }
 
+/** Where one ask stands: not sent, on its way, received, or refused. */
+interface UpgradeAsk {
+  sent: boolean;
+  pending: boolean;
+  error: Error | null;
+}
+
+export type UpgradeAskState = [ask: UpgradeAsk, setAsk: (next: UpgradeAsk) => void];
+
+/** One ask, not sent yet. A surface that moves its button keeps this above it. */
+export function useUpgradeAsk(): UpgradeAskState {
+  return useState<UpgradeAsk>({ sent: false, pending: false, error: null });
+}
+
+/**
+ * The ref of an answer to a press, a refusal with the button to try again: it
+ * comes into view as it appears, where the button scrolls with the rows. It goes
+ * on a box around the `Alert`, never on the `Alert`: that one enters smaller and
+ * lifted, and the scroll would measure it there and stop short of its last line.
+ * A device's view has no such call, and nothing there moves the page off the
+ * answer: it takes the button's place.
+ */
+function showAnswer(node: object | null): void {
+  if (node !== null && 'scrollIntoView' in node) {
+    if (typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' });
+  }
+}
+
 /**
  * The ask-for-the-plan action. Mirrors the plan page's gate: the WRITE requires
  * `plan:request` server-side, so a caller without it gets told which plan
@@ -35,22 +63,22 @@ export function UpgradeCta({
   target,
   planName,
   config,
+  ask: kept,
 }: {
   target: UpgradeTarget;
   planName: string | null;
   config: ResolvedWebConfig;
+  /** The ask a surface keeps itself; without it the button keeps its own. */
+  ask?: UpgradeAskState;
 }): JSX.Element | null {
-  const [state, setState] = useState<{ sent: boolean; pending: boolean; error: Error | null }>({
-    sent: false,
-    pending: false,
-    error: null,
-  });
+  const own = useUpgradeAsk();
+  const [state, setState] = kept ?? own;
   const copy = config.copy.upsell;
   const { requiredPlan, feature } = target;
   if (requiredPlan === null) return null;
   if (!config.canRequestPlanChange) {
     return (
-      <Text as="div" size="sm" color="secondary" data-testid="upsell-ask-admin">
+      <Text align="start" size="sm" color="secondary" dataTestId="upsell-ask-admin">
         {copy.askAdmin}
       </Text>
     );
@@ -59,9 +87,11 @@ export function UpgradeCta({
     // Never the raw plan key, not even here: while the commercial name is
     // still loading, `requestReceived` gets null and drops the clause.
     return (
-      <Alert severity="info" data-testid="upsell-request-sent">
-        {copy.requestReceived({ planName })}
-      </Alert>
+      <Box ref={showAnswer}>
+        <Alert variant="info" data-testid="upsell-request-sent">
+          {copy.requestReceived({ planName })}
+        </Alert>
+      </Box>
     );
   }
   const ask = (): void => {
@@ -79,16 +109,16 @@ export function UpgradeCta({
       );
   };
   return (
-    <Stack spacing={1}>
+    <Box ref={state.error === null ? undefined : showAnswer} gap={1}>
       {state.error === null ? null : (
-        <Alert severity="error" data-testid="upsell-request-error">
+        <Alert variant="danger" data-testid="upsell-request-error">
           {state.error.message}
         </Alert>
       )}
       <Button size="sm" fullWidth disabled={state.pending} data-testid="upsell-cta" onClick={ask}>
         {copy.requestAction}
       </Button>
-    </Stack>
+    </Box>
   );
 }
 
@@ -109,9 +139,9 @@ export function PlanPitchLine({
   if (planName === null) return null;
   const { prefix, suffix } = config.copy.upsell.planPitch;
   return (
-    <Text as="div" data-testid="upsell-plan-name">
+    <Text align="start" dataTestId="upsell-plan-name">
       {prefix}
-      <strong>{planName}</strong>
+      <Text weight="bold">{planName}</Text>
       {suffix}
     </Text>
   );

@@ -161,6 +161,13 @@ export interface LinkBaseProps {
   minTapHeight?: number;
   /** `appearance="button"` only: the button fills the room across its container, as `Button`'s. */
   fullWidth?: boolean;
+  /**
+   * `appearance="button"` only: a label that does not fit breaks onto more
+   * lines, as `Button`'s. The web label already does, so it changes nothing
+   * there; on native it is otherwise one line ending in an ellipsis. The button
+   * needs a width to wrap in (`fullWidth`, or a parent that caps it).
+   */
+  wrapLabel?: boolean;
   /** A disabled link is drawn muted and goes nowhere. */
   disabled?: boolean;
   /** Accessible name when the children are not text (an icon). */

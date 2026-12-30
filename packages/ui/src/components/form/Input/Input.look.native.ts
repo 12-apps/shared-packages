@@ -18,6 +18,8 @@ import {
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { fieldLabelInk } from '../../../tokens/field-label';
+import { fillAround, isAsTyped, type SurfaceKeys } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
@@ -272,9 +274,13 @@ export function fieldLook(
   };
 }
 
+/** The focused label: held on the fill of the `Box` around, and on the page and the field's paper where there is none. */
+const focusedLabelInk = (theme: UiTheme & SurfaceKeys): string =>
+  isAsTyped(theme) && fillAround(theme) ? heldOnFill(theme, theme.palette.primary.main) : fieldLabelInk(theme);
+
 /**
  * The label's ink. MUI's `FormLabel` is `text.secondary`, the focus colour is
- * the palette's `main`, and error and disabled are declared after it and win.
+ * the palette's `main` held as a word, and error and disabled are declared after it and win.
  */
 export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValue, state: FieldState): TextStyle {
   const ink = state.disabled
@@ -284,7 +290,7 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
       : state.warning
         ? theme.palette.warning.main
         : state.focused
-          ? heldOnFill(theme, theme.palette.primary.main)
+          ? focusedLabelInk(theme)
           : wordHere(theme, 'secondary');
 
   return {

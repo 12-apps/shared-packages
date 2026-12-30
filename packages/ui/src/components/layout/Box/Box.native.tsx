@@ -183,6 +183,12 @@ export function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
   return { borderRadius: corner.unit === 'x' ? corner.value * theme.radius.md : corner.value };
 }
 
+/** A `rem(N)` gap as a `View` draws it, N dp; nothing for any other value. */
+export function remGapStyle(gap: unknown): { gap?: number } {
+  const parsed = parseCorner(gap);
+  return parsed?.unit === 'rem' ? { gap: parsed.value } : {};
+}
+
 /** Both handlers: the caller's own `onLayout`, and the measure a grid or a container needs. */
 function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, measure: (event: LayoutChangeEvent) => void) {
   return (event: LayoutChangeEvent) => {
@@ -299,7 +305,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout) };
+  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);
