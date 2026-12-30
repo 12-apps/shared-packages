@@ -97,7 +97,7 @@ function PanelHeader({ copy, name, held, onClose }: { copy: TenantLifecycleCopy;
       <Box flex={1} minWidth={0}>
         <Heading level="h2" size="h5">{copy.platformArchiveTitle(name)}</Heading>
       </Box>
-      <Button variant="ghost" color="neutral" size="sm" aria-label={copy.closeLabel} disabled={held} onClick={onClose} dataTestId="archive-close" minTapHeight={TAP}>
+      <Button variant="ghost" color="neutral" size="sm" aria-label={copy.closeLabel} disabled={held} onClick={onClose} dataTestId="archive-close" minTapHeight={TAP} paddingX="px(10)">
         <GlyphIcon glyph={Close} size="md" color="inherit" />
       </Button>
     </Box>

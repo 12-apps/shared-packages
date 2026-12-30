@@ -47,7 +47,7 @@ export function ClosingBannerScreen({ slug, copy }: ClosingBannerProps): JSX.Ele
         </Box>
         {reopen.isError ? (
           <Box role="alert" mt={1} dataTestId="closing-banner-error">
-            <Text {...drawnAs('div')} color="danger" ink="dark" size="sm" lineHeight={1.43}>{reopen.error?.message}</Text>
+            <Text {...drawnAs('div')} color="danger" ink="onTint" size="sm" lineHeight={1.43}>{reopen.error?.message}</Text>
           </Box>
         ) : null}
         <Box direction="row" mt={1}>
