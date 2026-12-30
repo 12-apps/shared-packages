@@ -1,4 +1,4 @@
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_SONNER_LABELS } from '../../../copy/en-US.sonner';
 import Box from '@mui/material/Box/index.js';
 import Portal from '@mui/material/Portal/index.js';
 import React, { createContext, useCallback, useContext, useRef,useState, useMemo } from 'react';
@@ -112,7 +112,7 @@ const SonnerToaster: React.FC<{
   toasts: SonnerItem[];
   onDismiss: (id: string) => void;
   hiddenCountLabel?: (hiddenCount: number) => string;
-}> = ({ toasts, onDismiss, hiddenCountLabel = EN_US_UI_LABELS.sonner.hiddenCount }) => {
+}> = ({ toasts, onDismiss, hiddenCountLabel = EN_US_SONNER_LABELS.hiddenCount }) => {
   // Limit visible toasts to prevent overflow
   const { visible, hiddenCount } = visibleSonners(toasts);
 

@@ -38,6 +38,7 @@ const INPUTS: readonly DocumentInput[] = [
   { kind: "RELEASE" },
   { kind: "WARN" },
   { kind: "RESIGN", answer: SIGNED, sale: aDocument().sale, totals: aDocument().totals, buyerTaxId: null, xmlKey: "x" },
+  { kind: "GIVE_UP" },
 ];
 
 const AT = "2026-11-20T15:31:00.000Z";
@@ -99,6 +100,15 @@ describe("random transition sequences", () => {
     }
   });
 
+  it("enter ABANDONED only by giving up a rejected contingency NFC-e, and never leave it (FUT-9466)", () => {
+    for (const { seed, accepted, contingency } of WALKS) {
+      for (const step of accepted) {
+        if (step.to === "ABANDONED") expect([contingency, step.kind, step.from], `seed ${seed}`).toEqual([true, "GIVE_UP", "REJECTED"]);
+        expect(step.from, `seed ${seed}: a step left ABANDONED`).not.toBe("ABANDONED");
+      }
+    }
+  });
+
   it("never step to AUTHORIZED from REJECTED, DENIED, REPLACED or CANCELLED", () => {
     for (const { seed, accepted } of WALKS) {
       for (const step of accepted) {
@@ -107,14 +117,16 @@ describe("random transition sequences", () => {
     }
   });
 
-  it("keep DENIED, REPLACED and CANCELLED final; REJECTED leaves only for CONTINGENCY (resend) or SUBMITTED (found SEFAZ's)", () => {
+  it("keep DENIED, REPLACED and CANCELLED final; REJECTED leaves only for CONTINGENCY (resend), ABANDONED (given up) or SUBMITTED (found SEFAZ's)", () => {
     for (const { seed, accepted, contingency } of WALKS) {
       for (const step of accepted) {
         if (["DENIED", "REPLACED", "CANCELLED"].includes(step.from)) expect(step.to, `seed ${seed}`).toBe(step.from);
         if (step.from === "REJECTED" && step.to !== "REJECTED") {
-          // A contingency NFC-e resent after correction, or an online number a lookup found SEFAZ's (back to SUBMITTED).
-          const expected = contingency ? [true, "RESIGN", "CONTINGENCY"] : [false, "LOOKUP", "SUBMITTED"];
-          expect([contingency, step.kind, step.to], `seed ${seed}`).toEqual(expected);
+          // A contingency NFC-e resent after correction or given up, or an online number a lookup found SEFAZ's (back to SUBMITTED).
+          const expected = contingency
+            ? [[true, "RESIGN", "CONTINGENCY"], [true, "GIVE_UP", "ABANDONED"]]
+            : [[false, "LOOKUP", "SUBMITTED"]];
+          expect(expected, `seed ${seed}`).toContainEqual([contingency, step.kind, step.to]);
         }
       }
     }
@@ -123,7 +135,7 @@ describe("random transition sequences", () => {
   it("cover every state across the seeds", () => {
     const seen = new Set(statesVisited(WALKS));
     expect([...seen].sort()).toEqual(
-      ["AUTHORIZED", "CANCELLED", "CONTINGENCY", "DENIED", "PENDING", "REJECTED", "REPLACED", "SUBMITTED"],
+      ["ABANDONED", "AUTHORIZED", "CANCELLED", "CONTINGENCY", "DENIED", "PENDING", "REJECTED", "REPLACED", "SUBMITTED"],
     );
   });
 });

@@ -6,7 +6,7 @@ import { headerInk } from './Chart.words';
 import type { ChartRenderContext } from './chart-context';
 import { centreTexts } from './chart-reading.base';
 import { cutWords, faceOf, ROUNDING, shareToFit, widthOf, type Face } from './chart-words';
-import { uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
 import { remPx } from '../../../tokens/relative';
 
 /** Each centre line's size, over the chart's type size, and its weight. */

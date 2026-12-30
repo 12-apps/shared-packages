@@ -13,7 +13,7 @@ import { APPLE_LOGO_PATH, FACEBOOK_LOGO_PATH, GOOGLE_LOGO_PATHS, SOCIAL_LOGO_VIE
 import type { SocialLogoProps } from './social-login-button.types.native';
 import type { InlineLevel } from '../platform/inline-level';
 import { useUiTheme } from '../provider/use-ui-theme.native';
-import { SOCIAL_BRAND } from '../tokens/ink.core';
+import { SOCIAL_BRAND } from '../tokens/social-brand.core';
 
 const GOOGLE_COLOURS = ['blue', 'green', 'yellow', 'red'] as const;
 

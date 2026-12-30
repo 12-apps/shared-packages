@@ -1,6 +1,6 @@
 import { BLOCK_GROUND_ALPHA, CHIP_HOVER_PAPER_ALPHA_DARK, CHIP_PAPER_ALPHA_DARK, HIGHLIGHT_WASH_ALPHA, INLINE_WASH_ALPHA } from './Code.metrics';
 import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { inkFor, type InkTheme } from '../../../tokens/ink-for';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
 import { heldOnFill } from '../../../tokens/words-on-fill';

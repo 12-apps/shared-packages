@@ -7,7 +7,7 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
   — a caller should not have to learn that.
 */
 export { contrastText, inkOver };
-import type { BrandPalette, PaletteExtras, PaletteGreyAccent, UiSolvedColor } from './brand-palette.types';
+import type { PaletteExtras, PaletteGreyAccent, SolvedBrandColors, UiSolvedColor } from './brand-palette.types';
 import { brandRole } from './brand-role';
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
 import {
@@ -18,6 +18,7 @@ import {
   type ResolvedDensity,
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
+import { DEFAULT_BRAND } from './default-brand';
 import { resolveContrast, type StatedContrast, type UiContrastOptions } from './contrast.core';
 import { type DeclaredRole, inkOfSeed } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
@@ -33,6 +34,7 @@ export type { DensityLevel, ResolvedDensity };
 // Tables in a module of their own: a component that reads one does not load the theme builder.
 export { FONT_WEIGHTS, TYPE_SIZES, WEB_FONT_FAMILY, WEB_MONOSPACE_FONT_FAMILY } from './type-tables';
 export type { UiFontWeight, UiHeadingStep, UiTypeStep } from './type-tables';
+export { DEFAULT_BRAND };
 
 /**
  * THE THEME BOTH RENDERERS READ.
@@ -155,11 +157,11 @@ export type UiPaletteSeed = string | Partial<Omit<UiPaletteColor, keyof UiSolved
 export interface UiThemeOptions {
   mode?: UiThemeMode;
   /**
-   * Every colour, solved from two brand colours by `solveBrandPalette` of `@12-apps/ui/tokens/brand-palette`, and copied
-   * as it is. The mode and the contrast are the palette's. A role stated in `palette` wins over the solved one.
+   * Every colour, solved from two brand colours by `solveBrandPalette` or `solveBrandColors` of
+   * `@12-apps/ui/tokens/brand-palette`, and copied as it is. The mode and the contrast are the palette's. A role stated in `palette` wins over the solved one.
    * A `RangeError` where another `mode` or `contrast`, or a `palette.background`, is stated beside it.
    */
-  brandPalette?: BrandPalette;
+  brandPalette?: SolvedBrandColors;
   palette?: Partial<{
     primary: UiPaletteSeed;
     secondary: UiPaletteSeed;
@@ -220,16 +222,6 @@ export const GREY: Record<UiGreyStep, string> = {
   700: '#616161',
   800: '#424242',
   900: '#212121',
-};
-
-/**
- * The platform's own seeds. The pair `@12-apps/ui`'s Storybook preview and
- * `@12-apps/app-shell`'s `DEFAULT_THEME_TOKENS` both carry — keep the three in
- * step if the design tokens change.
- */
-export const DEFAULT_BRAND: Record<UiThemeMode, { primary: string; secondary: string }> = {
-  light: { primary: '#6366F1', secondary: '#8B5CF6' },
-  dark: { primary: '#818CF8', secondary: '#A78BFA' },
 };
 
 /** MUI's semantic defaults per mode. These are declared shades, not derived. */
@@ -330,7 +322,7 @@ export const NEUTRAL: UiPaletteColor = {
 
 /** The mode and the contrast of a theme: a solved palette brings its own, and its inks read on no other. */
 function basisOf({ brandPalette: solved, palette, ...options }: UiThemeOptions): Pick<UiTheme, 'mode' | 'contrast'> {
-  const from: Partial<BrandPalette> = solved ?? {};
+  const from: Partial<SolvedBrandColors> = solved ?? {};
   const mode = options.mode ?? from.mode ?? 'light';
   const contrast = resolveContrast(options.contrast ?? from.contrast);
   if (solved && (palette?.background || mode !== solved.mode || String(Object.values(contrast)) !== String(Object.values(solved.contrast)))) {
@@ -345,7 +337,7 @@ function paletteOf({ brandPalette: solved, palette: seeds = {} }: UiThemeOptions
   const defaults = MODE_DEFAULTS[mode];
   const ground = { palette: { background: { ...defaults.background, ...solved?.background, ...seeds.background } }, contrast };
   /** The role with its colour as a word beside it: what every text of this theme reads. */
-  const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main }) });
+  const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main, ofRole: true }) });
   const role = (key: Exclude<UiPaletteKey, 'neutral'>, own: (seed?: UiPaletteSeed) => UiPaletteColor): UiPaletteColor =>
     (seeds[key] === undefined && solved?.uiPalette[key]) || inked(own(seeds[key]));
 

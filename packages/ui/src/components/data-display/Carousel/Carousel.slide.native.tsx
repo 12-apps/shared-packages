@@ -12,6 +12,7 @@ import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -33,9 +34,9 @@ const hasOwnText = (content: React.ReactNode): boolean =>
       : child !== '',
   );
 
-/** The ground and the inks of a slide's words: white on a scrim over a photo, the theme's text on the page. */
+/** The ground and the inks of a slide's words: white on a scrim over a photo, the theme's text on the page, held on the fill around in a filled `Box`. */
 function wordsLook(theme: UiTheme, overPhoto: boolean): { ground?: ViewStyle; primary: string; secondary: string } {
-  if (!overPhoto) return theme.palette.text;
+  if (!overPhoto) return { primary: wordHere(theme, 'primary'), secondary: wordHere(theme, 'secondary') };
   const ground = {
     backgroundColor: PHOTO_SCRIM,
     borderRadius: theme.spacing(2),
