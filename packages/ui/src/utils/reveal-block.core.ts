@@ -19,14 +19,29 @@ export interface RevealBox {
 /** An inset in px: a number, or a function read at every reveal (a bar whose height changes). */
 export type RevealInset = number | (() => number);
 
+/**
+ * The top inset: a {@link RevealInset}, or a function of where the reveal lands.
+ * `blockTop` is the block's top measured from the start of the scroller's
+ * content, which is the scroll position that puts it at the view's top with
+ * nothing covered. For a bar that is shown only past some scroll position.
+ */
+export type RevealTopInset = number | ((blockTop: number) => number);
+
 /** What `revealBlock` and `followBlock` take. */
 export interface RevealOptions {
   /** Px a sticky header covers at the top of the scroller. Default 0. */
-  topInset?: RevealInset;
+  topInset?: RevealTopInset;
   /** Px a sticky action bar covers at the bottom of the scroller. Default 0. */
   bottomInset?: RevealInset;
   /** Px kept between the block and the inset edge. Default {@link REVEAL_GAP}. */
   gap?: number;
+  /**
+   * `nearest` (default) scrolls only as far as the block needs to be read
+   * whole. `start` puts its top `gap` under the top inset, also when it is
+   * already in view. In a fixed layer (a dialog) whose content does not
+   * overflow, `start` moves nothing: never the page behind it.
+   */
+  align?: 'nearest' | 'start';
 }
 
 /**
