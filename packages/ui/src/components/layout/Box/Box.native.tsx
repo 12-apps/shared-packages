@@ -22,7 +22,7 @@ import type { BoxBaseProps } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { useKeptEnd } from './use-kept-end.native';
-import { useReveal } from './use-reveal';
+import { useReveal } from './use-reveal.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';

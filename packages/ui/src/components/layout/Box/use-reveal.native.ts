@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 /**
- * `revealKey`, for both renderers: hands the box's node to `reveal` when it is
+ * `revealKey`: hands the box's node to `reveal` when it is
  * first drawn with a key, and each time the key changes. Without a key the
  * caller's own ref is what the box carries.
  */
