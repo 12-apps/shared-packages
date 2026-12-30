@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * What the screens keep legible on their own (FUT-7314): the panel's close
- * button leaves the title its line when the reader's text is large, a
+ * button leaves the title its line when the reader's text is large and its
+ * two actions still share theirs, a
  * blocker's shortcut goes under its words when both do not fit, the banner's
  * button keeps to its column, and the banner's refusal reads on the amber
  * alert by night.
@@ -21,7 +22,7 @@ const { ArchivePanel } = createPlatformArchive(platformConfig());
 
 afterEach(cleanup);
 
-it("keeps the close button's sides as they are when the text grows", () => {
+function renderPanel(): void {
   render(
     <ArchivePanel
       open
@@ -35,8 +36,20 @@ it("keeps the close button's sides as they are when the text grows", () => {
       onClose={vi.fn()}
     />,
   );
+}
+
+it("keeps the close button's sides as they are when the text grows", () => {
+  renderPanel();
   const style = getComputedStyle(screen.getByTestId('archive-close'));
   expect([style.paddingLeft, style.paddingRight]).toEqual(['10px', '10px']);
+});
+
+it("keeps the sides of the panel's two actions as they are when the text grows, so both share a line", () => {
+  renderPanel();
+  for (const id of ['archive-confirm', 'archive-back']) {
+    const { paddingLeft, paddingRight } = getComputedStyle(screen.getByTestId(id));
+    expect([id, paddingLeft, paddingRight]).toEqual([id, '16px', '16px']);
+  }
 });
 
 it("puts a blocker's shortcut under its words, whole, when both do not fit", () => {
@@ -46,7 +59,8 @@ it("puts a blocker's shortcut under its words, whole, when both do not fit", () 
   const row = screen.getByTestId('close-blocker-admissions');
   expect(getComputedStyle(row).flexWrap).toBe('wrap');
   // The words start at their longest one, so the shortcut leaves the line only when that no longer fits.
-  expect(getComputedStyle(row.firstElementChild!)).toMatchObject({ flexBasis: 'min-content', flexGrow: '1', minWidth: '96px' });
+  const words = getComputedStyle(row.firstElementChild!);
+  expect([words.flexBasis, words.flexGrow, words.minWidth]).toEqual(['min-content', '1', '96px']);
   const go = getComputedStyle(screen.getByTestId('close-blocker-admissions-go'));
   expect([go.paddingLeft, go.paddingRight]).toEqual(['5px', '5px']);
 });

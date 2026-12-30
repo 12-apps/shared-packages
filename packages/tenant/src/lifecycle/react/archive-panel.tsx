@@ -153,17 +153,20 @@ interface ActionsProps {
   onClose: () => void;
 }
 
+/** The buttons' sides, which stay as they are when the text grows: at 200% the two still share a line, and the refusal above them stays in sight. */
+const SIDES = 'px(16)';
+
 /** The verb first, then the way back, from the left; what is missing beside them (or under them, when it does not fit). */
 function PanelActions({ copy, ready, held, pending, onConfirm, onClose }: ActionsProps): JSX.Element {
   return (
     <Box direction="row" gap={1.5} align="center" wrap bordered="top" px={GUTTER} pt={1.5} pb={2} dataTestId="archive-actions">
       <ButtonFit>
-        <Button wrapLabel color="danger" disabled={!ready} loading={held} onClick={onConfirm} labelSize={14} dataTestId="archive-confirm" minTapHeight={TAP}>
+        <Button wrapLabel color="danger" disabled={!ready} loading={held} onClick={onConfirm} labelSize={14} paddingX={SIDES} dataTestId="archive-confirm" minTapHeight={TAP}>
           {copy.closeAction}
         </Button>
       </ButtonFit>
       <ButtonFit>
-        <Button wrapLabel variant="outline" disabled={held} onClick={onClose} labelSize={14} dataTestId="archive-back" minTapHeight={TAP}>
+        <Button wrapLabel variant="outline" disabled={held} onClick={onClose} labelSize={14} paddingX={SIDES} dataTestId="archive-back" minTapHeight={TAP}>
           {copy.cancel}
         </Button>
       </ButtonFit>
