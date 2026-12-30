@@ -1,14 +1,17 @@
 "use client";
 
 import type { AiHostSelectCopy } from "./copy";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { GlyphIcon } from "@12-apps/ui/icons/GlyphIcon";
+import CheckCircle from "@12-apps/ui/icons/glyphs/CheckCircle";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxButton } from "@12-apps/ui/layout/BoxButton";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { AiHostGuide } from "../guide";
 import { HostBrandAvatar } from "./ai-icons";
+import { useCardPairs } from "./card-columns";
 
 /** One selectable assistant card (brand mark + name + kind, checked when active). */
 function HostCard({
@@ -22,42 +25,44 @@ function HostCard({
 }): React.JSX.Element {
   return (
     <Box
-      component="button"
-      type="button"
-      onClick={onSelect}
-      aria-pressed={active}
-      data-testid={`ai-host-card-${host.id}`}
-      sx={{
-        position: "relative",
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        p: 2,
-        borderRadius: 3,
-        cursor: "pointer",
-        textAlign: "left",
-        width: "100%",
-        border: 2,
-        borderColor: active ? "primary.main" : "divider",
-        bgcolor: active ? "action.selected" : "background.paper",
-        transition: (theme) => theme.transitions.create(["border-color", "background-color"]),
-        "&:hover": { borderColor: "primary.main" },
-      }}
+      radius={12}
+      borderWidth={2}
+      borderColor={active ? "primary" : "divider"}
+      bg={active ? "selected" : "paper"}
+      hover={{ borderColor: "primary" }}
+      transition="colors"
     >
-      <HostBrandAvatar brand={host.brand} size={40} />
-      <Box sx={{ minWidth: 0 }}>
-        <Text variant="body" weight="bold" as="span">
-          {host.label}
-        </Text>
-        <Text variant="caption" as="p" color="secondary">
-          {host.kind}
-        </Text>
-      </Box>
-      {active && (
-        <CheckCircleIcon
-          sx={{ position: "absolute", top: 10, right: 10, fontSize: 20, color: "primary.main" }}
-        />
-      )}
+      <BoxButton
+        type="button"
+        onClick={onSelect}
+        aria-pressed={active}
+        dataTestId={`ai-host-card-${host.id}`}
+        position="relative"
+        direction="row"
+        align="center"
+        gap={1.5}
+        p={2}
+        width="100%"
+        radius={10}
+        borderWidth={0}
+        bg="transparent"
+        cursor="pointer"
+      >
+        <HostBrandAvatar brand={host.brand} size={40} />
+        <Box shrink={1} minWidth={0}>
+          <Text variant="body" weight="bold" as="p" align="start" wrapAnywhere>
+            {host.label}
+          </Text>
+          <Text variant="caption" as="p" color="secondary" align="start">
+            {host.kind}
+          </Text>
+        </Box>
+        {active && (
+          <Box position="absolute" top="px(10)" right="px(10)" direction="row">
+            <GlyphIcon glyph={CheckCircle} size="px(20)" color="primary" />
+          </Box>
+        )}
+      </BoxButton>
     </Box>
   );
 }
@@ -80,8 +85,9 @@ export function HostSelectStep({
   onSelect: (hostId: string) => void;
   copy: AiHostSelectCopy;
 }): React.JSX.Element {
+  const columns = useCardPairs();
   return (
-    <Stack spacing={3} data-testid="ai-host-select">
+    <Stack gap={3} dataTestId="ai-host-select">
       <Box>
         <Text variant="heading" size="sm" as="h2">
           {copy.heading}
@@ -91,13 +97,7 @@ export function HostSelectStep({
         </Text>
       </Box>
 
-      <Box
-        sx={{
-          display: "grid",
-          gap: 2,
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-        }}
-      >
+      <Box columns={columns} gap={2}>
         {hosts.map((host) => (
           <HostCard
             key={host.id}
