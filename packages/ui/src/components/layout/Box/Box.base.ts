@@ -2,6 +2,7 @@ import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
 import type { BoxLengthExpression } from './box-expression';
+import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
@@ -118,7 +119,7 @@ export interface BoxRing {
   offset?: number;
 }
 
-export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
@@ -359,12 +360,11 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    */
   scrollMarginTop?: number;
   /**
-   * The room each control INSIDE the box keeps when the focus brings it into
-   * view, for a list that scrolls under a bar that sticks to an edge: with it, Tab never
-   * stops on a button behind the bar. `top` and `bottom` in spacing units like
-   * `mt`, or a CSS length expression when the bar's height is in a custom
-   * property. A control's own `scrollMarginTop` wins. Web only: nothing on
-   * native, where the platform scrolls nothing into view.
+   * The room each control INSIDE the box keeps when the focus brings it into view, for a list
+   * that scrolls under a bar that sticks to an edge: with it, Tab never stops on a button behind
+   * the bar. `top` and `bottom` in spacing units like `mt`, or a CSS length expression when the
+   * bar's height is in a custom property. A control's own `scrollMarginTop` wins. Web only:
+   * nothing on native, where the platform scrolls nothing into view.
    */
   controlsScrollMargin?: { top?: BoxScrollMargin; bottom?: BoxScrollMargin };
   testID?: string;
@@ -376,7 +376,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

@@ -48,6 +48,11 @@ describe('OffersTable — 6-pack unit price (FUT-436)', () => {
     expect(unitCell).not.toBeNull();
     expect(unitCell?.textContent).toBe('R$ 3,79');
 
+    // A single unit has no division to explain: its price carries no bubble.
+    const bubbles = Array.from(container.querySelectorAll('[title]'), (cell) => cell.getAttribute('title'));
+    expect(bubbles).toContain('R$ 22,74 ÷ 6 un = R$ 3,79');
+    expect(bubbles).not.toContain('R$ 4,29');
+
     // The pack total still appears — as the total, never as the unit price.
     const text = screen.getByTestId('offers-table').textContent ?? '';
     expect(text).toContain('R$ 3,79');
@@ -92,6 +97,7 @@ describe('OffersTable — out-of-area badge (FUT-491)', () => {
     const badge = screen.getByTestId('offer-outside-area-out-of-area');
     expect(badge.textContent).toContain('Fora da área de entrega');
     expect(badge.getAttribute('title')).toContain('região padrão da loja');
+    expect(getComputedStyle(badge).cursor).toBe('help');
     // Flagged, never hidden: the price is still on screen.
     expect(screen.getByTestId('offers-table').textContent).toContain('R$ 3,79');
   });
