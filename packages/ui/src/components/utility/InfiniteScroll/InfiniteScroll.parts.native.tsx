@@ -36,7 +36,7 @@ export const DefaultLoader: React.FC<{ loadingText: string }> = ({ loadingText }
 
 export const DefaultEndMessage: React.FC<{ endText: string }> = ({ endText }) => {
   const theme = useUiTheme();
-  return (
+  return ownWords(
     <View style={[styles.row, centred(theme)]}>
       <Text size="sm" color="secondary" align="center" style={styles.shrink}>
         {endText}

@@ -88,6 +88,11 @@ describe('text on a native Box', () => {
     expect(look('t')).toEqual(stated({ color: 'danger' }));
   });
 
+  it('takes `noWrap={false}` for an answer: from a Text, and from a nearer container', () => {
+    draw(<Box text={{ noWrap: true }}><Text noWrap={false} testID="own">Ana</Text><Box text={{ noWrap: false }}><Text testID="near">Ana</Text></Box></Box>);
+    expect([look('own'), look('near')]).toEqual([stated({}), stated({})]);
+  });
+
   it('leaves the lines of a Text that says where they break', () => {
     draw(<Box text={{ noWrap: true }}><Text lines={2} testID="lines">Ana</Text><Text preserveLines testID="kept">Ana</Text></Box>);
     expect(look('lines')).toEqual(stated({ lines: 2 }));
@@ -130,6 +135,14 @@ describe('a native text inside a text', () => {
     cleanup();
     draw(<Box><Text>De <Text color="danger" testID="t">Ana</Text></Text></Box>);
     expect(inside).toEqual(look('t'));
+  });
+
+  it('an InlineText straight in a container takes no side and no breaks from it: it stays in the line', () => {
+    draw(<Box text={{ color: 'danger', align: 'center', noWrap: true, wrapAnywhere: true }}><InlineText testID="t">Ana</InlineText></Box>);
+    const taken = look('t');
+    cleanup();
+    draw(<Box text={{ color: 'danger' }}><InlineText testID="t">Ana</InlineText></Box>);
+    expect(taken).toEqual(look('t'));
   });
 
   it('an InlineText takes the colour of the Text it stands in, or of the container when it stands in none', () => {

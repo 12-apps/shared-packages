@@ -354,8 +354,8 @@ A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 - **A key left out and a key set to `undefined` are the same.** A `Text` with
   `color={undefined}` takes the box's colour.
 - `Heading` takes `color` and `align`: it has no other of these props.
-- `InlineText` takes the `color` and the `ink` of the box it stands in. Inside a
-  `Text` it follows that `Text`, as before.
+- `InlineText` takes the `color` and the `ink` of the box it stands in, and
+  no other key: it stays in its line. Inside a `Text` it follows that `Text`, as before.
 - A `Text` that states `lines` or `preserveLines` ignores the box's `noWrap`.
 - A bare string is not a `Text`: `text` does not reach it. Write the words in a
   `Text`.

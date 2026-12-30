@@ -62,5 +62,5 @@ export const wordsInside = (props: WordsAroundProps, children: React.ReactNode):
 export const ownWords = (children: React.ReactNode): React.JSX.Element => saying(NOTHING, children);
 
 /** A text's children: they keep the container's colour and ink, and stay in the line of the text. One of raw HTML takes no child at all. */
-export const inLine = ({ within }: Around, children: React.ReactNode): React.ReactNode =>
+export const inLine = <Children extends React.ReactNode>({ within }: Around, children: Children): Children | React.JSX.Element =>
   within && children ? saying(within, children) : children;
