@@ -11,6 +11,7 @@ import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -193,13 +194,15 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
         {children}
       </ContextTrigger>
       <HostlessModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
-        <View style={StyleSheet.absoluteFill} onTouchStart={claimForMenu} {...{ onContextMenu: claimForMenu }}>
-          {/* The right click and the new press reach this from the backdrop: the shared one takes only a press. */}
-          <View style={StyleSheet.absoluteFill} {...closeByRightClick}>
-            <Backdrop testID={`${testID}-backdrop`} onPress={close} />
+        <OverlayScope>
+          <View style={StyleSheet.absoluteFill} onTouchStart={claimForMenu} {...{ onContextMenu: claimForMenu }}>
+            {/* The right click and the new press reach this from the backdrop: the shared one takes only a press. */}
+            <View style={StyleSheet.absoluteFill} {...closeByRightClick}>
+              <Backdrop testID={`${testID}-backdrop`} onPress={close} />
+            </View>
+            <Paper ref={ref} items={items} variant={variant} size={size} panel={panel} testID={testID} onFocus={onFocus} onPick={pick} onClose={close} />
           </View>
-          <Paper ref={ref} items={items} variant={variant} size={size} panel={panel} testID={testID} onFocus={onFocus} onPick={pick} onClose={close} />
-        </View>
+        </OverlayScope>
       </HostlessModal>
     </>
   );

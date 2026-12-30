@@ -305,6 +305,23 @@ describe('widthFrom', () => {
     expect(laid({ width: 300, widthFrom: { from: 'px(801)', container: 'page', size } })).toBe(300);
   });
 
+  it.each([
+    ['normal text', 1],
+    ['double text', 2],
+  ])("keeps a column's room for its characters at %s", (_name, scale) => {
+    const laid = (column: Partial<GridColumn<Row>>): number | undefined => {
+      const drawn: GridColumn<Row>[] = [{ ...nameColumn, ...column }, nameColumn];
+      return layoutGridColumns(drawn, 200, 1, 0, fitGridColumns(drawn, rows, 'normal', scale)).widths[0];
+    };
+    // 16 characters of 14 px type at 0.6 em, and 16 px of padding on each side.
+    const room = Math.ceil(16 * 0.6 * 14 * scale + 32);
+    expect(laid({ minChars: 16 })).toBe(room);
+    expect(laid({ minChars: 16, width: 40, maxWidth: 60 })).toBe(room);
+    expect(laid({ minChars: 16, minWidth: 900 })).toBe(900);
+    // Unset, the column is as wide as ever at any text size.
+    expect(laid({})).toBe(100);
+  });
+
   it('is drawn so, header and cell, as the measured container grows', async () => {
     const amounts: Row[] = [{ id: 'a', name: 'Pastel', qty: 1234 }];
     const narrowing: GridColumn<Row> = { ...qtyColumn, width: undefined, widthFrom: { from: 'px(800)', container: 'page', size: 30 } };

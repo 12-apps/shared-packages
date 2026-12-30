@@ -7,6 +7,7 @@ import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
+import { AuditTrailView } from './AuditTrailView';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
 import { RbacView } from './RbacView';
@@ -47,6 +48,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'email-previews': () => <EmailPreviewsSection />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
+  'audit-trail': () => <AuditTrailView fontScale={Number(queryParam('fontScale')) || undefined} />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
   'dialog-placement': () => <DialogPlacementSection />,
@@ -109,6 +111,7 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
+ * `?view=audit-trail` renders the trail of `@12-apps/audit` alone.
  * `?view=product-research` renders the research screens of
  * `@12-apps/product-research-ui`, `&read=fails` a research that cannot be read.
  * `?view=email-previews` renders the mail preview page of
