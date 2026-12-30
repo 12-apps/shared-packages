@@ -11,6 +11,7 @@ import type { TerminalCaptureLedger } from './ledger';
 import type { TerminalDirectory } from './ports';
 import type { StationCaptureWire } from './readers';
 import type { Recorded } from './recorded';
+import type { AnswersOfMany } from './several';
 
 /**
  * A sale's terminal legs: the card or Pix legs of a sale that the tenant's
@@ -95,9 +96,10 @@ export interface TerminalLegs<TTx = unknown> {
    * (`ledger.recordMany`): each one's row as it now stands, or its refusal
    * code, in the order sent. One refused stops no other and nothing is thrown
    * for it, so every card a request brings is on record whatever is wrong with
-   * one of them, and the caller's transaction goes on.
+   * one of them, and the caller's transaction goes on. `statements`:
+   * {@link AnswersOfMany}.
    */
-  recordStationEach(clientId: string, captures: readonly StationCaptureWire[], tx?: TTx): Promise<StationRecorded[]>;
+  recordStationEach(clientId: string, captures: readonly StationCaptureWire[], tx?: TTx): Promise<AnswersOfMany<StationRecorded>>;
   /**
    * UNBOUND -> ORDER_CREATED for each capture, in the sale's create
    * transaction: written and marked together, or neither. A capture another
@@ -284,8 +286,8 @@ export function createTerminalLegs<TTx = unknown>(config: TerminalLegsConfig<TTx
     },
     async recordStationEach(clientId, captures, tx) {
       const now = (config.now ?? (() => new Date()))();
-      const outcomes = await ledger.recordMany(clientId, captures.map((capture) => recordInputOf(clientId, capture, now)), tx);
-      return outcomes.map((outcome) => (outcome.ok ? outcome : { ok: false, reason: notBoundReasonOf(outcome.error) }));
+      const { answers, statements } = await ledger.recordMany(clientId, captures.map((capture) => recordInputOf(clientId, capture, now)), tx);
+      return { answers: answers.map((one) => (one.ok ? one : { ok: false, reason: notBoundReasonOf(one.error) })), statements };
     },
     async markCreatedIn(tx, clientId, captures, orderId, holdKey) {
       for (const capture of captures) await ledger.markSaleCreated(tx, { clientId, transactionCode: capture.transactionCode }, orderId, holdKey);

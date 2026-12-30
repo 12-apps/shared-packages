@@ -70,6 +70,12 @@ export interface StoredCapture {
   created: boolean;
 }
 
+/** The captures {@link TerminalCaptureStore.insertOrReadMany} answers, and the statements it sent to the table for them. */
+export interface StoredCaptures {
+  captures: readonly StoredCapture[];
+  statements: number;
+}
+
 /** A refund flag as it is written: the time and why. */
 export interface RefundFlag {
   at: Date;
@@ -90,12 +96,14 @@ export interface TerminalCaptureStore {
    * code once), and the captures now under those codes, in ONE statement:
    * inserted by it (`created`), or already there and left as they are. One that
    * another transaction commits while the insert waits on it may be absent.
+   * `statements` is what this call really sent: 1, or more on a client that
+   * writes one row at a time.
    *
    * Optional, so a store written before it still type-checks: without it the
    * engine inserts one row at a time and reads them. Both stores this package
    * ships answer it.
    */
-  insertOrReadMany?(rows: readonly NewTerminalCapture[]): Promise<readonly StoredCapture[]>;
+  insertOrReadMany?(rows: readonly NewTerminalCapture[]): Promise<StoredCaptures>;
   find(clientId: string, transactionCode: string): Promise<TerminalCaptureRecord | null>;
   /** The tenant's captures under these codes, in no particular order. */
   findMany(clientId: string, transactionCodes: readonly string[]): Promise<TerminalCaptureRecord[]>;

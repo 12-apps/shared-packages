@@ -154,10 +154,11 @@ function memoryStore(table: Table): TerminalCaptureStore {
     insertIfAbsent: async (row) => insertInto(table, row),
     async insertOrReadMany(asked) {
       const created = new Set(asked.filter((row) => insertInto(table, row)));
-      return asked.flatMap((row) => {
+      const captures = asked.flatMap((row) => {
         const kept = table.rows.get(keyOf(row.clientId, row.transactionCode));
         return kept ? [{ capture: answer(kept), created: created.has(row) }] : [];
       });
+      return { captures, statements: 1 };
     },
     async find(clientId, transactionCode) {
       const row = table.rows.get(keyOf(clientId, transactionCode));

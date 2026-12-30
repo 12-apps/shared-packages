@@ -16,8 +16,8 @@ import type { CapturePatch, CaptureVersion, NewTerminalCapture, RefundFlag, Stal
  *
  * The table it expects is `terminal_captures`, keyed unique on
  * `(client_id, transaction_code)`, with partial indexes on the UNBOUND and the
- * ORDER_CREATED rows by `captured_at` for the sweep, and a `created_at` the
- * database writes; the column names are the ones below.
+ * ORDER_CREATED rows by `captured_at` for the sweep, and a `created_at` written
+ * when the row is; the column names are the ones below.
  *
  * Several captures of one request are ONE statement too (PostgreSQL): the
  * same insert over many rows, answering each row (`./insert-or-read`), on a
@@ -183,7 +183,7 @@ function actsOnMany(client: () => Promise<PrismaTerminalCaptureClient>, single: 
       const [first] = rows;
       if (first === undefined || !readsSql(prisma)) return insertOneByOne(single, rows);
       const found = await insertOrRead(prisma, first.clientId, rows, holds);
-      return found.map(({ created, ...row }) => ({ capture: toRecord(row), created }));
+      return { captures: found.map(({ created, ...row }) => ({ capture: toRecord(row), created })), statements: 1 };
     },
     async flagManyIfNotLive(clientId, transactionCodes, flag, unboundOnly) {
       const { terminalCapture } = await client();

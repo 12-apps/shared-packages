@@ -15,7 +15,7 @@ import type { CapturePatch, SaleDirectory, TerminalCaptureStore, TerminalCapture
 import type { DeviceCaptureReport } from './readers';
 import { flagStaleHeld, heldSweepReady, type HeldSweepState } from './held-sweep';
 import { deviceMismatch, newRowOf, notFlaggedAs, recordedAs, type Recorded } from './recorded';
-import { flagMany, recordMany, type CaptureOutcome, type RecordOneOfMany } from './several';
+import { flagMany, recordMany, type AnswersOfMany, type CaptureOutcome, type RecordOneOfMany } from './several';
 
 /**
  * The terminal capture ledger: one record per card or Pix capture a paired
@@ -107,9 +107,9 @@ export interface TerminalCaptureLedger<TTx = unknown> extends TerminalCaptureHol
    * all: each answer is its row as it now stands, new or already there, so no
    * read follows. It is the answer `record` would give in the order sent; a
    * capture refused (`ok: false`) stops no other and nothing is thrown for it.
-   * A row already there is not locked.
+   * A row already there is not locked. `statements`: {@link AnswersOfMany}.
    */
-  recordMany(clientId: string, captures: readonly RecordOneOfMany[], tx?: TTx): Promise<CaptureOutcome<Recorded>[]>;
+  recordMany(clientId: string, captures: readonly RecordOneOfMany[], tx?: TTx): Promise<AnswersOfMany<CaptureOutcome<Recorded>>>;
   /**
    * The terminal records a capture itself. The tenant and the terminal come
    * from the device's credential, never the body; the source is `DEVICE`; a

@@ -33,6 +33,9 @@ const FIELDS = {
   holdKey: 'hold_key',
 } as const;
 
+/** What Prisma's client writes by itself on an insert, and never reads back for the store. */
+const CLOCKS = { createdAt: 'created_at', updatedAt: 'updated_at' } as const;
+
 const DDL = `
   CREATE TABLE "terminal_captures" (
     "id" TEXT NOT NULL PRIMARY KEY, "client_id" TEXT NOT NULL, "transaction_code" TEXT NOT NULL,
@@ -50,7 +53,9 @@ interface UpdateArgs {
   data: Values;
 }
 
-const columnOf = (field: string): string => `"${FIELDS[field as keyof typeof FIELDS]}"`;
+const COLUMNS: Readonly<Record<string, string>> = { ...FIELDS, ...CLOCKS };
+
+const columnOf = (field: string): string => `"${COLUMNS[field]}"`;
 
 /** The `where` shapes the store sends, as SQL: equality, null, `in`, `not null` and an `OR` of those. */
 function conditionOf(where: Values, values: unknown[]): string {
@@ -66,6 +71,8 @@ function conditionOf(where: Values, values: unknown[]): string {
 
 const readOf = (fields: readonly string[]): string => fields.map((field) => `${columnOf(field)} AS "${field}"`).join(', ');
 
+const COMPARED = Object.keys(FIELDS).filter((field) => field !== 'id');
+
 export interface CapturesDb {
   client: PrismaTerminalCaptureClient;
   /** The client of a host whose Prisma answers no written row: every act over several is one at a time. */
@@ -74,6 +81,12 @@ export interface CapturesDb {
   statementsOf(act: () => Promise<unknown>): Promise<readonly string[]>;
   /** Every row by its code, without its id (each engine writes its own). */
   rows(): Promise<Values[]>;
+  /** {@link rows} with the two clocks each was written with. */
+  rowsAndClocks(): Promise<Values[]>;
+  /** Where each row's version is, and who locked it last: other values once it was written or locked again. */
+  versions(): Promise<Values[]>;
+  /** Run `act` in a session whose wall clock is `zone`'s. */
+  inTimeZone(zone: string, act: () => Promise<void>): Promise<void>;
   /** The codes in the order their rows were written. */
   writtenOrder(): Promise<string[]>;
   /** Hold every capture for `key`, as another request would. */
@@ -109,11 +122,12 @@ export async function openCapturesDb(): Promise<CapturesDb> {
 
   const plain: PrismaTerminalCaptureClient['terminalCapture'] = {
     async createMany({ data }) {
-      const row: Values = { ...data[0], id: `one-${(ids += 1)}` };
+      const now = new Date();
+      const row: Values = { ...data[0], id: `one-${(ids += 1)}`, createdAt: now, updatedAt: now };
       const fields = Object.keys(row);
       const added = await ask(
-        `INSERT INTO "terminal_captures" (${fields.map(columnOf).join(', ')}, "updated_at")
-         VALUES (${fields.map((_, at) => `$${at + 1}`).join(', ')}, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING RETURNING "id"`,
+        `INSERT INTO "terminal_captures" (${fields.map(columnOf).join(', ')})
+         VALUES (${fields.map((_, at) => `$${at + 1}`).join(', ')}) ON CONFLICT DO NOTHING RETURNING "id"`,
         Object.values(row),
       );
       return { count: added.length };
@@ -131,6 +145,8 @@ export async function openCapturesDb(): Promise<CapturesDb> {
     },
     updateMany: async ({ where, data }) => ({ count: (await update({ where: { ...where }, data: { ...data } })).length }),
   };
+  const read = async (columns: string): Promise<Values[]> =>
+    (await db.query<Values>(`SELECT ${columns} FROM "terminal_captures" ORDER BY "client_id", "transaction_code"`)).rows;
   const $executeRaw = async (): Promise<number> => 0;
 
   return {
@@ -145,9 +161,16 @@ export async function openCapturesDb(): Promise<CapturesDb> {
       await act();
       return sent;
     },
-    async rows() {
-      const compared = Object.keys(FIELDS).filter((field) => field !== 'id');
-      return (await db.query<Values>(`SELECT ${readOf(compared)} FROM "terminal_captures" ORDER BY "client_id", "transaction_code"`)).rows;
+    rows: () => read(readOf(COMPARED)),
+    rowsAndClocks: () => read(readOf([...COMPARED, ...Object.keys(CLOCKS)])),
+    versions: () => read('ctid::text AS "at", xmax::text AS "lockedBy"'),
+    async inTimeZone(zone, act) {
+      await db.query(`SELECT set_config('TimeZone', $1, false)`, [zone]);
+      try {
+        await act();
+      } finally {
+        await db.query(`SELECT set_config('TimeZone', 'UTC', false)`);
+      }
     },
     async writtenOrder() {
       const { rows } = await db.query<{ code: string }>('SELECT "transaction_code" AS "code" FROM "terminal_captures" ORDER BY ctid');

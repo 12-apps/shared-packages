@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { openCapturesDb, type CapturesDb } from '../../tests/integration/captures-db';
 import { createTerminalCaptureLedger, type TerminalCaptureLedger } from '../ledger';
@@ -6,7 +6,7 @@ import { createTerminalLegs } from '../legs';
 import { CaptureError } from '../model';
 import type { TerminalCaptureStore } from '../ports';
 import { createPrismaTerminalCaptureStore } from '../prisma-store';
-import type { Recorded } from '../recorded';
+import { newRowOf, type Recorded } from '../recorded';
 import type { CaptureOutcome, RecordOneOfMany } from '../several';
 import { DAY, NOW, OTHER_TENANT, TENANT, capture, wire, world, type World } from './world';
 
@@ -71,6 +71,10 @@ const REPORTS: readonly RecordOneOfMany[] = [
   report('A-FIRST', { amountCents: 1 }),
 ];
 
+/** What a database keeps of a text no UTF-8 can carry: a lone half of a surrogate pair. */
+const HALF = '\ud800';
+const KEPT = '\ufffd';
+
 /** One boot for the file, with the budget `bind-fragment.test.ts` measured; every test starts from an empty table. */
 const BOOT_BUDGET_MS = 30_000;
 
@@ -98,6 +102,31 @@ afterAll(async () => {
 const ledgerOver = (w: World, store: TerminalCaptureStore): TerminalCaptureLedger =>
   createTerminalCaptureLedger({ store: () => store, directory: w.directory, sales: w.sales, maxAmountCents: 100_000, unboundRefundAfterMs: DAY, now: () => NOW });
 
+/** A ledger that says on which handle its store and its directory were asked, once built. */
+function onHandles(): Pick<World, 'directory' | 'rows' | 'device'> & { ledger: TerminalCaptureLedger<object>; handles: unknown[]; asked: unknown[] } {
+  const { captures, directory, sales, rows, device } = world();
+  const handles: unknown[] = [];
+  const questions: unknown[] = [];
+  const built = createTerminalCaptureLedger<object>({
+    store: (tx) => {
+      handles.push(tx);
+      return captures.store;
+    },
+    directory: {
+      devicesBelong: (clientId, ids, tx) => {
+        questions.push([clientId, ids, tx]);
+        return directory.devicesBelong(clientId, ids);
+      },
+    },
+    sales,
+    maxAmountCents: 100_000,
+    unboundRefundAfterMs: DAY,
+  });
+  // The ledger opens one of its own when it is built.
+  handles.length = 0;
+  return { ledger: built, handles, asked: questions, directory, rows, device };
+}
+
 /** The memory table with the single methods alone, as a store written before the acts over several. */
 function olderStore(store: TerminalCaptureStore): TerminalCaptureStore {
   return { ...store, insertOrReadMany: undefined, flagManyIfNotLive: undefined };
@@ -118,8 +147,8 @@ interface Engine {
 const inMemory = (w: World): Engine => ({ w, ledger: w.ledger, rows: async () => sorted(w.rows()) });
 
 function inPostgres(store: () => TerminalCaptureStore): Engine {
-  const w = world();
-  return { w, ledger: ledgerOver(w, store()), rows: () => postgres().rows() };
+  const host = world();
+  return { w: host, ledger: ledgerOver(host, store()), rows: () => postgres().rows() };
 }
 
 const ENGINES: [string, () => Engine][] = [
@@ -139,7 +168,7 @@ describe.each(ENGINES)('several captures of one request, on %s', (_name, engine)
 
     const together = engine();
     await mixed(together.w, together.ledger);
-    const outcomes = await together.ledger.recordMany(TENANT, REPORTS);
+    const { answers: outcomes } = await together.ledger.recordMany(TENANT, REPORTS);
     expect(outcomes.map(told)).toEqual(answers);
     expect(await together.rows()).toEqual(rows);
     expect(inWords(outcomes)).toEqual(['created', 'known', 'CONFLICT', 'known', 'known', 'CONFLICT', 'known', 'created', 'CONFLICT']);
@@ -147,15 +176,15 @@ describe.each(ENGINES)('several captures of one request, on %s', (_name, engine)
 
   it.each(['SALE_CANCELLED', 'RECEIVED_TWICE', 'UNBOUND_TIMEOUT'])('flags each for %s as the single act does, in the order sent', async (reason) => {
     const codes = ['KNOWN', 'BOUND', 'OWED', 'CLEARED', 'UNKNOWN', 'KNOWN', 'AMOUNT'];
-    const alone = engine();
-    await mixed(alone.w, alone.ledger);
-    const answers = await oneAtATime(codes, (transactionCode) => alone.ledger.flag({ clientId: TENANT, transactionCode }, reason, LATER));
-    const rows = await alone.rows();
+    const single = engine();
+    await mixed(single.w, single.ledger);
+    const expected = await oneAtATime(codes, (transactionCode) => single.ledger.flag({ clientId: TENANT, transactionCode }, reason, LATER));
+    const rows = await single.rows();
     await postgres().reset();
 
     const together = engine();
     await mixed(together.w, together.ledger);
-    expect((await together.ledger.flagMany(TENANT, codes, reason, LATER)).map(told)).toEqual(answers);
+    expect((await together.ledger.flagMany(TENANT, codes, reason, LATER)).map(told)).toEqual(expected);
     expect(await together.rows()).toEqual(rows);
   });
 
@@ -166,6 +195,18 @@ describe.each(ENGINES)('several captures of one request, on %s', (_name, engine)
     expect(outcomes.map((outcome) => (outcome.ok ? outcome.flagged : outcome.error.code))).toEqual(['NOT_UNBOUND', true, false, 'NOT_FOUND']);
   });
 
+  it('answers a code no database takes as it is under the code sent', async () => {
+    const { ledger } = engine();
+    const code = `C${HALF}`;
+    const { answers } = await ledger.recordMany(TENANT, reports(code, 'GOOD', code));
+    expect(inWords(answers)).toEqual(['created', 'created', 'known']);
+    const flagged = await ledger.flagMany(TENANT, [code, code], 'SALE_CANCELLED');
+    expect(flagged).toEqual([
+      { ok: true, flagged: true },
+      { ok: true, flagged: false },
+    ]);
+  });
+
   it('two requests at once with the same captures write each once', async () => {
     const { ledger, rows } = engine();
     const codes = ['C-1', 'C-2', 'C-3'];
@@ -173,8 +214,9 @@ describe.each(ENGINES)('several captures of one request, on %s', (_name, engine)
       ledger.recordMany(TENANT, reports('C-1', 'C-2', 'C-3')),
       ledger.recordMany(TENANT, reports('C-3', 'C-2', 'C-1')),
     ]);
-    expect(twice.flat().every((answer) => answer.ok)).toBe(true);
-    expect(twice.flat().filter((answer) => answer.ok && answer.created)).toHaveLength(3);
+    const both = twice.flatMap(({ answers }) => answers);
+    expect(both.every((answer) => answer.ok)).toBe(true);
+    expect(both.filter((answer) => answer.ok && answer.created)).toHaveLength(3);
     expect(await rows()).toHaveLength(3);
 
     const flagged = await Promise.all([ledger.flagMany(TENANT, codes, 'SALE_CANCELLED'), ledger.flagMany(TENANT, codes, 'SALE_CANCELLED')]);
@@ -184,10 +226,123 @@ describe.each(ENGINES)('several captures of one request, on %s', (_name, engine)
   it('asks nothing for no capture', async () => {
     const { ledger } = engine();
     const sent = await postgres().statementsOf(async () => {
-      expect(await ledger.recordMany(TENANT, [])).toEqual([]);
+      expect(await ledger.recordMany(TENANT, [])).toEqual({ answers: [], statements: 0 });
       expect(await ledger.flagMany(TENANT, [], 'SALE_CANCELLED')).toEqual([]);
     });
     expect(sent).toEqual([]);
+  });
+});
+
+const ON_THE_DATABASE: [string, () => TerminalCaptureStore][] = [
+  ['one statement', () => createPrismaTerminalCaptureStore(postgres().client, { holds: true })],
+  ['one capture at a time', () => createPrismaTerminalCaptureStore(postgres().plainClient, { holds: true })],
+];
+
+describe.each(ON_THE_DATABASE)('the rows several captures leave on the database, in %s', (_name, store) => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('are column by column those of the single act, whatever the time zone of the session', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: LATER });
+    const { inTimeZone, reset, rowsAndClocks } = postgres();
+    const ledger = ledgerOver(world(), store());
+    await inTimeZone('America/Sao_Paulo', async () => {
+      await oneAtATime(reports('A', 'B'), (one) => ledger.record({ ...one, clientId: TENANT }));
+      const alone = await rowsAndClocks();
+      await reset();
+      await ledger.recordMany(TENANT, reports('A', 'B'));
+      expect(await rowsAndClocks()).toEqual(alone);
+      expect(alone).toMatchObject([{ createdAt: LATER, updatedAt: LATER }, { createdAt: LATER }]);
+    });
+  });
+
+  it('keep every capture of a request with a text no database takes as it is, its code included', async () => {
+    const asked = [
+      report('GOOD'),
+      report('BRAND', { cardBrand: `a${HALF}b${HALF}` }),
+      report(`C${HALF}`),
+      report(`C${HALF}`, { amountCents: 1 }),
+      report(`C${KEPT}`),
+      report('PAIR', { cardBrand: '\ud83d\udcb3' }),
+    ];
+    const { reset, rows } = postgres();
+    const ledger = ledgerOver(world(), store());
+    const singles = await oneAtATime(asked, (one) => ledger.record({ ...one, clientId: TENANT }));
+    const alone = await rows();
+    await reset();
+    const { answers } = await ledger.recordMany(TENANT, asked);
+    expect(answers.map(told)).toEqual(singles);
+    expect(await rows()).toEqual(alone);
+    expect(inWords(answers)).toEqual(['created', 'created', 'created', 'CONFLICT', 'known', 'created']);
+    expect(alone.map((row) => [row.transactionCode, row.cardBrand])).toEqual([
+      ['BRAND', `a${KEPT}b${KEPT}`],
+      [`C${KEPT}`, 'VISA'],
+      ['GOOD', 'VISA'],
+      ['PAIR', '\ud83d\udcb3'],
+    ]);
+  });
+
+  it('are flagged under such a code, as by the single act', async () => {
+    const { reset, rows } = postgres();
+    const ledger = ledgerOver(world(), store());
+    const codes = ['GOOD', `C${HALF}`, `C${KEPT}`, `C${HALF}`, `NONE${HALF}`];
+    await ledger.recordMany(TENANT, reports('GOOD', `C${HALF}`));
+    const singles = await oneAtATime(codes, (transactionCode) => ledger.flag({ clientId: TENANT, transactionCode }, 'SALE_CANCELLED', LATER));
+    const alone = await rows();
+    await reset();
+    await ledger.recordMany(TENANT, reports('GOOD', `C${HALF}`));
+    const outcomes = await ledger.flagMany(TENANT, codes, 'SALE_CANCELLED', LATER);
+    expect(outcomes.map(told)).toEqual(singles);
+    expect(await rows()).toEqual(alone);
+    expect(outcomes.map((one) => (one.ok ? one.flagged : one.error.code))).toEqual([true, true, false, false, 'NOT_FOUND']);
+  });
+
+  it('are neither written nor locked when they were already there', async () => {
+    const { rowsAndClocks, versions } = postgres();
+    const ledger = ledgerOver(world(), store());
+    await ledger.record(capture({ transactionCode: 'K-1' }));
+    const before = [await rowsAndClocks(), await versions()];
+    vi.useFakeTimers({ toFake: ['Date'], now: LATER });
+    await ledger.recordMany(TENANT, reports('K-1'));
+    expect([await rowsAndClocks(), await versions()]).toEqual(before);
+  });
+
+  it('are written in the order of their codes, whatever the order sent', async () => {
+    await ledgerOver(world(), store()).recordMany(TENANT, reports('Z', 'M', 'A'));
+    expect(await postgres().writtenOrder()).toEqual(['A', 'M', 'Z']);
+  });
+});
+
+describe('the statements an act over several says it sent', () => {
+  /** What the call says, beside what the table was really sent. */
+  async function saidAndSent(ledger: TerminalCaptureLedger, captures: readonly RecordOneOfMany[]): Promise<[number, number]> {
+    let said = -1;
+    const sent = await postgres().statementsOf(async () => {
+      ({ statements: said } = await ledger.recordMany(TENANT, captures));
+    });
+    return [said, sent.length];
+  }
+
+  it.each<[string, number, () => TerminalCaptureStore]>([
+    ['one statement', 1, () => createPrismaTerminalCaptureStore(postgres().client, { holds: true })],
+    ['a client that answers no written row', 4, () => createPrismaTerminalCaptureStore(postgres().plainClient, { holds: true })],
+    ['a store with the single methods alone', 4, () => olderStore(createPrismaTerminalCaptureStore(postgres().client, { holds: true }))],
+  ])('are those the table got for three captures, on %s', async (_name, expected, store) => {
+    expect(await saidAndSent(ledgerOver(world(), store()), reports('A', 'B', 'C'))).toEqual([expected, expected]);
+  });
+
+  it('are none for no row, on a client that writes one at a time', async () => {
+    const store = createPrismaTerminalCaptureStore(postgres().plainClient);
+    expect(await store.insertOrReadMany?.([])).toEqual({ captures: [], statements: 0 });
+  });
+
+  it("count a legacy row's report", async () => {
+    const legacy = createPrismaTerminalCaptureStore(postgres().client, { holds: true });
+    const old = newRowOf(capture({ transactionCode: 'OLD', transactionId: null, authorizationCode: null, terminalSerial: null }));
+    await legacy.insertIfAbsent({ ...old, source: 'JOURNAL' as never });
+    // The list, then the row read, written and read again.
+    expect(await saidAndSent(ledgerOver(world(), legacy), reports('OLD', 'NEW'))).toEqual([4, 4]);
   });
 });
 
@@ -201,7 +356,11 @@ describe('what several captures cost', () => {
     await holdAll('comanda-1');
 
     const sent = await statementsOf(async () => {
-      const [known, fresh] = await ledger.recordMany(TENANT, reports('K-1', 'N-1', 'N-2', 'N-3', 'N-4', 'N-5'));
+      const {
+        answers: [known, fresh],
+        statements,
+      } = await ledger.recordMany(TENANT, reports('K-1', 'N-1', 'N-2', 'N-3', 'N-4', 'N-5'));
+      expect(statements).toBe(1);
       expect(known).toMatchObject({ ok: true, created: false, capture: { holdKey: 'comanda-1', source: 'DEVICE' } });
       expect(fresh).toMatchObject({
         ok: true,
@@ -212,15 +371,12 @@ describe('what several captures cost', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('writes the captures in the order of their codes, whatever the order sent', async () => {
-    await prismaLedger().recordMany(TENANT, reports('Z', 'M', 'A'));
-    expect(await postgres().writtenOrder()).toEqual(['A', 'M', 'Z']);
-  });
-
   it('names no hold on a table that maps none', async () => {
     const { client, withoutHoldColumn } = postgres();
     await withoutHoldColumn(async () => {
-      const [answer] = await ledgerOver(world(), createPrismaTerminalCaptureStore(client)).recordMany(TENANT, reports('N-1'));
+      const {
+        answers: [answer],
+      } = await ledgerOver(world(), createPrismaTerminalCaptureStore(client)).recordMany(TENANT, reports('N-1'));
       expect(answer).toMatchObject({ ok: true, created: true });
       expect(answer?.ok && 'holdKey' in answer.capture).toBe(false);
     });
@@ -242,7 +398,7 @@ describe('what several captures cost', () => {
     expect(await rows()).toEqual([]);
 
     await ledger.record(capture({ transactionCode: 'T-1' }));
-    const answers = await transaction('COMMIT', () => ledger.recordMany(TENANT, [report('T-1', { amountCents: 1 }), report('T-2')], {}));
+    const { answers } = await transaction('COMMIT', () => ledger.recordMany(TENANT, [report('T-1', { amountCents: 1 }), report('T-2')], {}));
     expect(inWords(answers)).toEqual(['CONFLICT', 'created']);
     expect(await rows()).toHaveLength(2);
   });
@@ -254,15 +410,19 @@ describe('several captures beside another writer', () => {
     const w = world({
       wrap: (store) => ({
         ...store,
-        insertOrReadMany: async (rows) => ((await store.insertOrReadMany?.(rows)) ?? []).filter((one) => one.capture.transactionCode !== 'RACED'),
+        insertOrReadMany: async (rows) => {
+          const { captures, statements } = (await store.insertOrReadMany?.(rows)) ?? { captures: [], statements: 0 };
+          return { captures: captures.filter((one) => one.capture.transactionCode !== 'RACED'), statements };
+        },
         async findMany(clientId, codes) {
           reads.push(codes);
           return store.findMany(clientId, codes);
         },
       }),
     });
-    const answers = await w.ledger.recordMany(TENANT, [report('RACED'), report('MINE')]);
+    const { answers, statements } = await w.ledger.recordMany(TENANT, [report('RACED'), report('MINE')]);
     expect(reads).toEqual([['RACED']]);
+    expect(statements).toBe(2);
     expect(inWords(answers)).toEqual(['known', 'created']);
   });
 
@@ -288,7 +448,7 @@ describe('whose terminal took them', () => {
     const { ledger, device, row, rows } = world();
     const own = device();
     const foreign = device(OTHER_TENANT);
-    const answers = await ledger.recordMany(TENANT, [
+    const { answers } = await ledger.recordMany(TENANT, [
       report('OWN', { deviceId: own }),
       report('THEIRS', { deviceId: foreign }),
       report('NAMELESS', { deviceId: null }),
@@ -304,43 +464,54 @@ describe('whose terminal took them', () => {
     const written: unknown[] = [];
     const asked: unknown[] = [];
     const ledger = createTerminalCaptureLedger({
-      store: () => ({ ...captures.store, insertOrReadMany: async (rows) => (written.push(rows), []) }),
+      store: () => ({ ...captures.store, insertOrReadMany: async (rows) => (written.push(rows), { captures: [], statements: 1 }) }),
       directory: { devicesBelong: async (_clientId, ids) => (asked.push(ids), false) },
       sales,
       maxAmountCents: 100_000,
       unboundRefundAfterMs: DAY,
     });
-    expect(inWords(await ledger.recordMany(TENANT, [report('ALONE', { deviceId: 'theirs' })]))).toEqual(['DEVICE_MISMATCH']);
+    const { answers, statements } = await ledger.recordMany(TENANT, [report('ALONE', { deviceId: 'theirs' })]);
+    expect(inWords(answers)).toEqual(['DEVICE_MISMATCH']);
+    expect(statements).toBe(0);
     expect(asked).toEqual([['theirs']]);
     expect(written).toEqual([]);
   });
 
   it('asks once for the terminals of all of them, on the transaction it was given', async () => {
-    const { captures, sales, device } = world();
+    const { ledger, handles, asked, device } = onHandles();
     const own = device();
-    const asked: unknown[] = [];
-    const handles: unknown[] = [];
-    const ledger = createTerminalCaptureLedger<object>({
-      store: (tx) => {
-        handles.push(tx);
-        return captures.store;
-      },
-      directory: {
-        devicesBelong: async (clientId, ids, tx) => {
-          asked.push([clientId, ids, tx]);
-          return true;
-        },
-      },
-      sales,
-      maxAmountCents: 100_000,
-      unboundRefundAfterMs: DAY,
-    });
     const tx = { name: 'the transaction of the caller' };
     await ledger.recordMany(TENANT, [report('A', { deviceId: own }), report('B', { deviceId: own })], tx);
     await ledger.flagMany(TENANT, ['A'], 'SALE_CANCELLED', NOW, tx);
     expect(asked).toEqual([[TENANT, [own], tx]]);
-    // The first is the ledger's own, opened when it was built.
-    expect(handles.slice(1)).toEqual([tx, tx]);
+    expect(handles).toEqual([tx, tx]);
+  });
+
+  it('asks about each terminal on that transaction too, once the answer for all is no', async () => {
+    const { ledger, asked, device } = onHandles();
+    const [own, foreign] = [device(), device(OTHER_TENANT)];
+    const tx = { name: 'the transaction of the caller' };
+    const { answers } = await ledger.recordMany(TENANT, [report('OWN', { deviceId: own }), report('THEIRS', { deviceId: foreign })], tx);
+    expect(inWords(answers)).toEqual(['created', 'DEVICE_MISMATCH']);
+    expect(asked).toEqual([
+      [TENANT, [own, foreign], tx],
+      [TENANT, [own], tx],
+      [TENANT, [foreign], tx],
+    ]);
+  });
+});
+
+describe('the clock of several captures', () => {
+  it.each([
+    ['one statement', (store: TerminalCaptureStore) => store],
+    ['one capture at a time', olderStore],
+  ])("is the ledger's, for a flag and for a legacy row that contradicts its report, in %s", async (_name, wrap) => {
+    const w = world({ wrap });
+    const old = newRowOf(capture({ transactionCode: 'OLD', transactionId: null, authorizationCode: null, terminalSerial: null }));
+    await w.captures.store.insertIfAbsent({ ...old, source: 'JOURNAL' as never });
+    await w.ledger.recordMany(TENANT, [report('OLD', { amountCents: 3_000 }), report('NEW')]);
+    await w.ledger.flagMany(TENANT, ['NEW'], 'SALE_CANCELLED');
+    expect([w.row('OLD').refundFlaggedAt, w.row('NEW').refundFlaggedAt]).toEqual([NOW, NOW]);
   });
 });
 
@@ -349,7 +520,7 @@ describe('a legacy row among several', () => {
     const { ledger, row } = world({ wrap: (store) => ({ ...store, insertIfAbsent: (added) => store.insertIfAbsent({ ...added, source: 'JOURNAL' as never }) }) });
     await ledger.record(capture({ transactionCode: 'OLD', transactionId: null, authorizationCode: null, terminalSerial: null }));
     const sent = [report('OLD', { amountCents: 3_000 }), report('OLD', { amountCents: 3_000 }), report('OLD')];
-    const answers = await ledger.recordMany(TENANT, sent);
+    const { answers } = await ledger.recordMany(TENANT, sent);
     expect(inWords(answers)).toEqual(['known', 'known', 'CONFLICT']);
     expect(row('OLD')).toMatchObject({ refundReason: 'JOURNAL_CONFLICT', amountCents: 3_000, transactionId: 'TID-0001' });
   });
@@ -357,19 +528,31 @@ describe('a legacy row among several', () => {
 
 describe("a sale's cards, each with its own answer (`recordStationEach`)", () => {
   it("answers each card's row or the code it was refused with, and records the rest", async () => {
-    const w = world();
-    const legs = createTerminalLegs({ ledger: w.ledger, directory: w.directory, now: () => NOW });
-    await w.ledger.record(capture({ transactionCode: 'B', amountCents: 1 }));
+    const { ledger, directory, device } = world();
+    const legs = createTerminalLegs({ ledger, directory, now: () => NOW });
+    await ledger.record(capture({ transactionCode: 'B', amountCents: 1 }));
     const ahead = new Date(NOW.getTime() + DAY).toISOString();
-    const answers = await legs.recordStationEach(TENANT, [
+    const { answers, statements } = await legs.recordStationEach(TENANT, [
       wire({ transactionCode: 'A', capturedAt: ahead }),
       wire({ transactionCode: 'B' }),
       wire({ transactionCode: 'C' }),
+      wire({ transactionCode: 'D', deviceId: device(OTHER_TENANT) }),
     ]);
+    expect(statements).toBe(1);
     expect(answers).toMatchObject([
       { ok: true, created: true, capture: { transactionCode: 'A', source: 'STATION', capturedAt: NOW } },
       { ok: false, reason: 'CONFLICT' },
       { ok: true, created: true, capture: { transactionCode: 'C' } },
+      { ok: false, reason: 'DEVICE_UNKNOWN' },
     ]);
+  });
+
+  it('records on the transaction it was given', async () => {
+    const { ledger, directory, handles, rows } = onHandles();
+    const legs = createTerminalLegs<object>({ ledger, directory });
+    const tx = { name: 'the transaction of the sale' };
+    await legs.recordStationEach(TENANT, [wire({ transactionCode: 'A' }), wire({ transactionCode: 'B' })], tx);
+    expect(handles).toEqual([tx]);
+    expect(rows()).toHaveLength(2);
   });
 });

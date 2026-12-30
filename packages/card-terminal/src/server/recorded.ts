@@ -35,7 +35,7 @@ export interface Recorded {
 
 /** What a report is once its insert ran: the new row, the one already there, a legacy row it fills, or a refusal. */
 export async function recordedAs(
-  store: TerminalCaptureStore,
+  store: Pick<TerminalCaptureStore, 'find' | 'writeIfUnchanged'>,
   input: RecordCaptureInput,
   after: { row: TerminalCaptureRecord | null; inserted: boolean },
   clock: () => Date,

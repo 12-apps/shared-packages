@@ -1,5 +1,6 @@
 import type { NewTerminalCapture } from './ports';
 import type { CaptureRow } from './prisma-store';
+import { wellFormed } from './well-formed';
 
 /**
  * Several captures of one tenant inserted unless present, and every one of
@@ -7,13 +8,17 @@ import type { CaptureRow } from './prisma-store';
  *
  * The insert is `createMany({ skipDuplicates })`'s (`ON CONFLICT DO NOTHING`:
  * a duplicate never aborts the caller's transaction, and a row already there
- * is neither written nor locked), in the order of the codes, so two requests
- * that carry the same captures never deadlock. The rows already there come
+ * is neither written nor locked), in the order of the codes, so two of these
+ * statements over the same captures never deadlock; beside single records of
+ * them in one transaction, in another order, one still can. The rows already there come
  * from the statement's own snapshot, which holds none of the rows it inserted:
  * each capture is answered once. One that another transaction commits while
  * this insert waits on it is in neither, and the engine reads it.
  *
  * The rows travel as one JSON value, read into the table's own column types.
+ * What Prisma's client writes by itself on a single insert is written here the
+ * same: the id, both clocks (the table's default would be the session's wall
+ * clock, and the sweeps compare `created_at`), and each text well formed.
  */
 
 /** What an insert writes of a capture, by the model's field. */
@@ -49,7 +54,7 @@ type WrittenField = keyof typeof WRITTEN;
 const WRITTEN_FIELDS = Object.keys(WRITTEN) as WrittenField[];
 
 function insertOrReadSql(holds: boolean): string {
-  const columns = [...Object.values(WRITTEN), 'updated_at'].map((column) => `"${column}"`).join(', ');
+  const columns = [...Object.values(WRITTEN), 'created_at', 'updated_at'].map((column) => `"${column}"`).join(', ');
   const read = Object.entries({ ...WRITTEN, ...LEFT_TO_THE_TABLE, ...(holds ? { holdKey: 'hold_key' } : {}) })
     .map(([field, column]) => `"${column}" AS "${field}"`)
     .join(', ');
@@ -69,10 +74,14 @@ SELECT ${read}, FALSE AS "created" FROM "terminal_captures"
 const SQL_WITH_HOLD = insertOrReadSql(true);
 const SQL_WITHOUT_HOLD = insertOrReadSql(false);
 
-/** A row by its columns, with the two values Prisma's client writes by itself on an insert: the id and `updated_at`. */
+/** A row by its columns, as Prisma's client would write it. */
 function columnsOf(row: NewTerminalCapture, now: Date): Record<string, unknown> {
   const values: Record<WrittenField, unknown> = { ...row, id: crypto.randomUUID() };
-  return { ...Object.fromEntries(WRITTEN_FIELDS.map((field) => [WRITTEN[field], values[field]])), updated_at: now };
+  const written = WRITTEN_FIELDS.map((field) => {
+    const value = values[field];
+    return [WRITTEN[field], typeof value === 'string' ? wellFormed(value) : value];
+  });
+  return { ...Object.fromEntries(written), created_at: now, updated_at: now };
 }
 
 /** A client that answers one SQL text's rows, as Prisma's does. */

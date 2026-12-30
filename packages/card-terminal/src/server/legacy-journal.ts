@@ -29,7 +29,7 @@ export function awaitsItsReport(row: TerminalCaptureRecord): boolean {
  * may flag it again.
  */
 export async function fillLegacyTrace(
-  store: TerminalCaptureStore,
+  store: Pick<TerminalCaptureStore, 'find' | 'writeIfUnchanged'>,
   input: RecordCaptureInput,
   now: Date,
 ): Promise<TerminalCaptureRecord> {
