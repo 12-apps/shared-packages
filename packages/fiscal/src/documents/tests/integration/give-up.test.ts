@@ -262,6 +262,13 @@ describe.each(STORES)("giving up a rejected contingency NFC-e (%s store)", (_nam
 describe("the GIVE_UP step of the state machine", () => {
   const AT = "2026-11-20T15:40:00.000Z";
 
+  it("lists ABANDONED among the document statuses and the final ones, never among the statuses any act leaves (ANY)", () => {
+    expect(FISCAL_DOCUMENT_STATUSES).toContain("ABANDONED");
+    expect(FINAL_STATUSES).toContain("ABANDONED");
+    expect(DOCUMENT_TRANSITIONS.DEFER).not.toContain("ABANDONED");
+    expect(DOCUMENT_TRANSITIONS.RELEASE).not.toContain("ABANDONED");
+  });
+
   it("moves a rejected contingency NFC-e to ABANDONED, numberVoid null, with no answer and no attempt counted", () => {
     const rejected = aDocument({ seriesKind: "CONTINGENCY", series: 2, status: "REJECTED", numberVoid: null, attempts: 2 });
     const { document, event } = transition(rejected, { kind: "GIVE_UP" }, AT);
