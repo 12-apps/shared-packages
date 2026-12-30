@@ -64,6 +64,10 @@ export const SELECT_MENU = {
   listPaddingVertical: 8,
   selectedAlpha: { light: 0.08, dark: 0.16 },
   disabledOpacity: 0.38,
+  /** `touchRows`: the least a finger can press. */
+  touchRowMinHeight: 44,
+  /** `tickChosen`: the mark, drawn as text on both renderers, and its room from the label. */
+  tick: { mark: '✓', gap: 16, weight: 700 },
   /** MUI's `Menu` paper is `calc(100% - 96px)` tall at most. */
   maxHeightInset: 96,
 } as const;

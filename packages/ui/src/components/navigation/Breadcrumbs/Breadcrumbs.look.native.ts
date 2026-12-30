@@ -35,6 +35,8 @@ export interface CrumbLook {
   readonly variant: Variant;
   /** Below the `sm` breakpoint: smaller text, tighter crumbs, a trail that wraps. */
   readonly narrow: boolean;
+  /** The current crumb's ink where the trail's place gives it one; absent, the primary. */
+  readonly currentInk?: string;
 }
 
 function glassShadow(dark: boolean, elevation: number): string {
@@ -81,8 +83,8 @@ export function listStyle({ theme, narrow }: CrumbLook): ViewStyle {
   };
 }
 
-export const crumbInk = ({ theme, variant }: CrumbLook, active: boolean): string => {
-  const ink = active ? theme.palette.primary.main : theme.palette.text.secondary;
+export const crumbInk = ({ theme, variant, currentInk }: CrumbLook, active: boolean): string => {
+  const ink = active ? (currentInk ?? theme.palette.primary.main) : theme.palette.text.secondary;
   // These two bars paint a ground of their own; the others leave the words on what lies around.
   return variant === 'glass' || variant === 'elevated' ? ink : heldOnFill(theme, ink);
 };

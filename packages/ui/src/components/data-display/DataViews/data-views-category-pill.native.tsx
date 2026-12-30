@@ -21,6 +21,8 @@ export interface PillControlProps<T extends Record<string, unknown>> {
   onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
   onClearField: (fieldId: string) => void;
   onOpenChange?: (open: boolean) => void;
+  /** The bar has a bound pill (`hasBoundPill`): this one keeps its face while open. */
+  holdsStill?: boolean;
   testIdPrefix: string;
   /** Overrides the `<prefix>-filter-<id>` test id ("Mais" keys its fields `<prefix>-more-<id>`). */
   testId?: string;
@@ -39,6 +41,7 @@ export function PillControl<T extends Record<string, unknown>>({
   onTogglePill,
   onClearField,
   onOpenChange,
+  holdsStill,
   testIdPrefix,
   testId = `${testIdPrefix}-filter-${fieldId}`,
   layout = "pill",
@@ -75,6 +78,7 @@ export function PillControl<T extends Record<string, unknown>>({
       noResultsLabel={copy.filters.optionsEmpty}
       layout={layout}
       namesSelection={pill.bindsScopes}
+      holdsStill={holdsStill}
       onOpenChange={onOpenChange}
       data-testid={testId}
     />

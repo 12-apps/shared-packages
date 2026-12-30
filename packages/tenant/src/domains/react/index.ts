@@ -24,6 +24,7 @@ export {
 } from './context';
 export {
   TENANT_DOMAINS_COPY_SHAPE,
+  type TenantDomainActiveCopy,
   type TenantDomainPairCopy,
   type TenantDomainRecordsCopy,
   type TenantDomainsCopy,
