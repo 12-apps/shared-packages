@@ -271,6 +271,48 @@ describe('a live domain: Verificar and its answers', () => {
     expect(check('txt').dataset.state).toBe('ok');
   });
 
+  it('a verify refused as too many tries, once its warning is closed, claims nothing missing', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card errors={[refusal('rate')]} />);
+    fireEvent.click(screen.getByTestId('domains-error-close'));
+    rerender(<Card />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+    expect(check('txt').dataset.state).toBe('ok');
+  });
+
+  it('a verify refused as too many tries: closing its warning gives the focus back to Verificar', async () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card errors={[refusal('rate')]} />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domains-error')));
+    fireEvent.click(screen.getByTestId('domains-error-close'));
+    rerender(<Card />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));
+  });
+
+  it('a verify that failed, once its error is closed, claims nothing missing', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card errors={[refusal()]} />);
+    rerender(<Card />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+    expect(check('txt').dataset.state).toBe('ok');
+  });
+
+  it('a refused verify claims nothing found either, when the last-seen time moves by another hand', () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card errors={[refusal()]} />);
+    rerender(<Card domain={item({ verifiedAt: '2026-12-29T10:00:00.000Z' })} />);
+    expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(0);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
+  });
+
   it('the not-found answer keeps the focus in the row, and its close hands it back to Verificar', async () => {
     const { rerender } = render(<Card />);
     fireEvent.click(screen.getByTestId('domain-verify'));

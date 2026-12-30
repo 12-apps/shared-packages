@@ -270,7 +270,8 @@ function useTxtMissing(asked: Asked | null, notFound: boolean, verifiedAt: strin
  * a verify that did not see it leaves the time as it was. That is a not-found
  * answer (FUT-9556) once the write went busy after the tap and settled with no
  * refusal (`refused`): a tap that never ran, or one the host refused, claims
- * nothing. The host's `run()` returns nothing, so the busy cycle is the signal.
+ * nothing, also once its refusal is closed (the refusal ends the ask). The
+ * host's `run()` returns nothing, so the busy cycle is the signal.
  *
  * `missing` outlives the answer's close: the TXT check stays a warning while
  * `verifiedAt` is still the time that verify left, until a later one moves it.
@@ -279,6 +280,9 @@ export function useReVerifyFound(domain: TenantDomainItem, busy: boolean, refuse
   const [asked, setAsked] = useState<Asked | null>(null);
   const focusBack = useRef(false);
   if (asked !== null && busy && !asked.ran) setAsked({ ...asked, ran: true });
+  // A refusal for the verify that ran ends the ask: it claims nothing, found or
+  // not, once the refusal is closed either.
+  if (asked?.ran === true && !busy && refused) setAsked(null);
   const { found, notFound } = verifyAnswer(asked, domain.verifiedAt, busy, refused);
   const missing = useTxtMissing(asked, notFound, domain.verifiedAt);
   return {
