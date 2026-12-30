@@ -4,6 +4,9 @@ import type { LinkPress } from "./device.base";
 
 /** What the account-deletion screens do one way in a browser and another on a device; `device.native.ts` is the other. */
 
+/** What makes a page's title its level-1 heading: the element. */
+export const TITLE_LEVEL = { as: "h1" } as const;
+
 /** Leave for another page, when the host passed no `navigate`. */
 export function leaveTo(url: string): void {
   globalThis.location.assign(url);

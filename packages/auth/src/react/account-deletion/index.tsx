@@ -27,7 +27,7 @@ import { Paragraph } from "../paragraph";
 import type { AccountDeletionScreenCopy } from "./copy";
 import { EN_US_ACCOUNT_DELETION_SCREEN } from "./copy.en-US";
 import { PT_BR_ACCOUNT_DELETION_SCREEN } from "./copy.pt-BR";
-import { leaveTo } from "./device";
+import { leaveTo, TITLE_LEVEL } from "./device";
 import { ErrorLine, Facts, Notice } from "./pieces";
 
 export { EN_US_ACCOUNT_DELETION_SCREEN, PT_BR_ACCOUNT_DELETION_SCREEN };
@@ -171,9 +171,9 @@ function isReady(report: DeletionReport, password: string): boolean {
   return report.confirm === "google" ? report.freshSignIn : password.length > 0;
 }
 
-/** The page's one level-1 heading: a browser takes the level from `as`, a device from `aria-level`. */
+/** The page's one level-1 heading: one text, not a heading around another. */
 function Heading({ children }: { children: ReactNode }): JSX.Element {
-  return <Text as="h1" variant="heading" aria-level={1}>{children}</Text>;
+  return <Text variant="heading" {...TITLE_LEVEL}>{children}</Text>;
 }
 
 function LoadFailed({ ctx, retry }: { ctx: Ctx; retry: () => void }): JSX.Element {
