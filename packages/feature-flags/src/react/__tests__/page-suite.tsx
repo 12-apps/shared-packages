@@ -278,6 +278,27 @@ export function describeSharedPage(platform: "web" | "native"): void {
       expect(screen.getByRole("list", { name: COPY.thUser }).textContent).toContain("ana@example.com");
     });
 
+    it("draws each label above its field, free to wrap, and keeps the field's name", async () => {
+      await openFlag();
+      for (const [name, testID] of [
+        [COPY.addEmailLabel, "ff-add-email"],
+        [COPY.addNoteLabel, "ff-add-note"],
+      ] as const) {
+        const label = screen.getByText(name);
+        const field = screen.getByTestId<HTMLInputElement>(testID);
+        expect(getComputedStyle(label).whiteSpace, name).not.toBe("nowrap");
+        expect(screen.getByRole("textbox", { name }), name).toBe(field);
+        if (platform === "web") {
+          expect(label.getAttribute("for"), name).toBe(field.id);
+        } else {
+          const focused = vi.fn();
+          field.addEventListener("focus", focused);
+          fireEvent.click(label);
+          expect(focused, name).toHaveBeenCalledTimes(1);
+        }
+      }
+    });
+
     it("sends the note with the address", async () => {
       const api = await openFlag();
       type("ff-add-email", "bia@example.com");

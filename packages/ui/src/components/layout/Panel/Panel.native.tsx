@@ -48,6 +48,7 @@ function PanelFooter({ actions, submit, onSubmit, narrow, theme, dataTestId }: F
           color={action.color ?? 'neutral'}
           disabled={action.disabled}
           onClick={action.onClick}
+          wrapLabel
           style={button}
           dataTestId={action.dataTestId ?? panelPart(dataTestId, `action-${index}`)}
         >
@@ -61,6 +62,7 @@ function PanelFooter({ actions, submit, onSubmit, narrow, theme, dataTestId }: F
           disabled={submit.disabled || onSubmit === undefined}
           loading={submit.loading}
           onClick={onSubmit}
+          wrapLabel
           style={button}
           dataTestId={submit.dataTestId ?? panelPart(dataTestId, 'submit')}
         >

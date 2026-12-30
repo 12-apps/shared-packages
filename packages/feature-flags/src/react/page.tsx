@@ -9,6 +9,7 @@
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
+import { FormField } from "@12-apps/ui/form/Form";
 import { Input } from "@12-apps/ui/form/Input";
 import { Box } from "@12-apps/ui/layout/Box";
 import { List } from "@12-apps/ui/layout/List";
@@ -17,7 +18,7 @@ import { RowButton } from "@12-apps/ui/layout/RowButton";
 import { Stack } from "@12-apps/ui/layout/Stack";
 import { Heading } from "@12-apps/ui/typography/Heading";
 import { Text } from "@12-apps/ui/typography/Text";
-import { useState, type JSX } from "react";
+import { useId, useState, type JSX } from "react";
 
 import type { FlagSummary, GrantView, OrphanGrantSummary } from "../index";
 import type { FeatureFlagsApiClient, GrantsPage } from "./api";
@@ -205,6 +206,34 @@ function GrantRow(props: {
   );
 }
 
+/** One field with its label above it. The floating one `Input` draws is a single line, cut at 320 px with large text. */
+function AddField(props: {
+  type: "email" | "text";
+  label: string;
+  required?: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  testID: string;
+}): JSX.Element {
+  const id = useId();
+  return (
+    <FormField name={id} label={props.label} required={props.required}>
+      {/* `aria-label` keeps the drawn asterisk out of the field's name. */}
+      <Input
+        id={id}
+        type={props.type}
+        aria-label={props.label}
+        required={props.required}
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+        onSubmit={props.onSubmit}
+        testID={props.testID}
+      />
+    </FormField>
+  );
+}
+
 function AddGrantForm(props: {
   copy: FeatureFlagsCopy;
   busy: boolean;
@@ -235,20 +264,20 @@ function AddGrantForm(props: {
       onSubmit={submit}
     >
       <Stack gap={1.5}>
-        <Input
+        <AddField
           type="email"
           label={props.copy.addEmailLabel}
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={setEmail}
           onSubmit={submit}
           testID="ff-add-email"
         />
-        <Input
+        <AddField
           type="text"
           label={props.copy.addNoteLabel}
           value={note}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={setNote}
           onSubmit={submit}
           testID="ff-add-note"
         />

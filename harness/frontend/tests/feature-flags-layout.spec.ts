@@ -26,15 +26,14 @@ const LONG_GRANT = {
 
 /**
  * How far the field's label text starts below the top of the box that scrolls
- * it, once the label's own transition has ended; negative is cut.
+ * it; negative is cut.
  */
 const labelInsideBody = (page: Page) =>
-  page.getByTestId('ff-add-email').evaluate(async (field) => {
+  page.getByTestId('ff-add-email').evaluate((field) => {
     const label = document.querySelector(`label[for="${field.id}"]`);
     let body = field.parentElement;
     while (body && getComputedStyle(body).overflowY !== 'auto') body = body.parentElement;
     if (!label || !body) throw new Error('no label, or no box that scrolls the field');
-    await Promise.all(label.getAnimations().map((animation) => animation.finished));
     const text = document.createRange();
     text.selectNodeContents(label);
     return text.getBoundingClientRect().top - body.getBoundingClientRect().top;
@@ -57,16 +56,35 @@ const textPastItsBlock = (page: Page) =>
   });
 
 for (const width of [320, 1280] as const) {
-  test(`the first field's raised label is not cut by the panel at ${width}`, async ({ page }) => {
+  test(`the first field's label is not cut by the panel at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('#/feature-flags');
     await page.getByTestId('ff-flag-delivery-beta').click();
-    // `fill` focuses the field too, so the label is raised and in its focused look.
     await page.getByTestId('ff-add-email').fill('clara@harness.dev');
-    await expect(page.locator('label', { hasText: 'E-mail' })).toHaveAttribute('data-shrink', 'true');
     expect(await labelInsideBody(page)).toBeGreaterThanOrEqual(0);
   });
 }
+
+/** Whether the field's label shows all of its text: no line runs past the label's own box, and none ends in an ellipsis. */
+const labelReadsWhole = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((field) => {
+    const label = document.querySelector(`label[for="${field.id}"]`);
+    if (!label) throw new Error('the field has no label');
+    const text = document.createRange();
+    text.selectNodeContents(label);
+    const fits = text.getBoundingClientRect().right <= label.getBoundingClientRect().right;
+    return fits && getComputedStyle(label).textOverflow !== 'ellipsis';
+  });
+
+test('both labels of the add form read whole at 320 with the text doubled', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('#/feature-flags');
+  await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+  await page.getByTestId('ff-flag-delivery-beta').click();
+  await expect(page.getByTestId('ff-add-email')).toBeVisible();
+  expect(await labelReadsWhole(page, 'ff-add-email')).toBe(true);
+  expect(await labelReadsWhole(page, 'ff-add-note')).toBe(true);
+});
 
 test('a long address and note stay inside their block at 320', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
