@@ -6,6 +6,7 @@
     ]
   },
   "include": [
+    "src/lifecycle/react/index.native.ts",
     "src/network/react.native.tsx"
   ]
 }

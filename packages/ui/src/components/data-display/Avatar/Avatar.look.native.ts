@@ -1,6 +1,7 @@
-import type { TextStyle, ViewStyle } from 'react-native';
+import { processColor, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { AvatarSize, AvatarVariant } from './Avatar.base';
+import { fillInk } from './Avatar.ink';
 import {
   AVATAR_SIZES,
   BORDER_HALO_ALPHA,
@@ -26,10 +27,18 @@ export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number
   return box / 2;
 }
 
+/** The host's `fill`, or the accent where there is none and where a device cannot read it. */
+const groundOf = (main: string, fill: string | undefined): string => (fill && processColor(fill) != null ? fill : main);
+
+/** The ink of the initials and of the glyph: the accent's, or the one that reads on the host's `fill`. */
+export const avatarInk = (theme: UiTheme, color: ColorValue, fill?: string): string =>
+  fillInk(theme, avatarAccent(theme, color).contrastText, fill);
+
 export interface AvatarSurfaceArgs {
   variant: AvatarVariant;
   size: AvatarSize;
   color: ColorValue;
+  fill?: string;
   glow: boolean;
   bordered: boolean;
   interactive: boolean;
@@ -47,7 +56,7 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: a.hasError ? errorPaint(theme).fill : accent.main,
+    backgroundColor: a.hasError ? errorPaint(theme).fill : groundOf(accent.main, a.fill),
     cursor: a.interactive ? 'pointer' : 'auto',
     ...(a.bordered
       ? {
@@ -62,19 +71,17 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
   };
 }
 
-/** The initials, in the accent's contrast ink at the size's own step. */
+/** The initials, in the ink that reads behind them, at the size's own step. */
 export function avatarTextStyle(
   theme: UiTheme,
   size: AvatarSize,
-  color: ColorValue,
-  hasError: boolean,
+  { color, fill, imageError }: { color: ColorValue; fill?: string; imageError: boolean },
 ): TextStyle {
-  const accent = avatarAccent(theme, color);
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize: AVATAR_SIZES[size].fontSize,
     textAlign: 'center',
-    color: hasError ? errorPaint(theme).ink : accent.contrastText,
+    color: imageError ? errorPaint(theme).ink : avatarInk(theme, color, fill),
   };
 }
 

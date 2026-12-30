@@ -12,7 +12,7 @@ import type { BoxBackground } from '../Box.base';
 /** Every ground a box can take: a new one that is not listed here does not compile. */
 const EVERY_GROUND: Record<BoxBackground, true> = {
   default: true, paper: true, raised: true, sunken: true, transparent: true, inverse: true, 'inverse-opaque': true,
-  selected: true, hover: true, white: true, 'always-light': true,
+  selected: true, hover: true, divider: true, white: true, 'always-light': true,
   'soft-success': true, 'soft-warning': true, 'soft-danger': true, 'soft-info': true,
   primary: true, secondary: true, neutral: true, danger: true, warning: true, success: true, info: true,
 };

@@ -12,6 +12,7 @@ import { Text } from '../../typography/Text/Text.native';
 import { Dialog, DialogActions, DialogContent, DialogHeader } from '../Dialog/Dialog.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextRuns } from '../../../platform/text-children';
+import { ownWords } from '../../../platform/words-around';
 
 export { typedMatches } from './ConfirmAction.match';
 
@@ -26,7 +27,7 @@ export interface ConfirmActionDialogProps extends ConfirmOptions {
 /** The body: the row being acted on, then what happens to it (the web's `confirmBody`). */
 function ConfirmBody({ description, copy, entityName, dataTestId }: { description: ReactNode; copy: ConfirmActionCopy; entityName?: string; dataTestId: string }) {
   const said = description ?? (entityName ? null : copy.irreversible);
-  return (
+  return ownWords(
     <Stack gap={0.5} testID={`${dataTestId}-description`}>
       {entityName ? (
         <Text weight="semibold" color="neutral">

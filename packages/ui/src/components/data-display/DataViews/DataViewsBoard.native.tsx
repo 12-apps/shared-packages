@@ -24,6 +24,7 @@ import {
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { PinnedSlot, type PinnedMark } from "./data-views-pinned-slot.native";
 import type { DataViewCardSelection } from "./data-views-types.base";
+import { ownWords } from "../../../platform/words-around";
 
 /**
  * A `tone` hint onto a palette slot for the column's border, the divider for
@@ -191,7 +192,7 @@ export function DataViewsBoard<T extends Record<string, unknown>>({
   const columns = groupRows(rows, board);
   const width = boardColumnWidth(cardScale);
   const testId = testID ? `${testID}-board` : "data-views-board";
-  return (
+  return ownWords(
     <Box mt={1.5}>
       <Text variant="caption" color="secondary" fade={false} testID={`${testId}-scale-note`}>
         {copy.board.pageScopeNote}

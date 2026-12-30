@@ -371,7 +371,13 @@ still refused.
 
 `@12-apps/auth/react/session` carries the session, sign-in, sign-out and the
 e-mail calls with no screen behind them. It runs in a browser and on React
-Native, and needs no peer but React. The screens (`./react`) are web only.
+Native, and needs no peer but React.
+
+The screens (`./react`) and the web manifest run on React Native too, drawn by
+`@12-apps/ui`. An app on a phone has no `location`, so it passes `navigate` to
+`createWebAccountDeletion` (and to its web surface): a scheduled deletion and
+the links of its notices leave through it. Without it the deletion is still
+scheduled and the person signed out, and the screen stays where it is.
 
 ```tsx
 import { createEmailAuth, createSessionAuth } from "@12-apps/auth/react/session";

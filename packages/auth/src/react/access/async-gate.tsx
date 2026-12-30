@@ -3,6 +3,7 @@ import type { JSX, ReactNode } from "react";
 import { AsyncStateContainer } from "@12-apps/ui/data-display/AsyncStateContainer";
 import { EmptyState } from "@12-apps/ui/data-display/EmptyState";
 import { ErrorState } from "@12-apps/ui/data-display/ErrorState";
+import { Box } from "@12-apps/ui/layout/Box";
 
 /**
  * The three states every access screen has, in one place.
@@ -106,7 +107,7 @@ export function AccessGate({
 }: AccessGateProps): JSX.Element {
   const state = accessState({ loading, error, empty });
   return (
-    <div data-testid="access-gate" data-state={state}>
+    <Box dataTestId="access-gate" data-state={state}>
       <AsyncStateContainer
         isLoading={loading ?? false}
         error={error ?? null}
@@ -133,6 +134,6 @@ export function AccessGate({
       >
         {children}
       </AsyncStateContainer>
-    </div>
+    </Box>
   );
 }

@@ -58,4 +58,18 @@ describe('Paragraph (web)', () => {
     expect(muted?.opacity).toBe('');
     expectQuieter(muted?.color ?? '', small?.color ?? '', '#fff');
   });
+
+  it('breaks a long word only when asked, and leaves the attribute off the DOM', () => {
+    render(
+      <>
+        <Paragraph wrapAnywhere dataTestId="on">x</Paragraph>
+        <Paragraph variant="lead" wrapAnywhere="break-word" dataTestId="whole">x</Paragraph>
+        <Paragraph dataTestId="off">x</Paragraph>
+      </>,
+    );
+    expect(screen.getByTestId('on')).toHaveStyle({ overflowWrap: 'anywhere' });
+    expect(screen.getByTestId('whole')).toHaveStyle({ overflowWrap: 'break-word' });
+    expect(getComputedStyle(screen.getByTestId('off')).overflowWrap).toBe('');
+    expect(screen.getByTestId('on')).not.toHaveAttribute('wrapAnywhere');
+  });
 });

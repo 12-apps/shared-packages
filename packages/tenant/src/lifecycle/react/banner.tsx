@@ -10,13 +10,17 @@ import type { JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useBreakpointUp } from '@12-apps/ui/provider';
+import { InlineText } from '@12-apps/ui/typography/InlineText';
+import { Text } from '@12-apps/ui/typography/Text';
 
-import { TOUCH } from './close-cards';
+import { ButtonFit } from './button-fit';
+import { TAP } from './close-cards';
 import { useReopenWithToast, useShortDay } from './close-states';
 import { useClosingConfig } from './context';
 import type { TenantLifecycleCopy } from './copy';
+import { ALERT_NOTE, drawnAs } from './platform';
 
 export interface ClosingBannerProps {
   slug: string;
@@ -33,24 +37,27 @@ export function ClosingBannerScreen({ slug, copy }: ClosingBannerProps): JSX.Ele
   const reopen = useReopenWithToast(slug, copy);
   const pathname = hooks.usePathname();
   const day = useShortDay();
+  const wide = useBreakpointUp('md');
   const onClosePage = new RegExp(`/${escapeRegExp(paths.closePage)}/?$`, 'u').test(pathname);
   if (state.data?.status !== statuses.closing || onClosePage) return null;
   return (
-    <Box sx={{ px: { xs: 2, md: 3 }, pt: 2 }} data-testid="closing-banner">
+    <Box px={wide ? 3 : 2} pt={2} dataTestId="closing-banner">
       <Alert variant="warning" title={copy.bannerTitle} description={copy.bannerBody(day(state.data.requestedAt), day(state.data.purgeAt))}>
-        <Box sx={{ mt: 0.5, typography: 'body2' }} data-testid="closing-banner-read-only">
-          {copy.bannerReadOnly}
+        <Box mt={0.5} dataTestId="closing-banner-read-only">
+          <InlineText {...ALERT_NOTE}>{copy.bannerReadOnly}</InlineText>
         </Box>
         {reopen.isError ? (
-          <Box role="alert" sx={{ mt: 1, typography: 'body2', color: 'error.dark' }} data-testid="closing-banner-error">
-            {reopen.error?.message}
+          <Box role="alert" mt={1} dataTestId="closing-banner-error">
+            <Text {...drawnAs('div')} color="danger" ink="onTint" size="sm" lineHeight={1.43}>{reopen.error?.message}</Text>
           </Box>
         ) : null}
-        <Stack direction="row" sx={{ mt: 1 }}>
-          <Button size="sm" loading={reopen.isPending} onClick={reopen.run} dataTestId="closing-banner-reopen" sx={TOUCH}>
-            {copy.reopen}
-          </Button>
-        </Stack>
+        <Box direction="row" mt={1}>
+          <ButtonFit>
+            <Button wrapLabel size="sm" loading={reopen.isPending} onClick={reopen.run} labelSize={13} dataTestId="closing-banner-reopen" minTapHeight={TAP}>
+              {copy.reopen}
+            </Button>
+          </ButtonFit>
+        </Box>
       </Alert>
     </Box>
   );

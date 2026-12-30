@@ -11,6 +11,8 @@ export default defineConfig({
     // "// @vitest-environment jsdom" comment at the top of the file.
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Only vitest.native.config.ts resolves the React Native half.
+    exclude: ['**/node_modules/**', 'src/**/*.native.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

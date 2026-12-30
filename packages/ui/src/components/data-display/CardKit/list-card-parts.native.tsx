@@ -3,6 +3,7 @@ import type { TextStyle } from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
+import { ownWords } from '../../../platform/words-around';
 import type { UiTheme } from '../../../tokens/theme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -87,7 +88,7 @@ export function DetailColumns({ left, right }: { left: ReactNode; right: ReactNo
 /** One labelled fact inside an expanded body: the label left, its value right. */
 export function Fact({ label, value }: CardFactProps): JSX.Element {
   const theme = useUiTheme();
-  return (
+  return ownWords(
     <Box direction="row" justify="between" gap={2} py={0.25}>
       <Box shrink={0}>
         <Text size={13} color="secondary">
@@ -105,7 +106,7 @@ export function Fact({ label, value }: CardFactProps): JSX.Element {
           )}
         />
       </Box>
-    </Box>
+    </Box>,
   );
 }
 (Fact as InlineLevel).inlineLevel = false;
@@ -119,7 +120,7 @@ export function Ledger({
   total: { label: string; value: ReactNode };
 }): JSX.Element {
   const theme = useUiTheme();
-  return (
+  return ownWords(
     <Box gap={0.25}>
       {lines.map((line) => {
         const color = line.tone === 'info' ? 'info' : 'secondary';
@@ -152,19 +153,19 @@ export function Ledger({
           )}
         />
       </Box>
-    </Box>
+    </Box>,
   );
 }
 (Ledger as InlineLevel).inlineLevel = false;
 
 /** A heading inside the expanded body, for a section that needs naming. */
 export function BodyHeading({ children }: { children: ReactNode }): JSX.Element {
-  return (
+  return ownWords(
     <Box mb={0.5}>
       <Text variant="overline" size={11} weight="bold" tracking={0.4} color="secondary">
         {children}
       </Text>
-    </Box>
+    </Box>,
   );
 }
 (BodyHeading as InlineLevel).inlineLevel = false;
@@ -179,13 +180,13 @@ export function TagList({
   empty: string;
 }): JSX.Element {
   if (items.length === 0) {
-    return (
+    return ownWords(
       <Text variant="caption" size={13} color="secondary">
         {empty}
-      </Text>
+      </Text>,
     );
   }
-  return (
+  return ownWords(
     <Box direction="row" wrap gap={0.5}>
       {items.map((item) => (
         <Box key={item} px={0.75} py={0.25} radius="sm" bg="hover">
@@ -194,7 +195,7 @@ export function TagList({
           </Text>
         </Box>
       ))}
-    </Box>
+    </Box>,
   );
 }
 (TagList as InlineLevel).inlineLevel = false;

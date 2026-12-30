@@ -1,7 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { AUTH_OPERATOR_EMAIL } from '../../backend/src/auth-db';
 import { HARNESS_BACKEND_ORIGIN } from '../../backend/src/port';
+
+async function signInAsOperator(page: Page): Promise<void> {
+  // The two endpoints behind this screen are session-gated on the SERVER — a
+  // host that let an anonymous caller turn e-mail sign-in off for everybody
+  // would be the bug those routes exist to prevent. Anonymous, the screen still
+  // MOUNTS and shows its load error, so this spec would pass on a defect the
+  // operator would see; signing in first is what makes it assert the screen.
+  /* eslint-disable-next-line test-flakiness/no-unmocked-network --
+     the unmocked network IS the subject, as in audit-log.spec.ts beside this
+     file: a mocked session would prove the screen renders against a stub, and
+     what this case is for is that the PUBLISHED tarball composes with this
+     host's adoption against the real backend. */
+  const signIn = await page.request.post(
+    `${HARNESS_BACKEND_ORIGIN}/__harness/auth/sign-in-as`,
+    { data: { email: AUTH_OPERATOR_EMAIL } },
+  );
+  expect(signIn.ok(), `signing in as the operator failed: ${await signIn.text()}`).toBe(true);
+}
 
 /**
  * The platform sign-in console renders — the assertion whose absence let a
@@ -24,21 +42,7 @@ import { HARNESS_BACKEND_ORIGIN } from '../../backend/src/port';
  * surface and this host's adoption still compose into a screen.
  */
 test('the console the platform manifest names is a real screen', async ({ page }) => {
-  // The two endpoints behind this screen are session-gated on the SERVER — a
-  // host that let an anonymous caller turn e-mail sign-in off for everybody
-  // would be the bug those routes exist to prevent. Anonymous, the screen still
-  // MOUNTS and shows its load error, so this spec would pass on a defect the
-  // operator would see; signing in first is what makes it assert the screen.
-  /* eslint-disable-next-line test-flakiness/no-unmocked-network --
-     the unmocked network IS the subject, as in audit-log.spec.ts beside this
-     file: a mocked session would prove the screen renders against a stub, and
-     what this case is for is that the PUBLISHED tarball composes with this
-     host's adoption against the real backend. */
-  const signIn = await page.request.post(
-    `${HARNESS_BACKEND_ORIGIN}/__harness/auth/sign-in-as`,
-    { data: { email: AUTH_OPERATOR_EMAIL } },
-  );
-  expect(signIn.ok(), `signing in as the operator failed: ${await signIn.text()}`).toBe(true);
+  await signInAsOperator(page);
 
   await page.goto('#/auth-settings');
 
@@ -48,4 +52,23 @@ test('the console the platform manifest names is a real screen', async ({ page }
   // `undefined` screen leaves the page shell with an empty body, so this
   // locator is the whole difference between the two outcomes.
   await expect(page.getByTestId('toggle-email-password')).toBeVisible();
+});
+
+test('a script that scrolls to a switch does not shift its row', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await signInAsOperator(page);
+  await page.goto('#/auth-settings');
+  await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+
+  const row = page.getByTestId('toggle-email-password');
+  const control = page.getByTestId('toggle-email-password-switch');
+  // Only a switch that is on has its unseen input past the row's end.
+  await expect(control).toBeChecked();
+  await control.scrollIntoViewIfNeeded();
+  expect(await row.evaluate((element) => element.scrollLeft)).toBe(0);
+
+  // Nor does the switch's unseen input hang past the row, which would widen the page.
+  await expect
+    .poll(() => row.evaluate((element) => element.scrollWidth - element.clientWidth))
+    .toBe(0);
 });

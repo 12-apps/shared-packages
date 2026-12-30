@@ -133,6 +133,25 @@ interface EmailPasswordFormProps {
   initialEmail?: string;
 }
 
+/** The button that sends the form, off until both fields are filled. */
+function SignInButton({ form }: { form: ReturnType<typeof useSignIn> }): JSX.Element {
+  const { copy } = useScreens();
+  return (
+    <Button
+      type="submit"
+      variant="solid"
+      color="primary"
+      fullWidth
+      wrapLabel
+      loading={form.pending}
+      disabled={form.pending || form.email.length === 0 || form.password.length === 0}
+      dataTestId="login-submit"
+    >
+      {copy.signIn.submit}
+    </Button>
+  );
+}
+
 export function EmailPasswordForm({
   callbackUrl,
   onSignedIn,
@@ -195,17 +214,7 @@ export function EmailPasswordForm({
         autoFocus={initialEmail.length > 0}
       />
       <Spacer size="md" />
-      <Button
-        type="submit"
-        variant="solid"
-        color="primary"
-        fullWidth
-        loading={form.pending}
-        disabled={form.pending || form.email.length === 0 || form.password.length === 0}
-        dataTestId="login-submit"
-      >
-        {copy.signIn.submit}
-      </Button>
+      <SignInButton form={form} />
       <Spacer size="sm" />
       <LinkButton onClick={onForgotPassword} dataTestId="go-to-forgot-password">
         {copy.signIn.forgotPassword}

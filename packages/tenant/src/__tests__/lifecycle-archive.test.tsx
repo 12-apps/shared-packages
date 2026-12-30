@@ -176,7 +176,7 @@ describe('the archive confirmation', () => {
     expect(body.nextElementSibling).toBe(actions);
     const style = getComputedStyle(body);
     expect(style.overflowY).toBe('auto');
-    expect(style.minHeight).toBe('0');
+    expect(parseFloat(style.minHeight)).toBe(0);
     expect(getComputedStyle(content).flexDirection).toBe('column');
     expect(body.contains(screen.getByTestId('host-pin'))).toBe(true);
     const buttons = Array.from(actions.querySelectorAll('button')).map((button) => button.dataset.testid);

@@ -3,10 +3,12 @@ import { Platform, StyleSheet, Text as RNText, View } from 'react-native';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
+import { HolderTypeContext } from '../../../platform/holder-type.native';
 import { flatten, isText } from '../../../platform/text-runs';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Heading } from '../../typography/Heading/Heading.native';
+import { InlineText } from '../../typography/InlineText/InlineText.native';
 import { KeepTogether } from '../../typography/KeepTogether/KeepTogether.native';
 import { Paragraph } from '../../typography/Paragraph/Paragraph.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -21,7 +23,7 @@ import { Text } from '../../typography/Text/Text.native';
 
 type Props = Record<string, unknown> & { children?: React.ReactNode };
 
-const TEXTS: readonly unknown[] = [RNText, Text, Heading, Paragraph];
+const TEXTS: readonly unknown[] = [RNText, Text, Heading, Paragraph, InlineText];
 /** What a line's words may stand in: a text, or a piece of one held together. */
 const LINES: readonly unknown[] = [...TEXTS, KeepTogether];
 const BOXES: readonly unknown[] = [View, Box, Stack];
@@ -100,12 +102,17 @@ export const isTextElement = (node: React.ReactNode): node is React.ReactElement
 
 const isTextNode = (node: React.ReactNode): boolean => isText(node) || isTextElement(node);
 
+/** What a cell draws, out of the element that only tells it the cell's type. */
+const inHolder = (content: React.ReactNode): React.ReactNode =>
+  React.isValidElement<Props>(content) && content.type === HolderTypeContext.Provider ? content.props.children : content;
+
 /**
  * The text a drawn cell shows: `''` for an empty one, null when what it draws
  * cannot be told in words (a control, a component of the caller's, a mark
  * with no label).
  */
 export const cellText = (content: React.ReactNode): string | null => {
-  const words = wordsIn(content, false);
-  return words === '' && !flatten(content).every(isTextNode) ? null : words;
+  const drawn = inHolder(content);
+  const words = wordsIn(drawn, false);
+  return words === '' && !flatten(drawn).every(isTextNode) ? null : words;
 };

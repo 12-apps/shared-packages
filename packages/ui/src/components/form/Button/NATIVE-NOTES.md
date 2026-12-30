@@ -1,6 +1,7 @@
 # Button on React Native — known gaps
 
 - `keepFocus` does nothing: a press on a device does not take the focus from a text input, so there is nothing to keep. Under react-native-web a mouse press still focuses the `Pressable`, and the `keepFocus` story is web only (`native-skip`).
+- `borderStyle="dashed"` is React Native's own dashed line: the dash lengths are the platform's, and with `shape="pill"` some Android versions draw a dashed round corner solid or uneven; no device was tried.
 - `underline` is the platform's own text decoration on the label: its thickness and offset are the platform's, since React Native has no `text-underline-offset` or thickness. The native label sets no letter-spacing (the web button's is MUI's `0.02857em`), with or without the line.
 - A label is one line and ends in an ellipsis when it does not fit, where the web's wraps. With `wrapLabel`, or as a stacked option of a `ChoiceRow`, it breaks into lines inside the button's width on native too; the button wraps only where something caps its width (`fullWidth`, a `maxWidth`, a parent's width), as it otherwise grows to its label's.
 - `type="submit"` sends the `total-form` `FormContainer` around it, after `onClick` and `onPress`. Inside a bare `Form` or a `FormHoldProvider`, or outside any form, it only lets a busy form hold the button: pass `onPress` or `onClick`.

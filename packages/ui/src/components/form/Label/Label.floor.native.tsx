@@ -13,6 +13,7 @@ import type { LabelBaseProps } from './Label.base';
 import { heldWords, itemsAreWords, itemsGiveWay, type LabelItem } from './Label.items.native';
 import { LABEL_GAP_UNITS } from './Label.metrics';
 import type { LabelTextStyle } from './Label.styles.native';
+import { ownWords } from '../../../platform/words-around';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -119,7 +120,7 @@ export function HeldLabel({ items, required, loading, hasIcon, theme, text, box,
               {items.map((item, at) =>
                 item.kind === 'unseen' ? null : (
                   <View key={`${at}`} style={styles.flat} onLayout={measure({ width: `text${at}` })}>
-                    {heldWords(item, text, muiTypeStyle(theme, 'body1'))}
+                    {ownWords(heldWords(item, text, muiTypeStyle(theme, 'body1')))}
                   </View>
                 ),
               )}
