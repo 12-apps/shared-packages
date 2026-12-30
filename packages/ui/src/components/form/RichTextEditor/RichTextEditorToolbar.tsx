@@ -25,6 +25,7 @@ import type { ToolbarConfig } from './RichTextEditor.types';
 
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { rem, sxRem } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
 
 type ResolvedToolbar = Required<Omit<ToolbarConfig, 'customItems'>> &
   Pick<ToolbarConfig, 'customItems'>;
@@ -158,7 +159,7 @@ const ToolbarGroups: FC<{
 // Stays at the top of the visible editor while a long body scrolls past, and
 // stops where the editor ends (FUT-6451). Opaque so text under it does not show
 // through.
-const toolbarSx = {
+const toolbarSx = (theme: Theme) => ({
   minHeight: sxRem(48),
   px: 1,
   position: 'sticky',
@@ -167,9 +168,9 @@ const toolbarSx = {
   zIndex: 1,
   flexWrap: 'wrap',
   rowGap: 0.5,
-  borderBottom: (theme: Theme) => `1px solid ${theme.palette.divider}`,
-  backgroundColor: (theme: Theme) => theme.palette.background.paper,
-} as const;
+  borderBottom: `1px solid ${theme.palette.divider}`,
+  ...ownPaper(theme),
+} as const);
 
 export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
   config,

@@ -14,6 +14,7 @@ import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { parsePx } from './box-px';
+import { inheritedInkSx } from './box-words';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -200,6 +201,18 @@ function cornerSx(radius: unknown, theme: Theme): SxProps<Theme>[] {
   return [{ borderRadius: corner.unit === '%' ? `${corner.value}%` : rem(theme, corner.value) }];
 }
 
+/** `gap` in rem when it is spelled `rem(N)`, as `sxRem(N)`, and nothing for any other value. */
+function remGapSx(gap: unknown, theme: Theme, count = 1): { gap?: string } {
+  const parsed = parseCorner(gap);
+  return parsed?.unit === 'rem' ? { gap: rem(theme, parsed.value * count) } : {};
+}
+
+/** So many of this box's own column gaps, as CSS. */
+function gapsIn(layout: BoxBaseProps, theme: ReturnType<typeof useUiTheme>, muiTheme: Theme): GapsOf {
+  const own = layout.columnGap ?? layout.gap ?? 0;
+  return (count) => remGapSx(own, muiTheme, count).gap ?? `${theme.spacing(own * count)}px`;
+}
+
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
@@ -253,6 +266,9 @@ const themeInside = (theme: Theme, layout: BoxBaseProps, style: React.CSSPropert
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
 const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 
+/** The ink the words inherit, unless the caller names one. */
+const inkSx = (color: BoxProps['color'], theme: Theme, inside: Theme) => (color === undefined ? inheritedInkSx(theme, inside) : []);
+
 /** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
 function checkFlow(use: FlowUse): void {
   if (process.env.NODE_ENV !== 'production') warnOfFlow(use);
@@ -268,16 +284,19 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
     const boxLayout = resolveBoxLayout(layout, theme);
-    const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
+    // The rem gap first: written after `rowGap`, the `gap` shorthand would reset it.
+    const resolved = { ...remGapSx(layout.gap, muiTheme), ...layoutToSx(boxLayout, muiTheme) } as SxProps<Theme>;
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
-    const inside = useInside(themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor), muiTheme);
-    const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
+    const contents = themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor);
+    const inside = useInside(contents, muiTheme);
+    const gapsOf = gapsIn(layout, theme, muiTheme);
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     checkFlow(props);
     const merged: SxProps<Theme> = [
       layout.plain && { listStyle: 'none' },
       resolved,
+      ...inkSx(props.color, muiTheme, contents),
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme, gapsOf),
       flowSx(layout),

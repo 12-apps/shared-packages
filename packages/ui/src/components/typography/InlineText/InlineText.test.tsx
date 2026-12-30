@@ -18,6 +18,10 @@ describe('InlineText (web)', () => {
     expect(style.fontWeight).toBe('600');
   });
 
+  it('takes the letter spacing around it, which a paragraph of its own would set', () => {
+    expect(drawn(<InlineText dataTestId="text">Sign up</InlineText>).letterSpacing).toBe('inherit');
+  });
+
   it('lets a colour that changes around it land with it', () => {
     expect(drawn(<InlineText dataTestId="text">Sign up</InlineText>).transition).toBe('none');
   });

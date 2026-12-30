@@ -10,6 +10,7 @@ import { withDefaults } from '../../../utils/withDefaults';
 
 import { BAR_MIN_HEIGHT, META_PX, META_TRACKING_EM, capShare } from './AppHeader.metrics';
 import type { AppHeaderProps } from './AppHeader.types';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /** The props {@link HEADER_DEFAULTS} guarantees a value for. */
 type Defaulted =
@@ -105,17 +106,17 @@ function surfaceSx({
   scrolled,
 }: Required<Pick<AppHeaderProps, 'position' | 'offsetTop' | 'divider'>> & {
   scrolled: boolean;
-}): Record<string, unknown> {
-  return {
+}): (theme: Theme) => Record<string, unknown> {
+  return (theme) => ({
     position,
     ...(position === 'static' ? {} : { top: typeof offsetTop === 'number' ? sxRem(offsetTop) : offsetTop, zIndex: 'appBar' }),
     ...(position === 'fixed' ? { left: 0, right: 0 } : {}),
-    backgroundColor: 'background.paper',
+    ...ownPaper(theme),
     borderBottom: divider ? 1 : 0,
     borderColor: 'divider',
     boxShadow: scrolled ? 2 : 0,
     transition: 'box-shadow 150ms ease',
-  };
+  });
 }
 
 /** The trailing column: the muted note, and the actions under it. */

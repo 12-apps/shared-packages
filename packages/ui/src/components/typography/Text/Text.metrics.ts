@@ -1,5 +1,5 @@
 import type { TextAlign, TextSize, TextWeight } from './Text.base';
-import { FONT_WEIGHTS, TYPE_SIZES, type UiTypeStep } from '../../../tokens/theme';
+import { FONT_WEIGHTS, TYPE_SIZES, type UiTypeStep } from '../../../tokens/type-tables';
 
 /**
  * THE NUMBERS BOTH `Text` RENDERERS DRAW WITH.

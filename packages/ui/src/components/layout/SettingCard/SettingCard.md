@@ -61,6 +61,7 @@ const [draft, setDraft] = useState<number | null>(saved);
 | `disabled` | `boolean` | `false` | Disables Edit. |
 | `saveDisabled` | `boolean` | `false` | Disables Save — for a draft the host knows is invalid. |
 | `formatError` | `(error: unknown) => string \| undefined` | — | The sentence to show for a rejected save. `undefined` falls back to `copy.saveFailed`. |
+| `saveErrorClearKey` | `number` | — | Each change after mount drops a rejected save's line, for a host whose draft went back to the saved value. A save in flight is untouched. Omit it and the line stays until the next save or close. |
 | `headingLevel` | `'h2' … 'h6'` | `'h3'` | Where the title sits in the page outline. |
 | `icon` | `ReactNode` | — | A decorative glyph before the title. |
 | `dataTestId` | `string` | — | Root test id; parts derive `-edit`, `-save`, `-cancel`, `-summary`, `-status`, `-error`, `-saving`, `-body`, `-learn-more`, `-title`. |
@@ -77,6 +78,10 @@ const [draft, setDraft] = useState<number | null>(saved);
   untouched, and the error appears in a `role="alert"` line that Save is
   described by. The card never prints `error.message` by itself — that string
   is written for a developer; map it with `formatError`.
+- **Refusal gone.** The line stays until the next save or close. A host that
+  knows the refused value is gone (the person put the saved value back) bumps
+  `saveErrorClearKey`, and the line goes; nothing else changes, and a save
+  already running still reports its own outcome.
 
 Save is `aria-disabled`, not `disabled`, while pending: a disabled button drops
 the focus it holds, and a keyboard user whose save then failed would be sent

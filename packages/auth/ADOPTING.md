@@ -497,6 +497,19 @@ is up it reserves its room as the root's `scroll-padding-top`, so keyboard focus
 scrolls clear of it, and it closes itself when focus lands on a control it
 covers at the top of the page, where no scrolling can clear it.
 
+### The button to the person's inbox
+
+A host that binds `openExternal` on `@12-apps/ui` receives this button's address
+(the webmail's own https page) there; without one it is a link to a new tab.
+The provider's mark on it is a `data:` image, so a content policy with a strict
+`img-src` must allow `data:`.
+
+### A refusal over the form (React Native)
+
+A React Native host mounts `<PortalHost>` (`@12-apps/ui/utility/Portal`) once at
+its root, inside `UiProvider`: a refused sign-in is drawn there, over the app.
+Without it the refusal is drawn inside the form, where a short window cuts it.
+
 ## 2.1 — the host drops to configuration
 
 Everything below already worked in 2.0; what changed is that a host no longer

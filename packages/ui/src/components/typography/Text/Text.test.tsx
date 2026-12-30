@@ -4,7 +4,9 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Text } from './Text';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
 import { expectHeldFrom, expectQuieter } from '../../../tokens/__tests__/held-from';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 
@@ -157,6 +159,19 @@ describe('Text (web)', () => {
     expect([faded?.opacity, full?.opacity]).toEqual(['', '']);
     expectQuieter(faded?.color ?? '', full?.color ?? '', '#fff');
     expect(screen.getByTestId('full')).not.toHaveAttribute('fade');
+  });
+
+  it('keeps every caption at full ink where the theme says so, but one whose own `fade` asks for less', () => {
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(createUiTheme({ captionFade: false })))}>
+        <Text variant="caption" dataTestId="kept">x</Text>
+        <Text variant="caption" fade dataTestId="asked">x</Text>
+        <Text variant="body" dataTestId="body">x</Text>
+      </ThemeProvider>,
+    );
+    const [kept, asked, body] = ['kept', 'asked', 'body'].map((id) => getComputedStyle(screen.getByTestId(id)).color);
+    expect(kept).toBe(body);
+    expectQuieter(asked ?? '', body ?? '', '#fff');
   });
 
   it('draws a figure at 28px, bold, on a 1.1 line, unless told otherwise', () => {

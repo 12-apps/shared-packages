@@ -1,8 +1,10 @@
-import { useState, type FormEvent, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
 import { Input } from "@12-apps/ui/form/Input";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxForm } from "@12-apps/ui/layout/BoxForm";
 import { Container } from "@12-apps/ui/layout/Container";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
 import { SocialLoginContainer } from "@12-apps/ui/social-login-button";
@@ -59,6 +61,7 @@ function LinkSent({
           variant="outline"
           color="primary"
           fullWidth
+          wrapLabel
           onClick={onBackToLogin}
           dataTestId="back-to-login"
         >
@@ -80,8 +83,7 @@ export function ForgotPasswordScreen({
   const [sent, setSent] = useState(false);
   const [reason, setReason] = useState<EmailAuthScreenReason | null>(null);
 
-  async function handleSubmit(event: FormEvent): Promise<void> {
-    event.preventDefault();
+  async function send(): Promise<void> {
     if (pending) return;
     setPending(true);
     setReason(null);
@@ -99,9 +101,13 @@ export function ForgotPasswordScreen({
   return (
     <Container variant="centered" padding="lg">
       <SocialLoginContainer title={copy.forgotPassword.title} showDivider={false}>
-        <Text color="secondary" size="sm" style={{ textAlign: "center", marginBottom: "1rem" }}>
-          {copy.forgotPassword.intro}
-        </Text>
+        <Box>
+          <Text color="secondary" size="sm" align="center">
+            {copy.forgotPassword.intro}
+          </Text>
+          {/* A box and not a margin: the container's stack clears its children's margins. */}
+          <Box height={16} />
+        </Box>
 
         <FailureBanner
           title={copy.forgotPassword.failureTitle}
@@ -109,7 +115,7 @@ export function ForgotPasswordScreen({
           onDismiss={() => setReason(null)}
         />
 
-        <form onSubmit={(event) => void handleSubmit(event)} data-testid="forgot-password-form">
+        <BoxForm onSend={() => void send()} dataTestId="forgot-password-form">
           <Input
             id="forgot-email"
             name="email"
@@ -135,7 +141,7 @@ export function ForgotPasswordScreen({
           >
             {copy.forgotPassword.submit}
           </Button>
-        </form>
+        </BoxForm>
 
         <Spacer size="md" />
         <LinkButton onClick={onBackToLogin} dataTestId="back-to-login">

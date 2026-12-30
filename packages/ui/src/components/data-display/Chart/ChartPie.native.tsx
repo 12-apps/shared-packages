@@ -7,7 +7,7 @@ import type { ChartProps } from './Chart.types.native';
 import { SideText } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { numberOf } from './chart-cartesian';
-import { chartPalette, RECHARTS_INK, TICK_LINE, titleStyle } from './chart-look.native';
+import { chartPalette, RECHARTS_INK, subtitleStyle, TICK_LINE, titleStyle } from './chart-look.native';
 import { Bloom, Fade, useChartEntrance } from './chart-motion.native';
 import { pieRing, pieSlices, pieTarget, sliceSpans, type PieSlice, type Ring } from './chart-polar';
 import { centreTexts, centreWords, placeOf, sliceWords } from './chart-reading.base';
@@ -66,10 +66,10 @@ function shrunk({ part, share }: CentreLine, width: number, em: number): TextSty
   return { width: full, maxWidth: full, marginHorizontal: (width - full) / 2, marginVertical: (-(1 - share) * em * CENTRE[part].em * TICK_LINE) / 2, transform: [{ scale: share }] };
 }
 
-function PieCentre({ lines, ring, text, variant, testID }: { lines: CentreLine[]; ring: Ring; text: ChartText; variant: ChartProps['variant']; testID: string }): React.JSX.Element {
+function PieCentre({ lines, ring, text, look, testID }: { lines: CentreLine[]; ring: Ring; text: ChartText; look: ChartProps; testID: string }): React.JSX.Element {
   const width = ring.inner * PIE.holeWidth;
-  const { color } = titleStyle(text.theme, variant);
-  const inks: Record<CentreLine['part'], TextStyle['color']> = { title: color, label: text.theme.palette.text.secondary, value: color };
+  const { color } = titleStyle(text.theme, look);
+  const inks: Record<CentreLine['part'], TextStyle['color']> = { title: color, label: look.variant === 'neon' ? text.theme.palette.text.secondary : subtitleStyle(text.theme, look).color, value: color };
   return (
     <View testID={testID} style={[styles.centre, { left: ring.cx - width / 2, top: ring.cy - ring.inner, width, height: ring.inner * 2 }]}>
       {lines.map((line) => {
@@ -128,7 +128,7 @@ function PieLayers({ chart, width, height, testID, slices, ring, labels, centre,
         </Fade>
       ) : null}
       {centre.length > 0 ? (
-        <PieCentre lines={centre} ring={ring} text={text} variant={chart.variant} testID={`${testID}-centre`} />
+        <PieCentre lines={centre} ring={ring} text={text} look={chart} testID={`${testID}-centre`} />
       ) : null}
     </>
   );

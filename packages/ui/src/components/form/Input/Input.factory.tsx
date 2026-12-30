@@ -21,9 +21,11 @@ import {
   SIZE_MAP,
   valueTypeStyles,
   warningStyles,
+  wordsAroundStyles,
   type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
+import { focusedLabelStyles } from '../focused-label';
 import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
@@ -68,7 +70,8 @@ function styledField(TextField: TextFieldSlimComponent) {
     ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
-    ...(warning ? warningStyles(theme) : {}),
+    // In a filled `Box` the words around are held on that fill: its rules are the more specific ones, so they win.
+    ...(warning ? warningStyles(theme) : { ...focusedLabelStyles(theme, variant), ...wordsAroundStyles(theme, variant, floating) }),
     ...valueTypeStyles(valueType),
   }));
 }

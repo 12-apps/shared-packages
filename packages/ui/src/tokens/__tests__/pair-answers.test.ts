@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { decomposeColor } from '../color';
+import { decomposeColor, getLuminance } from '../color';
 import { type Absolutes, holdContrast, inkOverWash, type MovedGrounds, softOnGrounds } from '../hold-contrast';
 import { ABSOLUTE_INK } from '../ink.core';
 import { allShades } from '../lightness';
@@ -296,5 +296,16 @@ describe('an answer handed to every caller', () => {
     const ask = (key: string): string => kept(key, () => { asked.push(key); return key; });
     for (const key of ['a', 'a', 'b', 'c', 'c', 'a']) ask(key);
     expect(asked).toEqual(['a', 'b', 'c', 'a']);
+  });
+});
+
+describe('a solid moved off a darker surface keeps its hover on the side of its rest (FUT-8028)', () => {
+  it('on #94a3b8', () => {
+    const ground = '#94a3b8';
+    const least = { text: 3, nonText: 1.5 };
+    const role = host('#ffffff', '#000', { dark: '#000000' });
+    const { main, hover } = solidOver(role, heldSolid(role, ['#808080'], least), surface(ground, '#808080'), least);
+    expect(main).toBe('#ffffff');
+    expect(getLuminance(hover)).toBeGreaterThan(getLuminance(ground));
   });
 });

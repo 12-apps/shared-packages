@@ -1,8 +1,10 @@
 import Box from '@mui/material/Box/index.js';
 import Card from '@mui/material/Card/index.js';
-import { styled } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { useRef } from 'react';
 
+import { OnPage } from '../../../platform/on-page';
+import { radioCardPaint } from './RadioGroup.card-ground';
 import { isCompactCard, radioCardSx } from './RadioGroup.styles';
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption } from './RadioGroup.types';
@@ -44,6 +46,11 @@ function target(options: readonly RadioOption[], from: number, key: string): num
   return null;
 }
 
+/** The theme for the words of a card: an unchosen one paints the paper, the chosen one a tint, and glass lets what lies around through. */
+const CardGround: React.FC<React.PropsWithChildren<SurfaceFlags>> = ({ children, ...flags }) => (
+  <OnPage {...radioCardPaint(useTheme(), flags)}>{children}</OnPage>
+);
+
 export const CardRadios: React.FC<VariantProps> = ({
   options, value, color, size, direction, showDescriptions, glass, gradient, glow, dataTestId, onSelect,
   label, rest, indicator, columns,
@@ -70,12 +77,11 @@ export const CardRadios: React.FC<VariantProps> = ({
     event.preventDefault();
     choose(next, true);
   };
-  const named = (rest?.['aria-label'] as string | undefined) ?? label;
   return (
     <Box
       ref={group}
       role="radiogroup"
-      aria-label={named}
+      aria-label={(rest?.['aria-label'] as string | undefined) ?? label}
       onKeyDown={onKeyDown}
       sx={[
         { gap: compact ? 1 : 2 },
@@ -90,35 +96,36 @@ export const CardRadios: React.FC<VariantProps> = ({
       {options.map((option, index) => {
         const isSelected = value === option.value;
         return (
-          <StyledRadioCard
-            key={option.value}
-            role="radio"
-            aria-checked={isSelected}
-            aria-disabled={option.disabled || undefined}
-            tabIndex={index === stop ? 0 : -1}
-            data-index={index}
-            selected={isSelected}
-            customColor={color}
-            glass={glass}
-            gradient={gradient}
-            glow={glow}
-            customSize={size}
-            animated={!compact}
-            elevation={compact ? 0 : undefined}
-            data-testid={option.dataTestId ?? testId(dataTestId, `card-${index}`)}
-            onClick={() => choose(index, false)}
-          >
-            <CardBody
-              option={option}
-              index={index}
-              isSelected={isSelected}
-              color={color}
-              showDescriptions={showDescriptions}
-              dataTestId={dataTestId}
-              indicator={indicator}
-              compact={compact}
-            />
-          </StyledRadioCard>
+          <CardGround key={option.value} selected={isSelected} customColor={color} glass={glass} gradient={gradient} customSize={size}>
+            <StyledRadioCard
+              role="radio"
+              aria-checked={isSelected}
+              aria-disabled={option.disabled || undefined}
+              tabIndex={index === stop ? 0 : -1}
+              data-index={index}
+              selected={isSelected}
+              customColor={color}
+              glass={glass}
+              gradient={gradient}
+              glow={glow}
+              customSize={size}
+              animated={!compact}
+              elevation={compact ? 0 : undefined}
+              data-testid={option.dataTestId ?? testId(dataTestId, `card-${index}`)}
+              onClick={() => choose(index, false)}
+            >
+              <CardBody
+                option={option}
+                index={index}
+                isSelected={isSelected}
+                color={color}
+                showDescriptions={showDescriptions}
+                dataTestId={dataTestId}
+                indicator={indicator}
+                compact={compact}
+              />
+            </StyledRadioCard>
+          </CardGround>
         );
       })}
     </Box>

@@ -11,6 +11,7 @@ import type { CalendarProps, DayCellContext, DayStops } from './Calendar.types.n
 import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
+import { asPage } from '../../../platform/as-page.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
@@ -155,7 +156,7 @@ const hasOwnPlace = (style: StyleProp<ViewStyle>): boolean =>
  * pointer to preview a range with, and Android's Back closes an open month or
  * year grid. See `NATIVE-NOTES.md`.
  */
-export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...componentProps }, ref) => {
+export const Calendar = asPage(React.forwardRef<View, CalendarProps>(({ style, ...componentProps }, ref) => {
   const theme = useUiTheme();
   const props = resolveCalendarProps(componentProps);
   const { renderFooter } = props;
@@ -204,7 +205,7 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
       ) : null}
     </View>
   );
-});
+}));
 
 (Calendar as KeepsTouch).keepsItsTouch = true;
 Calendar.displayName = 'Calendar';

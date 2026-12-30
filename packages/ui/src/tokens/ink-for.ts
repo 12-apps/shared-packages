@@ -1,5 +1,6 @@
 import { alpha, isReadable } from './color';
 import { resolveContrast, type UiContrast } from './contrast.core';
+import type { DeclaredRole } from './declared-role';
 import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { type Surfaced, type SurfaceKeys, wordGrounds } from './page-around';
@@ -34,9 +35,20 @@ export interface InkRequest {
   on?: readonly InkLayer[];
   /** What the ink draws, which says the theme's number it is held at: `text` unless named. */
   as?: keyof UiContrast;
+  /** The answer the theme carries for `ink` on its plain surfaces ({@link wordOf}): read, and not calculated again. */
+  known?: string;
   /** A quieter ink than the one asked for (a caption, an author), as far as the theme's number allows. */
   quiet?: boolean;
 }
+
+/**
+ * A role as a word or an icon: its `main`, and the `ink` the theme carries for it. A host that writes another `main`
+ * over a theme already made leaves the old `ink` beside it, and only a brand says which `main` its own is for.
+ */
+export const wordOf = ({ main, ink, declared }: { main: string; ink?: string; declared?: DeclaredRole }): Pick<InkRequest, 'ink' | 'known'> => ({
+  ink: main,
+  known: declared?.to?.main === main ? ink : undefined,
+});
 
 /** How much of its ink a quiet word keeps, before the theme's number is asked. */
 const QUIET_SHARE = 0.8;
@@ -105,16 +117,33 @@ const nearestHeld = (ink: string, grounds: readonly string[], min: number): stri
   });
 };
 
+const answers = remember<string>(500);
+
+/** Whether the words of `theme` stand on its own page: a surface around them, or a palette held on other grounds, has its own answers. */
+const onOwnPage = (theme: InkTheme): boolean => !(theme.heldOn ?? theme.grounds ?? wordGrounds(theme));
+
+const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known }: InkRequest, plain: boolean): string => {
+  const start = quiet ? quieter(ink) : ink;
+  const grounds = groundsUnder(theme, on);
+  const min = resolveContrast(theme.contrast)[as];
+  const reads = (shade?: string): boolean => shade !== undefined && worstRatio(shade, grounds, min) >= min;
+  const carried = plain && onOwnPage(theme) ? known : undefined;
+  return [start, carried].find(reads) ?? nearestHeld(start, grounds, min);
+};
+
 /**
  * The ink to draw. One that already makes the theme's number is returned byte for byte. One no
  * ratio can be read from (`var(--brand)`, `currentColor`) is returned as given, and reported in development.
+ * An answer is calculated once per theme object, however many components ask for it.
  */
-export function inkFor(theme: InkTheme, { ink, on = [], as = 'text', quiet = false }: InkRequest): string {
+export function inkFor(theme: InkTheme, request: InkRequest): string {
+  const { ink } = request;
   if (!isReadable(ink)) {
     // `process.env.NODE_ENV` written out, which a bundler replaces and then drops the warning whole; a browser has no `process` to ask.
     if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') report(ink);
     return ink;
   }
-  const start = quiet ? quieter(ink) : ink;
-  return nearestHeld(start, groundsUnder(theme, on), resolveContrast(theme.contrast)[as]);
+  // A word on the plain surfaces is most of what is asked: its ink alone is the key, and none is built.
+  const plain = !request.on?.length && !request.quiet && (request.as ?? 'text') === 'text';
+  return answers(plain ? ink : JSON.stringify(request), () => calculated(theme, request, plain), theme);
 }

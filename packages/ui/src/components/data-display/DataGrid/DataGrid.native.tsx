@@ -7,6 +7,8 @@ import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
+import type { ContainerWidths } from '../../layout/Box/box-below';
+import { useContainerWidths } from '../../layout/Box/box-container.native';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 
 import { fitGridColumns, gridScaleCap } from './DataGrid.cell.native';
@@ -97,6 +99,7 @@ interface GridMeasure {
   width: number;
   fontScale: number;
   fitted: readonly (number | undefined)[];
+  containers: ContainerWidths;
 }
 
 /** Everything one grid draws with, from its theme, state and measure. */
@@ -105,12 +108,12 @@ const drawGrid = <T extends Record<string, unknown>>(
   props: DataGridProps<T>,
   state: GridState<T>,
   testID: string,
-  { width, fontScale, fitted }: GridMeasure,
+  { width, fontScale, fitted, containers }: GridMeasure,
 ) => {
   const factor = theme.density.factor;
   const control = GRID_CONTROL_COLUMN_WIDTH * factor;
   const controls = controlCount(props);
-  const { widths, total, scrolls } = layoutGridColumns(state.visibleColumns, width, factor, control * controls, fitted);
+  const { widths, total, scrolls } = layoutGridColumns(state.visibleColumns, width, factor, control * controls, fitted, containers);
   const rowHeight = state.designRowHeight * factor;
   const drawn: GridDrawn<T> = {
     theme,
@@ -147,13 +150,14 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
   const state = useGridState(props);
   const { size, onLayout } = useMeasured();
   const { fontScale } = useWindowDimensions();
+  const containers = useContainerWidths();
   const type = GRID_TYPE_DENSITY[state.density];
   // A virtual row's font-scale cap: there an amount stays on one line, drawn at that scale.
   const cap = state.virtualized ? gridScaleCap(theme, type, state.designRowHeight * theme.density.factor) : undefined;
   // Each amount column at least as wide as its widest amount, at the scale it is drawn at (FUT-8673).
   const fitted = useMemo(
-    () => fitGridColumns(state.visibleColumns, state.processedRows, type, fontScale, cap),
-    [state.visibleColumns, state.processedRows, type, fontScale, cap],
+    () => fitGridColumns(state.visibleColumns, state.processedRows, type, fontScale, cap, containers),
+    [state.visibleColumns, state.processedRows, type, fontScale, cap, containers],
   );
   const testID = props.testID ?? props['data-testid'] ?? 'datagrid';
   const ariaLabel = props.ariaLabel ?? props.copy.gridLabel;
@@ -164,6 +168,7 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
     width: size.width,
     fontScale,
     fitted,
+    containers,
   });
   const stickyHeader = props.stickyHeader ?? true;
   const body = state.virtualized ? (

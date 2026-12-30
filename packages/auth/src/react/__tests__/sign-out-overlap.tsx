@@ -139,6 +139,43 @@ export function describeSignOutOverlap(Said: Drawn): void {
     });
   });
 
+  describe("the last read of a sign-out", () => {
+    it("shows nobody when another sign-out stopped it and nothing answers after", async () => {
+      const server = backend();
+      const session = await open(server);
+      server.hold("/session");
+      const first = await begin(() => session().signOut());
+      expect(server.heldOn("/session")).toHaveLength(1);
+      server.fail("/csrf");
+      server.fail("/session");
+
+      await outlast(async () => {
+        await expect(session().signOut()).rejects.toThrow("Network request failed");
+        await Promise.all(first);
+      });
+
+      expect(reads(server)).toBe(3);
+      expect(screen.getByText("unauthenticated")).toBeTruthy();
+      expect(session().session).toBeNull();
+    });
+
+    it("starts as soon as the request of the other sign-out is over", async () => {
+      const server = backend();
+      const session = await open(server);
+      await beginHeld(server, session, 0);
+      await beginHeld(server, session, 1);
+      server.hold("/session");
+      await act(async () => server.heldOn("/signout")[1]?.answer());
+      expect(reads(server)).toBe(1);
+
+      await act(async () => server.heldOn("/signout")[0]?.answer());
+
+      expect(server.heldOn("/session")).toHaveLength(2);
+      await act(async () => server.answerHeld());
+      expect(screen.getByText("unauthenticated")).toBeTruthy();
+    });
+  });
+
   describe("two sign-outs at once", () => {
     it("both end, with no wait of one for the other", async () => {
       const server = backend();
