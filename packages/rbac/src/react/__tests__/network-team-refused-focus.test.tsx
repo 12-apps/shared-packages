@@ -28,12 +28,12 @@ async function openPanel(openedBy: string) {
   return { refuse };
 }
 
-async function moveTo(element: HTMLElement): Promise<void> {
+async function moveTo(target: HTMLElement): Promise<void> {
   await act(async () => {
     // eslint-disable-next-line test-flakiness/no-focus-check -- jsdom has no Tab; the result is awaited below.
-    element.focus();
+    target.focus();
   });
-  await waitFor(() => expect(document.activeElement).toBe(element));
+  await waitFor(() => expect(document.activeElement).toBe(target));
 }
 
 async function save(): Promise<HTMLElement> {
@@ -52,7 +52,7 @@ it('stays on "add access" when the reader went there while the save waited', asy
   const add = screen.getByTestId('network-team-panel-add');
   await moveTo(add);
   await refuse();
-  expect(document.activeElement).toBe(add);
+  await waitFor(() => expect(document.activeElement).toBe(add));
 });
 
 it('stays on the e-mail of a new invite when the reader went back to it', async () => {
@@ -62,19 +62,21 @@ it('stays on the e-mail of a new invite when the reader went back to it', async 
   await save();
   await moveTo(email);
   await refuse();
-  expect(document.activeElement).toBe(email);
+  await waitFor(() => expect(document.activeElement).toBe(email));
 });
 
 it('comes back to the button when the dialog itself caught the focus the button lost', async () => {
   const { refuse } = await openPanel('network-team-invite-i-4-edit');
   fireEvent.click(screen.getByTestId(/^network-team-access-0-.+-manager$/));
-  const button = await save();
+  const saver = await save();
   // In a browser the page still has the focus after the button lost it; jsdom says it has not.
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-  await act(async () => button.blur());
-  await waitFor(() => expect(document.activeElement).not.toBe(document.body));
-  expect(document.activeElement).not.toBe(button);
-  expect(document.activeElement?.contains(button)).toBe(true);
+  await act(async () => saver.blur());
+  await waitFor(() => {
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).not.toBe(saver);
+    expect(document.activeElement?.contains(saver)).toBe(true);
+  });
   await refuse();
-  await waitFor(() => expect(document.activeElement).toBe(button));
+  await waitFor(() => expect(document.activeElement).toBe(saver));
 });

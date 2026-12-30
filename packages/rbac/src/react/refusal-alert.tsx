@@ -42,20 +42,36 @@ export function RefusalAlert({
   );
 }
 
-/** The reader's last way of moving the focus while a save runs: a Tab, or a press. */
-type ReaderMove = PointerEvent | KeyboardEvent;
+/** How the reader last moved the focus while a save runs: a Tab, a press, or an arrival from a control in use. */
+type ReaderMove = PointerEvent | KeyboardEvent | FocusEvent;
+
+/**
+ * Whether a focus left a control still in use. A dialog moves the focus by
+ * itself only once it was lost: from nowhere, from its frame around the button,
+ * or from a control the save disabled. Any other move is the reader's, with
+ * assistive technology too, which may send no key and no press.
+ */
+function leftAControl(origin: EventTarget | null, button: unknown): boolean {
+  if (!(origin instanceof Element) || !(button instanceof Element)) return false;
+  return !origin.contains(button) && !origin.matches(':disabled, [aria-disabled="true"]');
+}
 
 /** Tells every move of the reader until the returned function is called. A device has no document. */
-function watchReader(moved: (move: ReaderMove) => void): (() => void) | undefined {
+function watchReader(button: RefObject<unknown>, moved: (move: ReaderMove) => void): (() => void) | undefined {
   if (typeof document === 'undefined') return undefined;
+  const onFocus = (event: FocusEvent): void => {
+    if (leftAControl(event.relatedTarget, button.current)) moved(event);
+  };
   const onKey = (event: KeyboardEvent): void => {
     if (event.key === 'Tab') moved(event);
   };
   document.addEventListener('keydown', onKey, true);
   document.addEventListener('pointerdown', moved, true);
+  document.addEventListener('focusin', onFocus, true);
   return () => {
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('pointerdown', moved, true);
+    document.removeEventListener('focusin', onFocus, true);
   };
 }
 
@@ -98,7 +114,7 @@ export function useFocusAfterRefusal(
   const lastMove = useRef<ReaderMove | null>(null);
   useEffect(() => {
     if (!busy) return undefined;
-    return watchReader((move) => {
+    return watchReader(button, (move) => {
       lastMove.current = move;
     });
   }, [busy]);

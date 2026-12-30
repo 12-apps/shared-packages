@@ -189,7 +189,9 @@ describe('the access panel of the network team on a device', () => {
     fireEvent.click(await screen.findByTestId('network-team-invite-i-4-edit'));
     await screen.findByTestId('network-team-panel');
     fireEvent.click(screen.getByTestId(/^network-team-access-0-.+-manager$/));
-    const refuse = () => act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
+    const refuse = async (): Promise<void> => {
+      await act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
+    };
     return { write, refuse };
   }
 
@@ -216,7 +218,7 @@ describe('the access panel of the network team on a device', () => {
     await waitFor(() => expect(document.activeElement).toBe(add));
     await refuse();
     expect(await screen.findByText(REFUSED.error)).toBeTruthy();
-    expect(document.activeElement).toBe(add);
+    await waitFor(() => expect(document.activeElement).toBe(add));
   });
 });
 

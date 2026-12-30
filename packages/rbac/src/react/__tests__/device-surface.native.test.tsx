@@ -127,8 +127,9 @@ describe('the lists on a device', () => {
     fireEvent.click(await screen.findByTestId('rbac-tab-team'));
     await searchFor('ana', host);
     // Seconds go by between the press and the list leaving the screen.
-    let now = Date.now();
-    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 5_000));
+    const pressed = Date.now();
+    const clock = vi.spyOn(Date, 'now');
+    clock.mockImplementation(() => pressed + clock.mock.calls.length * 5_000);
     fireEvent.click(screen.getByTestId('rbac-tab-roles'));
     clock.mockRestore();
     expect(await screen.findByText('Voluntário')).toBeTruthy();
