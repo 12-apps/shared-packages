@@ -30,7 +30,7 @@ import { EFFECT_GLOW } from '../../../tokens/ink.core';
 import { useLinkAddress } from '../Link/Link.address';
 import { isRouterClick } from '../Link/Link.helpers';
 import { EXTERNAL_ANCHOR, isOpenable } from '../Link/Link.safe';
-import { linkKey } from '../Link/navigation-context';
+import { OneLink } from '../Link/OneLink';
 import { useMove } from '../Link/useMove.native';
 
 export interface RowProps {
@@ -189,5 +189,7 @@ export function NavigationMenuRow(props: RowProps): React.JSX.Element {
   const { item, submenu } = props;
   const inApp = Boolean(item.href) && isOpenable(item.href!);
   if (!item.href || submenu || !(inApp || isOpenable(item.href, { external: true }))) return <ButtonRow {...props} />;
-  return <LinkRow key={linkKey(!inApp)} {...props} to={item.href} external={!inApp} />;
+  const to = item.href;
+  // Only a row with a submenu is an anchor for one, so a link's `rowRef` is free.
+  return <OneLink<View> external={!inApp}>{(row) => <LinkRow {...props} rowRef={row} to={to} external={!inApp} />}</OneLink>;
 }

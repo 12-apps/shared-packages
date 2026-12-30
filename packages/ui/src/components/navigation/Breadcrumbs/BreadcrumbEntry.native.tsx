@@ -27,8 +27,8 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
-import { linkKey } from '../Link/navigation-context';
 import { MoveInto } from '../Link/MoveInto.native';
+import { OneLink } from '../Link/OneLink';
 import type { Move } from '../Link/useMove.native';
 import { DropdownMenu } from '../DropdownMenu/DropdownMenu.native';
 
@@ -57,7 +57,7 @@ function ActiveCrumb({ item, home, look, testID }: CrumbProps) {
   );
 }
 
-function LinkCrumb({ item, home, look, testID }: CrumbProps) {
+function LinkCrumb({ item, home, look, testID, drawn }: CrumbProps & { drawn: React.RefObject<View | null> }) {
   const target = crumbTarget(item.href);
   const { focused, handlers } = useFocusRing();
   const reach = tapReach(crumbHeight(look));
@@ -65,6 +65,7 @@ function LinkCrumb({ item, home, look, testID }: CrumbProps) {
     <MoveScope target={target}>
       {(move, href) => (
         <Pressable
+          ref={drawn}
           role="link"
           aria-label={item.ariaLabel || item.label}
           testID={testID}
@@ -186,7 +187,11 @@ export function BreadcrumbEntry({ item, index, isLast, collapsedItems, showHomeI
       return <EllipsisCrumb label={item.label} look={look} copy={copy} testID={testId('ellipsis')} />;
     }
     if (item.active || isLast) return <ActiveCrumb {...crumb} testID={testId(`item-${index}`, item.dataTestId)} />;
-    return <LinkCrumb key={linkKey(crumbTarget(item.href)?.external === true)} {...crumb} testID={testId(`link-${index}`, item.dataTestId)} />;
+    return (
+      <OneLink<View> external={crumbTarget(item.href)?.external === true}>
+        {(drawn) => <LinkCrumb {...crumb} drawn={drawn} testID={testId(`link-${index}`, item.dataTestId)} />}
+      </OneLink>
+    );
   };
   return (
     <View role="listitem" style={LIST_ITEM}>

@@ -64,7 +64,8 @@ export interface LinkAim {
  * throws as `hook` does; one that does not gets `NO_ROUTER`. An `external` one
  * gets the host's opener and none of the router's hooks: the provider may sit
  * above the router, where those hooks throw. So `external` decides how many
- * hooks run, and a component that can change it is keyed by it (`linkKey`).
+ * hooks run, and a component that can change it is keyed by it (`linkKey`), a
+ * link through `OneLink`, which keeps its focus.
  * Internal to the navigation pieces: not exported from the entry.
  */
 export function useLinkBinding(hook: string, { external = false, needsRouter = true }: LinkAim): LinkBinding {

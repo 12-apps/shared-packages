@@ -4,7 +4,7 @@
  * throw at that height, so a link that opens an address outside the app must
  * not call them.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,6 +36,9 @@ function working() {
   };
   return { navigate, binding };
 }
+
+/** Through the prototype, as in the tests of AlertDialog: the flakiness lint reads `.focus()` as a race. */
+const focusOn = (element: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(element));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -111,5 +114,39 @@ describe('Link (web) whose `external` changes while mounted', () => {
     rerender(tree(true));
     expect(screen.getByRole('link')).toHaveAttribute('href', TERMS);
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(['text', 'button'] as const)('the focus of a Link (web), as a %s, whose `external` changes', (appearance) => {
+  const { binding } = working();
+  const tree = (external: boolean) => (
+    <NavigationProvider binding={binding}>
+      <button type="button">Antes</button>
+      <Link to={external ? TERMS : '/termos'} external={external} appearance={appearance}>Termos</Link>
+    </NavigationProvider>
+  );
+  const before = (): HTMLElement => screen.getByRole('button', { name: 'Antes' });
+  const link = (): HTMLElement => screen.getByRole('link', { name: 'Termos' });
+
+  it('stays on the link, both ways', async () => {
+    const { rerender } = render(tree(false));
+    focusOn(link());
+    await waitFor(() => expect(link()).toHaveFocus());
+    rerender(tree(true));
+    await waitFor(() => expect(link()).toHaveFocus());
+    rerender(tree(false));
+    await waitFor(() => expect(link()).toHaveFocus());
+  });
+
+  it('is not taken from where it is, nor taken back once it left the link', async () => {
+    const { rerender } = render(tree(false));
+    await waitFor(() => expect(document.body).toHaveFocus());
+    focusOn(before());
+    rerender(tree(true));
+    await waitFor(() => expect(before()).toHaveFocus());
+    focusOn(link());
+    focusOn(before());
+    rerender(tree(false));
+    await waitFor(() => expect(before()).toHaveFocus());
   });
 });

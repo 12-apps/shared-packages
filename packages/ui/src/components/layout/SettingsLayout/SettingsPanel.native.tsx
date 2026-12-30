@@ -16,7 +16,7 @@ import {
 } from './SettingsLayout.shell.native';
 import { SettingsPane } from './SettingsPane.native';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
-import { linkPressKey, useLinkPress } from './useLinkPress.native';
+import { leavesApp, useLinkPress } from './useLinkPress.native';
 import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
@@ -24,6 +24,7 @@ import { webAria } from '../../../platform/aria';
 import { asPage } from '../../../platform/as-page.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OneLink } from '../../navigation/Link/OneLink';
 import { rowPressWash } from '../RowButton/RowButton.native';
 
 interface BackProps {
@@ -33,8 +34,7 @@ interface BackProps {
   parts: SettingsFocusParts;
 }
 
-/** The way back to the area's index: a plain link, or the square button of the section's header. */
-function BackControl({ href, backLabel, testIdPrefix, parts, square }: BackProps & { square: boolean }): React.JSX.Element {
+function BoundBack({ href, backLabel, testIdPrefix, parts, square }: BackProps & { square: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const { text } = theme.palette;
@@ -64,12 +64,17 @@ function BackControl({ href, backLabel, testIdPrefix, parts, square }: BackProps
   );
 }
 
+/** The way back to the area's index: a plain link, or the square button of the section's header. */
+function BackControl(props: BackProps & { square: boolean }): React.JSX.Element {
+  return <OneLink external={leavesApp(props.href)} drawn={props.parts.back}>{() => <BoundBack {...props} />}</OneLink>;
+}
+
 /** Where you are, and the way back beside it. */
 const SectionHeader = asPage(function SectionHeader({ title, description, ...back }: BackProps & { title: string; description?: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID={`${back.testIdPrefix}-section-header`} style={sectionHeaderStyle(theme)}>
-      <BackControl key={linkPressKey(back.href)} {...back} square />
+      <BackControl {...back} square />
       <View style={SHRINKS}>
         <Text role="heading" {...webAria({ 'aria-level': 2 })} numberOfLines={2} style={sectionTitleStyle(theme)}>
           {title}
@@ -119,7 +124,7 @@ function SectionNav({
   return (
     <>
       {indexHref === undefined ? null : sectionTitle === undefined ? (
-        <BackControl key={linkPressKey(indexHref)} {...back} href={indexHref} square={false} />
+        <BackControl {...back} href={indexHref} square={false} />
       ) : (
         <SectionHeader {...back} href={indexHref} title={sectionTitle} description={sectionDescription} />
       )}

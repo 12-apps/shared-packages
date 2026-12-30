@@ -3,7 +3,7 @@
  * the navigator, whatever opens an address outside the app calls none of the
  * navigator's hooks. That is the `Link` and each part that moves the same way.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Linking } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,6 +89,9 @@ const setWidth = (width: number): void => {
   Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
   fireEvent(window, new Event('resize'));
 };
+
+/** Through the prototype, as in the tests of AlertDialog: the flakiness lint reads `.focus()` as a race. */
+const focusOn = (element: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(element));
 
 beforeEach(() => {
   vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
@@ -178,5 +181,35 @@ describe('the native parts that hold state, when their address changes', () => {
     fireEvent.click(screen.getByRole('button', { name: copy.showMore }));
     rerender(under(working, trail('/loja')));
     expect(screen.getByText('Loja')).toBeInTheDocument();
+  });
+});
+
+describe('the focus, when an address moves between the app and the outside', () => {
+  const EVERY: typeof PARTS = [
+    ['a text link', WIDE, (to) => <Link to={to} external={to === HELP}>Ajuda</Link>],
+    ['a button link', WIDE, (to) => <Link to={to} external={to === HELP} appearance="button">Ajuda</Link>],
+    ...PARTS,
+  ];
+  const link = (): HTMLElement => screen.getByRole('link', { name: /Ajuda/ });
+
+  it.each(EVERY)('%s keeps it, both ways', async (_part, width, draw) => {
+    setWidth(width);
+    const { rerender } = render(under(working, draw('/ajuda')));
+    focusOn(link());
+    await waitFor(() => expect(link()).toHaveFocus());
+    rerender(under(working, draw(HELP)));
+    await waitFor(() => expect(link()).toHaveFocus());
+    rerender(under(working, draw('/ajuda')));
+    await waitFor(() => expect(link()).toHaveFocus());
+  });
+
+  it.each(EVERY)('%s takes none it did not have', async (_part, width, draw) => {
+    setWidth(width);
+    const { rerender } = render(under(working, draw('/ajuda')));
+    await waitFor(() => expect(document.body).toHaveFocus());
+    rerender(under(working, draw(HELP)));
+    await waitFor(() => expect(document.body).toHaveFocus());
+    rerender(under(working, draw('/ajuda')));
+    await waitFor(() => expect(document.body).toHaveFocus());
   });
 });

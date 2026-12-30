@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle } from 'react-native';
+import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle, type View } from 'react-native';
 
 import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
 import { isOpenable } from './Link.safe';
 import type { LinkProps } from './Link.types.native';
-import { linkKey } from './navigation-context';
+import { OneLink } from './OneLink';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -87,8 +87,9 @@ function DrawnLink({
   onClick,
   children,
   'aria-label': ariaLabel,
+  drawn,
   ...ids
-}: LinkProps): React.JSX.Element {
+}: LinkProps & { drawn: React.RefObject<View | null> }): React.JSX.Element {
   const theme = useUiTheme();
   const needsRouter = isNavigators(to, external);
   const { inert, href } = useLinkAddress(to, { external, disabled, needsRouter });
@@ -101,6 +102,7 @@ function DrawnLink({
   if (appearance === 'button') {
     return (
       <Button
+        ref={drawn}
         variant={variant}
         color={color}
         size={size}
@@ -126,6 +128,7 @@ function DrawnLink({
 
   return (
     <RNText
+      ref={drawn}
       role="link"
       aria-label={ariaLabel}
       accessibilityHint={hint}
@@ -151,7 +154,7 @@ function DrawnLink({
  * bar to follow an in-app path, so with no provider that one throws.
  */
 export function Link(props: LinkProps): React.JSX.Element {
-  return <DrawnLink key={linkKey(props.external === true)} {...props} />;
+  return <OneLink<View> external={props.external === true}>{(drawn) => <DrawnLink {...props} drawn={drawn} />}</OneLink>;
 }
 
 (Link as TooltipHoldRuled).takesTooltipHold = true;

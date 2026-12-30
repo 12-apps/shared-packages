@@ -37,9 +37,8 @@ function BoundMove({ target: { to, external }, children }: MoveScopeProps & { ta
 /**
  * Hands a crumb the way to move and the address it draws. It reads the host's
  * `NavigationProvider` only for a crumb that has a target, so a trail that
- * moves by `onClick` alone needs no provider. Whoever mounts it is keyed by
- * whether the target is external (`linkKey`), as the router's hooks run only
- * for a path of the app.
+ * moves by `onClick` alone needs no provider. The router's hooks run only for a
+ * path of the app, so whoever mounts it is drawn in a `OneLink`.
  */
 export function MoveScope({ target, children }: MoveScopeProps): React.JSX.Element {
   return target ? <BoundMove target={target}>{children}</BoundMove> : <>{children(undefined, undefined)}</>;

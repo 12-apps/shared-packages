@@ -6,7 +6,8 @@ import { useLinkAddress } from './Link.address';
 import { isRouterClick, LINK_TEST_ID } from './Link.helpers';
 import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
-import { linkKey, openerOf, useLinkBinding } from './navigation-context';
+import { openerOf, useLinkBinding } from './navigation-context';
+import { OneLink } from './OneLink';
 import { resolveTestId } from '../../../platform/test-id';
 import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
@@ -48,6 +49,9 @@ function useRouterClick(to: LinkProps['to'], { replace, state, disabled, externa
 const dataMarks = (rest: object): Record<string, unknown> =>
   Object.fromEntries(Object.entries(rest).filter(([name]) => name.startsWith('data-') && name !== 'data-testid'));
 
+/** The anchor drawn, as text or as a button. */
+type Drawn = React.RefObject<HTMLAnchorElement | null>;
+
 type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'fullWidth' | 'children' | 'aria-label'>;
 
 /** `appearance="button"`: the house `Button`, still an anchor with a real `href`. */
@@ -69,10 +73,12 @@ function LinkButton({
   children,
   'aria-label': ariaLabel,
   marks,
-}: ButtonLook & { marks: Record<string, unknown>; href?: string; target?: string; rel?: string; tapFloor: LinkProps['minTapHeight']; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
+  drawn,
+}: ButtonLook & { drawn: Drawn; marks: Record<string, unknown>; href?: string; target?: string; rel?: string; tapFloor: LinkProps['minTapHeight']; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
   return (
     <Button
       {...marks}
+      ref={drawn as React.Ref<never>}
       component="a"
       href={href}
       target={target}
@@ -118,8 +124,9 @@ function DrawnLink({
   onClick,
   children,
   'aria-label': ariaLabel,
+  drawn,
   ...rest
-}: LinkProps): React.JSX.Element {
+}: LinkProps & { drawn: Drawn }): React.JSX.Element {
   const { variant, color, size, icon, iconPosition, weight, fullWidth, minTapHeight: tapFloor, ...ids } = rest;
   const { inert, href: target } = useLinkAddress(to, { external, disabled, needsRouter: false });
   const testId = resolveTestId(ids, LINK_TEST_ID);
@@ -129,11 +136,12 @@ function DrawnLink({
 
   if (appearance === 'button') {
     const look = { variant, color, size, icon, iconPosition, weight, fullWidth, children, 'aria-label': ariaLabel };
-    return <LinkButton {...look} {...newTab} marks={dataMarks(ids)} tapFloor={tapFloor} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
+    return <LinkButton drawn={drawn} {...look} {...newTab} marks={dataMarks(ids)} tapFloor={tapFloor} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
   }
 
   return (
     <MuiLink
+      ref={drawn}
       {...dataMarks(ids)}
       href={target}
       {...newTab}
@@ -168,5 +176,5 @@ function DrawnLink({
  * `javascript:` anywhere) renders an inert link with no `href`.
  */
 export function Link(props: LinkProps): React.JSX.Element {
-  return <DrawnLink key={linkKey(props.external === true)} {...props} />;
+  return <OneLink<HTMLAnchorElement> external={props.external === true}>{(drawn) => <DrawnLink {...props} drawn={drawn} />}</OneLink>;
 }
