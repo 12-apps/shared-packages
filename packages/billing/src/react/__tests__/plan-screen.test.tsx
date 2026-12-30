@@ -33,6 +33,11 @@ describe("the ready screen", () => {
     ]);
   });
 
+  it("hands the host's plan notice to the plan card", () => {
+    renderScreen({ slots: { ...slots, planNotice: <output data-testid="host-plan-notice">Waiting for the Pix</output> } });
+    expect(within(screen.getByTestId("billing-plan-card")).getByTestId("host-plan-notice").textContent).toBe("Waiting for the Pix");
+  });
+
   it("says the history is empty in the host's words", () => {
     renderScreen({ view: ready({ history: [] }) });
     expect(screen.getByText("No charge yet")).toBeDefined();
