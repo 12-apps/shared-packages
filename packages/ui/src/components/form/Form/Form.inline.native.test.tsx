@@ -165,7 +165,13 @@ const WEB: Record<string, Row[]> = {
   Dashboard: line,
   'Dashboard.Action': asItHolds,
   'Dashboard.Body': line,
+  // MUI's Breadcrumbs is a `nav`, a block, however short the trail.
+  'Dashboard.Breadcrumb': [...line, [{ items: [{ label: 'Mesa 4' }] }, 'line']],
+  // An inline-flex button. What it opens is drawn over the page and takes no line.
+  'Dashboard.Export': [...shares, [{ label: 'Exportar', disabled: true }, 'shares']],
   'Dashboard.Header': line,
+  // An inline-flex icon button; what it holds is in its popover, over the page.
+  'Dashboard.Info': [...shares, [{ title: 'Mesa 4', children: <Box /> }, 'shares']],
   'Dashboard.Spacer': line,
   DataGrid: line,
   DataViewsBoard: line,
