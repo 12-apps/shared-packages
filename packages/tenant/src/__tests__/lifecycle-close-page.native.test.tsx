@@ -42,6 +42,7 @@ describe('the close page on a device', () => {
   it('asks for the export, then says it is preparing', async () => {
     const host = hostState();
     page(host);
+    expect(screen.queryAllByTestId('close-data-preparing')).toHaveLength(0);
     fireEvent.click(screen.getByTestId('close-data-export'));
     expect((await screen.findByTestId('close-data-preparing')).textContent).toBe('«h.dataPreparing»');
     expect(host.exportRun).toHaveBeenCalledTimes(1);
@@ -87,6 +88,8 @@ describe('the banner and the gone screen on a device', () => {
     const { ClosingBanner } = createClosingScreens(closingConfig(host));
     render(<ClosingBanner slug="north" copy={copy} />);
     expect(screen.getByTestId('closing-banner-read-only').textContent).toBe('«h.bannerReadOnly»');
+    // Nothing is handed down from the alert on a device, so the note says its own size: the small step, not the body's 16.
+    expect(screen.getByText('«h.bannerReadOnly»').style.fontSize).toBe('14px');
     fireEvent.click(screen.getByTestId('closing-banner-reopen'));
     expect((await screen.findByTestId('closing-banner-error')).textContent).toBe('not now');
   });
