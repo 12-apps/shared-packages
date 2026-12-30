@@ -17,12 +17,15 @@ import {
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
   CHIP_TRANSITION_PROPERTIES,
+  CHIP_RADIUS,
+  CHIP_WRAP_PADDING_Y,
   HOVER_LIFT_PX,
   HOVER_SHADOW,
   SOFT_FOCUS_RING,
   SOFT_GROUND_ALPHA,
   SOFT_HOVER_ALPHA,
   SOFT_WARNING_LIGHT_DARKEN,
+  type ChipMuiSize,
 } from './Chip.metrics';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { inkOnWash } from './Chip.ink';
@@ -68,12 +71,16 @@ interface ChipStyleArgs {
   selected?: boolean;
   clickable?: boolean;
   disabled?: boolean;
+  /** Which of MUI's two heights the chip has. */
+  muiSize?: ChipMuiSize;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
   weight?: ChipWeight;
   /** The label's type size in design px (`labelSize`). */
   labelSize?: number;
+  /** Break a label that does not fit onto more lines (`wrapLabel`). */
+  wrapLabel?: boolean;
   /** Set in a running line of text (`inline`). */
   inline?: boolean;
   /** Dash an outlined chip's border (`dashed`). */
@@ -230,18 +237,34 @@ const labelWeightSx = (weight: ChipWeight): SxProps<Theme> => ({ '& .MuiChip-lab
 const labelSizeSx = (px: number): SxProps<Theme> => ({ fontSize: (theme: Theme) => rem(theme, px) });
 
 /**
+ * `wrapLabel`: the label takes more lines and the pill grows with it, never
+ * under the height it has with one. An `inline` pill is as tall as its label already.
+ */
+const wrapLabelSx = (args: ChipStyleArgs): SxProps<Theme> => ({
+  height: 'auto',
+  ...(!args.inline && { minHeight: (theme: Theme) => rem(theme, CHIP_SIZES[args.muiSize ?? 'medium'].height) }),
+  '& .MuiChip-label': {
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+    paddingTop: (theme: Theme) => rem(theme, CHIP_WRAP_PADDING_Y),
+    paddingBottom: (theme: Theme) => rem(theme, CHIP_WRAP_PADDING_Y),
+  },
+});
+
+/**
  * `inline`: a pill in a running line. MUI's root is already `inline-flex`;
  * its fixed height gives way to the label's, the gap and the raise set it among
  * the words, and the side padding moves from the label to the pill. An
- * outlined one rings its label in the label's own ink, 2px wide.
+ * outlined one rings its label in the label's own ink, 2px wide. One that
+ * `wraps` keeps the chip's own corners, clear of its first and last lines.
  */
-const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
+const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>, wraps: boolean): SxProps<Theme> => {
   const key = paletteKey(color);
   return {
     height: 'auto',
     verticalAlign: (theme: Theme) => rem(theme, CHIP_INLINE.raise),
     marginLeft: (theme: Theme) => rem(theme, CHIP_INLINE.gap),
-    borderRadius: (theme: Theme) => rem(theme, CHIP_INLINE.radius),
+    borderRadius: (theme: Theme) => rem(theme, wraps ? CHIP_RADIUS : CHIP_INLINE.radius),
     paddingLeft: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
     paddingRight: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
     '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
@@ -256,10 +279,12 @@ const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['c
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const color = args.color ?? 'primary';
   const extras: [unknown, () => unknown][] = [
+    // Before the tap floor, whose taller minimum has to win.
+    [args.wrapLabel, () => wrapLabelSx(args)],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
-    [args.inline, () => inlineSx(args.variant, color)],
+    [args.inline, () => inlineSx(args.variant, color, Boolean(args.wrapLabel))],
     [args.dashed && args.variant === 'outlined', () => dashedOutlineSx(color)],
     [drawsFocusRing(args), () => focusRingSx],
   ];

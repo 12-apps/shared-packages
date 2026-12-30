@@ -1,7 +1,7 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, type RefundRetryState } from './refund-retry';
 import type { RefundSeriesView, RunOneResult } from './refund-series';
 import { adopt, attempt, claimExpiry, consult, deadline, markedClaim, report, settle, withState, type SeriesContext } from './refund-series-attempt';
-import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
+import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf, unclaimedRefusal } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 import { dueToTell, pressClosed, runUntold, untold } from './refund-series-told';
 
@@ -51,7 +51,7 @@ export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: Refu
 
 /** The series is out of attempts, for a person; a part no attempt of which got to its send keeps saying so, and a press may send it. */
 async function giveUp(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
-  const refusal = claimed.refusal ?? (isPart(claimed) ? null : 'UNKNOWN');
+  const refusal = unclaimedRefusal(claimed);
   const saved = await ctx.store.saveIf(
     { ...claimed, refusal, exhausted: true, nextAt: null, claimedAt: null, reported: true },
     claimed.version,

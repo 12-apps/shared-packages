@@ -68,11 +68,32 @@ function bullet(items, describe) {
 }
 
 /**
+ * The tags whose hourly heal (scripts/release-heal.mjs) already spent its 3
+ * attempts, with the newest run — or nothing.
+ *
+ * @param {Array<{ tag: string, url: string }>} healExhausted
+ */
+function healSection(healExhausted) {
+  if (healExhausted.length === 0) return "";
+  return [
+    "",
+    "### The hourly heal's 3 attempts failed",
+    "",
+    "The watchdog started CD 3 times for each of these and the tag is still",
+    "orphaned, so it will not start another: a package that cannot publish would",
+    "otherwise get a CD every hour. The next merge's CD still deletes the",
+    "orphaned tag and re-cuts it (`scripts/recover-orphans.mjs`).",
+    "",
+    bullet(healExhausted, (h) => `\`${h.tag}\` — last heal run: ${h.url}`),
+  ].join("\n");
+}
+
+/**
  * What is wrong, in the order a reader needs it: the packages that are STUCK
  * first, because a stuck package is the only failure here that outlives the run.
  */
 function buildBody(problems) {
-  const { orphans, untagged, tagFailed, wedged, incomplete } = problems;
+  const { orphans, untagged, tagFailed, wedged, incomplete, healExhausted } = problems;
   return [
     MARKER,
     "",
@@ -116,6 +137,7 @@ function buildBody(problems) {
           "if one is still listed here, that recovery could not run or could not push.",
         ].join("\n")
       : "",
+    healSection(healExhausted),
     wedged.size > 0
       ? [
           "",
@@ -268,8 +290,16 @@ for (const { name, tag, version } of everyOrphan.filter(({ name: n }) => accepte
   );
 }
 const orphans = everyOrphan.filter(({ name }) => !accepted.has(name));
+// Tags the hourly heal (scripts/release-heal.mjs) already tried 3 times, as
+// `tag=lastRunUrl` tokens. Reported, never counted as a problem by itself: the
+// tag is still an orphan, and `orphans` above already makes this an alert.
+const healExhausted = [...handedOver("HEAL_EXHAUSTED")].map((token) => {
+  const at = token.indexOf("=");
+  return at === -1 ? { tag: token, url: "" } : { tag: token.slice(0, at), url: token.slice(at + 1) };
+});
 const problems = {
   orphans,
+  healExhausted,
   untagged: untagged.filter(({ name }) => !bootstrapped.has(name)),
   tagFailed: handedOver("TAG_FAILED"),
   wedged: handedOver("PUBLISH_WEDGED"),
@@ -311,10 +341,19 @@ if (!anyProblem) {
       : orphans.length > 0
         ? "tagged, but never published to npm"
         : "published to npm, but never tagged";
+  // The heal's spent attempts go IN the headline, because the headline is all
+  // Slack and the commit status receive: the reader must learn the automatic
+  // attempts are spent, where the last one ran, and that the next merge still heals it.
+  const healNote =
+    healExhausted.length > 0
+      ? ` The hourly heal's 3 attempts failed for ${healExhausted
+          .map((h) => `${h.tag} (last: ${h.url})`)
+          .join(", ")}; it will not try again, and the next merge's CD will still re-cut it.`
+      : "";
   const headline =
-    stuck.length > 0
+    (stuck.length > 0
       ? `Release is STUCK for ${stuck.join(", ")} — ${shape}.`
-      : "The Release job on main did not get every package to the registry.";
+      : "The Release job on main did not get every package to the registry.") + healNote;
   const { number, status } = await upsertIssue(buildBody(problems), headline);
   if (number) {
     console.log(`::warning::release alert raised on issue #${number}: ${headline}`);

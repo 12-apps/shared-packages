@@ -33,6 +33,9 @@ export {
 export { endRefundSeriesFor } from './core/refund-series-end';
 /** What a captured charge can still give back, by the provider's read-back (FUT-4951). */
 export { refundableCents } from './core/refundable';
+/** How much of one charge can still go back, by its snapshot and all its refund rows, and the read of those rows (FUT-9338). */
+export { chargeStillFree, type ChargeFreeDoubt, type ChargeStillFree } from './core/charge-still-free';
+export { refundRowsOfCharge } from './core/refund-series-part';
 export type {
   NewRefundSeriesRow,
   RefundRetryStore,
