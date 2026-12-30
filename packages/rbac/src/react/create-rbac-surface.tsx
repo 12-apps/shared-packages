@@ -283,8 +283,13 @@ function tabsOf(copy: RbacWebCopy): readonly { key: TabKey; label: string }[] {
 }
 
 function RbacAdminTabs({ parts }: { parts: SurfaceParts }): JSX.Element {
-  const [tab, setTab] = useState<TabKey>('roles');
-  const show = holdWhileAway(parts.device.kept, setTab);
+  const { kept } = parts.device;
+  // Back from a member on a device: the tab the lists were left on.
+  const [tab, setTab] = useState<TabKey>(kept?.holding && kept.tab === 'team' ? 'team' : 'roles');
+  const show = holdWhileAway(kept, (next: TabKey) => {
+    if (kept) kept.tab = next;
+    setTab(next);
+  });
   return (
     <Stack gap={2}>
       <Stack direction="row" gap={1} role="tablist">

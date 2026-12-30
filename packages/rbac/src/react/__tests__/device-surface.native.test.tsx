@@ -22,9 +22,10 @@ async function searchFor(words: string, host: DeviceHost): Promise<void> {
 }
 
 /** An app's own navigation: the roster, the member it opens, and a screen of the app's. */
-function appOver(config: Parameters<typeof device>[0] = {}): { host: DeviceHost; App: () => JSX.Element } {
+function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen'): { host: DeviceHost; App: () => JSX.Element } {
   const app = { show: (screen: string): unknown => screen };
-  const host = device({ navigate: { member: (userId) => app.show(userId) }, ...config });
+  const host = device({ navigate: { member: (userId) => app.show(userId) } });
+  const Lists = host[lists];
   function App(): JSX.Element {
     const [at, setAt] = useState('team');
     app.show = setAt;
@@ -32,7 +33,7 @@ function appOver(config: Parameters<typeof device>[0] = {}): { host: DeviceHost;
       <>
         <button data-testid="go-team" onClick={() => setAt('team')} />
         <button data-testid="go-home" onClick={() => setAt('home')} />
-        {at === 'team' && <host.TeamScreen />}
+        {at === 'team' && <Lists />}
         {at.startsWith('u-') && <host.MemberScreen userId={at} />}
       </>
     );
@@ -76,6 +77,21 @@ describe('the lists on a device', () => {
     expect((await searchBox()).value).toBe('bia');
   });
 
+  it('comes back from a member to the tab it left, and to the first one from elsewhere', async () => {
+    const { host, App } = appOver('page');
+    mount(<App />);
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await searchFor('ana', host);
+    fireEvent.click(await screen.findByText('Ana Prado'));
+    expect(await screen.findByText('2026-01-02')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect((await searchBox()).value).toBe('ana');
+
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+  });
+
   it('starts afresh when the app left the list some other way', async () => {
     const { host, App } = appOver();
     mount(<App />);
@@ -94,6 +110,13 @@ describe('one member on a device', () => {
     expect((await screen.findAllByText('Ana Prado')).length).toBeGreaterThan(0);
     expect(screen.getByText('2026-01-02')).toBeTruthy();
     expect(host.asked).toEqual(['/api/admin/permissions', '/api/admin/team/u-ana']);
+  });
+
+  it('lets a long name wrap beside the picture, not run off the card', async () => {
+    const host = device();
+    mount(<host.MemberScreen userId="u-ana" />);
+    const email = await screen.findByText('u-ana@example.com');
+    expect(getComputedStyle(email.parentElement!).flexShrink).toBe('1');
   });
 
   it('says not found with no member, and asks the server for none', async () => {

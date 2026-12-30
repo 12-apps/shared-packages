@@ -21,6 +21,8 @@ export interface KeptSearches {
   saved: Map<string, string>;
   /** The list on screen is being left through one of those ways. */
   holding: boolean;
+  /** The tab the lists were left on, for when they come back. */
+  tab?: string;
 }
 
 export const createKeptSearches = (): KeptSearches => ({ saved: new Map(), holding: false });

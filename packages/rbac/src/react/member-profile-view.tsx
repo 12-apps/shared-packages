@@ -66,7 +66,7 @@ function initials(name: string | null, email: string): string {
  */
 function RolePill({ label }: { label: string }): JSX.Element {
   return (
-    <Box bg="default" bordered radius={12} px={1} py={0.25} dataTestId="member-role">
+    <Box bg="default" bordered radius={12} px={1} py={0.25} shrink={1} dataTestId="member-role">
       <Text size="sm" wrapAnywhere>
         {label}
       </Text>
@@ -97,11 +97,11 @@ function DetailsTab({
             alt=""
             aria-hidden
           />
-          <Stack minWidth={0}>
-            <Text size="lg" weight="semibold">
+          <Stack minWidth={0} shrink={1}>
+            <Text size="lg" weight="semibold" wrapAnywhere>
               {member.name ?? member.email}
             </Text>
-            <Text size="sm" color="secondary">
+            <Text size="sm" color="secondary" wrapAnywhere>
               {member.email}
             </Text>
           </Stack>
