@@ -141,6 +141,23 @@ whole dial (track, arc and centre together); the arc's colour comes from `color`
 A theme's `MuiCircularProgress` margin, padding, border, offset and background are
 not applied to that arc, which stays on its track.
 
+## A dial inside something that is named
+
+A small dial often sits in an element that already says what it means: a chip, a
+row, a labelled icon. `decorative` hides the arc from assistive technology, so it
+is not read twice: no `progressbar` role, no value. The centre stays readable. It
+works on every variant.
+
+`circularSize` takes design px, which follow the text size, or `space(N)`: N steps
+of the theme's spacing at any text size, for a dial in a row of fixed boxes.
+
+```tsx
+<Box role="img" aria-label="Half of the time spent">
+  <Progress variant="circular" value={50} color="info" track roundCap decorative
+    circularSize="space(4)" centerContent={<Icon name="History" size="px(20)" />} />
+</Box>
+```
+
 ## A bar that fills by itself
 
 `fillMs` makes the linear bar fill from empty to full, at an even pace, over
@@ -186,9 +203,10 @@ on from there. A bar that starts paused is empty.
 | `label`        | `string`                                                                     | -           | Custom label text                      |
 | `segments`     | `number`                                                                     | `8`         | Number of segments (segmented variant) |
 | `thickness`    | `number`                                                                     | -           | Circle thickness (circular variant)    |
-| `circularSize` | `number`                                                                     | -           | Circle size (circular variant)         |
+| `circularSize` | ``number \| `space(${number})` ``                                            | -           | Circle size (circular variant): design px, or steps of the theme's spacing |
 | `track`        | `boolean \| 'divider' \| ColorValue`                                         | `false`     | Ring behind the arc (circular variant), or the track of a bar with `fillMs`; `true` is `divider` |
 | `roundCap`     | `boolean`                                                                    | `false`     | Round the arc's ends (circular variant) |
+| `decorative`   | `boolean`                                                                    | `false`     | Hides the bar, arc or segments from assistive technology: something else says it |
 | `fillMs`       | `number`                                                                     | -           | The linear bar fills by itself over this many milliseconds |
 | `paused`       | `boolean`                                                                    | `false`     | Holds a bar with `fillMs` where it is  |
 

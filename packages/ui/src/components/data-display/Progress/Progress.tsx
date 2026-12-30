@@ -5,10 +5,11 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { progressLabelText, resolveProgressProps } from './Progress.helpers';
+import { DECORATIVE_ARIA, progressLabelText, resolveProgressProps } from './Progress.helpers';
 import {
   circularLineCap,
   circularTrackColor,
+  diameterSteps,
 } from './Progress.metrics';
 import {
   barEmphasisStyles,
@@ -202,6 +203,15 @@ const DialCentre: React.FC<
   );
 };
 
+/**
+ * The arc's colour as an attribute too, as the track and the native arc have
+ * it. MUI draws the circle and takes no props for it; its CSS paints it alike.
+ */
+const strokeArc =
+  (stroke: string) =>
+  (root: HTMLElement | null): void =>
+    root?.querySelector('circle')?.setAttribute('stroke', stroke);
+
 type CircularProps = Pick<ProgressBaseProps, 'circularSize' | 'centerContent' | 'track' | 'roundCap'> & {
   thickness: number;
 };
@@ -228,7 +238,11 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
     ref,
   ) => {
     const theme = useTheme();
-    const diameter = rem(theme, circularSize || getSizeStyles(size).circularSizePx);
+    const steps = diameterSteps(circularSize);
+    const diameter =
+      steps === null
+        ? rem(theme, Number(circularSize) || getSizeStyles(size).circularSizePx)
+        : theme.spacing(steps);
     const trackColor = circularTrackColor(track);
     const variant = value !== undefined ? 'determinate' : 'indeterminate';
     const { root, arc } = splitRootStyling(props, variant);
@@ -245,6 +259,7 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
       glow,
       pulse,
       lineCap: circularLineCap(roundCap, value),
+      ref: strokeArc(getColorFromTheme(theme, color).main),
       'data-testid': `${dataTestId}-circular`,
     } as const;
     const label = { size, showLabel, displayLabel, value, dataTestId, centerContent };
@@ -349,6 +364,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       roundCap,
       fillMs,
       paused,
+      decorative,
       value,
       dataTestId,
       testID,
@@ -369,6 +385,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       // element the caller means to address, where it has always landed.
       dataTestId: testID ?? dataTestId,
       ...props,
+      ...(decorative && DECORATIVE_ARIA),
     };
 
     if (variant === 'circular') {

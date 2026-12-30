@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { CircularDial, CircularTrack } from './Progress.dial.native';
-import { progressFraction, progressLabelText, resolveProgressProps } from './Progress.helpers';
+import { DECORATIVE_ARIA, progressFraction, progressLabelText, resolveProgressProps } from './Progress.helpers';
 import {
   barStyle,
   circularGlowStyle,
@@ -31,6 +31,7 @@ import {
   circularDashOffset,
   circularLineCap,
   circularTrackColor,
+  diameterSteps,
   progressPalette,
 } from './Progress.metrics';
 import type { TimedFill } from './Progress.timed';
@@ -208,7 +209,9 @@ function CircularView({
   const indeterminate = value === undefined;
   const pulseStyle = usePulseStyle(pulse);
   const spin = useSpinStyle(indeterminate);
-  const diameter = circularSize || PROGRESS_SIZES[size].circularSize;
+  const steps = diameterSteps(circularSize);
+  const diameter =
+    steps === null ? Number(circularSize) || PROGRESS_SIZES[size].circularSize : theme.spacing(steps);
   const box = { width: diameter, height: diameter };
   const trackColor = circularTrackColor(track);
 
@@ -323,6 +326,7 @@ export const Progress = React.forwardRef<View, ProgressProps>((rawProps, ref) =>
     roundCap,
     fillMs,
     paused,
+    decorative,
     value,
     dataTestId,
     testID,
@@ -347,7 +351,7 @@ export const Progress = React.forwardRef<View, ProgressProps>((rawProps, ref) =>
     elementTestID: base,
     style,
     containerRef: ref,
-    rest,
+    rest: decorative ? { ...rest, ...DECORATIVE_ARIA } : rest,
   };
 
   if (variant === 'circular') {

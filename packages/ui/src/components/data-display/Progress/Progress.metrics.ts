@@ -1,4 +1,4 @@
-import type { ProgressBaseProps, ProgressSize, ProgressTrackColor } from './Progress.base';
+import type { ProgressBaseProps, ProgressDiameter, ProgressSize, ProgressTrackColor } from './Progress.base';
 import { progressFraction } from './Progress.helpers';
 import { contrastText, GREY, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -70,6 +70,9 @@ export const CIRCULAR_VIEWBOX = 44;
 export const CIRCULAR_ROTATION_DEG = -90;
 /** The radius a `thickness` leaves room for: the arc's, and the track's behind it. */
 export const circularRadius = (thickness: number): number => (CIRCULAR_VIEWBOX - thickness) / 2;
+/** The steps a `space(N)` diameter spells, or null for design px. */
+export const diameterSteps = (size: ProgressDiameter | undefined): number | null =>
+  typeof size === 'string' ? Number(size.slice('space('.length, -1)) : null;
 /** The circumference of the circle a `thickness` leaves room for. */
 export const circularCircumference = (thickness: number): number =>
   2 * Math.PI * circularRadius(thickness);
