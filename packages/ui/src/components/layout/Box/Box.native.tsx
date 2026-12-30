@@ -24,6 +24,7 @@ import { fillRow, type RowReadable } from './row-fill.native';
 import { groupChildren, useEmpty } from './box-group.native';
 import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
+import { useLift } from './box-lift.native';
 import { useKeptEnd } from './use-kept-end.native';
 import { useReveal } from './use-reveal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -305,13 +306,13 @@ const styledFill = (style: BoxProps['style']): boolean => ![undefined, 'transpar
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
   const outer = useContainerWidths();
-  const [shown, pointer] = useHover(props, props);
+  const [shown, pointer, lifted] = useHover(props, props);
   // `below`: the entries whose container is under their width, written over the box's own props.
   const { props: own, hidden } = applyBelow(shown, outer);
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout) };
+  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, layout.scale) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);

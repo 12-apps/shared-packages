@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
+import type { BoxCorners } from './box-corners';
 import type { BoxLengthExpression } from './box-expression';
 import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
@@ -209,6 +210,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * falls between the steps. A px corner is the host's own px, like the scale's.
    */
   radius?: BoxRadius | number;
+  /** The corners that differ from `radius`, each a step of the scale or px: `corners={{ bottomLeft: 4 }}` is a speech bubble's. */
+  corners?: BoxCorners;
   /**
    * A 1px border: all round (`true`), or one edge only (`'top'`, `'right'`,
    * `'bottom'`, `'left'`) — the line between one row of a list and the next.
@@ -376,7 +379,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'corners', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

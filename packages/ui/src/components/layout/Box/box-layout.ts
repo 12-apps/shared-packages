@@ -16,6 +16,7 @@ import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
 import { parseRem } from './box-corner';
+import { cornersLayout, radiusPx, type BoxCornersLayout } from './box-corners';
 import type { WithoutPx } from './box-px';
 import { writePx } from './box-px-write';
 import { alpha } from '../../../tokens/color';
@@ -46,7 +47,7 @@ export type BoxBasis = BoxDimension | 'min-content';
  * `Box.native.tsx` (into `style`). That is the alignment guarantee: there is no
  * second table of numbers for the native side to drift from.
  */
-export interface BoxLayout {
+export interface BoxLayout extends BoxCornersLayout {
   display?: 'flex';
   flexDirection?: BoxBaseProps['direction'];
   alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
@@ -263,16 +264,13 @@ function lookLayout({ opacity, grayscale, shadow, scale }: BoxBaseProps): BoxLay
   };
 }
 
-/** A px corner or a step of the scale. A {@link BoxCorner} spelling is not one: each renderer writes it (`box-corner.ts`). */
-const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | undefined =>
-  typeof radius === 'number' || radius === undefined ? radius : theme.radius[radius];
-
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg, props.bgStep);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
+  Object.assign(layout, cornersLayout(props.corners, theme));
   Object.assign(layout, borderLayout(props, theme));
   for (const key of SAME_NAME_KEYS) {
     const given = props[key];
@@ -298,7 +296,7 @@ export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 
   top?: number | `${number}%`;
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
-  transform?: [{ scale: number }];
+  transform?: ({ scale: number } | { translateY: number })[];
 }
 
 /** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, `help` or `not-allowed`, and `default` is its `auto`. */
