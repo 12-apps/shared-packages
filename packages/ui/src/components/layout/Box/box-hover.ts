@@ -30,14 +30,9 @@ export function useHover<P extends BoxBaseProps>(props: P, own: PointerHandlers)
     if (over) setOver(false);
     return [props];
   }
-  return [over ? hoveredProps(props) : props, {
-    onPointerEnter: (event) => {
-      setOver(event.nativeEvent.pointerType !== 'touch');
-      own.onPointerEnter?.(event);
-    },
-    onPointerLeave: (event) => {
-      setOver(false);
-      own.onPointerLeave?.(event);
-    },
-  }];
+  const hears = (name: keyof PointerHandlers, on: boolean) => (event: PointerSignal) => {
+    setOver(on && event.nativeEvent.pointerType !== 'touch');
+    own[name]?.(event);
+  };
+  return [over ? hoveredProps(props) : props, { onPointerEnter: hears('onPointerEnter', true), onPointerLeave: hears('onPointerLeave', false) }];
 }

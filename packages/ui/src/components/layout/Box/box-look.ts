@@ -1,5 +1,4 @@
 import { BOX_SHADOW } from './Box.metrics';
-import { drop, shadowListCss } from '../../../tokens/shadow';
 
 /**
  * HOW A BOX IS LIT, FADED AND POINTED AT: the look props that are a closed set
@@ -16,7 +15,7 @@ export type BoxShadow = keyof typeof BOX_SHADOW;
 /** A shadow step as both renderers write it, its ink given by the caller at the step's strength. */
 export function shadowOf(step: BoxShadow, inkAt: (strength: number) => string): string {
   const { y, blur, strength } = BOX_SHADOW[step];
-  return shadowListCss(drop(y, blur, inkAt(strength)));
+  return `0 ${y}px ${blur}px ${inkAt(strength)}`;
 }
 
 /** `bgFade`: how much of the ground is there at the top, at 40% of the height, and from where it is solid. */

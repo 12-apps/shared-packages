@@ -1,7 +1,6 @@
 import {
   BOX_BASE_KEYS,
   type BoxBaseProps,
-  type BoxBorderSide,
   type BoxBorderStyle,
   type BoxDimension,
   type BoxJustify,
@@ -114,40 +113,29 @@ export interface BoxLayout {
   gridArea?: string;
 }
 
-const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
-  start: 'flex-start',
-  center: 'center',
-  end: 'flex-end',
-  between: 'space-between',
-  around: 'space-around',
-  evenly: 'space-evenly',
-};
+/** `start` and `end` are the flex container's own, `center` is `center`, and the rest share out the free room. */
+function justifyOf(justify: BoxJustify): BoxLayout['justifyContent'] {
+  if (justify === 'center') return justify;
+  return justify === 'start' || justify === 'end' ? `flex-${justify}` : `space-${justify}`;
+}
 
-type SpacingKey = keyof Pick<
-  BoxLayout,
-  | 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft'
-  | 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft'
->;
+const SPACED = { padding: 'p', margin: 'm' } as const;
+const SIDE_AXIS = { top: 'y', right: 'x', bottom: 'y', left: 'x' } as const;
+
+const SIDE_NAMES = Object.keys(SIDE_AXIS) as (keyof typeof SIDE_AXIS)[];
+
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Each side reads the most specific prop that is set: the side, then its axis, then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`. */
-const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProps>]> = [
-  ['paddingTop', ['pt', 'py', 'p']],
-  ['paddingRight', ['pr', 'px', 'p']],
-  ['paddingBottom', ['pb', 'py', 'p']],
-  ['paddingLeft', ['pl', 'px', 'p']],
-  ['marginTop', ['mt', 'my', 'm']],
-  ['marginRight', ['mr', 'mx', 'm']],
-  ['marginBottom', ['mb', 'my', 'm']],
-  ['marginLeft', ['ml', 'mx', 'm']],
-];
-
 function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  const layout: Partial<Record<SpacingKey, unknown>> = {};
-  for (const [key, sources] of SIDES) {
-    const units = sources.map((source) => props[source]).find((value) => value !== undefined);
-    if (typeof units === 'number') layout[key] = theme.spacing(units);
-    // By type: a margin's `auto`, or a `pr` expression, which native's `applyBelow` has taken out.
-    else if (units) layout[key] = units;
+  const layout: Record<string, unknown> = {};
+  for (const [name, letter] of Object.entries(SPACED)) {
+    // eslint-disable-next-line no-restricted-syntax -- two names by four sides, always.
+    for (const [side, axis] of Object.entries(SIDE_AXIS)) {
+      const units = [side.charAt(0), axis, ''].map((end) => props[`${letter}${end}` as keyof BoxBaseProps]).find((value) => value !== undefined);
+      // By type, what is no number is a margin's `auto`, or a `pr` expression, which native's `applyBelow` has taken out.
+      if (typeof units === 'number' || units) layout[name + capital(side)] = typeof units === 'number' ? theme.spacing(units) : units;
+    }
   }
   return layout as BoxLayout;
 }
@@ -188,7 +176,7 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   }
   Object.assign(layout, gapLayout(props, theme));
   if (props.align !== undefined) layout.alignItems = flexAlign(props.align);
-  if (props.justify !== undefined) layout.justifyContent = JUSTIFY[props.justify];
+  if (props.justify !== undefined) layout.justifyContent = justifyOf(props.justify);
   if (props.wrap) layout.flexWrap = 'wrap';
   return layout;
 }
@@ -217,13 +205,6 @@ const SAME_NAME_KEYS = [
   'position', 'aspectRatio', 'overflow', 'overflowX', 'overflowY', 'cursor', 'transformOrigin',
 ] as const;
 
-const BORDER_SIDE_WIDTH = {
-  top: 'borderTopWidth',
-  right: 'borderRightWidth',
-  bottom: 'borderBottomWidth',
-  left: 'borderLeftWidth',
-} as const satisfies Record<BoxBorderSide, keyof BoxLayout>;
-
 function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   if (!props.bordered) return {};
   // `borderStyle` spelled out: CSS defaults it to `none`, under which a
@@ -237,8 +218,7 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     borderStyle: props.borderStyle ?? 'solid',
     borderColor: borderColorOf(theme, props.borderColor ?? 'divider', props.borderStep, props.borderAlpha),
   };
-  if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = width;
-  return layout;
+  return props.bordered === true ? layout : { ...layout, [`border${capital(props.bordered)}Width`]: width };
 }
 
 /** A ring outside the box ({@link BoxRing}): `primary` unless it names a colour, touching the border unless offset. */
@@ -256,12 +236,10 @@ function layerOf(theme: UiTheme, layer: BoxLayer): number {
   return layer === 'stackedOverlay' ? theme.zIndex.modal + STACKED_OVERLAY_HEADROOM : theme.zIndex[layer];
 }
 
-const OFFSET_KEYS = ['top', 'right', 'bottom', 'left'] as const;
-
 /** Where the box sits and how it looks there: offsets (a side over `inset`), layer, the ring outside it. */
 function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
-  for (const side of OFFSET_KEYS) {
+  for (const side of SIDE_NAMES) {
     const own = props[side];
     const offset = (isLengthExpression(own) && props.position !== 'sticky' ? undefined : own) ?? props.inset;
     if (offset !== undefined) Object.assign(layout, { [side]: offset });
@@ -325,8 +303,6 @@ function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxL
   };
 }
 
-const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
-
 /**
  * The resolved layout as native draws it. `gridArea` names a CSS grid cell,
  * which Yoga has none of; React Native has one `overflow`, so clipping either
@@ -339,7 +315,7 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
   const native = writePx(rest, (px) => px) as NativeBoxLayout;
-  if (position === 'sticky' || position === 'static') OFFSETS.forEach((side) => delete native[side]);
+  if (position === 'sticky' || position === 'static') SIDE_NAMES.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
