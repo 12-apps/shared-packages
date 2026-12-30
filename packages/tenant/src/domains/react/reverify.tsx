@@ -58,18 +58,22 @@ function VerifyButton({
   );
 }
 
+/** A live row's answer to its re-verify: found, too many tries, or not in the plan. */
+export type RowAnswer = 'found' | 'plan' | 'rate' | null;
+
 /**
  * Where the keyboard goes after a live row's answer: to the plan chip that took
- * the button's place, and back to the button once the rate warning is closed.
+ * the button's place, and back to the button once the rate warning or the
+ * found answer is closed.
  * (The warning itself takes the focus while it is shown: `RateAnswer`.)
  */
-function useAnswerFocus(answer: 'plan' | 'rate' | null) {
+function useAnswerFocus(answer: RowAnswer) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const chipRef = useRef<HTMLDivElement>(null);
   const before = useRef(answer);
   useEffect(() => {
     if (answer === 'plan') chipRef.current?.focus();
-    if (answer === null && before.current === 'rate') buttonRef.current?.focus();
+    if (answer === null && (before.current === 'rate' || before.current === 'found')) buttonRef.current?.focus();
     before.current = answer;
   }, [answer]);
   return { buttonRef, chipRef };
@@ -91,8 +95,8 @@ export function VerifyControl({
   pending: boolean;
   busy: boolean;
   disabled: boolean;
-  /** A live row's refused re-verify the row answers itself; `rate` holds the button until it is closed. */
-  answer: 'plan' | 'rate' | null;
+  /** The live row's answer to its re-verify; `rate` holds the button until it is closed. */
+  answer: RowAnswer;
   onShowPlans?: () => void;
   onVerify: () => void;
 }): JSX.Element | null {
@@ -128,6 +132,21 @@ export function VerifyControl({
   );
 }
 
+/** An answer's close: the alert's own X is 28px, this one a 40px target. */
+function CloseAction({ label, onClose, testId }: { label: string; onClose: () => void; testId: string }): JSX.Element {
+  return (
+    <Button
+      variant="text"
+      size="sm"
+      tapSize="px(40)"
+      icon={<Icon name="Close" size="xs" />}
+      aria-label={label}
+      onClick={onClose}
+      dataTestId={testId}
+    />
+  );
+}
+
 /**
  * Too many tries: the warning takes the keyboard focus, since the button it
  * holds can keep none, and its close is a 40px target.
@@ -142,17 +161,7 @@ function RateAnswer({ refusal }: { refusal: RowRefusalState }): JSX.Element | nu
       ref={ref}
       variant="warning"
       description={copy.active.verifyRate}
-      action={
-        <Button
-          variant="text"
-          size="sm"
-          tapSize="px(40)"
-          icon={<Icon name="Close" size="xs" />}
-          aria-label={copy.closeAlert}
-          onClick={refusal.onDismiss}
-          dataTestId={`${refusal.testId}-close`}
-        />
-      }
+      action={<CloseAction label={copy.closeAlert} onClose={refusal.onDismiss} testId={`${refusal.testId}-close`} />}
       data-testid={refusal.testId}
     />
   );
@@ -188,9 +197,7 @@ export function ReVerifyAnswer({
     <Alert
       variant="success"
       description={live.verifyFound}
-      closable
-      closeLabel={copy.closeAlert}
-      onClose={onCloseFound}
+      action={<CloseAction label={copy.closeAlert} onClose={onCloseFound} testId="domain-verify-found-close" />}
       data-testid="domain-verify-found"
     />
   );

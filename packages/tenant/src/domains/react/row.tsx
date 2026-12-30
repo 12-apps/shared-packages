@@ -24,7 +24,7 @@ import {
   removalConsequence,
   statusLabelFor,
 } from './records';
-import { ReVerifyAnswer, VerifyControl, useReVerifyFound, type RowRefusalState } from './reverify';
+import { ReVerifyAnswer, VerifyControl, useReVerifyFound, type RowAnswer, type RowRefusalState } from './reverify';
 
 export type { RowRefusalState } from './reverify';
 
@@ -84,8 +84,8 @@ function DomainActions({
   pending: boolean;
   busy: boolean;
   disabled: boolean;
-  /** A live row's refused re-verify the row answers itself; `rate` holds the button until it is closed. */
-  answer: 'plan' | 'rate' | null;
+  /** The live row's answer to its re-verify; `rate` holds the button until it is closed. */
+  answer: RowAnswer;
   onShowPlans?: () => void;
   onVerify: () => void;
   onRemove: () => Promise<void>;
@@ -292,7 +292,7 @@ export function DomainRow({
       pending={pending}
       busy={busy}
       disabled={disabled}
-      answer={answered?.reason ?? null}
+      answer={answered?.reason ?? (reVerify.found ? 'found' : null)}
       onShowPlans={onShowPlans}
       onVerify={() => {
         reVerify.ask();

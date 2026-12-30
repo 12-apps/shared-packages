@@ -212,6 +212,18 @@ describe('a live domain: Verificar and its answers', () => {
     await waitFor(() => expect(screen.queryAllByTestId('domain-verify-found')).toHaveLength(0));
   });
 
+  it('closing the found answer hands the focus back to Verificar, through a tap-sized close', async () => {
+    const { rerender } = render(<Card />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Card busy />);
+    rerender(<Card domain={item({ verifiedAt: '2026-12-29T10:00:00.000Z' })} />);
+    const close = screen.getByTestId('domain-verify-found-close');
+    expect(close.tagName).toBe('BUTTON');
+    close.focus();
+    fireEvent.click(close);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));
+  });
+
   it('a verify that did not move the last-seen time claims nothing found', () => {
     const { rerender } = render(<Card />);
     fireEvent.click(screen.getByTestId('domain-verify'));
