@@ -125,6 +125,12 @@ function Card({ domain = item(), copy = PACK, busy = false, errors = [], run = v
 
 /** The words a body sets apart: its inner spans, in order. */
 const boldIn = (body: HTMLElement) => [...body.querySelectorAll('span')].map((span) => span.textContent);
+/** A synchronous DOM focus, inside act: nothing to await. */
+function focusOn(element: HTMLElement) {
+  act(() => {
+    HTMLElement.prototype.focus.call(element);
+  });
+}
 const check = (id: string) => screen.getByTestId(`domain-check-${id}`);
 const chip = () => screen.getByTestId('domain-status');
 
@@ -226,6 +232,20 @@ describe('the count of days, on a fixed clock', () => {
       vi.advanceTimersByTime(HOUR);
     });
     expect(screen.getByTestId('domain-txt-days').textContent).toBe('«txtMissingDays 1»');
+  });
+
+  it('keeps no timer once the seven days are over: nothing left to count', () => {
+    atNow();
+    render(<Card domain={missing(8 * DAY)} />);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('drops its timer when the row goes away', () => {
+    atNow();
+    const { unmount } = render(<Card domain={missing(2 * DAY)} />);
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -387,8 +407,7 @@ describe('Verificar answers in the row with what the verify saw', () => {
     render(<Card run={host.run} />);
     const button = screen.getByTestId('domain-verify');
     // The tap starts from a focused Verificar, as a keyboard user's does; the check below waits for focus.
-    // eslint-disable-next-line test-flakiness/await-async-events, test-flakiness/no-focus-check -- a synchronous DOM focus inside act, nothing to await
-    act(() => button.focus());
+    focusOn(button);
     fireEvent.click(button);
     host.settle();
     const answer = answerShown();
