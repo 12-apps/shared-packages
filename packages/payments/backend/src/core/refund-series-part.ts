@@ -1,4 +1,5 @@
 import { claimHeld, REFUND_CLAIM_TTL_MS, type RefundRefusal } from './refund-retry';
+import { keepsAnAsk, keptMark, overMark, remembersAnAsk } from './refund-series-open-asks';
 import type { RefundRetryStore, RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
 /**
@@ -146,15 +147,8 @@ export function instantAfter(now: Date, siblings: readonly RefundSeriesRow[]): s
 /** `lastSentCents` of a part no send was made through for its claim. */
 export const NEVER_SENT = 0;
 
-/**
- * `lastSentCents` of a part whose last ask was made by a series BEFORE this one, and is still open: the baseline
- * beside it, if any, is of that ask. Never {@link NEVER_SENT}: a release that marks no send may have stored a
- * baseline of this claim's own beside that one (FUT-5306).
- */
-const KEPT_ASK = -1;
-
-/** The row keeps the open ask of a series before this one, and nothing was sent through it since. */
-const keepsAnAsk = (row: RefundSeriesRow): boolean => row.lastSentCents === KEPT_ASK;
+/** A part that came back, over an older ask that may still land beside it. */
+export const openBesideBack = (row: RefundSeriesRow): boolean => isPart(row) && moneyBack(row) && remembersAnAsk(row);
 
 /** What the last send of the row asked; null when the row marks no send. */
 const markedCents = (row: RefundSeriesRow): number | null => ((row.lastSentCents ?? NEVER_SENT) > NEVER_SENT ? row.lastSentCents! : null);
@@ -175,7 +169,10 @@ export interface PartTurn {
 export const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDED' || row.settledHow === 'ADOPTED';
 
 /** An ask of the row has no answer: this series' own, or one of a series before it. Its money may have moved. */
-export const asksStillOpen = (row: RefundSeriesRow): boolean => !moneyBack(row) && (row.refusal === 'UNKNOWN' || keepsAnAsk(row));
+export const asksStillOpen = (row: RefundSeriesRow): boolean => !moneyBack(row) && (row.refusal === 'UNKNOWN' || remembersAnAsk(row));
+
+/** The row stored of a part has an ask with no answer yet; none stored has none. */
+export const partStillOpen = (stored: RefundSeriesRow | null): boolean => stored !== null && asksStillOpen(stored);
 
 /**
  * What a row still says of its last ask once its claim is cleared with no answer written. A whole refund keeps the
@@ -308,6 +305,9 @@ export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: r
   return owed;
 }
 
+/** A part's marked send with its baseline and no answer, or an older one it was asked over. */
+const unansweredSend = (row: RefundSeriesRow): boolean => (markedCents(row) !== null || remembersAnAsk(row)) && baselineOf(row) !== null && row.refusal === 'UNKNOWN';
+
 /**
  * What a series re-opened for `key` starts from. For ANOTHER claim nothing was sent yet, and the baseline
  * goes when nothing of the claim before is open; else it is kept until an attempt compares it, for a
@@ -315,10 +315,14 @@ export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: r
  * and, whatever the claim, that this series did not ask it.
  */
 export function baselineFor(stored: RefundSeriesRow, key: Pick<RefundSeriesKey, 'boundTo'>) {
-  if (sentUnanswered(stored)) return { lastSentCents: KEPT_ASK };
-  if (stored.boundTo === key.boundTo) return {};
+  if (sentUnanswered(stored)) return { lastSentCents: keptMark(stored) };
+  // A whole charge says all of it by its refusal: any of its asks would take the whole of it.
+  if (!isPart(stored)) return {};
+  const another = stored.boundTo !== key.boundTo;
+  if (!another) return stored.settledAt !== null && unansweredSend(stored) ? { lastSentCents: overMark(stored) } : {};
+  if (openBesideBack(stored)) return { ...NO_BASELINE, lastSentCents: keptMark(stored) };
   if (moneyBack(stored) || answeredNo(stored)) return { ...NO_BASELINE, lastSentCents: NEVER_SENT };
-  return baselineOf(stored) === null ? {} : { lastSentCents: KEPT_ASK };
+  return baselineOf(stored) === null ? {} : { lastSentCents: keptMark(stored) };
 }
 
 /**

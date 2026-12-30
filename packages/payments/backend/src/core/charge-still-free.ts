@@ -1,6 +1,7 @@
 import type { RefundPart } from './refund-part';
 import { returnedPartsCents, sumOf } from './refund-parts';
-import { asksStillOpen, baselineMs, baselineOf, explainedCents, isPart, moneyBack } from './refund-series-part';
+import { openAsks } from './refund-series-open-asks';
+import { asksStillOpen, baselineMs, baselineOf, explainedCents, isPart, moneyBack, openBesideBack } from './refund-series-part';
 import type { RefundSeriesRow } from './refund-series-store';
 import { refundableCents } from './refundable';
 import type { ChargeSnapshot } from './types';
@@ -42,6 +43,12 @@ const isLive = (row: RefundSeriesRow): boolean => row.settledAt === null && (!ro
 /** The row's money may be inside a total of the provider's. A hand return may: it can be made in the provider's panel. */
 const mayBeInside = (row: RefundSeriesRow): boolean => isBack(row) || asksStillOpen(row);
 
+/** The open asks of a part beyond the one its row counts for, each as a row of its own: any may land beside the others. */
+function withOlderAsks(row: RefundSeriesRow): RefundSeriesRow[] {
+  const older: RefundSeriesRow = { ...row, settledHow: 'ENDED', refusal: 'UNKNOWN', lastSentCents: null };
+  return [row, ...Array.from({ length: openAsks(row) - (openBesideBack(row) ? 0 : 1) }, () => older)];
+}
+
 /** What rows take of the charge: a whole one takes everything. */
 const takenBy = (rows: readonly RefundSeriesRow[], captured: number): number =>
   rows.reduce((sum, row) => sum + (row.amountCents ?? captured), 0);
@@ -53,13 +60,24 @@ interface Explains {
 }
 const explainsOf = (row: RefundSeriesRow): Explains => ({ cents: row.amountCents ?? 0, sent: row.lastSentCents ?? null });
 
+/** Every sum of some of the amounts, up to `most`. */
+const sumsOf = (amounts: readonly number[], most: number): Set<number> =>
+  amounts.reduce((known, cents) => new Set([...known, ...[...known].map((sum) => sum + cents).filter((sum) => sum <= most)]), new Set([0]));
+
 /** Is `cents` the sum of some of the rows? Any of them may have landed after it was read. */
-function addsUp(cents: number, rows: readonly Explains[]): boolean {
-  const sums = rows.reduce(
-    (known, row) => new Set([...known, ...[...known].map((sum) => sum + row.cents).filter((sum) => sum <= cents)]),
-    new Set([0]),
-  );
-  return sums.has(cents);
+const addsUp = (cents: number, rows: readonly Explains[]): boolean => sumsOf(rows.map((row) => row.cents), cents).has(cents);
+
+/**
+ * What an earlier ask of the same claim may have returned beside the one its part's row counts: a send that stalled
+ * past its claim, and landed after the next one was made. Only a part that is read back is ever asked twice.
+ */
+const askedTwice = (row: RefundSeriesRow): number[] =>
+  baselineOf(row) !== null && row.lastSentCents === row.amountCents ? Array.from({ length: row.attempt - 1 }, () => row.amountCents!) : [];
+
+/** What of `rest` the rows do not count: nothing when they add up to it, else the least that more asks of theirs explain, else all of it. */
+function uncounted(rest: number, left: readonly Explains[], rows: readonly RefundSeriesRow[]): number {
+  const again = [...sumsOf(rows.flatMap(askedTwice), rest)].filter((cents) => addsUp(rest - cents, left));
+  return Math.min(rest, ...again);
 }
 
 /** The snapshot's parts no row asked for, and what the rows can explain beside the parts they did. */
@@ -103,7 +121,7 @@ function outsideOf(snapshot: ChargeSnapshot, rows: readonly RefundSeriesRow[]): 
   const parts = snapshot.refundParts ?? [];
   const { strangers, left } = matched(parts, inside);
   const rest = Math.max(0, totalOf(snapshot) - sumOf(parts));
-  const unexplained = addsUp(rest, left) ? 0 : rest;
+  const unexplained = uncounted(rest, left, inside);
   // On a paid charge the provider's total is all on its way.
   const leaving = sumOf(pendingOf(strangers)) + (snapshot.status === 'PAID' ? unexplained : 0);
   return { cents: sumOf(strangers) + unexplained, leaving };
@@ -144,9 +162,18 @@ function cannotTell(row: RefundSeriesRow, snapshot: ChargeSnapshot): boolean {
  *
  * - The snapshot may be OLDER than the rows: a row settled a second ago counts as returned all the same.
  * - A row the provider refused, or one ended with nothing unanswered, counts nowhere, unless the money landed.
- * - A row sent with no answer counts in full, whoever settled or ended it since; so does a whole refund undone while
- *   an attempt of it was claimed, until that attempt says "no". One settled by hand counts twice:
- *   what the person returned, and what was sent.
+ * - A row sent with no answer counts in full, whoever settled or ended it since, until its money is seen back; so
+ *   does a whole refund undone while an attempt of it was claimed, unless that very attempt then says "no". A "no" to
+ *   a later ask frees nothing of an earlier one with no answer (FUT-8801), of the same claim or another. One settled
+ *   by hand counts twice: what the person returned, and what was sent.
+ * - A part counts once for every ask of it still open that was undone, or made under another claim. The asks of one
+ *   claim count once, however many had no answer: each was read back before the next.
+ *
+ * THE LIMIT: a part of a provider that reports its total, whose send stalled past its claim, is asked again when the
+ * total has not moved; both may land. A snapshot newer than both shows it, and the figure is exact, and `unknown`. With
+ * an OLDER one `freeCents` is too high by the part's amount for each such ask that landed beside the counted one,
+ * and stays so until the charge is read again: nothing in the rows says it, and a settled part is read by nobody. A
+ * door that moves money reads the charge, and takes its figure from that snapshot, before it sends.
  *
  * IT SEES ONLY THIS PACKAGE'S RECORDS. A host with money returned outside them (cash, a hand return, a record of
  * its own) must take the LOWER of `freeCents` and what it still owes: of a card of 7100 with 3200 handed back in
@@ -154,13 +181,13 @@ function cannotTell(row: RefundSeriesRow, snapshot: ChargeSnapshot): boolean {
  * shows it; one of exactly a row's amount, or of the sum of several rows', reads as theirs where no baseline tells
  * them apart.
  *
- * A ROW KEEPS ONE RETURN. A part that came back and was opened again under another `boundTo` is one row still: its
- * first return is gone from it, and is counted only once the snapshot shows it.
+ * A ROW KEEPS ONE RETURN. A refund that came back, whole or part, and was opened again under another `boundTo` is one
+ * row still: its first return is gone from it, and is counted only once the snapshot shows it.
  */
 export function chargeStillFree(snapshot: ChargeSnapshot, rowsOfCharge: readonly RefundSeriesRow[]): ChargeStillFree {
   const captured = CAPTURED.includes(snapshot.status) ? snapshot.amount.amountCents : 0;
   if (captured <= 0) return { capturedCents: 0, returnedCents: 0, onTheWayCents: 0, freeCents: 0, unknown: false, reasons: [] };
-  const rows = rowsOfCharge.filter((row) => row.provider === snapshot.provider && row.providerChargeId === snapshot.providerChargeId);
+  const rows = rowsOfCharge.filter((row) => row.provider === snapshot.provider && row.providerChargeId === snapshot.providerChargeId).flatMap(withOlderAsks);
 
   const shown = outsideOf(snapshot, rows);
   const outside = Math.max(shown.cents, ...rows.map((row) => outsideBaseline(row, rows)));
