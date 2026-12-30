@@ -5,7 +5,7 @@
  * and is not (verified, ACTIVE, and the name still resolves somewhere else).
  * Keeping both records in one file is what keeps them from drifting apart.
  */
-import { useRef, useState, type JSX } from 'react';
+import { useRef, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
@@ -13,12 +13,12 @@ import { Input } from '@12-apps/ui/form/Input';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
-import { copyText } from '@12-apps/ui/utility/copyText';
 
 import { dnsZoneOf, isZoneApex, pointingRecordType, relativeDnsName } from '../dns-names';
 import { usePhoneCopy, useDomainsScreen, type TenantDomainItem, type TenantDomainItemRecord } from './context';
 import type { TenantDomainPairCopy, TenantDomainRecordsCopy } from './copy';
 import { titled } from './platform';
+import { useCopyValue } from './use-copy-value';
 
 export { pointingRecordType, type PointingRecordType } from '../dns-names';
 
@@ -65,7 +65,7 @@ interface CopyField {
 /**
  * One record value, read-only, and its copy button. A long value (the TXT
  * token) is cut on a phone, so one tap copies it whole; it says so for a
- * moment. Where the browser gives no clipboard or refuses the write, the tap
+ * moment. Where the browser gives no clipboard or the write fails, the tap
  * selects the field's text instead, to copy by hand.
  */
 function RecordValue({
@@ -79,17 +79,11 @@ function RecordValue({
   copy: TenantDomainRecordsCopy;
   testId: string;
 }): JSX.Element {
-  const [copied, setCopied] = useState(false);
   const field = useRef<CopyField | null>(null);
-  const copyValue = async () => {
-    if (await copyText(value)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      return;
-    }
+  const { copied, copyValue } = useCopyValue(value, () => {
     field.current?.focus();
     field.current?.select?.();
-  };
+  });
   return (
     <Box direction="row" align="end" gap={1}>
       <Box flex={1} minWidth={0}>

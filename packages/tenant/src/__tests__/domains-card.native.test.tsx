@@ -17,6 +17,7 @@ import {
   type TenantDomainsCopy,
 } from '../domains/react';
 import { titled } from '../domains/react/platform';
+import { unhandledDuring } from './unhandled-during';
 
 vi.mock('@12-apps/ui/utility/copyText', () => ({ copyText: vi.fn(async () => true) }));
 
@@ -111,6 +112,18 @@ describe('the domains card on a device', () => {
     vi.mocked(copyText).mockResolvedValueOnce(false);
     card();
     fireEvent.click(screen.getAllByTestId('domain-record-copy')[0]!);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByDisplayValue('tok-123')));
+  });
+
+  it('puts the focus in the field when the copy fails for another reason, and the error reaches the host', async () => {
+    const failure = new Error('x');
+    vi.mocked(copyText).mockRejectedValueOnce(failure);
+    card();
+    const reached = await unhandledDuring(async () => {
+      fireEvent.click(screen.getAllByTestId('domain-record-copy')[0]!);
+      await waitFor(() => expect(copyText).toHaveBeenLastCalledWith('tok-123'));
+    });
+    expect(reached).toEqual([failure]);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByDisplayValue('tok-123')));
   });
 

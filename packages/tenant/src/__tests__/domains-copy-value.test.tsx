@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
 /**
  * One record value's copy button (FUT-9323): it says the value was copied for
- * two seconds, and where the clipboard refuses the write it selects the
- * field's text for the person to copy by hand.
+ * two seconds, and where there is no clipboard, or the write fails for any
+ * reason, it selects the field's text for the person to copy by hand.
  */
-import { copyText } from '@12-apps/ui/utility/copyText';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { TENANT_DOMAINS_COPY_SHAPE, type TenantDomainItem, type TenantDomainsCopy } from '../domains/react';
 import { DomainsScreenProvider } from '../domains/react/context';
 import { VerificationRecord } from '../domains/react/records';
+import { unhandledDuring } from './unhandled-during';
 
-vi.mock('@12-apps/ui/utility/copyText', () => ({ copyText: vi.fn() }));
+/** The browser's clipboard: `undefined` is a page that has none. */
+const clipboard = (writeText?: (text: string) => Promise<void>): void => {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: writeText && { writeText } });
+};
 
 /** Every word names its key. */
 const group = (shape: Record<string, 'text' | 'sentence'>): Record<string, unknown> =>
@@ -53,6 +56,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  Reflect.deleteProperty(navigator, 'clipboard');
 });
 
 /** The TXT value's field and its copy button. */
@@ -69,11 +73,12 @@ it('shows the whole value, to read and not to edit, and on hover too', () => {
 });
 
 it('says the value was copied, for two seconds, and leaves the field alone', async () => {
-  vi.mocked(copyText).mockResolvedValue(true);
+  const writeText = vi.fn(async () => undefined);
+  clipboard(writeText);
   const { field, button } = parts();
   const focused = vi.spyOn(field, 'focus');
   await act(async () => void fireEvent.click(button));
-  expect(copyText).toHaveBeenLastCalledWith('tok-123');
+  expect(writeText).toHaveBeenCalledExactlyOnceWith('tok-123');
   expect(button.textContent).toBe('«copiedValue»');
   expect(focused).not.toHaveBeenCalled();
   act(() => void vi.advanceTimersByTime(1999));
@@ -83,11 +88,34 @@ it('says the value was copied, for two seconds, and leaves the field alone', asy
 });
 
 it('focuses and selects the whole value when the clipboard refuses', async () => {
-  vi.mocked(copyText).mockResolvedValue(false);
+  clipboard(() => Promise.reject(new DOMException('no', 'NotAllowedError')));
   const { field, button } = parts();
   const focused = vi.spyOn(field, 'focus');
   await act(async () => void fireEvent.click(button));
   expect(focused).toHaveBeenCalledTimes(1);
   expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'tok-123'.length]);
   expect(button.textContent).toBe('«copyValue»');
+});
+
+it('focuses and selects the whole value when the write fails for another reason, and the error reaches the host', async () => {
+  const failure = new Error('x');
+  clipboard(() => Promise.reject(failure));
+  const { field, button } = parts();
+  const focused = vi.spyOn(field, 'focus');
+  const reached = await unhandledDuring(async () => {
+    await act(async () => void fireEvent.click(button));
+  });
+  expect(reached).toEqual([failure]);
+  expect(focused).toHaveBeenCalledTimes(1);
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'tok-123'.length]);
+  expect(button.textContent).toBe('«copyValue»');
+});
+
+it('selects the whole value inside the click when the page has no clipboard', () => {
+  clipboard(undefined);
+  const { field, button } = parts();
+  const focused = vi.spyOn(field, 'focus');
+  fireEvent.click(button);
+  expect(focused).toHaveBeenCalledTimes(1);
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'tok-123'.length]);
 });
