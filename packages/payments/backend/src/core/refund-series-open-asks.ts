@@ -3,8 +3,11 @@ import type { RefundSeriesRow } from './refund-series-store';
 /**
  * What a part's row remembers of the asks before its own that got no answer (FUT-9338): one undone while it was on
  * the wire, or one of another claim. No answer to a newer ask says anything of them. A negative `lastSentCents` holds
- * how many there are, and what became of the series' own ask since. A release that does not know it reads "no send
- * marked", which is never an answer.
+ * how many there are, and what became of the series' own ask since.
+ *
+ * Never run this release beside 4.89.0 or 4.89.1, nor roll back to them: they know -1 alone, read any other mark as
+ * "no send marked", and may return a part twice. A host raises to it straight from 4.88.0 or earlier, which know no
+ * negative mark: beside them it is as 4.89.0 was.
  */
 
 /** Nothing was sent since: the baseline beside it, if any, is of the older ask, not of this claim's. */

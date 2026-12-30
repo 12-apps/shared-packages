@@ -117,14 +117,14 @@ describe('one claim whose part was asked twice, both landing', () => {
   });
 });
 
-/** `first` stalls, is undone, and is asked again with no answer: two open asks. */
-async function twoOpen(kept: keyof typeof STORES, script: World['provider']['script']) {
+/** `first` stalls, is undone, and is asked again, by `again`, with no answer: two open asks. */
+async function twoOpen(kept: keyof typeof STORES, script: World['provider']['script'], again: RefundSeriesKey = A) {
   const sim = world({ kept });
   sim.provider.script = script;
   await sim.retrier.openDue(A);
   sim.before('refund', 1, async () => {
     await sim.retrier.end(A);
-    await sim.retrier.press(A);
+    await sim.retrier.press(again);
   });
   await sim.retrier.runDue();
   return sim;
@@ -143,6 +143,16 @@ describe('two open asks of one part', () => {
     await sim.retrier.end(A);
     await sim.retrier.press(claimed(A, 'third')).catch(() => undefined);
     expect(await sim.row(A)).toMatchObject({ boundTo: 'third' });
+    expect((await figureOf(sim)).freeCents).toBe(CHARGED - 2_000);
+  });
+
+  it.each(KEPT)('%s: pressed again and again, both are still counted', async (kept) => {
+    const sim = await twoOpen(kept, ['LOST', 'LOST'], claimed(A, 'asked-again'));
+    await sim.retrier.press(A);
+    await sim.retrier.press(A);
+    await sim.retrier.press(A);
+    expect(sim.provider).toMatchObject({ back: 2_000, sent: [1_000, 1_000] });
+    expect(await sim.row(A)).toMatchObject({ refusal: 'UNKNOWN', lastSentCents: -4 });
     expect((await figureOf(sim)).freeCents).toBe(CHARGED - 2_000);
   });
 
