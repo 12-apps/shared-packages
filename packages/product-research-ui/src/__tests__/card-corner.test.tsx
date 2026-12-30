@@ -2,7 +2,7 @@
 import { UiProvider } from '@12-apps/ui/provider';
 import { createUiTheme } from '@12-apps/ui/tokens';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { BestOfferCard } from '../best-offer-card';
 import { BestPricesWidget } from '../best-prices-widget';
@@ -19,7 +19,7 @@ describe.each([
     render(
       <UiProvider theme={{ ...theme, radius: { ...theme.radius, md } }}>
         <BestOfferCard offer={offer()} quantity={12} messages={PT_BR_RESEARCH_MESSAGES} />
-        <BestPricesWidget client={fakeClient()} term="Coca-Cola" messages={PT_BR_RESEARCH_MESSAGES} />
+        <BestPricesWidget client={fakeClient()} term="Coca-Cola" onOpenRequest={vi.fn()} onStartResearch={vi.fn()} messages={PT_BR_RESEARCH_MESSAGES} />
       </UiProvider>,
     );
     expect(getComputedStyle(await screen.findByTestId('best-prices-widget')).borderRadius).toBe(corner);
