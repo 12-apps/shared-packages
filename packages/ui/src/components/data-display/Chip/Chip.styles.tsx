@@ -17,6 +17,7 @@ import {
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
   CHIP_TRANSITION_PROPERTIES,
+  CHIP_RADIUS,
   CHIP_WRAP_PADDING_Y,
   HOVER_LIFT_PX,
   HOVER_SHADOW,
@@ -254,15 +255,16 @@ const wrapLabelSx = (args: ChipStyleArgs): SxProps<Theme> => ({
  * `inline`: a pill in a running line. MUI's root is already `inline-flex`;
  * its fixed height gives way to the label's, the gap and the raise set it among
  * the words, and the side padding moves from the label to the pill. An
- * outlined one rings its label in the label's own ink, 2px wide.
+ * outlined one rings its label in the label's own ink, 2px wide. One that
+ * `wraps` keeps the chip's own corners, clear of its first and last lines.
  */
-const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
+const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>, wraps: boolean): SxProps<Theme> => {
   const key = paletteKey(color);
   return {
     height: 'auto',
     verticalAlign: (theme: Theme) => rem(theme, CHIP_INLINE.raise),
     marginLeft: (theme: Theme) => rem(theme, CHIP_INLINE.gap),
-    borderRadius: (theme: Theme) => rem(theme, CHIP_INLINE.radius),
+    borderRadius: (theme: Theme) => rem(theme, wraps ? CHIP_RADIUS : CHIP_INLINE.radius),
     paddingLeft: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
     paddingRight: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
     '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
@@ -282,7 +284,7 @@ const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
-    [args.inline, () => inlineSx(args.variant, color)],
+    [args.inline, () => inlineSx(args.variant, color, Boolean(args.wrapLabel))],
     [args.dashed && args.variant === 'outlined', () => dashedOutlineSx(color)],
     [drawsFocusRing(args), () => focusRingSx],
   ];

@@ -225,7 +225,9 @@ describe('Alert (native)', () => {
 
   it('draws a bare string action as text in the ink of the alert', () => {
     render(<Alert dataTestId="x" title="T" action="Agora" />);
-    expect(screen.getByText('Agora')).toHaveStyle({ color: look({}).ink, fontSize: '14px' });
+    const words = screen.getByText('Agora');
+    expect(words).toHaveStyle({ color: look({}).ink, fontSize: '14px' });
+    expect(parseFloat(words.style.lineHeight)).toBeCloseTo(20.02);
   });
 
   it('draws no slot for a null action, closable or not, and the X for an undefined one', () => {

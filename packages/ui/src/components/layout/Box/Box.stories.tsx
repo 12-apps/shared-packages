@@ -1032,11 +1032,10 @@ export const WordsInside: Story = {
   ),
 };
 
-/** `text.wrapAnywhere` on the web box: a bare address breaks as a `Text` does, and a `Text` that says no stays whole. */
+/** `text.wrapAnywhere`: an address too wide for the box breaks, and a `Text` that says no stays whole. */
 export const WordsBreakAnywhere: Story = {
   render: () => (
     <Box text={{ wrapAnywhere: true }} bordered radius="md" p={2} gap={1} width={240} dataTestId="words-break">
-      <span>loja-com-um-endereco-bem-comprido.example.com</span>
       <Text>loja-com-um-endereco-bem-comprido.example.com</Text>
       <Text wrapAnywhere={false}>endereco-inteiro.example</Text>
     </Box>

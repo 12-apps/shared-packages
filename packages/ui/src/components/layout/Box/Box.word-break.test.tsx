@@ -1,7 +1,7 @@
 /** `text.wrapAnywhere` on the web box itself, so words that are no `Text` break too. */
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box';
 import { Table } from '../../data-display/Table/Table';
@@ -58,6 +58,13 @@ describe('Box text.wrapAnywhere (web)', () => {
       </Box>,
     );
     expect([breakOf('in-text'), breakOf('in-part')]).toEqual(['normal', 'normal']);
+  });
+
+  it.each(WORDS)('a %s that says no hands the element no prop it does not know', (_name, words) => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<Box text={{ wrapAnywhere: true }}>{words({ wrapAnywhere: false, testID: 'words' })}</Box>);
+    expect(said).not.toHaveBeenCalled();
+    said.mockRestore();
   });
 
   it.each(WORDS)('a %s that says no writes nothing where no box breaks the words', (_name, words) => {

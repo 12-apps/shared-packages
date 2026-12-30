@@ -57,7 +57,7 @@ const sizeOverride = (theme: Theme, customSize: string, atDefault: number): stri
 
 const StyledParagraph = styled(Typography, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'customColor', 'customSize', 'wrapAnywhere', 'wholeWords'].includes(prop as string),
+    !['customVariant', 'customColor', 'customSize', 'wrapAnywhere'].includes(prop as string),
 })<{
   customVariant?: string;
   customColor?: string;

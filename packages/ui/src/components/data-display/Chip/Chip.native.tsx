@@ -235,7 +235,7 @@ interface LookArgs {
 function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
   const metrics = chipMetrics(chipMuiSize(a.size));
   const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), Boolean(a.dashed));
-  const inlined = a.inline ? chipInlineStyle(theme, a.variant, a.color) : null;
+  const inlined = a.inline ? chipInlineStyle(theme, a.variant, a.color, Boolean(a.wrapLabel)) : null;
   const wrapped = a.wrapLabel ? chipWrapStyle(metrics, Boolean(a.inline)) : null;
   const base: StyleProp<ViewStyle> = [chipContainerStyle(metrics, Boolean(a.disabled)), wrapped?.container, paint.container, inlined?.container, a.style];
   return { metrics, paint, base, inlineLabel: inlined?.label, wrappedLabel: wrapped?.label };

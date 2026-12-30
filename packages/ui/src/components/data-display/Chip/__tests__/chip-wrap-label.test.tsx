@@ -1,6 +1,6 @@
 /** `wrapLabel`: a long label takes more lines and the pill grows. The native half is `chip-wrap-label.native.test.tsx`. */
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -25,6 +25,12 @@ describe('Chip wrapLabel', () => {
     expect([pill.height, pill.minHeight, pill.maxWidth]).toEqual(['auto', minHeight, '100%']);
     expect(css()).toMatch(WRAPPED);
     expect([label.overflowWrap, label.paddingTop, label.paddingBottom]).toEqual(['anywhere', '0.125rem', '0.125rem']);
+  });
+
+  it('keeps an inline pill\'s corners clear of its lines, and round without it', () => {
+    expect(draw({ wrapLabel: true, inline: true }).pill.borderRadius).toBe('1rem');
+    cleanup();
+    expect(draw({ inline: true }).pill.borderRadius).toBe('62.4375rem');
   });
 
   it('holds an inline pill to its label', () => {

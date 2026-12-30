@@ -120,8 +120,7 @@ export const actionSlotStyle = (theme: UiTheme): ViewStyle => ({
   paddingLeft: theme.spacing(ACTION_SLOT.paddingLeftUnits),
   marginLeft: 'auto',
   marginRight: ACTION_SLOT.marginRight,
-  // The words give way to it, never past half the row: a long action wraps there.
-  flexShrink: 0,
+  // The words give way to it (a native view shrinks for nothing), never past half the row: a long action wraps there.
   maxWidth: '50%',
 });
 
