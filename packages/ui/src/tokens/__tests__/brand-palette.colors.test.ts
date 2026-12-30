@@ -18,15 +18,14 @@ const SETTINGS = MODES.flatMap((mode) => [3.5, 4.5, 7].map((text) => ({ mode, te
 describe('the colours of a palette without its report (FUT-9367)', () => {
   it.each(SETTINGS)('are those of the whole palette, in $mode at $text', ({ mode, text }) => {
     expect(BRANDS.length).toBeGreaterThan(36);
-    let reported = 0;
-    for (const brand of BRANDS) {
+    const reports = BRANDS.map((brand) => {
       const input = { ...brand, mode, contrast: { text } };
       const { belowDeclared, ...colors } = solveBrandPalette(input);
       expect(solveBrandColors(input)).toStrictEqual(colors);
-      reported += belowDeclared.length;
-    }
+      return belowDeclared;
+    });
     // At AAA some pair has something to report, so what is left out here is not always an empty list.
-    if (text === 7) expect(reported).toBeGreaterThan(0);
+    if (text === 7) expect(reports.flat().length).toBeGreaterThan(0);
   });
 
   it.each(MODES)('build the same theme in %s', (mode) => {
