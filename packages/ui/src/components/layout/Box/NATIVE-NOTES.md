@@ -12,7 +12,7 @@
 - `borderStyle="dashed"` is React Native's own `borderStyle: 'dashed'`: the platform draws the dashes, so their length and spacing are not the browser's. A dashed single edge (`bordered="bottom"`) is checked on react-native-web only.
 - `overflowX` and `overflowY` both clip the whole box: React Native has one `overflow`.
 - `focusRing` is not drawn: a native control takes no `:focus-visible`. `outline` is drawn with React Native's `outline*` styles (the New Architecture; react-native-web writes CSS `outline`).
-- `cursor="zoom-in"` and `cursor="not-allowed"` write nothing: React Native knows only `auto` and `pointer`. `cursor="default"` is React Native's `auto`; the pointer only shows where the platform has one (react-native-web, iPadOS with a pointer).
+- `cursor="zoom-in"`, `cursor="help"` and `cursor="not-allowed"` write nothing: React Native knows only `auto` and `pointer`. `cursor="default"` is React Native's `auto`; the pointer only shows where the platform has one (react-native-web, iPadOS with a pointer).
 - `opacity` is React Native's own. `scale` is `transform: [{ scale }]` and `transformOrigin` React Native's own (0.74 and later), as the web's `transform: scale()` and `transform-origin`: neither moves the layout.
 - A CSS length expression on `pr`, the box's own or a `below` entry's, draws nothing: React Native has no custom property. The side keeps what is under it (the box's own `pr`, `px` or `p`), and spacing units are drawn as on the web.
 - A `below` entry's `rows` is carried on native and not drawn, as `rows` itself is not: a stacked pair of panes takes its heights from its children there, where the web's row template splits the height by the `fr` given.

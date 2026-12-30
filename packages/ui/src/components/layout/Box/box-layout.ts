@@ -92,7 +92,7 @@ export interface BoxLayout {
   outlineStyle?: 'solid';
   outlineColor?: string;
   outlineOffset?: number;
-  /** `default` is native's `auto`, which has no `zoom-in` nor `not-allowed` (`nativeBoxLayout`). */
+  /** `default` is native's `auto`, which has no `zoom-in`, `help` nor `not-allowed` (`nativeBoxLayout`). */
   cursor?: BoxBaseProps['cursor'];
   /** `shadow` in the absolute black; the web draws the host's own black over it (`box-roles.ts`). */
   boxShadow?: string;
@@ -295,7 +295,7 @@ export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 
   transform?: [{ scale: number }];
 }
 
-/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in` or `not-allowed`, and `default` is its `auto`. */
+/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, `help` or `not-allowed`, and `default` is its `auto`. */
 function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
   return {
     ...(filter === BOX_GREYS.faded ? { opacity: opacity * BOX_FADED_OPACITY } : {}),
