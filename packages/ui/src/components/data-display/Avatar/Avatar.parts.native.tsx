@@ -197,7 +197,7 @@ function SurfaceInner(a: SurfaceArgs, theme: UiTheme): React.JSX.Element | null 
   if (a.showSpinner) return null;
   return (
     <View testID={a.idFor(a.contentType)}>
-      {renderTextChildren(a.content, avatarTextStyle(theme, a.size, a.color, a.imageError), 1)}
+      {renderTextChildren(a.content, avatarTextStyle(theme, a.size, a), 1)}
     </View>
   );
 }

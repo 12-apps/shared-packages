@@ -72,8 +72,11 @@ export interface AvatarBaseProps {
 
   /**
    * The exact background, for a colour the theme does not hold: a store's own.
-   * The initials keep the ink of `color`, and so do the glow, the pulse and the
-   * hover. A failed portrait still shows the error colours.
+   * The initials keep the ink of `color` where it reads on it at 4.5:1, and take
+   * its nearest shade that does where it does not. A colour written as a name is
+   * painted, but the ink stays. The glow, the pulse and the hover stay `color`'s.
+   * A value that is no colour leaves the ground of `color`. A failed portrait
+   * still shows the error colours.
    */
   fill?: string;
 
