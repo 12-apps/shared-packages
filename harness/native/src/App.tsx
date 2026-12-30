@@ -7,7 +7,6 @@ import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
-import { AuthScreensSection } from './AuthScreensSection';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
 import { RbacView } from './RbacView';
@@ -27,6 +26,7 @@ import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
 import { ProductResearchView } from './ProductResearchView';
+import { AuthScreensSection } from './AuthScreensSection';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -108,7 +108,6 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
- * `?view=auth-screens` renders the screens of `@12-apps/auth/react`.
  * `?view=product-research` renders the research screens of
  * `@12-apps/product-research-ui`, `&read=fails` a research that cannot be read.
  * `?view=email-previews` renders the mail preview page of
@@ -117,7 +116,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * mounted at the root. `?view=notifications` is the bell, the panel and the
  * preferences screen of `@12-apps/notifications/react`, the same way.
  * `?view=feature-flags` is the management screen of
- * `@12-apps/feature-flags/react`. The toast container and the
+ * `@12-apps/feature-flags/react`. `?view=auth-screens` renders the screens of
+ * `@12-apps/auth/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */
