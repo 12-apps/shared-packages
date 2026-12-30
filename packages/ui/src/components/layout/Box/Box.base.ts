@@ -2,6 +2,7 @@ import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
 import type { BoxLengthExpression } from './box-expression';
+import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
@@ -143,7 +144,7 @@ export interface BoxSpacingProps {
   columnGap?: number;
 }
 
-export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
@@ -349,9 +350,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled opacity (MUI's
    * `action.disabledOpacity`, 0.38), its text not selectable, nothing inside pressable or focusable, and
-   * out of the accessibility tree. The web's `inert` attribute plus `aria-disabled`; native
-   * `pointerEvents: 'none'`, `accessibilityState.disabled` and `aria-hidden` (react-native-web reads no
-   * other hiding prop). An `opacity` of the box wins over the dim: `opacity={0} inert` only holds the room.
+   * out of the accessibility tree: the web's `inert` and `aria-disabled`, native's `pointerEvents: 'none'`,
+   * disabled state and `aria-hidden`. The box's own `opacity` wins: `opacity={0} inert` only holds the room.
    */
   inert?: boolean;
   /** Not drawn and out of the accessibility tree, but still mounted: what it holds keeps its state. */
@@ -379,7 +379,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * The room each control INSIDE the box keeps when the focus brings it into view, for a list that scrolls
    * under a bar that sticks to an edge: with it, Tab never stops on a button behind the bar. `top` and
    * `bottom` in spacing units like `mt`, or a CSS length expression when the bar's height is in a custom
-   * property. A control's own `scrollMarginTop` wins. Web only.
+   * property. A control's own `scrollMarginTop` wins. Web only: native scrolls no focused control into view.
    */
   controlsScrollMargin?: { top?: BoxScrollMargin; bottom?: BoxScrollMargin };
   testID?: string;
@@ -391,7 +391,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

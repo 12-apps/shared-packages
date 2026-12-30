@@ -17,6 +17,8 @@
     "@12-apps/notifications",
     "@12-apps/observability-frontend",
     "@12-apps/payments-frontend",
+    "@12-apps/product-research",
+    "@12-apps/product-research-ui",
     "@12-apps/pwa",
     "@12-apps/rbac",
     "@12-apps/tenant",
@@ -50,5 +52,6 @@
     "@types/react": "~19.2.0",
     "serve": "^14.2.6",
     "typescript": "~5.9.0"
-  }
+  },
+  "$comment:harness-product-research": "@12-apps/product-research-ui is two whole screens drawn by @12-apps/ui (FUT-7311): src/ProductResearchView.tsx mounts them from both of its entries at ?view=product-research. @12-apps/product-research is the engine whose ./run-wire and types they read."
 }

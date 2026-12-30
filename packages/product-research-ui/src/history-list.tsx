@@ -15,12 +15,15 @@
 import type { JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
+import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
 import { Button } from '@12-apps/ui/form/Button';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { formatStamp } from './format';
 import { resolveMessages, type ResearchMessages } from './messages';
+import { drawnAs, OFF_HINT_OPEN } from './platform';
 import { isResearchRepeatable } from './repeat-guard';
 import type { ResearchRequestView } from './types';
 
@@ -36,6 +39,11 @@ export interface ResearchHistoryListProps {
   onRepeat?: (request: ResearchRequestView) => void;
   /** Leave the bounded block for the host's full history page. */
   onViewAll?: () => void;
+  /**
+   * The recent researches could not be read: this reads them again. The list
+   * then says the read failed, never that there is no research yet.
+   */
+  onRetry?: () => void;
   /** Every string this screen renders — the HOST's words (see `./messages`). */
   messages: ResearchMessages;
 }
@@ -70,19 +78,23 @@ function HistoryRow({
   // `repeat-guard.ts`. The chip keeps telling the server's story either way.
   const repeatable = isResearchRepeatable(request);
   return (
-    <Stack
+    <Box
       direction="row"
-      spacing={1.5}
-      sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-      data-testid={`research-history-${request.id}`}
+      rowGap={0}
+      columnGap={1.5}
+      align="center"
+      wrap
+      dataTestId={`research-history-${request.id}`}
     >
-      <Text variant="body" as="span">
+      <Text variant="body" {...drawnAs('span')}>
         {request.term}
       </Text>
-      <Text variant="caption" as="span" color="secondary">
+      <Text variant="caption" {...drawnAs('span')} color="secondary">
         {t.historyQuantity(request.quantity)} · {formatStamp(request.createdAt)}
       </Text>
-      {statusChip(request, t)}
+      <Box flow="inline" align="center" alignSelf="center">
+        {statusChip(request, t)}
+      </Box>
       <Button
         variant="text"
         size="sm"
@@ -92,18 +104,54 @@ function HistoryRow({
         {t.historyOpen}
       </Button>
       {onRepeat && (
-        <Button
-          variant="text"
-          size="sm"
-          disabled={!repeatable}
-          title={repeatable ? undefined : t.historyRepeatRunningHint}
-          onClick={() => onRepeat(request)}
-          dataTestId={`research-history-repeat-${request.id}`}
-        >
-          {t.historyRepeat}
+        <Tooltip title={repeatable ? '' : t.historyRepeatRunningHint} describeChild open={OFF_HINT_OPEN}>
+          <Button
+            variant="text"
+            size="sm"
+            disabled={!repeatable}
+            onClick={() => onRepeat(request)}
+            dataTestId={`research-history-repeat-${request.id}`}
+          >
+            {t.historyRepeat}
+          </Button>
+        </Tooltip>
+      )}
+    </Box>
+  );
+}
+
+/** Nothing is listed because the read failed: says so, with a button that reads again. */
+function HistoryFailed({ onRetry, t }: { onRetry: () => void; t: ResearchMessages }): JSX.Element {
+  const retry = t.historyRetry ?? t.runRetry;
+  return (
+    <Box
+      direction="row"
+      rowGap={0}
+      columnGap={1.5}
+      align="center"
+      wrap
+      role="alert"
+      dataTestId="research-history-error"
+    >
+      <Text variant="body" {...drawnAs('p')}>
+        {t.historyLoadFailed ?? t.runLoadFailed}
+      </Text>
+      {retry !== undefined && (
+        <Button variant="text" size="sm" onClick={onRetry} dataTestId="research-history-retry">
+          {retry}
         </Button>
       )}
-    </Stack>
+    </Box>
+  );
+}
+
+/** What stands where the rows would be. */
+function NoRows({ onRetry, t }: { onRetry?: () => void; t: ResearchMessages }): JSX.Element {
+  if (onRetry) return <HistoryFailed onRetry={onRetry} t={t} />;
+  return (
+    <Text variant="body" {...drawnAs('p')} color="secondary" dataTestId="research-history-empty">
+      {t.historyEmpty}
+    </Text>
   );
 }
 
@@ -112,14 +160,15 @@ export function ResearchHistoryList({
   onOpen,
   onRepeat,
   onViewAll,
+  onRetry,
   messages,
 }: ResearchHistoryListProps): JSX.Element {
   const t = resolveMessages(messages);
 
   return (
-    <Stack spacing={1} data-testid="research-history">
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Text variant="heading" as="h3" size="sm">
+    <Stack gap={1} dataTestId="research-history">
+      <Stack direction="row" gap={1} align="center" wrap>
+        <Text variant="heading" {...drawnAs('h3')} size="sm">
           {t.historyTitle}
         </Text>
         {onViewAll && (
@@ -133,11 +182,7 @@ export function ResearchHistoryList({
           </Button>
         )}
       </Stack>
-      {requests.length === 0 && (
-        <Text variant="body" as="p" color="secondary" data-testid="research-history-empty">
-          {t.historyEmpty}
-        </Text>
-      )}
+      {requests.length === 0 && <NoRows onRetry={onRetry} t={t} />}
       {requests.map((request) => (
         <HistoryRow
           key={request.id}

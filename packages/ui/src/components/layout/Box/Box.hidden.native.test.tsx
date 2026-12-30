@@ -72,4 +72,10 @@ describe('Box hidden (native)', () => {
     const cell = (id: string): Element | null => screen.getByTestId(id).parentElement;
     expect(cell('first')?.parentElement).toBe(cell('second')?.parentElement);
   });
+
+  it('is no child for the rule of a `divided` box', () => {
+    render(<Box divided dataTestId="box"><Box hidden dataTestId="x" /><Box dataTestId="a" /><Box hidden dataTestId="y" /><Box dataTestId="b" /></Box>);
+    const drawn = Array.from(screen.getByTestId('box').children).filter((node) => getComputedStyle(node).display !== 'none');
+    expect(drawn.map((node) => node.getAttribute('data-testid') ?? '|')).toEqual(['a', '|', 'b']);
+  });
 });

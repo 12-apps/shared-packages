@@ -32,4 +32,10 @@ describe('Box hidden (web)', () => {
     rerender(<Box hidden={false}><Counter /></Box>);
     expect(screen.getByRole('button')).toHaveTextContent('1');
   });
+
+  it('is no child for the rule of a `divided` box', () => {
+    render(<Box divided><Box hidden /><Box dataTestId="a" /><Box hidden /><Box dataTestId="b" /></Box>);
+    expect(screen.getByTestId('a')).not.toHaveStyle({ borderTopStyle: 'solid' });
+    expect(screen.getByTestId('b')).toHaveStyle({ borderTopStyle: 'solid' });
+  });
 });

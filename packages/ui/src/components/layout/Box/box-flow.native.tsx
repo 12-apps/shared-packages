@@ -8,7 +8,7 @@ import type { BoxProps } from './Box.types.native';
 import { flatChildren } from '../../../platform/flat-children';
 
 /** A `Box` or a `Stack` that draws no box, so what it holds are items of the parent, as a Fragment's children are. */
-const isUnboxed = (node: React.ReactElement): boolean =>
+export const isUnboxed = (node: React.ReactElement): boolean =>
   (node.type as { rowReadable?: boolean }).rowReadable === true && (node.props as BoxBaseProps).flow === 'none';
 
 /** One a grid may open to give each child a cell: not one that does anything besides look, nor one that draws dividers between them. */

@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState, type JSX } from 'react';
 
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 
 import type { ResearchApiClient } from './client';
 import { ResearchHistoryList } from './history-list';
@@ -47,14 +47,17 @@ export function ResearchHomeScreen({
   messages,
 }: ResearchHomeScreenProps): JSX.Element {
   const [requests, setRequests] = useState<ResearchRequestView[]>([]);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
     client
       .listRequests({ page: 1, pageSize: historyPageSize })
-      .then((result) => setRequests(result.data))
-      .catch(() => {
-        // History is a convenience; the form works without it.
-      });
+      .then((result) => {
+        setRequests(result.data);
+        setFailed(false);
+      })
+      // The form works without the history: only the list says it was not read.
+      .catch(() => setFailed(true));
   }, [client, historyPageSize]);
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export function ResearchHomeScreen({
   }, [load]);
 
   return (
-    <Stack spacing={4} data-testid="research-home">
+    <Stack gap={4} dataTestId="research-home">
       <ResearchForm
         client={client}
         onStarted={onOpenRequest}
@@ -76,6 +79,7 @@ export function ResearchHomeScreen({
         onOpen={onOpenRequest}
         onRepeat={onRepeatRequest}
         onViewAll={onViewAllRequests}
+        onRetry={failed ? load : undefined}
         messages={messages}
       />
     </Stack>

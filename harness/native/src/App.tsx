@@ -25,6 +25,7 @@ import { ShellSection } from './ShellSection';
 import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
+import { ProductResearchView } from './ProductResearchView';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -52,7 +53,11 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
+  'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
 };
+
+// The research's caveats open over the screen, at the root's host too.
+PORTAL_VIEWS.add('product-research');
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' }): React.JSX.Element {
@@ -101,6 +106,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
+ * `?view=product-research` renders the research screens of
+ * `@12-apps/product-research-ui`, `&read=fails` a research that cannot be read.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`

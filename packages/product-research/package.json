@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./jobs": "./src/jobs.ts",
+    "./run-wire": "./src/run-wire.ts",
     "./http": "./src/http/index.ts",
     "./pt-BR": "./src/pt-BR.ts",
     "./manifest": "./src/manifest/index.ts",

@@ -501,3 +501,12 @@ function HeldOverAPanel() {
 export const HeldByTheCaller: Story = {
   render: () => <HeldOverAPanel />,
 };
+
+/** `describeChild`: the button is still called by its own words, and the title is read after them. */
+export const DescribeChild: Story = {
+  render: () => (
+    <Tooltip title="Entrega em até 40 minutos" describeChild>
+      <Button variant="contained">Pedir agora</Button>
+    </Tooltip>
+  ),
+};
