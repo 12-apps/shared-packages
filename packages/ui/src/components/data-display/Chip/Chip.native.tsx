@@ -28,6 +28,7 @@ import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
 import type { ChipProps, ChipVariant } from './Chip.types.native';
 import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
+import { inkedIcon } from '../../../icons/inked-icon.native';
 import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
@@ -43,7 +44,8 @@ interface SlotArgs {
 /**
  * The leading slot. MUI restyles the icon ELEMENT through a class — 24px, or
  * 18px when small — which a native renderer cannot do to an arbitrary node, so
- * the slot carries the margins and the glyph keeps the size it was given.
+ * the slot carries the margins and the glyph keeps the size it was given. The
+ * house `Icon` takes the chip's icon colour unless it states its own.
  */
 function LeadingSlot({
   metrics,
@@ -55,8 +57,8 @@ function LeadingSlot({
   testID,
 }: SlotArgs &
   Pick<ChipProps, 'avatar' | 'avatarSrc' | 'icon'> & {
-    /** A text icon's colour: the label's, as the web's `.MuiChip-icon { color: ink }`. */
-    ink: TextStyle['color'];
+    /** The icon's colour, as the web's `.MuiChip-icon`. */
+    ink: string;
     testID: string;
   }): React.JSX.Element | null {
   if (avatar) {
@@ -76,7 +78,7 @@ function LeadingSlot({
   if (icon) {
     return (
       <View style={chipLeadingSlotStyle(metrics, variant, 'icon')} testID={testID}>
-        {renderTextChildren(icon, { color: ink })}
+        {renderTextChildren(inkedIcon(icon, ink), { color: ink })}
       </View>
     );
   }
@@ -151,13 +153,14 @@ function ChipBody({
   const theme = useUiTheme();
   return (
     <>
+      {paint.edge ? <View testID={idFor('edge')} style={[paint.edge, { pointerEvents: 'none' }]} /> : null}
       <LeadingSlot
         metrics={metrics}
         variant={variant}
         avatar={avatar}
         avatarSrc={avatarSrc}
         icon={icon}
-        ink={paint.label.color}
+        ink={paint.iconColor}
         testID={idFor('icon')}
       />
       <RNText
@@ -226,13 +229,20 @@ interface LookArgs {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The pill's numbers, its paint, and its container style: the variant's, `inline`'s over it, the caller's last. */
+/** The pill's numbers, its paint, and its container style: the variant's, `inline`'s over it, the caller's, and a press's ground last. */
 function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
   const metrics = chipMetrics(chipMuiSize(a.size));
-  const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), Boolean(a.dashed));
-  const inlined = a.inline ? chipInlineStyle(theme, a.variant, a.color) : null;
-  const base: StyleProp<ViewStyle> = [chipContainerStyle(metrics, Boolean(a.disabled)), paint.container, inlined?.container, a.style];
-  return { metrics, paint, base, inlineLabel: inlined?.label };
+  const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), a.dashed, a.inline);
+  const inlined = a.inline ? chipInlineStyle(a.variant) : null;
+  const pill = (pressed: boolean): StyleProp<ViewStyle> => [
+    chipContainerStyle(metrics, Boolean(a.disabled)),
+    paint.container,
+    inlined?.container,
+    pressed && paint.pressedRing,
+    a.style,
+    pressed && paint.pressed,
+  ];
+  return { metrics, paint, pill, inlineLabel: inlined?.label };
 }
 
 /** What a press does: both handler spellings, then a tooltip's. */
@@ -278,7 +288,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   } = props as ChipProps & TakesTooltipPress;
   const theme = useUiTheme();
   const chipId = testID ?? dataTestId;
-  const { metrics, paint, base, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
+  const { metrics, paint, pill, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
   const acts = onClick ?? onPress;
   const clickable = isClickable(disabled, acts, selectable);
   const role = chipRole(selectable, acts);
@@ -300,7 +310,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
       {...webKeyDown(
         makeChipKeyDown({ role, disabled, deletable, selectable, acts, onClick, onDelete }),
       )}
-      style={(state) => [base, state.pressed && clickable ? paint.pressed : null]}
+      style={(state) => pill(state.pressed && clickable)}
       {...rest}
     >
       {(state) => (

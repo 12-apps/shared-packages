@@ -1,15 +1,14 @@
 /**
- * A soft chip is a status chip: the colour's tint for a ground, its dark step
- * for ink in light mode and its light step in dark mode (FUT-4442). It reaches
+ * A soft chip is a status chip: the colour's tint for a ground, and the role's
+ * ink held on that tint (FUT-4442, FUT-8232). It reaches
  * MUI as `filled` (MUI has no third variant), never as an unknown variant MUI
  * would drop.
  */
 import { cleanup, render, screen } from "@testing-library/react";
-import { ThemeProvider, createTheme, darken } from "@mui/material/styles";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Chip } from "../Chip";
-import { SOFT_WARNING_LIGHT_DARKEN } from "../Chip.metrics";
 
 const theme = createTheme();
 
@@ -23,11 +22,11 @@ function soft(color: "danger" | "neutral"): HTMLElement {
 }
 
 describe("Chip variant soft", () => {
-  it("paints the colour's tint with its dark ink", () => {
+  it("paints the colour's tint with an ink that reads on it", () => {
     const chip = soft("danger");
     expect(chip.className).toContain("MuiChip-filled");
     const style = getComputedStyle(chip);
-    expect(style.color).toBe("rgb(198, 40, 40)"); // error.dark
+    expect(inkContrast(theme, chip)).toBeGreaterThanOrEqual(MIN_CONTRAST);
     expect(style.backgroundColor).toBe("rgba(211, 47, 47, 0.14)"); // error.main at the soft alpha
     expect(style.fontWeight).toBe("600");
   });
@@ -117,7 +116,6 @@ describe("Chip variant soft in dark mode", () => {
   it("clears 4.5:1 for a host-seeded warning (#CF960C)", () => {
     const chip = renderDark(seededWarning, "warning");
     expect(inkContrast(seededWarning, chip)).toBeGreaterThanOrEqual(MIN_CONTRAST);
-    expect(getComputedStyle(chip).color).toBe(rgbOf(seededWarning.palette.warning.light));
   });
 
   it("keeps the resting ground on focus and draws a ring in the ink", () => {
@@ -146,28 +144,23 @@ describe("Chip variant soft in dark mode", () => {
     const glyph = screen.getByTestId("dark-danger-delete");
     expect(chip.contains(glyph)).toBe(true);
     expect(getComputedStyle(glyph).color).toBe(getComputedStyle(chip).color);
-    expect(getComputedStyle(glyph).color).toBe(rgbOf(darkTheme.palette.error.light));
+    expect(getComputedStyle(glyph).color).not.toBe(rgbOf(darkTheme.palette.error.contrastText));
   });
 
-  it("leaves a neutral soft chip's glyph as MUI paints it, and rings its focus with the two-tone ring (FUT-9291)", () => {
-    for (const [mode, glyph] of [["light", "rgba(0, 0, 0, 0.26)"], ["dark", "rgba(255, 255, 255, 0.26)"]] as const) {
+  it("draws a neutral soft chip's glyph in its own ink, and rings its focus with the two-tone ring (FUT-9291)", () => {
+    for (const mode of ["light", "dark"] as const) {
       render(
         <ThemeProvider theme={createTheme({ palette: { mode } })}>
           <Chip label="x" variant="soft" color="neutral" deletable onDelete={() => undefined} dataTestId={`n-${mode}`} />
         </ThemeProvider>,
       );
-      expect(getComputedStyle(screen.getByTestId(`n-${mode}-delete`)).color).toBe(glyph);
+      expect(getComputedStyle(screen.getByTestId(`n-${mode}-delete`)).color).toBe(getComputedStyle(screen.getByTestId(`n-${mode}`)).color);
       const chip = screen.getByTestId(`n-${mode}`);
       chip.classList.add("Mui-focusVisible");
       // A deletable root is a tab stop: it draws the shared ring in text.primary, not an ink ring.
       expect(getComputedStyle(chip).outlineStyle).toBe("solid");
       expect(getComputedStyle(chip).boxShadow).toContain("0.375rem");
     }
-  });
-
-  it("keeps the dark step for light mode's ink (unchanged)", () => {
-    const chip = soft("danger");
-    expect(getComputedStyle(chip).color).toBe(rgbOf(theme.palette.error.dark));
   });
 });
 
@@ -181,17 +174,6 @@ describe("Chip variant soft in light mode, at rest (FUT-4464)", () => {
       </ThemeProvider>,
     );
     expect(inkContrast(light, screen.getByTestId(`light-${color}`))).toBeGreaterThanOrEqual(MIN_CONTRAST);
-  });
-
-  it("darkens only warning's dark step; the other colours keep theirs", () => {
-    render(
-      <ThemeProvider theme={light}>
-        <Chip label="Aguardando" variant="soft" color="warning" dataTestId="light-w" />
-        <Chip label="Ativo" variant="soft" color="success" dataTestId="light-s" />
-      </ThemeProvider>,
-    );
-    expect(getComputedStyle(screen.getByTestId("light-w")).color).toBe(darken(light.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN));
-    expect(getComputedStyle(screen.getByTestId("light-s")).color).toBe(rgbOf(light.palette.success.dark));
   });
 });
 

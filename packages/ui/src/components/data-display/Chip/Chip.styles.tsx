@@ -4,7 +4,6 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import React from 'react';
 
 import { chipKeyAction, type ChipKeyArgs } from './Chip.helpers';
-import { alpha, darken } from '@mui/material/styles/index.js';
 
 import {
   CHIP_INLINE,
@@ -12,6 +11,7 @@ import {
   CHIP_DELETE_TARGET_PX,
   CHIP_TAP_FLOOR_PX,
   CHIP_DELETE_FOCUS_RING,
+  CHIP_EDGE_PX,
   CHIP_FOCUS_RING,
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
@@ -20,14 +20,10 @@ import {
   HOVER_LIFT_PX,
   HOVER_SHADOW,
   SOFT_FOCUS_RING,
-  SOFT_GROUND_ALPHA,
-  SOFT_HOVER_ALPHA,
-  SOFT_WARNING_LIGHT_DARKEN,
 } from './Chip.metrics';
 import type { ChipProps, ChipWeight } from './Chip.types';
-import { inkOnWash } from './Chip.ink';
-import { absoluteInk, shadowInk } from '../../../tokens/ink';
-import { pageGrounds } from '../../../tokens/page-grounds';
+import { chipColours, type ChipColours, type ChipLook } from './Chip.paint';
+import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
 /**
@@ -68,6 +64,8 @@ interface ChipStyleArgs {
   selected?: boolean;
   clickable?: boolean;
   disabled?: boolean;
+  /** It draws an avatar, whose disc takes its own colours. */
+  avatar?: boolean;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
@@ -89,94 +87,67 @@ const hoverShadow = (theme: Theme): string =>
     theme.palette.mode === 'dark' ? HOVER_SHADOW.alphaDark : HOVER_SHADOW.alphaLight,
   )}`;
 
-/**
- * Selection styling uses SEMANTIC palette tokens (not hardcoded rgba). A filled
- * selected chip keeps MUI's solid `color.main` + contrast text (clear active
- * state); an outlined selected chip gets a subtle theme-driven `action.selected`
- * tint so it reads as active without muddying the fill.
- */
-/** The palette entry a colour paints with; `neutral` has none and takes the ink. */
-const paletteKey = (color: NonNullable<ChipProps['color']>): 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' | null => {
-  if (color === 'neutral') return null;
-  return color === 'danger' ? 'error' : color;
-};
+const lookOf = ({ variant = 'filled', color = 'primary', selected }: ChipStyleArgs): ChipLook => ({ variant, color, selected });
 
-/** The wash each state of a soft chip lays on the page; an accented chip keeps its resting one in focus. */
-const softWashes = (theme: Theme, key: ReturnType<typeof paletteKey>): { rest: string; hover: string; focus: string } => {
-  if (key) {
-    const rest = alpha(theme.palette[key].main, SOFT_GROUND_ALPHA);
-    return { rest, hover: alpha(theme.palette[key].main, SOFT_HOVER_ALPHA), focus: rest };
-  }
-  const { selected, hover, selectedOpacity, focusOpacity } = theme.palette.action;
-  // MUI's own focus ground, which a neutral chip keeps.
-  return { rest: selected, hover, focus: alpha(selected, selectedOpacity + focusOpacity) };
-};
+/** An accented soft chip, which rings its own focus. */
+const ringsInInk = ({ variant, color }: ChipStyleArgs): boolean => variant === 'soft' && color !== 'neutral';
 
-/** The step of the colour a soft chip writes in, before it is held on its ground. */
-const softStep = (theme: Theme, key: ReturnType<typeof paletteKey>): string => {
-  if (!key) return theme.palette.text.secondary;
-  if (theme.palette.mode === 'dark') return theme.palette[key].light;
-  // Warning's `dark` step is too light for its own tint (FUT-4464).
-  return key === 'warning' ? darken(theme.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN) : theme.palette[key].dark;
-};
-
-/**
- * `soft`: the colour's tint for a ground, and for ink the step that reads on it:
- * the `dark` step in light mode, the `light` step in dark mode (FUT-4442). The
- * ground is a 14% tint over the page, so on a near-black page the ink has to be
- * lighter than `main`; `dark` there is 2.6 to 3.9:1, `light` clears 4.5:1. In
- * light mode warning's `dark` is 3.25:1 on its tint, so it is darkened by
- * `SOFT_WARNING_LIGHT_DARKEN` (4.77:1, FUT-4464). The label, the icon and the
- * delete glyph all take it.
- *
- * Those steps were measured on MUI's default palettes, at rest. On a host's own
- * palette, and on the stronger hover tint, the step is moved until it holds
- * 4.5:1 on the ground that state paints; one that holds is untouched (FUT-7781:
- * a picked success chip read 4.32:1 under the pointer in a dark theme).
- */
-const softStyles = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
-  const key = paletteKey(color);
-  const wash = (state: SoftState) => (theme: Theme) => softWashes(theme, key)[state];
-  const ink = (state: SoftState) => (theme: Theme) =>
-    inkOnWash(theme, softStep(theme, key), wash(state)(theme), () => pageGrounds(theme), absoluteInk(theme));
+/** `Chip.paint.ts`'s colours, which the native chip reads too. */
+const paintSx = (args: ChipStyleArgs, state: 'rest' | 'pressed'): object => {
+  const look = lookOf(args);
+  const read = (part: keyof ChipColours) => (theme: Theme) => chipColours(theme, look, state)[part];
+  const mark = { color: read('mark') };
   return {
-    backgroundColor: wash('rest'),
-    color: ink('rest'),
-    // A state is read at a glance: the label is set semibold.
-    fontWeight: 600,
-    '& .MuiChip-icon': { color: ink('rest') },
-    '&.MuiChip-clickable:hover': {
-      backgroundColor: wash('hover'),
-      color: ink('hover'),
-      '& .MuiChip-icon': { color: ink('hover') },
-      ...(key && { '& .MuiChip-deleteIcon': { color: ink('hover') } }),
-    },
-    // `neutral` keeps MUI's glyph and focus ground exactly as they were.
-    ...(key
-      ? (accentedStates(wash('focus'), ink('focus')) as object)
-      : { '&.Mui-focusVisible': { color: ink('focus'), '& .MuiChip-icon': { color: ink('focus') } } }),
+    color: read('words'),
+    backgroundColor: (theme: Theme) => chipColours(theme, look, state).ground ?? 'transparent',
+    '& .MuiChip-icon': mark,
+    '& .MuiChip-deleteIcon': { ...mark, '&:hover': mark },
+    // An `inline` chip rings its label in the label's own ink.
+    ...(look.variant === 'outlined' && { borderColor: read(args.inline && !args.dashed ? 'words' : 'mark') }),
   };
 };
 
-type SoftState = keyof ReturnType<typeof softWashes>;
-
 /**
- * What only an accented soft chip changes (FUT-4442, FUT-4461). MUI paints the
- * delete glyph in `contrastText` at 0.7, near-black on a dark ground, so the glyph
- * takes the ink. Focus, in both modes: the chip keeps its resting ground (MUI's
- * `dark` step puts the ink at about 1:1 in light mode and sinks the light ink in
- * dark mode) and draws a ring in the ink, so focus shows without the ground.
+ * A soft chip's focus, in both modes (FUT-4442, FUT-4461): it keeps its resting ground and draws a ring in the ink, so
+ * focus shows without the ground.
  */
-const accentedStates = (ground: (theme: Theme) => string, ink: (theme: Theme) => string): SxProps<Theme> => ({
-  '& .MuiChip-deleteIcon': { color: ink, '&:hover': { color: ink } },
+const inkRingSx = (args: ChipStyleArgs): object => ({
+  outlineStyle: 'solid',
+  outlineWidth: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.width),
+  outlineColor: (theme: Theme) => chipColours(theme, lookOf(args), 'rest').words,
+  outlineOffset: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.offset),
+});
+
+/** An avatar's disc: the hovered solid of the chip's colour, neutral too, under the ink that reads on it. */
+const discSx = ({ color = 'primary' }: ChipStyleArgs): object => {
+  const read = (part: 'ground' | 'words') => (theme: Theme) => chipColours(theme, { variant: 'filled', color }, 'pressed')[part];
+  return { '& .MuiChip-avatar': { color: read('words'), backgroundColor: read('ground') } };
+};
+
+const VARIANT_SX = {
+  filled: () => ({}),
+  // A state is read at a glance: the label is set semibold.
+  soft: () => ({ fontWeight: 600 }),
+  outlined: ({ dashed }: ChipStyleArgs) => ({ borderWidth: '1px', borderStyle: dashed ? 'dashed' : 'solid' }),
+};
+
+/** A chip's colours at rest, under the pointer and in focus. */
+const coloursSx = (args: ChipStyleArgs): object => ({
+  ...VARIANT_SX[args.variant ?? 'filled'](args),
+  ...paintSx(args, 'rest'),
+  '&.MuiChip-clickable:hover': paintSx(args, 'pressed'),
   '&.Mui-focusVisible': {
-    backgroundColor: ground,
-    outlineStyle: 'solid',
-    outlineWidth: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.width),
-    outlineColor: ink,
-    outlineOffset: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.offset),
+    ...paintSx(args, (args.variant ?? 'filled') === 'filled' ? 'pressed' : 'rest'),
+    ...(ringsInInk(args) && inkRingSx(args)),
   },
 });
+
+/** A filled chip's shadows: the line inside a fill the page swallows, which takes no width, then `shadow`. */
+const edged = (args: ChipStyleArgs, shadow?: (theme: Theme) => string) => (theme: Theme): string | undefined => {
+  const { edge } = chipColours(theme, lookOf(args), 'rest');
+  const layers = [edge && `inset 0 0 0 ${rem(theme, CHIP_EDGE_PX)} ${edge}`, shadow?.(theme)].filter(Boolean);
+  return layers.length > 0 ? layers.join(', ') : undefined;
+};
 
 /** Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height. */
 const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
@@ -190,15 +161,15 @@ const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
  * resting chip (FUT-9291). An accented soft chip keeps its own ring in the ink,
  * already held at 3:1 on the page (FUT-4461).
  */
-const focusRingSx: SxProps<Theme> = {
+const focusRingSx = (args: ChipStyleArgs): SxProps<Theme> => ({
   '&.Mui-focusVisible': {
     outlineStyle: 'solid',
     outlineWidth: (theme: Theme) => rem(theme, CHIP_FOCUS_RING.width),
     outlineColor: (theme: Theme) => theme.palette.text.primary,
     outlineOffset: (theme: Theme) => rem(theme, CHIP_FOCUS_RING.offset),
-    boxShadow: (theme: Theme) => `0 0 0 ${rem(theme, CHIP_FOCUS_RING.halo)} ${theme.palette.background.paper}`,
+    boxShadow: edged(args, (theme) => `0 0 0 ${rem(theme, CHIP_FOCUS_RING.halo)} ${theme.palette.background.paper}`),
   },
-};
+});
 
 /**
  * Whether a chip draws {@link focusRingSx}: every chip whose root takes focus, a
@@ -208,20 +179,7 @@ const focusRingSx: SxProps<Theme> = {
 const drawsFocusRing = (args: ChipStyleArgs): boolean =>
   !args.disabled &&
   (Boolean(args.clickable) || Boolean(args.deletes)) &&
-  !(args.variant === 'soft' && paletteKey(args.color ?? 'primary') !== null);
-
-/**
- * An outlined chip's dashed border: the colour's `main` at full strength (MUI's
- * outline is `main` at 0.7, under 3:1 for most colours on a light page), a
- * `neutral` chip's `text.secondary`. The native chip paints the same.
- */
-const dashedOutlineSx = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
-  const key = paletteKey(color);
-  return {
-    borderStyle: 'dashed',
-    borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.secondary),
-  };
-};
+  !ringsInInk(args);
 
 /** The label's weight under `weight`; the native label reads the same numbers. */
 const labelWeightSx = (weight: ChipWeight): SxProps<Theme> => ({ '& .MuiChip-label': { fontWeight: CHIP_LABEL_WEIGHTS[weight] } });
@@ -233,35 +191,28 @@ const labelSizeSx = (px: number): SxProps<Theme> => ({ fontSize: (theme: Theme) 
  * `inline`: a pill in a running line. MUI's root is already `inline-flex`;
  * its fixed height gives way to the label's, the gap and the raise set it among
  * the words, and the side padding moves from the label to the pill. An
- * outlined one rings its label in the label's own ink, 2px wide.
+ * outlined one's ring is 2px wide.
  */
-const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
-  const key = paletteKey(color);
-  return {
-    height: 'auto',
-    verticalAlign: (theme: Theme) => rem(theme, CHIP_INLINE.raise),
-    marginLeft: (theme: Theme) => rem(theme, CHIP_INLINE.gap),
-    borderRadius: (theme: Theme) => rem(theme, CHIP_INLINE.radius),
-    paddingLeft: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
-    paddingRight: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
-    '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
-    ...(variant === 'outlined' && {
-      borderWidth: (theme: Theme) => rem(theme, CHIP_INLINE.borderWidth),
-      borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.primary),
-    }),
-  };
-};
+const inlineSx = (variant: ChipProps['variant']): SxProps<Theme> => ({
+  height: 'auto',
+  verticalAlign: (theme: Theme) => rem(theme, CHIP_INLINE.raise),
+  marginLeft: (theme: Theme) => rem(theme, CHIP_INLINE.gap),
+  borderRadius: (theme: Theme) => rem(theme, CHIP_INLINE.radius),
+  paddingLeft: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
+  paddingRight: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
+  '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
+  ...(variant === 'outlined' && { borderWidth: (theme: Theme) => rem(theme, CHIP_INLINE.borderWidth) }),
+});
 
-/** What the props add over the chip's look, in order: the dashed border over an inline ring, the focus ring last. */
+/** What the props add over the chip's look, in order: the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
-  const color = args.color ?? 'primary';
   const extras: [unknown, () => unknown][] = [
+    [args.avatar, () => discSx(args)],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
-    [args.inline, () => inlineSx(args.variant, color)],
-    [args.dashed && args.variant === 'outlined', () => dashedOutlineSx(color)],
-    [drawsFocusRing(args), () => focusRingSx],
+    [args.inline, () => inlineSx(args.variant)],
+    [drawsFocusRing(args), () => focusRingSx(args)],
   ];
   return extras.filter(([on]) => Boolean(on)).map(([, sx]) => sx()) as SxProps<Theme>[];
 };
@@ -271,31 +222,16 @@ export const chipStyles = (args: ChipStyleArgs): SxProps<Theme> => {
   return extras.length === 0 ? chipLook(args) : ([chipLook(args), ...extras] as SxProps<Theme>);
 };
 
-const chipLook = ({
-  variant,
-  color = 'primary',
-  selected,
-  clickable,
-  disabled,
-}: ChipStyleArgs): SxProps<Theme> => {
-  const lifts = clickable && !disabled;
+const chipLook = (args: ChipStyleArgs): SxProps<Theme> => {
+  const lifts = args.clickable && !args.disabled;
 
   return {
-    ...(variant === 'soft' ? (softStyles(color) as object) : {}),
-    // Enhanced styling for outlined variant
-    ...(variant === 'outlined' && {
-      borderWidth: '1px',
-      borderStyle: 'solid',
-      backgroundColor: 'transparent',
-    }),
-    ...(selected &&
-      variant === 'outlined' && {
-        backgroundColor: (theme: Theme) => theme.palette.action.selected,
-      }),
+    ...coloursSx(args),
+    boxShadow: edged(args),
     '&:hover': {
       ...(lifts && {
         transform: (theme: Theme) => `translateY(${rem(theme, -HOVER_LIFT_PX)})`,
-        boxShadow: (theme: Theme) => hoverShadow(theme),
+        boxShadow: edged(args, hoverShadow),
       }),
     },
     '&:active': {
@@ -303,7 +239,7 @@ const chipLook = ({
         transform: 'translateY(0px)',
       }),
     },
-    // Its own selector: a soft chip's `& .MuiChip-deleteIcon` key above sets the
+    // Its own selector: the `& .MuiChip-deleteIcon` key above sets the
     // glyph's ink, and a second key of the same name would replace it.
     '& .MuiChip-deleteIcon[role="button"]': {
       display: 'inline-flex',
