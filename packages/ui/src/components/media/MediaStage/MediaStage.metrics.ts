@@ -34,6 +34,9 @@ export function nextSize(old: StageSize | null, width: number, height: number): 
 
 const isLength = (value: number): boolean => Number.isFinite(value) && value > 0;
 
+/** No video is longer one way than this many times the other: past it the size is no video's, and its frame would be a line. */
+const MAX_RATIO = 10;
+
 /** A width and a height as a shape, or `null` when they are none: an engine that does not know a picture's size says 0. */
 export function shapeOf(width: number, height: number): StageShape | null {
   return isLength(width) && isLength(height) ? { width, height } : null;
@@ -47,7 +50,8 @@ export function shapeOf(width: number, height: number): StageShape | null {
  */
 export function playerFrameSize(box: StageSize | null, fit: StageFit, shape?: StageShape): StageSize | null {
   if (box === null || box.width <= 0 || box.height <= 0) return null;
-  const own = (shape && shapeOf(shape.width, shape.height)) ?? PLAYER_SHAPE;
+  const told = shape ? shapeOf(shape.width, shape.height) : null;
+  const own = told !== null && Math.max(told.width, told.height) <= MAX_RATIO * Math.min(told.width, told.height) ? told : PLAYER_SHAPE;
   const across = box.width / own.width;
   const down = box.height / own.height;
   const unit = fit === 'cover' ? Math.max(across, down) : Math.min(across, down);

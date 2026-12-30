@@ -333,6 +333,42 @@ describe('MediaSlot youtube', () => {
     expect(FakePlayer.instances).toHaveLength(1);
   });
 
+  it('takes the thumbnail when the still never answers, before the player can be on screen', async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2900); });
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
+    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+    expect(view.onFail).not.toHaveBeenCalled();
+  });
+
+  it('leaves the frame of a video on screen as it is when its shape is told late', async () => {
+    measured(1920, 1080);
+    const page = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const view = mount(youtube());
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
+    page.mockReturnValue('visible');
+    expect(view.frameHost.style.visibility).toBe('visible');
+    answer(view.poster, 720, 1280);
+    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+  });
+
+  it.each([[120, 160], [160, 90]])('takes a still that is no grey picture, %i by %i, for the shape', async (width, height) => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    answer(view.poster, width, height);
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
+  });
+
   it("keeps a 16:9 frame under a poster of the host's, whatever its size", async () => {
     measured(1920, 1080);
     const view = mount(youtube({ poster: 'mine.jpg' }));

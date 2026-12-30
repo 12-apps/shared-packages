@@ -46,7 +46,7 @@ slide starts again from the beginning.
 | `fit` | `'contain-on-blur'` or `'cover'`. |
 | `stallSeconds` | required, for every kind: seconds without playback progress (a video or a YouTube video) or without the image loading (an image) before the slide is a stall. No default: the right number depends on the host's network. |
 | `onFail` | `(reason: MediaFailReason) => void`; the reasons are in the table below. |
-| `onShown` | `youtube` only: `(shown: boolean) => void`. The video is on screen with clean frames, or (at the end of each pass) no longer is and the poster shows. An attempt starts not shown and does not say so; a failure is told by `onFail` only. |
+| `onShown` | `youtube` only: `(shown: boolean) => void`. The video is on screen with clean frames, or (at the end of each pass, or when its picture stands still for more than 1.5 s) no longer is and the poster shows. A new `videoId` or an unmount says nothing. An attempt starts not shown and does not say so; a failure is told by `onFail` only. |
 | `alt` | what the picture shows, in the host's words; empty is decorative. The package carries no copy. |
 | `dataTestId` | default `media-slot`. |
 
@@ -140,7 +140,9 @@ the other kinds, with the poster as the blurred fill.
   YouTube draws its own title bar, channel, "more videos" and a pause button for
   3 to 4 s after every start and every restart, even with `controls: 0` (measured
   on real videos). The poster covers the player for 4.5 s after each of them, so
-  the viewer never sees them. The real player loops with no `ended` state (it sends
+  the viewer never sees them. Those 4.5 s are of moving picture: a player that buffers
+  does not use them up. A picture that stands still for 1.5 s, buffering or not, gives its place to the
+  poster until 4.5 s after it moves again; a shorter hiccup leaves the player where it is. The real player loops with no `ended` state (it sends
   unstarted, buffering, the playhead back to 0, then playing), and its wrap shows a
   black frame with a spinner first: so the poster goes up in the last second of each
   pass, before the wrap, and the video comes back 4.5 s after the restart. A YouTube
@@ -166,11 +168,11 @@ the other kinds, with the poster as the blurred fill.
   the video's thumbnail in its own shape and gives the frame that shape, so a vertical video
   stands whole over its blurred copy with no black beside it. YouTube does not document that
   address: when a video has none (a load that fails, or the grey 120x90 picture YouTube
-  sends in its place), the slot takes the 16:9 thumbnail and a 16:9 frame. With a poster of the
+  sends in its place, or no answer in 3 s), the slot takes the 16:9 thumbnail and a 16:9 frame. With a poster of the
   host's, or `poster=""`, the frame is 16:9. The shape is the thumbnail's: a 4:3 video that
   YouTube draws a 16:9 thumbnail for keeps its black sides. The frame is sized from the slot's measured box (no
   `aspect-ratio` on Chrome 90): `contain` fits it whole, `cover` fills the slot
-  and crops. Learning the shape resizes the frame and never restarts the player.
+  and crops. Learning the shape resizes the frame and never restarts the player; once the video is on screen its frame stays as it is.
 - **A host's own `window.YT` and `onYouTubeIframeAPIReady` are kept.** The script is
   loaded once for every slot; if the host already loaded the API (or has its own
   script tag) no second one is added, and the host's ready callback is chained and

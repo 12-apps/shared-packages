@@ -25,6 +25,12 @@ describe('playerFrameSize', () => {
     expect(playerFrameSize(TV, 'contain', { width: 9, height: side })).toEqual(TV);
   });
 
+  it('is 16:9 past 10 to 1, which is no video, and the shape itself up to it', () => {
+    expect(playerFrameSize(TV, 'contain', { width: 1, height: 11 })).toEqual(TV);
+    expect(playerFrameSize(TV, 'contain', { width: 11, height: 1 })).toEqual(TV);
+    expect(playerFrameSize(TV, 'contain', { width: 1, height: 10 })).toEqual({ width: 108, height: 1080 });
+  });
+
   it('has none before the box is measured', () => {
     expect(playerFrameSize(null, 'contain', VERTICAL)).toBeNull();
     expect(playerFrameSize({ width: 0, height: 9 }, 'contain', VERTICAL)).toBeNull();

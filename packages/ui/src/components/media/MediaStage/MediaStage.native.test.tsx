@@ -480,9 +480,30 @@ describe("StageVideo on a device, over time", () => {
   });
 });
 
+/** The fake timers' time. */
+const clock = (): number => vi.getMockedSystemTime()?.getTime() ?? 0;
+
 /** The API's player inside the page, driven by hand. */
 function openPlayer() {
-  const state = { time: 0, state: -1, calls: [] as string[] };
+  const from = { time: 0, at: clock() };
+  const state = {
+    /** The playhead: from where a test put it, it moves with the clock while the player plays. */
+    get time(): number {
+      const since = this.state === 1 && !this.stopped ? (clock() - from.at) / 1000 : 0;
+      return from.time + since;
+    },
+    set time(seconds: number) {
+      Object.assign(from, { time: seconds, at: clock() });
+    },
+    state: -1,
+    stopped: false,
+    calls: [] as string[],
+  };
+  /** The playhead stays where it is, though the player says that it plays. */
+  const stop = (): void => {
+    const { time } = state;
+    Object.assign(state, { time, stopped: true });
+  };
   const setup: {
     videoId?: string;
     events?: Record<string, (event: unknown) => void>;
@@ -509,7 +530,7 @@ function openPlayer() {
   (opened.onYouTubeIframeAPIReady as () => void)();
   const emit = (name: string, data = 0): void =>
     setup.events?.[name]?.({ target: face, data });
-  return { player: state, setup, emit, page: opened };
+  return { player: state, setup, emit, stop, page: opened };
 }
 
 describe("StageEmbed on a device", () => {
@@ -633,7 +654,7 @@ describe("StageEmbed on a device", () => {
         onFail={onFail}
       />,
     );
-    const { player, emit, page } = openPlayer();
+    const { player, emit, stop, page } = openPlayer();
     await pass(0);
     emit("onReady");
     player.state = 1;
@@ -643,6 +664,7 @@ describe("StageEmbed on a device", () => {
       await pass(1000);
     }
     expect(onFail).not.toHaveBeenCalled();
+    stop();
     await pass(6000);
     expect(onFail.mock.calls).toEqual([["stall"]]);
     page.close();
@@ -864,6 +886,7 @@ describe("a stage on a screen that starts hidden", () => {
     await playOn(players.at(-1));
     expect(onFail).not.toHaveBeenCalled();
     // The playhead stops: that is the one verdict, whatever is hidden and shown after it.
+    players.at(-1)?.stop();
     await pass(10_000);
     await hide();
     await show();

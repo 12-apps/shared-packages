@@ -62,3 +62,15 @@ export const Embed: Story = {
     ),
   },
 };
+
+/** A vertical video, whose `shape` the host knows: the player's frame is the video's own, with no black bars inside it. */
+export const VerticalEmbed: Story = {
+  args: {
+    children: (
+      <>
+        <StageImage src={STILL} fit="contain" treatment="backdrop" />
+        <StageEmbed provider="youtube" videoId="aqz-KE-bpKQ" shape={{ width: 720, height: 1280 }} fit="contain" stallSeconds={20} alt="A vertical video" onFail={fn()} />
+      </>
+    ),
+  },
+};

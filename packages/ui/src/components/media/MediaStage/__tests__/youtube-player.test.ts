@@ -206,7 +206,7 @@ describe('guardYouTube', () => {
     if (player !== undefined) player.duration = 19;
     player?.ready();
     player?.emitState(1);
-    for (let second = 1; second <= 17; second += 1) {
+    for (let second = 1; second <= 16; second += 1) {
       if (player !== undefined) player.time = second;
       await vi.advanceTimersByTimeAsync(1000);
     }
@@ -353,10 +353,90 @@ describe('guardYouTube', () => {
     expect(onPlaying).toHaveBeenLastCalledWith(false);
   });
 
+  describe('a picture that stands still', () => {
+    /** The network runs dry, or is back, `ms` later. */
+    async function buffer(player: FakePlayer | undefined, dry: boolean, ms: number): Promise<void> {
+      player?.freeze(dry);
+      player?.emitState(dry ? 3 : 1);
+      await vi.advanceTimersByTimeAsync(ms);
+    }
+    async function playing(ms: number) {
+      const made = await start();
+      made.player?.ready();
+      made.player?.emitState(1);
+      await vi.advanceTimersByTimeAsync(ms);
+      return made;
+    }
+
+    it('is never shown when the start runs dry: half a second of video, then a long buffer', async () => {
+      const { player, onPlaying } = await playing(500);
+      await buffer(player, true, 4900);
+      expect(onPlaying).not.toHaveBeenCalled();
+    });
+
+    it('waits a whole settle again after a long buffer at the start', async () => {
+      const { player, onPlaying } = await playing(3000);
+      await buffer(player, true, 2000);
+      await buffer(player, false, 4400);
+      expect(onPlaying).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(700);
+      expect(onPlaying.mock.calls).toEqual([[true]]);
+    });
+
+    it('goes on with the count after a hiccup at the start, which it does not count', async () => {
+      const { player, onPlaying } = await playing(3000);
+      await buffer(player, true, 1000);
+      await buffer(player, false, 1300);
+      expect(onPlaying).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(800);
+      expect(onPlaying.mock.calls).toEqual([[true]]);
+    });
+
+    it('counts only up to the last time it was seen to move', async () => {
+      const { player, onPlaying } = await playing(3000);
+      player?.freeze(true);
+      await vi.advanceTimersByTimeAsync(600);
+      player?.freeze(false);
+      await vi.advanceTimersByTimeAsync(1800);
+      expect(onPlaying).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(onPlaying.mock.calls).toEqual([[true]]);
+    });
+
+    it('is taken off the screen after a moment, and shown again a settle after it moves', async () => {
+      const { player, onPlaying } = await playing(SETTLE_MS);
+      await buffer(player, true, 1300);
+      expect(onPlaying.mock.calls).toEqual([[true]]);
+      await vi.advanceTimersByTimeAsync(700);
+      expect(onPlaying.mock.calls).toEqual([[true], [false]]);
+      await buffer(player, false, 4400);
+      expect(onPlaying).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(700);
+      expect(onPlaying.mock.calls).toEqual([[true], [false], [true]]);
+    });
+
+    it('is taken off the screen when the player says it plays and does not', async () => {
+      const { player, onPlaying } = await playing(SETTLE_MS);
+      player?.freeze(true);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(onPlaying.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('stays through a hiccup, whose length does not add to the next one', async () => {
+      const { player, onPlaying } = await playing(SETTLE_MS);
+      for (let time = 0; time < 4; time += 1) {
+        await buffer(player, true, 1000);
+        await buffer(player, false, 1000);
+      }
+      expect(onPlaying.mock.calls).toEqual([[true]]);
+    });
+  });
+
   it('does not count the time the page is hidden, and plays again when it is back', async () => {
     const { player, onFail } = await start();
     player?.ready();
     player?.emitState(1);
+    player?.freeze(true);
     const visibility = vi.spyOn(document, 'visibilityState', 'get');
     visibility.mockReturnValue('hidden');
     document.dispatchEvent(new Event('visibilitychange'));

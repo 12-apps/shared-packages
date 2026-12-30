@@ -36,7 +36,7 @@ element.
 | `alt` | all three | What the picture shows, in the host's words. Left out, it is decorative. |
 | `src` | image, video | The address. Empty is an `error` at once. |
 | `provider`, `videoId` | embed | `'youtube'` and its 11-character id. |
-| `shape` | embed | `{ width, height }`: the video's own shape, in any unit. The frame takes it. Left out, or not a real one, it is 16:9. A new one resizes the frame and restarts nothing. |
+| `shape` | embed | `{ width, height }`: the video's own shape, in any unit. The frame takes it. Left out, or not a real one (past 10 to 1 counts as that), it is 16:9. A new one resizes the frame and restarts nothing. |
 | `stallSeconds` | all three | Seconds with no sign of life before a `stall`. Optional for an image: left out, it may take any time. A finite number of 1 or more; a smaller one counts as 1, and `0` turns it off. Time while nobody can see the screen is not counted. |
 | `onFail` | all three | `(reason) => void`, at most once per attempt, after the media was released. |
 | `poster` | video | A still for before the first frame and after a failure. |
@@ -67,8 +67,9 @@ retries.
 
 YouTube draws its title bar and buttons for 3 to 4 s after every start, with
 controls off too, and a black frame at each loop. `StageEmbed` stays out of
-sight for 4.5 s after a start and during the last second of a pass, and says so
-through `onShown`. A failure is told by `onFail` only: a player that fails while it
+sight for 4.5 s of moving picture after a start, during the last second of a pass,
+and while its picture stands still for more than 1.5 s (a short hiccup leaves it),
+and says so through `onShown`. A failure is told by `onFail` only: a player that fails while it
 shows goes out of sight with no `onShown(false)`.
 
 ## The player's frame has the video's shape
