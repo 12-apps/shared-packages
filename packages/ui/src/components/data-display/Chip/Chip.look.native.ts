@@ -30,10 +30,10 @@ export interface ChipPaint {
   /** A text icon's colour, where it is not the label's. */
   iconColor: string;
   deleteColor: string;
-  /** The line inside a fill the page swallows, laid over the pill so that it takes no width. */
+  /** The line inside a ground that what lies around swallows, laid over the pill so that it takes no width. */
   edge?: ViewStyle;
   /** The inks of a pressed chip, where its ground needs others. */
-  pressedInk?: Pick<ChipPaint, 'label' | 'iconColor' | 'deleteColor'>;
+  pressedInk?: Pick<ChipPaint, 'label' | 'iconColor' | 'deleteColor' | 'edge'>;
 }
 
 /**
@@ -43,20 +43,20 @@ export interface ChipPaint {
  */
 export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor, selected: boolean, dashed = false, inline = false): ChipPaint {
   const outlined = variant === 'outlined';
-  const ring = inline && !dashed ? 'words' : 'mark';
+  const ringOf = ({ edge, words, mark }: ChipColours): string => edge ?? (inline && !dashed ? words : mark);
   const [rest, pressed] = (['rest', 'pressed'] as const).map((state) => chipColours(theme, { variant, color, selected }, state)) as [ChipColours, ChipColours];
-  const inks = ({ words, mark }: ChipColours) => ({
+  const inks = ({ words, mark, edge }: ChipColours) => ({
     // A soft chip's state is read at a glance: the label is set semibold.
     label: { color: words, ...(variant === 'soft' && { fontWeight: '600' as const }) },
     iconColor: mark,
     deleteColor: mark,
+    edge: outlined || !edge ? undefined : ({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: edge, borderRadius: CHIP_INLINE_RADIUS_PX } as const),
   });
   return {
-    container: { backgroundColor: rest.ground ?? 'transparent', ...(outlined && { borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid', borderColor: rest[ring] }) },
+    container: { backgroundColor: rest.ground ?? 'transparent', ...(outlined && { borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid', borderColor: ringOf(rest) }) },
     pressed: { backgroundColor: pressed.ground },
-    ...(outlined && { pressedRing: { borderColor: pressed[ring] } }),
+    ...(outlined && { pressedRing: { borderColor: ringOf(pressed) } }),
     ...inks(rest),
-    ...(rest.edge && { edge: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: rest.edge, borderRadius: CHIP_INLINE_RADIUS_PX } }),
     pressedInk: inks(pressed),
   };
 }

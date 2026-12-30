@@ -109,14 +109,14 @@ const ringsInInk = ({ variant, color }: ChipLook): boolean => variant === 'soft'
 
 /** `Chip.paint.ts`'s colours, which the native chip reads too. An `inline` outlined chip rings its label in the label's own ink. */
 const paintSx = (theme: Theme, { inline, dashed, ...look }: ChipStyleArgs, state: 'rest' | 'pressed'): object => {
-  const { ground = 'transparent', words, mark } = chipColours(theme, look, state);
+  const { ground = 'transparent', words, mark, edge } = chipColours(theme, look, state);
   const glyph = { color: mark };
   return {
     color: words,
     backgroundColor: ground,
     '& .MuiChip-icon': glyph,
     '& .MuiChip-deleteIcon': { ...glyph, '&:hover': glyph },
-    ...(look.variant === 'outlined' && { borderColor: inline && !dashed ? words : mark }),
+    ...(look.variant === 'outlined' && { borderColor: edge ?? (inline && !dashed ? words : mark) }),
   };
 };
 
@@ -137,10 +137,10 @@ const focusRing = (theme: Theme, edge?: string): object => ({
 
 const shadows = (...layers: (string | undefined)[]): string | undefined => layers.filter(Boolean).join(', ') || undefined;
 
-/** The line inside a fill the page swallows: a shadow, so it takes no width. */
-const edgeShadow = (theme: Theme, look: ChipLook): string | undefined => {
-  const { edge } = chipColours(theme, look, 'rest');
-  return edge && `inset 0 0 0 ${rem(theme, CHIP_EDGE_PX)} ${edge}`;
+/** The line inside a ground that what lies around swallows: a shadow, so it takes no width. */
+const edgeShadow = (theme: Theme, look: ChipLook, state: 'rest' | 'pressed' = 'rest'): string | undefined => {
+  const { edge } = chipColours(theme, look, state);
+  return edge && look.variant !== 'outlined' ? `inset 0 0 0 ${rem(theme, CHIP_EDGE_PX)} ${edge}` : undefined;
 };
 
 /** An avatar's disc: its own colours, or the hovered solid of the chip's, neutral too, under the ink that reads on it. */
@@ -237,7 +237,7 @@ const chipLook = (args: ChipStyleArgs): Styles => (theme) => {
       ...(ringsInInk(args) && outlineSx(theme, chipColours(theme, args, 'rest').words)),
     },
     boxShadow: edge,
-    ...(args.clickable && liftSx(theme, edge)),
+    ...(args.clickable && liftSx(theme, edgeShadow(theme, args, 'pressed'))),
     // Its own selector: the `& .MuiChip-deleteIcon` key above sets the
     // glyph's ink, and a second key of the same name would replace it.
     '& .MuiChip-deleteIcon[role="button"]': deleteSx(theme),

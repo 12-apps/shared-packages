@@ -6,7 +6,7 @@ import { isTranslucent } from '../../../tokens/hold-contrast';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { remember } from '../../../tokens/remember';
 import { type PaintedRole, pressedGround, rolePressedWash, roleSelectedMark, roleSelectedWord, roleWash, roleWashWord, type WashStep } from '../../../tokens/role-paint';
-import { heldOnFill } from '../../../tokens/words-on-fill';
+import { edgeOnFill, heldOnFill } from '../../../tokens/words-on-fill';
 import { holdOnWash } from '../../typography/Text/Text.ink';
 
 /**
@@ -27,7 +27,7 @@ export interface ChipColours {
   words: string;
   /** The border, the icon and the delete glyph. */
   mark: string;
-  /** The line inside a fill the page swallows, where the theme states one. */
+  /** The line inside a ground that what lies around swallows: a fill's, where the theme states one, or a soft chip's in a filled `Box`. An outlined chip's border there, where its ink is lost on the fill. */
   edge?: string;
 }
 
@@ -102,13 +102,16 @@ const drawn = (theme: ChipTheme, { variant, color, selected }: ChipLook, pressed
 const painted = remember<ChipColours>(256);
 
 /** What a chip paints in `state`. */
-export const chipColours = (theme: ChipTheme, look: ChipLook, state: ChipState): ChipColours =>
-  painted(
-    [look.variant, look.color, !!look.selected, state].join(),
+export const chipColours = (theme: ChipTheme, look: ChipLook, state: ChipState): ChipColours => {
+  const { variant } = look;
+  return painted(
+    [variant, look.color, !!look.selected, state].join(),
     () => {
       const [ground, word, mark, edge] = drawn(theme, look, state === 'pressed');
       const words = held(theme, word, 'text', ground);
-      return { ground, words, mark: mark ? held(theme, mark, 'nonText', ground) : words, edge };
+      const colours = { ground, words, mark: mark ? held(theme, mark, 'nonText', ground) : words };
+      return { ...colours, edge: variant === 'filled' || !ground ? edge : edgeOnFill(theme, colours.mark, ground, variant === 'outlined') };
     },
     theme,
   );
+};
