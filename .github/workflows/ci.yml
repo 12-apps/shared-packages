@@ -85,6 +85,7 @@ env:
     packages/media-player
     packages/device-copy
     packages/br-lookup
+    packages/consent
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────
