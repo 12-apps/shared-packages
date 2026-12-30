@@ -1,5 +1,5 @@
 import { NavigationProvider } from '@12-apps/ui/navigation/Link';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -70,14 +70,14 @@ type Create = typeof entitlementsWebManifest.surface.create;
 
 /** A server that keeps the ask it takes, or answers 503 to it. */
 function serverOf(refuses: boolean): typeof fetch {
-  let request: OpenPlanRequest | null = null;
+  const filed: OpenPlanRequest[] = [];
   return async (input, init) => {
     if (init?.method === 'POST') {
       if (refuses) return Response.json({ error: 'The server is busy.' }, { status: 503 });
-      request = { id: 'ask-1', requestedPlanKey: 'network', createdAt: '2026-01-15T09:00:00.000Z' };
+      filed.push({ id: 'ask-1', requestedPlanKey: 'network', createdAt: '2026-01-15T09:00:00.000Z' });
       return Response.json({ data: { request: { id: 'ask-1', status: 'open' }, created: true } });
     }
-    return Response.json({ data: String(input).endsWith('/plan') ? { plan: PLAN } : { request } });
+    return Response.json({ data: String(input).endsWith('/plan') ? { plan: PLAN } : { request: filed[0] ?? null } });
   };
 }
 
@@ -123,7 +123,7 @@ describe('the plan page on native', () => {
     expect(card.getByText('The Network pitch')).toBeDefined();
     fireEvent.click(await screen.findByTestId('tier-cta-network'));
     expect((await screen.findByTestId('plan-request-open')).textContent).toContain('network');
-    expect(screen.queryByTestId('tier-cta-network')).toBeNull();
+    await waitFor(() => expect(screen.queryAllByTestId('tier-cta-network')).toHaveLength(0));
   });
 
   it('announces why an ask was refused, and keeps the button', async () => {
@@ -147,7 +147,7 @@ describe('the plan page on native', () => {
     const { page: Page } = surfaceOf();
     mount(<Page />);
     const toggle = await screen.findByTestId('plan-status-toggle');
-    expect(screen.queryByTestId('plan-feature-exports')).toBeNull();
+    expect(screen.queryAllByTestId('plan-feature-exports')).toHaveLength(0);
     fireEvent.click(toggle);
     expect(screen.getByTestId('plan-feature-exports')).toBeDefined();
   });
@@ -218,6 +218,6 @@ describe('the upsell and the page lock on native', () => {
       </EntitlementsProvider>,
     );
     expect(document.body.textContent).toContain('the exports page');
-    expect(screen.queryByTestId('page-locked')).toBeNull();
+    expect(screen.queryAllByTestId('page-locked')).toHaveLength(0);
   });
 });
