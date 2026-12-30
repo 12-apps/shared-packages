@@ -345,7 +345,7 @@ function paletteOf({ brandPalette: solved, palette: seeds = {} }: UiThemeOptions
   const defaults = MODE_DEFAULTS[mode];
   const ground = { palette: { background: { ...defaults.background, ...solved?.background, ...seeds.background } }, contrast };
   /** The role with its colour as a word beside it: what every text of this theme reads. */
-  const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main }) });
+  const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main, ofRole: true }) });
   const role = (key: Exclude<UiPaletteKey, 'neutral'>, own: (seed?: UiPaletteSeed) => UiPaletteColor): UiPaletteColor =>
     (seeds[key] === undefined && solved?.uiPalette[key]) || inked(own(seeds[key]));
 

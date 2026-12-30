@@ -5,6 +5,7 @@ import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from
 import { ABSOLUTE_INK } from './ink.core';
 import { type Surfaced, type SurfaceKeys, wordGrounds } from './page-around';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
+import { raisedEdgeColor } from './raised-paper.core';
 import { remember } from './remember';
 
 /**
@@ -37,6 +38,8 @@ export interface InkRequest {
   as?: keyof UiContrast;
   /** The answer the theme carries for `ink` on its plain surfaces ({@link wordOf}): read, and not calculated again. */
   known?: string;
+  /** Whether the ink is a role's own word, which a raised Card holds by night too: see {@link raisedByNight}. */
+  ofRole?: boolean;
   /** A quieter ink than the one asked for (a caption, an author), as far as the theme's number allows. */
   quiet?: boolean;
 }
@@ -45,8 +48,9 @@ export interface InkRequest {
  * A role as a word or an icon: its `main`, and the `ink` the theme carries for it. A host that writes another `main`
  * over a theme already made leaves the old `ink` beside it, and only a brand says which `main` its own is for.
  */
-export const wordOf = ({ main, ink, declared }: { main: string; ink?: string; declared?: DeclaredRole }): Pick<InkRequest, 'ink' | 'known'> => ({
+export const wordOf = ({ main, ink, declared }: { main: string; ink?: string; declared?: DeclaredRole }): Pick<InkRequest, 'ink' | 'known' | 'ofRole'> => ({
   ink: main,
+  ofRole: true,
   known: declared?.to?.main === main ? ink : undefined,
 });
 
@@ -122,12 +126,19 @@ const answers = remember<string>(500);
 /** Whether the words of `theme` stand on its own page: a surface around them, or a palette held on other grounds, has its own answers. */
 const onOwnPage = (theme: InkTheme): boolean => !(theme.heldOn ?? theme.grounds ?? wordGrounds(theme));
 
-const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known }: InkRequest, plain: boolean): string => {
+/** By night, the paper as MUI lightens it at elevation 1 (a Card): `checkThemeDefinition` reads a role's word on it too. */
+const raisedByNight = (theme: InkTheme): string[] => {
+  const { paper } = theme.palette.background;
+  return isReadable(paper) && absoluteOver(flatGrounds(theme).filter(isReadable), ABSOLUTE_INK) === ABSOLUTE_INK.white ? [raisedEdgeColor(paper, 1)] : [];
+};
+
+const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known, ofRole }: InkRequest, plain: boolean): string => {
   const start = quiet ? quieter(ink) : ink;
-  const grounds = groundsUnder(theme, on);
+  const onPage = onOwnPage(theme);
+  const grounds = [...groundsUnder(theme, on), ...(ofRole && onPage && on.length === 0 ? raisedByNight(theme) : [])];
   const min = resolveContrast(theme.contrast)[as];
   const reads = (shade?: string): boolean => shade !== undefined && worstRatio(shade, grounds, min) >= min;
-  const carried = plain && onOwnPage(theme) ? known : undefined;
+  const carried = plain && onPage ? known : undefined;
   return [start, carried].find(reads) ?? nearestHeld(start, grounds, min);
 };
 
@@ -145,5 +156,5 @@ export function inkFor(theme: InkTheme, request: InkRequest): string {
   }
   // A word on the plain surfaces is most of what is asked: its ink alone is the key, and none is built.
   const plain = !request.on?.length && !request.quiet && (request.as ?? 'text') === 'text';
-  return answers(plain ? ink : JSON.stringify(request), () => calculated(theme, request, plain), theme);
+  return answers(plain ? `${ink}${request.ofRole ? ' of a role' : ''}` : JSON.stringify(request), () => calculated(theme, request, plain), theme);
 }

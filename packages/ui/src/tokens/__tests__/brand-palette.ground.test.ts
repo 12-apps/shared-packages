@@ -1,8 +1,11 @@
+import { createTheme } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
 
+import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { LIGHTNESS_STEP, NEUTRALS, PAGE_BAND } from '../brand-palette.constants';
 import { groundOf, typed } from '../brand-palette.ground';
-import { solveBrandPalette } from '../brand-palette';
+import { checkThemeDefinition, solveBrandPalette } from '../brand-palette';
+import { inkFor, wordOf } from '../ink-for';
 import { roleInk } from '../palette-role';
 import { raisedEdgeColor } from '../raised-paper.core';
 import { createUiTheme } from '../theme';
@@ -48,5 +51,20 @@ describe('a dark card, whose paper MUI lightens at elevation 1', () => {
     expect(least(words)).toBeGreaterThanOrEqual(text);
     expect(least(marks)).toBeGreaterThanOrEqual(3);
     expect(solved.belowDeclared.filter(({ ground }) => ground.startsWith('background.'))).toEqual([]);
+  });
+
+  it.each([4.5, 7].flatMap((text) => BRANDS.map(([one, other]) => ({ text, one, other }))))('carries at $text the word of a brand and of a status stated as $other', ({ text, one, other }) => {
+    const input = { primary: one, secondary: one, mode: 'dark', contrast: { text } } as const;
+    const stated = { primary: other, success: other };
+    const native = createUiTheme({ brandPalette: solveBrandPalette(input), palette: stated });
+    const web = createTheme(muiThemeOptionsFrom(native));
+    const card = raisedEdgeColor(native.palette.background.paper, 1);
+    for (const key of ['primary', 'success'] as const) {
+      expect(native.palette[key].main).toBe(other);
+      for (const ink of [native.palette[key].ink ?? other, inkFor(native, wordOf(native.palette[key])), inkFor(web, wordOf(web.palette[key]))]) {
+        expect(exactSeen(ink, card)).toBeGreaterThanOrEqual(text);
+      }
+    }
+    expect(checkThemeDefinition({ ...input, palette: stated }).filter(({ role }) => /^(primary|success)\.text$/.test(role))).toEqual([]);
   });
 });
