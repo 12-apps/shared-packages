@@ -75,7 +75,6 @@ describe('Button on its own paper (web)', () => {
   });
 
   it('leaves the held look of a busy form over it', () => {
-    const written = css({ progress: { label: 'Enviando', fraction: 0.4 }, ground: paperGround() });
-    expect(written.lastIndexOf('cursor:progress')).toBeGreaterThan(written.lastIndexOf('linear-gradient('));
+    expect(css({ progress: { label: 'Enviando', fraction: 0.4 }, ground: paperGround() })).toMatch(/linear-gradient\((?!.*linear-gradient\().*cursor:progress/su);
   });
 });

@@ -3,7 +3,7 @@ import { UnmeasuredGround } from './Button.ground.warning';
 import { paperWash, type PaperGroundOptions } from './Button.paper';
 import type { ButtonGround } from './Button.types.native';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import { blend } from '../../../tokens/color';
+import { washedPaper } from '../../../tokens/washed-paper';
 
 /** The value `Button`'s `ground` takes for a button that brings its own paper, as the web's `paperGround`. */
 export const paperGround =
@@ -22,7 +22,7 @@ export const paperGround =
         ...paint,
         container: { ...paint.container, backgroundColor: ground },
         // React Native lays no wash over a fill it keeps: the washed paper is one opaque colour.
-        pressed: { ...paint.pressed, backgroundColor: blend(ground, tint, litAlpha) },
+        pressed: { ...paint.pressed, backgroundColor: washedPaper(ground, tint, litAlpha) },
         // The label cannot change while a finger is down, so it takes the one ink that reads on both.
         label: { ...paint.label, color: paintOnGround(parts, ABSOLUTE_INK).ink },
       },
