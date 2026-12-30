@@ -106,5 +106,8 @@ describe("reading", () => {
       { tenantSlug: "c", storeName: "C", granted: false },
     ]);
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1", channel: "EMAIL" }, orderBy: { updatedAt: "desc" } }));
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      select: { revokedAt: true, client: { select: { slug: true, name: true, marketingConsentEnabled: true } } },
+    }));
   });
 });

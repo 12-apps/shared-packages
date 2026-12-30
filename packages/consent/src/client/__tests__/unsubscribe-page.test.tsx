@@ -57,7 +57,7 @@ describe("UnsubscribePage", () => {
   });
 
   it("another link names its own store, never the one read before", async () => {
-    const { transport } = transportOf(async (path) => ({ valid: true, storeName: path.endsWith("=t1") ? "Store A" : "Store B" }));
+    const { transport } = transportOf(async (url) => ({ valid: true, storeName: url.endsWith("=t1") ? "Store A" : "Store B" }));
     const page = (token: string) => <UnsubscribePage token={token} copy={copy} transport={transport} Confirm={Confirm} Exit={Exit} links={{ news: "/my/news", home: "/start" }} />;
     const { rerender } = withClient(page("t1"));
     await screen.findByText("Stop news from Store A?");

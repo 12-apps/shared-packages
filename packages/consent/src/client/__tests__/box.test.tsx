@@ -13,7 +13,9 @@ const asks: StoreAsk = { name: "Store A", gateOn: true, signedIn: false };
 const row = (granted: boolean, tenantSlug = "store-a") => ({ tenantSlug, storeName: "Store A", granted });
 const checkbox = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "News from Store A?" });
 /** Lets a read the box should not have made reach the host's request. */
-const settled = () => act(async () => {});
+const settled = async () => {
+  await act(async () => {});
+};
 
 afterEach(cleanup);
 
