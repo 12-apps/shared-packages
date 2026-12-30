@@ -212,4 +212,18 @@ describe('the focus, when an address moves between the app and the outside', () 
     rerender(under(working, draw('/ajuda')));
     await waitFor(() => expect(document.body).toHaveFocus());
   });
+
+  it('stays with what took it as the link changed', async () => {
+    const changed = (external: boolean) => under(working, (
+      <>
+        {external ? <input autoFocus aria-label="Busca" /> : null}
+        <Link to={external ? HELP : '/ajuda'} external={external}>Ajuda</Link>
+      </>
+    ));
+    const { rerender } = render(changed(false));
+    focusOn(link());
+    await waitFor(() => expect(link()).toHaveFocus());
+    rerender(changed(true));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Busca' })).toHaveFocus());
+  });
 });
