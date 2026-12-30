@@ -402,8 +402,8 @@ of its own.
   platforms. On a device the actor's line above it is in the body size, 16 px
   against the cells' 13 px, and the column has room for a role of 14 letters or
   a surname of 16 at that size.
-- An id of up to 25 characters stays on one line on a device; a longer one breaks
-  inside its cell, and is never cut.
+- On a device an id has room for about 25 lowercase letters and digits; a wider
+  or longer id breaks inside its cell and is never cut.
 
 ## 8. The impersonation attribution PAIR
 

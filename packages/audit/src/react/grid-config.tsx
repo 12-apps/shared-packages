@@ -75,7 +75,7 @@ export const AUDIT_RANGE_PERIOD = 'period';
  */
 const SHORT_COLUMN_CHARS = 12;
 
-/** The identifier's: a 25-character id on one line. A longer one breaks inside its cell. */
+/** The identifier's: about 25 lowercase letters and digits. A wider or longer id breaks inside its cell. */
 const ID_COLUMN_CHARS = 25;
 
 /** The sortable column's id. `createdAt` is the trail's only meaningful axis. */
