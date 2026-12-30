@@ -6,6 +6,7 @@ import { List } from "@12-apps/ui/layout/List";
 import { InlineText } from "@12-apps/ui/typography/InlineText";
 import { Text } from "@12-apps/ui/typography/Text";
 
+import { LIVE_REGION } from "../live-region";
 import { Paragraph } from "../paragraph";
 import { followLink, useLinkOwnLine } from "./device";
 
@@ -69,7 +70,7 @@ function NoticeLink({ row, navigate }: { row: NoticeRow; navigate: NoticeProps["
 export function Notice({ title, rows, testId, navigate }: NoticeProps): JSX.Element | null {
   if (rows.length === 0) return null;
   return (
-    <Box role="status" dataTestId={testId} tint={{ color: "warning", alpha: 0.1 }} radius="1x" px={2} py={1.5}>
+    <Box role="status" {...LIVE_REGION} dataTestId={testId} tint={{ color: "warning", alpha: 0.1 }} radius="1x" px={2} py={1.5}>
       <Paragraph weight="semibold">{title}</Paragraph>
       <List bullets gap={0.5}>
         {rows.map((row, index) => (

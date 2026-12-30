@@ -98,6 +98,15 @@ describe("the Excluir minha conta page on a device", () => {
     expect(field).toMatchObject({ value: "errada12" });
   });
 
+  it("says a deletion already pending, and what blocks it, as they appear", async () => {
+    const blockers = [{ kind: "order", label: "Um pedido em andamento na Loja.", href: "/pedidos/1" }];
+    const { DeleteAccountPage } = onADevice({ ...READY, state: "pending", canSchedule: false, blockers }, scheduled);
+    render(<DeleteAccountPage />);
+    await screen.findByTestId("delete-account-blockers");
+    const notices = screen.getAllByRole("status");
+    expect(notices.map((notice) => notice.getAttribute("aria-live"))).toEqual(["polite", "polite"]);
+  });
+
   it("opens what blocks the deletion through the host's navigate", async () => {
     const user = userEvent.setup();
     const navigate = vi.fn();
@@ -147,13 +156,14 @@ describe("the labels of the account deletion on a device, at a large type size",
     expect(await drawn("Entrar com o Google")).toBe("pre-wrap");
   });
 
-  it("breaks the retry of a page that failed to load", async () => {
+  it("breaks the retry of a page that failed to load, and says the failure as it appears", async () => {
     const { DeleteAccountPage } = createWebAccountDeletion(
       { mount: "/api", facts: { goes: [], stays: [] }, timeZone: "UTC", fetchImpl: () => Promise.reject(new TypeError("Sem rede")) },
       { useSession: () => ({ signIn: async () => undefined, signOut: async () => undefined }) },
     );
     render(<DeleteAccountPage />);
     expect(await drawn("Tentar de novo")).toBe("pre-wrap");
+    expect(screen.getByRole("alert").getAttribute("aria-live")).toBe("polite");
   });
 
   it("breaks both ways on from a deletion already scheduled", async () => {

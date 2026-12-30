@@ -13,9 +13,9 @@ describe("Paragraph", () => {
     expect(line.textContent).toBe("Senha incorreta");
   });
 
-  it("leaves an alert to its role, which a browser already speaks, and adds no second live region", () => {
-    render(<Paragraph role="alert">Senha incorreta</Paragraph>);
-    expect(screen.getByRole("alert").getAttribute("aria-live")).toBeNull();
+  it.each(["alert", "status"] as const)("leaves the %s to its role, which a browser already speaks, and adds no second live region", (role) => {
+    render(<Paragraph role={role}>Senha incorreta</Paragraph>);
+    expect(screen.getByRole(role).getAttribute("aria-live")).toBeNull();
   });
 
   it("has no margin of the browser's, and lays its text out as a block", () => {
