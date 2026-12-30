@@ -5,7 +5,7 @@ import type { BoxBaseProps } from './Box.base';
 import { applyBelow, type ContainerWidths } from './box-below';
 import { isUnboxed } from './box-flow.native';
 import { HIDDEN } from './box-states.native';
-import { asDrawn, closeUp, looking, lookout, still, tell, useWatch, watching, type Drawn, type Flow } from './box-watch.native';
+import { asDrawn, closeUp, looking, lookout, still, tell, useOncePerFrame, useWatch, watching, type Drawn, type Flow } from './box-watch.native';
 import type { RowReadable } from './row-fill.native';
 import { flatChildren, type FlatChild } from '../../../platform/flat-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -96,6 +96,7 @@ function Group({ divided, items, flow, widths }: GroupProps): React.JSX.Element 
     setIdle((last) => (last.join() === next.join() ? last : next));
   };
   useWatch(() => asDrawn(end.current).parentElement, look, false);
+  const moved = useOncePerFrame(look);
   const line = [
     { flexShrink: 0, alignSelf: 'stretch', backgroundColor: useUiTheme().palette.divider } as const,
     closeUp(flow.direction, flow.gap),
@@ -116,11 +117,11 @@ function Group({ divided, items, flow, widths }: GroupProps): React.JSX.Element 
     <>
       {items.map(({ key, child }, index) => (
         <React.Fragment key={key}>
-          {ruled(child, index) ? <View ref={keep(key)} {...looking(look)} style={idle.includes(key) ? still(flow) : line} /> : null}
+          {ruled(child, index) ? <View ref={keep(key)} {...looking(moved)} style={idle.includes(key) ? still(flow) : line} /> : null}
           {child}
         </React.Fragment>
       ))}
-      {divided ? <View ref={markEnd} {...watching(look, flow)} /> : null}
+      {divided ? <View ref={markEnd} {...watching(moved, flow)} /> : null}
     </>
   );
 }
