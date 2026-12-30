@@ -22,6 +22,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Heading } from '../../typography/Heading/Heading.native';
+import { KeepTogether } from '../../typography/KeepTogether/KeepTogether.native';
 import { Paragraph } from '../../typography/Paragraph/Paragraph.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -140,6 +141,7 @@ describe('native Table cells that render their words, on a device', () => {
 
   it.each<[string, React.ReactNode, string]>([
     ['a text in pieces, as written', <Text key="x">{10}%</Text>, 'Small, 10%'],
+    ['a text with a piece held together', <Text key="x"><KeepTogether>Ana Lima</KeepTogether> sold</Text>, 'Small, Ana Lima sold'],
     ['a heading', <Heading key="x">Ten</Heading>, 'Small, Ten'],
     ['a paragraph', <Paragraph key="x">Ten</Paragraph>, 'Small, Ten'],
     ['a plain view and text', <View key="x"><RNText>Ten</RNText></View>, 'Small, Ten'],
