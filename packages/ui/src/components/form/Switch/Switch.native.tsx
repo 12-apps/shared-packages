@@ -43,7 +43,7 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { nodeHolds } from '../../../platform/node-holds.native';
 import { webKeyDown } from '../../../platform/aria';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { useControlPressOn, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -211,7 +211,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
           <ActivityIndicator
             size={geometry.thumbSize * SWITCH_SPINNER.sizeRatio}
             color={palette.main}
-            accessibilityLabel={props.loadingLabel ?? EN_US_UI_LABELS.common.loading}
+            accessibilityLabel={props.loadingLabel ?? EN_US_COMMON_LABELS.loading}
           />
         ) : null}
       </Animated.View>

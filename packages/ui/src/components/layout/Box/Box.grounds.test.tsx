@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box';
 import type { BoxBaseProps } from './Box.base';
 import { alpha, blend, decomposeColor, getContrastRatio, mix } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { QUIET_INK_SHARE } from '../../typography/Text/Text.ink';
 

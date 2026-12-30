@@ -2,7 +2,8 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { paneOf } from '../../../tokens/glass';
-import { modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { modeInk, shadowInk, sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 import {

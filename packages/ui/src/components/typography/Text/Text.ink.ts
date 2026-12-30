@@ -117,7 +117,7 @@ export const washGrounds = (source: InkSource): string[] => washed(source, plain
  */
 function heldForPage(ink: string, source: InkSource, { onWash, isRole, known, as = 'text' }: { onWash: boolean; isRole: boolean; known?: string; as?: keyof UiContrast }): string {
   const theme = themeOf(source);
-  const held = inkFor(backOnPage(theme), { ink, known, on: [onWash ? washGrounds(source) : [], source.under ?? []].filter((layer) => layer.length > 0), as, quiet: source.quiet });
+  const held = inkFor(backOnPage(theme), { ink, known, ofRole: isRole, on: [onWash ? washGrounds(source) : [], source.under ?? []].filter((layer) => layer.length > 0), as, quiet: source.quiet });
   const fill = fillAround(theme);
   if (!fill || !isReadable(ink)) return held;
   const flat: InkTheme = { palette: { background: { default: source.page, paper: source.paper } } };
@@ -136,6 +136,8 @@ interface InkPlan {
   ink: string;
   /** The theme's own answer for `ink` on the page. */
   known?: string;
+  /** Whether it is a role's own word ({@link wordOf}). */
+  ofRole?: boolean;
   on?: readonly InkLayer[];
 }
 
@@ -201,7 +203,7 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
 
 /** The ink for `color` at the step `ink` names, held at the theme's contrast. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  const { ink: start, known, on = [] } = planOf(color, ink, source);
+  const { ink: start, known, ofRole, on = [] } = planOf(color, ink, source);
   if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });
-  return inkFor(themeOf(source), { ink: start, known, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
+  return inkFor(themeOf(source), { ink: start, known, ofRole, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
 }

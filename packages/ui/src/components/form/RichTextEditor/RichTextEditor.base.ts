@@ -1,5 +1,5 @@
 import type { RichTextEditorLabels } from '../../../copy/labels';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_RICH_TEXT_EDITOR_LABELS } from '../../../copy/en-US.rich-text-editor';
 
 /**
  * What both `RichTextEditor` renderers share. No MUI and no react-native here:
@@ -77,7 +77,7 @@ export interface RichTextEditorBaseProps {
 
 // `limitReached` is optional in a host's pack: the en-US words answer for it.
 export const limitWordsOf = (labels: RichTextEditorLabels): string =>
-  labels.limitReached ?? EN_US_UI_LABELS.richTextEditor.limitReached ?? '';
+  labels.limitReached ?? EN_US_RICH_TEXT_EDITOR_LABELS.limitReached ?? '';
 
 /** The counter turns red in the last fifth of the allowance. */
 export const COUNTER_WARNING_RATIO = 0.8;
