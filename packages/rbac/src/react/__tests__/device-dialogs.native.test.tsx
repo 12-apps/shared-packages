@@ -110,13 +110,10 @@ async function pressFocused(save: HTMLElement): Promise<void> {
   fireEvent.click(save);
 }
 
-/** What a browser does to the focused button a save disables; jsdom leaves the focus on it. */
-async function loseFocus(save: HTMLElement): Promise<void> {
+/** The button waits: it says so, and a second press reaches nothing (the caller counts the writes). */
+function pressWhileWaiting(save: HTMLElement): void {
   expect(save.getAttribute('aria-disabled')).toBe('true');
-  await act(async () => {
-    save.blur();
-  });
-  await waitFor(() => expect(document.activeElement).not.toBe(save));
+  fireEvent.click(save);
 }
 
 /** A server whose refusals wait for `refuse()`. */
@@ -141,7 +138,7 @@ function slowRefusal(config: Parameters<typeof device>[0] = {}) {
 }
 
 describe('the save button of a dialog on a device', () => {
-  it('holds the focus again once the role change is refused, and sends once while it waits', async () => {
+  it('holds the focus once the role change is refused, and sends once while it waits', async () => {
     const { host, sent, refuse } = slowRefusal();
     mount(<host.TeamScreen />);
     fireEvent.click(await screen.findByTestId('team-actions-u-ana'));
@@ -152,16 +149,15 @@ describe('the save button of a dialog on a device', () => {
 
     for (const times of [1, 2]) {
       await pressFocused(screen.getByTestId('role-edit-save'));
-      fireEvent.click(screen.getByTestId('role-edit-save'));
+      pressWhileWaiting(screen.getByTestId('role-edit-save'));
       expect(sent).toHaveLength(times);
-      await loseFocus(screen.getByTestId('role-edit-save'));
       await refuse();
       expect(await screen.findByText(REFUSED.error)).toBeTruthy();
       await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('role-edit-save')));
     }
   });
 
-  it('holds the focus again once a new role is refused, and sends once while it waits', async () => {
+  it('holds the focus once a new role is refused, and sends once while it waits', async () => {
     const { host, sent, refuse } = slowRefusal();
     mount(<host.RolesScreen />);
     fireEvent.click(await screen.findByRole('button', { name: PT_BR_RBAC_WEB_COPY.rolesList.newRoleAction }));
@@ -171,9 +167,8 @@ describe('the save button of a dialog on a device', () => {
     fireEvent.click(screen.getByTestId('perm-copies:read'));
 
     await pressFocused(screen.getByTestId('role-submit'));
-    fireEvent.click(screen.getByTestId('role-submit'));
+    pressWhileWaiting(screen.getByTestId('role-submit'));
     expect(sent).toHaveLength(1);
-    await loseFocus(screen.getByTestId('role-submit'));
     await refuse();
     expect(await screen.findByTestId('role-form-error')).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('role-submit')));
@@ -181,7 +176,7 @@ describe('the save button of a dialog on a device', () => {
 });
 
 describe('the access panel of the network team on a device', () => {
-  it.each(['save', 'resend', 'cancel-invite'])('holds the focus again on "%s" once it is refused', async (button) => {
+  async function openPanel() {
     const waiting: ((result: NetworkTeamWriteResult) => void)[] = [];
     const write = vi.fn(() => new Promise<NetworkTeamWriteResult>((resolve) => waiting.push(resolve)));
     const port = { ...createMemoryNetworkTeamPort(networkTeamSeed()), saveInvite: write, resendInvite: write, cancelInvite: write };
@@ -189,15 +184,36 @@ describe('the access panel of the network team on a device', () => {
     fireEvent.click(await screen.findByTestId('network-team-invite-i-4-edit'));
     await screen.findByTestId('network-team-panel');
     fireEvent.click(screen.getByTestId(/^network-team-access-0-.+-manager$/));
+    const refuse = async (): Promise<void> => {
+      await act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
+    };
+    return { write, refuse };
+  }
 
+  it.each(['save', 'resend', 'cancel-invite'])('holds the focus on "%s" once it is refused, and sends once while it waits', async (button) => {
+    const { write, refuse } = await openPanel();
     for (const times of [1, 2]) {
       await pressFocused(screen.getByTestId(`network-team-panel-${button}`));
+      pressWhileWaiting(screen.getByTestId(`network-team-panel-${button}`));
       expect(write).toHaveBeenCalledTimes(times);
-      await loseFocus(screen.getByTestId(`network-team-panel-${button}`));
-      await act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
+      await refuse();
       expect(await screen.findByText(REFUSED.error)).toBeTruthy();
       await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId(`network-team-panel-${button}`)));
     }
+  });
+
+  it('leaves the focus with a reader who went on to "add access" while the save waited', async () => {
+    const { refuse } = await openPanel();
+    await pressFocused(screen.getByTestId('network-team-panel-save'));
+    const add = screen.getByTestId('network-team-panel-add');
+    await act(async () => {
+      // eslint-disable-next-line test-flakiness/no-focus-check -- jsdom has no Tab; the result is awaited below.
+      add.focus();
+    });
+    await waitFor(() => expect(document.activeElement).toBe(add));
+    await refuse();
+    expect(await screen.findByText(REFUSED.error)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(add));
   });
 });
 

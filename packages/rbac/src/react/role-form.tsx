@@ -243,15 +243,12 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
         copy={copy}
         editing={initial !== null}
         busy={busy}
-        refused={error !== null && nameError === null}
         readOnly={readOnly}
         submittable={canSubmit(props, name, selected)}
         start={props.footerStart}
         cancelable={props.cancelable !== false}
         onSubmit={() => {
-          if (!check()) return false;
-          props.onSubmit(toValue(name, description, selected));
-          return true;
+          if (check()) props.onSubmit(toValue(name, description, selected));
         }}
         onCancel={props.onCancel}
       />

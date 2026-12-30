@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type ComponentRef, type JSX, type RefObject } from 'react';
+import { useState, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
-import type { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 
 import type { RefusalAction } from './team-screen-parts';
@@ -40,28 +39,4 @@ export function RefusalAlert({
       </Alert>
     </Box>
   );
-}
-
-/**
- * The save button, focused again when the save it sent is refused. It is
- * disabled while the save runs, and on a device that drops the focus, so a
- * keyboard would start over from the top of the dialog.
- */
-export function useFocusAfterRefusal(
-  busy: boolean,
-  refused: boolean,
-): { button: RefObject<ComponentRef<typeof Button> | null>; sent: () => void } {
-  const button = useRef<ComponentRef<typeof Button>>(null);
-  const waiting = useRef(false);
-  useEffect(() => {
-    if (busy || !waiting.current) return;
-    waiting.current = false;
-    if (refused) button.current?.focus();
-  }, [busy, refused]);
-  return {
-    button,
-    sent: () => {
-      waiting.current = true;
-    },
-  };
 }

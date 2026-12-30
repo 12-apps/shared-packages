@@ -10,7 +10,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import type { RbacApiClient, TeamMemberWire } from './api';
 import type { TeamRoleDialogCopy } from './copy';
 import type { RbacLabels } from './labels';
-import { RefusalAlert, useFocusAfterRefusal } from './refusal-alert';
+import { RefusalAlert } from './refusal-alert';
 import type { RefusalAction } from './team-screen-parts';
 import type { RbacRefusal } from './transport';
 
@@ -139,7 +139,6 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
     systemRoles,
     availableCustomRoles,
   );
-  const { button, sent } = useFocusAfterRefusal(busy, refusal !== null);
 
   const group = (
     title: string,
@@ -192,11 +191,9 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
             {copy.cancelAction}
           </Button>
           <Button
-            ref={button}
-            onClick={() => {
-              sent();
-              props.onSave([...kept, ...selected]);
-            }}
+            onClick={() => props.onSave([...kept, ...selected])}
+            // Loading keeps the focus, which a disabled button drops while the save runs.
+            loading={busy}
             disabled={!valid || busy}
             dataTestId="role-edit-save"
           >

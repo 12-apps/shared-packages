@@ -9,7 +9,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
-import { RefusalAlert, useFocusAfterRefusal } from '../refusal-alert';
+import { RefusalAlert } from '../refusal-alert';
 import { AccessBlockView } from './access-block';
 import { inviteSentence, type RowWords } from './people-rows';
 import { placeOptions } from './people-tab';
@@ -43,11 +43,8 @@ function panelTitle(props: AccessPanelProps): string {
   return words.copy.panel.inviteTitle;
 }
 
-/** The invite's sentence and its two acts. Each takes the focus back when it does not land. */
+/** The invite's sentence and its two acts. The one being sent keeps the focus. */
 function InviteActs({ copy, invite, draft }: { copy: NetworkTeamCopy; invite: NetworkInvite; draft: AccessDraft }): JSX.Element {
-  const failed = draft.failure !== null;
-  const resend = useFocusAfterRefusal(draft.busy, failed);
-  const cancel = useFocusAfterRefusal(draft.busy, failed);
   return (
     <Stack gap={1}>
       <Text color={invite.expired ? 'danger' : 'secondary'} dataTestId="network-team-panel-sentence">
@@ -55,28 +52,22 @@ function InviteActs({ copy, invite, draft }: { copy: NetworkTeamCopy; invite: Ne
       </Text>
       <Box direction="row" wrap gap={1}>
         <Button
-          ref={resend.button}
           variant="outline"
           size="sm"
+          loading={draft.writing === 'resend'}
           disabled={draft.busy}
-          onClick={() => {
-            resend.sent();
-            draft.resend();
-          }}
+          onClick={draft.resend}
           dataTestId="network-team-panel-resend"
         >
           {copy.panel.resend}
         </Button>
         <Button
-          ref={cancel.button}
           variant="outline"
           size="sm"
           color="danger"
+          loading={draft.writing === 'cancel-invite'}
           disabled={draft.busy}
-          onClick={() => {
-            cancel.sent();
-            draft.cancelInvite();
-          }}
+          onClick={draft.cancelInvite}
           dataTestId="network-team-panel-cancel-invite"
         >
           {copy.panel.cancelInvite}
@@ -118,7 +109,6 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
   const { words, target } = props;
   const { copy } = words;
   const draft = useAccessDraft({ ...props, copy, tree: words.tree });
-  const save = useFocusAfterRefusal(draft.busy, draft.failure !== null);
   // One object per sentence shown: the alert scrolls itself into view on each new one.
   const refusal = useMemo(() => (draft.failure === null ? null : { error: draft.failure.message }), [draft.failure]);
   const offered = useMemo(() => offeredPlaces(words.tree, props.snapshot.viewer), [words.tree, props.snapshot.viewer]);
@@ -173,15 +163,11 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
       </DialogContent>
       <DialogActions>
         <Button
-          ref={save.button}
           variant="solid"
           fullWidth
-          loading={draft.busy}
+          loading={draft.writing === 'save'}
           disabled={!draft.complete || draft.busy}
-          onClick={() => {
-            save.sent();
-            draft.save();
-          }}
+          onClick={draft.save}
           dataTestId="network-team-panel-save"
         >
           {target.kind === 'new' ? copy.panel.send : copy.panel.save}

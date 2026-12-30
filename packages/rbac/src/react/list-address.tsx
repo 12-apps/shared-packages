@@ -21,8 +21,8 @@ export interface KeptSearches {
   saved: Map<string, string>;
   /** The list on screen is being left through one of those ways. */
   holding: boolean;
-  /** When it was last left so, in epoch milliseconds. */
-  leftAt: number;
+  /** Until when an unmount still counts as that leaving, in epoch milliseconds. */
+  heldUntil: number;
   /** How many lists are mounted: an app may keep one under the member it opened. */
   mounted: number;
   /** The tab on screen, or the last one that was: where the lists come back. */
@@ -32,7 +32,7 @@ export interface KeptSearches {
 export const createKeptSearches = (): KeptSearches => ({
   saved: new Map(),
   holding: false,
-  leftAt: 0,
+  heldUntil: 0,
   mounted: 0,
 });
 
@@ -45,7 +45,7 @@ const LEAVING_MS = 1_000;
 
 /** Whether the list unmounting now does so because it was left through a held way. */
 function leavesHeld(kept: KeptSearches): boolean {
-  kept.holding = kept.holding && Date.now() - kept.leftAt <= LEAVING_MS;
+  kept.holding = kept.holding && Date.now() <= kept.heldUntil;
   return kept.holding;
 }
 
@@ -62,15 +62,19 @@ export function tabToOpen(kept: KeptSearches | null): string | undefined {
 /** Null where the address keeps them (a browser), and for a screen routed outside the surface. */
 export const KeptSearchesContext = createContext<KeptSearches | null>(null);
 
-/** `go`, telling the kept searches that the list comes back. With none kept, `go` itself. */
+/**
+ * `go`, telling the kept searches that the list comes back. With none kept, `go` itself.
+ * `within` is how long the list may take to unmount: no limit where nothing can keep it mounted.
+ */
 export function holdWhileAway<Go extends ((to: never) => void) | undefined>(
   kept: KeptSearches | null,
   go: Go,
+  within: number = LEAVING_MS,
 ): Go {
   if (!kept || !go) return go;
   return ((to: never) => {
     kept.holding = true;
-    kept.leftAt = Date.now();
+    kept.heldUntil = Date.now() + within;
     go(to);
   }) as Go;
 }

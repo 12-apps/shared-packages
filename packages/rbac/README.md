@@ -406,7 +406,10 @@ What differs from the web, because a device has no address bar:
   reader changes tab or opens a member and comes back, as long as the surface
   that `createWebRbac` returned stays the same. They are **lost when the
   screens unmount** for good or the app restarts; on the web they are in the
-  URL. Call `createWebRbac` once, outside a component, so they are not lost at
+  URL. A list must unmount within one second of the reader opening a member or
+  a role's holders from it: one still mounted after that counts as never left.
+  When the app's own navigation leaves the lists, both tabs start afresh the
+  next time. Call `createWebRbac` once, outside a component, so they are not lost at
   each render.
 - **Breadcrumb links need `NavigationProvider`** from `@12-apps/ui`, as any
   link does on a device. A crumb with no address is plain text.

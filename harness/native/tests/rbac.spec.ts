@@ -7,10 +7,41 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
  */
 const PEOPLE = ['Ana Prado', 'Beatriz Fernandes de Albuquerque Nunes', 'Caio Lima'];
 
+/**
+ * How far right anything reaches that a reader could lose. The list's table
+ * scrolls sideways on a phone, so what it holds is reached by scrolling it: that
+ * is left out, but only while the scroller itself fits the screen. A box that
+ * scrolls down too is no such scroller, and what passes its edge counts.
+ */
+async function reachOf(page: Page): Promise<{ boxes: number; page: number }> {
+  return page.evaluate(() => {
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: nothing may pass the screen's own edge
+    const screen = document.documentElement.clientWidth;
+    const fits = (one: Element): boolean => {
+      const { left, right } = one.getBoundingClientRect();
+      return left >= 0 && right <= screen;
+    };
+    const scrollers = [...document.querySelectorAll('body *')].filter((one) => {
+      const { overflowX, overflowY } = getComputedStyle(one);
+      return ['auto', 'scroll'].includes(overflowX) && overflowY === 'hidden' && fits(one);
+    });
+    const loose = [...document.querySelectorAll('body *')].filter(
+      (one) => !scrollers.some((scroller) => scroller !== one && scroller.contains(one)),
+    );
+    return {
+      boxes: Math.max(...loose.map((one) => one.getBoundingClientRect().right)),
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: the page may not scroll sideways
+      page: document.documentElement.scrollWidth,
+    };
+  });
+}
+
 async function shoot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   await testInfo.attach(name, { body: await page.screenshot(), contentType: 'image/png' });
-  const right = await page.locator('body *').evaluateAll((all) => Math.max(...all.map((one) => one.getBoundingClientRect().right)));
-  expect(right, name).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+  const width = page.viewportSize()?.width ?? 0;
+  const reach = await reachOf(page);
+  expect(reach.boxes, `${name}: the widest box`).toBeLessThanOrEqual(width);
+  expect(reach.page, `${name}: the page`).toBeLessThanOrEqual(width);
 }
 
 async function openTeam(page: Page, width: number): Promise<void> {
