@@ -24,7 +24,7 @@ export interface ChipPaint {
   pressedRing?: ViewStyle;
   label: TextStyle;
   /** A text icon's colour, where it is not the label's. */
-  iconColor?: string;
+  iconColor: string;
   deleteColor: string;
   /** The line inside a fill the page swallows, laid over the pill so that it takes no width. */
   edge?: ViewStyle;

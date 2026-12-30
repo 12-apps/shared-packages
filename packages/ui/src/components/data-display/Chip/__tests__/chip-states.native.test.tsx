@@ -2,10 +2,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { COLOURS, SETTINGS, themeAt } from './chip-outlined-ink.cases';
+import { COLOURS, groundsOf, lowest, SETTINGS, themeAt, within } from './chip-outlined-ink.cases';
 import { expectSeenStep, solvedAt, STEP_CASES, STEP_LOOKS } from './chip-press-step.cases';
 import { Chip } from '../Chip.native';
 import { type ChipLook, chipColours } from '../Chip.paint';
+import { Icon } from '../../../../icons/Icon.native';
 import { UiProvider } from '../../../../provider/UiProvider.native';
 
 /** A colour as the browser writes it. */
@@ -45,6 +46,29 @@ describe.each(SETTINGS)('a native Chip in every state, %s, words at %s and marks
       expect(shown(), `${JSON.stringify(look)} at rest`).toEqual(told('rest'));
       fireEvent.mouseDown(screen.getByTestId('chip'), { button: 0 });
       await waitFor(() => expect(shown(), `${JSON.stringify(look)} held down`).toEqual(told('pressed')));
+      unmount();
+    }
+  });
+
+  it.each(COLOURS)("draws an icon component in %s in the chip's icon colour, at rest and held down", async (color) => {
+    const iconInk = (): string => written(screen.getByTestId('chip').querySelector('[fill]')?.getAttribute('fill') ?? '');
+    for (const look of LOOKS) {
+      const pressedIn = vi.fn();
+      const { unmount } = render(
+        <UiProvider theme={theme}>
+          <Chip label="a" color={color} {...look} icon={<Icon name="Cancel" />} onPress={nothing} onPressIn={pressedIn} dataTestId="chip" />
+        </UiProvider>,
+      );
+      const reads = (state: 'rest' | 'pressed'): void => {
+        const what = `${JSON.stringify(look)} ${state}`;
+        const grounds = groundsOf(theme, screen.getByTestId('chip').style.backgroundColor || undefined);
+        expect(lowest(iconInk(), grounds), what).toBeGreaterThanOrEqual(within(theme, nonText, grounds));
+        expect(iconInk(), what).toBe(written(chipColours(theme, { ...look, color }, state).mark));
+      };
+      reads('rest');
+      fireEvent.mouseDown(screen.getByTestId('chip'), { button: 0 });
+      await waitFor(() => expect(pressedIn).toHaveBeenCalled());
+      reads('pressed');
       unmount();
     }
   });

@@ -28,6 +28,7 @@ import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
 import type { ChipProps, ChipVariant } from './Chip.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
+import { inkedIcon } from '../../../icons/inked-icon.native';
 import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
@@ -43,7 +44,8 @@ interface SlotArgs {
 /**
  * The leading slot. MUI restyles the icon ELEMENT through a class — 24px, or
  * 18px when small — which a native renderer cannot do to an arbitrary node, so
- * the slot carries the margins and the glyph keeps the size it was given.
+ * the slot carries the margins and the glyph keeps the size it was given. The
+ * house `Icon` takes the chip's icon colour unless it states its own.
  */
 function LeadingSlot({
   metrics,
@@ -55,8 +57,8 @@ function LeadingSlot({
   testID,
 }: SlotArgs &
   Pick<ChipProps, 'avatar' | 'avatarSrc' | 'icon'> & {
-    /** A text icon's colour, as the web's `.MuiChip-icon`. */
-    ink: TextStyle['color'];
+    /** The icon's colour, as the web's `.MuiChip-icon`. */
+    ink: string;
     testID: string;
   }): React.JSX.Element | null {
   if (avatar) {
@@ -76,7 +78,7 @@ function LeadingSlot({
   if (icon) {
     return (
       <View style={chipLeadingSlotStyle(metrics, variant, 'icon')} testID={testID}>
-        {renderTextChildren(icon, { color: ink })}
+        {renderTextChildren(inkedIcon(icon, ink), { color: ink })}
       </View>
     );
   }
@@ -158,7 +160,7 @@ function ChipBody({
         avatar={avatar}
         avatarSrc={avatarSrc}
         icon={icon}
-        ink={paint.iconColor ?? paint.label.color}
+        ink={paint.iconColor}
         testID={idFor('icon')}
       />
       <RNText
