@@ -85,7 +85,9 @@ function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
 /**
  * Verify, first of the row's buttons. An ACTIVE domain is verified again from
  * here too, when the host's pack has the live row's words; a tenant whose plan
- * leaves it out sees that in the button's place.
+ * leaves it out sees that in the button's place, on a neutral chip: an
+ * outlined primary one inks its label in the brand colour on that colour's own
+ * tint, under AA by day and by night once focused (FUT-9536).
  */
 export function VerifyControl({
   pending,
@@ -118,6 +120,7 @@ export function VerifyControl({
         label={live.planLocked}
         icon={<Icon name="LockOutlined" size="xs" />}
         variant="outlined"
+        color="neutral"
         onClick={onShowPlans}
         dataTestId="domain-verify-plan"
       />
