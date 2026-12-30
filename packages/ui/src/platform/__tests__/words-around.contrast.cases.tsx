@@ -22,7 +22,7 @@ const COLORS = ['neutral', 'primary', 'secondary', 'success', 'warning', 'danger
 const INKS = ['main', 'onTint', 'light', 'dark', 'inverse', 'inverseDefault', 'onFill', 'onPage', 'onWash', 'onSolid'] as const;
 
 /** Every ground a `Box` paints. */
-export const GROUNDS: Record<string, BoxBaseProps> = {
+const GROUNDS: Record<string, BoxBaseProps> = {
   ...Object.fromEntries((['default', 'paper', 'raised', 'sunken', 'transparent', 'selected', 'hover', 'inverse', 'inverse-opaque', 'white', 'always-light', 'soft-success', 'soft-warning', 'soft-danger', 'soft-info'] as const).map((bg) => [bg, { bg }])),
   ...Object.fromEntries(COLORS.map((bg) => [bg, { bg }])),
   ...Object.fromEntries(COLORS.map((bg) => [`${bg} solid`, { bg, bgStep: 'solid' as const }])),

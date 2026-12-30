@@ -18,7 +18,10 @@ vi.mock('react/jsx-dev-runtime', async (original) => {
 });
 
 const modules = import.meta.glob<object>(['/src/**/*.{ts,tsx}', '!/src/**/*.{test,stories}.*']);
-const stories = import.meta.glob<object>(['/src/**/*.stories.tsx', '/src/platform/__tests__/words-around.parts.samples.tsx', '!/src/**/*.test.stories.tsx']);
+const stories = {
+  ...import.meta.glob<object>(['/src/**/*.stories.tsx', '!/src/**/*.test.stories.tsx']),
+  '/src/platform/__tests__/words-around.parts.samples.tsx': () => import('./words-around.parts.samples'),
+};
 vi.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [null, vi.fn()] }));
 vi.mock('react-native-webview', () => ({ WebView: () => null }));
 

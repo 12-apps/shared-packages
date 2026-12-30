@@ -67,7 +67,7 @@ const CALLERS = new Set(['Text', 'Heading', 'InlineText']);
 
 const PROBE = 'the words a caller hands in';
 
-export type PartsOptions = {
+type PartsOptions = {
   written: Written;
   parts: Exported[];
   stories: Modules;

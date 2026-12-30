@@ -19,7 +19,11 @@ vi.mock('react/jsx-dev-runtime', async (original) => {
 });
 
 const modules = import.meta.glob<object>(['/src/**/*.{ts,tsx}', '!/src/**/*.{test,stories}.*', '!/src/**/*.native.*']);
-const stories = import.meta.glob<object>(['/src/**/*.stories.tsx', '/src/platform/__tests__/words-around.parts*.samples.tsx', '!/src/**/*.test.stories.tsx', '!/src/**/*native*']);
+const stories = {
+  ...import.meta.glob<object>(['/src/**/*.stories.tsx', '!/src/**/*.test.stories.tsx', '!/src/**/*native*']),
+  '/src/platform/__tests__/words-around.parts.samples.tsx': () => import('./words-around.parts.samples'),
+  '/src/platform/__tests__/words-around.parts.web.samples.tsx': () => import('./words-around.parts.web.samples'),
+};
 const theme = createTheme();
 /** What jsdom has none of: it watches, and sees nothing. */
 class Watcher { observe(): void {} unobserve(): void {} disconnect(): void {} takeRecords(): [] { return []; } }
