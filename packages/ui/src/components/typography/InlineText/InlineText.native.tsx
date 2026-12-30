@@ -4,9 +4,9 @@ import { Text as RNText, type TextStyle } from 'react-native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { LinkSizeContext, TextSizeContext, useTextDrawnSize, type TextDrawnSize } from '../../../platform/text-size.native';
-import { inLine, useWordsAround } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { Text, textStyle } from '../Text/Text.native';
+import { textStyle } from '../Text/Text.native';
+import { Text } from './InlineText.text.native';
 import type { InlineTextProps } from './InlineText.types.native';
 
 /** Only what is given is written: React Native nests the colour and the font of the text around by itself. */
@@ -42,14 +42,12 @@ function Nested({ around, ...props }: InlineTextProps & { around: TextDrawnSize 
 /**
  * Words that look like the text around them, but for what is given. Outside
  * any `Text` and any text `Link` nothing is handed down, so they are drawn as
- * a `Text` of their own rather than in React Native's bare default. Of a box
- * around they take the colour and the ink, not its side or its breaks.
+ * a `Text` of their own rather than in React Native's bare default.
  */
 export function InlineText(props: InlineTextProps): React.JSX.Element {
   const link = React.useContext(LinkSizeContext);
   const around = React.useContext(TextSizeContext) ?? link;
-  const words = useWordsAround();
-  return around === null ? inLine(words, <Text {...props} />) : <Nested around={around} {...props} />;
+  return around === null ? <Text {...props} /> : <Nested around={around} {...props} />;
 }
 
 (InlineText as InlineLevel).inlineLevel = true;
