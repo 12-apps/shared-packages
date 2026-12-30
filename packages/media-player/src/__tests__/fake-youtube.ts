@@ -14,6 +14,9 @@ interface PlayerOptions {
   events: Record<'onReady' | 'onStateChange' | 'onError', (event: PlayerEvent) => void>;
 }
 
+/** The fake timers' time. */
+const clock = (): number => vi.getMockedSystemTime()?.getTime() ?? 0;
+
 /**
  * A stand-in for the IFrame Player API's `YT.Player`: like the real one it
  * replaces the element it is given with an `<iframe>`, keeps the options it was
@@ -22,9 +25,11 @@ interface PlayerOptions {
 export class FakePlayer {
   static instances: FakePlayer[] = [];
   readonly frame: HTMLIFrameElement;
-  time = 0;
   duration = 0;
   state = -1;
+  /** The picture stands still whatever the state says, as on a slow network. */
+  frozen = false;
+  private from = { time: 0, at: 0 };
   destroyed = false;
   readonly destroy = vi.fn(() => {
     this.destroyed = true;
@@ -46,6 +51,23 @@ export class FakePlayer {
     FakePlayer.instances.push(this);
   }
 
+  /** The playhead: it moves with the clock while the player plays, to the end of the video at most. */
+  get time(): number {
+    const { time, at } = this.from;
+    if (this.state !== 1 || this.frozen) return time;
+    const now = time + (clock() - at) / 1000;
+    return time < this.duration ? Math.min(now, this.duration) : now;
+  }
+  set time(seconds: number) {
+    this.from = { time: seconds, at: clock() };
+  }
+  /** Stops the playhead where it is, or lets it go on. */
+  freeze = (frozen: boolean): void => {
+    const { time } = this;
+    this.frozen = frozen;
+    this.time = time;
+  };
+
   getCurrentTime = (): number => this.time;
   getDuration = (): number => this.duration;
   getPlayerState = (): number => this.state;
@@ -57,7 +79,9 @@ export class FakePlayer {
   ready = (): void => this.options.events.onReady(this.event(0));
   /** The player moves to `state` (and, for a playing one, its playhead to `time`). */
   emitState = (state: number): void => {
+    const { time } = this;
     this.state = state;
+    this.time = time;
     this.options.events.onStateChange(this.event(state));
   };
   /** The real player's loop (`loop: 1` with a one-video playlist), measured: unstarted, buffering, the playhead back to 0, playing. It never sends ENDED. */

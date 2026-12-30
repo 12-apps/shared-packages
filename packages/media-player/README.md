@@ -42,10 +42,11 @@ slide starts again from the beginning.
 | `kind` | `'video'`, `'image'` or `'youtube'`. The props are a union on `kind`. |
 | `src` | `video` and `image` only: the media URL. A new value is a new source with its own verdict. |
 | `videoId` | `youtube` only: the 11-character video id (see `parseYouTubeUrl`). A new value is a new source. |
-| `poster` | a still of the media. A `youtube` slot defaults to the video's own thumbnail (`i.ytimg.com`, 16:9); `poster=""` shows none. Shown before the first frame and after a failure, and the source of a video's blurred copy. An image shows it while it loads (after a 200 ms grace, so a fast load shows none) and after a failure. **A host should always pass a poster**: without one a slow or failed slide is plain black. |
+| `poster` | a still of the media. A `youtube` slot defaults to the video's own thumbnail (`i.ytimg.com`), in the video's shape when YouTube has one and 16:9 when not; `poster=""` shows none. Shown before the first frame and after a failure, and the source of a video's blurred copy. An image shows it while it loads (after a 200 ms grace, so a fast load shows none) and after a failure. **A host should always pass a poster**: without one a slow or failed slide is plain black. |
 | `fit` | `'contain-on-blur'` or `'cover'`. |
 | `stallSeconds` | required, for every kind: seconds without playback progress (a video or a YouTube video) or without the image loading (an image) before the slide is a stall. No default: the right number depends on the host's network. |
 | `onFail` | `(reason: MediaFailReason) => void`; the reasons are in the table below. |
+| `onShown` | `youtube` only: `(shown: boolean) => void`. The video is on screen with clean frames, or (at the end of each pass, or when its picture stands still for more than 1.5 s) no longer is and the poster shows. A new `videoId` or an unmount says nothing. An attempt starts not shown and does not say so; a failure is told by `onFail` only. |
 | `alt` | what the picture shows, in the host's words; empty is decorative. The package carries no copy. |
 | `dataTestId` | default `media-slot`. |
 
@@ -139,13 +140,19 @@ the other kinds, with the poster as the blurred fill.
   YouTube draws its own title bar, channel, "more videos" and a pause button for
   3 to 4 s after every start and every restart, even with `controls: 0` (measured
   on real videos). The poster covers the player for 4.5 s after each of them, so
-  the viewer never sees them. The real player loops with no `ended` state (it sends
+  the viewer never sees them. Those 4.5 s are of moving picture: a player that buffers
+  does not use them up. A picture that stands still for 1.5 s, buffering or not, gives its place to the
+  poster until 4.5 s after it moves again; a shorter hiccup leaves the player where it is. The real player loops with no `ended` state (it sends
   unstarted, buffering, the playhead back to 0, then playing), and its wrap shows a
   black frame with a spinner first: so the poster goes up in the last second of each
   pass, before the wrap, and the video comes back 4.5 s after the restart. A YouTube
   slot therefore shows its poster for the first 5 or so seconds and for about 5.5 s
   of every pass (measured on a 19 s video: the picture is visible about 14 s of
-  every 20 s): pass a good poster, or accept the thumbnail. A video that is not
+  every 20 s): pass a good poster, or accept the thumbnail.
+  `onShown` tells the host each change, so a host that wants a slide to open on a moving
+  picture mounts the slot out of sight beforehand (transparent, not `visibility: hidden`,
+  which the player's own overrides) and brings it into sight, in the same place in the
+  page, once it says `true`. A slot that is mounted again, or moved in the page, starts over. A video that is not
   longer than about 5.5 s would never be shown (the poster is always up, no failure
   is reported): for a short loop, use an uploaded file with `kind="video"`, which has
   no title bar. A video longer than the slide is cut by the host's rotation before
@@ -156,9 +163,16 @@ the other kinds, with the poster as the blurred fill.
   duration), and the video is shown 4.5 s later: once for a fixed duration, about 10 s of poster at
   most, never for good. A duration that moves with the playhead can repeat this, each time
   no longer than that.
-- **The frame is 16:9.** It is sized from the slot's measured box (no
+- **The frame has the video's shape.** YouTube draws black bars around a video whose
+  shape is not the frame's, inside the frame. With no `poster` of the host's, the slot asks for
+  the video's thumbnail in its own shape and gives the frame that shape, so a vertical video
+  stands whole over its blurred copy with no black beside it. YouTube does not document that
+  address: when a video has none (a load that fails, or the grey 120x90 picture YouTube
+  sends in its place, or no answer in 3 s), the slot takes the 16:9 thumbnail and a 16:9 frame. With a poster of the
+  host's, or `poster=""`, the frame is 16:9. The shape is the thumbnail's: a 4:3 video that
+  YouTube draws a 16:9 thumbnail for keeps its black sides. The frame is sized from the slot's measured box (no
   `aspect-ratio` on Chrome 90): `contain` fits it whole, `cover` fills the slot
-  and crops. A video that is not 16:9 gets YouTube's own black bars inside the frame.
+  and crops. Learning the shape resizes the frame and never restarts the player; once the video is on screen its frame stays as it is.
 - **A host's own `window.YT` and `onYouTubeIframeAPIReady` are kept.** The script is
   loaded once for every slot; if the host already loaded the API (or has its own
   script tag) no second one is added, and the host's ready callback is chained and
@@ -177,7 +191,7 @@ The package calls these URLs, and a host with a Content-Security-Policy must all
 |---|---|---|
 | `https://www.youtube.com/iframe_api` | the IFrame Player API script (it then loads a player script from `https://www.youtube.com/s/player/…`) | `script-src https://www.youtube.com` |
 | `https://www.youtube-nocookie.com/embed/<id>` | the player's frame | `frame-src https://www.youtube-nocookie.com` |
-| `https://i.ytimg.com/vi/<id>/mqdefault.jpg` | the default poster and blurred fill (not used when the host passes a poster) | `img-src https://i.ytimg.com` |
+| `https://i.ytimg.com/vi/<id>/oar2.jpg`, and `…/mqdefault.jpg` when it has none | the default poster and blurred fill, and the video's shape (not used when the host passes a poster) | `img-src https://i.ytimg.com` |
 
 - **YouTube needs a connection.** There is no offline mode and no cache: a device
   with no route to YouTube gets `offline` at once when the script is refused or errors, and after `stallSeconds` when the frame is refused or nothing answers (the guard has no signal for a refused frame).

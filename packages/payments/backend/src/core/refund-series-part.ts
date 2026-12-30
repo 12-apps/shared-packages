@@ -160,7 +160,7 @@ export interface PartTurn {
 }
 
 /** Settled as money back: the last ask of the row is answered, and its money accounted for. */
-const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDED' || row.settledHow === 'ADOPTED';
+export const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDED' || row.settledHow === 'ADOPTED';
 
 /** The part was asked with nothing to read it back by, and no answer came: never sent blind again, whatever the claim. */
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
@@ -184,9 +184,16 @@ export function lastAnswer(stored: RefundSeriesRow | null, none: RefundRefusal |
   return moneyBack(stored) ? null : stored.refusal;
 }
 
+/**
+ * `now` is still the settling `known` was: its money was back before the first check, and all that was written since
+ * is that its host was told (FUT-8466). Money back under one claim is never started over: only another claim does that.
+ */
+const sameMoneyBack = (known: RefundSeriesRow, now: RefundSeriesRow): boolean =>
+  moneyBack(now) && known.settledHow === now.settledHow && known.settledAt === now.settledAt && known.boundTo === now.boundTo;
+
 /** A sibling written since the first check that settled or ran out: what was read may miss its money. */
 function movedSince(turn: PartTurn, other: RefundSeriesRow): boolean {
-  if (turn.siblings.some((known) => known.id === other.id && known.version === other.version)) return false;
+  if (turn.siblings.some((known) => known.id === other.id && (known.version === other.version || sameMoneyBack(known, other)))) return false;
   return other.settledAt !== null || other.exhausted;
 }
 

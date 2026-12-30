@@ -24,6 +24,7 @@
  */
 
 import type { ExtendedSession } from '../build-config';
+import { tokenClaims } from '../sign-in-claims';
 
 /**
  * The verified identity carried by a validated access token.
@@ -40,6 +41,12 @@ export interface VerifiedBearerIdentity {
   subject?: string;
   /** Scopes the access token granted (empty when the verifier omits them). */
   scopes?: string[];
+  /**
+   * The host's own claims read from the access token, for `session.claims`: the
+   * bearer's twin of the ones a session cookie carries. Fill it only from a token
+   * whose signature was checked. Omitted, the session has no `claims`.
+   */
+  claims?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -162,6 +169,7 @@ async function sessionFromIdentity(
       isSuperadmin,
     },
     scopes: identity.scopes ?? [],
+    ...(identity.claims ? { claims: tokenClaims(identity.claims) } : {}),
     // The session shape requires `expires`; token lifetime is enforced by the
     // verifier (an expired token verifies to null), so a nominal value is right.
     expires: new Date(Date.now() + 60_000).toISOString(),
