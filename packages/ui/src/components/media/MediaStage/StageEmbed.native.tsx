@@ -73,7 +73,7 @@ function linkPage(run: (script: string) => void): PageLink {
 }
 
 function EmbedAttempt(props: StageEmbedProps): React.JSX.Element {
-  const { provider: _provider, videoId, fit, alt = '', stallSeconds, onFail, onShown, ...ids } = props;
+  const { provider: _provider, videoId, shape, fit, alt = '', stallSeconds, onFail, onShown, ...ids } = props;
   const view = React.useRef<WebView>(null);
   const link = React.useRef<PageLink | null>(null);
   const [box, setBox] = React.useState<StageSize | null>(null);
@@ -121,7 +121,7 @@ function EmbedAttempt(props: StageEmbedProps): React.JSX.Element {
       <View
         testID={resolveTestId(ids, STAGE_EMBED_TEST_ID)}
         {...spokenAs(alt)}
-        style={[{ flexShrink: 0 }, playerFrameSize(box, fit) ?? { width: '100%', height: '100%' }, sightStyle(!shown || over)]}
+        style={[{ flexShrink: 0 }, playerFrameSize(box, fit, shape) ?? { width: '100%', height: '100%' }, sightStyle(!shown || over)]}
       >
         {over || turn === 0 ? null : <PageView key={turn} ref={view} html={youtubePage()} baseUrl={PLAYER_ORIGIN} onWord={hear} onLost={() => link.current?.lose()} />}
       </View>

@@ -57,8 +57,17 @@ export function parseYouTubeUrl(input: string): string | null {
 }
 
 /**
+ * YouTube's still of a video in the video's OWN shape (720x1280 for a vertical one),
+ * so its size tells the shape. YouTube does not document the address: a video may have
+ * none, and then `youtubeThumbnailUrl` is what there is.
+ */
+export function youtubeShapedStillUrl(id: string): string {
+  return `https://i.ytimg.com/vi/${id}/oar2.jpg`;
+}
+
+/**
  * YouTube's 16:9 still of a video (320x180, no black bars baked in, which the
- * 4:3 `hqdefault` has). It is the slot's default poster.
+ * 4:3 `hqdefault` has). Every video has it.
  */
 export function youtubeThumbnailUrl(id: string): string {
   return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;

@@ -104,6 +104,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 /** The app in front or behind, and the news of it. */
@@ -184,6 +185,32 @@ describe("StageImage on a device", () => {
     const empty = vi.fn();
     render(<StageImage src="" fit="contain" onFail={empty} />);
     expect(empty.mock.calls).toEqual([["error"]]);
+  });
+
+  it("tells the size of the picture it drew, and null when the engine sends none", async () => {
+    const loading: { onload?: (event: object) => void }[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        onload?: (event: object) => void;
+        constructor() {
+          loading.push(this);
+        }
+      },
+    );
+    const onLoad = vi.fn();
+    for (const event of [{ source: { width: 720, height: 1280 } }, {}]) {
+      const { unmount } = render(
+        <StageImage src="https://a.test/v.jpg" fit="contain" onLoad={onLoad} />,
+      );
+      loading.at(-1)?.onload?.(event);
+      await pass(1);
+      unmount();
+    }
+    expect(onLoad.mock.calls).toEqual([
+      [{ width: 720, height: 1280 }],
+      [null],
+    ]);
   });
 
   it("counts nothing while the app is in the background", async () => {
@@ -486,6 +513,29 @@ function openPlayer() {
 }
 
 describe("StageEmbed on a device", () => {
+  it("takes the shape of the video when it is told, in the same page", () => {
+    const embed = (shape?: { width: number; height: number }) => (
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+        shape={shape}
+      />
+    );
+    const { rerender } = render(embed());
+    const frame = screen.getByTestId("stage-embed");
+    const { __reactLayoutHandler: tell } =
+      frame.parentElement as unknown as {
+        __reactLayoutHandler: (event: object) => void;
+      };
+    act(() => tell({ nativeEvent: { layout: { width: 1920, height: 1080 } } }));
+    expect(frame).toHaveStyle({ width: "1920px", height: "1080px" });
+    rerender(embed({ width: 720, height: 1280 }));
+    expect(frame).toHaveStyle({ width: "607px", height: "1080px" });
+    expect(device.mounted).toBe(1);
+  });
+
   it("builds the player on the privacy origin, mutes and starts it, and shows it once its picture is clean", async () => {
     const onShown = vi.fn();
     render(

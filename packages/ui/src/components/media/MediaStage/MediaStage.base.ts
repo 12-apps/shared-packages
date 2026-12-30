@@ -15,6 +15,12 @@ import type { TestIdProps } from '../../../platform/test-id';
 /** How the picture sits in its box: whole, or filling it with the overflow cropped. */
 export type StageFit = 'contain' | 'cover';
 
+/** A picture's own width and height, in any unit: only their ratio is read. */
+export interface StageShape {
+  width: number;
+  height: number;
+}
+
 /** Who hosts an embedded video. */
 export type StageProvider = 'youtube';
 
@@ -60,7 +66,8 @@ export interface StageImageBaseProps extends StageMediaProps {
   treatment?: 'plain' | 'backdrop';
   /** Seconds the image may take to load before it is a `stall`. Left out, it may take any time. */
   stallSeconds?: number;
-  onLoad?: () => void;
+  /** It is drawn. `shape` is the picture's own size, or `null` when the engine does not know it (an SVG with none). */
+  onLoad?: (shape: StageShape | null) => void;
   /** At most once per attempt. A failed image is out of sight already. */
   onFail?: (reason: StageFailReason) => void;
 }
@@ -80,6 +87,12 @@ export interface StageEmbedBaseProps extends StageMediaProps {
   provider: StageProvider;
   /** The provider's id of the video. A new one is a new attempt. */
   videoId: string;
+  /**
+   * The video's own shape. The provider letterboxes a video in a frame of any
+   * other shape, inside the frame, where the host cannot reach. Left out, or not a
+   * real one, it is 16:9. A new one resizes the frame and restarts nothing.
+   */
+  shape?: StageShape;
   /** Seconds without progress before the video is a `stall`, or `offline` when the player never answered. */
   stallSeconds: number;
   /** At most once per attempt, after the player was destroyed. */

@@ -114,6 +114,16 @@ describe('StageImage', () => {
     expect(onFail.mock.calls).toEqual([['error']]);
   });
 
+  it('tells the size of the picture it drew, and null for one with none', () => {
+    const onLoad = vi.fn();
+    render(<StageImage src="/a.png" fit="contain" onLoad={onLoad} />);
+    const image = screen.getByTestId('stage-image');
+    fireEvent.load(image);
+    Object.defineProperties(image, { naturalWidth: { value: 720 }, naturalHeight: { value: 1280 } });
+    fireEvent.load(image);
+    expect(onLoad.mock.calls).toEqual([[null], [{ width: 720, height: 1280 }]]);
+  });
+
   it('draws the backdrop small and scaled up, covering and never announced', () => {
     render(<StageImage src="/a.png" fit="contain" treatment="backdrop" alt="ignored" />);
     const box = screen.getByTestId('stage-image');
@@ -248,6 +258,25 @@ describe('StageEmbed', () => {
     expect(frame).toHaveStyle({ visibility: 'visible' });
     act(() => FakePlayer.instances[0]?.emitError(100));
     expect(frame).toHaveStyle({ visibility: 'hidden' });
+  });
+
+  it('takes the shape of the video when it is told, with the same player', async () => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe(): void {}
+      disconnect(): void {}
+    });
+    vi.spyOn(window.HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1920);
+    vi.spyOn(window.HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(1080);
+    const embed = (shape?: { width: number; height: number }) => (
+      <StageEmbed provider="youtube" videoId={ID} fit="contain" stallSeconds={60} shape={shape} />
+    );
+    const { rerender } = render(embed());
+    await pass(0);
+    const player = document.querySelector('iframe');
+    rerender(embed({ width: 720, height: 1280 }));
+    expect(screen.getByTestId('stage-embed')).toHaveStyle({ width: '607px', height: '1080px' });
+    expect(document.querySelector('iframe')).toBe(player);
+    expect(FakePlayer.instances).toHaveLength(1);
   });
 
   it('destroys the player on unmount and reports a refused video once', async () => {

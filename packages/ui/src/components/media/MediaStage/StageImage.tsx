@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { STAGE_IMAGE_TEST_ID } from './MediaStage.metrics';
+import { shapeOf, STAGE_IMAGE_TEST_ID } from './MediaStage.metrics';
 import { backdropBoxStyle, backdropImageStyle, mediaStyle } from './MediaStage.styles';
 import type { StageImageProps } from './MediaStage.types';
 import { pageSight } from './screen-sight';
@@ -27,7 +27,7 @@ function useImageLoad({ src, stallSeconds, onLoad, onFail }: StageImageProps) {
   const latest = useLatest({ onLoad, stallSeconds });
   const succeed = React.useCallback(() => {
     setLoaded(true);
-    latest.current.onLoad?.();
+    latest.current.onLoad?.(shapeOf(ref.current?.naturalWidth ?? 0, ref.current?.naturalHeight ?? 0));
   }, [latest]);
 
   const waiting = !loaded && !over;
