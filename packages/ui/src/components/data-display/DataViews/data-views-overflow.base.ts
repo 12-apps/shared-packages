@@ -20,6 +20,14 @@ export interface OverflowField<T extends Record<string, unknown>> {
 }
 
 /**
+ * Does the bar hold a pill bound to the scopes? Then every control of it keeps
+ * its face while its own menu is open: a pick must not widen one of them and
+ * push its neighbours out of a row that is not measured until the close.
+ */
+export const hasBoundPill = <T extends Record<string, unknown>>(...fields: OverflowField<T>[]): boolean =>
+  fields.some((field) => field.pill?.bindsScopes);
+
+/**
  * What the caller renders inline, what goes behind "Mais", and which rungs of
  * the degradation ladder are taken — the arrangement, with no measured view.
  * Each renderer adds the ref (web) or layout handler (native) it measures with.
