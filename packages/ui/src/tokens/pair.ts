@@ -1,7 +1,7 @@
 import { alpha, getLuminance, isReadable, linearRgb } from './color';
 import type { UiContrast } from './contrast.core';
 import { type MovedGrounds, rgbaValues, worstRatio } from './hold-contrast';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 import { LIGHT_TEXT_PRIMARY } from './ink-over';
 import { allShades, firstAnswer } from './lightness';
 import { remember } from './remember';

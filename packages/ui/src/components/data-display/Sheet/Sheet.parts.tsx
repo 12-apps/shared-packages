@@ -9,7 +9,7 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { scrim, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { withDefaults } from '../../../utils/withDefaults';
@@ -86,7 +86,7 @@ const SheetHandle: React.FC<{ isDraggable: boolean }> = ({ isDraggable }) => {
 };
 
 const HEADER_DEFAULTS: Partial<SheetHeaderProps> = {
-  closeLabel: EN_US_UI_LABELS.common.close,
+  closeLabel: EN_US_COMMON_LABELS.close,
   isDraggable: false,
   dataTestId: 'sheet-header',
 };

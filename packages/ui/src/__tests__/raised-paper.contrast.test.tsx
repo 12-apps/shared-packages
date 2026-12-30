@@ -74,7 +74,7 @@ describe('what the plain paper leaves alone', () => {
   });
 
   it('a card inside a carousel is plain', () => {
-    const slide = <CarouselSlide item={{ id: 'a', title: 'Alpha', content: 'x' }} index={0} isActive clickable={false} variant="cards" onSelect={noop} />;
+    const slide = <CarouselSlide item={{ id: 'a', title: 'Alpha', content: 'x' }} index={0} isActive clickable={false} variant="cards" ground={{}} onSelect={noop} />;
     expect(paintedImage(open(night, slide))).toBe('none');
   });
 

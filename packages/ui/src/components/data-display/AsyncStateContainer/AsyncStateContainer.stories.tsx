@@ -8,6 +8,7 @@ import { EmptyState } from '../EmptyState/EmptyState';
 import { AsyncStateContainer } from './AsyncStateContainer';
 import { ErrorState } from '../ErrorState/ErrorState';
 import { LoadingState } from '../LoadingState/LoadingState';
+import { Box as Paper } from '../../layout/Box/Box';
 
 const meta: Meta<typeof AsyncStateContainer> = {
   title: 'Feedback/AsyncStates/AsyncStateContainer',
@@ -79,22 +80,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const SampleContent = () => (
-  <Box
-    sx={{
-      p: 4,
-      bgcolor: 'background.paper',
-      border: '1px solid',
-      borderColor: 'divider',
-      borderRadius: 2,
-    }}
-  >
+  <Paper bg="paper" bordered radius="lg" p={4}>
     <Typography variant="h6" gutterBottom>
       Data Loaded Successfully!
     </Typography>
     <Typography variant="body2" color="text.secondary">
       This is the actual content that displays when data is available.
     </Typography>
-  </Box>
+  </Paper>
 );
 
 export const SuccessState: Story = {
