@@ -7,6 +7,7 @@ import { cardLook, changeWordStyle, focusRingLook, markerLook, StepCardList } fr
 import type { StepCardItem } from './StepCardList.types.native';
 import { changeWordIsNarrow } from './StepCardList.metrics';
 import { roleMark, roleSelectedWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -187,8 +188,8 @@ describe('StepCardList (native)', () => {
     expect(cardLook(light, 'todo')).toMatchObject({ borderStyle: 'dashed', backgroundColor: light.palette.action.hover, borderRadius: 12 });
     expect(cardLook(light, 'current')).toMatchObject({ padding: 14, overflow: 'visible' });
     expect(cardLook(light, 'done')).toMatchObject({ padding: 0, overflow: 'hidden' });
-    expect(changeWordStyle(light, false)).toMatchObject({ color: roleSelectedWord(light.palette.primary), paddingHorizontal: 8, fontWeight: '600' });
-    expect(changeWordStyle(dark, true)).toMatchObject({ color: roleSelectedWord(dark.palette.primary), paddingHorizontal: 4 });
+    expect(changeWordStyle(light, false)).toMatchObject({ color: light.palette.primary.dark, paddingHorizontal: 8, fontWeight: '600' });
+    expect(changeWordStyle(dark, true)).toMatchObject({ color: roleSelectedWord(withStepInk(dark, dark.palette.primary)), paddingHorizontal: 4 });
     expect(changeWordIsNarrow(null, light.breakpoints.sm)).toBe(false);
     expect(changeWordIsNarrow(light.breakpoints.sm, light.breakpoints.sm)).toBe(true);
     expect(changeWordIsNarrow(light.breakpoints.sm + 1, light.breakpoints.sm)).toBe(false);

@@ -58,14 +58,14 @@ const cardLookSx: Readonly<Record<StepCardState, object>> = {
   // `visible`, not the card's `hidden`: a clipping box is the scroll container a
   // `sticky` child pins to, and a step's face may pin its own bar from inside.
   current: { p: 1.75, boxShadow: 1, overflow: 'visible' },
-  todo: { p: 0, overflow: 'hidden', borderStyle: 'dashed' },
+  todo: { p: 0, overflow: 'visible', borderStyle: 'dashed' },
 };
 
 const rowSx = { display: 'flex', alignItems: 'center', gap: 1.5 } as const;
 const doneRowSx = { ...rowSx, alignItems: 'flex-start' } as const;
 
-/** The face of a step still to come: it pads and tints the whole card. */
-const todoRowSx = { ...rowSx, px: 1.75, py: 1.5, bgcolor: 'action.hover' } as const;
+/** The face of a step still to come: it pads and tints the whole card, its 1px border included, which the tint darkens. */
+const todoRowSx = { ...rowSx, m: sxRem(-1), px: sxRem(15), py: sxRem(13), borderRadius: 'inherit', bgcolor: 'action.hover' } as const;
 
 /** The done card AS a button: a native one reset to read as the card. */
 const doneButtonSx = {
