@@ -26,13 +26,13 @@ import {
   warningStyles,
   type ValueType,
 } from './Input.styles';
-import type { InputProps } from './Input.types';
+import type { InputProps, InputVariant } from './Input.types';
 import { LabelledFieldContext } from '../FieldLabel';
 import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
+import { markOnPaint } from '../../../tokens/painted-ground';
 import { rem } from '../../../tokens/relative';
-import { roleMark } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -81,15 +81,16 @@ function styledField(TextField: TextFieldSlimComponent) {
 }
 
 /** Only one adornment shows at a time: the spinner replaces the caller's while loading. */
-const EndAdornment: React.FC<{ loading: boolean; endAdornment?: React.ReactNode }> = ({
+const EndAdornment: React.FC<{ loading: boolean; endAdornment?: React.ReactNode; variant?: InputVariant }> = ({
   loading,
   endAdornment,
+  variant,
 }) => {
   const theme = useTheme();
   if (loading) {
     return (
       <InputAdornment position="end">
-        <CircularProgress size={rem(theme, INPUT_LOADING.spinnerSize)} sx={{ color: roleMark(theme, theme.palette.primary) }} />
+        <CircularProgress size={rem(theme, INPUT_LOADING.spinnerSize)} sx={{ color: markOnPaint(theme, theme.palette.primary, fieldPaints(theme, variant)) }} />
       </InputAdornment>
     );
   }
@@ -271,7 +272,7 @@ function inputRenderer(
             startAdornment: startAdornment && (
               <InputAdornment position="start">{startAdornment}</InputAdornment>
             ),
-            endAdornment: <EndAdornment loading={loading} endAdornment={endAdornment} />,
+            endAdornment: <EndAdornment loading={loading} endAdornment={endAdornment} variant={variant} />,
           }}
           {...SIZE_MAP[size]}
           {...props}

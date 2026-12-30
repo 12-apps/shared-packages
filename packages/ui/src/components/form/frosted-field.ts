@@ -27,7 +27,7 @@ const blurred = (theme: Theme, px: number): CSSObject => ({
 });
 
 /** Every colour the field paints under its words, in all its states: the panes, MUI's own `filled` grey, or none. */
-const paintsOf = (theme: Theme, field?: string): Paints => {
+export const paintsOf = (theme: Theme, field?: string): Paints => {
   if (field === 'frosted') return [[...corners(theme, 'rest'), ...corners(theme, 'hover'), frostedPaper(theme)]];
   return field === 'filled' ? [[muiFilledTint(theme, 'rest'), muiFilledTint(theme, 'hover')]] : [];
 };

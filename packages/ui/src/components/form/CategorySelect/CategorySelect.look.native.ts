@@ -1,7 +1,8 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { ROW, TRIGGER } from './CategorySelect.metrics';
-import { roleHalo, roleMark } from '../../../tokens/role-paint';
+import { markedEdge } from '../../../tokens/painted-ground';
+import { roleHalo } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** What the pieces of a native `CategorySelect` share: the web's numbers in the theme's ink. */
@@ -37,7 +38,7 @@ export const ring = (theme: UiTheme, share: number): ViewStyle => ({
 export const focusOutline = (theme: UiTheme, focused: boolean): ViewStyle => ({
   outlineStyle: 'solid',
   outlineWidth: focused ? px(theme, ROW.focusOutlineWidth) : 0,
-  outlineColor: roleMark(theme, theme.palette.primary),
+  outlineColor: markedEdge(theme, theme.palette.primary),
 });
 
 export interface PressState {

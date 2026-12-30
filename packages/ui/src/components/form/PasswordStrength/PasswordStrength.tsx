@@ -13,7 +13,7 @@ import type { FC} from 'react';
 import React, { useMemo } from 'react';
 
 import { getStrengthIcon, SuggestionsList } from './PasswordStrength.helpers';
-import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, stepPaint } from './PasswordStrength.look';
+import { barPaint, containerPaint, dialPaint, metMark, pillPaint, requirementGround, stepPaint } from './PasswordStrength.look';
 import {
   BAR,
   CONTAINER,
@@ -38,7 +38,7 @@ import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStre
 import type { PasswordStrengthCopy } from '../../../copy';
 import { glassOf } from '../../../tokens/glass';
 import { rem, rems, sxRem } from '../../../tokens/relative';
-import { roleDial, roleGradient, roleMark } from '../../../tokens/role-paint';
+import { roleDial, roleGradient } from '../../../tokens/role-paint';
 
 interface RequirementIconProps {
   met: boolean;
@@ -114,7 +114,7 @@ const RequirementItem = styled(Box, {
   animation: animated ? `${slideInAnimation(theme)} ${CHANGE_SECONDS} ease` : 'none',
   '& svg': {
     fontSize: rem(theme, REQUIREMENT.iconSize),
-    color: met ? roleMark(theme, theme.palette.success) : theme.palette.text.secondary } }));
+    color: met ? metMark(theme) : theme.palette.text.secondary } }));
 
 const StrengthLabel = styled(Chip, {
   shouldForwardProp: (prop) => prop !== 'strength' && prop !== 'animated' })<{ strength: number; animated?: boolean }>(({ theme, strength, animated }) => {

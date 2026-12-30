@@ -5,8 +5,9 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { glassOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
+import { markedEdge, wordOnPaint } from '../../../tokens/painted-ground';
 import { rem } from '../../../tokens/relative';
-import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
+import type { PaintedRole } from '../../../tokens/role-paint';
 
 import { OTP_FIT_MIN_HEIGHT_PX, OTP_FIT_MIN_WIDTH_PX, OTP_FONT_PX } from './InputOTP.metrics';
 
@@ -95,6 +96,9 @@ export const otpSlotSx = (theme: Theme, flags: OtpSlotFlags): CSSObject => {
   const side = fieldHeight(theme, asFieldSize(customSize));
 
   const box = slotBox(theme, side, fitWidth);
+  const pane = glass ? glassOf({ color: theme.palette.background.paper, share: 0.1 }) : undefined;
+  const paints = pane ? [pane] : [];
+  const engaged = markedEdge(theme, palette, paints);
 
   return {
     ...box.outer,
@@ -104,15 +108,16 @@ export const otpSlotSx = (theme: Theme, flags: OtpSlotFlags): CSSObject => {
       fontWeight: 600,
       textAlign: 'center',
       borderRadius: fieldRadius(theme),
-      ...(glass && {
-        backgroundColor: glassOf({ color: theme.palette.background.paper, share: 0.1 }),
+      '&:not(.Mui-disabled)': { color: wordOnPaint(theme, theme.palette.text.primary, paints) },
+      ...(pane && {
+        backgroundColor: pane,
         backdropFilter: `blur(${rem(theme, 20)})`,
         '& fieldset': { border: `1px solid ${fieldEdge(theme)}` },
       }),
       '& input': { textAlign: 'center', padding: 0, fontWeight: 'inherit' },
       ...(!glass && { '& fieldset': { borderColor: fieldEdge(theme) } }),
-      '&:hover fieldset': { borderColor: roleMark(theme, palette) },
-      '&.Mui-focused fieldset': { borderColor: roleMark(theme, palette), borderWidth: rem(theme, 2) },
+      '&:hover fieldset': { borderColor: engaged },
+      '&.Mui-focused fieldset': { borderColor: engaged, borderWidth: rem(theme, 2) },
     },
   };
 };

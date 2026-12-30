@@ -7,11 +7,11 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import type { DragHandlers } from './UploadButton.hooks';
+import { washed } from './UploadButton.look';
 import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonCopy } from '../../../copy';
 import { roleWordOnPaint } from '../../../tokens/painted-ground';
 import { rem, sxRem } from '../../../tokens/relative';
-import { roleMark, roleWash } from '../../../tokens/role-paint';
 import { Button } from '../Button/Button';
 
 /** Shared shape for the two trigger variants. */
@@ -46,19 +46,15 @@ export function UploadDropzone({
       {...drag}
       onClick={onOpen}
       sx={{
-        border: `${rem(theme, UPLOAD_DROPZONE.borderWidth)} dashed ${isDragOver ? roleMark(theme, theme.palette.primary) : theme.palette.divider}`,
+        border: `${rem(theme, UPLOAD_DROPZONE.borderWidth)} dashed ${theme.palette.divider}`,
         borderRadius: UPLOAD_DROPZONE.radiusFactor,
         padding: UPLOAD_DROPZONE.paddingUnits,
         textAlign: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        backgroundColor: isDragOver ? roleWash(theme.palette.primary, UPLOAD_TINT.dragOver) : 'transparent',
+        backgroundColor: 'transparent',
         transition: 'all 0.2s ease-in-out',
-        ...(!disabled && {
-          '&:hover': {
-            borderColor: roleMark(theme, theme.palette.primary),
-            backgroundColor: roleWash(theme.palette.primary, UPLOAD_TINT.hover),
-          },
-        }),
+        ...(isDragOver && washed(theme, UPLOAD_TINT.dragOver)),
+        ...(!disabled && { '&:hover': washed(theme, UPLOAD_TINT.hover) }),
       }}
       className={className}
       data-testid={dataTestId}
@@ -73,16 +69,17 @@ export function UploadDropzone({
       aria-label={copy.dropzoneRole(label)}
     >
       <Box sx={{ mb: UPLOAD_DROPZONE.iconGapUnits, opacity: disabled ? UPLOAD_DROPZONE.disabledOpacity : 1 }}>
-        {icon || <CloudUploadOutlined sx={{ fontSize: sxRem(UPLOAD_DROPZONE.iconSize), color: 'text.secondary' }} />}
+        {icon || <CloudUploadOutlined data-quiet sx={{ fontSize: sxRem(UPLOAD_DROPZONE.iconSize), color: 'text.secondary' }} />}
       </Box>
       <Typography
         variant="body1"
         color={disabled ? 'text.secondary' : undefined}
+        data-quiet={disabled || undefined}
         sx={{ mb: UPLOAD_DROPZONE.labelGapUnits }}
       >
         {label}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="text.secondary" data-quiet>
         {copy.dropzoneHint}
       </Typography>
     </Box>

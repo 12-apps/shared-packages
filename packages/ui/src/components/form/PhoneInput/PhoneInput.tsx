@@ -15,13 +15,14 @@ import React, { useMemo } from 'react';
 import { countriesByDisplayName, countryDisplayName } from './countries';
 import { usePhoneInput } from './PhoneInput.hooks';
 import { resolvePhoneInputProps, resolveValidation } from './PhoneInput.logic';
+import { countryWash, countryWords, paintedAs, validityInk } from './PhoneInput.look';
 import { PHONE_INPUT_MENU, PHONE_INPUT_TEXT } from './PhoneInput.metrics';
 import type { CountryData,PhoneInputProps } from './PhoneInput.types';
 import type { PhoneInputCopy } from '../../../copy';
 
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
-import { roleBannerWash, roleGradient, roleMark, roleWash } from '../../../tokens/role-paint';
+import { roleBannerWash, roleGradient } from '../../../tokens/role-paint';
 import { FIELD_LABEL_SLOTS, FROSTED_LABEL_SLOTS } from '../FieldLabel';
 import { fieldWordStyles, frostedFieldStyles, frostedMenuStyles } from '../frosted-field';
 
@@ -33,15 +34,16 @@ const FieldTextField = styled(TextField)(({ theme, variant }) => [fieldTextField
 
 const GlassTextField = styled(TextField)(({ theme }) => [frostedFieldStyles(theme), ...fieldWordStyles(theme, 'frosted')]);
 
-const CountrySelector = styled(Box)(({ theme }) => ({
+const CountrySelector = styled(Box, { shouldForwardProp: (prop) => prop !== 'field' })<{ field: string }>(({ theme, field }) => ({
   display: 'flex',
   alignItems: 'center',
   padding: theme.spacing(0.5, 1),
   borderRadius: theme.shape.borderRadius,
   cursor: 'pointer',
   transition: theme.transitions.create(['background-color']),
+  ...countryWords(theme, field),
   '&:hover': {
-    backgroundColor: roleWash(theme.palette.primary, 0.08) } }));
+    backgroundColor: countryWash(theme) } }));
 
 const CountryMenu = styled(Menu)(({ theme }) => ({
   '& .MuiPaper-root': {
@@ -113,11 +115,12 @@ const PhoneField: React.FC<{
               selectCountryLabel={copy.selectCountry}
               country={selectedCountry}
               menuOpen={Boolean(anchorEl)}
+              field={paintedAs(variant)}
               onOpen={onCountryOpen}
               onOpenViaKeyboard={onCountryOpenViaKeyboard}
             />
           ),
-          endAdornment: <ValidityAdornment icon={icon} isValid={isValid} /> }}
+          endAdornment: <ValidityAdornment icon={icon} isValid={isValid} field={paintedAs(variant)} /> }}
         sx={{
           '& input': {
             letterSpacing: sxRem(PHONE_INPUT_TEXT.letterSpacing) } }}
@@ -130,9 +133,11 @@ const CountryAdornment: React.FC<{
   onOpen: (event: React.MouseEvent<HTMLElement>) => void;
   onOpenViaKeyboard: (element: HTMLElement) => void;
   selectCountryLabel: string;
-}> = ({ country, menuOpen, onOpen, onOpenViaKeyboard, selectCountryLabel }) => (
+  field: string;
+}> = ({ field, country, menuOpen, onOpen, onOpenViaKeyboard, selectCountryLabel }) => (
   <InputAdornment position="start" data-testid="phone-input-start-adornment">
     <CountrySelector
+      field={field}
       onClick={onOpen}
       role="button"
       aria-label={selectCountryLabel}
@@ -162,7 +167,8 @@ const CountryAdornment: React.FC<{
 );
 
 // The trailing icon turns green once the number validates.
-const ValidityAdornment: React.FC<{ icon?: React.ReactNode; isValid: boolean }> = ({
+const ValidityAdornment: React.FC<{ icon?: React.ReactNode; isValid: boolean; field: string }> = ({
+  field,
   icon,
   isValid }) => {
   const theme = useTheme();
@@ -173,7 +179,7 @@ const ValidityAdornment: React.FC<{ icon?: React.ReactNode; isValid: boolean }> 
     <InputAdornment position="end" data-testid="phone-input-end-adornment">
       <Box
         sx={{
-          color: isValid ? roleMark(theme, theme.palette.success) : theme.palette.text.secondary,
+          color: validityInk(theme, field, isValid),
           transition: 'color 0.3s ease' }}
         data-testid="phone-input-icon"
       >

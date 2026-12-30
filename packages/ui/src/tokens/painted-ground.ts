@@ -5,7 +5,7 @@ import { isTranslucent, paintedOver, stepUntilHeld, worstRatio } from './hold-co
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from './ink-for';
 import { fillAround, isAsTyped } from './page-around';
 import { remember } from './remember';
-import { type PaintedRole, roleWord } from './role-paint';
+import { type PaintedRole, roleMark, roleWord } from './role-paint';
 
 /**
  * THE GROUND A PART REALLY PAINTS, AND THE INK THAT READS ON IT (FUT-8240).
@@ -92,3 +92,12 @@ export const labelOnPaint = (theme: InkTheme, ink: string, paints: Paints, typed
 /** `shade` for the edge of a part inside a filled `Box`, which has the fill on one side and what the part `paints` on the other. On the page it is returned as it is. */
 export const edgeOnPaint = (theme: InkTheme, shade: string, paints: Paints = [], typed?: string): string =>
   fillOf(theme) ? inkOnPaint(theme, { ink: shade, paints, typed, as: 'nonText', straddles: true }) : shade;
+
+/** `role` as a mark (an icon, a spinner, a bar) on what a part paints inside a filled `Box`, or straight on the fill: never lower than its `main` reads there. */
+export const markOnPaint = (theme: InkTheme, role: PaintedRole, paints: Paints = []): string => {
+  const mark = roleMark(theme, role);
+  return fillOf(theme) ? inkOnPaint(theme, { ink: mark, paints, typed: role.main, as: 'nonText' }) : mark;
+};
+
+/** `role` as the line round a part inside a filled `Box`, which lies between the fill and what the part `paints`. */
+export const markedEdge = (theme: InkTheme, role: PaintedRole, paints: Paints = []): string => edgeOnPaint(theme, roleMark(theme, role), paints, role.main);

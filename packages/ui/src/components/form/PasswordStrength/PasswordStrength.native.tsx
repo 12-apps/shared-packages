@@ -10,7 +10,7 @@ import {
   getStrengthLabel,
   requirementRows,
 } from './PasswordStrength.scoring';
-import { containerPaint, pillPaint, requirementGround } from './PasswordStrength.look';
+import { containerPaint, meterPaints, metMark, pillPaint, requirementGround } from './PasswordStrength.look';
 import { GradientFill, StrengthMeter, tonePalette } from './PasswordStrength.meter.native';
 import { MOTION, PILL, REQUIREMENT, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
@@ -29,7 +29,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
-import { roleMark, roleWord } from '../../../tokens/role-paint';
+import { roleWordOnPaint } from '../../../tokens/painted-ground';
 import { CHIP_FONT_SIZE, CHIP_RADIUS, CHIP_SIZES } from '../../data-display/Chip/Chip.metrics';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
@@ -143,7 +143,7 @@ function RequirementItem({
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const entrance = useEntrance(animated, { durationMs: MOTION.changeMs });
-  const { success, text } = theme.palette;
+  const { text } = theme.palette;
   return (
     <Animated.View
       accessible
@@ -164,7 +164,7 @@ function RequirementItem({
       <Icon
         name={met ? 'Check' : 'Close'}
         size={REQUIREMENT.iconSize * fontScale}
-        color={met ? roleMark(theme, success) : text.secondary}
+        color={met ? metMark(theme) : text.secondary}
         style={styles.whole}
         testID={met ? 'check-icon' : 'close-icon'}
       />
@@ -218,7 +218,7 @@ function Suggestions({ copy, value, requirements }: Omit<RequirementsProps, 'ani
         {tips.map((tip) => (
           <Text
             key={tip}
-            style={[muiTypeStyle(theme, 'caption'), { marginLeft: theme.spacing(2), color: roleWord(theme.palette.warning) }]}
+            style={[muiTypeStyle(theme, 'caption'), { marginLeft: theme.spacing(2), color: roleWordOnPaint(theme, theme.palette.warning, meterPaints(theme)) }]}
           >
             • {tip}
           </Text>

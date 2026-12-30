@@ -2,8 +2,8 @@ import { BAR, CONTAINER, DIAL, PILL, REQUIREMENT, STEPS } from './PasswordStreng
 import { glassOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { backOnPage, isAsTyped } from '../../../tokens/page-around';
-import { inkOnPaint } from '../../../tokens/painted-ground';
-import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleMark, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
+import { inkOnPaint, markOnPaint, type Paints } from '../../../tokens/painted-ground';
+import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the meter reads of a theme, on either renderer. */
 type StrengthTheme = InkTheme & {
@@ -19,25 +19,28 @@ export const containerPaint = ({ palette: { background, divider } }: StrengthThe
   line: glassOf({ color: divider, share: CONTAINER.borderAlpha }),
 });
 
+/** The meter's own paper as a paint, which lets a fill around it through. */
+export const meterPaints = (theme: StrengthTheme): Paints => [containerPaint(theme).stops.map(glassOf)];
+
 /** The part of a meter still empty. */
 const track = ({ palette }: StrengthTheme, share: number): string => glassOf({ color: palette.action.disabled, share });
 
 /** The bar: flat, since its far end is what tells the score, and a fade would hide it. */
 export const barPaint = (theme: StrengthTheme, tone: PaintedRole) => ({
   track: track(theme, BAR.trackAlpha),
-  fill: roleMark(theme, tone),
+  fill: markOnPaint(theme, tone, [...meterPaints(theme), track(theme, BAR.trackAlpha)]),
   glow: roleHalo(tone, BAR.shadowAlpha),
 });
 
 export const dialPaint = (theme: StrengthTheme, strength: number) => ({
   track: track(theme, DIAL.trackAlpha),
-  fill: roleMark(theme, theme.palette.success),
+  fill: markOnPaint(theme, theme.palette.success, [...meterPaints(theme), track(theme, DIAL.trackAlpha)]),
   glow: roleHalo(theme.palette.success, strength / DIAL.shadowStrengthDivisor),
 });
 
 export const stepPaint = (theme: StrengthTheme, tone: PaintedRole) => ({
   track: track(theme, STEPS.idleAlpha),
-  fill: roleMark(theme, tone),
+  fill: markOnPaint(theme, tone, [...meterPaints(theme), track(theme, STEPS.idleAlpha)]),
   glow: roleHalo(tone, STEPS.shadowAlpha),
 });
 
@@ -48,7 +51,7 @@ export const pillPaint = (theme: StrengthTheme, tone: PaintedRole) => {
   const word = roleWordOver(backOnPage(theme), { main: roleWashWord(tone) }, wash);
   if (!isAsTyped(theme)) return { wash, line, word };
   // The line has the bare paper on one side, and so has the word while the tint breathes.
-  const paints = [containerPaint(theme).stops.map(glassOf), maybeOver(wash)];
+  const paints = [...meterPaints(theme), maybeOver(wash)];
   return {
     wash,
     line: inkOnPaint(theme, { ink: line, paints, typed: glassOf({ color: tone.main, share: PILL.borderAlpha }), as: 'nonText' }),
@@ -59,3 +62,6 @@ export const pillPaint = (theme: StrengthTheme, tone: PaintedRole) => {
 /** The ground of a line of the checklist. */
 export const requirementGround = (theme: StrengthTheme, met: boolean): string =>
   met ? roleBannerWash(theme.palette.success, REQUIREMENT.metAlpha) : track(theme, REQUIREMENT.unmetAlpha);
+
+/** The mark of a requirement the password meets, on its line. */
+export const metMark = (theme: StrengthTheme): string => markOnPaint(theme, theme.palette.success, [...meterPaints(theme), requirementGround(theme, true)]);

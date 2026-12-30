@@ -7,11 +7,12 @@ import type { CountryData, PhoneInputProps } from './PhoneInput.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { tapReach } from '../../../platform/tap-reach';
-import { wordHere } from '../../../tokens/words-on-fill';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { roleWash } from '../../../tokens/role-paint';
+import { wordOnPaint } from '../../../tokens/painted-ground';
+import { maybeOver, roleWash } from '../../../tokens/role-paint';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.types.native';
+import { fieldPaints } from '../Input/Input.look.native';
 import { selectedWashAlpha } from '../Select/Select.metrics';
 
 /**
@@ -60,17 +61,22 @@ export function CountrySelector({
   copy,
   country,
   disabled,
+  variant,
   onSelect,
 }: {
   copy: PhoneInputProps['copy'];
   country: CountryData | undefined;
   disabled: boolean;
+  variant: NonNullable<PhoneInputProps['variant']>;
   onSelect: (country: CountryData) => void;
 }): React.JSX.Element {
   const theme = useUiTheme();
   const { open, onOpen, onClose } = useCountryList();
   const items = useCountryItems(copy.countryName, country, onSelect);
   const { palette, typography } = theme;
+  const wash = roleWash(palette.primary, selectedWashAlpha(theme));
+  // The flag and the code keep one ink on the field and on the wash of a press over it.
+  const paints = [...fieldPaints(theme, variant), maybeOver(wash)];
   const gap = theme.spacing(SELECTOR.gap);
   const reach = tapReach(SELECTOR.flagSize + 2 * theme.spacing(SELECTOR.paddingY));
 
@@ -99,10 +105,10 @@ export function CountrySelector({
             paddingHorizontal: theme.spacing(SELECTOR.paddingX),
             paddingVertical: theme.spacing(SELECTOR.paddingY),
             borderRadius: theme.radius.field,
-            backgroundColor: pressed ? roleWash(palette.primary, selectedWashAlpha(theme)) : undefined,
+            backgroundColor: pressed ? wash : undefined,
           })}
         >
-          <RNText testID="country-flag" style={{ fontSize: SELECTOR.flagSize, marginRight: gap, color: palette.text.primary }}>
+          <RNText testID="country-flag" style={{ fontSize: SELECTOR.flagSize, marginRight: gap, color: wordOnPaint(theme, palette.text.primary, paints) }}>
             {country?.flag}
           </RNText>
           <RNText
@@ -111,7 +117,7 @@ export function CountrySelector({
               fontFamily: typography.fontFamily,
               fontSize: SELECTOR.dialSize,
               marginRight: gap,
-              color: disabled ? palette.text.disabled : wordHere(theme, 'secondary'),
+              color: disabled ? palette.text.disabled : wordOnPaint(theme, palette.text.secondary, paints),
             }}
           >
             {country?.dial}
