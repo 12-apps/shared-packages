@@ -403,11 +403,13 @@ and opacity and timing are MUI's.
 
 `outline`, `text`, `ghost` and `glass` sit on whatever the host paints, which
 the button cannot read, so a press lays nothing under their label (FUT-8231):
-the button wears its rest fill and ink while it is held, and the press is a 2px
+the button wears its rest fill and ink while it is held (or the ones your `sx`
+gives it, which a press never replaces), and the press is a 2px
 ring inside its edge, in the label's ink. An `inline` button, or one with a
 `paddingX` under 4, has no room for a ring beside its label and draws a 2px line
 along its bottom edge instead. The label then reads exactly as it does
-at rest, on any ground, and the ring stands out as much as the label. React Native draws the same ring. A
+at rest, on any ground, and the ring stands out as much as the label. React Native draws the same ring, and the pressed wash on
+an Android older than 10, which paints no inset shadow. A
 button told its `ground` shows a wash instead, which its label is held on, and a
 browser with no `:has()` keeps MUI's ripple.
 

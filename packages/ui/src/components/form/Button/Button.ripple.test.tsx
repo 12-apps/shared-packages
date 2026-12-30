@@ -98,8 +98,10 @@ describe('Button press ripple colour (FUT-4861)', () => {
     for (const pulse of [false, true]) {
       const { cls } = renderButton('light', { variant, color: 'primary', pulse });
       const held = heldRule(cls);
-      expect(held?.color).toBe(colorOf((s) => s === `.${cls}`));
-      expect(held?.getPropertyValue('background-color')).toBeTruthy();
+      expect(['color', 'background-color'].map((name) => held?.getPropertyValue(name)), 'what outweighs the caller').toEqual(['', '']);
+      const underMouse = rules().find((r) => r.selectorText === `.${cls}:where(:has(${PRESS}):not(.active)):hover`)?.style;
+      expect(underMouse?.color).toBe(colorOf((s) => s === `.${cls}`));
+      expect(underMouse?.getPropertyValue('background-color')).toBeTruthy();
       expect(heldRule(cls, ' .MuiTouchRipple-root')?.getPropertyValue('box-shadow')).toMatch(/^inset 0 0 0 \S+ currentcolor$/iu);
       expect(heldRule(cls, ' .MuiTouchRipple-ripple')?.color).toBe('transparent');
       cleanup();
