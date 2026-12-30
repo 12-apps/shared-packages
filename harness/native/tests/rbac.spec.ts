@@ -21,11 +21,11 @@ async function reachOf(page: Page): Promise<{ boxes: number; page: number }> {
       const { left, right } = one.getBoundingClientRect();
       return left >= 0 && right <= screen;
     };
-    const scrollers = [...document.querySelectorAll('body *')].filter((one) => {
+    const scrollers = Array.from(document.querySelectorAll('body *')).filter((one) => {
       const { overflowX, overflowY } = getComputedStyle(one);
       return ['auto', 'scroll'].includes(overflowX) && overflowY === 'hidden' && fits(one);
     });
-    const loose = [...document.querySelectorAll('body *')].filter(
+    const loose = Array.from(document.querySelectorAll('body *')).filter(
       (one) => !scrollers.some((scroller) => scroller !== one && scroller.contains(one)),
     );
     return {
