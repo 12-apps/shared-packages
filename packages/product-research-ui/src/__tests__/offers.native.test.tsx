@@ -37,7 +37,11 @@ describe('the native offers', () => {
         <OffersTable offers={[offer()]} messages={PT_BR_RESEARCH_MESSAGES} />
       </NativeScreen>,
     );
-    fireEvent.click(screen.getByTestId('offer-link-offer-1'));
+    const link = screen.getByTestId('offer-link-offer-1');
+    // One short word: the room for a finger is above and below its line, 40 in all.
+    const { paddingTop, lineHeight, paddingBottom } = link.style;
+    expect([paddingTop, lineHeight, paddingBottom].reduce((sum, px) => sum + Number.parseFloat(px), 0)).toBeCloseTo(40);
+    fireEvent.click(link);
     expect(open.mock.calls.map(([url]) => url)).toEqual([URL_OF_STORE]);
   });
 

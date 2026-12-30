@@ -187,7 +187,7 @@ function LinkCell({ row, t }: CellProps): JSX.Element {
     );
   }
   return (
-    <Link to={row.url} external underline dataTestId={`offer-link-${row.id}`}>
+    <Link to={row.url} external underline minTapHeight={40} dataTestId={`offer-link-${row.id}`}>
       {`${t.columnLink} ↗`}
     </Link>
   );
