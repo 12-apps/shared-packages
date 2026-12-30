@@ -4,7 +4,7 @@
  * header and body cells aligned, and the virtual body past the threshold.
  * jsdom lays nothing out, so the grid's size is handed to its `onLayout`.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,7 +12,10 @@ import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { lineOf } from '../../form/Form/Form.inline.native';
+import { NO_CONTAINER, withContainer } from '../../layout/Box/box-below';
+import { Box } from '../../layout/Box/Box.native';
 
+import { fitGridColumns } from './DataGrid.cell.native';
 import { layoutGridColumns } from './DataGrid.layout';
 import {
   GRID_CONTROL_COLUMN_WIDTH,
@@ -51,6 +54,7 @@ afterEach(() => {
   recorded.onLayout = undefined;
   recorded.horizontal = undefined;
   recorded.rows = undefined;
+  vi.unstubAllGlobals();
 });
 
 const theme = createUiTheme();
@@ -268,5 +272,72 @@ describe('layoutGridColumns', () => {
     expect(laid.widths[2]).toBeCloseTo(90);
     expect(laid.total).toBeCloseTo(690);
     expect(laid.scrolls).toBe(false);
+  });
+});
+
+describe('widthFrom', () => {
+  const shared: GridColumn<Row> = { ...nameColumn, width: 200, widthFrom: { from: 'px(800)', container: 'page', size: '30%' } };
+
+  it('gives a column its other size from the container width it names', () => {
+    const at = (container: string, width: number): number | undefined =>
+      layoutGridColumns([shared, { ...qtyColumn, width: 100 }], 1000, 1, 0, [], withContainer(NO_CONTAINER, container, width)).widths[0];
+    expect([at('page', 799), at('page', 800), at('other', 900)]).toEqual([200, 300, 200]);
+    expect(layoutGridColumns([shared], 1000, 1, 0).widths[0]).toBe(200);
+  });
+
+  it.each<[NonNullable<GridColumn<Row>['type']>, number | string, number]>([
+    ['currency', 40, 1000],
+    ['number', 40, 1000],
+    ['currency', '8%', 500],
+    ['number', '8%', 500],
+  ])('never cuts a digit: a %s column at %s is as wide as a plain column of that width', (type, size, available) => {
+    const page = withContainer(NO_CONTAINER, 'page', 800);
+    const amounts: Row[] = [{ id: 'a', name: 'Pastel', qty: 1234 }];
+    const laid = (column: Partial<GridColumn<Row>>): number | undefined => {
+      const drawn: GridColumn<Row>[] = [{ id: 'qty', header: 'Qty', accessor: 'qty', type, ...column }, nameColumn];
+      const fitted = fitGridColumns(drawn, amounts, 'normal', 1, undefined, page);
+      return layoutGridColumns(drawn, available, 1, 0, fitted, page).widths[0];
+    };
+    const plain = laid({ width: size });
+    expect(plain).toBeGreaterThan(40);
+    expect(laid({ widthFrom: { from: 'px(800)', container: 'page', size } })).toBe(plain);
+    // Under that width the column is its own again.
+    expect(laid({ width: 300, widthFrom: { from: 'px(801)', container: 'page', size } })).toBe(300);
+  });
+
+  it('is drawn so, header and cell, as the measured container grows', async () => {
+    const amounts: Row[] = [{ id: 'a', name: 'Pastel', qty: 1234 }];
+    const narrowing: GridColumn<Row> = { ...qtyColumn, width: undefined, widthFrom: { from: 'px(800)', container: 'page', size: 30 } };
+    const layout: { notify?: ResizeObserverCallback } = {};
+    class LayoutObserver {
+      constructor(notify: ResizeObserverCallback) {
+        layout.notify = notify;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+    render(
+      <UiProvider theme={theme}>
+        <Box testID="page" container="page">
+          <DataGrid<Row> rows={amounts} columns={[shared, narrowing]} emptyText="Nothing here" copy={EN_US_DATA_GRID_COPY} />
+        </Box>
+      </UiProvider>,
+    );
+    measure(1000);
+    const drawn = (): number[] => ['datagrid-header-name', 'datagrid-cell-0-name'].map((id) => widthOf(screen.getByTestId(id)));
+    expect(drawn()).toEqual([200 * factor, 200 * factor]);
+    const page = screen.getByTestId('page');
+    Object.defineProperty(page, 'offsetWidth', { configurable: true, value: 1000 });
+    Object.defineProperty(page, 'offsetHeight', { configurable: true, value: 400 });
+    act(() => {
+      layout.notify?.([{ target: page } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    });
+    await waitFor(() => expect(drawn()).toEqual([300, 300]));
+    // The amount column narrows with it, and never under its digits.
+    const amount = widthOf(screen.getByTestId('datagrid-cell-0-qty'));
+    expect(amount).toBeLessThan(80 * factor);
+    expect(amount).toBeGreaterThan(30 * factor);
   });
 });
