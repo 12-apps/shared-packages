@@ -131,6 +131,14 @@ already open when the terms changed. It is an **accelerator** — the fetch rema
 the thing that decides, because a best-effort bus loses events by contract and a
 prompt that existed only on the stream would miss anyone whose connection dropped.
 
+### Wiring a React Native app
+
+The same path resolves to the native build, whose factory is
+`createNativeAppShell`. It asks for `apiBase`, `consent.termsHref` and
+`consent.privacyHref` as absolute addresses, because an app has no page to
+complete `/api` or `/terms` from. The options and an example are in the README,
+"The shell of an app".
+
 ### Wiring the collapsible nav's persisted state
 
 ```ts
@@ -154,7 +162,8 @@ const [rail, toggleRail] = useSidebarRail(storeKey);
 content beside it, as a function of the theme rather than a second hard-coded
 grey — `<Box sx={{ bgcolor: sidebarPanelBg }}>`.
 
-Both hooks read and write ONE `localStorage` entry per key, and both re-read it
+Both hooks read and write ONE `localStorage` entry per key (on React Native, one
+entry of the store your `StorageProvider` binds), and both re-read it
 when the key changes. Three things to know:
 
 - **The prefix is yours.** Two shells of the same product on one origin share a
@@ -376,6 +385,12 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   a `density` therefore changes what an EXISTING `components` entry does, not
   only what density itself draws — read `AppThemeOptions.density`'s own
   docblock before combining the two.
+- **`contrast` states how strongly your app must read.** `createAppTheme('light',
+  { contrast: { text: 7, brand: 3 } })` reaches every `@12-apps/ui` component
+  under the theme: `text` (4.5) for words, `large` (3) for large words, `nonText`
+  (3) for marks and edges, `brand` for a control's label on a primary or
+  secondary fill (unset, it equals `text`). A number outside 1 to 21 is ignored
+  and the default stands.
 - **An explicit `fieldHeight` always wins over `density`.** `theme.fieldHeight`
   and the `MuiOutlinedInput`/`MuiInputLabel` overrides both follow whichever
   height you state, never the one your density level would have picked.

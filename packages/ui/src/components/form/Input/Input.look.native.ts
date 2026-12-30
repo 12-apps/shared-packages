@@ -20,6 +20,7 @@ import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Input` PAINTS, AS ARITHMETIC.
@@ -243,6 +244,7 @@ export function fieldLook(
   const inset = borderInset(variant, state.focused);
   const sides = BORDER_SIDES[variant];
   const horizontal = sides === 'all' ? inset : 0;
+  const ground = backgroundFor(theme, variant, state);
 
   return {
     box: {
@@ -250,7 +252,7 @@ export function fieldLook(
       alignItems: 'center',
       paddingLeft: padding.left - horizontal,
       paddingRight: padding.right - horizontal,
-      backgroundColor: backgroundFor(theme, variant, state),
+      backgroundColor: ground,
       ...radiusFor(theme, variant),
       ...borderStyle(variant, width, borderColorFor(theme, variant, state), state),
     },
@@ -260,7 +262,7 @@ export function fieldLook(
       fontFamily: theme.typography.fontFamily,
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
-      color: state.disabled ? theme.palette.text.disabled : theme.palette.text.primary,
+      color: state.disabled ? theme.palette.text.disabled : ground ? theme.palette.text.primary : wordHere(theme, 'primary'),
       paddingTop: padding.top - (sides === 'all' ? inset : 0),
       paddingBottom: padding.bottom - inset,
       paddingHorizontal: 0,
@@ -282,8 +284,8 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
       : state.warning
         ? theme.palette.warning.main
         : state.focused
-          ? theme.palette.primary.main
-          : theme.palette.text.secondary;
+          ? heldOnFill(theme, theme.palette.primary.main)
+          : wordHere(theme, 'secondary');
 
   return {
     color: ink,
@@ -315,7 +317,7 @@ export function helperStyle(
         ? theme.palette.danger.main
         : state.warning
           ? theme.palette.warning.main
-          : theme.palette.text.secondary,
+          : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,
     lineHeight: HELPER_TEXT.fontSize * HELPER_TEXT.lineHeight,

@@ -119,8 +119,8 @@ packages/postal-code
 # shared-helpers (the address guard), so it is released after both. It sits last
 # because it is the newest.
 packages/video-upload
-# `@12-apps/media-player` has no runtime dependency (react is an optional peer).
-# It sits last because it is the newest.
+# `@12-apps/media-player` peers on ui (its `./react` slot is built from ui's
+# media stage), so it is released after it.
 packages/media-player
 # `@12-apps/device-copy` has no runtime dependency and nothing here depends on
 # it. It sits last because it is the newest.

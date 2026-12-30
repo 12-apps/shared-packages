@@ -169,6 +169,13 @@ style per state:
 A ground the theme cannot know (a photo, a colour that is data) may call
 `inkFor`, from the files listed in `scripts/lib/ui-tokens-data-grounds.mjs`.
 
+Code with no theme and no framework (a server, a package's core) that has to
+measure a contrast imports the formula from `@12-apps/ui/tokens/color`
+(`getContrastRatio`, or `exactLuminance` and `ratioOf` for the unrounded ratio),
+and the ratio to hold from the same entry (`resolveContrast().text`).
+That entry imports nothing, on the web and on a device; never write the formula
+again (FUT-8227).
+
 #### Surface and soft-signal roles (FUT-3098)
 
 Three colours the palette has no role for have one in `@12-apps/ui/tokens`.
@@ -348,6 +355,19 @@ caller passes one or a viewer has one stored.
 `Checkbox`, `Radio`, `Switch`, `ToggleButton`, `Tabs`, `TableCell`,
 `Pagination`, `Slider`, `Avatar`) do not move with `density` yet — that is
 FUT-2766–2768, tracked separately.
+
+### Contrast: read the theme's number
+
+The host states how strongly its app must read: `createUiTheme({ contrast })` on
+web and native, `theme.contrast` on a bare MUI theme. `text` (4.5) is for words,
+`large` (3) for large words, `nonText` (3) for marks and edges, and `brand` for a
+control's label on a primary or secondary fill (unset, it equals `text`). A number
+outside 1 to 21 is ignored and the default stands.
+
+- Never write a ratio in a component: ask the token that holds the ink.
+- The `main` a host types for `primary` and `secondary` is painted as typed. When
+  a label does not read on it, the ink changes, never the fill.
+- A colour used as a WORD is `palette.<role>.ink`, never `palette.<role>.main`.
 
 ### Stacked buttons
 

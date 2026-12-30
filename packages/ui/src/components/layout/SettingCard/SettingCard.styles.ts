@@ -12,6 +12,7 @@ import {
   SETTING_SPACE,
   SUMMARY_MAX_LINES,
 } from './SettingCard.metrics';
+import { ownPaper } from '../../../tokens/own-paper';
 
 export { SUMMARY_MAX_LINES } from './SettingCard.metrics';
 
@@ -48,7 +49,7 @@ export const surfaceStyles = (theme: Theme, open: boolean): CSSObject => ({
   flexDirection: 'column',
   gap: theme.spacing(SETTING_SPACE.cardGap),
   padding: theme.spacing(SETTING_SPACE.cardPadding),
-  backgroundColor: theme.palette.background.paper,
+  ...ownPaper(theme),
   border: `${CARD_BORDER_WIDTH}px solid ${open ? theme.palette.primary.main : theme.palette.divider}`,
   borderRadius: theme.spacing(CARD_RADIUS_UNITS.lg),
   boxShadow: open ? theme.shadows[4] : 'none',

@@ -28,6 +28,7 @@ import type { TimelineLabels } from '../../../copy/labels';
 import { Icon, type IconProps } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { webAria } from '../../../platform/aria';
+import { asPage } from '../../../platform/as-page.native';
 import { CSS_EASE, easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -203,7 +204,7 @@ function CardBody(props: TimelineRowProps & CardLook & { press: (() => void) | u
   );
 }
 
-function RowCard(props: TimelineRowProps & CardLook): React.JSX.Element {
+const RowCard = asPage(function RowCard(props: TimelineRowProps & CardLook): React.JSX.Element {
   const { item, variant, orientation, labels, onItemClick } = props;
   const theme = useUiTheme();
   const press = onItemClick ? () => onItemClick(item) : undefined;
@@ -222,7 +223,7 @@ function RowCard(props: TimelineRowProps & CardLook): React.JSX.Element {
       {body}
     </Pressable>
   );
-}
+});
 
 /** One entry: the dot and its line on the rail, and the card beside it. */
 export function TimelineRow(props: TimelineRowProps): React.JSX.Element {

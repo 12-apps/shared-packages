@@ -170,7 +170,7 @@ export const OnlyLiveSlotsAct: Story = {
 };
 
 export const LongLabelsStayInTheirSlots: Story = {
-  name: 'Bar: five long labels at 320px stay in their own slots, one line each',
+  name: 'Bar: five long labels at 320px stay in their own slots, one line each, and the last count in the bar',
   args: { destinations: LONG_PLACES, primary: LONG_PRIMARY, more: undefined },
   // The frame is the whole 320px window, with none of the canvas's padding.
   parameters: { layout: 'fullscreen' },
@@ -191,5 +191,15 @@ export const LongLabelsStayInTheirSlots: Story = {
       await expect(words.right).toBeLessThanOrEqual(room.right);
       await expect(words.height).toBeLessThan(20);
     }
+    // The count is whole inside the bar: the caption gave way, and the bar does not run past its frame.
+    const bar = canvas.getByTestId('section-nav');
+    const count = canvas.getByTestId('section-nav-dest-close-badge-content-wrapper');
+    await expect(count).toHaveTextContent('99+');
+    await expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(bar.getBoundingClientRect().right);
+    await expect(canvas.getByTestId('section-nav-dest-close').getBoundingClientRect().right).toBeLessThanOrEqual(bar.getBoundingClientRect().right + 0.5);
+    // The raised button is a circle (on native, the disc inside its column).
+    const raised = canvas.queryByTestId('section-nav-primary-disc') ?? canvas.getByTestId('section-nav-primary');
+    const { width, height } = raised.getBoundingClientRect();
+    await expect([Math.round(width), Math.round(height)]).toEqual([52, 52]);
   },
 };

@@ -3,9 +3,10 @@ import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles/
 import { useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
+import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
-
+import { asPage } from '../../../platform/as-page';
 import { barSlots, destinationState, isMenu, menuActive, menuCount, menuQuietCount, quietNamer, type BarSlot } from './SectionNav.helpers';
 import {
   Box,
@@ -17,13 +18,16 @@ import {
   useMounted,
   destinationControl,
   focusRing,
+  isDimmed,
   isNotLive,
 } from './SectionNav.parts';
 import { slotLabelSx } from './SectionNav.barLabel';
+import { countRoomSx } from './SectionNav.barRoom';
 import { LABEL_GAP_UNITS, NOT_LIVE_ICON_OPACITY, SLOT_ICON_SIZE, SLOT_PILL, sectionNavBarMetrics } from './SectionNav.metrics';
 import { raisedLift, RaisedActionButton } from './SectionNav.primary';
 import { SectionNavSheet } from './SectionNav.sheet';
 import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu, SectionNavProps } from './SectionNav.types';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /** Which of the bar's two menus is open, if any. */
 type OpenMenu = 'primary' | 'more' | null;
@@ -73,7 +77,8 @@ export function sectionNavSheetOffset(theme: Parameters<typeof rem>[0], raised: 
  * opens its sheet. Either way the whole slot is the target, so a thumb landing
  * on the label lands on the control. A `disabled` slot is a disabled button,
  * dimmed — the act is still where the hand expects it. A `loading` or
- * `dimmed` slot is drawn the same and stays focusable (`aria-disabled`).
+ * `dimmed` slot is drawn the same and stays focusable (`aria-disabled`); a
+ * `dimmed` one still answers a tap, so its ink is held at the theme's contrast.
  */
 function Slot({
   label,
@@ -117,7 +122,7 @@ function Slot({
       aria-busy={loading || undefined}
       data-lit={lit ? 'true' : undefined}
       data-testid={testId}
-      sx={slotSx(theme, lit, compact)}
+      sx={slotSx(theme, lit, compact, isDimmed(control, loading))}
     >
       <CountedIcon
         icon={
@@ -159,7 +164,7 @@ function pillSx(theme: Theme, notLive: boolean): SxProps<Theme> {
 }
 
 /** A slot's look: icon over label, a pill behind the lit icon, dimmed when disabled. */
-function slotSx(theme: Theme, lit: boolean, compact: boolean): SxProps<Theme> {
+function slotSx(theme: Theme, lit: boolean, compact: boolean, dimmed: boolean): SxProps<Theme> {
   return {
     ...CONTROL_RESET,
     ...focusRing(theme),
@@ -176,7 +181,7 @@ function slotSx(theme: Theme, lit: boolean, compact: boolean): SxProps<Theme> {
     // its icon and a bolder label, so the state survives a colour-blind reading.
     '&[data-lit="true"] [data-slot-pill]': { bgcolor: alpha(theme.palette.primary.main, SLOT_PILL.litAlpha) },
     '& svg': { fontSize: rem(theme, SLOT_ICON_SIZE) },
-    [NOT_LIVE]: { color: 'text.disabled' },
+    [NOT_LIVE]: { color: dimmed ? dimmedInk(theme) : 'text.disabled' },
   } as SxProps<Theme>;
 }
 
@@ -306,7 +311,7 @@ function BarSlotView({
 }
 
 /** The bar's own box: docked, a hairline on top, raised over the backdrop only while its sheet is open. */
-function barSx(theme: Theme, sheetOpen: boolean, compact: boolean, animate: boolean): SxProps<Theme> {
+function barSx(theme: Theme, sheetOpen: boolean, compact: boolean, animate: boolean): Record<string, unknown> {
   return {
     flex: 'none',
     display: 'flex',
@@ -319,7 +324,7 @@ function barSx(theme: Theme, sheetOpen: boolean, compact: boolean, animate: bool
     '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
     paddingBottom: 'env(safe-area-inset-bottom)',
     borderTop: `1px solid ${theme.palette.divider}`,
-    bgcolor: 'background.paper',
+    ...ownPaper(theme),
     // Above the backdrop ONLY while one of its own sheets is open, so the
     // primary button can close what it opened. Raised all the time it
     // would sit over every dialog the page opens, and on a small phone a
@@ -328,11 +333,11 @@ function barSx(theme: Theme, sheetOpen: boolean, compact: boolean, animate: bool
     // stacked sheet catches this bar's OWN sheets too.
     position: 'relative',
     zIndex: sheetOpen ? stackedOverlayZIndex(theme) + 1 : 'auto',
-  } as SxProps<Theme>;
+  };
 }
 
 /** The phone layout: a bottom bar, with its menus as bottom sheets. */
-export function SectionNavBar({
+export const SectionNavBar = asPage(function SectionNavBar({
   label,
   destinations,
   primary,
@@ -356,7 +361,7 @@ export function SectionNavBar({
         component="nav"
         aria-label={label}
         data-testid={dataTestId}
-        sx={barSx(theme, open !== null, compact, animate)}
+        sx={{ ...barSx(theme, open !== null, compact, animate), ...countRoomSx(theme, { destinations, primary, more, compact }) }}
       >
         {barSlots(destinations, more !== undefined, primary !== undefined).map((slot) => (
           <BarSlotView
@@ -392,4 +397,4 @@ export function SectionNavBar({
       ) : null}
     </>
   );
-}
+});

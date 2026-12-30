@@ -4,7 +4,7 @@ import { Keyboard, ScrollView, Text as RNText, TextInput, type EmitterSubscripti
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { alertDialogLook, layerStyle, liftStyle } from './AlertDialog.look.native';
+import { alertDialogLook, footColumnSides, footLayerStyle, footLiftStyle, footPaperStyle, layerStyle, liftStyle } from './AlertDialog.look.native';
 import { AlertDialog, type AlertDialogProps, type AlertDialogVariant } from './index.native';
 import { Button } from '../../form/Button/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -43,6 +43,16 @@ const layer = (): HTMLElement => paper().parentElement as HTMLElement;
 const heading = (): HTMLElement => screen.getByRole('heading', { name: TITLE });
 const inked = (root: HTMLElement): string | null | undefined => root.querySelector('svg')?.getAttribute('fill');
 const slotOf = (button: 'cancel' | 'confirm'): HTMLElement => part(`${button}-button`).parentElement as HTMLElement;
+
+const lay = async (node: Element, height: number): Promise<void> => {
+  Object.defineProperty(node, 'offsetHeight', { configurable: true, value: height });
+  (node as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 320, height);
+  await act(async () => {
+    (node as Element & { __reactLayoutHandler: (event: unknown) => void }).__reactLayoutHandler({
+      nativeEvent: { layout: { y: 0, height } },
+    });
+  });
+};
 
 /** react-native-web takes the window from here, and jsdom leaves it at 0. */
 function setWindowWidth(width: number): void {
@@ -401,15 +411,6 @@ describe('AlertDialog (native) room', () => {
   beforeEach(() => scrollView().mockClear());
 
   /** react-native-web keeps a view's `onLayout` on its node. */
-  const lay = async (node: Element, height: number): Promise<void> => {
-    Object.defineProperty(node, 'offsetHeight', { configurable: true, value: height });
-    (node as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 320, height);
-    await act(async () => {
-      (node as Element & { __reactLayoutHandler: (event: unknown) => void }).__reactLayoutHandler({
-        nativeEvent: { layout: { y: 0, height } },
-      });
-    });
-  };
 
   it('keeps the margin of the web, or the safe area where that is wider', () => {
     render(
@@ -702,5 +703,86 @@ describe('AlertDialog (native) room', () => {
       await roomIs(110);
       expect(column.scrollTo.mock.calls).toEqual([[{ y: 68, animated: false }]]);
     });
+  });
+});
+
+describe('AlertDialog (native) at the foot', () => {
+  it('stands the layer on the window foot, keeping the room above', () => {
+    expect(footLayerStyle(LIGHT, { ...NO_INSETS, top: 59 })).toEqual({
+      flex: 1,
+      alignItems: 'stretch',
+      justifyContent: 'flex-end',
+      paddingTop: 67,
+    });
+  });
+
+  it('squares the bottom corners and keeps off the safe area below', () => {
+    expect(footPaperStyle(LIGHT, { ...NO_INSETS, bottom: 34 })).toEqual({
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
+      paddingBottom: 42,
+    });
+  });
+
+  it('centres the column at the measure, and clear of the safe area', () => {
+    expect(footColumnSides(NO_INSETS, 1280, 480)).toEqual({ paddingLeft: 400, paddingRight: 400 });
+    expect(footColumnSides(NO_INSETS, 390, 480)).toEqual({ paddingLeft: 0, paddingRight: 0 });
+    expect(footColumnSides({ ...NO_INSETS, left: 59 }, 1280)).toEqual({ paddingLeft: 59, paddingRight: 0 });
+  });
+
+  it('stands on the keyboard, and only while it is up', () => {
+    expect(footLiftStyle(LIGHT, NO_INSETS, 0)).toBeNull();
+    expect(footLiftStyle(LIGHT, { ...NO_INSETS, top: 59 }, 300)).toEqual({ paddingTop: 67, paddingBottom: 300 });
+  });
+
+  it('draws the paper across the foot when asked', () => {
+    render(<AlertDialog open title="Sair?" placement="foot" />);
+    const paper = screen.getByTestId('alert-dialog');
+    expect(getComputedStyle(paper).borderBottomLeftRadius).toBe('0px');
+    expect(getComputedStyle(paper).maxWidth).not.toBe('536px');
+  });
+
+  it('hands the window foot to the layer and the column sides to the scrolled content', () => {
+    render(
+      <SafeAreaInsetsContext.Provider value={{ ...NO_INSETS, left: 59 }}>
+        <AlertDialog open title="Sair?" placement="foot" />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const columns = vi.mocked(ScrollView).mock.calls.flatMap(([props]) => [props.contentContainerStyle].flat());
+    expect(columns).toContainEqual({ paddingLeft: 59, paddingRight: 0 });
+    const around = (node: HTMLElement | null): HTMLElement[] => (node ? [node, ...around(node.parentElement)] : []);
+    expect(around(paper().parentElement).map((node) => getComputedStyle(node).justifyContent)).toContain('flex-end');
+  });
+
+  it('keeps the scrolled content to the measure it is given', () => {
+    vi.mocked(ScrollView).mockClear();
+    ask({ placement: 'foot', contentMaxWidth: 480 });
+    const columns = vi.mocked(ScrollView).mock.calls.flatMap(([props]) => [props.contentContainerStyle].flat());
+    expect(columns).toContainEqual({ paddingLeft: 400, paddingRight: 400 });
+  });
+
+  it('stands the rendered paper on the keyboard', async () => {
+    const listeners = new Map<string, (event: KeyboardEvent) => void>();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, listener);
+      return { remove: () => listeners.delete(name) } as unknown as EmitterSubscription;
+    });
+    ask({ placement: 'foot' });
+    await lay(layer(), 640);
+    const endCoordinates = { screenX: 0, screenY: 340, width: 320, height: 300 };
+    act(() => listeners.get('keyboardDidShow')?.({ endCoordinates } as KeyboardEvent));
+    await waitFor(() => expect(layer()).toHaveStyle({ paddingBottom: '300px', paddingTop: '8px' }));
+  });
+
+  it.each([
+    ['foot', '67px'],
+    ['center', '8px'],
+  ] as const)('keeps the X of a %s paper %s from its right side, with side insets', (placement, right) => {
+    render(
+      <SafeAreaInsetsContext.Provider value={{ ...NO_INSETS, left: 59, right: 59 }}>
+        <AlertDialog open title={TITLE} placement={placement} />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    expect(part('close-button').parentElement).toHaveStyle({ right });
   });
 });

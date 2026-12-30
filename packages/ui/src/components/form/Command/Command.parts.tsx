@@ -10,28 +10,35 @@ import type {
   CommandLoadingProps,
   CommandSeparatorProps,
 } from './Command.types';
+import { hairlineIn } from '../../../tokens/drawn-in';
 import { rem } from '../../../tokens/relative';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+
+/** The ink of a gradient palette; `undefined` on the theme's own paper, where each part keeps its own. */
+export const CommandInkContext = React.createContext<string | undefined>(undefined);
 
 export const CommandEmpty: React.FC<CommandEmptyProps> = ({
   message = EN_US_UI_LABELS.command.empty,
   className,
   style,
   dataTestId,
-}) => (
+}) => {
+  const ink = React.useContext(CommandInkContext);
+  return (
     <Box
       className={className}
       data-testid={dataTestId}
       sx={{
         p: 4,
         textAlign: 'center',
-        color: 'text.secondary',
+        color: ink ?? 'text.secondary',
         ...style,
       }}
     >
       <Typography variant="body2">{message}</Typography>
     </Box>
   );
+};
 
 export const CommandLoading: React.FC<CommandLoadingProps> = ({
   message = EN_US_UI_LABELS.command.loading,
@@ -40,6 +47,7 @@ export const CommandLoading: React.FC<CommandLoadingProps> = ({
   dataTestId,
 }) => {
   const theme = useTheme();
+  const ink = React.useContext(CommandInkContext);
   return (
     <Box
       className={className}
@@ -53,8 +61,8 @@ export const CommandLoading: React.FC<CommandLoadingProps> = ({
         ...style,
       }}
     >
-      <CircularProgress size={rem(theme, 24)} />
-      <Typography variant="body2" color="text.secondary">
+      <CircularProgress size={rem(theme, 24)} {...(ink && { color: 'inherit' })} />
+      <Typography variant="body2" color={ink ?? 'text.secondary'}>
         {message}
       </Typography>
     </Box>
@@ -64,4 +72,7 @@ export const CommandLoading: React.FC<CommandLoadingProps> = ({
 export const CommandSeparator: React.FC<CommandSeparatorProps> = ({
   className,
   style,
-}) => <Divider className={className} sx={{ my: 1, ...style }} />;
+}) => {
+  const ink = React.useContext(CommandInkContext);
+  return <Divider className={className} sx={{ my: 1, ...(ink && { borderColor: hairlineIn(ink) }), ...style }} />;
+};

@@ -5,6 +5,7 @@ import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { LABEL_ALPHA, LABEL_GAP_UNITS, LABEL_GLOW_BLUR, LABEL_PULSE, LABEL_SIZES, LABEL_WEIGHTS } from './Label.metrics';
 import type { LabelProps } from './Label.types';
 import { accentFor, rem } from '../../../tokens/scales';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 type Size = NonNullable<LabelProps['size']>;
 type Variant = NonNullable<LabelProps['variant']>;
@@ -43,7 +44,7 @@ export interface LabelStyleFlags {
 export const textColor = (theme: Theme, flags: LabelStyleFlags): string => {
   if (flags.error) return theme.palette.error.main;
   if (flags.disabled) return theme.palette.text.disabled;
-  if (flags.color === 'neutral') return theme.palette.text.primary;
+  if (flags.color === 'neutral') return wordHere(theme, 'primary');
   return accentFor(theme, flags.color).main;
 };
 

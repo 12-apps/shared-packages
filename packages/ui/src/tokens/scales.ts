@@ -16,6 +16,8 @@ export { rem, rems, remPx, resetRootFontCache, sxRem } from './relative';
 // Every colour by role (FUT-2593): ink roles, neutral tones, the named sets.
 export * from './ink';
 export * from './ink.core';
+// The contrast a theme declares (FUT-8028).
+export { resolveContrast, themeContrast, type UiContrast, type UiContrastOptions } from './contrast';
 // The ink of a word or an icon, held at the contrast the theme declares (FUT-8230).
 export * from './ink-for';
 // The surface and soft-signal roles (FUT-3098): `surfaces`, `softSignal`.

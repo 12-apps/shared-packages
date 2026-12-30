@@ -26,6 +26,11 @@ export interface SectionNavProps {
   layout: 'bar' | 'rail';
   /** The navigation landmark's accessible name. */
   label: string;
+  /**
+   * The slots.
+   * At 320 wide, at most four slots (`more` included) beside a `primary`: with a
+   * fifth, a long count on the last one leaves the others under 44.
+   */
   destinations: SectionNavDestination[];
   /**
    * The raised button in the middle of the bar: a menu it opens as a sheet,

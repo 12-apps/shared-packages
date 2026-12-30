@@ -20,7 +20,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 
 | prop | type | notes |
 |---|---|---|
-| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p` |
+| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p`. `pr` also takes a CSS length expression: [room at the screen's edge](#room-at-the-screens-edge) |
 | `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` `'auto'` | margin, same rules; `'auto'` takes the free room on that side, so `mt="auto"` pushes a box to the bottom of a column and `ml="auto"` to the end of a row. The parent must be a flex box on the web (`direction`, `align`, `justify` or `gap` set), or a grid: in a plain block CSS computes an auto top or bottom margin to 0 |
 | `gap` | `number` | between children; makes the box a flex container |
 | `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
@@ -37,7 +37,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
-| `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
+| `basis` | `number` `'auto'` `'50%'` `'min-content'` | `flexBasis`, in px like `width`; `'min-content'` starts the box at its longest word, so in a row that wraps the box beside it goes below only when that word does not fit (see below; web only: Yoga has no such basis, so native starts at `0`) |
 | `minHeight` | `number` `'auto'` `'50%'` `'px(56.5)'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
 | `minWidth` | `number` `'auto'` `'50%'` `'px(56.5)'` `'min-content'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content; `'min-content'` stops a wrapping label at its longest word, so it wraps between words and never inside one (web only: Yoga has no content-sized floor, so native draws the box as with no `minWidth`) |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
@@ -48,7 +48,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `tint` | `{ color: palette slot, 'text' or 'text-secondary', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`, the secondary ink for `text-secondary`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
 | `borderColor` | `divider` `field` `on-sunken` `text` `text-secondary` `text-disabled` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink, `text-secondary` the secondary ink, `text.secondary`, which the `secondary` palette slot is not, and `text-disabled` the disabled ink, `text.disabled`, for a card that is switched off; `on-sunken` is the edge of a `raised` card on the `sunken` ground: the host's `theme.uiSurfaces.borderOnSunken` on the web, the divider when it states none and on native; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
-| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is that colour stepped until its ink holds 4.5:1 (the fill a native solid `Button` paints at rest), for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
+| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is the fill a native solid `Button` paints at rest: a brand's colour (`primary`, `secondary`) as typed, a signal's stepped until its ink reads, for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
 | `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `on-sunken`, `text`, `text-secondary`, `text-disabled` and `transparent` |
 | `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text`, `text-secondary` and `text-disabled`; ignored on `divider`, `field`, `on-sunken` (a host's value may carry its own alpha) and `transparent`, without `bordered`, and on `outline` and `focusRing` |
 | `borderWidth` | `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`) |
@@ -64,12 +64,13 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows?, minTapSize? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`columns` or `rows` makes a flex box a grid while the entry holds; `rows` is web only, as `rows` is), or hold every button and link inside to a [touch floor](#a-touch-floor-under-controls-the-box-is-handed) (`minTapSize`, web only). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
+| `below` | `{ width, from?, container?, wrap?, hidden?, show?, direction?, columns?, rows?, pr?, minTapSize? }`, `{ from, … }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width`, or at least `from` ([going up](#going-up-and-between-two-widths)): wrap a row, leave the layout, turn, change the grid's columns or rows (`columns` or `rows` makes a flex box a grid while the entry holds; `rows` is web only, as `rows` is), change its right padding (`pr`), or hold every button and link inside to a [touch floor](#a-touch-floor-under-controls-the-box-is-handed) (`minTapSize`, web only). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
+| `halo` | `breathingHalo(role)`, from `@12-apps/ui/box-extras` | a ring that stays for as long as the box has it: something on the box waits for a person. It breathes from 2px at 15% to 5px at 45% and back every 1.6 s in the palette role's `main`, outside the border, over the box's own `shadow`; it takes no room and leaves `outline`, the border and its colour alone, and is drawn instead of a `doneRing`. The px are design px, so the ring follows the density and the text size. For a person who asked for less motion it stands still at 3px and 35%. The value carries its own drawing, so an app that uses none ships none |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
-| `cursor` | `pointer` `zoom-in` `default` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges |
+| `cursor` | `pointer` `zoom-in` `default` `not-allowed` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges, `not-allowed` on a choice drawn but not available now (it only draws: say why in words). Native: `pointer` and `default` only |
 | `width` `height` | `number` `'auto'` `'50%'` `'px(24)'` | what both renderers accept as a size; [`px(N)`](#a-measured-length-pxn) keeps its px at any text size |
 | `maxWidth` | `number` `'auto'` `'50%'` `'px(320)'` | the ceiling a growing box stops at across |
 | `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
@@ -191,6 +192,54 @@ focused control into view, not its row. When one such box is inside another,
 the rule written to the page later wins, not the nearer box: set it on one of
 them. Native draws nothing for either.
 
+## Room at the screen's edge
+
+Something that floats at the right edge can cover what is under it. A page that
+keeps the strip it covers in a custom property gives it to a box as `pr`, and
+the browser reads it live: with nothing there the property is unset and the
+room is the fallback.
+
+```tsx
+<Box pr="var(--edge-room, 0px)">…</Box>
+```
+
+A `below` entry takes `pr` too, for a page whose own gutter is already part of
+the strip on the narrowest screens:
+
+```tsx
+<Box container="ground">
+  <Box below={[
+    { container: 'ground', from: 'px(328)', width: 'px(568)', pr: 'var(--edge-room, 0px)' },
+    { container: 'ground', width: 'px(328)', pr: 'max(0px, calc(var(--edge-room, 0px) - 16px))' },
+  ]}>…</Box>
+</Box>
+```
+
+Inside `AppFrame.Main`, `endRoom` does this for the whole page. Native has no
+custom property: an expression draws nothing there and the side keeps what is
+under it (the box's own `pr`, `px` or `p`); spacing units in an entry are drawn.
+`RowButton`, `TargetCard` and `Screen` take spacing units only.
+
+## A name beside its value
+
+A long name and an amount on one line: the words fold beside the amount, the
+amount goes below only when the longest word no longer fits beside it, and a
+word is cut only when it is wider than the whole line.
+
+```tsx
+<Box direction="row" wrap columnGap={1}>
+  <Box grow={1} shrink={1} basis="min-content" minWidth={0}>
+    <Text wrapAnywhere="break-word">{name}</Text>
+  </Box>
+  <Box ml="auto"><Text noWrap>{amount}</Text></Box>
+</Box>
+```
+
+Both halves are needed. `wrapAnywhere` alone (`overflow-wrap: anywhere`) takes
+the longest word out of the min-content width, so the box starts at one letter
+and the amount never goes below. On native the box starts at `0`, so the amount
+stays beside the name and a word that does not fit is broken.
+
 ## A scroller that keeps its end in view
 
 `scroll="end"` scrolls to the end once the box is laid out and again whenever
@@ -242,7 +291,12 @@ ink="onTint"`.
 ## Words on a fill
 
 State the fill with `bg`, never through `sx`, and name the ink with the fill's
-colour: `onFill` is then calculated on what the `Box` painted.
+colour: `onFill` is then calculated on what the `Box` painted. The plain inks need no
+name. The `Box` hands every ink down as the theme typed it and says which fill it
+painted; what writes straight on that fill (a label, a `Text` with no `color` or
+`secondary`, and on the web your own words that state no `color`) keeps the typed
+ink where it reads there at the declared contrast, and takes the nearest ink that
+does where it does not.
 
 ```tsx
 <Box bg="primary" p={2}>
@@ -250,9 +304,32 @@ colour: `onFill` is then calculated on what the `Box` painted.
 </Box>
 ```
 
-A host theme inside the `Box` keeps that fill. A `bg="paper"`, a `Card` that
-paints a paper, or anything opened over the page from it (a dialog, a menu, a
-popover) is on the page again.
+Paper inside a filled `Box` is a `Card` or a `Box` with `bg="paper"`. Those two,
+a part with an opaque paper of its own (a `Menubar`), and anything opened over the
+page (a dialog, a menu, a popover) are on the page again; a `glass` card is held
+on the mix of its paper and the fill.
+A see-through wash a part of the package lays on the fill (a `section` `Card`, a
+`Banner`, a chosen card of a `RadioGroup`) is counted with it.
+
+**A paper you paint yourself inside a filled `Box` keeps the fill's ink.** No one
+knows of a ground drawn with `sx`, a `style`, a raw `Paper` or a raw `View`: plain
+words and `Text` on it take the ink of the fill, and so do a label and a helper, so
+they can become unreadable, white on a white paper (on native a bare word is never
+drawn in a `View`, so there it is `Text`, a label or a helper). Put a `Box` with `bg="paper"`
+directly inside it, and its words have the page's inks again:
+
+```tsx
+<Box bg="danger">
+  <div style={{ backgroundColor: 'white' }}>
+    <Box bg="paper">Plain words and <Text>Text</Text> read as on the page</Box>
+  </div>
+</Box>
+```
+
+The `Box` paints the theme's paper over yours; with nothing else on that ground, use
+the `Box`, or a `Card`, in its place.
+
+A host theme inside the `Box` keeps the fill.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 `onFill` is calculated on the two together.
 

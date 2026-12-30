@@ -3,11 +3,13 @@
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import Box from '@mui/material/Box/index.js';
 import React from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { SECTION_HEADER } from './SettingsLayout.metrics';
 import { displayAcrossRail, TOUCH_TARGET } from './SettingsLayout.styles';
 import type { SettingsLayoutProps, SettingsRailBreakpoint } from './SettingsLayout.types';
 import { rem, sxRem } from '../../../tokens/relative';
+import { ownPaper } from '../../../tokens/own-paper';
 
 const { title: TITLE, description: DESCRIPTION } = SECTION_HEADER;
 
@@ -85,7 +87,7 @@ function HeaderText({
  * keeps the accessible name — the visible text is the section, not the verb, so
  * a screen reader still hears "Voltar" rather than being handed an icon.
  */
-export function SettingsSectionHeader({
+export const SettingsSectionHeader = asPage(function SettingsSectionHeader({
   href,
   backLabel,
   title,
@@ -120,7 +122,7 @@ export function SettingsSectionHeader({
         // `paper` against a `default` panel rather than a hand-picked grey, so
         // it tracks the host's theme (and its dark mode) instead of being a
         // light-mode constant that goes wrong the moment the palette does.
-        bgcolor: 'background.paper',
+        ...ownPaper(theme),
         px: SECTION_HEADER.padding,
         pt: SECTION_HEADER.padding,
         pb: SECTION_HEADER.padding,
@@ -161,4 +163,4 @@ export function SettingsSectionHeader({
       <HeaderText title={title} description={description} />
     </Box>
   );
-}
+});

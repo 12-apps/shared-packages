@@ -13,6 +13,7 @@ import { UiProvider } from '../../../provider/index.native';
 import { alpha, getContrastRatio } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box/Box.native';
 
 const theme = createUiTheme();
 const { palette } = theme;
@@ -319,9 +320,22 @@ describe('Menubar (native), its paint', () => {
     expect([fill, ink]).toEqual([css(palette[color].main), css(palette[color].contrastText)]);
   });
 
-  it('is transparent when asked, and keeps its ink', () => {
+  it('is transparent when asked, in the ink of the page under it', () => {
     const { fill, ink } = paint({ color: 'primary', transparent: true });
-    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.primary.contrastText)]);
+    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.text.primary)]);
+  });
+
+  it.each(
+    ([['light', undefined], ['dark', undefined], ['light', '#1e293b'], ['dark', '#d8337b']] as const).flatMap(([mode, primary]) =>
+      (['primary', 'secondary'] as const).map((color) => [mode, primary, color] as const),
+    ),
+  )('is transparent in an ink that reads on the filled Box around it, in %s with %s, %s', (mode, primary, color) => {
+    render(
+      <UiProvider theme={{ mode, palette: primary ? { primary } : {} }}>
+        <Box bg="primary" bgStep="solid" dataTestId="fill">{draw({ color, transparent: true })}</Box>
+      </UiProvider>,
+    );
+    expect(getContrastRatio(inkOf('Help'), styleOf(screen.getByTestId('fill')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([

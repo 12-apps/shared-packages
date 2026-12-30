@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { expect, within } from 'storybook/test';
 
 import { ToggleGroup } from './ToggleGroup.native';
+import { tinted } from './ToggleGroup.tint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /** The native group as a refused form field: the error says what to choose. */
@@ -68,6 +69,7 @@ function FramedCases(): React.JSX.Element {
     { title: 'A disabled part', options: [...SYSTEMS.slice(0, 2), { ...SYSTEMS[2]!, disabled: true }] },
     { title: 'Disabled, the chosen part included', disabled: true },
     { title: 'Quiet selection', selection: 'quiet' as const },
+    { title: 'Tinted selection', selection: tinted },
     { title: 'Too long for its part', options: [{ value: 'windows', label: 'Windows 11 para computadores de balcão' }, ...SYSTEMS.slice(1)] },
   ];
   return (

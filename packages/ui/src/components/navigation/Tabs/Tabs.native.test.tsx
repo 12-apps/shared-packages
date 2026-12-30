@@ -323,7 +323,7 @@ describe('tabsPaint', () => {
   it('grounds the selected pill, and washes a pressed one', () => {
     const pills = paint({ variant: 'pills' });
     expect(pills.tab(on).backgroundColor).toBe(theme.palette.primary.main);
-    expect(pills.tab({ ...on, pressed: true }).backgroundColor).toBe(theme.palette.primary.dark);
+    expect(pills.tab({ ...on, pressed: true }).backgroundColor).toBe(theme.palette.primary.hover);
     expect(pills.tab({ ...off, pressed: true }).backgroundColor).toBe(alpha(theme.palette.primary.main, 0.08));
     expect(pills.indicator).toBeNull();
   });

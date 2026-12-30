@@ -1,5 +1,7 @@
 import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box.base';
 import { alpha, blend } from '../../../tokens/color';
+import { isBrand } from '../../../tokens/brand-fill';
+import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
@@ -8,6 +10,8 @@ import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../.
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
+import type { ColorValue } from '../../../tokens/vocabulary';
+import { numberOn } from '../../../tokens/words-on-fill';
 
 /**
  * EVERY COLOUR A BOX DRAWS, resolved once for both renderers: `box-layout.ts`
@@ -50,7 +54,7 @@ const typedThemes = new WeakMap<object, Map<string | undefined, object>>();
 
 /**
  * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): an ink
- * moved to read on the page can move the wrong way there, so a word or an icon keeps the one the theme typed.
+ * moved to read on the page can move the wrong way there, so all of them are handed down as the theme typed them.
  * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
  * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
  * `painted` is what the Box paints, step and all, and lets through what lies around where it is see-through: a word that
@@ -64,7 +68,7 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
   const page = backOnPage(theme);
   const around = fillAround(theme) ?? plainSurfaces(page);
   const fill = painted === undefined ? undefined : [...new Set(paintedOver([painted], around))];
-  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill } });
+  const typed = handedTheme({ ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill, as: painted === undefined ? undefined : numberOn(page.palette, painted) } });
   typedThemes.set(theme, perFill.set(painted, typed));
   return typed;
 };
@@ -95,8 +99,8 @@ export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }
   return isAsTyped(theme) ? backOnPage(theme) : theme;
 }
 
-/** What `bgStep="solid"` paints for a role: `Text`'s `ink="onSolid"` is calculated on it. */
-export const solidFill = (role: Pick<UiTheme['palette']['primary'], 'main' | 'contrastText'>): string => solidLook(role).ground;
+/** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
+export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
 
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
@@ -109,7 +113,7 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
-  return step === 'solid' ? solidFill(theme.palette[bg]) : theme.palette[bg].main;
+  return step === 'solid' ? solidFill(theme, bg) : theme.palette[bg].main;
 }
 
 /** The theme inks a tint or a border may name: the body ink, the secondary one and (a border only) the disabled one. */

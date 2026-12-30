@@ -2,6 +2,7 @@ import React from 'react';
 import { useChartHeight, usePlotArea } from 'recharts';
 
 import { PIE, presetOf } from './Chart.metrics';
+import { headerInk } from './Chart.words';
 import type { ChartRenderContext } from './chart-context';
 import { centreTexts } from './chart-reading.base';
 import { cutWords, faceOf, ROUNDING, shareToFit, widthOf, type Face } from './chart-words';
@@ -77,7 +78,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
   const top = middle - heights.reduce((sum, one) => sum + one, 0) / 2;
   const stacked = heights.map((one, i) => top + heights.slice(0, i).reduce((sum, before) => sum + before, 0) + one / 2);
 
-  const ink = ctx.props.variant === 'neon' ? uiInk(ctx.theme).dataVizNeon.accent : ctx.theme.palette.text.primary;
+  const ink = ctx.props.variant === 'neon' ? uiInk(ctx.theme).dataVizNeon.accent : headerInk(ctx.theme, 'primary', ctx.props);
   return (
     <text ref={text} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: ctx.sizeStyles.fontSize }}>
       {parts.map(({ part, words }, i) => {
@@ -90,7 +91,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
             key={part}
             x="50%"
             y={inPlace ? height / 2 + CENTRE_SHIFT[part] * type : stacked[i]}
-            style={{ fontSize: `${em * share}em`, fontWeight, fill: part === 'label' ? ctx.theme.palette.text.secondary : ink }}
+            style={{ fontSize: `${em * share}em`, fontWeight, fill: part === 'label' ? headerInk(ctx.theme, 'secondary', ctx.props) : ink }}
           >
             {isCut ? cutWords(words, room, width) : words}
           </tspan>

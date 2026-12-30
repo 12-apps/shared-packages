@@ -9,7 +9,7 @@ import { Section } from './Section';
 
 const glyph = <Icon name="Add" />;
 
-/** The host's half: a bar of verbs that writes down the last one it was asked for. */
+/** The host's half: a bar of verbs that writes down the last one it was asked for, and a bar with a count on its last slot. */
 export function SectionNavSection(): React.JSX.Element {
   const [asked, setAsked] = React.useState('-');
   const slot = (id: string, label: string, more: Partial<SectionNavDestination> = {}): SectionNavDestination => ({
@@ -34,6 +34,21 @@ export function SectionNavSection(): React.JSX.Element {
             slot('more', 'Mais opções', { quietBadge: 3 }),
           ]}
           primary={{ label: 'Receber tudo', icon: glyph, onSelect: () => setAsked('pay') }}
+        />
+      </Box>
+      <Box pt={3}>
+        <SectionNav
+          layout="bar"
+          label="Turno"
+          copy={PT_BR_SECTION_NAV_COPY}
+          dataTestId="places"
+          destinations={[
+            slot('tables', 'Mesas e comandas', { active: true }),
+            slot('reservations', 'Reservas de hoje'),
+            slot('service', 'Atendimentos', { dimmed: true }),
+            slot('close', 'Fechamento', { badge: 120 }),
+          ]}
+          primary={{ label: 'Adicionar itens', icon: glyph, onSelect: () => setAsked('add') }}
         />
       </Box>
       <Text testID="section-nav-asked">{asked}</Text>

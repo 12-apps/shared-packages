@@ -20,7 +20,10 @@ describe('the MUI bridge', () => {
   it.each(['light', 'dark'] as const)('round-trips a %s UiTheme through createTheme', (mode) => {
     const ui = createUiTheme({ mode, palette: { primary: '#00897b' } });
     const back = uiThemeFromMui(createTheme(muiThemeOptionsFrom(ui)));
-    expect(comparable(back)).toEqual(comparable(ui));
+    // MUI has no `neutral` slot to carry an ink in: a reader asks `inkFor`, which calculates it once for the theme.
+    const { ink, ...neutral } = ui.palette.neutral;
+    expect(ink).toBeDefined();
+    expect(comparable(back)).toEqual(comparable({ ...ui, palette: { ...ui.palette, neutral } }));
     expect(back.spacing(3)).toBe(ui.spacing(3));
   });
 

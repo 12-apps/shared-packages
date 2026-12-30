@@ -25,11 +25,14 @@ node scripts/harness-install.mjs --only harness/native   # one of them
 ```
 
 `harness/native` installs `@12-apps/ui`, `@12-apps/card-terminal` for the charge
-screens of its `./react`, `@12-apps/notifications` for its mail preview page
+screens of its `./react`, `@12-apps/integration-log-ui` for its diagnostics
+screen (`?view=integration-log`) with the `@12-apps/wiring` that types its
+manifest, `@12-apps/notifications` for its mail preview page
 (`?view=email-previews`) and its toast host (`?view=toast-host`), `@12-apps/pwa` for its pull and its
 invite, `@12-apps/auth` for its session (`./react/session`), plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `app-shell/react/server-data-views` and `observability-frontend/react`, both drawn at `?view=route`,
+`app-shell/react` (`createNativeAppShell`), drawn at `?view=shell`,
 `entitlements/react/plan-compare`, the `observability-frontend` root, `observability-frontend/report`,
 `payments-frontend/hosted-return`, `payments-frontend/locales`,
 `rbac/react/labels`; `payments-frontend/tender-split` is a screen, drawn by its
@@ -41,7 +44,8 @@ install; `check-bundle.mjs` proves none reaches the bundle.) `harness/backend`'s
 consumer's multi-device gate does, except the two of `payments-frontend`, whose
 own `narrow-entries.test.ts` pins their native graph. It walks one entry no screen here imports, `rbac/react/store-chain`
 (FUT-8315), a port with no screen of its own, and one with a single build for every platform
-and so no `react-native` condition, `media-player/youtube-url` (FUT-7782). Then, from `harness/native`: `npm test` type-checks against the
+and so no `react-native` condition, `media-player/youtube-url` (FUT-7782). `media-player/react` is drawn from ui, so its own
+`react-entry.test.ts` reads its published graph instead (FUT-9438). Then, from `harness/native`: `npm test` type-checks against the
 tarball's native declarations, exports the android bundle through Metro and
 reads it (`scripts/check-bundle.mjs`), and runs Playwright against the web
 export (react-native-web in Chromium). `HARNESS_CHROMIUM_PATH=/path/to/chrome`

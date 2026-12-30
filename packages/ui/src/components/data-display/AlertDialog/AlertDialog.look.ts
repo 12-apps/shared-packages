@@ -1,9 +1,10 @@
 import { alpha, type Theme } from '@mui/material/styles/index.js';
 
 import type { AlertDialogProps } from './AlertDialog.types';
-import { ALERT_DIALOG_CLOSE, ALERT_DIALOG_PAPER } from './AlertDialog.metrics';
+import { ALERT_DIALOG_CLOSE, ALERT_DIALOG_FOOT, ALERT_DIALOG_PAPER } from './AlertDialog.metrics';
 import { blend, rgbValues } from '../../../tokens/color';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
+import { rem } from '../../../tokens/relative';
 import { BOUNDARY_MIN_CONTRAST, exactRatio, heldText, inkOn, stepUntilHeld } from '../../form/Button/Button.hover';
 import { dialogPaper } from '../../form/Form/Form.ink';
 
@@ -43,4 +44,26 @@ export function dialogCloseInk(theme: Theme, variant: Variant): string {
   } catch {
     return muted;
   }
+}
+
+/**
+ * At the foot of its place: the paper across it, its content no wider than the
+ * measure, and, in a `container`, the dialog and its veil held to that element.
+ */
+export function footStyle(theme: Theme, contentMaxWidth?: number, held?: boolean) {
+  const radius = theme.spacing(ALERT_DIALOG_PAPER.radiusUnits);
+  const measure =
+    contentMaxWidth === undefined ? null : `max(0px, (100% - ${rem(theme, contentMaxWidth)}) / 2)`;
+  return {
+    ...(held && { position: 'absolute' as const, '& .MuiBackdrop-root': { position: 'absolute' as const } }),
+    '& .MuiDialog-container': { alignItems: 'flex-end' },
+    '& .MuiDialog-paper': {
+      margin: 0,
+      width: '100%',
+      maxWidth: 'none',
+      borderRadius: `${radius} ${radius} 0 0`,
+      ...(measure !== null && { paddingLeft: measure, paddingRight: measure }),
+      paddingBottom: theme.spacing(ALERT_DIALOG_FOOT.bottomUnits),
+    },
+  };
 }

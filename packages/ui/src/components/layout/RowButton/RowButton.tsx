@@ -56,14 +56,14 @@ const RING: SxProps<Theme> = {
 
 const DISABLED: SxProps<Theme> = { '&:disabled': { cursor: 'default' } };
 
-/** The states over the row's layout: `plain` keeps the caller's look, a named `focusRing` replaces the row's own. */
-const statesFor = ({ plain, hover, cover, inline }: Pick<RowButtonProps, 'plain' | 'hover' | 'cover' | 'inline'>, ownRing: boolean): SxProps<Theme>[] => [
+/** The states over the row's layout: `plain` keeps the caller's look, a named `focusRing` replaces the row's own, `cursor="not-allowed"` stays while disabled. */
+const statesFor = ({ plain, hover, cover, inline }: Pick<RowButtonProps, 'plain' | 'hover' | 'cover' | 'inline'>, ownRing: boolean, refuses: boolean): SxProps<Theme>[] => [
   ...(plain || hover === 'ink' ? [] : [HOVER]),
   ...(hover === 'ink' ? [HOVER_INK] : []),
   ...(cover ? [COVER] : []),
   ...(inline ? [INLINE] : []),
   ...(plain || !ownRing ? [] : [RING]),
-  DISABLED,
+  ...(refuses ? [] : [DISABLED]),
 ];
 
 /**
@@ -89,7 +89,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
       aria-current={current ? 'true' : undefined}
       {...rowState({ role, checked, pressed })}
       data-testid={resolveTestId(layout)}
-      sx={[RESETS, resolved, ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor({ plain, hover, cover, inline }, layout.focusRing === undefined)] as SxProps<Theme>}
+      sx={[RESETS, resolved, ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor({ plain, hover, cover, inline }, layout.focusRing === undefined, layout.cursor === 'not-allowed')] as SxProps<Theme>}
     >
       {children}
     </MuiBox>

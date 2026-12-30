@@ -15,7 +15,7 @@ import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
-import { doneRingOf } from './box-done-ring.native';
+import { ringOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import { boxStates, HIDDEN } from './box-states.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
@@ -343,7 +343,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   if (layout.flow === 'none') {
     return <Unboxed {...heading} {...a11y} {...onLayoutProp(onLayout)} {...rest} ref={ref} box={{ ...props, component, onLayout, style }} testID={testID} hidden={hidden} style={style}>{children}</Unboxed>;
   }
-  const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
+  const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {
     return (
       <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>

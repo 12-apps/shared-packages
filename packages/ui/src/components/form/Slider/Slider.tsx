@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
 import { withDefaults } from '../../../utils/withDefaults';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 import { sliderSx } from './Slider.styles';
 import type { SliderFlags } from './Slider.styles';
@@ -83,14 +84,14 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>((props, ref) => {
             <Typography
               variant="body2"
               fontWeight={500}
-              color="text.primary"
+              sx={{ color: (theme) => wordHere(theme, 'primary') }}
               data-testid={testId('label')}
             >
               {label}
             </Typography>
           )}
           {showValue && (
-            <Typography variant="body2" color="text.secondary" data-testid={testId('value-label')}>
+            <Typography variant="body2" sx={{ color: (theme) => wordHere(theme, 'secondary') }} data-testid={testId('value-label')}>
               {displayValueOf(value, unit, formatValue)}
             </Typography>
           )}

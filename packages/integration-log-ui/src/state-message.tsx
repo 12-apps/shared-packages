@@ -1,11 +1,8 @@
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
+import { Progress } from '@12-apps/ui/data-display/Progress';
+import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
 import type { JSX } from 'react';
-
-import { BUTTON_FOCUS_RING } from './segmented';
 
 interface StateAction {
   label: string;
@@ -24,31 +21,36 @@ interface StateMessageProps {
 /** One card for every non-data state: loading, empty, error (with its retry) and prompts. */
 export function StateMessage({ kind, text, actions = [], testId }: StateMessageProps): JSX.Element {
   return (
-    <Paper
-      variant="outlined"
+    <Box
+      align="center"
+      gap={1.5}
+      p={3}
+      bg="paper"
+      bordered
+      radius="1x"
       role={kind === 'error' ? 'alert' : 'status'}
-      data-testid={testId}
-      sx={{ p: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, textAlign: 'center' }}
+      dataTestId={testId}
     >
-      {kind === 'loading' ? <CircularProgress size={24} aria-hidden /> : null}
-      <Typography color={kind === 'error' ? 'error' : 'text.secondary'} sx={{ overflowWrap: 'anywhere' }}>
+      {kind === 'loading' ? <Progress variant="circular" circularSize={24} aria-hidden /> : null}
+      <Text align="center" color={kind === 'error' ? 'danger' : 'secondary'} wrapAnywhere>
         {text}
-      </Typography>
+      </Text>
       {actions.length > 0 ? (
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <Box direction="row" wrap justify="center" gap={1}>
           {actions.map((action) => (
             <Button
               key={action.label}
-              variant="outlined"
+              variant="outline"
+              size="sm"
+              minTapHeight={40}
               onClick={action.onClick}
-              sx={{ minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
-              data-testid={action.testId}
+              dataTestId={action.testId}
             >
               {action.label}
             </Button>
           ))}
         </Box>
       ) : null}
-    </Paper>
+    </Box>
   );
 }

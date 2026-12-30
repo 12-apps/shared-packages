@@ -8,6 +8,7 @@ import { MenubarSeparator } from './Menubar.separator.native';
 import type { MenubarGroupProps, MenubarItem, MenubarProps } from './Menubar.types.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
+import { asPage } from '../../../platform/as-page.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -107,7 +108,7 @@ function BarContent({ ink, ...props }: MenubarProps & { ink: string }): React.JS
  * has children. A bar wider than its room scrolls sideways; the scroller is the
  * named toolbar itself.
  */
-export function Menubar(props: MenubarProps): React.JSX.Element {
+export const Menubar = asPage(function Menubar(props: MenubarProps): React.JSX.Element {
   const { ariaLabel, size = 'md', orientation, loading = false, fullWidth = true, pulse = false, style } = props;
   const theme = useUiTheme();
   const fade = usePulse(pulse);
@@ -147,8 +148,7 @@ export function Menubar(props: MenubarProps): React.JSX.Element {
       )}
     </Animated.View>
   );
-}
-Menubar.displayName = 'Menubar';
+}, ({ transparent, variant }) => ({ off: transparent || variant === 'glass' }));
 (Menubar as InlineLevel).inlineLevel = false;
 
 /** A button of its own with a menu under it, in the caller's bar. */

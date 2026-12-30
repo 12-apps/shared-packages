@@ -71,9 +71,10 @@ export interface TextBelow {
  *   ground. Use it for a brand label on a row that is selected or pressed (a
  *   checked chip, a pressed action).
  * - `onSolid`: the ink on a `Box` with `bgStep="solid"`, the pair a native
- *   solid `Button` draws at rest: a fill stepped to hold the role's own ink,
- *   where `onFill` on `main` may have to draw the other one. Inside a filled
- *   `Box` both read the fill it paints, so naming the other one still holds.
+ *   solid `Button` draws at rest: a brand's colour as typed, under the ink that
+ *   reads on it, or a signal's stepped to hold the role's own ink, where
+ *   `onFill` on `main` may have to draw the other one. Inside a filled `Box`
+ *   both read the fill it paints, so naming the other one still holds.
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
@@ -155,8 +156,14 @@ export interface TextBaseProps {
    * name stops pushing its row wider). A name, an address or a link a user
    * typed. React Native already breaks a word that does not fit, so there it
    * is accepted and changes nothing.
+   *
+   * `'break-word'` breaks a word only when it is wider than a whole line, and
+   * keeps the longest word in the box's min-content width
+   * (`overflow-wrap: break-word`): a layout sized from its content still knows
+   * how wide that word is, as a `Box` with `basis="min-content"` does. The same
+   * on native, where both values change nothing.
    */
-  wrapAnywhere?: boolean;
+  wrapAnywhere?: boolean | 'break-word';
   /**
    * Keep the text's own line breaks and indentation, and still wrap a long
    * line: `white-space: pre-wrap` on the web, for a payload, an address or a
