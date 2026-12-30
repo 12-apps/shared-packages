@@ -9,6 +9,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { RbacView } from './RbacView';
 import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
@@ -17,7 +18,6 @@ import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { IntegrationLogView } from './IntegrationLogView';
 import { NotificationsSection } from './NotificationsSection';
-import { RbacView } from './RbacView';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ShellSection } from './ShellSection';
@@ -37,6 +37,7 @@ const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 't
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element> = {
   camera: () => <CameraSection />,
+  rbac: () => <RbacView />,
   autocomplete: () => <AutocompleteSections />,
   'creatable-select': () => <CreatableSelectSections />,
   'select-list': () => <SelectListSections />,
@@ -48,7 +49,6 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   shell: (mode) => <ShellSection mode={mode} />,
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
-  rbac: () => <RbacView />,
   'choice-edge': () => <EdgePairs />,
 };
 
@@ -86,6 +86,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `PortalHost` mounted at the root, and `?view=tutorial` the tour over its
  * targets, under one too.
  * `?view=creatable-select` is the CreatableSelect's, the same way.
+ * `?view=rbac` is the roles, the roster and one member of
+ * `@12-apps/rbac/react`, the same way.
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
@@ -101,8 +103,7 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
  * mounted at the root. `?view=notifications` is the bell, the panel and the
- * preferences screen of `@12-apps/notifications/react`, the same way, and `?view=rbac`
- * the roles, the roster and one member of `@12-apps/rbac/react`. The toast container and the
+ * preferences screen of `@12-apps/notifications/react`, the same way. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */
