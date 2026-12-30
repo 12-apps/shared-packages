@@ -1,4 +1,5 @@
-import { ACCESS_TOKEN_TTL_SECONDS, signAccessToken } from "./access-token";
+import { ACCESS_TOKEN_TTL_SECONDS } from "./access-token";
+import { hostClaimsFor, issueAccessToken, issueForSuccessor } from "./access-token-issue";
 import { AuthorizationCodeError, verifyCode } from "./authorization-code";
 import { providerFromRedirectUris } from "./clients";
 import type { McpConnectionRecording, McpOauthContext } from "./context";
@@ -194,6 +195,10 @@ async function handleAuthorizationCode(
 
   const scopes = verified.scope.split(/\s+/).filter(Boolean);
 
+  const holder = { email: verified.email, subject: verified.sub, clientId: verified.clientId, scopes };
+  // Before the refresh token is stored: a host that cannot answer leaves no orphan row.
+  const claims = await hostClaimsFor(context, holder);
+
   const refresh = await issueRefreshToken(
     { store: context.stores.refreshTokens, ttlMs: context.refreshTokenTtlMs, hashNamespace: context.issuerPath },
     {
@@ -204,17 +209,12 @@ async function handleAuthorizationCode(
     },
   );
 
-  const accessToken = await signAccessToken(context.signingKey, {
-    email: verified.email,
-    subject: verified.sub,
-    clientId: verified.clientId,
-    refreshTokenHash: hashTokenIn(context.issuerPath, refresh.refreshToken),
-    scopes,
+  const accessToken = await issueAccessToken(
+    context,
     origin,
-    resourcePath: context.resourcePath,
-    issuerPath: context.issuerPath,
-    ttlSeconds: context.accessTokenTtlSeconds,
-  });
+    { ...holder, refreshTokenHash: hashTokenIn(context.issuerPath, refresh.refreshToken) },
+    claims,
+  );
   if (!accessToken) {
     // No signing key configured while the surface is on — refuse rather than fall
     // back to a weaker mode (safe-by-default).
@@ -241,17 +241,18 @@ async function prepareRefreshAccessToken(
   origin: string,
   candidate: Pick<NewRefreshToken, "tokenHash" | "userEmail" | "userSub" | "clientId" | "scopes">,
 ): Promise<string> {
-  const accessToken = await signAccessToken(context.signingKey, {
+  const holder = {
     email: candidate.userEmail,
     subject: candidate.userSub,
     clientId: candidate.clientId,
-    refreshTokenHash: candidate.tokenHash,
     scopes: candidate.scopes,
+  };
+  const accessToken = await issueAccessToken(
+    context,
     origin,
-    resourcePath: context.resourcePath,
-    issuerPath: context.issuerPath,
-    ttlSeconds: context.accessTokenTtlSeconds,
-  });
+    { ...holder, refreshTokenHash: candidate.tokenHash },
+    await hostClaimsFor(context, holder),
+  );
   if (!accessToken) throw new RefreshSigningUnavailable();
   return accessToken;
 }
@@ -318,16 +319,12 @@ async function handleRefreshToken(
 
   const accessToken = prepared.hash === hashTokenIn(context.issuerPath, rotated.refreshToken)
     ? prepared.accessToken
-    : await signAccessToken(context.signingKey, {
+    : await issueForSuccessor(context, origin, {
       email: identity.userEmail,
       subject: identity.userSub,
       clientId,
       refreshTokenHash: hashTokenIn(context.issuerPath, rotated.refreshToken),
       scopes: rotated.scopes,
-      origin,
-      resourcePath: context.resourcePath,
-      issuerPath: context.issuerPath,
-      ttlSeconds: context.accessTokenTtlSeconds,
     });
   if (!accessToken) return tokenError("invalid_request", 400, "token issuance unavailable");
 

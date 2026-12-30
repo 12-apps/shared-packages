@@ -48,6 +48,7 @@ export interface RefundSeriesRow extends RefundRetryState {
   boundTo: string;
   amountCents: number | null;
   cause: string | null;
+  /** When it was settled; with a `nextAt` beside it, the money is back and the host may still have to be told (FUT-8466). */
   settledAt: string | null;
   settledHow: RefundSeriesSettlement | null;
   /**
@@ -83,6 +84,9 @@ export interface RefundRetryStore {
   insert(row: NewRefundSeriesRow): Promise<RefundSeriesRow | null>;
   /** Write `row` if the stored version is still `version`; answers the stored row (version + 1), or null when it moved. */
   saveIf(row: RefundSeriesRow, version: number): Promise<RefundSeriesRow | null>;
-  /** Unsettled, not exhausted rows whose `nextAt` came, oldest first. One indexed query. */
+  /**
+   * Not exhausted rows whose `nextAt` came, oldest first: the live ones, and those settled as money back whose host
+   * may not have been told (a settled row has a `nextAt` for no other reason). One indexed query.
+   */
   due(now: Date, limit: number): Promise<RefundSeriesRow[]>;
 }
