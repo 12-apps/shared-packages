@@ -8,6 +8,7 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { createUiTheme } from '../../../tokens/theme';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
+import { paperWash } from './Button.paper';
 import type { ButtonProps } from './Button.types';
 
 /** The web half of `paperGround`: an outline button that brings its own paper. */
@@ -44,6 +45,12 @@ describe.each(['light', 'dark'] as const)('Button on its own paper (web), %s', (
     expect(hoverOf(written)).toContain(`background-image:linear-gradient(${tint},${tint})`);
   });
 
+  it('is filled at rest too, where a plain outline is not', () => {
+    const atRest = (written: string): string => written.split('}')[0] ?? '';
+    expect(atRest(css({ ground: paperGround() }, mode))).toContain(`background-color:${paper}`);
+    expect(atRest(css({}, mode))).not.toContain(`background-color:${paper}`);
+  });
+
   it('lays the wash it is told', () => {
     expect(hoverOf(css({ ground: paperGround({ wash: 0.08 }) }, mode))).toContain(flat(alpha(palette.primary.main, 0.08)));
   });
@@ -68,6 +75,10 @@ describe('Button on its own paper (web)', () => {
     [-1, 0],
   ])('draws a wash of %s as %s, all the label is held under', (asked, drawn) => {
     expect(hoverOf(css({ ground: paperGround({ wash: asked }) }))).toContain(flat(alpha(main, drawn)));
+  });
+
+  it('never hands on a share under zero', () => {
+    expect(paperWash({ wash: -1 })).toBe(0);
   });
 
   it.each(['solid', 'text', 'ghost', 'glass', 'gradient'] as const)('leaves a %s button as it was', (variant) => {

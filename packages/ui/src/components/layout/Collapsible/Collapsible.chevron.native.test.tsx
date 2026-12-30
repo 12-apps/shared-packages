@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccessibilityInfo, Animated } from 'react-native';
 
@@ -25,6 +26,11 @@ describe('CollapsibleChevron (native)', () => {
     unmount();
     render(tree(true));
     expect(turned()).toBe('rotate(180deg)');
+  });
+
+  it('is drawn open from the first markup, before any effect runs', () => {
+    expect(renderToString(tree(true))).toContain('rotate(180deg)');
+    expect(renderToString(tree(false))).toContain('rotate(0deg)');
   });
 
   it.each([

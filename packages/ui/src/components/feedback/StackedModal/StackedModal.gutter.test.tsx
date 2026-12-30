@@ -32,6 +32,11 @@ describe('StackedModal gutter', () => {
     expect(css('box').padding).toBe('0px');
   });
 
+  it('leaves no gutter attribute on the bar', () => {
+    render(panel({ gutter: 0.75 }));
+    expect(screen.getByTestId('p-header')).not.toHaveAttribute('gutter');
+  });
+
   it('counts the gutter in the spacing step of the theme', () => {
     render(<ThemeProvider theme={createTheme({ spacing: 10 })}>{panel({ gutter: 0.5 })}</ThemeProvider>);
     expect(css('p-header').padding).toBe('5px');

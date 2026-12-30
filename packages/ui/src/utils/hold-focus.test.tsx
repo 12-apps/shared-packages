@@ -48,6 +48,15 @@ describe('holdFocusByTestId (web)', () => {
     expect(focusedControl()?.testId).toBe('late');
   });
 
+  it('stops trying once the page is gone', () => {
+    render(<>{button('go')}</>);
+    const focus = vi.spyOn(screen.getByTestId('go'), 'focus');
+    holdFocusByTestId(['go']);
+    vi.stubGlobal('document', undefined);
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(focus).not.toHaveBeenCalled();
+  });
+
   it('does not focus again what already has the focus', () => {
     render(<>{button('go')}</>);
     const focus = vi.spyOn(screen.getByTestId('go'), 'focus');
