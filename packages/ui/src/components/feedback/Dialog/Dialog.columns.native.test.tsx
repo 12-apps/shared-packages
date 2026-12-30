@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Dimensions, View } from 'react-native';
+import { Dimensions, Text, View } from 'react-native';
 import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -238,6 +238,36 @@ describe('Dialog footerHidden (native)', () => {
     );
     expect(['in-content', 'in-column', 'in-box'].map((id) => styleOf(id).display)).toEqual(['flex', 'flex', 'flex']);
     expect(styleOf('actions').display).toBe('none');
+  });
+
+  it('with no columns, keeps a box\'s own row beside its words and folds a footer a fragment groups', () => {
+    setWindow(390, 800);
+    render(
+      <Dialog open showCloseButton={false} placement={placeByWidth({ footerHidden: true })}>
+        <View>
+          <Text>row words</Text>
+          <DialogActions testID="in-box">
+            <View />
+          </DialogActions>
+        </View>
+        <>
+          <DialogActions testID="grouped">
+            <View />
+          </DialogActions>
+        </>
+      </Dialog>,
+    );
+    expect([styleOf('in-box').display, styleOf('grouped').display]).toEqual(['flex', 'none']);
+  });
+
+  it('draws loose words as text in a body with a fold', () => {
+    setWindow(390, 800);
+    render(
+      <Dialog open showCloseButton={false} placement={placeByWidth({ footerHidden: true })}>
+        loose words
+      </Dialog>,
+    );
+    expect(screen.getByText('loose words').className).toContain('css-text');
   });
 
   it('folds a footer a component renders, and not the footer of a dialog drawn inside', () => {
