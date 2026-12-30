@@ -16,7 +16,7 @@ import {
 } from './SettingsLayout.shell.native';
 import { SettingsPane } from './SettingsPane.native';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
-import { useLinkPress } from './useLinkPress.native';
+import { linkPressKey, useLinkPress } from './useLinkPress.native';
 import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
@@ -69,7 +69,7 @@ const SectionHeader = asPage(function SectionHeader({ title, description, ...bac
   const theme = useUiTheme();
   return (
     <View testID={`${back.testIdPrefix}-section-header`} style={sectionHeaderStyle(theme)}>
-      <BackControl {...back} square />
+      <BackControl key={linkPressKey(back.href)} {...back} square />
       <View style={SHRINKS}>
         <Text role="heading" {...webAria({ 'aria-level': 2 })} numberOfLines={2} style={sectionTitleStyle(theme)}>
           {title}
@@ -119,7 +119,7 @@ function SectionNav({
   return (
     <>
       {indexHref === undefined ? null : sectionTitle === undefined ? (
-        <BackControl {...back} href={indexHref} square={false} />
+        <BackControl key={linkPressKey(indexHref)} {...back} href={indexHref} square={false} />
       ) : (
         <SectionHeader {...back} href={indexHref} title={sectionTitle} description={sectionDescription} />
       )}

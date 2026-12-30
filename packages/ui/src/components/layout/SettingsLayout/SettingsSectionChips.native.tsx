@@ -6,7 +6,7 @@ import { CHIP_TARGET, chipPillStyle, chipTextStyle, stripRowStyle, stripSpacing 
 import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { useCentredChip } from './useCentredChip.native';
-import { useLinkPress } from './useLinkPress.native';
+import { linkPressKey, useLinkPress } from './useLinkPress.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
@@ -92,7 +92,7 @@ export function SettingsSectionChips({
         return item.href === undefined ? (
           <ChipBody key={item.id} {...chip} press={{ role: 'button', onPress: () => onSelectItem?.(item.id) }} />
         ) : (
-          <LinkChip key={item.id} {...chip} to={item.href} />
+          <LinkChip key={`${item.id}-${linkPressKey(item.href)}`} {...chip} to={item.href} />
         );
       })}
     </ScrollView>

@@ -6,7 +6,7 @@ import { useLinkAddress } from './Link.address';
 import { isRouterClick, LINK_TEST_ID } from './Link.helpers';
 import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
-import { openerOf, useLinkBinding } from './navigation-context';
+import { linkKey, openerOf, useLinkBinding } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
 import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
@@ -27,7 +27,7 @@ interface RouterClickOptions {
  * the browser's.
  */
 function useRouterClick(to: LinkProps['to'], { replace, state, disabled, external, onClick }: RouterClickOptions) {
-  const binding = useLinkBinding('Link', false);
+  const binding = useLinkBinding('Link', { external, needsRouter: false });
   const navigate = binding.useNavigate();
   const openExternal = openerOf(binding);
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -108,23 +108,7 @@ export const linkTapStyles =
     return { paddingBlock: spare, marginBlock: `calc(-1 * ${spare})` };
   };
 
-/**
- * A link to a screen of the host, on the host's router (`NavigationProvider`).
- *
- * It is a real anchor with a real `href` — middle click, "open in a new tab",
- * copy link and the status bar all work — and a plain click is handed to the
- * router instead of reloading the page. `appearance="button"` paints the
- * house `Button` (still an anchor), for an action that moves to a screen.
- *
- * With no `NavigationProvider` above it (a page outside an app) it is a plain
- * anchor: its `href` is `to`, and every click is the browser's.
- *
- * `external` opens an address outside the app instead: a new-tab anchor whose
- * plain click goes to the host's `openExternal` when it binds one. A `to` the
- * link may not open (`isOpenable`: a scheme or `//host` in the app,
- * `javascript:` anywhere) renders an inert link with no `href`.
- */
-export function Link({
+function DrawnLink({
   to,
   external = false,
   replace,
@@ -164,4 +148,25 @@ export function Link({
       {children}
     </MuiLink>
   );
+}
+
+/**
+ * A link to a screen of the host, on the host's router (`NavigationProvider`).
+ *
+ * It is a real anchor with a real `href` — middle click, "open in a new tab",
+ * copy link and the status bar all work — and a plain click is handed to the
+ * router instead of reloading the page. `appearance="button"` paints the
+ * house `Button` (still an anchor), for an action that moves to a screen.
+ *
+ * With no `NavigationProvider` above it (a page outside an app) it is a plain
+ * anchor: its `href` is `to`, and every click is the browser's.
+ *
+ * `external` opens an address outside the app instead: a new-tab anchor whose
+ * plain click goes to the host's `openExternal` when it binds one. It calls no
+ * hook of the router, so it also works where the provider is above the router.
+ * A `to` the link may not open (`isOpenable`: a scheme or `//host` in the app,
+ * `javascript:` anywhere) renders an inert link with no `href`.
+ */
+export function Link(props: LinkProps): React.JSX.Element {
+  return <DrawnLink key={linkKey(props.external === true)} {...props} />;
 }
