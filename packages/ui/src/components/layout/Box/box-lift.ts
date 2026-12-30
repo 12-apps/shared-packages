@@ -2,6 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import type { BoxLayout } from './box-layout';
 import { BOX_LIFT } from './Box.metrics';
+import { lengthCss } from './box-px-css';
 import { MOTION } from './box-roles';
 
 /** The shadow of a lifted box: the host theme's own, in place of the box's `shadow`. */
@@ -17,14 +18,14 @@ export const liftShadow = (theme: Theme): string => theme.shadows[BOX_LIFT.eleva
  */
 export function liftSx(lifted: boolean, scrolls: boolean, { scale, borderWidth, borderBottomWidth = borderWidth ?? 0 }: BoxLayout, theme: Theme) {
   if (!lifted) return false;
-  const rise = `translateY(-${BOX_LIFT.rise}px)`;
+  const rise = `translateY(${lengthCss(theme, `px(${-BOX_LIFT.rise})`)})`;
   return {
     boxShadow: liftShadow(theme),
     [MOTION]: {
       transform: scale === undefined ? rise : `${rise} scale(${scale})`,
       ...(scrolls
         ? {}
-        : { '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${BOX_LIFT.rise + borderBottomWidth}px` } }),
+        : { '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: lengthCss(theme, `px(${BOX_LIFT.rise + borderBottomWidth})`) } }),
     },
   };
 }
