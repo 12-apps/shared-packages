@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 /**
  * The native lane of `./network/react` (the switcher) and `./lifecycle/react` (the archive
- * and close screens), in a browser-shaped DOM, as in `@12-apps/notifications`:
+ * and close screens), `./domains/react` and `./network/overview`, in a browser-shaped DOM, as in `@12-apps/notifications`:
  * `react-native` aliases to `react-native-web`, and the `react-native` export
  * condition makes `@12-apps/ui` and this package resolve to their NATIVE
  * entries, so each renders through what a React Native app would get.

@@ -47,7 +47,7 @@ sweep that reminds and purges, and the admin and public gates) is opt-in:
 | `@12-apps/tenant` | config types, the lifecycle's pure readings (`isTenantGone`, `sameTenantName`, `purgeAtFor`, `reminderDue`), `TenantPort`, `TenantConfigError`, the validators, the tree (`createTenantTree`, the path helpers, `TenantTreeError`), slug resolution (`createKeptMemory`, `createSlugResolver`, `createKeptSlugs`, `createTenantSlugs`, `TenantSlugPort`), custom domains' server half (`createTenantDomains`, `createDnsChecks`, `createTlsAsk`, `TenantDomainPort`, `TenantDomainQuota`) | nothing |
 | `@12-apps/tenant/server` | `createApiTenant` (with `tenant.tree` when a `tree` port is given, `tenant.slugs` when `slugs` is, `tenant.lifecycle` when `lifecycle` is, `tenant.domains` when `domains` is, `tenant.inheritance` when `inheritance` is, with `tree`), `createTenantLifecycle`, `createTenantGates`, `TenantLifecycleRefusal`, and the slug resolution and custom domain exports | nothing |
 | `@12-apps/tenant/domains` | custom domains' pure half, browser-safe: `hostnameOrNull`, `createDomainDns` (the records under your TXT prefix), the zone helpers, `domainsOf` and the record types, `canonicalHostOf`, `pairRedirectOf`, the planner | nothing |
-| `@12-apps/tenant/domains/react` | `createDomainsScreen` (the domains card, every word your pack, your confirm button and segmented control injected), the records parts | `react`, `@12-apps/ui`, `@mui/icons-material` |
+| `@12-apps/tenant/domains/react` | `createDomainsScreen` (the domains card, every word your pack, your confirm button and segmented control injected), the records parts; a React Native app gets the device entry | `react`, `@12-apps/ui` |
 | `@12-apps/tenant/lifecycle/react` | `createClosingScreens` (the owner's close page with its dialog, the closing banner, the gone screen, the refusal readers) and `createPlatformArchive` (the platform's archive panel and card): every word your pack, every code, path, widget and data hook yours; a React Native app gets the device entry | `react`, `@12-apps/ui` |
 | `@12-apps/tenant/export` | `createTenantExport` (the data export: request, download, the build and sweep handlers, the purge's `beforeErase`), `TenantExportRefusal`, the ZIP64 writer and CSV helpers; server-only (`node:zlib`, a temp file) | nothing |
 | `@12-apps/tenant/hono` | `mountTenant(app, tenant)`, `mountTenantGates(app, gates)`, `tenantAdminGate`, `tenantPublicGate` | `hono` |
@@ -59,7 +59,7 @@ sweep that reminds and purges, and the admin and public gates) is opt-in:
 | `@12-apps/tenant/manifest` | the wiring manifest (`db`, `permissions`, `observability`, `server: ['http']`, `web: ['surface']`, `e2e`) | `@12-apps/wiring` (types) |
 | `@12-apps/tenant/manifest/server` | the server manifest: `http` builds the network routes | `@12-apps/wiring` (types) |
 | `@12-apps/tenant/manifest/web` | the web manifest: `surface` builds the network screen | `react`, `@12-apps/ui` |
-| `@12-apps/tenant/network/overview` | `createWebTenantOverview` (a network's overview frame behind your flag: the figures row, the table of the open place and the notices needing attention, over the data you pass) | `react`, `@12-apps/ui` |
+| `@12-apps/tenant/network/overview` | `createWebTenantOverview` (a network's overview frame behind your flag: the figures row, the table of the open place and the notices needing attention, over the data you pass); a React Native app gets the device entry | `react`, `@12-apps/ui` |
 
 ## Rules the package keeps
 

@@ -756,6 +756,11 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   `domain-remove`, `domains-error`, `domain-restore`, …). An optional `emptyState` draws your
   own empty state (keep its `domains-empty` test id) in place of the
   package's, for tooling that reads your JSX, such as a search index.
+- **The screen on a device.** A React Native app imports the same
+  `@12-apps/tenant/domains/react`: its `react-native` export condition gives
+  the device entry, with the same factory, copy and test ids. Your
+  `ConfirmButton` and `Segmented` are then your device's own. The copy button
+  writes the phone's clipboard; where it cannot, it selects the value.
 
 ### The closing screens (opt-in, `@12-apps/tenant/lifecycle/react`)
 
@@ -1460,6 +1465,10 @@ const { NetworkOverview } = createWebTenantOverview({
 - **States.** `loading`, `failed` (a retry only when you pass `onRetry`) and
   empty (no network or group in the places, or none of its units) use
   `copy.loading`, `copy.failed`/`copy.retry` and `copy.emptyTitle`/`emptyBody`.
+- **On a device.** A React Native app imports the same
+  `@12-apps/tenant/network/overview`: its `react-native` export condition
+  gives the device entry, with the same factory, config, props and test ids.
+  A phone-wide window draws the one-column layout.
 - **Config errors** name the key: `overview.isEnabled`, `overview.copy.<key>`,
   `overview.figures[i].<key|label|column|format>`, `overview.urgency`.
 - **Test ids**: `tenant-overview`, `-title`, `-path`, `-path-<id>`,
