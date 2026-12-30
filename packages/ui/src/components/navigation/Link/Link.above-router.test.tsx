@@ -149,4 +149,18 @@ describe.each(['text', 'button'] as const)('the focus of a Link (web), as a %s, 
     rerender(tree(false));
     await waitFor(() => expect(before()).toHaveFocus());
   });
+
+  it('stays with what took it as the link changed', async () => {
+    const changed = (external: boolean) => (
+      <>
+        {external ? <input autoFocus aria-label="Busca" /> : null}
+        {tree(external)}
+      </>
+    );
+    const { rerender } = render(changed(false));
+    focusOn(link());
+    await waitFor(() => expect(link()).toHaveFocus());
+    rerender(changed(true));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Busca' })).toHaveFocus());
+  });
 });
