@@ -18,6 +18,7 @@ import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
 import type { UiTheme } from '../tokens/theme';
 import { WEB_FONT_FAMILY, type UiHeadingStep } from '../tokens/type-tables';
 import { HEADING_LEVELS, type HeadingLevel, type HeadingScaleOverrides } from '../tokens/typography';
+import { EXTRAS, pick } from './ui-theme-from-mui';
 
 // The other direction, named here too so the pair reads from one place.
 export { uiThemeFromMui } from './ui-theme-from-mui';
@@ -74,6 +75,7 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
       divider: palette.divider,
       action: { ...palette.action },
       grey: { ...palette.grey },
+      ...pick(palette, EXTRAS),
     },
     shape: { borderRadius: ui.radius.md },
     fieldRadius: ui.radius.field,

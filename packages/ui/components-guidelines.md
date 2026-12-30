@@ -105,6 +105,47 @@ Hosts set the height with `createAppTheme(mode, { fieldHeight })`,
 factories' `fieldOverrides(radius, height)` also put MUI's own outlined fields on
 it.
 
+### Brand colours — solve the palette once
+
+A host with two brand colours solves its whole palette before it makes the theme
+(FUT-9367). Components read the theme and calculate nothing:
+
+```ts
+import { checkThemeDefinition, solveBrandPalette } from '@12-apps/ui/tokens/brand-palette';
+import { createUiTheme } from '@12-apps/ui/tokens';
+
+const brandPalette = solveBrandPalette({
+  primary: '#1B263B',
+  secondary: '#F8D7A8',
+  mode: 'light',
+  contrast: { text: 4.5, nonText: 3 }, // left out: these numbers
+});
+const theme = createUiTheme({ brandPalette });
+```
+
+- `primary` and `secondary` are painted as typed, always. The page and the card
+  move where that makes both stand out; every word, mark, line and status is
+  solved on them. The entry has no renderer behind it (a server or a service
+  worker can call it), and a page that passes no brand colours does not load it.
+- The colour as a WORD is `ink`, as an icon or a line `mark`, on a selected row
+  `selectedText` and `selectedMark`. `main` is only a fill. Where a fill does not
+  stand out, `outline` is the edge to draw round it, else `null`; on another
+  ground than the page and the card, read `solidRole(theme, role).outline`.
+- A role stated in `palette` wins over the solved one. A `palette.background`,
+  another `mode` or another `contrast` beside `brandPalette` throws: the inks were
+  solved for these.
+
+`checkThemeDefinition({ primary, secondary, mode, contrast, palette })` returns
+every pair that reads under its number: `{ role, ground, ratio, declared }`. It
+changes nothing. Run it in a test over the host's themes and where a brand's
+colours are saved. What to do with a pair it reports:
+
+- a role the host stated itself in `palette`: state another colour, or leave the
+  role out and take the solved one;
+- `primary.contrastText` or `secondary.contrastText`: no ink reaches the number
+  on that fill. Declare a lower `brand` if large, bold labels are enough, ask for
+  another brand colour, or accept it knowingly: the best ink is already in use.
+
 ### Density — no raw values
 
 Every size and colour a component draws is RELATIVE to the theme, so that a
