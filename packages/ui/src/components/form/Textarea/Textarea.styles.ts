@@ -5,9 +5,10 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { glassOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
+import { edgeOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { rem } from '../../../tokens/relative';
-import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { type PaintedRole, roleGradient, roleHalo, roleHoverLine, roleLine, roleMark } from '../../../tokens/role-paint';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const glowAnimation = (theme: Theme) => keyframes`
   0% {
@@ -88,15 +89,37 @@ export const getColorFromTheme = (theme: Theme, color: string): ResolvedPalette 
 /** The pane a glass box or label is painted on, at the share of the paper that shows. */
 export const paperGlass = (theme: Theme, share: number): string => glassOf({ color: theme.palette.background.paper, share });
 
-/** An error's words, held on the fill the field stands on. */
-export const errorWord = (theme: Theme): string => heldOnFill(theme, roleWord(theme.palette.error));
+/** The shares of the paper a glass box shows: at rest, under the pointer and focused. */
+export const GLASS = { rest: 0.1, hover: 0.15, focus: 0.2 } as const;
 
-/** The placeholder is a word in the quiet ink at full strength: the theme's on the box's own paper, held on what shows through a glass `pane`. */
-export const placeholderWord = (theme: Theme, pane?: string): CSSObject => ({ color: pane ? wordHere(theme, 'secondary', pane) : theme.palette.text.secondary, opacity: 1 });
+/** The share a plain box shows under the pointer. At rest and focused it is the paper itself. */
+export const HOVER_PAPER = 0.8;
 
-/** The edge of an engaged field: the error's line, else the accent as a mark. */
-export const engagedLine = (theme: Theme, accent: PaintedRole, error?: boolean): string =>
-  error ? roleLine(theme, theme.palette.error) : roleMark(theme, accent);
+/** Every pane a box paints under its words, which keep one ink through all its states. */
+export const boxPaints = (theme: Theme, glass?: boolean, hover: number = HOVER_PAPER): Paints => [
+  glass ? Object.values(GLASS).map((share) => paperGlass(theme, share)) : [theme.palette.background.paper, paperGlass(theme, hover)],
+];
+
+/** An error's words, on the fill the field stands on or on what a part `paints` over it. */
+export const errorWord = (theme: Theme, paints: Paints = []): string => roleWordOnPaint(theme, theme.palette.error, paints);
+
+/** What is typed, on every pane the box `paints`. */
+export const typedWord = (theme: Theme, paints: Paints, glass?: boolean): string => {
+  const { primary } = theme.palette.text;
+  return wordOnPaint(theme, primary, paints, glass ? wordHere(theme, 'primary', paperGlass(theme, GLASS.rest)) : primary);
+};
+
+/** The placeholder is a word in the quiet ink at full strength, on every pane the box `paints`. */
+export const placeholderWord = (theme: Theme, paints: Paints): CSSObject => ({ color: wordOnPaint(theme, theme.palette.text.secondary, paints), opacity: 1 });
+
+/** The edge of an engaged field, on what the box `paints`: the error's line, else the accent as a mark. */
+export const engagedLine = (theme: Theme, accent: PaintedRole, error?: boolean, paints: Paints = []): string => {
+  const { error: danger } = theme.palette;
+  return error ? edgeOnPaint(theme, roleLine(theme, danger), paints, danger.main) : edgeOnPaint(theme, roleMark(theme, accent), paints, accent.main);
+};
+
+/** The edge of a box in error under the pointer. */
+export const errorHoverLine = (theme: Theme, paints: Paints): string => edgeOnPaint(theme, roleHoverLine(theme, theme.palette.error), paints, theme.palette.error.dark);
 
 interface FocusRing {
   borderColor: string;
@@ -104,8 +127,8 @@ interface FocusRing {
 }
 
 /** A focused field: its 1px edge doubled inside the box, so nothing moves, under a halo that is decoration. */
-export const focusRingStyles = (theme: Theme, accent: PaintedRole, error?: boolean): FocusRing => {
-  const line = engagedLine(theme, accent, error);
+export const focusRingStyles = (theme: Theme, accent: PaintedRole, error?: boolean, paints?: Paints): FocusRing => {
+  const line = engagedLine(theme, accent, error, paints);
   return {
     borderColor: line,
     boxShadow: `inset 0 0 0 ${FIELD_BORDER_WIDTH}px ${line}, 0 0 0 ${rem(theme, 3)} ${roleHalo(error ? theme.palette.error : accent, 0.1)}`,
@@ -139,16 +162,16 @@ export const textareaEmphasisStyles = ({
 }): CSSObject => {
 const glassStyles = glass
   ? {
-      backgroundColor: paperGlass(theme, 0.1),
+      backgroundColor: paperGlass(theme, GLASS.rest),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${fieldEdge(theme)}`,
       '&:hover': {
-        backgroundColor: paperGlass(theme, 0.15),
+        backgroundColor: paperGlass(theme, GLASS.hover),
         backdropFilter: `blur(${rem(theme, 25)})`,
       },
       '&:focus': {
         ...focusRing,
-        backgroundColor: paperGlass(theme, 0.2),
+        backgroundColor: paperGlass(theme, GLASS.focus),
         backdropFilter: `blur(${rem(theme, 30)})`,
       },
     }

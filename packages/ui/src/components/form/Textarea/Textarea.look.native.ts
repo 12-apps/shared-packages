@@ -10,7 +10,7 @@ import {
 import { fadedInk, HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { controlNeutral } from '../../../tokens/field-paint.native';
-import { roleWordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, roleWordOnPaint } from '../../../tokens/painted-ground';
 import { type PaintedRole, roleHalo, roleLine, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
@@ -73,8 +73,10 @@ export function boxHeights(
 /** Disabled outranks error and error outranks focus, as in every native field. */
 function edgeOf(theme: UiTheme, color: ColorValue, state: TextareaState): string {
   if (state.disabled) return theme.palette.action.disabled;
-  if (state.error) return roleLine(theme, theme.palette.danger);
-  if (state.focused) return roleMark(theme, accentOf(theme, color));
+  const { danger, background } = theme.palette;
+  const accent = accentOf(theme, color);
+  if (state.error) return edgeOnPaint(theme, roleLine(theme, danger), [background.paper], danger.main);
+  if (state.focused) return edgeOnPaint(theme, roleMark(theme, accent), [background.paper], accent.main);
   return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
 }
 

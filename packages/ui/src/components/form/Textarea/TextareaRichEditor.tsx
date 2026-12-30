@@ -16,16 +16,30 @@ import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 
-import { engagedLine, errorWord, floatAnimation, focusRingStyles, getColorFromTheme, paperGlass, placeholderWord } from './Textarea.styles';
+import { boxPaints, engagedLine, errorWord, floatAnimation, focusRingStyles, getColorFromTheme, GLASS, paperGlass, placeholderWord, typedWord } from './Textarea.styles';
 import type { RichEditorToolbarCopy } from '../../../copy';
 import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../en-US.form';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
+import { roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { rem, rems } from '../../../tokens/relative';
-import { roleWash, roleWashWord, roleWord } from '../../../tokens/role-paint';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { roleWash, roleWashWord } from '../../../tokens/role-paint';
+
+/** The share of the paper the editor shows under the pointer where it is not glass. */
+const EDITOR_HOVER = 0.9;
+
+/** The wash of a format that applies at the caret, and of a button under the pointer. */
+const BUTTON_WASH = { active: 0.1, hover: 0.15 } as const;
+
+/** The icons on a glass toolbar, which the fill around shows through: held on the pane, and on a button's washes over it. */
+const iconsOnGlass = (theme: Theme) => {
+  const { primary, text } = theme.palette;
+  const pane = paperGlass(theme, GLASS.rest);
+  const washes = Object.values(BUTTON_WASH).map((share) => roleWash(primary, share));
+  return { '--rich-icon': wordOnPaint(theme, text.secondary, [pane]), '--rich-icon-on': wordOnPaint(theme, roleWashWord(primary), [pane, washes], primary.main) };
+};
 
 const RichToolbar = styled(Box)<{ glass?: boolean }>(({ theme, glass }) => ({
   display: 'flex',
@@ -34,8 +48,9 @@ const RichToolbar = styled(Box)<{ glass?: boolean }>(({ theme, glass }) => ({
   padding: theme.spacing(1),
   borderRadius: `${fieldRadius(theme)}px ${fieldRadius(theme)}px 0 0`,
   borderBottom: `1px solid ${theme.palette.divider}`,
-  background: glass ? paperGlass(theme, 0.1) : theme.palette.background.paper,
+  background: glass ? paperGlass(theme, GLASS.rest) : theme.palette.background.paper,
   ...(glass && {
+    ...iconsOnGlass(theme),
     backdropFilter: `blur(${rem(theme, 15)})` }),
   '& .MuiDivider-root': {
     height: rem(theme, 24),
@@ -45,8 +60,8 @@ const ToolbarButton = styled(IconButton, {
   shouldForwardProp: (prop) => prop !== 'active' })<{ active?: boolean }>(({ theme, active }) => ({
   padding: theme.spacing(0.75),
   borderRadius: theme.spacing(0.5),
-  color: active ? roleWashWord(theme.palette.primary) : theme.palette.text.secondary,
-  backgroundColor: active ? roleWash(theme.palette.primary, 0.1) : 'transparent',
+  color: active ? `var(--rich-icon-on, ${roleWashWord(theme.palette.primary)})` : `var(--rich-icon, ${theme.palette.text.secondary})`,
+  backgroundColor: active ? roleWash(theme.palette.primary, BUTTON_WASH.active) : 'transparent',
   transition: 'all 0.2s ease',
   position: 'relative',
   overflow: 'hidden',
@@ -67,8 +82,8 @@ const ToolbarButton = styled(IconButton, {
     transition: 'width 0.3s, height 0.3s' },
 
   '&:hover': {
-    color: roleWashWord(theme.palette.primary),
-    backgroundColor: roleWash(theme.palette.primary, 0.15),
+    color: `var(--rich-icon-on, ${roleWashWord(theme.palette.primary)})`,
+    backgroundColor: roleWash(theme.palette.primary, BUTTON_WASH.hover),
     transform: `translateY(${rem(theme, -1)})`,
     animation: `${floatAnimation(theme)} 1.5s ease-in-out infinite`,
 
@@ -82,6 +97,7 @@ const ToolbarButton = styled(IconButton, {
 const CharacterCount = styled(Box)<{ limit?: number; count: number }>(({ theme, limit, count }) => {
   const isWarning = limit && count > limit * 0.8;
   const isError = limit && count > limit;
+  const pane = paperGlass(theme, 0.8);
 
   return {
     position: 'absolute',
@@ -89,13 +105,13 @@ const CharacterCount = styled(Box)<{ limit?: number; count: number }>(({ theme, 
     right: theme.spacing(1),
     fontSize: rem(theme, 12),
     color: isError
-      ? errorWord(theme)
+      ? errorWord(theme, [pane])
       : isWarning
-        ? heldOnFill(theme, roleWord(theme.palette.warning))
-        : theme.palette.text.secondary,
+        ? roleWordOnPaint(theme, theme.palette.warning, [pane])
+        : wordOnPaint(theme, theme.palette.text.secondary, [pane]),
     padding: rems(theme, 2, 6),
     borderRadius: theme.spacing(0.5),
-    backgroundColor: paperGlass(theme, 0.8),
+    backgroundColor: pane,
     backdropFilter: `blur(${rem(theme, 10)})`,
     transition: 'all 0.3s ease' };
 });
@@ -109,9 +125,9 @@ const ContentEditableDiv = styled('div')<{
 }>(({ theme, error, focused, glass, customColor = 'primary' }) => {
   if (!theme) return {};
   const colorPalette = getColorFromTheme(theme, customColor);
-  const pane = glass ? paperGlass(theme, 0.1) : undefined;
+  const paints = boxPaints(theme, glass, EDITOR_HOVER);
   // The edge's colour once the field is engaged: the error's, else the accent.
-  const engaged = engagedLine(theme, colorPalette, error);
+  const engaged = engagedLine(theme, colorPalette, error, paints);
 
   return {
     minHeight: rem(theme, 120),
@@ -119,8 +135,8 @@ const ContentEditableDiv = styled('div')<{
     borderRadius: `0 0 ${fieldRadius(theme)}px ${fieldRadius(theme)}px`,
     border: `${FIELD_BORDER_WIDTH}px solid ${error || focused ? engaged : fieldEdge(theme)}`,
     borderTop: 'none',
-    backgroundColor: pane ?? theme.palette.background.paper,
-    color: glass ? wordHere(theme, 'primary', pane) : theme.palette.text.primary,
+    backgroundColor: glass ? paperGlass(theme, GLASS.rest) : theme.palette.background.paper,
+    color: typedWord(theme, paints, glass),
     fontFamily: theme.typography.fontFamily,
     fontSize: rem(theme, 16),
     lineHeight: 1.5,
@@ -132,18 +148,18 @@ const ContentEditableDiv = styled('div')<{
       backdropFilter: `blur(${rem(theme, 20)})` }),
 
     '&:hover': {
-      backgroundColor: paperGlass(theme, glass ? 0.15 : 0.9) },
+      backgroundColor: paperGlass(theme, glass ? GLASS.hover : EDITOR_HOVER) },
 
     // Focused, the 1px edge doubles inside the box (an inset shadow, so nothing
     // moves), as every other field's does, under the halo.
-    '&:focus': focusRingStyles(theme, colorPalette, error),
+    '&:focus': focusRingStyles(theme, colorPalette, error, paints),
 
     '& > *': {
       margin: '0.5em 0' },
 
     '&[contenteditable="true"]:empty::before': {
       content: 'attr(data-placeholder)',
-      ...placeholderWord(theme, pane) } };
+      ...placeholderWord(theme, paints) } };
 });
 
 // Rich text formatting functions
