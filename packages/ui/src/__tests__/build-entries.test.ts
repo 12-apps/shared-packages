@@ -140,7 +140,8 @@ describe("the build emits one module per component", () => {
     // 201 → 202 adds `tokens/color`, the contrast formula with no framework behind it, web and native (FUT-8227).
     // 202 → 203 adds `media/MediaStage`, the pieces of a display nobody touches (FUT-9438).
     // 203 → 204 adds `typography/KeepTogether`, a few words held on one line (FUT-7309).
-    expect(Object.keys(entries).length - internal.length).toBe(204);
+    // 204 → 205 adds `tokens/brand-palette`, the solver of a brand's colours, web and native.
+    expect(Object.keys(entries).length - internal.length).toBe(205);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

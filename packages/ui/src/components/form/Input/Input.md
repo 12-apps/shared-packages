@@ -26,6 +26,7 @@ The Input component provides a flexible text input field with comprehensive vali
 - `value`: Controlled input value
 - `defaultValue`: Uncontrolled default value
 - `onChange`: Change event handler
+- `name`: The field's name in a web form: the key its value is sent under, and what a password manager reads. It reaches the `<input>` itself. A device has no form, so natively it is accepted, for a screen shared by both, and does nothing
 
 ### State Props
 - `disabled`: Disables the input

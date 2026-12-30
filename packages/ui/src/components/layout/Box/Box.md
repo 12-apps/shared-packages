@@ -22,7 +22,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 |---|---|---|
 | `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p`. `pr` also takes a CSS length expression: [room at the screen's edge](#room-at-the-screens-edge) |
 | `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` `'auto'` | margin, same rules; `'auto'` takes the free room on that side, so `mt="auto"` pushes a box to the bottom of a column and `ml="auto"` to the end of a row. The parent must be a flex box on the web (`direction`, `align`, `justify` or `gap` set), or a grid: in a plain block CSS computes an auto top or bottom margin to 0 |
-| `gap` | `number` | between children; makes the box a flex container |
+| `gap` | `number` `'rem(N)'` | between children, in spacing units or in design px that follow the type scale (see [A gap in rem](#a-gap-in-rem)); makes the box a flex container |
 | `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
 | `direction` | `row` `column` `row-reverse` `column-reverse` | makes the box a flex container (`column` when only `gap`/`align`/`justify` is set) |
 | `align` | `start` `center` `end` `stretch` `baseline` | `alignItems` |
@@ -47,7 +47,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is the fill a native solid `Button` paints at rest: a brand's colour (`primary`, `secondary`) as typed, a signal's stepped until its ink reads, for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
 | `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `on-sunken`, `text`, `text-secondary`, `text-disabled` and `transparent` |
 | `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text`, `text-secondary` and `text-disabled`; ignored on `divider`, `field`, `on-sunken` (a host's value may carry its own alpha) and `transparent`, without `bordered`, and on `outline` and `focusRing` |
-| `borderWidth` | `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`) |
+| `borderWidth` | `0` `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`). `0` takes off the border the browser gives a `BoxButton`, in forced colours too, where a `transparent` one shows |
 | `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
 | `transition` | `'colors'` `'spacing'` `'filter'` | one named 200ms ease on the web: `colors` eases the border and ground colours, `spacing` the padding, `filter` the `grayscale`; written only under `prefers-reduced-motion: no-preference`, so a person who asked for less motion gets the end state at once, as native always does |
 | `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
@@ -456,6 +456,13 @@ A number is px. Each other corner has its own spelling:
 | `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
 | `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
 | `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
+
+## A gap in rem
+
+A number is a multiple of the theme's spacing, which is px. `gap="rem(20)"` is 20 design px written
+through the type scale, as `sx={{ gap: sxRem(20) }}` is, so the gap grows with the reader's font size.
+Native draws 20dp: a `View`'s lengths do not follow the font size there. A grid's `{ min }` columns
+subtract the same gap. `rowGap` and `columnGap` take a number only, and win on their own axis.
 
 ## A measured length: `px(N)`
 

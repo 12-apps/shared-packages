@@ -94,6 +94,12 @@ export interface InputBaseProps {
 
   readOnly?: boolean;
 
+  /**
+   * The field's name in a web form: what a form sends the value under, and what
+   * a password manager reads. A device has no form, so natively it does nothing.
+   */
+  name?: string;
+
   required?: boolean;
 
   autoFocus?: boolean;
