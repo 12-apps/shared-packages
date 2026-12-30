@@ -16,7 +16,7 @@ import { contentTheme } from './box-colors';
 import { MOTION, roleSx, shadowCssOf, surfaceOf } from './box-roles';
 import { emptyMark, groupSx } from './box-group';
 import { useHover } from './box-hover';
-import { liftShadow, liftSx } from './box-lift';
+import { liftSx, ringOverLift } from './box-lift';
 import { lengthCss } from './box-px-css';
 import { inheritedInkSx } from './box-words';
 import { parsePx } from './box-px';
@@ -186,10 +186,12 @@ function doneRingSx(theme: Theme, shadow?: string) {
 }
 
 /** The ring around the box, over its own `shadow` or its lift's: its `halo`, which draws itself, or its `doneRing`. */
-function ringSx({ halo, doneRing, shadow }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>, lifted: boolean) {
-  const under = lifted ? liftShadow(theme) : shadowCssOf(shadow, theme);
-  if (halo?.sx) return halo.sx(uiTheme, (px) => rem(theme, px), under);
-  return doneRing && doneRingSx(theme, under);
+function ringSx({ halo, doneRing, shadow, hover }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>, lifted: boolean) {
+  const haloSx = halo?.sx;
+  if (!haloSx && !doneRing) return false;
+  const ring = (under?: string) => (haloSx ? haloSx(uiTheme, (px) => rem(theme, px), under) : doneRingSx(theme, under));
+  const own = shadowCssOf(shadow, theme);
+  return hover?.lift ? ringOverLift(ring, own, lifted, theme) : ring(own);
 }
 
 /** `raised` and `sunken` read the host's named surfaces; a `tint` still wins. */

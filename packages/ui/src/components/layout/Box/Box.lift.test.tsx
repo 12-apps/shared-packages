@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box';
 import { BOX_BASE_KEYS } from './Box.base';
 import { Stack } from '../Stack/Stack';
+import { breathingHalo } from '../../../box-extras';
 
 /** `hover.lift`, `transition="lift"` and `corners`, web half. The native half is `Box.lift.native.test.tsx`. */
 
@@ -55,10 +56,12 @@ describe('Box (web): hover.lift', () => {
     expect(inMotion()).toBe('');
   });
 
-  it('keeps the box\'s own scale', () => {
+  it('an own scale is kept, and the strip as deep as the rise', () => {
     render(<Box scale={0.5} hover={{ lift: true }} dataTestId="box" />);
     point('pointerover');
     expect(inMotion()).toContain('transform:translateY(-3px) scale(0.5);');
+    // The strip is drawn at half size, and the 3px of the rise are not.
+    expect(inMotion()).toContain('height:6px;');
   });
 
   it.each([
@@ -70,6 +73,13 @@ describe('Box (web): hover.lift', () => {
     point('pointerover');
     expect(inMotion()).toContain('::after');
     expect(inMotion()).toContain(`height:${height};`);
+  });
+
+  it('puts the strip under the box, as wide as it and in nobody\'s way', () => {
+    render(<Box hover={{ lift: true }} dataTestId="box" />);
+    point('pointerover');
+    const strip = inMotion().split('::after{')[1]?.split('}')[0]?.split(';') ?? [];
+    expect(strip).toEqual(expect.arrayContaining(['content:""', 'position:absolute', 'top:100%', 'left:0', 'right:0']));
   });
 
   it('gives a box that scrolls no room under its content', () => {
@@ -86,11 +96,47 @@ describe('Box (web): hover.lift', () => {
     expect(inMotion()).toBe('');
   });
 
-  it('is under the ring of a box that is done', () => {
-    render(<Box doneRing hover={{ lift: true }} dataTestId="box" />);
-    point('pointerover');
-    const [, ...rings] = pageCss().split('@keyframes').map((rule) => rule.split('}}')[0]);
-    expect(rings.join('')).toContain(createTheme().shadows[3].split('),')[0]);
+  describe.each([
+    ['doneRing', { doneRing: true }],
+    ['halo', { halo: breathingHalo('danger') }],
+  ] as const)('over a %s', (name, ring) => {
+    const styles = createTheme();
+    /** The animation the box plays: its name comes from its keyframes, and a browser plays it again when it changes. */
+    const playing = (): string | undefined => (name === 'halo' ? styleOf().animation : inMotion()).match(/animation-\w+/u)?.[0];
+    const under = (id = 'box'): string => styleOf(id).getPropertyValue('--ui-box-shadow-under-ring');
+
+    it('never plays the ring again as the pointer comes and goes', () => {
+      render(<Box {...ring} shadow="sm" transition="lift" hover={{ lift: true, bg: 'hover', borderColor: 'primary' }} dataTestId="box" />);
+      const first = playing();
+      expect(first).toBeDefined();
+      point('pointerover');
+      expect(playing()).toBe(first);
+      point('pointerout');
+      expect(playing()).toBe(first);
+    });
+
+    it('changes the shadow under the ring: the box\'s own, then the lift\'s', () => {
+      render(<Box {...ring} shadow="sm" hover={{ lift: true }} dataTestId="box" />);
+      expect(pageCss()).toMatch(/@keyframes animation-\w+\{[^@]*var\(--ui-box-shadow-under-ring\)/u);
+      const own = under();
+      expect(own).toContain('1px 4px');
+      point('pointerover');
+      expect(under()).toBe(styles.shadows[3]);
+      point('pointerout');
+      expect(under()).toBe(own);
+    });
+
+    it('a box in a lifted one keeps its own shadow under its ring', () => {
+      render(<Box {...ring} hover={{ lift: true }} dataTestId="box"><Box {...ring} hover={{ lift: true }} dataTestId="inside" /></Box>);
+      point('pointerover');
+      expect(under('inside')).toBe('0 0 transparent');
+    });
+
+    it('writes the shadow in the ring itself when nothing lifts the box', () => {
+      render(<Box {...ring} shadow="sm" hover={{ bg: 'hover' }} dataTestId="box" />);
+      expect(under()).toBe('');
+      expect(playing()).toBeDefined();
+    });
   });
 
   it('eases with transition="lift"', () => {

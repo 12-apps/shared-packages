@@ -78,6 +78,14 @@ describe('Box (native): hover.lift', () => {
     expect(styleOf().transform).toBe('translateY(-3px) scale(0.5)');
   });
 
+  it.each([0, -1, Number.NaN])('a scale that is none, %s, is as ignored lifted as at rest', async (scale) => {
+    device(false);
+    render(<Box scale={scale} hover={{ lift: true }} dataTestId="box" />);
+    expect(styleOf().transform).toBe('');
+    await point('pointerover');
+    expect(styleOf().transform).toBe('translateY(-3px)');
+  });
+
   it('a touch never lifts it, and a box nobody points at asks the device nothing', async () => {
     const asked = device(false);
     render(<Box hover={{ lift: true }} dataTestId="box" />);
