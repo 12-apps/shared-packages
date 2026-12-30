@@ -59,23 +59,47 @@ export interface LinkAim {
   needsRouter?: boolean;
 }
 
+const isThenable = (thrown: unknown): boolean => typeof (thrown as { then?: unknown } | null | undefined)?.then === 'function';
+
+/**
+ * What a hook of the host's router answers, or `undefined` where it throws: the
+ * provider may sit above the router, and there the router's hooks throw. What a
+ * hook throws to suspend passes on.
+ */
+function useIfRouted<Answer>(useHostHook: () => Answer): Answer | undefined {
+  try {
+    return useHostHook();
+  } catch (thrown) {
+    if (isThenable(thrown)) throw thrown;
+    return undefined;
+  }
+}
+
+/**
+ * The host's binding, for an address that needs no router. The same hooks run in
+ * the same order as for a path of the app, so a mounted link may start or stop
+ * being `external` and stay the same element: a component has a router above it
+ * on every render or on none.
+ */
+function unroutedBinding(host: LinkBinding): LinkBinding {
+  return {
+    useNavigate: () => useIfRouted(() => host.useNavigate()),
+    useHref: (to) => useIfRouted(() => useHrefOf(host, to)) ?? to,
+    openExternal: openerOf(host),
+  };
+}
+
 /**
  * The binding a link reads. With none above it, a link that `needsRouter`
  * throws as `hook` does; one that does not gets `NO_ROUTER`. An `external` one
- * gets the host's opener and none of the router's hooks: the provider may sit
- * above the router, where those hooks throw. So `external` decides how many
- * hooks run, and a component that can change it is keyed by it (`linkKey`), a
- * link through `OneLink`, which keeps its focus.
- * Internal to the navigation pieces: not exported from the entry.
+ * never needs the router, nor the provider. Internal to the navigation pieces:
+ * not exported from the entry.
  */
 export function useLinkBinding(hook: string, { external = false, needsRouter = true }: LinkAim): LinkBinding {
   const found = useFoundBinding();
-  if (external) return { ...NO_ROUTER, openExternal: openerOf(found) };
+  if (external) return unroutedBinding(found ?? NO_ROUTER);
   return found ?? (needsRouter ? missingProvider(hook) : NO_ROUTER);
 }
-
-/** The `key` of whatever calls `useLinkBinding`: a link that starts or stops being `external` is another link. */
-export const linkKey = (external: boolean): string => (external ? 'outside' : 'route');
 
 /**
  * The host's navigate function: `navigate('/x')`, `navigate('/x', { replace: true })`,

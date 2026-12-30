@@ -23,25 +23,28 @@ export function crumbTarget(href: string | undefined): CrumbTarget | undefined {
 }
 
 interface MoveScopeProps {
-  /** Where the crumb goes; `undefined` for one with no move of its own. */
-  target: CrumbTarget | undefined;
+  /** Whether anything inside has somewhere to go. */
+  needed: boolean;
+  /** Everything inside that goes somewhere leaves the app. */
+  external: boolean;
+  /** The in-app path whose bound address the child draws, when it draws one. */
+  path?: string;
   children: (move: Move | undefined, href: string | undefined) => React.ReactNode;
 }
 
-function BoundMove({ target: { to, external }, children }: MoveScopeProps & { target: CrumbTarget }): React.JSX.Element {
+function BoundMove({ external, path, children }: Omit<MoveScopeProps, 'needed'>): React.JSX.Element {
   const move = useMove({ external });
-  const bound = useHrefOf(useLinkBinding('useHref', { external }), to);
-  return <>{children(move, bound)}</>;
+  const bound = useHrefOf(useLinkBinding('useHref', { external }), path ?? '/');
+  return <>{children(move, path === undefined ? undefined : bound)}</>;
 }
 
 /**
- * Hands a crumb the way to move and the address it draws. It reads the host's
- * `NavigationProvider` only for a crumb that has a target, so a trail that
- * moves by `onClick` alone needs no provider. The router's hooks run only for a
- * path of the app, so whoever mounts it is drawn in a `OneLink`.
+ * Hands its child the way to move. It reads the host's `NavigationProvider`
+ * only when something inside has a target, so a trail that moves by `onClick`
+ * alone needs no provider. A crumb out of the app (`external`) needs no router.
  */
-export function MoveScope({ target, children }: MoveScopeProps): React.JSX.Element {
-  return target ? <BoundMove target={target}>{children}</BoundMove> : <>{children(undefined, undefined)}</>;
+export function MoveScope({ needed, children, ...bound }: MoveScopeProps): React.JSX.Element {
+  return needed ? <BoundMove {...bound}>{children}</BoundMove> : <>{children(undefined, undefined)}</>;
 }
 
 /**
@@ -51,10 +54,10 @@ export function MoveScope({ target, children }: MoveScopeProps): React.JSX.Eleme
 export function pressCrumb(
   item: BreadcrumbItem,
   event: BreadcrumbPressEvent,
-  { target, move }: { target: CrumbTarget | undefined; move: Move | null | undefined },
+  { target, move }: { target: CrumbTarget | undefined; move: Move | undefined },
 ): void {
   item.onClick?.(event);
-  if (target === undefined || !move || !isRouterClick(event)) return;
+  if (target === undefined || move === undefined || !isRouterClick(event)) return;
   event.preventDefault();
   move(target.to, target.external);
 }

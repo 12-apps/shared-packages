@@ -4,8 +4,7 @@ import { Animated, Platform, Pressable, type LayoutChangeEvent } from "react-nat
 import { Box } from "../../layout/Box/index.native";
 import { Collapsible } from "../../layout/Collapsible/index.native";
 import { isOpenable } from "../../navigation/Link/Link.safe";
-import { MoveInto } from "../../navigation/Link/MoveInto.native";
-import type { Move } from "../../navigation/Link/useMove.native";
+import { useMove } from "../../navigation/Link/useMove.native";
 import type { DescriptionItemProps } from "../DescriptionItem/index.native";
 import type { InlineLevel } from "../../../platform/inline-level";
 
@@ -174,8 +173,8 @@ function useRowShell(card: BaseListCardProps, scope: ListScope) {
     acts: card.onClick != null && card.href == null && actionable,
     arrival: useArrival(card.emphasis),
     disclosure: useDisclosure(card),
-    // A card that navigates does so with its press, through the host's navigator.
-    move: React.useRef<Move>(null),
+    // A card that navigates does so with its press, through the host's navigator. One with no address needs none.
+    move: useMove({ external: card.href == null || goesOutside(card.href) }),
   };
 }
 type RowShell = ReturnType<typeof useRowShell>;
@@ -324,7 +323,7 @@ function pressOf(card: BaseListCardProps, shell: RowShell): (() => void) | undef
   const href = card.href;
   if (href == null || !shell.actionable) return undefined;
   const external = goesOutside(href);
-  return isOpenable(href, { external }) ? () => shell.move.current?.(href, external) : undefined;
+  return isOpenable(href, { external }) ? () => shell.move(href, external) : undefined;
 }
 
 /** The row's tile: the card surface (or a divider line), its marks, its line or lines, and the body. */
@@ -362,7 +361,6 @@ function ListRow({ card, scope }: { card: BaseListCardProps; scope: ListScope })
   return (
     // synapsys:override=every-screen-is-only-12-apps-ui-no-sx reason="inside the @12-apps/ui library's own native primitives, not a screen: the arrival animation, as base-card.native draws it"
     <Animated.View style={{ opacity: shell.arrival.opacity, transform: shell.arrival.transform }}>
-      {card.href != null && <MoveInto external={goesOutside(card.href)} into={shell.move} />}
       {press ? (
         <Pressable role={card.href != null && !shell.acts ? "link" : "button"} onPress={press} testID={card.testId} {...a11y} {...drag.itemProps}>
           {tile}
