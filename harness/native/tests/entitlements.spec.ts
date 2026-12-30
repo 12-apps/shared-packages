@@ -53,11 +53,20 @@ const pressHeight = async (page: Page, testId: string): Promise<number> => {
     const box = one.getBoundingClientRect();
     const takes = (y: number): boolean => one.contains(document.elementFromPoint(box.left + box.width / 2, y));
     let [top, bottom] = [box.top + box.height / 2, box.top + box.height / 2];
-    while (takes(top - 1)) top -= 1;
-    while (takes(bottom + 1)) bottom += 1;
-    return bottom - top;
+    while (takes(top - 0.5)) top -= 0.5;
+    while (takes(bottom + 0.5)) bottom += 0.5;
+    return bottom - top + 0.5; // the last half pixel may lie across the edge
   });
 };
+
+/** How far, in px, the room to press of the second link of the summary reaches into the first one's. */
+const sharedRoom = (page: Page): Promise<number> =>
+  page.getByTestId('plan-summary').evaluate((summary) => {
+    const [a, b] = Array.from(summary.querySelectorAll('[role=link], a')).map((link) => link.lastElementChild!.getBoundingClientRect());
+    const wide = Math.min(a!.right, b!.right) - Math.max(a!.left, b!.left);
+    const high = Math.min(a!.bottom, b!.bottom) - Math.max(a!.top, b!.top);
+    return Math.max(0, Math.min(wide, high));
+  });
 
 /** The plan surface on the native build: the page, its summary, the upsell, the comparison and the page lock. */
 for (const width of [320, 390]) {
@@ -121,6 +130,15 @@ for (const width of [320, 390]) {
     await expect(note(page)).toHaveText('went to /plans');
   });
 }
+
+test('keeps the press areas of two wrapped links apart, with the text doubled', async ({ page }) => {
+  await open(page, 320, '&screen=summary');
+  await expect(page.getByTestId('plan-summary-features')).toBeVisible();
+  await doubleText(page);
+  const tops = await Promise.all(['plan-summary-plans', 'plan-summary-features'].map((id) => page.getByTestId(id).boundingBox()));
+  expect(tops[1]!.y).toBeGreaterThan(tops[0]!.y + tops[0]!.height); // on two lines, or this proves nothing
+  expect(await sharedRoom(page)).toBeLessThan(0.5); // they touch, on a fraction of a pixel
+});
 
 test('gives the cards of a row one height', async ({ page }) => {
   await open(page, 1280);

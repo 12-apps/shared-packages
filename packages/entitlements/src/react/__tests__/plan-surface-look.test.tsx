@@ -213,7 +213,7 @@ it('gives the default link room to press that moves nothing around it', async ()
   const link = await plansLink('light');
   const room = getComputedStyle(link.lastElementChild ?? link);
   expect(getComputedStyle(link).position).toBe('relative');
-  expect([room.position, room.top, room.bottom, room.left, room.right]).toEqual(['absolute', '-1rem', '-0.5rem', '0rem', '0rem']);
+  expect([room.position, room.top, room.bottom, room.left, room.right]).toEqual(['absolute', '-16px', '-8px', '0rem', '0rem']);
 });
 
 it('draws the keyboard ring of the default link round its words, not round its room to press', async () => {
@@ -244,6 +244,9 @@ it.each([
   const drawn = await screen.findByTestId(link);
   expect(drawn.getAttribute('href')).toBe(to);
   expect(getComputedStyle(drawn.firstElementChild ?? drawn).fontSize).toBe('1rem');
+  // Half the 16 px the dialog keeps between two of its lines, at any size of text.
+  const room = getComputedStyle(drawn.lastElementChild ?? drawn);
+  expect([room.top, room.bottom]).toEqual(['-8px', '-8px']);
   fireEvent.click(drawn);
   await waitFor(() => expect(screen.queryByTestId(link)).toBeNull());
 });

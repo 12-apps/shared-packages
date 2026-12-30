@@ -11,13 +11,19 @@ import { Text } from '@12-apps/ui/typography/Text';
 import { linkTarget } from './link-target';
 import type { EntitlementsLinkProps, ResolvedWebConfig } from './web-config';
 
+type WordSize = 'sm' | 'md';
+
 /**
- * How far the press area reaches over and under the words, in px: 40 px to
- * press on the shortest line. Less under them, where the next row of a list
- * starts 9 px below and would take the press.
+ * How far the press area reaches over and under the words: 40 px to press on
+ * the shortest line. In `px()`, as the gaps around a link are: a plain number
+ * grows with the browser's font size and then lies on the button above. Small
+ * words sit under a sentence and 9 px over the next row, which would take the
+ * press; the others stand 16 px from a control on both sides.
  */
-const PRESS_OVER = 16;
-const PRESS_UNDER = 8;
+const PRESS_ROOM = {
+  sm: { top: 'px(-16)', bottom: 'px(-8)' },
+  md: { top: 'px(-8)', bottom: 'px(-8)' },
+} as const;
 
 /** Written, not the browser's own: that one goes round the press area too. */
 const RING = { width: 2, offset: 0 };
@@ -27,8 +33,6 @@ type AnchorProps = Omit<EntitlementsLinkProps, 'to'> &
 
 /** Typed by the host contract, a browser's anchor: a device gives `onClick` its own press event. */
 const Anchor = BoxLink as ComponentType<AnchorProps>;
-
-type WordSize = 'sm' | 'md';
 
 /**
  * A browser loads the address; a device goes there through the host's router.
@@ -48,7 +52,7 @@ function DefaultLink({
       <Text as="span" size={size} color="primary" underline>
         {children}
       </Text>
-      <Box position="absolute" top={-PRESS_OVER} bottom={-PRESS_UNDER} left={0} right={0} />
+      <Box position="absolute" {...PRESS_ROOM[size]} left={0} right={0} />
     </Anchor>
   );
 }
