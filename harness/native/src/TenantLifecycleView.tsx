@@ -123,7 +123,7 @@ const platform = createPlatformArchive({
     PinFields,
     UndoNote,
     Overlay: ({ open, onClose, label, dataTestId, children }) => (
-      <Sheet open={open} onOpenChange={onClose} size="full" aria-label={label} showCloseButton={false} dataTestId={dataTestId}>
+      <Sheet open={open} onOpenChange={onClose} size="xl" aria-label={label} showCloseButton={false} dataTestId={dataTestId}>
         {children}
       </Sheet>
     ),
