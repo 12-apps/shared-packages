@@ -32,8 +32,8 @@ describe('Progress as a dial (native)', () => {
 
   it.each(['circular', 'linear', 'segmented'] as const)('says nothing of its own when decorative: %s', (variant) => {
     const { container } = render(<Progress variant={variant} value={40} decorative />);
-    expect(container.querySelector('[role="progressbar"]')).toBeNull();
-    expect(container.querySelector('[aria-valuenow], [aria-valuemin], [aria-valuemax]')).toBeNull();
+    expect(container.querySelectorAll('[role="progressbar"]')).toHaveLength(0);
+    expect(container.querySelectorAll('[aria-valuenow], [aria-valuemin], [aria-valuemax]')).toHaveLength(0);
     expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 

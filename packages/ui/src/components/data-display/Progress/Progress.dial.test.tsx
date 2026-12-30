@@ -46,10 +46,10 @@ describe('Progress as a dial (web)', () => {
     'says nothing of its own when decorative: %s',
     (variant) => {
       const { container } = render(themed(<Progress variant={variant} value={40} decorative centerContent="4" />));
-      expect(container.querySelector('[role="progressbar"]')).toBeNull();
-      expect(container.querySelector('[aria-valuenow], [aria-valuemin], [aria-valuemax]')).toBeNull();
+      expect(container.querySelectorAll('[role="progressbar"]')).toHaveLength(0);
+      expect(container.querySelectorAll('[aria-valuenow], [aria-valuemin], [aria-valuemax]')).toHaveLength(0);
       expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
-      expect(container.querySelector('[decorative]')).toBeNull();
+      expect(container.querySelectorAll('[decorative]')).toHaveLength(0);
     },
   );
 

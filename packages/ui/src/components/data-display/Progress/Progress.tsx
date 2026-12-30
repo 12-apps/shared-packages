@@ -21,7 +21,7 @@ import {
 } from './Progress.styles';
 import type { TimedFill } from './Progress.timed';
 import { timedFillStyles } from './Progress.timed.styles';
-import { CircularTrack, TrackedDial, splitRootStyling, type ArcProps } from './Progress.tracked';
+import { CircularTrack, DialCentre, TrackedDial, splitRootStyling, strokeArc, type ArcProps } from './Progress.tracked';
 import type {
   ProgressBaseProps,
   ProgressProps,
@@ -30,7 +30,6 @@ import type {
 } from './Progress.types';
 import { useFillPlace } from './use-fill-place';
 import { rem, rems } from '../../../tokens/relative';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 const StyledLinearProgress = styled(LinearProgress, {
   shouldForwardProp: (prop) =>
@@ -169,48 +168,6 @@ const ProgressLabel: React.FC<{ size: ProgressSize; label: string; testId: strin
     {label}
   </Typography>
 );
-
-/** The caller's content, or the label, over the dial's middle; `diameter` sizes it to a dial at the start. */
-const DialCentre: React.FC<
-  Pick<ViewProps, 'size' | 'showLabel' | 'displayLabel' | 'value' | 'dataTestId'> &
-    Pick<ProgressBaseProps, 'centerContent'> & { diameter?: string }
-> = ({ size, showLabel, displayLabel, value, dataTestId, centerContent, diameter }) => {
-  if (centerContent == null && (!showLabel || value === undefined)) return null;
-
-  return (
-    <Box
-      data-testid={centerContent != null ? `${dataTestId}-center` : undefined}
-      sx={{
-        top: 0,
-        ...(diameter
-          ? { insetInlineStart: 0, width: diameter, height: diameter }
-          : { left: 0, bottom: 0, right: 0 }),
-        position: 'absolute',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {centerContent ?? <Typography
-        variant="caption"
-        component="div"
-        sx={{ color: (theme) => wordHere(theme, 'secondary'), fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
-        data-testid={`${dataTestId}-label`}
-      >
-        {displayLabel}
-      </Typography>}
-    </Box>
-  );
-};
-
-/**
- * The arc's colour as an attribute too, as the track and the native arc have
- * it. MUI draws the circle and takes no props for it; its CSS paints it alike.
- */
-const strokeArc =
-  (stroke: string) =>
-  (root: HTMLElement | null): void =>
-    root?.querySelector('circle')?.setAttribute('stroke', stroke);
 
 type CircularProps = Pick<ProgressBaseProps, 'circularSize' | 'centerContent' | 'track' | 'roundCap'> & {
   thickness: number;

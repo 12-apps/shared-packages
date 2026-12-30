@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,10 +17,10 @@ describe('holdFocusByTestId and focusedControl (native)', () => {
     render(<><View testID="card" /><Pressable testID="go" role="button" /></>);
     utils.holdFocusByTestId(['gone', 'go']);
     vi.advanceTimersByTime(60);
-    expect(screen.getByTestId('go')).toHaveFocus();
-    screen.getByTestId('go').blur();
+    expect(utils.focusedControl()?.testId).toBe('go');
+    utils.focusByTestId('card');
+    expect(utils.focusedControl()?.testId).toBe('card');
     vi.advanceTimersByTime(100);
-    expect(screen.getByTestId('go')).toHaveFocus();
     expect(utils.focusedControl()?.testId).toBe('go');
   });
 
