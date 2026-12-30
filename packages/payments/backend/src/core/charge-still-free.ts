@@ -144,13 +144,18 @@ function cannotTell(row: RefundSeriesRow, snapshot: ChargeSnapshot): boolean {
  *
  * - The snapshot may be OLDER than the rows: a row settled a second ago counts as returned all the same.
  * - A row the provider refused, or one ended with nothing unanswered, counts nowhere, unless the money landed.
- * - A row sent with no answer counts in full, whoever settled or ended it since. One settled by hand counts twice:
+ * - A row sent with no answer counts in full, whoever settled or ended it since; so does a whole refund undone while
+ *   an attempt of it was claimed, until that attempt says "no". One settled by hand counts twice:
  *   what the person returned, and what was sent.
  *
  * IT SEES ONLY THIS PACKAGE'S RECORDS. A host with money returned outside them (cash, a hand return, a record of
  * its own) must take the LOWER of `freeCents` and what it still owes: of a card of 7100 with 3200 handed back in
  * cash, `freeCents` is still 7100. A refund made in the provider's panel is seen once the snapshot or a baseline
- * shows it; one of exactly a row's amount reads as that row's where no baseline tells them apart.
+ * shows it; one of exactly a row's amount, or of the sum of several rows', reads as theirs where no baseline tells
+ * them apart.
+ *
+ * A ROW KEEPS ONE RETURN. A part that came back and was opened again under another `boundTo` is one row still: its
+ * first return is gone from it, and is counted only once the snapshot shows it.
  */
 export function chargeStillFree(snapshot: ChargeSnapshot, rowsOfCharge: readonly RefundSeriesRow[]): ChargeStillFree {
   const captured = CAPTURED.includes(snapshot.status) ? snapshot.amount.amountCents : 0;

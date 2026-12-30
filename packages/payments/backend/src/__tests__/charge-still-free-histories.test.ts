@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { chargeStillFree } from '../index';
-import type { RefundSeriesRow } from '../core/refund-series-store';
+import { chargeStillFree, refundRowsOfCharge } from '../index';
+import { endRefundSeriesFor } from '../core/refund-series-end';
+import type { RefundSeriesKey, RefundSeriesRow } from '../core/refund-series-store';
 import type { ChargeSnapshot, RefundPart } from '../index';
-import { MIN, part, T0 } from './refund-part-world';
+import { A, answered, B, MIN, part, T0, WHOLE, world } from './refund-part-world';
 
 /**
  * FUT-9338: over many histories of one charge, the figure never promises what the provider would not give.
@@ -132,5 +133,77 @@ describe('chargeStillFree over generated histories', () => {
     }
     // The histories reach every kind of answer, or the bound above proves little.
     expect(Math.min(seen.free, seen.unknown, seen.known)).toBeGreaterThan(HISTORIES / 10);
+  });
+});
+
+type World = ReturnType<typeof world>;
+const CHARGED = 11_050;
+const ENGINE_HISTORIES = 1_500;
+
+/** The world's provider, as it is now or as it was before any refund. */
+const chargeAt = (back: number, readBack: boolean): ChargeSnapshot => ({
+  provider: 'pagbank',
+  providerChargeId: 'CHAR_1',
+  method: 'CARD',
+  amount: money(CHARGED),
+  status: back === 0 ? 'PAID' : back >= CHARGED ? 'REFUNDED' : 'PARTIALLY_REFUNDED',
+  ...(readBack || back > 0 ? { refundedAmount: money(Math.min(back, CHARGED)) } : {}),
+});
+
+/** One step of a history: this package's own code writes every row, whatever is cut short. */
+function stepsOf(w: World, random: () => number, log: string[]) {
+  const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)]!;
+  const key = (): RefundSeriesKey => pick([WHOLE, WHOLE, A, B]);
+  const undo = (of: RefundSeriesKey) => (random() < 0.5 ? w.retrier.end(of) : endRefundSeriesFor(w.store, of, new Date(w.clock.at)));
+  const say = async (what: string, run: () => Promise<unknown>) => {
+    log.push(what);
+    // A process that dies takes its step with it, never the history.
+    await run().catch((error: Error) => log.push(`died: ${error.message}`));
+  };
+  const steps: (() => Promise<unknown>)[] = [
+    () => { const of = key(); return say(`open ${of.subject}`, () => w.retrier.openDue(of)); },
+    () => { const of = key(); return say(`press ${of.subject}`, () => w.retrier.press(of)); },
+    () => { const of = key(); return say(`undo ${of.subject}`, () => undo(of)); },
+    () => say('sweep', () => w.sweepFor(1 + Math.floor(random() * 6))),
+    () => say('sweep', () => w.sweepFor(1 + Math.floor(random() * 6))),
+    async () => { const of = key(); log.push(`the next send is undone (${of.subject})`); w.before('refund', 1, () => undo(of)); },
+    async () => { log.push('the next return is not written'); w.host.refunded.mockRejectedValueOnce(new Error('the process died')); },
+    async () => { log.push('the next read fails'); w.provider.reads.push(answered(503)); },
+  ];
+  return () => pick(steps)();
+}
+
+async function engineHistory(random: () => number) {
+  const readBack = random() < 0.5;
+  const w = world({ kept: random() < 0.5 ? 'memory' : 'prisma', readBack });
+  const replies = ['OK', 'NOT_YET', 'NOT_YET', 'REFUSED', 'DOWN', 'LOST', 'FAILED'] as const;
+  w.provider.script = Array.from({ length: 12 }, () => replies[Math.floor(random() * replies.length)]!);
+  const log = [readBack ? 'reports a total' : 'reports none', w.provider.script.join(' ')];
+  const step = stepsOf(w, random, log);
+  for (let made = 0; made < 9; made += 1) await step();
+  return { w, readBack, story: log.join(', ') };
+}
+
+/** A whole refund an undo ended after its first attempt, whose money left: what nothing but the undo itself can tell. */
+const goneBehindAnUndo = (rows: readonly RefundSeriesRow[], back: number): boolean =>
+  rows.some((row) => row.amountCents === null && row.settledHow === 'ENDED' && row.attempt > 1) && back >= CHARGED;
+
+describe('chargeStillFree over histories this package wrote itself', () => {
+  it('free never exceeds what the provider still holds, whatever was undone, cut short or left with no answer', async () => {
+    const random = seeded(9_338);
+    const seen = { free: 0, unknown: 0, undone: 0 };
+    for (let index = 0; index < ENGINE_HISTORIES; index += 1) {
+      const { w, readBack, story } = await engineHistory(random);
+      const rows = await refundRowsOfCharge(w.store, WHOLE);
+      const holds = Math.max(0, CHARGED - w.provider.back);
+      const answers = [0, w.provider.back].map((back) => chargeStillFree(chargeAt(back, readBack), rows));
+      const why = `history ${index}: ${story} -> ${JSON.stringify(answers)}`;
+      expect(Math.max(...answers.map((answer) => answer.freeCents)), why).toBeLessThanOrEqual(holds);
+      seen.free += answers[0]!.freeCents > 0 ? 1 : 0;
+      seen.unknown += answers[0]!.unknown ? 1 : 0;
+      seen.undone += goneBehindAnUndo(rows, w.provider.back) ? 1 : 0;
+    }
+    expect(Math.min(seen.free, seen.unknown)).toBeGreaterThan(ENGINE_HISTORIES / 10);
+    expect(seen.undone).toBeGreaterThan(5);
   });
 });

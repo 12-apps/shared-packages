@@ -48,8 +48,9 @@ const doubtBefore = (row: RefundSeriesRow | null, other: RefundSeriesRow): boole
   inDoubt(other) && !(row !== null && inDoubt(row) && olderDoubt(row, other));
 
 /**
- * Every series kept for one charge, settled or not: ONE read, over the reference's index. On a host's own
- * transaction, give it the store made of that transaction's delegate.
+ * Every series kept for one charge UNDER ONE REFERENCE, settled or not: ONE read, over the reference's index. A charge
+ * refunded under two references has rows this does not answer, with no sign of it: the caller reads each reference
+ * and joins them. On a host's own transaction, give it the store made of that transaction's delegate.
  */
 export async function refundRowsOfCharge(
   store: Pick<RefundRetryStore, 'findByReference'>,
@@ -175,6 +176,13 @@ export const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === '
 
 /** An ask of the row has no answer: this series' own, or one of a series before it. Its money may have moved. */
 export const asksStillOpen = (row: RefundSeriesRow): boolean => !moneyBack(row) && (row.refusal === 'UNKNOWN' || keepsAnAsk(row));
+
+/**
+ * What a row still says of its last ask once its claim is cleared with no answer written. A whole refund keeps the
+ * answer before while it is claimed (`markedClaim`), so the claim alone says that a send may have started: whoever
+ * clears it, live or dead, leaves UNKNOWN (FUT-9338). A part says it by the mark written before its send.
+ */
+export const unclaimedRefusal = (row: RefundSeriesRow): RefundRefusal | null => (!isPart(row) && row.claimedAt !== null ? 'UNKNOWN' : row.refusal);
 
 /** The part was asked with nothing to read it back by, and no answer came: never sent blind again, whatever the claim. */
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
@@ -338,8 +346,8 @@ function hidesNoSend(row: RefundSeriesRow, marked: RefundSeriesRow, writes: numb
 }
 
 /**
- * The part's row once the send of `marked` proved that nothing left, when another writer came first: it says of
- * the part's asks what it would have, had the answer been in time. Never re-opened: an ended part stays ended,
+ * The row once the send of `marked` proved that nothing left, when another writer came first: it says of
+ * its asks what it would have, had the answer been in time. Never re-opened: an ended one stays ended,
  * a held one waits for a press. Null when the row may speak of a newer send.
  */
 export function answeredLate(row: RefundSeriesRow, marked: RefundSeriesRow, said: Partial<RefundSeriesRow>): RefundSeriesRow | null {

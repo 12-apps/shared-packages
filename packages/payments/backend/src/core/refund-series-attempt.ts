@@ -3,7 +3,7 @@ import { CredentialsError, UnsupportedOperationError } from './errors';
 import { isProviderEndpointFailure, reportProviderFailure } from './provider-failure';
 import { afterRefusal, isNothingToRefund, REFUND_ATTEMPT_DEADLINE_MS, REFUND_CLAIM_TTL_MS, refundRefusalOf, type RefundRefusal, type RefundRetryState } from './refund-retry';
 import type { RefundRetrierDeps } from './refund-series';
-import { answeredLate, askedBefore, baselineOf, deferredPart, fencedOff, inDoubt, instantAfter, isPart, NO_BASELINE, sentUnanswered, siblingsOf, weighPart, type PartTurn } from './refund-series-part';
+import { answeredLate, askedBefore, baselineOf, deferredPart, fencedOff, inDoubt, instantAfter, isPart, moneyBack, NO_BASELINE, sentUnanswered, siblingsOf, unclaimedRefusal, weighPart, type PartTurn } from './refund-series-part';
 import type { RefundSeriesRow, RefundSeriesSettlement } from './refund-series-store';
 import type { RefundInput } from './refund-input';
 import type { RefundSnapshot } from './types';
@@ -59,9 +59,9 @@ export function report(ctx: SeriesContext, row: Pick<RefundSeriesRow, 'merchant'
   });
 }
 
-/** Settle a series behind the version it was read at; answers the stored row or null. */
+/** Settle a series behind the version it was read at, saying what its claim did when no `extra` does; answers the stored row or null. */
 export function settle(ctx: SeriesContext, row: RefundSeriesRow, how: RefundSeriesSettlement, extra: Partial<RefundSeriesRow> = {}) {
-  return ctx.store.saveIf({ ...row, settledAt: ctx.clock().toISOString(), nextAt: null, ...extra, settledHow: how, claimedAt: null }, row.version);
+  return ctx.store.saveIf({ ...row, settledAt: ctx.clock().toISOString(), nextAt: null, refusal: unclaimedRefusal(row), ...extra, settledHow: how, claimedAt: null }, row.version);
 }
 
 /**
@@ -117,9 +117,11 @@ const saidBy = (row: RefundSeriesRow): Said => ({
 
 /**
  * What a claimed attempt's row said of the asks before it. A part is marked just before its send, so its claim
- * still says it; a whole charge is marked by the claim itself ({@link markedClaim}), so the row before it does.
+ * still says it; a whole charge is marked by the claim itself ({@link markedClaim}), so the row stored before it
+ * does, of any claim: an ask of an older one, or of a claimant that died, is as open as its own (FUT-9338).
  */
-const saidBefore = (claimed: RefundSeriesRow, turn: PartTurn): Said => (isPart(claimed) ? saidBy(claimed) : { refusal: turn.before?.refusal ?? null });
+const saidBefore = (claimed: RefundSeriesRow, { stored }: PartTurn): Said =>
+  isPart(claimed) ? saidBy(claimed) : { refusal: stored === null || moneyBack(stored) ? null : unclaimedRefusal(stored) };
 
 /**
  * The refusal a claim is stored with (FUT-8466). A whole charge has one write before its send, the claim, so
@@ -152,11 +154,10 @@ async function refusedAttempt(ctx: SeriesContext, claimed: RefundSeriesRow, refu
 }
 
 /**
- * The send of `marked` proved that nothing left, and another writer came before its answer: the part's row still
+ * The send of `marked` proved that nothing left, and another writer came before its answer: the row still
  * says it may have, so what was answered is written over it, where that mark is provably this send's (FUT-5306).
  */
 async function tellLate(ctx: SeriesContext, marked: RefundSeriesRow, said: Said): Promise<void> {
-  if (!isPart(marked)) return;
   const row = await ctx.store.find(marked.provider, marked.providerChargeId, marked.subject);
   const told = row && answeredLate(row, marked, said);
   if (told) await ctx.store.saveIf(told, told.version);
