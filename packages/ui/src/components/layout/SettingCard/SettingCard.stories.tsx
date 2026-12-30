@@ -114,6 +114,55 @@ export const SaveRejected: Story = {
   },
 };
 
+/**
+ * The save refused 45 and the person typed the saved 30 back: the host bumps
+ * `saveErrorClearKey`, so the refusal's line goes with the value it was about.
+ */
+function PutBackCard(): React.ReactElement {
+  const saved = 30;
+  const [draft, setDraft] = useState<number | null>(saved);
+  const [clearKey, setClearKey] = useState(0);
+  return (
+    <SettingCard
+      {...(meta.args as SettingCardProps)}
+      defaultOpen
+      icon={<Icon name="Info" size="sm" />}
+      summary={`Sign out after ${saved} minutes without activity`}
+      formatError={() => 'The store allows at most 40 minutes.'}
+      saveErrorClearKey={clearKey}
+      onCancel={() => setDraft(saved)}
+      onSave={() => Promise.reject(new Error('refused'))}
+    >
+      <NumberField
+        label="Minutes"
+        value={draft}
+        onChange={(next) => {
+          setDraft(next);
+          if (next === saved) setClearKey((key) => key + 1);
+        }}
+        min={5}
+        max={240}
+        step={5}
+        suffix="min"
+        helperText="Between 5 and 240"
+        data-testid="timeout-minutes"
+      />
+    </SettingCard>
+  );
+}
+
+/** A refused save's line, gone once the saved value is typed back (`saveErrorClearKey`). */
+export const RefusalPutBack: Story = {
+  render: () => <PutBackCard />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole('spinbutton');
+    await userEvent.clear(field);
+    await userEvent.type(field, '45');
+    await userEvent.click(canvas.getByTestId('session-timeout-save'));
+  },
+};
+
 /** A host sentence for a known failure, through `formatError`. */
 export const HostErrorMessage: Story = {
   render: () => (

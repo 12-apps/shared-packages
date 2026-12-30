@@ -1544,6 +1544,14 @@
       "types": "./dist/types/components/typography/InlineText/index.d.ts",
       "default": "./dist/typography/InlineText.js"
     },
+    "./typography/KeepTogether": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/KeepTogether/index.native.d.ts",
+        "default": "./dist/native/typography/KeepTogether.js"
+      },
+      "types": "./dist/types/components/typography/KeepTogether/index.d.ts",
+      "default": "./dist/typography/KeepTogether.js"
+    },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",
       "default": "./dist/_internal/icons/glyphs/*.js"

@@ -60,7 +60,11 @@ export function useSaveRunner(formatError: SettingErrorFormatter | undefined, fa
     setError(null);
   }, []);
 
-  return { saving, error, run, reset };
+  // Drops the line a rejected save left, and nothing else: unlike `reset` it
+  // keeps the sequence id, so a save still in flight reports its own outcome.
+  const dismissError = useCallback(() => setError(null), []);
+
+  return { saving, error, run, reset, dismissError };
 }
 
 /**
