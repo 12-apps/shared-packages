@@ -161,7 +161,7 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
   const theme = useTheme();
 
   return (
-    <OnPage veil paper={ACTIONS_PAPER}>
+    <OnPage letsThrough veil paper={ACTIONS_PAPER}>
       <MuiAccordionActions
         disableSpacing={disableSpacing}
         data-testid={testId}

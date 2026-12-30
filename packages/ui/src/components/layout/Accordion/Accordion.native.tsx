@@ -247,7 +247,7 @@ export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
   ({ children, disableSpacing = false, style, ...others }, ref) => {
     const theme = useUiTheme();
     return (
-      <OnPage veil paper={ACTIONS_PAPER}>
+      <OnPage letsThrough veil paper={ACTIONS_PAPER}>
         <View
           ref={ref}
           testID={resolveTestId(others, 'accordion-actions')}
