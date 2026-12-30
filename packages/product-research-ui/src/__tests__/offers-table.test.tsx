@@ -49,7 +49,9 @@ describe('OffersTable — 6-pack unit price (FUT-436)', () => {
     expect(unitCell?.textContent).toBe('R$ 3,79');
 
     // A single unit has no division to explain: its price carries no bubble.
-    expect(container.querySelector('[title="R$ 4,29"]')).toBeNull();
+    const bubbles = Array.from(container.querySelectorAll('[title]'), (cell) => cell.getAttribute('title'));
+    expect(bubbles).toContain('R$ 22,74 ÷ 6 un = R$ 3,79');
+    expect(bubbles).not.toContain('R$ 4,29');
 
     // The pack total still appears — as the total, never as the unit price.
     const text = screen.getByTestId('offers-table').textContent ?? '';
