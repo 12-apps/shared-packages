@@ -50,3 +50,9 @@ export const FullWidthButton: Story = {
   args: { to: '/settings', appearance: 'button', variant: 'outline', color: 'neutral', fullWidth: true, children: 'Open settings', dataTestId: 'link' },
   decorators: [(Story) => <div style={{ width: 320 }}><Story /></div>],
 };
+
+/** `wrapLabel`: a label too long for its button is read whole, on native too. */
+export const WrapLabelButton: Story = {
+  args: { to: '/settings', appearance: 'button', fullWidth: true, wrapLabel: true, children: 'Open the settings of this store', dataTestId: 'link' },
+  decorators: [(Story) => <div style={{ width: 160 }}><Story /></div>],
+};

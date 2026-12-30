@@ -6,9 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box.native';
 import { nativeElement } from './box-element';
 import type { BoxProps } from './Box.types.native';
+import { BoxButton } from '../BoxButton/BoxButton.native';
 import { Stack } from '../Stack/Stack.native';
 
-/** `component` and the corners on the native `Box` (FUT-7891). The `@ts-expect-error` lines are `pnpm check-types`'. */
+/** `component`, the corners (FUT-7891) and the rem gap (FUT-9319) on the native `Box`. The `@ts-expect-error` lines are `pnpm check-types`'. */
 export function typed(props: BoxProps): React.ReactElement {
   const ref = React.createRef<View>();
   const slot: React.ComponentType<BoxProps> = Box;
@@ -23,6 +24,9 @@ export function typed(props: BoxProps): React.ReactElement {
       <Stack component="ol" start={2} radius="1.5x" />
       <Box component="h1" radius="50%" />
       <Box {...props} radius="rem(12)" />
+      <Stack component="ul" gap="rem(20)" />
+      {/* @ts-expect-error a gap has no percentage */}
+      <Box gap="50%" />
       {React.createElement(slot, props)}
       {/* @ts-expect-error a `li` has no `htmlFor` */}
       <Box component="li" htmlFor="x" />
@@ -129,5 +133,42 @@ describe('Box corners (native)', () => {
     ['rem(a)', ''],
   ] as const)('draws radius %s as %s', (radius, css) => {
     expect(drawn(radius)).toBe(css);
+  });
+});
+
+describe('Box rem gap (native)', () => {
+  const styleOf = (id: string): CSSStyleDeclaration => getComputedStyle(screen.getByTestId(id));
+
+  it('draws a rem gap as that many dp, on a flex column', () => {
+    render(
+      <>
+        <Box gap="rem(20)" testID="box" />
+        <Stack gap="rem(20)" testID="stack" />
+        <BoxButton direction="column" gap="rem(20)" onClick={() => undefined} dataTestId="button" />
+      </>,
+    );
+    for (const id of ['box', 'stack', 'button']) {
+      expect(styleOf(id).gap).toBe('20px');
+      expect(styleOf(id).flexDirection).toBe('column');
+    }
+  });
+
+  it('draws no gap for a string that is not a rem length', () => {
+    const untyped = ['1.5x', '50%', 'rem(a)', 'rem(-4)', '20'].map((gap) => ({ gap }) as object);
+    render(
+      <>
+        <Box direction="row" testID="none" />
+        {untyped.map((props, index) => (
+          <Box key={index} direction="row" {...props} testID={`not-${index}`} />
+        ))}
+      </>,
+    );
+    untyped.forEach((_, index) => expect(styleOf(`not-${index}`).gap).toBe(styleOf('none').gap));
+  });
+
+  it('lets an axis of its own win over it', () => {
+    render(<Box gap="rem(20)" columnGap={1} testID="box" />);
+    expect(styleOf('box').gap).toBe('20px');
+    expect(styleOf('box').columnGap).toBe('8px');
   });
 });

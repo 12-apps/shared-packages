@@ -16,11 +16,12 @@ import { Text } from '@12-apps/ui/typography/Text';
 | prop | type | notes |
 |---|---|---|
 | `color` | `Text`'s | left out: the colour around, on the web also while it changes (a link's hover) |
-| `size` | `Text`'s | left out: the size and the line height around; given, it brings its own line height |
+| `size` | `Text`'s | left out: the size, the line height and the letter spacing around; given, it brings its own size and line height |
 | `weight` | `Text`'s | left out: the weight around |
 | `dataTestId` | `string` | on the element it draws |
 
-- The font family is always the one around.
+- What is given wins over what is around. The font family and the letter spacing
+  cannot be given: they are always the ones around.
 - A `Text` inside a `Text` keeps its own look: use it for words that must not
   follow what is around them.
 - It is an entry of its own, not a prop of `Text`, so a page that does not use

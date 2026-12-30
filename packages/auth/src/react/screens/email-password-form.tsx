@@ -1,8 +1,9 @@
-import { useCallback, useState, type FormEvent, type JSX } from "react";
+import { useCallback, useState, type JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
 import { Input } from "@12-apps/ui/form/Input";
+import { BoxForm } from "@12-apps/ui/layout/BoxForm";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
 
 import { useScreens } from "./context";
@@ -35,7 +36,7 @@ interface SignInState {
   setEmail: (value: string) => void;
   setPassword: (value: string) => void;
   dismiss: () => void;
-  submit: (event: FormEvent) => Promise<void>;
+  submit: () => Promise<void>;
 }
 
 /** The form's state and its one action, so the component below is only markup. */
@@ -51,8 +52,7 @@ function useSignIn(
   const [reason, setReason] = useState<EmailAuthScreenReason | null>(null);
 
   const submit = useCallback(
-    async (event: FormEvent): Promise<void> => {
-      event.preventDefault();
+    async (): Promise<void> => {
       if (pending) return;
       setPending(true);
       setReason(null);
@@ -145,7 +145,7 @@ export function EmailPasswordForm({
   const unverified = form.reason === "email-not-verified";
 
   return (
-    <form onSubmit={(event) => void form.submit(event)} data-testid="email-password-form">
+    <BoxForm onSend={() => void form.submit()} dataTestId="email-password-form">
       {/*
         The SHARED banner, not a hand-rolled Alert. This screen carried its own
         for no reason anybody could name, and the cost was that `auth-failure`
@@ -210,6 +210,6 @@ export function EmailPasswordForm({
       <LinkButton onClick={onForgotPassword} dataTestId="go-to-forgot-password">
         {copy.signIn.forgotPassword}
       </LinkButton>
-    </form>
+    </BoxForm>
   );
 }
