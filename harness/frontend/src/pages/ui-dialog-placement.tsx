@@ -18,7 +18,7 @@ function Columns({ lines, own, onClose }: { lines: ReactNode[]; own: boolean; on
     <>
       <Box {...DIALOG_COLUMN.close}><Button onClick={onClose}>Close</Button></Box>
       <Box {...DIALOG_COLUMN.media} data-testid="placement-media">{lines.slice(0, 30)}</Box>
-      <Box {...DIALOG_COLUMN.content} data-testid="placement-content" style={own ? { overflowY: 'auto' } : undefined}>{lines.slice(30)}</Box>
+      <Box {...DIALOG_COLUMN.content} data-testid="placement-content" style={own ? { overflowY: 'auto' } : undefined}><Text component="h2" id="placement-title">Lemonade</Text>{lines.slice(30)}</Box>
     </>
   );
 }
@@ -46,7 +46,7 @@ export function UiDialogPlacementPage() {
         open={open}
         title={headed ? 'Lemonade' : undefined}
         showCloseButton={headed}
-        aria-label={columns ? 'Lemonade' : undefined}
+        aria-labelledby={columns ? 'placement-title' : undefined}
         onClose={close}
         dataTestId="placement-dialog"
         placement={placementFor(query)}

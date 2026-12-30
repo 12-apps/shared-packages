@@ -921,15 +921,15 @@ export const PlacedInColumns: Story = {
     return (
       <>
         <Button variant="contained" onClick={() => setOpen(true)}>Open dialog in columns</Button>
-        <Dialog {...args} open={open} placement={placement} aria-label="Lemonade" onClose={() => setOpen(false)}>
+        <Dialog {...args} open={open} placement={placement} aria-labelledby="placed-columns-title" onClose={() => setOpen(false)}>
           <Box {...DIALOG_COLUMN.close}>
             <Button onClick={() => setOpen(false)}>Close</Button>
           </Box>
           <Box {...DIALOG_COLUMN.media} sx={{ overflowY: 'auto', p: 2 }}>
-            <Typography variant="h6" component="h2">Lemonade</Typography>
             <Box sx={{ aspectRatio: '1', bgcolor: 'action.hover' }} />
           </Box>
           <Box {...DIALOG_COLUMN.content} sx={{ overflowY: 'auto', px: 2, pt: 7 }}>
+            <Typography variant="h6" component="h2" id="placed-columns-title">Lemonade</Typography>
             <Typography color="text.secondary">Pressed to order, with mint.</Typography>
             <Button onClick={() => setLooking((now) => !now)}>{looking ? 'Show the footer' : 'Fold the footer'}</Button>
           </Box>

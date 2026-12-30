@@ -739,7 +739,8 @@ import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
 - The paper does not scroll, so give each column its own scroller.
 - Leave `endWidth` out: the panel is as wide as the two columns.
 - Such a dialog has no `title`: put the heading in a column, and name the dialog
-  with `aria-labelledby` or `aria-label`.
+  with `aria-labelledby` pointing at that heading's `id`. `aria-label` does not
+  name the dialog on the web.
 - Under 900px nothing is arranged: the same children stack in one column.
 - `footerHidden` folds the footer away under 900px. It stays mounted and takes
   no focus and no screen reader. From 900px it is always shown.

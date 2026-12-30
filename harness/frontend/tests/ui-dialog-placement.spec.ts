@@ -73,6 +73,12 @@ test('from 900px the columns stand side by side, with the close button in the co
     .toEqual({ sideBySide: true, footerUnderMedia: true, closeOverContent: true });
 });
 
+test('a columns dialog is named by the heading in its content column', async ({ page }) => {
+  await page.goto('/#/ui-dialog-placement?body=columns');
+  await page.getByTestId('placement-open').click();
+  await expect(page.getByRole('dialog', { name: 'Lemonade' })).toBeVisible();
+});
+
 test('under 900px a folded footer is out of reach and still mounted', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto('/#/ui-dialog-placement?body=columns&fold=1');
