@@ -1,6 +1,7 @@
 import { CAP, LIGHTNESS_STEP, TINT_GROW, TINT_MOST } from './brand-palette.constants';
 import type { TintedSurface } from './brand-palette.types';
 import { exactLuminance, linearRgb, ratioOf } from './color';
+import { worstRatio } from './hold-contrast';
 
 /**
  * THE COLOUR ARITHMETIC BEHIND `./brand-palette`: sRGB and OKLCH, and the walks that take a tone to a contrast.
@@ -134,26 +135,44 @@ export type Direction = -1 | 1;
 export interface Constraint {
   min: number;
   grounds: readonly string[];
+  /**
+   * Whether the tone is drawn as a word, through `inkFor`: it is then accepted by that function's own rule, the lower of
+   * the unrounded ratio and MUI's, so the word solved is the word drawn. By the unrounded one alone it could be walked again.
+   */
+  word?: boolean;
 }
+
+const makes = (hex: string, { min, grounds, word }: Constraint): boolean => (word ? worstRatio(hex, grounds, min) : minContrast(hex, grounds)) >= min;
 
 /** The first tone from lightness `from` on that makes every one of `constraints`, or `null` where no tone of the hue does. */
 export function solveAll(from: number, C: number, H: number, direction: Direction, constraints: readonly Constraint[]): string | null {
   for (let L = Math.min(1, Math.max(0, from)); L >= 0 && L <= 1; L += direction * LIGHTNESS_STEP) {
     const hex = lch(L, C, H);
-    if (constraints.every(({ min, grounds }) => minContrast(hex, grounds) >= min)) return hex;
+    if (constraints.every((constraint) => makes(hex, constraint))) return hex;
   }
   return null;
 }
 
+/** Where a walk in `direction` ends: what is taken where no tone of a hue makes its number. */
+export const endOf = (direction: Direction): string => (direction < 0 ? BLACK : WHITE);
+
 /** The first tone from lightness `from` on that reads `min` on every one of `grounds`; black or white, by `direction`, where none does. */
 export const solve = (from: number, C: number, H: number, direction: Direction, min: number, grounds: readonly string[]): string =>
-  solveAll(from, C, H, direction, [{ min, grounds }]) ?? (direction < 0 ? BLACK : WHITE);
+  solveAll(from, C, H, direction, [{ min, grounds }]) ?? endOf(direction);
 
 /** `hex` itself where it reads `min` on every one of `grounds`, else the nearest tone of its own hue in `direction` that does. */
 export function tone(hex: string, direction: Direction, min: number, grounds: readonly string[]): string {
   if (minContrast(hex, grounds) >= min) return hex;
   const { L, C, H } = rgbToOklch(hex);
   return solve(L, C, H, direction, min, grounds);
+}
+
+/** {@link tone} for a word ({@link Constraint.word}). */
+export function wordTone(hex: string, direction: Direction, min: number, grounds: readonly string[]): string {
+  const asked = { min, grounds, word: true };
+  if (makes(hex, asked)) return hex;
+  const { L, C, H } = rgbToOklch(hex);
+  return solveAll(L, C, H, direction, [asked]) ?? endOf(direction);
 }
 
 /** The angle between two hues, 0 to 180. */
