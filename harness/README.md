@@ -57,6 +57,8 @@ download its own. The design it exercises is in `packages/ui/NATIVE.md`.
 `harness/native` also draws the research screens of `@12-apps/product-research-ui`
 (`?view=product-research`), with the `@12-apps/product-research` they read.
 It also draws the screens of `@12-apps/auth/react` (`?view=auth-screens`).
+It also draws the connect flow of `@12-apps/mcp/react` (`?view=ai-connect`) and
+the guided section of `@12-apps/onboarding` (`?view=guided-onboarding`).
 
 ## Adding a page
 

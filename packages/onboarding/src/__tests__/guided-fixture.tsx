@@ -14,7 +14,7 @@ export const FRESH: OnboardingStateSnapshot = {
 };
 
 /** A store that answers with what it was given, as the endpoints do. */
-export function memoryStore() {
+function memoryStore() {
   const kept: OnboardingStateSnapshot = { ...FRESH };
   const keep = (next: Partial<OnboardingStateSnapshot>) => ({ ...Object.assign(kept, next) });
   const save = vi.fn<OnboardingStore["save"]>(async (patch) =>

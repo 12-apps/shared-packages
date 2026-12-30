@@ -22,7 +22,7 @@ export const CLAUDE: AiHostGuide = {
   link: { label: "Open Claude", url: "https://claude.example/new" },
 };
 
-export const PLUGIN_HOST: AiHostGuide = {
+const PLUGIN_HOST: AiHostGuide = {
   id: "chatgpt",
   label: "ChatGPT",
   brand: "openai",

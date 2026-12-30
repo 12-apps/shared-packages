@@ -381,6 +381,31 @@
         "react-native-web"
       ]
     },
+    "packages/mcp": {
+      "entry": [
+        "src/index.{ts,tsx}",
+        "// The native twin of `src/react/device.ts`, read only by Metro and by",
+        "// the extensions of vitest.native.config.ts.",
+        "src/react/device.native.ts",
+        "vitest.native.config.ts"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import.",
+        "react-native-web"
+      ]
+    },
+    "packages/onboarding": {
+      "entry": [
+        "src/index.{ts,tsx}",
+        "vitest.native.config.ts"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import.",
+        "react-native-web"
+      ]
+    },
     "packages/notifications": {
       "entry": [
         "src/index.ts",

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CLAUDE, connectFlow, connectionTo, copied, COPY, ENDPOINT, PROMPT, saved, stubClipboard } from "./connect-fixture";
+import { CLAUDE, connectFlow, connectionTo, copied, COPY, ENDPOINT, PROMPT, saved, stubClipboard } from "./connect.fixtures";
 
 /** The connect flow in a browser, over the pieces of `@12-apps/ui` it draws with. */
 

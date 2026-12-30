@@ -3,7 +3,7 @@ import { PortalHost } from "@12-apps/ui/utility/Portal";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { connectFlow, connectionTo, copied, COPY, ENDPOINT, saved, stubClipboard } from "./connect-fixture";
+import { connectFlow, connectionTo, copied, COPY, ENDPOINT, saved, stubClipboard } from "./connect.fixtures";
 
 /** The connect flow in a React Native app: the native half of `@12-apps/ui`, and the device's own answers. */
 
