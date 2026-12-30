@@ -1,13 +1,13 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TOUCH, type PressState, capsStyle, focusOutline, px, reachPast, ring, type } from './CategorySelect.look.native';
-import { accentInk, accentWash } from './accent-ink';
+import { accentInk, accentTray, accentWash } from './accent-ink';
 import { ACCENT_ALPHA, CHIP, EMPTY, FOOTER, METRICS, PANEL_HEAD, PANEL_SHADOW, PINNED, SHEET } from './CategorySelect.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { glassOf } from '../../../tokens/glass';
 import { PANEL_SHADOW_INK } from '../../../tokens/ink.core';
-import { roleBannerLine, roleBannerWash, roleMark, roleWord } from '../../../tokens/role-paint';
+import { roleBannerLine, roleMark, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { dialogLook } from '../../feedback/Dialog/Dialog.look.native';
 
@@ -214,7 +214,7 @@ export const trayStyle = (theme: UiTheme): ViewStyle => ({
   borderBottomWidth: 1,
   borderStyle: 'solid',
   borderBottomColor: theme.palette.divider,
-  backgroundColor: roleBannerWash(theme.palette.primary, ACCENT_ALPHA.pinnedTray),
+  backgroundColor: accentTray(theme),
 });
 
 export const trayLabelStyle = (theme: UiTheme): TextStyle => ({

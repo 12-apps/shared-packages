@@ -29,7 +29,7 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
-import { accentInk, accentWash } from './accent-ink';
+import { accentInk, accentTray, accentWash } from './accent-ink';
 import { ownPaper } from '../../../tokens/own-paper';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
@@ -166,7 +166,7 @@ export const panelHeadSx = (theme: Theme, sheet: boolean): CSSObject => ({
 export const pinnedSx = (theme: Theme): CSSObject => ({
   padding: rems(theme, PINNED.paddingY, PINNED.paddingX),
   borderBottom: `1px solid ${theme.palette.divider}`,
-  background: roleBannerWash(theme.palette.primary, ACCENT_ALPHA.pinnedTray),
+  background: accentTray(theme),
 });
 
 export const pinnedLabelSx = (theme: Theme): CSSObject => ({

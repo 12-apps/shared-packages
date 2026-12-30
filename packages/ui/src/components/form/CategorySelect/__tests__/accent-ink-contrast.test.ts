@@ -10,7 +10,7 @@ import { roleWordOver } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
-import { accentInk, accentWash } from '../accent-ink';
+import { accentInk, accentTray, accentWash } from '../accent-ink';
 import { checkboxSx, pinnedSx, rowMetaSx, rowSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
 
 const SEEDS = ['#6366F1', '#F8D7A8', '#C0392B', '#00C853', '#1B263B'];
@@ -22,6 +22,13 @@ const solved = (seed: string, mode: 'light' | 'dark', text: number): Theme =>
 /** The lowest an ink reads on what is drawn there over the card. */
 const reads = (theme: Theme, ink: string, ground: string): number => Math.min(...paintedOver([ground], [theme.palette.background.paper]).map((under) => exactSeen(ink, under)));
 
+/** What the accent words stand on: the tint in the field and in the tray, and both under the pointer. */
+const accentGrounds = (theme: Theme): string[] => {
+  const { paper } = theme.palette.background;
+  const tinted = paintedOver([accentWash(theme)], [paper, ...paintedOver([accentTray(theme)], [paper])]);
+  return [...tinted, ...paintedOver([theme.palette.action.hover], tinted)];
+};
+
 describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed) => [mode, text, seed] as const))))(
   'the category picker on a solved theme, %s at %s, brand %s',
   (mode, text, seed) => {
@@ -30,7 +37,7 @@ describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed
     const { palette } = theme;
 
     it('writes the selected trigger, its × and a chip in an ink that reads on their tint', () => {
-      expect(reads(theme, accentInk(theme), accentWash(theme))).toBeGreaterThanOrEqual(text);
+      for (const ground of accentGrounds(theme)) expect(exactSeen(accentInk(theme), ground)).toBeGreaterThanOrEqual(text);
     });
 
     it('writes the tray and the row under the cursor in inks that read on their tint', () => {
@@ -66,6 +73,11 @@ describe.each(MODES)('the selected trigger of a theme nobody solved, in %s mode'
   it('writes its label and × at 4.5:1 or more on its tinted ground', () => {
     const ground = blend(ui.palette.background.paper, ui.palette.primary.main, 0.08);
     expect(exactSeen(accentInk(ui), ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([4.5, 7])('writes them at %s:1 in the tray and under the pointer', (text) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text } })));
+    for (const ground of accentGrounds(theme)) expect(exactSeen(accentInk(theme), ground)).toBeGreaterThanOrEqual(text);
   });
 
   it('writes the selected label in the accent ink, and its × in the same, not faded', () => {
