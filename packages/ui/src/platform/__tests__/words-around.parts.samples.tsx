@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Text } from '../../components/typography/Text';
+import { Banner } from '../../components/data-display/Banner';
 import { Drawing } from '../../components/data-display/Drawing';
 import { CarouselArrows, CarouselIndicators, CarouselThumbnails } from '../../components/data-display/Carousel';
 import { DataViewsCopyProvider, DataViewsGrid } from '../../components/data-display/DataViews';
@@ -49,6 +50,7 @@ const SLIDES = [{ id: 'one', title: 'Primeiro', content: <span>Primeiro</span> }
 const sample = (render: () => React.ReactNode): { render: () => React.ReactNode } => ({ render });
 
 export const AFrameRow = sample(() => <AppFrame.Row><Text>Palavras na linha</Text></AppFrame.Row>);
+export const ABanner = sample(() => <Banner variant="info" dismissLabel="Fechar"><Text>Palavras no aviso</Text></Banner>);
 export const ABrand = sample(() => <AppHeaderBrand name="Casa Azul" />);
 export const ABoxImage = sample(() => <BoxImage src={PIXEL} alt="Uma foto" />);
 export const ALazyImage = sample(() => <LazyImage src={PIXEL} alt="Uma foto" />);

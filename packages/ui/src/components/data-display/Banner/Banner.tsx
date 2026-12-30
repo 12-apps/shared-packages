@@ -235,7 +235,7 @@ const BannerBody: React.FC<{
         )}
         {children && (
           <Box className={BANNER_CHILDREN_CLASS}>
-            <OnPage off wash={bannerWash(theme, variant)}>{children}</OnPage>
+            <OnPage letsThrough off wash={bannerWash(theme, variant)}>{children}</OnPage>
           </Box>
         )}
       </Box>

@@ -224,7 +224,7 @@ export function Banner({
       testID={testId}
       style={bannerSurface(theme, variant, stacked)}
     >
-      <OnPage off wash={bannerWash(hue)}>
+      <OnPage letsThrough off wash={bannerWash(hue)}>
         <View style={styles.main}>
           <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
             {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} /> : renderTextChildren(icon, { color: hue.main })}
