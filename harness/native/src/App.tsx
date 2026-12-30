@@ -12,6 +12,7 @@ import { CameraSection } from './CameraSections';
 import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
+import { DialogPlacementSection } from './DialogPlacementSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
@@ -43,6 +44,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'integration-log': () => <IntegrationLogView />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  'dialog-placement': () => <DialogPlacementSection />,
   route: () => <RouteSections />,
   shell: (mode) => <ShellSection mode={mode} />,
   'toast-host': () => <ToastHostSection />,
@@ -87,6 +89,7 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=dialog-placement` is a `Dialog` placed by the window's width.
  * `?view=route` is a route that crashes and a list with no address bar
  * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=shell` is the shell of an app (`@12-apps/app-shell/react`), whose
