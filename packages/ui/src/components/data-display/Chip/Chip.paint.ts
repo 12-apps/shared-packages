@@ -3,7 +3,6 @@ import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from './Chip.metrics';
 import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import type { UiContrast } from '../../../tokens/contrast.core';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { solidRole } from '../../../tokens/palette-role';
 import { remember } from '../../../tokens/remember';
 import { type PaintedRole, roleSelectedMark, roleSelectedWord, roleWash, roleWashWord } from '../../../tokens/role-paint';
 import { heldOnFill } from '../../../tokens/words-on-fill';
@@ -83,6 +82,12 @@ const soft = (theme: ChipTheme, role: PaintedRole | undefined, state: ChipState)
   return { ground, words, mark: words };
 };
 
+/**
+ * The line inside a fill the page swallows, as the theme states it; none where a host wrote another `main` over the one it
+ * was made for. Read off the role and not off `solidRole`, which brings what solves a palette into every screen with a chip.
+ */
+const edgeOf = ({ main, outline, declared }: PaintedRole): string | undefined => (declared?.to?.main === main && outline) || undefined;
+
 /** A filled chip: the role's `main` exactly as the theme states it, under the role's own ink. */
 const filled = (theme: ChipTheme, color: ChipColor, role: (PaintedRole & FillRole) | undefined, state: ChipState): ChipColours => {
   const { text, action } = theme.palette;
@@ -93,7 +98,7 @@ const filled = (theme: ChipTheme, color: ChipColor, role: (PaintedRole & FillRol
   const { fill, hover, ink } = controlPaint(theme, color, role);
   const ground = state === 'pressed' ? hover : fill;
   const words = held(theme, ink, 'text', ground);
-  return { ground, words, mark: words, edge: (role.outline && solidRole(theme, role).outline) || undefined };
+  return { ground, words, mark: words, edge: edgeOf(role) };
 };
 
 const painted = remember<ChipColours>(256);

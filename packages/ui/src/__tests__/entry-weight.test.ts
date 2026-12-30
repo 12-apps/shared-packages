@@ -54,6 +54,12 @@ describe('a component of the first screen', () => {
     },
   );
 
+  it('a Chip loads its own colours and none of what solves a palette', () => {
+    const loaded = reached('components/data-display/Chip/Chip.tsx');
+    expect(loaded).toContain('tokens/role-paint.ts');
+    expect(loaded.filter((file) => [...HEAVY, 'tokens/palette-role.ts', 'tokens/pair.ts'].includes(file))).toEqual([]);
+  });
+
   it('and the walk does find those files from where they are used', () => {
     expect(reached('locales.ts')).toEqual(expect.arrayContaining(['en-US.labels.ts', 'pt-BR.labels.ts']));
     expect(reached('components/data-display/Chart/Chart.tsx')).toEqual(expect.arrayContaining(['tokens/ink.core.ts', 'tokens/ui-ink.ts']));

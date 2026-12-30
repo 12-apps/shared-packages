@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { COLOURS, groundsOf, lowest, SETTINGS, themeAt } from './chip-outlined-ink.cases';
 import { type ChipLook, chipColours } from '../Chip.paint';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
+import { solidRole } from '../../../../tokens/palette-role';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 import { ANY_SEED, FEW_SEEDS } from '../../../../tokens/__tests__/any-seed';
 
@@ -41,6 +42,20 @@ describe.each(SETTINGS)('the colours of a chip, %s, words at %s and marks at %s'
       const solved = createUiTheme({ brandPalette: solveBrandPalette({ mode, primary: seed, contrast: { text, nonText } }) });
       for (const theme of [themeAt(mode, [text, nonText], seed), solved]) for (const look of LOOKS) reads(theme, { ...look, color: 'primary' }, seed);
     }
+  });
+
+  it('draw inside a solved fill the line its theme states, and none once a host writes another main over it', () => {
+    const edgeIn = (theme: UiTheme): string | undefined => chipColours(theme, { variant: 'filled', color: 'primary' }, 'rest').edge;
+    const drawn = new Set<string>();
+    for (const seed of SEEDS) {
+      const theme = createUiTheme({ brandPalette: solveBrandPalette({ mode, primary: seed, contrast: { text, nonText } }) });
+      const { primary } = theme.palette;
+      const line = solidRole(theme, primary).outline ?? undefined;
+      expect(edgeIn(theme), seed).toBe(line);
+      drawn.add(line === undefined ? 'none' : 'line');
+      expect(edgeIn({ ...theme, palette: { ...theme.palette, primary: { ...primary, main: '#7a7b7c' } } }), `${seed} written over`).toBeUndefined();
+    }
+    expect([...drawn].sort()).toEqual(['line', 'none']);
   });
 
   it('paint a filled chip in the brand exactly as typed', () => {
