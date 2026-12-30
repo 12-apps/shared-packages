@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { entitlementsWebManifest } from '../../manifest/web';
 import type { ComparisonTier, OpenPlanRequest, TenantFeatureView, TenantPlanPayload } from '../../plan-wire';
 import { EN_US_ENTITLEMENTS_WEB_COPY, EntitlementsProvider, raiseUpsell } from '../index';
+import { linkTarget } from '../link-target.native';
 
 /**
  * The plan surface through `@12-apps/ui`'s NATIVE pieces (the `react-native`
@@ -66,6 +67,16 @@ const PLAN: TenantPlanPayload = {
   ],
 };
 
+const LOCKED: ComponentProps<typeof EntitlementsProvider>['snapshot'] = {
+  tenantId: 'acme',
+  planKey: 'hobby',
+  status: 'active',
+  features: {
+    alerts: { feature: 'alerts', enabled: false, reason: 'not-entitled', limit: null, policy: 'disable', requiredPlan: 'network' },
+    exports: { feature: 'exports', enabled: true, reason: 'enabled', limit: null, policy: 'disable', requiredPlan: null },
+  },
+};
+
 type Create = typeof entitlementsWebManifest.surface.create;
 
 /** A server that keeps the ask it takes, or answers 503 to it. */
@@ -107,6 +118,14 @@ function mount(children: ReactNode) {
 
 const pressLinkIn = (testId: string): boolean =>
   fireEvent.click(within(screen.getByTestId(testId)).getByRole('link'));
+
+/** A device cuts a label held to one line; one that wraps is held to none. */
+function expectLabelToWrap(testId: string): void {
+  const button = screen.getByTestId(testId);
+  const held = [button, ...button.querySelectorAll('*')].filter((node) => getComputedStyle(node).whiteSpace === 'nowrap');
+  expect(button.textContent).not.toBe('');
+  expect(held).toEqual([]);
+}
 
 afterEach(() => {
   // No class of the web renderer anywhere, the overlays included.
@@ -153,6 +172,37 @@ describe('the plan page on native', () => {
   });
 });
 
+describe('large device text on native', () => {
+  it('wraps the label of every button of the plan page', async () => {
+    const { page: Page } = surfaceOf();
+    mount(<Page />);
+    await screen.findByTestId('tier-cta-network');
+    ['tier-cta-hobby', 'tier-cta-network', 'plan-compare-toggle', 'plan-status-toggle'].forEach(expectLabelToWrap);
+  });
+
+  it('wraps the label of the upgrade button, the page lock and the upsell', async () => {
+    const { UpgradeButton, withEntitlement, UpsellHost } = surfaceOf();
+    const Alerts = withEntitlement('alerts', () => <>the alerts page</>);
+    mount(
+      <EntitlementsProvider snapshot={LOCKED}>
+        <UpgradeButton status={402} body={{ code: 'quota_exceeded', feature: 'stations', used: 3, limit: 1, requiredPlan: 'network' }} />
+        <Alerts />
+        <UpsellHost />
+      </EntitlementsProvider>,
+    );
+    ['upgrade-button', 'page-locked-upsell'].forEach(expectLabelToWrap);
+    fireEvent.click(screen.getByTestId('page-locked-upsell'));
+    await screen.findByTestId('upsell-cta');
+    expectLabelToWrap('upsell-cta');
+  });
+});
+
+describe('the default link on native', () => {
+  it('names a route, never an address', () => {
+    expect(linkTarget('/acme/plans')).toEqual({ to: '/acme/plans' });
+  });
+});
+
 describe('the plan summary on native', () => {
   it.each([
     ['plan-summary-plans', '/acme/plans'],
@@ -173,21 +223,11 @@ describe('the plan summary on native', () => {
 });
 
 describe('the upsell and the page lock on native', () => {
-  const snapshot: ComponentProps<typeof EntitlementsProvider>['snapshot'] = {
-    tenantId: 'acme',
-    planKey: 'hobby',
-    status: 'active',
-    features: {
-      alerts: { feature: 'alerts', enabled: false, reason: 'not-entitled', limit: null, policy: 'disable', requiredPlan: 'network' },
-      exports: { feature: 'exports', enabled: true, reason: 'enabled', limit: null, policy: 'disable', requiredPlan: null },
-    },
-  };
-
   it('sells the plan a locked page needs, then leads to every plan', async () => {
     const { withEntitlement, UpsellHost } = surfaceOf();
     const Alerts = withEntitlement('alerts', () => <>the alerts page</>);
     const navigate = mount(
-      <EntitlementsProvider snapshot={snapshot}>
+      <EntitlementsProvider snapshot={LOCKED}>
         <Alerts />
         <UpsellHost />
       </EntitlementsProvider>,
@@ -213,7 +253,7 @@ describe('the upsell and the page lock on native', () => {
     const { withEntitlement } = surfaceOf();
     const Exports = withEntitlement('exports', () => <>the exports page</>);
     mount(
-      <EntitlementsProvider snapshot={snapshot}>
+      <EntitlementsProvider snapshot={LOCKED}>
         <Exports />
       </EntitlementsProvider>,
     );
