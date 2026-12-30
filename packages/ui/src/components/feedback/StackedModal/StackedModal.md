@@ -128,6 +128,8 @@ new component that portals should too.
 | `hideClose` | `boolean` | `false` | Drop the header's ✕ — the content owns the dismiss |
 | `closeLabel` | `string` | `close` | The header ✕'s accessible name (it carries only a glyph); a host passes `CHROME_COPY[locale].closePanel` |
 | `hideHeader` | `boolean` | `false` | Draw no header bar at all, for a root panel whose content brings its own header (✕ and name). Pass `aria-labelledby` naming that header's title (a dev warning fires without it). Root panel only |
+| `gutter` | `number` | - | One inset, in spacing steps, for the header bar and `StackedModalContent`, so both stand on one left edge. Left out: 2 by 2.5 steps on the bar, 3 on the content |
+| `fillContent` | `boolean` | `false` | `StackedModalContent` is as tall as the panel's body and has no inset at the bottom, for a screen that pins its own foot (`<StackedModal gutter={0.75} fillContent>`) |
 | `children` | `ReactNode` | - | Modal content |
 | `glass` | `boolean` | `false` | Enable glass morphism effect |
 | `actions` | `ReactNode` | - | Custom action buttons for header/footer |

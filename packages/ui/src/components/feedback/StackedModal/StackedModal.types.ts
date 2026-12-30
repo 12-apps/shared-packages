@@ -64,6 +64,18 @@ export interface StackedModalProps {
    * only way out — and the root stays bar-less while a child is open over it.
    */
   hideHeader?: boolean;
+  /**
+   * One inset, in spacing steps, for the header bar and for the content's
+   * `StackedModalContent`, so the two stand on one left edge. Left out, the bar
+   * keeps 2 by 2.5 steps and the content 3 all round.
+   */
+  gutter?: number;
+  /**
+   * Makes `StackedModalContent` as tall as the panel's body and ends it at the
+   * panel's bottom edge, with no inset there: for a screen that pins its own
+   * foot, which would otherwise be drawn where a short content ends.
+   */
+  fillContent?: boolean;
   /** Modal content */
   children?: ReactNode;
   /** Actions to display in the modal header (desktop) or footer (mobile) */
