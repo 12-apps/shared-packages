@@ -112,7 +112,7 @@ const held = remember<string>(2000);
  * labels have always moved by: a finer walk stops nearer the number and reads lower than they did.
  * Where no shade makes it (a mid-tone fill, a very high number) the one that reads best is returned.
  */
-const nearestHeld = (ink: string, grounds: readonly string[], min: number): string => {
+export const nearestHeld = (ink: string, grounds: readonly string[], min: number): string => {
   const reads = (shade: string): number => worstRatio(shade, grounds, min);
   if (reads(ink) >= min) return ink;
   return held([ink, min, ...grounds].join('|'), () => {

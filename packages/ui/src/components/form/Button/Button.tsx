@@ -41,14 +41,16 @@ interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 
   line: boolean;
   held: boolean;
   busy: boolean;
-  /** Disabled or loading: only then is the label that is off calculated. */
-  off: boolean;
   ground?: (own: CSSObject, over: CSSObject) => CSSObject;
 }
 
+/** Only a button that is off, disabled or loading, has that label calculated. */
+const labelWhenOff = (off: boolean, ...of: Parameters<typeof disabledLabel>): CSSObject => (off ? { '&.Mui-disabled': { color: disabledLabel(...of) } } : {});
+
 const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ButtonLook }>(({
   theme,
-  look: { variant, color, glow, pulse, progressing, line, held, busy, off, underline, labelAlign, ground },
+  disabled,
+  look: { variant, color, glow, pulse, progressing, line, held, busy, underline, labelAlign, ground },
 }) => {
   const palette = getColorFromTheme(theme, color);
 
@@ -68,7 +70,7 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
     // A button held by its form keeps its own look, whatever is pressed.
     ...(held ? {} : quietPressStyles(theme, variant, look, line)),
     ...buttonEmphasisStyles(theme, palette, glow, pulse, variant, color),
-    ...(off ? { '&.Mui-disabled': { color: disabledLabel(theme, variant, palette, color) } } : {}),
+    ...labelWhenOff(disabled || busy, theme, variant, palette, color),
   };
   /** What is drawn over the variant's look, on a soft ground too. */
   const over: CSSObject = {
@@ -290,7 +292,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         size={muiSizeFor(size)}
         look={{
           variant, color, glow, pulse, underline, labelAlign,
-          line: pressesOnALine(shape), progressing: progress != null, held: press.held, busy: press.busy, off: press.off, ground: onGround?.styles,
+          line: pressesOnALine(shape), progressing: progress != null, held: press.held, busy: press.busy, ground: onGround?.styles,
         }}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the

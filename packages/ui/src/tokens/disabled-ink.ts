@@ -1,8 +1,8 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, isReadable } from './color';
-import { type DisabledLabelRange, resolveContrast } from './contrast.core';
+import { resolveContrast } from './contrast.core';
 import { absoluteOver, inkOn, paintedOver, worstRatio } from './hold-contrast';
-import { cardSurfaces, type InkTheme } from './ink-for';
+import { cardSurfaces, type InkTheme, nearestHeld } from './ink-for';
 import { backOnPage, fillAround, isOnOwnFill } from './page-around';
 import { remember } from './remember';
 
@@ -41,48 +41,32 @@ export interface DisabledRequest {
   from?: string;
 }
 
-/** The most `ink` can read at on `ground`: `worstRatio` answers the lower of the colour as typed and as a screen rounds it. */
-const mostOn = (ink: string, ground: string): number => Math.max(...[ink, inkOn(ink, ground)].map((shade) => worstRatio(shade, [ground], Infinity)));
-
-const PERCENT = Array.from({ length: 100 }, (_, index) => index + 1);
-
-/**
- * `from`, as see-through as the range asks on every one of `grounds`; white or black where `from` cannot be read there.
- * Where no ink lands on all of them, it makes `apart` on the one it reads worst on, and passes the maximum on the others.
- */
-function quietened(from: string, grounds: readonly string[], { min, aim, max }: DisabledLabelRange, apart: number): string {
-  const least = (ink: string): number => worstRatio(ink, grounds, max);
-  const most = (ink: string): number => Math.max(...grounds.map((ground) => mostOn(ink, ground)));
-  const ink = isReadable(from) && least(alpha(from, 1)) >= min ? from : absoluteOver(grounds, ABSOLUTE_INK);
-  const shades = PERCENT.map((share) => alpha(ink, share / 100));
-  const making = (ratio: number): string => shades.find((shade) => least(shade) >= ratio) ?? alpha(ink, 1);
-  const aimed = making(aim);
-  if (most(aimed) <= max) return aimed;
-  // The grounds lie far apart: the strongest ink still under the maximum, where that makes the minimum on all of them; else what `apart` asks on the worst.
-  const under = shades.filter((shade) => most(shade) <= max).pop();
-  return under !== undefined && least(under) >= min ? under : making(apart);
-}
-
 const answers = remember<string>(200);
 
-const groundsOf = (theme: DisabledTheme, { filled, on }: DisabledRequest): string[] => {
-  const around = on ?? fillAround(theme) ?? cardSurfaces(isOnOwnFill(theme) ? backOnPage(theme) : theme);
-  const bare = around.filter(isReadable);
+const groundsOf = (theme: DisabledTheme, { filled, on }: DisabledRequest): readonly string[] => {
+  const bare = on ?? fillAround(theme) ?? cardSurfaces(isOnOwnFill(theme) ? backOnPage(theme) : theme);
   return filled ? paintedOver([theme.palette.action.disabledBackground], bare) : bare;
 };
 
-/** The ink of the label. A role the theme carries is read where it lands in the range on the grounds asked about; else it is calculated there. */
+/**
+ * The ink of the label: `from`, or white or black where that cannot be read, laid thicker and thicker by the walk of every other ink ({@link nearestHeld}).
+ * A role the theme carries is read where it lands in the range on the grounds asked about; else it is calculated there.
+ */
 export function disabledInk(theme: DisabledTheme, request: DisabledRequest = {}): string {
   const { action, text } = theme.palette;
-  const { filled = false, on, from = text.primary } = request;
+  const { filled, on, from = text.primary } = request;
   return answers(JSON.stringify([filled, on, from]), () => {
     const grounds = groundsOf(theme, request);
-    if (grounds.length === 0 || !grounds.every(isReadable)) return action.disabled;
-    const range = resolveContrast(theme.contrast).disabledLabel;
-    const carried = request.from === undefined ? action[filled ? 'disabledOnFill' : 'disabledOnPage'] : undefined;
-    const lands = (ink: string): boolean => isReadable(ink) && grounds.every((ground) => worstRatio(ink, [ground], 0) >= range.min && mostOn(ink, ground) <= range.max);
-    if (carried !== undefined && lands(carried)) return carried;
-    // Surfaces nobody told apart get the minimum on the worst, which passes the maximum least; named grounds (a gradient's stops) get the aim.
-    return quietened(from, grounds, range, on ? range.aim : range.min);
+    if (![from, ...grounds].every(isReadable)) return action.disabled;
+    const { min, aim, max } = resolveContrast(theme.contrast).disabledLabel;
+    // The maximum is asked of the colour as a screen rounds it, which may read a hair higher than as typed.
+    const lands = (ink: string): boolean => worstRatio(ink, grounds, 0) >= min && grounds.every((ground) => worstRatio(inkOn(ink, ground), [ground], 0) <= max);
+    const carried = action[filled ? 'disabledOnFill' : 'disabledOnPage'];
+    if (carried && !request.from && lands(carried)) return carried;
+    const solid = worstRatio(from, grounds, 0) >= min ? from : absoluteOver(grounds, ABSOLUTE_INK);
+    const making = (ratio: number): string => nearestHeld(alpha(solid, 0.01), grounds, ratio);
+    const [aimed, least] = [making(aim), making(min)];
+    // Grounds too far apart for the aim take the minimum on the worst, which passes the maximum least; where that lands no better, those a caller names (a gradient's stops) keep the aim.
+    return lands(aimed) || (on && !lands(least)) ? aimed : least;
   }, theme);
 }

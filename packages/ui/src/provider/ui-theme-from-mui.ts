@@ -6,7 +6,6 @@ import { cssLengthToPx, cssTrackingToEm } from '../tokens/css-units';
 import { resolveDensityFactor } from '../tokens/density.core';
 import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldRadius } from '../tokens/field-radius';
-import type { DisabledRoles } from '../tokens/disabled-ink';
 import type { PaletteExtras } from '../tokens/brand-palette.types';
 import type { UiPaletteColor, UiTheme } from '../tokens/theme';
 import { FONT_WEIGHTS, TYPE_SIZES, WEB_FONT_FAMILY, WEB_MONOSPACE_FONT_FAMILY, type UiHeadingStep } from '../tokens/type-tables';
@@ -71,12 +70,6 @@ function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
   ) as Record<HeadingLevel, UiHeadingStep>;
 }
 
-/** The two inks of a label that is off, where the host's theme carries them; a bare MUI theme has none. */
-const disabledRoles = ({ disabledOnFill, disabledOnPage }: DisabledRoles): DisabledRoles => ({
-  ...(disabledOnFill === undefined ? {} : { disabledOnFill }),
-  ...(disabledOnPage === undefined ? {} : { disabledOnPage }),
-});
-
 /** The host's MUI theme in the shape the native renderer reads. */
 export function uiThemeFromMui(theme: Theme): UiTheme {
   const { palette } = theme;
@@ -97,7 +90,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       text: pick(palette.text, ['primary', 'secondary', 'disabled']),
       background: pick(palette.background, ['default', 'paper']),
       divider: palette.divider,
-      action: { ...pick(palette.action, ['active', 'hover', 'selected', 'disabled', 'disabledBackground', 'focus']), ...disabledRoles(palette.action) },
+      action: pick(palette.action, ['active', 'hover', 'selected', 'disabled', 'disabledBackground', 'disabledOnFill', 'disabledOnPage', 'focus']),
       grey: pick(palette.grey, [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
       // The extras are read off a palette that states a `band`. A solved one always does, and a host that builds its own
       // MUI theme may state one too, and then gets its own extras back. On any other, `common` and the grey accents are

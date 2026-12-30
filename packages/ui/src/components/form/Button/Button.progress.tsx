@@ -33,8 +33,6 @@ export interface ButtonPressState {
    * draws the keyboard ring, since it keeps focus instead of losing it.
    */
   busy: boolean;
-  /** Disabled or loading: only then is the label that is off calculated. */
-  off: boolean;
 }
 
 /** A press that does nothing — not even submit the form the button sits in. */
@@ -70,7 +68,7 @@ export function useButtonPress({ progress, loading, disabled, type, onClick }: P
   // ignores a press — and wins over the host's own `disabled`, which the usual
   // `disabled={busy} loading={busy}` pair sets at the same moment. `progress`
   // is the same press with its own look, and wins over `loading`.
-  if (progress || loading) return { disabled: false, ariaDisabled: true, ariaBusy: true, onClick: swallowPress, held: false, busy: !progress, off: !progress };
+  if (progress || loading) return { disabled: false, ariaDisabled: true, ariaBusy: true, onClick: swallowPress, held: false, busy: !progress };
   const nativelyDisabled = Boolean(disabled);
   const held = type === 'submit' && busy && !nativelyDisabled;
   return {
@@ -80,7 +78,6 @@ export function useButtonPress({ progress, loading, disabled, type, onClick }: P
     onClick: held ? swallowPress : onClick,
     held,
     busy: false,
-    off: nativelyDisabled,
   };
 }
 

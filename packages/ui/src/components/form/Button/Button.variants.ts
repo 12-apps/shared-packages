@@ -197,18 +197,15 @@ const VARIANT_STYLES: Record<
   }),
 };
 
-/** The variants whose fill a button that is off gives up for the theme's `disabledBackground`: the ones drawn on MUI's `contained`. */
-const OFF_ON_FILL = new Set<string | undefined>(['solid', 'glass', 'ghost']);
-
 /**
  * The label of a button that is off, in the range the theme declares (`./tokens/disabled-ink`), on the ground it really
- * stands on: the disabled fill, the bare page, or, for a gradient, its two stops, which stay painted. On a soft `ground`
- * that is what lies around it.
+ * stands on: the disabled fill MUI's `contained` takes, the bare page, or, for a gradient, its two stops, which stay
+ * painted. On a soft `ground` that is what lies around it.
  */
 export const disabledLabel = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground?: string): string =>
   disabledInk(theme, variant === 'gradient'
     ? { on: heldStops(theme, color, palette), from: gradientInk(theme, color, palette) }
-    : { filled: OFF_ON_FILL.has(variant), on: ground === undefined ? undefined : [ground] });
+    : { filled: variant !== 'outline' && variant !== 'text', on: ground === undefined ? undefined : [ground] });
 
 /** The styles a variant paints with: none for a name it does not know. */
 export const variantStyles = (
