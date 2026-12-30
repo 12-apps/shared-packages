@@ -20,6 +20,7 @@ import {
   unsubscribeQuery,
   type ConsentApiConfig,
   type ConsentBuyer,
+  type UnsubscribeInput,
 } from '@12-apps/consent';
 import { consentManifest } from '@12-apps/consent/manifest';
 import { consentServerManifest } from '@12-apps/consent/manifest/server';
@@ -61,10 +62,10 @@ function buyerOf(c: Context): ConsentBuyer | null {
 }
 
 /** The page's JSON, or the form a mail client posts for a one-click unsubscribe. */
-async function unsubscribeBody(request: WireRequest<unknown>): Promise<{ token: string; oneClick: boolean } | null> {
+async function unsubscribeBody(request: WireRequest<unknown>): Promise<UnsubscribeInput | null> {
   const token = request.request ? await oneClickToken(request.request) : undefined;
   const parsed = token === undefined ? unsubscribePageBody.safeParse(request.body) : unsubscribeOneClickBody.safeParse({ token });
-  return parsed.success ? { token: parsed.data.token, oneClick: token !== undefined } : null;
+  return parsed.success ? { ...parsed.data, oneClick: token !== undefined } : null;
 }
 
 /** The input a route's handler is given, or null when the package's schema refuses it. */
