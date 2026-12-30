@@ -160,6 +160,7 @@ export interface SurfaceArgs {
   variant: AvatarVariant;
   size: AvatarSize;
   color: ColorValue;
+  fill?: string;
   glow: boolean;
   bordered: boolean;
   clickable: boolean;
@@ -219,6 +220,7 @@ export function AvatarSurface(a: SurfaceArgs & { forwardedRef?: React.Ref<View> 
             variant: a.variant,
             size: a.size,
             color: a.color,
+            fill: a.fill,
             glow: a.glow,
             bordered: a.bordered,
             interactive: a.clickable,

@@ -30,6 +30,7 @@ export interface AvatarSurfaceArgs {
   variant: AvatarVariant;
   size: AvatarSize;
   color: ColorValue;
+  fill?: string;
   glow: boolean;
   bordered: boolean;
   interactive: boolean;
@@ -47,7 +48,7 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: a.hasError ? errorPaint(theme).fill : accent.main,
+    backgroundColor: a.hasError ? errorPaint(theme).fill : (a.fill ?? accent.main),
     cursor: a.interactive ? 'pointer' : 'auto',
     ...(a.bordered
       ? {

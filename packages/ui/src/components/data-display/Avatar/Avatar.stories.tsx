@@ -141,6 +141,17 @@ export const Colors: Story = {
   ),
 };
 
+// A background the store chose, under the ink of the avatar's own colour
+export const StoreColour: Story = {
+  render: () => (
+    <Stack direction="row" spacing={2} alignItems="center">
+      <Avatar fallback="PS" />
+      <Avatar fallback="PS" fill="rgb(180, 40, 40)" />
+      <Avatar fallback="PS" size="lg" fill="rgb(20, 110, 80)" />
+    </Stack>
+  ),
+};
+
 // Status Indicators
 export const StatusIndicators: Story = {
   render: () => (

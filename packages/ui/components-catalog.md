@@ -43,7 +43,7 @@ Components for displaying data, visualizations, and information to users.
 ### Avatar
 **Purpose**: Display user profile pictures or initials
 **Use Cases**: User profiles, comment sections, team member lists
-**Features**: Multiple sizes, fallback to initials, image loading, status indicators
+**Features**: Multiple sizes, fallback to initials, image loading, status indicators; `fill` paints an exact background, for a store's own colour, on web and native
 **Location**: `src/components/data-display/Avatar`
 **Docs**: `src/components/data-display/Avatar/Avatar.md`
 

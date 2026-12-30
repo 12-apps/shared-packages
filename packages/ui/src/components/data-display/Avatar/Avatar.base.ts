@@ -71,6 +71,13 @@ export interface AvatarBaseProps {
   color?: ColorValue;
 
   /**
+   * The exact background, for a colour the theme does not hold: a store's own.
+   * The initials keep the ink of `color`, and so do the glow, the pulse and the
+   * hover. A failed portrait still shows the error colours.
+   */
+  fill?: string;
+
+  /**
    * Whether the avatar is in a loading state
    */
   loading?: boolean;

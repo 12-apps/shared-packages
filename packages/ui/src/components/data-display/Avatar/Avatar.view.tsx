@@ -169,7 +169,7 @@ const glowPulseStyles = (
 
 // The view's own props, in one prop: one name to keep off the element.
 const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: AvatarViewProps }>(
-  ({ theme, look: { variant, size, color, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
+  ({ theme, look: { variant, size, color, fill, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
     const palette = getColorFromTheme(theme, color);
     return {
       ...boxStyles(theme, size),
@@ -179,7 +179,7 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
-      backgroundColor: imageError ? errorPaint(theme).fill : palette.main,
+      backgroundColor: imageError ? errorPaint(theme).fill : (fill ?? palette.main),
       color: imageError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
       ...interactiveStyles(theme, clickable, palette.main),
       ...loadingStyles(showSpinner, palette.main),
@@ -253,6 +253,7 @@ export interface AvatarViewProps {
   variant: string;
   size: AvatarSize;
   color: string;
+  fill?: string;
   glow: boolean;
   pulse: boolean;
   bordered: boolean;

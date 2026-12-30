@@ -144,6 +144,13 @@ import { AvatarGroup } from '@procurement/ui';
 />
 ```
 
+### A store's own colour
+
+```tsx
+// The background is the store's; the initials keep the ink of `color`
+<Avatar variant="rounded" fallback="M" fill="#7a1f3d" />
+```
+
 ### Theme Integration
 
 ```tsx
@@ -171,6 +178,7 @@ import { AvatarGroup } from '@procurement/ui';
 | `bordered`            | `boolean`                                                                    | `false`     | Add border to the avatar                               |
 | `status`              | `'online' \| 'offline' \| 'away' \| 'busy'`                                  | -           | Status indicator (requires variant="status")           |
 | `color`               | `'primary' \| 'secondary' \| 'error' \| 'warning' \| 'success' \| 'neutral'` | `'primary'` | Theme color for the avatar background                  |
+| `fill`                | `string`    | -            | Exact background colour; the ink stays `color`'s |
 | `loading`             | `boolean`                                                                    | `false`     | Show loading state with shimmer effect                 |
 | `interactive`         | `boolean`                                                                    | `false`     | Enable interactive hover/focus states                  |
 | `onClick`             | `(event: MouseEvent) => void`                                                | -           | Click handler (automatically makes avatar interactive) |

@@ -50,6 +50,15 @@ describe('Avatar (native)', () => {
     expect(avatar).toHaveAttribute('aria-label', 'Avatar');
   });
 
+  it('takes a store-chosen background and keeps the ink of its accent', () => {
+    render(<Avatar fallback="M" fill="#7a1f3d" dataTestId="store" />);
+    const avatar = screen.getByTestId('store');
+    expect(avatar.style.backgroundColor).toBe(paint('#7a1f3d'));
+    expect(avatar).not.toHaveAttribute('fill');
+    const initials = screen.getByTestId('store-fallback').firstElementChild as HTMLElement;
+    expect(initials.style.color).toBe(paint(theme.palette.primary.contrastText));
+  });
+
   it('draws all six boxes and their type steps', () => {
     render(
       <>
