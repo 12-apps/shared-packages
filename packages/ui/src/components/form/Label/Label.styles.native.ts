@@ -10,14 +10,15 @@ import {
   LABEL_SIZES,
   LABEL_WEIGHTS,
 } from './Label.metrics';
+import { labelEdge, labelGlass, labelMark, type LabelPaint, labelStops, labelTint, labelWord } from './Label.paint';
 import { glassOf } from '../../../tokens/glass';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { type PaintedRole, roleBannerLine, roleHalo, roleWash, roleWord, roleWordOnWash } from '../../../tokens/role-paint';
+import { type PaintedRole, roleHalo, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 export type LabelLook = Required<
-  Pick<LabelBaseProps, 'variant' | 'size' | 'color' | 'weight' | 'transform' | 'align' | 'error' | 'disabled' | 'glow'>
+  Pick<LabelBaseProps, 'variant' | 'size' | 'color' | 'weight' | 'transform' | 'align' | 'error' | 'disabled' | 'glow' | 'pulse'>
 >;
 
 /** The role the label speaks in, as the web's `roleOf`. */
@@ -26,43 +27,35 @@ function roleOf({ palette }: UiTheme, { error, disabled, color }: LabelLook): Pa
   return disabled || color === 'neutral' ? undefined : palette[color];
 }
 
+const paintOf = (theme: UiTheme, look: LabelLook): LabelPaint => ({ ...look, role: roleOf(theme, look), hovers: false });
+
 /** The colour `error` and `disabled` override before the palette is read, as the web's `textColor`. */
-export function labelInk(theme: UiTheme, look: LabelLook): string {
-  const role = roleOf(theme, look);
-  if (!role) return look.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary');
-  // A `filled` label's word stands on the role's own tint, any other on what lies around it.
-  return look.variant === 'filled'
-    ? heldOnFill(theme, roleWordOnWash(theme, role, LABEL_ALPHA.filled), roleWash(role, LABEL_ALPHA.filled))
-    : heldOnFill(theme, roleWord(role));
-}
+export const labelInk = (theme: UiTheme, look: LabelLook): string => labelWord(theme, paintOf(theme, look));
 
 /** The first stop of the web's gradient, which paints every glyph of the label, its mark included. */
-function gradientInk(theme: UiTheme, { variant, color }: LabelLook): string | undefined {
-  if (variant !== 'gradient') return undefined;
-  return heldOnFill(theme, roleWord(theme.palette[color === 'neutral' ? 'primary' : color]));
+function gradientInk(theme: UiTheme, look: LabelLook): string | undefined {
+  if (look.variant !== 'gradient') return undefined;
+  return labelStops(theme, paintOf(theme, look), theme.palette[look.color === 'neutral' ? 'primary' : look.color])[0];
 }
 
 /** The required mark: red, but in the ink of the words where the label paints them on its own tint or gradient. */
-export function labelMarkInk(theme: UiTheme, look: LabelLook): string {
-  if (look.variant === 'filled') return labelInk(theme, look);
-  return gradientInk(theme, look) ?? heldOnFill(theme, roleWord(theme.palette.danger));
-}
+export const labelMarkInk = (theme: UiTheme, look: LabelLook): string =>
+  gradientInk(theme, look) ?? labelMark(theme, paintOf(theme, look), theme.palette.danger);
 
 function surfaceStyle(theme: UiTheme, look: LabelLook): ViewStyle | null {
   const borderRadius = theme.spacing(LABEL_GAP_UNITS);
-  const role = roleOf(theme, look);
-  const tint = (share: number): string => (role ? roleWash(role, share) : glassOf({ color: labelInk(theme, look), share }));
+  const paint = paintOf(theme, look);
   switch (look.variant) {
     case 'filled':
-      return { borderRadius, backgroundColor: tint(LABEL_ALPHA.filled) };
+      return { borderRadius, backgroundColor: labelTint(theme, paint, LABEL_ALPHA.filled) };
     case 'outlined':
-      return { borderRadius, borderWidth: 1, borderColor: role ? roleBannerLine(role, LABEL_ALPHA.outline) : tint(LABEL_ALPHA.outline) };
+      return { borderRadius, borderWidth: 1, borderColor: labelEdge(theme, paint) };
     case 'glass':
       return {
         borderRadius,
         borderWidth: 1,
         borderColor: glassOf({ color: theme.palette.divider, share: LABEL_ALPHA.glassBorder }),
-        backgroundColor: glassOf({ color: theme.palette.background.paper, share: LABEL_ALPHA.glass }),
+        backgroundColor: labelGlass(theme, LABEL_ALPHA.glass),
       };
     case 'minimal':
       return { paddingVertical: 0, paddingHorizontal: 0 };

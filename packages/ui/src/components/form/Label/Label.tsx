@@ -8,7 +8,7 @@ import { withDefaults } from '../../../utils/withDefaults';
 
 import { LABEL_DEFAULTS, LABEL_HELPER } from './Label.metrics';
 import { LabelBody } from './Label.parts';
-import { labelStyles, sizeStyles, SR_ONLY_SX, textColor } from './Label.styles';
+import { labelStyles, markColor, sizeStyles, SR_ONLY_SX, textColor } from './Label.styles';
 import type { LabelStyleFlags } from './Label.styles';
 import type { LabelProps } from './Label.types';
 import { rem } from '../../../tokens/relative';
@@ -59,7 +59,7 @@ export const Label = forwardRef<globalThis.HTMLLabelElement, LabelProps>((props,
     >
       <LabelBody
         required={required}
-        tinted={variant === 'filled'}
+        markColor={variant === 'filled' ? 'inherit' : markColor(theme, flags)}
         asteriskPlacement={asteriskPlacement}
         icon={icon}
         iconPosition={iconPosition}

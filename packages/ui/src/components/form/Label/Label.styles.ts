@@ -2,21 +2,22 @@ import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { LABEL_ALPHA, LABEL_GAP_UNITS, LABEL_GLOW_BLUR, LABEL_PULSE, LABEL_SIZES, LABEL_WEIGHTS } from './Label.metrics';
+import {
+  labelBareWord,
+  labelEdge,
+  labelGlass,
+  labelHoverEdge,
+  labelHoverWord,
+  labelMark,
+  type LabelPaint,
+  labelStops,
+  labelTint,
+  labelWord,
+} from './Label.paint';
 import type { LabelProps } from './Label.types';
 import { glassOf } from '../../../tokens/glass';
-import {
-  type PaintedRole,
-  roleBannerLine,
-  roleGradient,
-  roleHalo,
-  roleLine,
-  roleSelectedWord,
-  roleWash,
-  roleWord,
-  roleWordOnWash,
-} from '../../../tokens/role-paint';
+import { type PaintedRole, roleBannerLine, roleGradient, roleHalo, roleWash } from '../../../tokens/role-paint';
 import { accentFor, rem } from '../../../tokens/scales';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 type Size = NonNullable<LabelProps['size']>;
 type Variant = NonNullable<LabelProps['variant']>;
@@ -53,23 +54,13 @@ const roleOf = (theme: Theme, { error, disabled, color }: LabelStyleFlags): Pain
   return disabled || color === 'neutral' ? undefined : accentFor(theme, color);
 };
 
-/** The role as the word of a label tinted with `share` of it: what lies around the label shows through the tint. */
-const tintedWord = (theme: Theme, role: PaintedRole, share: number): string =>
-  heldOnFill(theme, roleWordOnWash(theme, role, share), roleWash(role, share));
+const paintOf = (theme: Theme, flags: LabelStyleFlags): LabelPaint => ({ ...flags, role: roleOf(theme, flags), hovers: flags.clickable });
 
-/**
- * The text colour, which error and disabled override before the palette is
- * consulted at all. Resolved once and threaded through — the variant styles
- * read it up to four times each.
- */
-export const textColor = (theme: Theme, flags: LabelStyleFlags): string => {
-  const role = roleOf(theme, flags);
-  if (role) {
-    // A `filled` label's word stands on the role's own tint, any other on what lies around it.
-    return flags.variant === 'filled' ? tintedWord(theme, role, LABEL_ALPHA.filled) : heldOnFill(theme, roleWord(role));
-  }
-  return flags.disabled ? theme.palette.text.disabled : wordHere(theme, 'primary');
-};
+/** The text colour, which error and disabled override before the palette is consulted at all. */
+export const textColor = (theme: Theme, flags: LabelStyleFlags): string => labelWord(theme, paintOf(theme, flags));
+
+/** The colour of the required marker. */
+export const markColor = (theme: Theme, flags: LabelStyleFlags): string => labelMark(theme, paintOf(theme, flags), theme.palette.error);
 
 /** The ripple that expands from the centre on press, for clickable labels. */
 const rippleStyles = (theme: Theme): CSSObject => ({
@@ -95,12 +86,7 @@ const rippleStyles = (theme: Theme): CSSObject => ({
 interface SurfaceInput {
   theme: Theme;
   flags: LabelStyleFlags;
-  /** The role the label speaks in, if any. */
-  role?: PaintedRole;
-  /** The label's faint ground: its role's tint, or its ink at `share`. */
-  tint: (share: number) => string;
-  /** The resolved text colour. */
-  ink: string;
+  paint: LabelPaint;
 }
 
 /**
@@ -112,43 +98,47 @@ interface SurfaceInput {
  * the `onClick ? {…} : {}` in every arm was saying.
  */
 const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
-  filled: ({ theme, flags, role, tint, ink }) => ({
-    backgroundColor: tint(LABEL_ALPHA.filled),
-    borderRadius: theme.spacing(LABEL_GAP_UNITS),
-    '&:hover': flags.clickable ? { color: role ? tintedWord(theme, role, 0.15) : ink, backgroundColor: tint(0.15) } : {},
-  }),
-
-  outlined: ({ theme, flags, role, tint, ink }) => ({
-    border: `1px solid ${role ? roleBannerLine(role, LABEL_ALPHA.outline) : tint(LABEL_ALPHA.outline)}`,
+  filled: ({ theme, flags, paint }) => ({
+    backgroundColor: labelTint(theme, paint, LABEL_ALPHA.filled),
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
       ? {
-          color: role ? tintedWord(theme, role, 0.05) : ink,
-          borderColor: role ? roleLine(theme, role) : ink,
-          backgroundColor: tint(0.05),
+          color: labelHoverWord(theme, paint, LABEL_ALPHA.filledHover),
+          backgroundColor: labelTint(theme, paint, LABEL_ALPHA.filledHover),
+        }
+      : {},
+  }),
+
+  outlined: ({ theme, flags, paint }) => ({
+    border: `1px solid ${labelEdge(theme, paint)}`,
+    borderRadius: theme.spacing(LABEL_GAP_UNITS),
+    '&:hover': flags.clickable
+      ? {
+          color: labelHoverWord(theme, paint, LABEL_ALPHA.outlinedHover),
+          borderColor: labelHoverEdge(theme, paint),
+          backgroundColor: labelTint(theme, paint, LABEL_ALPHA.outlinedHover),
         }
       : {},
   }),
 
   glass: ({ theme, flags }) => ({
-    backgroundColor: glassOf({ color: theme.palette.background.paper, share: LABEL_ALPHA.glass }),
+    backgroundColor: labelGlass(theme, LABEL_ALPHA.glass),
     backdropFilter: `blur(${rem(theme, 10)})`,
     border: `1px solid ${glassOf({ color: theme.palette.divider, share: LABEL_ALPHA.glassBorder })}`,
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
       ? {
-          backgroundColor: glassOf({ color: theme.palette.background.paper, share: 0.15 }),
+          backgroundColor: labelGlass(theme, LABEL_ALPHA.glassHover),
           borderColor: roleBannerLine(theme.palette.primary, 0.3),
         }
       : {},
   }),
 
-  gradient: ({ theme, flags }) => {
+  gradient: ({ theme, flags, paint }) => {
     // `neutral` has no accent of its own in the gradient; it borrows primary,
     // which is what this branch already did before the vocabulary was named.
     const role = accentFor(theme, flags.color === 'neutral' ? 'primary' : flags.color);
-    // The gradient paints the glyphs themselves rather than the box behind them, so every stop is a word.
-    const [from, to] = [roleWord(role), roleSelectedWord(role)].map((word) => heldOnFill(theme, word)) as [string, string];
+    const [from, to] = labelStops(theme, paint, role);
     const clip = {
       WebkitBackgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
@@ -167,9 +157,9 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
     };
   },
 
-  minimal: ({ theme, flags }) => ({
+  minimal: ({ theme, flags, paint }) => ({
     padding: 0,
-    '&:hover': flags.clickable ? { color: heldOnFill(theme, roleWord(theme.palette.primary)) } : {},
+    '&:hover': flags.clickable ? { color: labelBareWord(theme, paint, theme.palette.primary) } : {},
   }),
 
   default: () => ({}),
@@ -199,15 +189,14 @@ const textLayout = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
 
 export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
   const { variant, size, clickable } = flags;
-  const color = textColor(theme, flags);
-  const role = roleOf(theme, flags);
-  const tint = (share: number): string => (role ? roleWash(role, share) : glassOf({ color, share }));
+  const paint = paintOf(theme, flags);
+  const { role } = paint;
 
   return {
     ...textLayout(theme, flags),
     ...sizeStyles(theme, size),
-    color,
-    ...(flags.glow && { textShadow: `0 0 ${rem(theme, LABEL_GLOW_BLUR)} ${role ? roleHalo(role, LABEL_ALPHA.glow) : tint(LABEL_ALPHA.glow)}` }),
+    color: labelWord(theme, paint),
+    ...(flags.glow && { textShadow: `0 0 ${rem(theme, LABEL_GLOW_BLUR)} ${role ? roleHalo(role, LABEL_ALPHA.glow) : labelTint(theme, paint, LABEL_ALPHA.glow)}` }),
     ...(flags.pulse && {
       animation: `pulse ${LABEL_PULSE.durationMs / 1000}s infinite`,
       '@keyframes pulse': {
@@ -217,7 +206,7 @@ export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => 
       },
     }),
     ...(flags.ripple && clickable && rippleStyles(theme)),
-    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, role, tint, ink: color }),
+    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, paint }),
   };
 };
 

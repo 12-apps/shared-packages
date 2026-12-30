@@ -51,12 +51,14 @@ const calculated = (theme: InkTheme, { ink, paints = [], typed = ink, as, stradd
   const number = as ?? (fillOf(theme) && paints.flat().every(isTranslucent) ? theme.paintedOn?.as : undefined) ?? 'text';
   const min = resolveContrast(theme.contrast)[number];
   const seen = around.flatMap((bare) => [...(straddles ? [bare] : []), ...laidOn([bare], paints)].map((ground) => ({ bare, ground })));
-  const reads = (shade: string, { bare, ground }: { bare: string; ground: string }): number => {
-    if (fades === 1) return worstRatio(shade, [ground], min);
-    const faded = (colour: string): string[] => paintedOver([alpha(colour, fades)], [bare]);
+  const reads = (shade: string, { bare, ground }: { bare: string; ground: string }, share = fades): number => {
+    if (share === 1) return worstRatio(shade, [ground], min);
+    const faded = (colour: string): string[] => paintedOver([alpha(colour, share)], [bare]);
     return Math.min(...paintedOver([shade], [ground]).flatMap(faded).map((word) => worstRatio(word, faded(ground), min)));
   };
-  const loses = (shade: string): boolean => seen.some((point) => reads(shade, point) < Math.min(min, reads(typed, point)));
+  // Where even the faintest point cannot be held, the part before it fades is still to read no lower than it did.
+  const loses = (shade: string): boolean =>
+    seen.some((point) => [1, fades].some((share) => reads(shade, point, share) < Math.min(min, reads(typed, point, share))));
   const heldOn = (grounds: readonly string[]): string => {
     if (fades === 1) return inkFor(theme, { ink, on: [grounds], as: number });
     const worst = (shade: string): number => Math.min(...seen.map((point) => reads(shade, point)));

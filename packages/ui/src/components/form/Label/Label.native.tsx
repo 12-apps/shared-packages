@@ -208,7 +208,7 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
   const press = usePress({ onClick, onPress }, useFieldLabel(htmlFor, spokenName(label)));
   const beat = usePulse(pulse);
   const [measured, measure] = useLabelMeasure();
-  const look: LabelLook = { variant, size, color, weight, transform, align, error, disabled, glow };
+  const look: LabelLook = { variant, size, color, weight, transform, align, error, disabled, glow, pulse };
   const text = labelTextStyle(theme, look);
   const items = labelItems(children);
   const isMeasured = useNeedsFloor(items, measured, text);

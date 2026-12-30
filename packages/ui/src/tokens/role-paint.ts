@@ -92,6 +92,10 @@ export const roleBannerLine = (role: PaintedRole, strength: number): string => {
   return solved?.bannerBorder ?? solved?.border ?? alpha(role.main, strength);
 };
 
+/** The line that alone tells a small part from what lies around it (a pill, an outlined label): the role's {@link roleLine} where one is solved. */
+export const roleEdge = (theme: GroundedTheme, role: PaintedRole, strength: number): string =>
+  solvedOf(role) ? roleLine(theme, role) : alpha(role.main, strength);
+
 /**
  * Roles run into one another as a GROUND, at `angle` degrees: tints ({@link roleWash}), or the exact `main`s of a ring no
  * word is written on. A word over it is held on every stop, not on the middle.
