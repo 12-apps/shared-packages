@@ -53,6 +53,9 @@ export (react-native-web in Chromium). `HARNESS_CHROMIUM_PATH=/path/to/chrome`
 points the browser launch at a pre-installed Chromium where Playwright cannot
 download its own. The design it exercises is in `packages/ui/NATIVE.md`.
 
+`harness/native` also draws the research screens of `@12-apps/product-research-ui`
+(`?view=product-research`), with the `@12-apps/product-research` they read.
+
 ## Adding a page
 
 Two steps, and no more:

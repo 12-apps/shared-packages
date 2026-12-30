@@ -159,6 +159,11 @@ export interface LinkBaseProps {
    * around it do not move, so leave the room where another control is near.
    */
   minTapHeight?: number;
+  /**
+   * A text link under a line at rest, not only under the pointer, for one that
+   * no sentence tells apart (a word alone in a table's cell).
+   */
+  underline?: boolean;
   /** `appearance="button"` only: the button fills the room across its container, as `Button`'s. */
   fullWidth?: boolean;
   /**

@@ -7,7 +7,7 @@
  * polling loop in `useResearchRun` keeps running exactly as before — realtime
  * is a latency optimisation, never a correctness dependency.
  */
-import type { ResearchRunWireEvent } from '@12-apps/product-research';
+import type { ResearchRunWireEvent } from '@12-apps/product-research/run-wire';
 
 export type { ResearchRunWireEvent };
 

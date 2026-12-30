@@ -122,6 +122,8 @@ export const EN_US_RESEARCH_MESSAGES: ResearchMessages = {
 
   historyTitle: 'Recent searches',
   historyEmpty: 'No searches yet — the first takes seconds.',
+  historyLoadFailed: 'Could not load the recent searches.',
+  historyRetry: 'Try again',
   historyOpen: 'Open',
   historyRepeat: 'Repeat',
   historyRepeatRunningHint: 'This search is still running — open it to follow along.',

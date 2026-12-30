@@ -34,6 +34,17 @@ export const TextTapHeight: Story = {
   args: { to: '/settings', minTapHeight: 40, children: 'Open settings', dataTestId: 'link' },
 };
 
+/** `underline`: read as a link without a pointer over it. */
+export const Underlined: Story = {
+  args: { to: '/settings', underline: true, children: 'Open settings', dataTestId: 'link' },
+};
+
+/** A label on several lines, each centred as a `<button>`'s. */
+export const WrappedButton: Story = {
+  args: { to: '/settings', appearance: 'button', children: 'Open the settings of this store', dataTestId: 'link' },
+  decorators: [(Story) => <div style={{ width: 140 }}><Story /></div>],
+};
+
 /** `fullWidth`: a button link across its container, as the house `Button`. */
 export const FullWidthButton: Story = {
   args: { to: '/settings', appearance: 'button', variant: 'outline', color: 'neutral', fullWidth: true, children: 'Open settings', dataTestId: 'link' },
