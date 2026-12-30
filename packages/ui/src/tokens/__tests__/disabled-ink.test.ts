@@ -7,6 +7,7 @@ import { solveBrandPalette } from '../brand-palette';
 import { resolveContrast } from '../contrast.core';
 import { disabledInk } from '../disabled-ink';
 import { inkOn, worstRatio } from '../hold-contrast';
+import { onOwnFill } from '../page-around';
 import { createUiTheme } from '../theme';
 
 /** THE INK OF A LABEL THAT IS OFF, calculated by the theme between the two ratios it declares (FUT-9516). */
@@ -42,6 +43,11 @@ describe('disabledInk', () => {
     const on = ['#ffffff', '#94a3b2'];
     const ink = disabledInk(theme, { on });
     expect(Math.min(...on.map((ground) => ratio(ink, ground)))).toBeCloseTo(3, 1);
+  });
+
+  it.each(['light', 'dark'] as const)('is the ink of the page on a fill its part does not describe, %s', (mode) => {
+    const theme = createUiTheme({ mode });
+    expect(disabledInk(onOwnFill(theme))).toBe(disabledInk(theme));
   });
 
   it('reads the role a host states while it lands in the range, and calculates past one that does not', () => {
