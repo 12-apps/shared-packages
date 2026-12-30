@@ -4,6 +4,7 @@ import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { inkFor, type InkLayer, type InkTheme } from './ink-for';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
+import { remember } from './remember';
 
 /**
  * WHAT A ROLE IS PAINTED AS (FUT-8240): a word, a mark, a line or a tint, on the web and on native.
@@ -59,10 +60,12 @@ const heldMark = (theme: GroundedTheme, role: PaintedRole, painted: string): str
   return grounds.every((ground) => getContrastRatio(painted, ground) >= nonText) ? painted : roleWord(role);
 };
 
+const marks = remember<string>(100);
+
 /** The role as a MARK: an icon, a focus ring. A solved status has no other mark than its `main`, which reads as a word. */
 export const roleMark = (theme: GroundedTheme, role: PaintedRole): string => {
   const solved = solvedOf(role);
-  return solved ? (solved.mark ?? solved.main) : heldMark(theme, role, role.main);
+  return solved ? (solved.mark ?? solved.main) : marks(`${role.main}|${roleWord(role)}`, () => heldMark(theme, role, role.main), theme);
 };
 
 /** The role as a mark on a selected or hovered row. */

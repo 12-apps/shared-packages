@@ -207,8 +207,8 @@ describe('what the focused label leaves alone', () => {
   it.each<[string, ReactElement]>([
     ["the label's own sx", <Input key="a" label="Street" InputLabelProps={{ sx: { '&.Mui-focused': HOST } }} />],
     ["the label's own sx, as a function", <Input key="b" label="Street" InputLabelProps={{ sx: () => ({ '&.Mui-focused': HOST }) }} />],
-    ["the field's sx", <Input key="c" label="Street" sx={{ '& .Mui-focused': HOST }} />],
-    ["the field's sx, by the label's name", <Input key="f" label="Street" sx={{ '& label.Mui-focused': HOST }} />],
+    ["the field's sx", <AddressTextField key="c" addressVariant="outlined" label="Street" sx={{ '& .Mui-focused': HOST }} />],
+    ["the field's sx, by the label's name", <AddressTextField key="f" addressVariant="outlined" label="Street" sx={{ '& label.Mui-focused': HOST }} />],
     ["an address field's label sx", <AddressTextField key="d" addressVariant="outlined" label="Street" InputLabelProps={{ sx: { '&.Mui-focused': HOST } }} />],
     ["an address field's slot", <AddressTextField key="e" addressVariant="glass" label="Street" slotProps={{ inputLabel: { sx: { '&.Mui-focused': HOST } } }} />],
   ])('keeps the colour a caller states through %s', (_spelling, field) => {

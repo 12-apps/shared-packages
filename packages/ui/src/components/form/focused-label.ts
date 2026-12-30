@@ -36,8 +36,10 @@ const labelled = remember<Theme>(32);
 /**
  * The theme the label of a field is drawn in: the host's, with the focused label as a word (FUT-8240). The rule sits
  * between MUI's own and the first one the host's theme writes, so a colour stated anywhere wins with nothing here
- * having to look for it: in the theme's overrides, variants or default props, in an `sx`, in a `color`. A `floating`
- * label lifts onto a paper of its own, so no fill around the field is under it.
+ * having to look for it: in the theme's overrides, variants or default props, in the label's `sx`, in a `color`. One
+ * limit, MUI's own: a bare `& .Mui-focused` in the `sx` of the FIELD weighs the same and is usually written earlier, so
+ * it loses here as on a plain `TextField`; `& label.Mui-focused` wins. A `floating` label lifts onto a paper of its own,
+ * so no fill around the field is under it. Calculated once for a theme.
  */
 export const labelledTheme = (theme: Theme, variant?: LabelledField, floating?: boolean): Theme =>
   labelled(
