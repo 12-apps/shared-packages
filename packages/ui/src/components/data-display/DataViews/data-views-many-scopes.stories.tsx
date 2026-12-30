@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DataViewsCopyProvider } from "./data-views-copy-context";
 import {
   answerOrders,
+  BUSY_FIELDS,
   COLUMNS,
   EMPTY_QUERY,
   FIELDS,
@@ -33,7 +34,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The orders list over a "backend" that answers each query; `picked` is what its URL would say. */
-function BoundPill({ picked }: { picked: string[] }): React.JSX.Element {
+function BoundPill({ picked, busy = false }: { picked: string[]; busy?: boolean }): React.JSX.Element {
   const [initialState] = useState(() => ({
     ...EMPTY_QUERY,
     visibleColumns: COLUMNS.map((column) => column.id),
@@ -48,7 +49,7 @@ function BoundPill({ picked }: { picked: string[] }): React.JSX.Element {
           router={{ syncViewParam: () => undefined, refresh: () => undefined }}
           rows={answer.rows}
           columns={COLUMNS}
-          fields={FIELDS}
+          fields={busy ? BUSY_FIELDS : FIELDS}
           getRowId={(row) => row.id}
           views={[]}
           initialState={initialState}
@@ -113,5 +114,28 @@ export const FourScopesInTheMorePanel: Story = {
     const right = (element: Element | null): number => element?.getBoundingClientRect().right ?? 0;
     await settled(pill);
     await expect(right(pill)).toBeLessThanOrEqual(right(pill.parentElement) + 0.5);
+  },
+};
+
+/** Five filters: the bound pill has no spare room to grow into. */
+export const BusyBar: Story = { args: { picked: [], busy: true } };
+
+/** Three picks made with the menu open: no neighbour is pushed out, then "Mais" takes the pill and the focus. */
+export const PicksHoldTheBar: Story = {
+  args: { picked: [], busy: true },
+  parameters: { realWindow: { width: 1000, height: 800 } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const pill = await page.findByTestId("pedidos-filter-situacao");
+    const width = pill.getBoundingClientRect().width;
+    await userEvent.click(pill);
+    for (const name of ["Aguardando pgto", "Em preparo", "Entregue"]) {
+      await userEvent.click(await page.findByRole("menuitem", { name }));
+      await expect(pill).toHaveTextContent(/^Situação$/);
+      await expect(pill.getBoundingClientRect().width).toBeCloseTo(width, 0);
+    }
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(page.getByTestId("pedidos-more-filters")).toHaveFocus());
+    await expect(page.queryByTestId("pedidos-filter-situacao")).toBeNull();
   },
 };

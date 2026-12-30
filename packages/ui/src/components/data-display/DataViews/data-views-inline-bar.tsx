@@ -20,6 +20,7 @@ import Box from "@mui/material/Box/index.js";
 
 import { ClearAllControl, CloseSearchControl, useBarFrozen } from "./data-views-bar-controls";
 import type { InlineFilterControlsBaseProps } from "./data-views-filter-panel.types";
+import { useFocusAfterClose } from "./data-views-focus-after-close";
 import { MoreFilters } from "./data-views-more-filters";
 import type { OverflowField, OverflowSplit } from "./data-views-overflow";
 import { InlineKeyword } from "./data-views-search";
@@ -322,13 +323,17 @@ function FilterSlots<T extends Record<string, unknown>>({
   testIdPrefix: string;
 }): React.JSX.Element {
   const clear = useBarFrozen(onControlOpenChange);
+  const { moreRef, onClosed } = useFocusAfterClose(inline.map((field) => field.id));
   return (
     <>
       {inline.map((field) => (
         <InlineControl
           key={field.id}
           field={field}
-          onOpenChange={clear.onOpenChange}
+          onOpenChange={(open) => {
+            clear.onOpenChange(open);
+            if (!open) onClosed(field.id);
+          }}
           pills={pills}
           ranges={ranges}
           onTogglePill={onTogglePill}
@@ -339,6 +344,7 @@ function FilterSlots<T extends Record<string, unknown>>({
         />
       ))}
       <MoreFilters
+        triggerRef={moreRef}
         clearKey={clearKey}
         onOpenChange={clear.onOpenChange}
         onClearAll={onClearAll}

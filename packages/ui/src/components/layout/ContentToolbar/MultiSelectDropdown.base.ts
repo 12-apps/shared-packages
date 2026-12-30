@@ -150,6 +150,26 @@ export function triggerText<TValue extends string>({
   return { triggerLabel: selectionNames(selected, options), names: pillNames(label, selected, options) };
 }
 
+/** What a pill draws of its selection: how many, and their names when it names them. */
+export interface PillFace {
+  selectedCount: number;
+  names: PillNames | undefined;
+}
+
+/**
+ * The face of a pill that names its selection, while its menu is open: the one it
+ * `opened` with. Its names grow with every pick, and the row around it is not
+ * measured again until the menu closes, so a pill that followed would push its
+ * neighbours out of the row (FUT-8412). The accessible name takes no room, so it
+ * says the picks at once.
+ */
+export function heldPillFace(label: string, opened: PillFace | null, now: PillFace): PillFace {
+  if (opened === null) return now;
+  const text = opened.names?.text ?? label;
+  const spoken = now.names?.fullName ?? now.names?.text ?? label;
+  return { selectedCount: opened.selectedCount, names: { text, fullName: spoken === text ? undefined : spoken } };
+}
+
 /** The options a search query leaves: its label contains it, in any case. */
 export function filterOptions<TValue extends string>(
   options: MultiSelectOption<TValue>[],

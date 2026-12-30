@@ -160,6 +160,30 @@ describe("a pill that names its selection (native)", () => {
   });
 });
 
+describe("a bound pill while its menu is open (native)", () => {
+  beforeEach(() => {
+    layout = layOut({ width: 1280, height: 800 }, { width: 1280, height: 600 });
+  });
+
+  it("keeps the text it opened with, says the picks at once, and draws them on close", async () => {
+    render(table(vi.fn()));
+    const pill = (): HTMLElement => screen.getByTestId("pedidos-filter-situacao");
+    fireEvent.click(pill());
+    fireEvent.click(await screen.findByText("Aguardando"));
+    expect(pill()).toHaveTextContent(/^Situação$/);
+    expect(pill()).toHaveAttribute("aria-label", "Situação: Aguardando");
+    // The cross would widen it too.
+    const cross = PT_BR_DATA_VIEWS_COPY.filters.clearRange("Situação");
+    await waitFor(() => expect(screen.queryByLabelText(cross)).toBeNull());
+    fireEvent.click(screen.getByText("Preparando"));
+    expect(pill()).toHaveTextContent(/^Situação$/);
+    fireEvent.click(screen.getByTestId("pedidos-filter-situacao-backdrop"));
+    await waitFor(() => expect(pill()).toHaveTextContent("Situação: Aguardando, Preparando"));
+    expect(pill()).not.toHaveAttribute("aria-label");
+    expect(screen.getByLabelText(cross)).toBeInTheDocument();
+  });
+});
+
 describe("useDataViewsStateCore with a bound pill (native)", () => {
   beforeEach(() => {
     layout = layOut({ width: 390, height: 844 }, { width: 390, height: 800 });
