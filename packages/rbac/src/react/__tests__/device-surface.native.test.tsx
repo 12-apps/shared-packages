@@ -22,7 +22,7 @@ async function searchFor(words: string, host: DeviceHost): Promise<void> {
 }
 
 /** An app's own navigation: the roster, the member it opens, and a screen of the app's. */
-function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen'): { host: DeviceHost; App: () => JSX.Element } {
+function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen', stacked = false): { host: DeviceHost; App: () => JSX.Element } {
   const app = { show: (screen: string): unknown => screen };
   const host = device({ navigate: { member: (userId) => app.show(userId), roleMembers: () => app.show('u-ana') } });
   const Lists = host[lists];
@@ -33,7 +33,7 @@ function appOver(lists: 'TeamScreen' | 'page' = 'TeamScreen'): { host: DeviceHos
       <>
         <button data-testid="go-team" onClick={() => setAt('team')} />
         <button data-testid="go-home" onClick={() => setAt('home')} />
-        {at === 'team' && <Lists />}
+        {(at === 'team' || (stacked && at !== 'home')) && <Lists />}
         {at.startsWith('u-') && <host.MemberScreen userId={at} />}
       </>
     );
@@ -128,6 +128,40 @@ describe('the lists on a device', () => {
     fireEvent.click(screen.getByTestId('go-team'));
     expect((await searchBox()).value).toBe('');
     expect(rosters(host).at(-1)).toBe('');
+  });
+});
+
+describe('the lists of an app that keeps them mounted under the member', () => {
+  async function throughAMember(host: DeviceHost): Promise<void> {
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await searchFor('ana', host);
+    fireEvent.click(await screen.findByText('Ana Prado'));
+    expect(await screen.findByText('2026-01-02')).toBeTruthy();
+  }
+
+  it('are as they were left under it, and start afresh once the app leaves them itself', async () => {
+    const { host, App } = appOver('page', true);
+    mount(<App />);
+    await throughAMember(host);
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect((await searchBox()).value).toBe('ana');
+
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('rbac-tab-team'));
+    expect((await searchBox()).value).toBe('');
+  });
+
+  it('start afresh too when the reader was back before the member had loaded', async () => {
+    const { host, App } = appOver('TeamScreen', true);
+    mount(<App />);
+    await searchFor('ana', host);
+    fireEvent.click(await screen.findByText('Ana Prado'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    fireEvent.click(screen.getByTestId('go-home'));
+    fireEvent.click(screen.getByTestId('go-team'));
+    expect((await searchBox()).value).toBe('');
   });
 });
 

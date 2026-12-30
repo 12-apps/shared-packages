@@ -15,7 +15,7 @@ import { createRbacApiClient, type RbacApiClient } from './api';
 import { RbacProvider } from './context';
 import type { RbacWebCopy } from './copy';
 import { createRbacLabels, type RbacLabels } from './labels';
-import { holdWhileAway, KeptSearchesContext, type KeptSearches } from './list-address';
+import { holdWhileAway, KeptSearchesContext, useBackOnTheList, type KeptSearches } from './list-address';
 import type { MemberScreenProps } from './member-view';
 import type { RoleSeedDefault } from './role-grid-config';
 import { RolesScreen, type RolesScreenProps } from './roles-screen';
@@ -335,10 +335,13 @@ export function createRbacSurface<P extends string = string>(
         <BoundTeamScreen parts={parts} request={request} />
       </WithPermissions>
     ),
-    MemberScreen: ({ userId }: MemberScreenRequest) => (
-      <WithPermissions parts={parts}>
-        <BoundMemberScreen parts={parts} userId={userId} />
-      </WithPermissions>
-    ),
+    MemberScreen: function MemberSurface({ userId }: MemberScreenRequest) {
+      useBackOnTheList(device.kept);
+      return (
+        <WithPermissions parts={parts}>
+          <BoundMemberScreen parts={parts} userId={userId} />
+        </WithPermissions>
+      );
+    },
   };
 }
