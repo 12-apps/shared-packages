@@ -66,7 +66,7 @@ function ToggleRow({
   onChange,
 }: ToggleRowProps): JSX.Element {
   return (
-    <Box dataTestId={testId} direction="row" align="start" gap={2} p={2} bordered borderColor="divider" radius="1x" overflow="hidden">
+    <Box dataTestId={testId} direction="row" align="start" gap={2} p={2} bordered borderColor="divider" radius="1x">
       <Box flex={1} minWidth={0} direction="column" gap={0.5}>
         <Text size="md" weight="semibold">
           {label}
@@ -79,6 +79,8 @@ function ToggleRow({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
+        // A finger's floor. It also keeps the web's unseen input inside the control, so nothing hangs past the row.
+        tapSize={44}
         data-testid={`${testId}-switch`}
         aria-label={label}
       />
