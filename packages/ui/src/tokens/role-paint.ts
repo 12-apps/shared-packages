@@ -48,6 +48,9 @@ export const roleWordOver = (theme: InkTheme, role: PaintedRole, ...ground: read
 export const roleWordOnWash = (theme: InkTheme, role: PaintedRole, strength: number): string =>
   solvedOf(role) ? roleWashWord(role) : roleWordOver(theme, role, roleWash(role, strength));
 
+/** A layer a word may or may not have under it, such as a wash under the pointer: {@link roleWordOver} then holds the word on both. */
+export const maybeOver = (layer: string): InkLayer => [alpha(layer, 0), layer];
+
 /** `painted` where it reads as a mark on this theme's page and card, else the role's `ink`. */
 const heldMark = (theme: GroundedTheme, role: PaintedRole, painted: string): string => {
   const grounds = flatGrounds(theme);
