@@ -513,8 +513,11 @@ a `container`: a `below` inside measures the one around it.
 `hover` takes the values `bg` and `borderColor` take, and holds while a mouse or
 a pen is over the box. Over any ground, plain words keep to the contrast the
 theme declares: under the pointer they take the ink a still box of that ground
-gives them. Name `ink="onFill"` for words that are the brand at rest and the
-fill's own ink under the pointer.
+gives them. Name `ink="onFill"` for words that take a palette fill's own ink
+under the pointer. At rest they are a plain ink of the page, not the brand
+colour. Use it for a fill of the palette only (`primary`, `error`…): on
+`selected`, on `hover` and on the soft grounds it can fall under 4.5:1, to 3.2:1
+with some brands, so leave the words plain there.
 
 ```tsx
 <Box bg="paper" hover={{ bg: 'primary' }}><Text>…</Text></Box>
