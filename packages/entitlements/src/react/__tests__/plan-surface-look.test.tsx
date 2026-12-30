@@ -5,13 +5,14 @@
  * and the words of a card's line and of the status toggle.
  */
 import { UiProvider } from '@12-apps/ui/provider';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import type { ComparisonTier, OpenPlanRequest, TenantPlanPayload } from '../../plan-wire';
 import { createWebEntitlements } from '../create-web-entitlements';
 import { EN_US_ENTITLEMENTS_WEB_COPY } from '../en-US';
+import { raiseUpsell } from '../upsell-channel';
 
 const card = (key: string, current = false): ComparisonTier => ({
   key,
@@ -212,6 +213,32 @@ it('gives the default link room to press that moves nothing around it', async ()
   const box = getComputedStyle(await plansLink('light'));
   expect([box.paddingTop, box.paddingBottom]).toEqual(['12px', '12px']);
   expect([box.marginTop, box.marginBottom]).toEqual(['-12px', '-12px']);
+});
+
+it.each([
+  { link: 'upsell-config-link', reason: 'disabled-by-tenant', to: '/acme/alerts' },
+  { link: 'upsell-planos-link', reason: 'not-entitled', to: '/acme/plans' },
+] as const)('leads from the upsell to $to, in the size of its text, and closes it', async ({ link, reason, to }) => {
+  const { UpsellHost } = createWebEntitlements({
+    apiBase: '/api/admin/acme',
+    fetchImpl: async () => Response.json({ data: { plan: PLAN } }),
+    canRequestPlanChange: true,
+    copy: EN_US_ENTITLEMENTS_WEB_COPY,
+    plansPath: '/acme/plans',
+    switchLocation: () => ({ path: '/acme/alerts', label: 'Alerts' }),
+  });
+  render(<UpsellHost />);
+  act(() => raiseUpsell({ feature: 'alerts', requiredPlan: 'network', reason }));
+  const drawn = await screen.findByTestId(link);
+  expect(drawn.getAttribute('href')).toBe(to);
+  expect(getComputedStyle(drawn.firstElementChild ?? drawn).fontSize).toBe('1rem');
+  fireEvent.click(drawn);
+  await waitFor(() => expect(screen.queryByTestId(link)).toBeNull());
+});
+
+it('draws the summary link in the small size of its text', async () => {
+  const link = await plansLink('light');
+  expect(getComputedStyle(link.firstElementChild ?? link).fontSize).toBe('0.875rem');
 });
 
 /** What was brought into view, by what it says. jsdom has no such method. */
