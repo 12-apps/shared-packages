@@ -46,10 +46,12 @@ it("keeps the close button's sides as they are when the text grows", () => {
 
 it("keeps the sides of the panel's two actions as they are when the text grows, so both share a line", () => {
   renderPanel();
-  for (const id of ['archive-confirm', 'archive-back']) {
+  const sides = ['archive-confirm', 'archive-back'].map((id) => {
     const { paddingLeft, paddingRight } = getComputedStyle(screen.getByTestId(id));
-    expect([id, paddingLeft, paddingRight]).toEqual([id, '16px', '16px']);
-  }
+    return [paddingLeft, paddingRight];
+  });
+  // The outline one draws a border of a pixel a side.
+  expect(sides).toEqual([['16px', '16px'], ['15px', '15px']]);
 });
 
 it("puts a blocker's shortcut under its words, whole, when both do not fit", () => {
