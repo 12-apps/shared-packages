@@ -1,7 +1,8 @@
 import { NavigationProvider } from '@12-apps/ui/navigation/Link';
+import { UiProvider } from '@12-apps/ui/provider';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { entitlementsWebManifest } from '../../manifest/web';
 import type { ComparisonTier, OpenPlanRequest, TenantFeatureView, TenantPlanPayload } from '../../plan-wire';
@@ -127,6 +128,12 @@ function expectLabelToWrap(testId: string): void {
   expect(held).toEqual([]);
 }
 
+/** react-native-web reads the window from the root element's width, and again on `resize`. */
+function setWindow(width: number): void {
+  Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
+  act(() => void window.dispatchEvent(new Event('resize')));
+}
+
 afterEach(() => {
   // No class of the web renderer anywhere, the overlays included.
   expect(document.body.innerHTML).not.toContain('Mui');
@@ -172,6 +179,42 @@ describe('the plan page on native', () => {
   });
 });
 
+describe('the card grid on native', () => {
+  // react-native-web hands a grid its measured width through one ResizeObserver; jsdom has none.
+  const layout: { notify?: ResizeObserverCallback } = {};
+  class LayoutObserver {
+    constructor(notify: ResizeObserverCallback) {
+      layout.notify = notify;
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+  afterAll(() => vi.unstubAllGlobals());
+  afterEach(() => setWindow(0));
+
+  it.each([
+    { width: 950, share: 100 },
+    { width: 1024, share: 49 },
+  ])("turns at the host theme's own breakpoints: a card takes about $share% at $width", async ({ width, share }) => {
+    setWindow(width);
+    const { page: Page } = surfaceOf();
+    mount(
+      <UiProvider theme={{ breakpoints: { md: 1024, lg: 1280 } }}>
+        <Page />
+      </UiProvider>,
+    );
+    const grid = await screen.findByTestId('tier-cards');
+    Object.defineProperty(grid, 'offsetWidth', { value: width });
+    Object.defineProperty(grid, 'offsetHeight', { value: 400 });
+    act(() => layout.notify?.([{ target: grid } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+    await waitFor(() => expect(getComputedStyle(grid).flexDirection).toBe('row'));
+    const cell = screen.getByTestId('tier-card-network').parentElement as HTMLElement;
+    expect(Math.round(Number.parseFloat(getComputedStyle(cell).maxWidth))).toBe(share);
+  });
+});
+
 describe('large device text on native', () => {
   it('wraps the label of every button of the plan page', async () => {
     const { page: Page } = surfaceOf();
@@ -198,6 +241,13 @@ describe('large device text on native', () => {
 });
 
 describe('the default link on native', () => {
+  it('is underlined, so it reads as a link', async () => {
+    const { planSummary: Summary } = surfaceOf();
+    mount(<Summary />);
+    const words = within(await screen.findByTestId('plan-summary-plans')).getByText(EN_US_ENTITLEMENTS_WEB_COPY.planPage.summaryPlansLink);
+    expect(getComputedStyle(words).textDecoration).toContain('underline');
+  });
+
   it('names a route, never an address', () => {
     expect(linkTarget('/acme/plans')).toEqual({ to: '/acme/plans' });
   });

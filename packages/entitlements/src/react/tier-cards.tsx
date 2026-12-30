@@ -30,7 +30,7 @@ import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
-import { useCompact } from '@12-apps/ui/layout/useCompact';
+import { useBreakpointUp } from '@12-apps/ui/provider';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
@@ -274,19 +274,17 @@ function TierCardContent({
   );
 }
 
-/** The window widths, in px, from which the cards stand in pairs, then all in one row. */
-const PAIRS_FROM = 900;
-const ONE_ROW_FROM = 1200;
-
 /**
  * Side by side on a desktop, stacked on a phone: a four-column grid squeezed
- * onto 360px would make every card unreadable rather than comparable.
+ * onto 360px would make every card unreadable rather than comparable. The
+ * widths are the host theme's `md` and `lg`, so the cards turn where the rest
+ * of the host's screen does.
  */
 function useCardColumns(tiers: number): number {
-  const stacked = useCompact(PAIRS_FROM);
-  const paired = useCompact(ONE_ROW_FROM);
-  if (stacked) return 1;
-  return paired ? 2 : tiers;
+  const paired = useBreakpointUp('md');
+  const inOneRow = useBreakpointUp('lg');
+  if (inOneRow) return tiers;
+  return paired ? 2 : 1;
 }
 
 export function TierCards({ tiers, onRequest, pending, copy }: TierCardsProps): JSX.Element {

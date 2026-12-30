@@ -4,7 +4,9 @@
  * row, which card is the tenant's own, that an ask is on its way or refused,
  * and the words of a card's line and of the status toggle.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { UiProvider } from '@12-apps/ui/provider';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import type { ComparisonTier, OpenPlanRequest, TenantPlanPayload } from '../../plan-wire';
@@ -52,7 +54,11 @@ const OPEN: OpenPlanRequest = { id: 'ask-1', requestedPlanKey: 'network', create
 const refuse = async (): Promise<Response> => Response.json({ error: 'The server is busy.' }, { status: 503 });
 
 /** The plan page over a server holding `request`, which answers a new ask with `answer`. */
-async function mountPlan(request: OpenPlanRequest | null = null, answer = refuse): Promise<void> {
+async function mountPlan(
+  request: OpenPlanRequest | null = null,
+  answer = refuse,
+  theme: ComponentProps<typeof UiProvider>['theme'] = {},
+): Promise<void> {
   const { page: Page } = createWebEntitlements({
     apiBase: '/api/admin/acme',
     fetchImpl: async (input, init) => {
@@ -62,14 +68,20 @@ async function mountPlan(request: OpenPlanRequest | null = null, answer = refuse
     canRequestPlanChange: true,
     copy: EN_US_ENTITLEMENTS_WEB_COPY,
   });
-  render(<Page />);
+  render(
+    <UiProvider theme={theme}>
+      <Page />
+    </UiProvider>,
+  );
   await screen.findByTestId('tier-cards');
 }
 
-/** A window `width` px wide, answering a `max-width` query as a browser does. */
+/** A window `width` px wide, answering a `min-width` or `max-width` query as a browser does. */
 function windowOf(width: number): void {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: width <= Number(/max-width:\s*([\d.]+)px/.exec(query)?.[1] ?? 0),
+    matches:
+      width >= Number(/min-width:\s*([\d.]+)px/.exec(query)?.[1] ?? 0) &&
+      width <= Number(/max-width:\s*([\d.]+)px/.exec(query)?.[1] ?? Infinity),
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
@@ -83,6 +95,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** How many cards share a row. */
+function columnsDrawn(): number {
+  const row = getComputedStyle(screen.getByTestId('tier-cards'));
+  expect(row.display).toBe('grid');
+  return row.gridTemplateColumns.match(/minmax\(/g)?.length ?? 0;
+}
+
 it.each([
   { width: 899, columns: 1 },
   { width: 900, columns: 2 },
@@ -91,9 +110,18 @@ it.each([
 ])('puts $columns of four cards in a row at $width px', async ({ width, columns }) => {
   windowOf(width);
   await mountPlan();
-  const row = getComputedStyle(screen.getByTestId('tier-cards'));
-  expect(row.display).toBe('grid');
-  expect(row.gridTemplateColumns.match(/minmax\(/g)).toHaveLength(columns);
+  expect(columnsDrawn()).toBe(columns);
+});
+
+it.each([
+  { width: 950, columns: 1 },
+  { width: 1024, columns: 2 },
+  { width: 1250, columns: 2 },
+  { width: 1280, columns: 4 },
+])("turns at the host theme's own breakpoints: $columns at $width px", async ({ width, columns }) => {
+  windowOf(width);
+  await mountPlan(null, refuse, { breakpoints: { md: 1024, lg: 1280 } });
+  expect(columnsDrawn()).toBe(columns);
 });
 
 it("outlines the tenant's own card, and only that one", async () => {
@@ -101,7 +129,10 @@ it("outlines the tenant's own card, and only that one", async () => {
   const own = getComputedStyle(screen.getByTestId('tier-card-hobby'));
   const other = getComputedStyle(screen.getByTestId('tier-card-network'));
   expect([own.borderTopWidth, other.borderTopWidth]).toEqual(['2px', '1px']);
-  expect(own.borderTopColor).not.toBe(other.borderTopColor);
+  // The colour of the badge that says which plan is theirs.
+  const badge = getComputedStyle(screen.getByTestId('tier-badge-hobby')).backgroundColor;
+  expect(own.borderTopColor).toBe(badge);
+  expect(other.borderTopColor).not.toBe(badge);
 });
 
 it('draws a refused ask in other colours than an open one', async () => {
@@ -131,6 +162,21 @@ it('says on the toggle what a press shows', async () => {
   await mountPlan();
   const toggle = screen.getByTestId('plan-status-toggle');
   expect(toggle.textContent).toBe(EN_US_ENTITLEMENTS_WEB_COPY.planPage.statusShowAll({ count: 1 }));
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(toggle);
   expect(toggle.textContent).toBe(EN_US_ENTITLEMENTS_WEB_COPY.planPage.statusShowBlocked);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+});
+
+it('underlines the default link', async () => {
+  const { planSummary: Summary } = createWebEntitlements({
+    apiBase: '/api/admin/acme',
+    fetchImpl: async () => Response.json({ data: { plan: PLAN } }),
+    canRequestPlanChange: true,
+    copy: EN_US_ENTITLEMENTS_WEB_COPY,
+    plansPath: '/acme/plans',
+  });
+  render(<Summary />);
+  const link = within(await screen.findByTestId('plan-summary-plans')).getByRole('link');
+  expect(getComputedStyle(link).textDecoration).toContain('underline');
 });
