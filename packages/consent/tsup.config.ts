@@ -4,6 +4,9 @@
  *
  * `splitting: true` keeps one copy of what two entries share (the wire contract,
  * the client calls), and keeps the screens out of each other's entry.
+ *
+ * No `keepNames`: nothing reads a function's name, and it adds a call per
+ * function that every browser downloads and runs.
  */
 import { defineConfig } from "tsup";
 
@@ -21,7 +24,6 @@ export default defineConfig({
   format: ["esm"],
   dts: true,
   splitting: true,
-  keepNames: true,
   sourcemap: true,
   clean: false,
 });
