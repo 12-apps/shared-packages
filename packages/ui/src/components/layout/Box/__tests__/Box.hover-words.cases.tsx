@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { wordsIn } from './Box.fill-words.cases';
 import { READS_FOR_SURE } from '../../../../tokens/__tests__/any-seed';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { resolveContrast } from '../../../../tokens/contrast.core';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 import type { BoxBackground } from '../Box.base';
 
@@ -13,7 +14,7 @@ const EVERY_GROUND: Record<BoxBackground, true> = {
   default: true, paper: true, raised: true, sunken: true, transparent: true, inverse: true, 'inverse-opaque': true,
   selected: true, hover: true, white: true, 'always-light': true,
   'soft-success': true, 'soft-warning': true, 'soft-danger': true, 'soft-info': true,
-  primary: true, secondary: true, danger: true, warning: true, success: true, info: true,
+  primary: true, secondary: true, neutral: true, danger: true, warning: true, success: true, info: true,
 };
 const GROUNDS = Object.keys(EVERY_GROUND) as BoxBackground[];
 
@@ -31,6 +32,7 @@ export function hoverWordsCases({ name, boxed }: Renderer): void {
   describe(`the plain words of a hovered Box, ${name}`, () => {
     it.each(THEMES)('read as on a still box of the ground: %s, %s', (mode, brand) => {
       const theme = createUiTheme({ mode, ...(brand !== 'default' && { palette: { primary: brand } }) });
+      const { text: asked } = resolveContrast(theme.contrast);
       for (const bg of GROUNDS) {
         const still = wordsIn(render(boxed(theme, bg, 'still')).getByTestId('box'));
         cleanup();
@@ -41,7 +43,7 @@ export function hoverWordsCases({ name, boxed }: Renderer): void {
         cleanup();
         expect(hovered, bg).toHaveLength(2);
         expect(hovered, bg).toEqual(still);
-        expect(hovered.filter(({ ink, ground }) => exactSeen(ink, ground) * READS_FOR_SURE < theme.contrast.text), bg).toEqual([]);
+        expect(hovered.filter(({ ink, ground }) => exactSeen(ink, ground) * READS_FOR_SURE < asked), bg).toEqual([]);
       }
     });
   });

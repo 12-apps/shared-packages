@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Box } from './Box.native';
 import { ContainerScope } from './box-container.native';
@@ -29,6 +29,17 @@ const rules = (id = 'box'): CSSStyleDeclaration[] =>
 const point = (type: 'pointerover' | 'pointerout', pointerType: string): void => {
   const event = Object.assign(new MouseEvent(type, { bubbles: true, relatedTarget: document.body }), { pointerType });
   fireEvent(screen.getByTestId('box'), event);
+};
+
+/** A React Native whose views do not say what stands beside them. */
+const withoutTree = (): void => {
+  const none = { get: () => undefined, configurable: true };
+  for (const name of ['parentElement', 'childElementCount', 'previousElementSibling', 'nextElementSibling']) {
+    const owner = name === 'parentElement' ? Node.prototype : Element.prototype;
+    const own = Object.getOwnPropertyDescriptor(owner, name) ?? {};
+    Object.defineProperty(owner, name, none);
+    onTestFinished(() => void Object.defineProperty(owner, name, own));
+  }
 };
 
 describe('Box (native): hover', () => {
@@ -87,6 +98,22 @@ describe('Box (native): divided', () => {
     expect(line()).toBe('a | b | c');
   });
 
+  it('nothing drawn before the first child leaves no rule there, however many they are', () => {
+    render(<Box divided dataTestId="box"><Nothing /><Nothing /><Nothing /><Item id="a" /><Item id="b" /></Box>);
+    expect(line()).toBe('a | b');
+  });
+
+  it('an empty box that does not hide is a child like any other', () => {
+    render(<Box divided dataTestId="box"><Item id="a" /><Box dataTestId="spacer" /></Box>);
+    expect(line()).toBe('a | spacer');
+  });
+
+  it('is between the children where a view cannot be asked what is beside it', () => {
+    withoutTree();
+    render(<Box divided dataTestId="box"><Box hideWhenEmpty dataTestId="empty" /><Item id="a" /><Item id="b" /></Box>);
+    expect(line()).toBe('a | b');
+  });
+
   it('a child that starts drawing gets its rule', () => {
     const list = (on: boolean): React.JSX.Element => <Box divided direction="column" dataTestId="box"><Item id="a" />{on ? <Item id="b" /> : <Nothing />}</Box>;
     const { rerender } = render(list(false));
@@ -107,6 +134,11 @@ describe('Box (native): divided', () => {
     expect(rule?.getPropertyValue(side)).toBe('-16px');
   });
 
+  it.each([['column', 'margin-bottom', '-8px'], ['row', 'margin-right', '-24px']] as const)('%s: takes back the gap of its own direction', (direction, side, gap) => {
+    render(<Box divided direction={direction} gap={2} rowGap={1} columnGap={3} dataTestId="box"><Item id="a" /><Item id="b" /></Box>);
+    expect(rules()[0]?.getPropertyValue(side)).toBe(gap);
+  });
+
   it('turns with the direction `below` gives, and leaves out a child `below` hides', () => {
     render(
       <ContainerScope name="list" width={300}>
@@ -122,8 +154,8 @@ describe('Box (native): divided', () => {
 
 describe('Box (native): share', () => {
   it('equal gives every child the same basis and lets it shrink, over its own', () => {
-    render(<Box direction="row" share="equal" dataTestId="box"><Box grow={3} dataTestId="a" /><View testID="b" /></Box>);
-    for (const id of ['a', 'b']) {
+    render(<Box direction="row" share="equal" dataTestId="box"><Box grow={3} dataTestId="a" /><View testID="b" style={{ flexGrow: 2 }} /><Text testID="c">c</Text></Box>);
+    for (const id of ['a', 'b', 'c']) {
       const { flexGrow, flexShrink, flexBasis, minWidth } = styleOf(id);
       expect([flexGrow, flexShrink, flexBasis, minWidth]).toEqual(['1', '1', '0%', '0px']);
     }
@@ -148,6 +180,17 @@ describe('Box (native): hideWhenEmpty', () => {
     ['a component that renders nothing', <Nothing key="n" />],
   ])('is out of the layout with %s', (_name, children) => {
     render(<Box hideWhenEmpty p={2} dataTestId="box">{children}</Box>);
+    expect(styleOf('box').display).toBe('none');
+  });
+
+  it('is out of the layout where a view cannot be asked what is in it', () => {
+    withoutTree();
+    render(<Box hideWhenEmpty dataTestId="box">{null}</Box>);
+    expect(styleOf('box').display).toBe('none');
+  });
+
+  it('with a child, is still hidden where `below` hides it', () => {
+    render(<ContainerScope name="list" width={300}><Box hideWhenEmpty below={{ width: 600, hidden: true }} dataTestId="box"><Item id="a" /></Box></ContainerScope>);
     expect(styleOf('box').display).toBe('none');
   });
 

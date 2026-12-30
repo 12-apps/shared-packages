@@ -7,6 +7,7 @@ import type { BoxElement, NativeElementAttributes } from './box-element';
 
 export type { BoxCorner } from './box-corner';
 export type { BoxLengthExpression } from './box-expression';
+export type { BoxHover } from './box-group-props';
 export type { BoxShadow } from './box-look';
 export type { BoxPx } from './box-px';
 export type { BoxElement } from './box-element';
@@ -25,7 +26,6 @@ export type {
   BoxSize,
   BoxDirection,
   BoxFlow,
-  BoxHover,
   BoxJustify,
   BoxLayer,
   BoxMargin,

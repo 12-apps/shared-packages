@@ -21,9 +21,9 @@ const ownCss = (): string => {
   return css.slice(css.indexOf(`.${name}`));
 };
 /** jsdom has no `PointerEvent`: without one, `pointerType` never reaches the handler. React hears an enter as an over from outside, a leave as an out. */
-const point = (type: 'pointerover' | 'pointerout', pointerType: string): void => {
+const point = (type: 'pointerover' | 'pointerout', pointerType: string, id = 'box'): void => {
   const event = Object.assign(new MouseEvent(type, { bubbles: true, relatedTarget: document.body }), { pointerType });
-  fireEvent(screen.getByTestId('box'), event);
+  fireEvent(screen.getByTestId(id), event);
 };
 const ruled = (): string[] => ['a', 'b', 'c'].filter((id) => screen.queryByTestId(id) && styleOf(id).borderTopStyle === 'solid');
 
@@ -78,6 +78,23 @@ describe('Box (web): hover', () => {
     point('pointerover', 'mouse');
     expect(styleOf('box').backgroundColor).toBe(before);
     expect(styleOf('box').borderTopColor).not.toBe(edge);
+    point('pointerout', 'mouse');
+    expect(styleOf('box').borderTopColor).toBe(edge);
+  });
+
+  it('keeps the edge and the wash of the box where it names a ground, or an edge, alone', () => {
+    render(
+      <>
+        <Box bg="paper" bordered borderColor="primary" hover={{ bg: 'hover' }} dataTestId="box" />
+        <Box tint={{ color: 'primary', alpha: 0.1 }} bordered hover={{ borderColor: 'primary' }} dataTestId="washed" />
+      </>,
+    );
+    const edge = styleOf('box').borderTopColor;
+    const wash = styleOf('washed').backgroundColor;
+    point('pointerover', 'mouse');
+    point('pointerover', 'mouse', 'washed');
+    expect(styleOf('box').borderTopColor).toBe(edge);
+    expect(styleOf('washed').backgroundColor).toBe(wash);
   });
 
   it('is over with the prop, though the pointer never left', () => {
@@ -93,8 +110,10 @@ describe('Box (web): hover', () => {
   it('leaves the caller\'s own handlers called', () => {
     const enter = vi.fn();
     const leave = vi.fn();
-    render(<Box hover={{ bg: 'hover' }} onPointerEnter={enter} onPointerLeave={leave} dataTestId="box" />);
+    render(<Box bg="paper" hover={{ bg: 'primary' }} onPointerEnter={enter} onPointerLeave={leave} dataTestId="box" />);
+    const before = styleOf('box').backgroundColor;
     point('pointerover', 'mouse');
+    expect(styleOf('box').backgroundColor).not.toBe(before);
     point('pointerout', 'mouse');
     expect([enter.mock.calls.length, leave.mock.calls.length]).toEqual([1, 1]);
   });
@@ -113,6 +132,16 @@ describe('Box (web): divided', () => {
     expect(ownCss()).toContain(`{${side}:1px solid`);
   });
 
+  it('is a column where no direction is given', () => {
+    render(<Box divided dataTestId="box"><Item id="a" /></Box>);
+    expect(ownCss()).toContain('{border-top:1px solid');
+  });
+
+  it('an empty image is a child like any other', () => {
+    render(<Box divided><img alt="" data-testid="a" /><img alt="" data-testid="b" /></Box>);
+    expect(ruled()).toEqual(['b']);
+  });
+
   it('a child that draws nothing gets no rule, and is no child before another', () => {
     render(<Box divided direction="column"><Nothing /><Box hideWhenEmpty /><Item id="a" /><Nothing /><Item id="b" /></Box>);
     expect(ruled()).toEqual(['b']);
@@ -120,7 +149,7 @@ describe('Box (web): divided', () => {
 
   it('turns with `below`: the new edge ruled, the old one cleared', () => {
     render(<Box divided direction="row" below={{ width: 604, direction: 'column' }} dataTestId="box"><Item id="a" /></Box>);
-    expect(ownCss()).toMatch(/\{border-inline-start:0;border-top:1px solid/);
+    expect(ownCss()).toMatch(/@(?:container|media)[^{]*\{[^{]*\{border-inline-start:0;border-top:1px solid/);
   });
 });
 

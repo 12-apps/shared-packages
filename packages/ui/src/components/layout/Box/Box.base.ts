@@ -21,7 +21,6 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
  *
  * Spacing props are in SPACING UNITS, exactly as MUI's own `Box` reads them.
  */
-export type { BoxHover } from './box-group-props';
 export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
 /** How a box sits among what is around it: in the line of text, on a line of its own, or with no box drawn. */
 export type BoxFlow = 'inline' | 'block' | 'none';
@@ -376,12 +375,11 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    */
   scrollMarginTop?: number;
   /**
-   * The room each control INSIDE the box keeps when the focus brings it into
-   * view, for a list that scrolls under a bar that sticks to an edge: with it, Tab never
-   * stops on a button behind the bar. `top` and `bottom` in spacing units like
-   * `mt`, or a CSS length expression when the bar's height is in a custom
-   * property. A control's own `scrollMarginTop` wins. Web only: nothing on
-   * native, where the platform scrolls nothing into view.
+   * The room each control INSIDE the box keeps when the focus brings it into view, for a list
+   * that scrolls under a bar that sticks to an edge: with it, Tab never stops on a button behind
+   * the bar. `top` and `bottom` in spacing units like `mt`, or a CSS length expression when the
+   * bar's height is in a custom property. A control's own `scrollMarginTop` wins. Web only:
+   * nothing on native, where the platform scrolls nothing into view.
    */
   controlsScrollMargin?: { top?: BoxScrollMargin; bottom?: BoxScrollMargin };
   testID?: string;
