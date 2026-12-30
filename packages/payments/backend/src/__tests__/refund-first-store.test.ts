@@ -24,12 +24,12 @@ describe.each(['memory', 'prisma'] as const)('one reserved series, run by its ke
     it.each(ASKS)('1b. %s on the wire: the row is stored and held, and says it may have been asked', async (_name, key) => {
       const w = world(kind);
       await w.reserve(key);
-      const process = await w.onTheWire(runOne(key));
+      const sending = await w.onTheWire(runOne(key));
       const row = await w.stored(key);
       expect(row).toMatchObject({ attempt: 1, refusal: 'UNKNOWN', settledAt: null });
       expect(w.live.viewOf(row)).toMatchObject({ inFlight: true, refusal: null });
       expect(await w.live.settleByHand(key)).toBe(false);
-      await process.finish();
+      await sending.finish();
       expect(w.told).toHaveLength(1);
     });
 
@@ -144,22 +144,22 @@ describe.each(['memory', 'prisma'] as const)('one reserved series, run by its ke
     });
 
     it('3d. a clock behind the one that reserved it still runs a row nobody asked', async () => {
-      const w = world(kind);
-      await w.reserve(PART);
-      w.later(-5 * SEC);
-      expect(await runOne(PART)(w.live)).toMatchObject({ ran: true });
-      expect(w.landed).toEqual([1_000]);
+      const sim = world(kind);
+      await sim.reserve(PART);
+      sim.later(-5 * SEC);
+      expect(await runOne(PART)(sim.live)).toMatchObject({ ran: true });
+      expect(sim.landed).toEqual([1_000]);
     });
 
     it('3e. no row, another claim\'s row and an undone row run nothing', async () => {
-      const w = world(kind);
+      const sim = world(kind);
       const nothing = { ran: false, row: null };
-      expect(await runOne(PART)(w.live)).toEqual(nothing);
-      await w.reserve(PART);
-      expect(await runOne({ ...PART, boundTo: 'another claim' })(w.live)).toEqual(nothing);
-      await w.live.end(PART);
-      expect(await runOne(PART)(w.live)).toEqual(nothing);
-      expect(w.calls).toEqual([]);
+      expect(await runOne(PART)(sim.live)).toEqual(nothing);
+      await sim.reserve(PART);
+      expect(await runOne({ ...PART, boundTo: 'another claim' })(sim.live)).toEqual(nothing);
+      await sim.live.end(PART);
+      expect(await runOne(PART)(sim.live)).toEqual(nothing);
+      expect(sim.calls).toEqual([]);
     });
   });
 
@@ -194,13 +194,13 @@ describe.each(['memory', 'prisma'] as const)('one reserved series, run by its ke
     it('4c. a part on a provider with no refunded total, at every step: asked at most once', async () => {
       const sends = new Set<number>();
       for (const i of upTo(STEPS)) {
-        const w = world(kind, { readBack: false });
-        await w.reserve(PART);
-        await w.start(runOne(PART)).step(i);
-        sends.add(w.sent.length);
-        await w.sweepFor(60);
-        await w.live.press(PART);
-        expect(w.sent.length).toBeLessThanOrEqual(1);
+        const sim = world(kind, { readBack: false });
+        await sim.reserve(PART);
+        await sim.start(runOne(PART)).step(i);
+        sends.add(sim.sent.length);
+        await sim.sweepFor(60);
+        await sim.live.press(PART);
+        expect(sim.sent.length).toBeLessThanOrEqual(1);
       }
       expect([...sends]).toEqual([0, 1]);
     });
@@ -235,15 +235,15 @@ describe.each(['memory', 'prisma'] as const)('one reserved series, run by its ke
     });
 
     it('5b. the rest waits while the part is on the wire, then the sweep sends it', async () => {
-      const w = world(kind);
-      await w.reserve(PART);
-      await w.reserve(REST);
-      const part = await w.onTheWire(runOne(PART));
-      expect(await runOne(REST)(w.live)).toMatchObject({ ran: false, row: { attempt: 0, claimedAt: null } });
-      expect(w.sent).toEqual([1_000]);
+      const sim = world(kind);
+      await sim.reserve(PART);
+      await sim.reserve(REST);
+      const part = await sim.onTheWire(runOne(PART));
+      expect(await runOne(REST)(sim.live)).toMatchObject({ ran: false, row: { attempt: 0, claimedAt: null } });
+      expect(sim.sent).toEqual([1_000]);
       await part.finish();
-      await w.sweepFor(40);
-      expect(w.landed).toEqual([1_000, 6_100]);
+      await sim.sweepFor(40);
+      expect(sim.landed).toEqual([1_000, 6_100]);
     });
   });
 });
@@ -263,16 +263,16 @@ describe('6. the host\'s transaction (Prisma store)', () => {
   });
 
   it('6b. no write names a column the published schema does not have', async () => {
-    const w = world('prisma');
+    const sim = world('prisma');
     for (const key of [PART, REST]) {
-      await w.reserve(key);
-      await runOne(key)(w.live);
+      await sim.reserve(key);
+      await runOne(key)(sim.live);
     }
     const whole = world('prisma');
     await whole.live.firstAttempt(WHOLE);
-    const named = [...w.table.seen.columns, ...whole.table.seen.columns];
+    const named = [...sim.table.seen.columns, ...whole.table.seen.columns];
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((name) => !COLUMNS.includes(name))).toEqual([]);
-    expect([w.landed, whole.landed]).toEqual([[1_000, 6_100], [CAPTURE]]);
+    expect([sim.landed, whole.landed]).toEqual([[1_000, 6_100], [CAPTURE]]);
   });
 });

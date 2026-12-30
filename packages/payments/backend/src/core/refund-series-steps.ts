@@ -79,13 +79,16 @@ async function close(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void
   return giveUp(ctx, claimed);
 }
 
-/** Reserved, and never asked: whoever runs it by its key need not wait for its time (the reserver's clock may be ahead). */
-const reserved = (row: RefundSeriesRow): boolean => row.attempt === 0 && !row.exhausted && row.claimedAt === null;
+/** What is due on `row`. Reserved and never asked, a run by its key need not wait for its time (the reserver's clock may be ahead). */
+function dueOn(row: RefundSeriesRow, now: Date, byKey: boolean): ReturnType<typeof refundDueNow> {
+  const reserved = row.attempt === 0 && !row.exhausted && row.claimedAt === null;
+  return refundDueNow(row, now) ?? (byKey && reserved ? 'NEXT' : null);
+}
 
 /** Claim `row` and run what is due on it; false when nothing was, a sibling goes first, or another writer won the claim. */
 async function runRow(ctx: SeriesContext, row: RefundSeriesRow, byKey = false): Promise<boolean> {
   const now = ctx.clock();
-  const due = refundDueNow(row, now) ?? (byKey && reserved(row) ? 'NEXT' : null);
+  const due = dueOn(row, now, byKey);
   if (due === null) return false;
   // One doubt per charge (FUT-4951): a part held back by a sibling is deferred in one write, no attempt spent.
   const siblings = isPart(row) ? await siblingsOf(ctx.store, row) : [];

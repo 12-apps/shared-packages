@@ -14,7 +14,7 @@ import { createPrismaRefundRetryStore, type RefundRetryDelegate } from '../prism
  */
 
 export const SEC = 1_000;
-export const MIN = 60 * SEC;
+const MIN = 60 * SEC;
 const T0 = Date.parse('2026-12-23T15:00:00.000Z');
 export const CAPTURE = 7_100;
 
@@ -191,7 +191,7 @@ function gated<T extends object>(port: T, gate: () => Promise<void>, answerToo =
 }
 
 export type StoreKind = 'memory' | 'prisma';
-export interface Told {
+interface Told {
   subject: string;
   adopted: boolean;
   /** The row was already settled when the host was told. */

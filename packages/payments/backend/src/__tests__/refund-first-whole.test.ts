@@ -37,114 +37,114 @@ describe.each(['memory', 'prisma'] as const)('the whole charge, asked from the r
   });
 
   it('2. on the wire: the row is there, held, and says it may have been asked', async () => {
-    const w = world(kind);
-    const process = await w.onTheWire((retrier) => retrier.firstAttempt(WHOLE, { reason: 'buyer asked' }));
-    const row = await w.stored(WHOLE);
+    const sim = world(kind);
+    const sending = await sim.onTheWire((retrier) => retrier.firstAttempt(WHOLE, { reason: 'buyer asked' }));
+    const row = await sim.stored(WHOLE);
     expect(row).toMatchObject({ series: 1, attempt: 1, refusal: 'UNKNOWN', settledAt: null, exhausted: false });
-    expect(w.live.viewOf(row)).toMatchObject({ inFlight: true, refusal: null });
-    expect(w.inputs[0]).toMatchObject({ reason: 'buyer asked', signal: expect.any(AbortSignal) });
-    await process.finish();
-    expect(await w.stored(WHOLE)).toMatchObject({ settledHow: 'REFUNDED', refusal: null });
+    expect(sim.live.viewOf(row)).toMatchObject({ inFlight: true, refusal: null });
+    expect(sim.inputs[0]).toMatchObject({ reason: 'buyer asked', signal: expect.any(AbortSignal) });
+    await sending.finish();
+    expect(await sim.stored(WHOLE)).toMatchObject({ settledHow: 'REFUNDED', refusal: null });
   });
 
   it('3. the process dies at every step: nothing stored and nothing sent, or it goes back once', async () => {
     const phases = new Set<string>();
     for (const how of ['sweep', 'press'] as const) {
       for (const i of upTo(STEPS)) {
-        const w = world(kind);
-        if (!(await w.start((retrier) => retrier.firstAttempt(WHOLE)).step(i))) break;
-        const row = await w.stored(WHOLE);
-        phases.add(!row ? 'before the row' : w.sent.length === 0 ? 'before the send' : 'after the send');
-        if (!row) expect(w.sent).toEqual([]);
-        w.later(REFUND_CLAIM_TTL_MS + SEC);
-        if (how === 'press') await w.live.press(WHOLE);
-        await w.sweepFor(40);
-        await w.live.press(WHOLE);
-        expect([how, i, w.sent, w.landed]).toEqual([how, i, [CAPTURE], [CAPTURE]]);
+        const sim = world(kind);
+        if (!(await sim.start((retrier) => retrier.firstAttempt(WHOLE)).step(i))) break;
+        const row = await sim.stored(WHOLE);
+        phases.add(!row ? 'before the row' : sim.sent.length === 0 ? 'before the send' : 'after the send');
+        if (!row) expect(sim.sent).toEqual([]);
+        sim.later(REFUND_CLAIM_TTL_MS + SEC);
+        if (how === 'press') await sim.live.press(WHOLE);
+        await sim.sweepFor(40);
+        await sim.live.press(WHOLE);
+        expect([how, i, sim.sent, sim.landed]).toEqual([how, i, [CAPTURE], [CAPTURE]]);
       }
     }
     expect([...phases]).toEqual(['before the row', 'before the send', 'after the send']);
   });
 
   it('4. the settle fails after the provider paid: the host hears REFUNDED, and nothing is sent again', async () => {
-    const w = world(kind);
-    w.storeDown.times = 1;
-    expect(await w.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'REFUNDED', snapshot: { status: 'REFUNDED' } });
-    expect(await w.stored(WHOLE)).toMatchObject({ settledAt: null, refusal: 'UNKNOWN' });
-    await w.sweepFor(10);
-    await w.live.press(WHOLE);
-    expect(w.sent).toEqual([CAPTURE]);
-    expect(await w.stored(WHOLE)).toMatchObject({ settledHow: 'ADOPTED' });
+    const sim = world(kind);
+    sim.storeDown.times = 1;
+    expect(await sim.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'REFUNDED', snapshot: { status: 'REFUNDED' } });
+    expect(await sim.stored(WHOLE)).toMatchObject({ settledAt: null, refusal: 'UNKNOWN' });
+    await sim.sweepFor(10);
+    await sim.live.press(WHOLE);
+    expect(sim.sent).toEqual([CAPTURE]);
+    expect(await sim.stored(WHOLE)).toMatchObject({ settledHow: 'ADOPTED' });
   });
 
   it('5. decided before the send: the error reaches the host, the row ends and says nothing was asked', async () => {
-    const w = world(kind);
-    w.script(WHOLE, 'UNSUPPORTED');
-    await expect(w.live.firstAttempt(WHOLE)).rejects.toBeInstanceOf(UnsupportedOperationError);
-    expect(await w.stored(WHOLE)).toMatchObject({ settledHow: 'ENDED', refusal: null });
-    await w.sweepFor(40);
-    expect(w.sent).toHaveLength(1);
+    const sim = world(kind);
+    sim.script(WHOLE, 'UNSUPPORTED');
+    await expect(sim.live.firstAttempt(WHOLE)).rejects.toBeInstanceOf(UnsupportedOperationError);
+    expect(await sim.stored(WHOLE)).toMatchObject({ settledHow: 'ENDED', refusal: null });
+    await sim.sweepFor(40);
+    expect(sim.sent).toHaveLength(1);
   });
 
   it('6. FAILED, told by the host: the series is open on the no-answer schedule and goes back later', async () => {
-    const w = world(kind);
-    w.script(WHOLE, 'FAILED');
-    expect(await w.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'REFUNDED', snapshot: { status: 'FAILED' } });
-    expect(await w.live.failedAnswer!(WHOLE)).toMatchObject({ kind: 'UNKNOWN', row: { attempt: 1, of: 4, exhausted: false } });
-    await w.sweepFor(10);
-    expect(w.landed).toEqual([CAPTURE]);
+    const sim = world(kind);
+    sim.script(WHOLE, 'FAILED');
+    expect(await sim.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'REFUNDED', snapshot: { status: 'FAILED' } });
+    expect(await sim.live.failedAnswer!(WHOLE)).toMatchObject({ kind: 'UNKNOWN', row: { attempt: 1, of: 4, exhausted: false } });
+    await sim.sweepFor(10);
+    expect(sim.landed).toEqual([CAPTURE]);
   });
 
   it('7. two requests at once ask once; a third after the money is back answers ADOPTED', async () => {
-    const w = world(kind);
-    const two = await Promise.all([w.live.firstAttempt(WHOLE), w.live.firstAttempt(WHOLE)]);
+    const sim = world(kind);
+    const two = await Promise.all([sim.live.firstAttempt(WHOLE), sim.live.firstAttempt(WHOLE)]);
     expect(two.map((result) => result.kind).sort()).toEqual(['REFUNDED', 'UNKNOWN']);
-    expect(await w.live.firstAttempt(WHOLE)).toEqual({ kind: 'ADOPTED', refundedCents: CAPTURE });
-    expect(w.sent).toEqual([CAPTURE]);
+    expect(await sim.live.firstAttempt(WHOLE)).toEqual({ kind: 'ADOPTED', refundedCents: CAPTURE });
+    expect(sim.sent).toEqual([CAPTURE]);
   });
 
   it('8. a reserved row is left to its run: the request sends nothing over it', async () => {
-    const w = world(kind);
-    await w.reserve(WHOLE);
-    expect(await w.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'UNKNOWN', row: { attempt: 0 } });
-    expect(w.calls).toEqual([]);
+    const sim = world(kind);
+    await sim.reserve(WHOLE);
+    expect(await sim.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'UNKNOWN', row: { attempt: 0 } });
+    expect(sim.calls).toEqual([]);
   });
 
   it('9. a new claim beside another claim\'s refund on the wire sends nothing', async () => {
-    const w = world(kind);
-    const first = await w.onTheWire((retrier) => retrier.firstAttempt(WHOLE));
-    expect(await w.live.firstAttempt(again)).toMatchObject({ kind: 'UNKNOWN', row: null });
+    const sim = world(kind);
+    const first = await sim.onTheWire((retrier) => retrier.firstAttempt(WHOLE));
+    expect(await sim.live.firstAttempt(again)).toMatchObject({ kind: 'UNKNOWN', row: null });
     await first.finish();
-    expect(w.sent).toEqual([CAPTURE]);
+    expect(sim.sent).toEqual([CAPTURE]);
   });
 
   it('10. a new claim after a refusal reads the charge first, then sends', async () => {
-    const w = world(kind);
-    w.script(WHOLE, 'REFUSED');
-    expect(await w.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'REFUSED' });
-    const before = w.calls.length;
-    expect(await w.live.firstAttempt(again)).toMatchObject({ kind: 'REFUNDED' });
-    expect(w.calls.slice(before)).toEqual(['read', 'send']);
-    expect(w.landed).toEqual([CAPTURE]);
+    const sim = world(kind);
+    sim.script(WHOLE, 'REFUSED');
+    expect(await sim.live.firstAttempt(WHOLE)).toMatchObject({ kind: 'REFUSED' });
+    const before = sim.calls.length;
+    expect(await sim.live.firstAttempt(again)).toMatchObject({ kind: 'REFUNDED' });
+    expect(sim.calls.slice(before)).toEqual(['read', 'send']);
+    expect(sim.landed).toEqual([CAPTURE]);
   });
 
   it('11. the money landed under the claim before: the new claim adopts it and sends nothing', async () => {
-    const w = world(kind);
-    w.script(WHOLE, 'LOST');
-    await w.live.firstAttempt(WHOLE);
-    await w.live.end(WHOLE);
-    expect(await w.live.firstAttempt(again)).toEqual({ kind: 'ADOPTED', refundedCents: CAPTURE });
-    expect(w.sent).toEqual([CAPTURE]);
+    const sim = world(kind);
+    sim.script(WHOLE, 'LOST');
+    await sim.live.firstAttempt(WHOLE);
+    await sim.live.end(WHOLE);
+    expect(await sim.live.firstAttempt(again)).toEqual({ kind: 'ADOPTED', refundedCents: CAPTURE });
+    expect(sim.sent).toEqual([CAPTURE]);
   });
 
   it('12. maybe asked before, and the charge cannot be read: the new claim sends nothing', async () => {
-    const w = world(kind);
-    w.script(WHOLE, 'LOST');
-    await w.live.firstAttempt(WHOLE);
-    await w.live.end(WHOLE);
-    w.unreadable.now = true;
-    expect(await w.live.firstAttempt(again)).toMatchObject({ kind: 'UNKNOWN', row: { exhausted: false } });
-    expect(w.sent).toEqual([CAPTURE]);
+    const sim = world(kind);
+    sim.script(WHOLE, 'LOST');
+    await sim.live.firstAttempt(WHOLE);
+    await sim.live.end(WHOLE);
+    sim.unreadable.now = true;
+    expect(await sim.live.firstAttempt(again)).toMatchObject({ kind: 'UNKNOWN', row: { exhausted: false } });
+    expect(sim.sent).toEqual([CAPTURE]);
   });
 
   it.each([
@@ -155,28 +155,28 @@ describe.each(['memory', 'prisma'] as const)('the whole charge, asked from the r
     const w = world(kind);
     w.script(WHOLE, answer);
     const box: { result?: unknown } = {};
-    const process = await w.onTheWire(async (retrier) => void (box.result = await retrier.firstAttempt(WHOLE)));
+    const request = await w.onTheWire(async (retrier) => void (box.result = await retrier.firstAttempt(WHOLE)));
     await w.live.end(WHOLE);
-    await process.finish();
+    await request.finish();
     expect(box.result).toMatchObject(heard);
     expect(await w.stored(WHOLE)).toMatchObject({ settledHow: 'ENDED' });
   });
 
   it('14. undone after its process died on the wire: the host keeps its claim, for the ask may have landed', async () => {
-    const w = world(kind);
-    await w.onTheWire((retrier) => retrier.firstAttempt(WHOLE));
-    w.later(REFUND_CLAIM_TTL_MS + SEC);
+    const sim = world(kind);
+    await sim.onTheWire((retrier) => retrier.firstAttempt(WHOLE));
+    sim.later(REFUND_CLAIM_TTL_MS + SEC);
     const { merchant, reference, subject, boundTo } = WHOLE;
-    expect(await endRefundSeriesFor(w.store, { merchant, reference, subject, boundTo }, w.now())).toEqual({ ended: true, clearClaim: false });
+    expect(await endRefundSeriesFor(sim.store, { merchant, reference, subject, boundTo }, sim.now())).toEqual({ ended: true, clearClaim: false });
   });
 
   it('15. [control] a part: its row is there, held and with its baseline, while the provider has not answered', async () => {
-    const w = world(kind);
-    const process = await w.onTheWire((retrier) => retrier.firstAttempt(PART));
-    const row = await w.stored(PART);
-    expect(w.live.viewOf(row)).toMatchObject({ inFlight: true });
+    const sim = world(kind);
+    const sending = await sim.onTheWire((retrier) => retrier.firstAttempt(PART));
+    const row = await sim.stored(PART);
+    expect(sim.live.viewOf(row)).toMatchObject({ inFlight: true });
     expect(row?.refundedBeforeCents).toBe(0);
-    await process.finish();
-    expect(w.sent).toEqual([1_000]);
+    await sending.finish();
+    expect(sim.sent).toEqual([1_000]);
   });
 });

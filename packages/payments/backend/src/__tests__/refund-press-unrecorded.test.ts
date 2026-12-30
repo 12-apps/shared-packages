@@ -16,6 +16,11 @@ const TOTALS = [
 ] as const;
 const WORLDS = STORES.flatMap((kind) => TOTALS.map(([name, readBack]) => [kind, name, readBack] as const));
 
+/** The provider pays, and the process that asked it dies before it hears so. */
+async function diesOnTheWire(dying: ReturnType<typeof world>): Promise<void> {
+  await dying.onTheWire(runOne(KEY));
+}
+
 describe.each(WORLDS)('paid, never recorded (%s store, a provider that %s)', (kind, _name, readBack) => {
   /** The money goes back and what came of it is lost. */
   const LOSSES = {
@@ -32,7 +37,7 @@ describe.each(WORLDS)('paid, never recorded (%s store, a provider that %s)', (ki
       w.storeDown.times = 1;
       await expect(runOne(KEY)(w.live)).rejects.toThrow('the database went away');
     },
-    'the process dies on the wire': async (w: ReturnType<typeof world>) => void (await w.onTheWire(runOne(KEY))),
+    'the process dies on the wire': diesOnTheWire,
   } as const;
   const PRESSES = [
     ['one press', KEY, 1],
@@ -61,44 +66,44 @@ describe.each(WORLDS)('paid, never recorded (%s store, a provider that %s)', (ki
   });
 
   it('a press on the dead claim answers at once: read back and recorded, or left to a person', async () => {
-    const w = world(kind, { readBack });
-    await w.reserve(KEY);
-    await LOSSES['the process dies on the wire'](w);
-    w.later(REFUND_CLAIM_TTL_MS + SEC);
-    const before = w.calls.length;
-    const view = await w.live.press(KEY);
-    expect(w.calls.slice(before)).toEqual(['read']);
+    const sim = world(kind, { readBack });
+    await sim.reserve(KEY);
+    await diesOnTheWire(sim);
+    sim.later(REFUND_CLAIM_TTL_MS + SEC);
+    const before = sim.calls.length;
+    const view = await sim.live.press(KEY);
+    expect(sim.calls.slice(before)).toEqual(['read']);
     if (readBack) {
       expect(view).toBeNull();
-      expect(w.told).toEqual([{ subject: 'order', adopted: true, settled: false }]);
+      expect(sim.told).toEqual([{ subject: 'order', adopted: true, settled: false }]);
       return;
     }
     expect(view).toMatchObject({ exhausted: true, refusal: 'UNKNOWN', inFlight: false });
-    expect(w.told).toEqual([]);
-    expect(await w.live.settleByHand(KEY)).toBe(true);
+    expect(sim.told).toEqual([]);
+    expect(await sim.live.settleByHand(KEY)).toBe(true);
   });
 
   it('while the claim is held, a press sends nothing and reads nothing', async () => {
-    const w = world(kind, { readBack });
-    await w.reserve(KEY);
-    await LOSSES['the process dies on the wire'](w);
-    const before = w.calls.length;
-    expect(await w.live.press(KEY)).toMatchObject({ inFlight: true });
-    expect(w.calls.length).toBe(before);
+    const sim = world(kind, { readBack });
+    await sim.reserve(KEY);
+    await diesOnTheWire(sim);
+    const before = sim.calls.length;
+    expect(await sim.live.press(KEY)).toMatchObject({ inFlight: true });
+    expect(sim.calls.length).toBe(before);
   });
 
   it('claimed and never sent: the press reads, then sends, once', async () => {
-    const w = world(kind, { readBack });
-    await w.reserve(KEY);
-    const died = w.start(runOne(KEY));
-    while ((await w.stored(KEY))?.claimedAt === null) await died.step();
-    expect(w.sent).toEqual([]);
-    w.later(REFUND_CLAIM_TTL_MS + SEC);
-    const before = w.calls.length;
-    await w.live.press(KEY);
-    await w.live.press(KEY);
-    expect(w.calls.slice(before)).toEqual(['read', 'send']);
-    expect(w.landed).toEqual([OWED]);
+    const sim = world(kind, { readBack });
+    await sim.reserve(KEY);
+    const died = sim.start(runOne(KEY));
+    while ((await sim.stored(KEY))?.claimedAt === null) await died.step();
+    expect(sim.sent).toEqual([]);
+    sim.later(REFUND_CLAIM_TTL_MS + SEC);
+    const before = sim.calls.length;
+    await sim.live.press(KEY);
+    await sim.live.press(KEY);
+    expect(sim.calls.slice(before)).toEqual(['read', 'send']);
+    expect(sim.landed).toEqual([OWED]);
   });
 
   it.each([['the same claim', KEY], ['a new claim', PRESSED]] as const)('settled by hand, undone, then pressed under %s: nothing is sent beside the money already back', async (_claim, key) => {
@@ -114,13 +119,13 @@ describe.each(WORLDS)('paid, never recorded (%s store, a provider that %s)', (ki
   });
 
   it('a press while the charge cannot be read sends nothing', async () => {
-    const w = world(kind, { readBack });
-    await w.reserve(KEY);
-    await LOSSES['the process dies on the wire'](w);
-    w.later(REFUND_CLAIM_TTL_MS + SEC);
-    w.outage.reads = 1;
-    await w.live.press(KEY);
-    expect(w.sent).toEqual([OWED]);
+    const sim = world(kind, { readBack });
+    await sim.reserve(KEY);
+    await diesOnTheWire(sim);
+    sim.later(REFUND_CLAIM_TTL_MS + SEC);
+    sim.outage.reads = 1;
+    await sim.live.press(KEY);
+    expect(sim.sent).toEqual([OWED]);
   });
 });
 
@@ -138,27 +143,27 @@ describe.each(STORES)('the whole charge, paid and never recorded (%s store)', (k
 /** A "no" to a later ask says nothing of an earlier one with no answer: it may still land. */
 describe.each(STORES)('a refusal after an ask with no answer (%s store, a provider that reports the total)', (kind) => {
   it('the first ask never landed: a press under a new claim sends once more', async () => {
-    const w = world(kind);
-    w.script(KEY, 'DOWN', 'REFUSED');
-    await w.reserve(KEY);
-    await runOne(KEY)(w.live);
-    await w.sweepFor(2);
-    await w.live.press(PRESSED);
-    await w.live.press(PRESSED);
-    expect(w.sent).toEqual([OWED, OWED, OWED]);
-    expect(w.landed).toEqual([OWED]);
+    const sim = world(kind);
+    sim.script(KEY, 'DOWN', 'REFUSED');
+    await sim.reserve(KEY);
+    await runOne(KEY)(sim.live);
+    await sim.sweepFor(2);
+    await sim.live.press(PRESSED);
+    await sim.live.press(PRESSED);
+    expect(sim.sent).toEqual([OWED, OWED, OWED]);
+    expect(sim.landed).toEqual([OWED]);
   });
 
   it('the first ask lands late, then a press under the claim the host kept: 3000 back, never 6000', async () => {
-    const w = world(kind);
-    w.script(KEY, 'DOWN', 'REFUSED');
-    await w.reserve(KEY);
-    await runOne(KEY)(w.live);
-    await w.sweepFor(2);
-    expect(w.sent).toEqual([OWED, OWED]);
-    w.landed.push(OWED);
-    await w.live.press(KEY);
-    await w.sweepFor(60);
-    expect(w.landed).toEqual([OWED]);
+    const sim = world(kind);
+    sim.script(KEY, 'DOWN', 'REFUSED');
+    await sim.reserve(KEY);
+    await runOne(KEY)(sim.live);
+    await sim.sweepFor(2);
+    expect(sim.sent).toEqual([OWED, OWED]);
+    sim.landed.push(OWED);
+    await sim.live.press(KEY);
+    await sim.sweepFor(60);
+    expect(sim.landed).toEqual([OWED]);
   });
 });
