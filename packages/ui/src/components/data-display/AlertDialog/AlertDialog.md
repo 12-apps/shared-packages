@@ -47,6 +47,30 @@ The AlertDialog component provides a modal dialog for alerts, confirmations, and
 | `pulse`   | `boolean`                               | false     | Adds a pulsing animation effect                                         |
 | `icon`    | `ReactNode`                             | -         | Custom icon to display (auto-selected based on variant if not provided) |
 
+### Placement Props
+
+| Prop              | Type                 | Default    | Description |
+| ----------------- | -------------------- | ---------- | ----------- |
+| `placement`       | `'center' \| 'foot'` | 'center'   | `'foot'` puts the paper at the foot of its place, as wide as it, with the top corners rounded |
+| `contentMaxWidth` | `number`             | -          | With `placement="foot"`, the widest the title, words and buttons get (design px, drawn in rem), centred in a paper that is wider |
+
+With `placement="foot"`, a `container` also holds the veil to that element: the
+dialog is drawn inside it and covers it alone. The element has to be positioned
+(`position: relative` or the like) and must not be what scrolls, or the veil
+moves with its content. Without `placement="foot"`, `container` behaves as MUI's.
+
+```tsx
+<AlertDialog
+  open={asking}
+  placement="foot"
+  contentMaxWidth={480}
+  container={panel}
+  title="Leave this product behind?"
+  onClose={keep}
+  onConfirm={leave}
+/>
+```
+
 ### Content Props
 
 | Prop       | Type        | Default | Description                                      |
@@ -63,6 +87,10 @@ in view, and a focused `TextInput` is brought back above the keyboard. MUI's
 props (`sx`, `container`, ...) are not in the native types: use
 `showCloseButton={false}` to hide the X on both renderers. What the web has and
 native does not is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
+`placement="foot"` and `contentMaxWidth` work there too: the paper stands at the
+window's foot, over the safe area, and on the keyboard while it is up. There is
+no `container`, so the veil is the whole window.
 
 ## Usage Examples
 
