@@ -98,6 +98,28 @@ import { MenuSelect } from '@12-apps/ui/form/Select';
 Use it on a page with a load budget when the list is short or ordered (days,
 languages). Anywhere else, `Select` is the default.
 
+### Its open list
+
+`MenuSelect` also takes what a screen may say of the list, on both renderers.
+Unset, the list draws as it always has:
+
+- `maxHeight`: the most the list may take, in design px; it scrolls past that
+- `placement`: `'top'` opens it over the field, for a field near the bottom edge
+- `tickChosen`: a tick at the end of every chosen row, silent to a screen reader
+- `touchRows`: rows of 44px at least, and a long option wraps
+
+```tsx
+<MenuSelect
+  multiple displayEmpty tickChosen touchRows maxHeight={294}
+  aria-label="Cargos" options={roles} value={chosen}
+  renderValue={() => chosen.map(nameOf).join(', ') || 'Escolha os cargos'}
+  onChange={(event) => setChosen(event.target.value as string[])}
+/>
+```
+
+`multiple`, `renderValue` and `displayEmpty` are MUI's on the web and mean the
+same on native, where `renderValue` answers a string.
+
 Under Metro `@12-apps/ui/form/MenuSelect` is the native `Select`, which has no
 search box to leave out.
 

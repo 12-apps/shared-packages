@@ -85,6 +85,7 @@
     "20261222120000_marketplace_catalogue_category_syncs",
     "20261224120000_marketplace_catalogue_category_removals",
     "20261225120000_fiscal_contingency_block_release",
-    "20261229120000_fiscal_contingency_give_up"
+    "20261229120000_fiscal_contingency_give_up",
+    "20261230060000_marketing_consents"
   ]
 }

@@ -28,13 +28,14 @@ const GAP = 8;
 
 /**
  * How far a scroller has to move for `field` to be inside `box`: 0 when it is
- * already. A field taller than the box shows its top.
+ * already. A field taller than the box shows its top. `room` is what a caller
+ * wants kept over that top, in place of the usual air.
  */
-export function revealBy(field: Span, box: Span): number {
+export function revealBy(field: Span, box: Span, room?: number): number {
   const above = field.top - box.top;
-  if (above < 0) return above - GAP;
+  if (above < 0) return above - (room ?? GAP);
   const below = above + field.height - box.height;
-  return below > 0 ? Math.min(below + GAP, above) : 0;
+  return below > 0 ? Math.min(below + GAP, Math.max(0, above - (room ?? 0))) : 0;
 }
 
 /** react-native-web keeps the older of the two names. */
@@ -110,6 +111,8 @@ const mounted = (nodes: readonly (ScrollerNode | null)[]): Scroller[] =>
 interface Reveal {
   keyboardTop?: number | undefined;
   control?: Field | null | undefined;
+  /** Kept over the top of `field`, in dp, when that is where it stops. */
+  room?: number | undefined;
 }
 
 /**
@@ -122,7 +125,7 @@ interface Reveal {
  * less than `field` takes, it is `control`, a part of it, that has to be in
  * view, once it can be measured.
  */
-async function moveInto(field: Field, scrollers: readonly Scroller[], { keyboardTop = Infinity, control }: Reveal = {}): Promise<void> {
+async function moveInto(field: Field, scrollers: readonly Scroller[], { keyboardTop = Infinity, control, room: over }: Reveal = {}): Promise<void> {
   if (scrollers.length === 0) return;
   const [whole, part, ...spans] = (await Promise.all(
     [field, control ?? field, ...scrollers.flatMap(({ node, content }) => [node, content])].map(measure),
@@ -135,7 +138,7 @@ async function moveInto(field: Field, scrollers: readonly Scroller[], { keyboard
   const fits = whole.height <= Math.min(...moves.map(({ room }) => room));
   const at = fits || part.height === 0 ? whole : part;
   moves.forEach(({ node, box, content, room }) => {
-    const wanted = revealBy(at, { top: box.top, height: room });
+    const wanted = revealBy(at, { top: box.top, height: room }, over);
     const offset = box.top - content.top;
     const furthest = Math.max(0, content.height - box.height);
     const to = Math.min(furthest, Math.max(0, offset + wanted));
@@ -171,10 +174,10 @@ export async function revealView(view: Field, scroller: FieldScroller): Promise<
 /**
  * Brings `field` into view, clear of a keyboard that is up, or `control`, the
  * part of it that is used, where there is no room for all of it. `nodes` go
- * from the innermost scroller out.
+ * from the innermost scroller out. `room` is what stays over its top, in dp.
  */
-export async function revealField(field: Field, nodes: readonly (ScrollerNode | null)[], control?: Field | null): Promise<void> {
+export async function revealField(field: Field, nodes: readonly (ScrollerNode | null)[], control?: Field | null, room?: number): Promise<void> {
   await nextFrame();
   // react-native-web's `Keyboard` has no `metrics`.
-  await moveInto(field, mounted(nodes), { keyboardTop: (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY, control });
+  await moveInto(field, mounted(nodes), { keyboardTop: (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY, control, room });
 }

@@ -70,6 +70,7 @@ export function RoleFormDialog({
       title={title}
       size="md"
       showCloseButton
+      closeLabel={context.copy.closeLabel}
       dataTestId="role-dialog"
     >
       {/* Mounted only while open, so each opening starts from a fresh

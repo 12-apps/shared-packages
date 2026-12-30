@@ -14,7 +14,7 @@ import type { RbacCopySource } from '../core/copy';
 import type { RbacLabelVocabulary } from '../core/contribution';
 
 import type { RbacWebCopy } from './copy';
-import type { MemberScreenProps } from './member-screen';
+import type { MemberScreenProps } from './member-view';
 import type { RoleMenuContext } from './role-actions-menu';
 import type { RoleSeedDefault } from './role-grid-config';
 import type { RolesScreenProps } from './roles-screen';
