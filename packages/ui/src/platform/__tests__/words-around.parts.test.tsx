@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { withEmotionCache } from '@emotion/react';
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import * as React from 'react';
 import { vi } from 'vitest';
@@ -30,11 +31,17 @@ class Watcher { observe(): void {} unobserve(): void {} disconnect(): void {} ta
 vi.stubGlobal('ResizeObserver', Watcher);
 vi.stubGlobal('IntersectionObserver', Watcher);
 
+/** The styles are read in the class names, which are made of them. jsdom would read every rule again for each story, and take minutes. */
+const Unwritten = withEmotionCache<React.PropsWithChildren, never>(({ children }, cache) => {
+  cache.sheet.insert = () => undefined;
+  return <>{children}</>;
+});
+
 everyPartKeepsItsWords({
   written,
   parts: await exportedParts(entries, modules),
   stories,
-  frame: (children) => <ThemeProvider theme={theme}>{children}</ThemeProvider>,
+  frame: (children) => <Unwritten><ThemeProvider theme={theme}>{children}</ThemeProvider></Unwritten>,
   elsewhere: {},
   wordless: ['AppleIcon', 'FacebookIcon', 'GoogleIcon', 'GlyphIcon', 'BoxImage', 'Image', 'LazyImage', 'Drawing', 'DropIndicator', 'MenubarSeparator', 'CommandSeparator', 'SheetOverlay', 'QRCode', 'HeaderActions', 'CardKebab', 'CarouselArrows', 'CarouselIndicators', 'CarouselThumbnails', 'MediaStage', 'StageImage', 'StageVideo', 'StageEmbed', 'VideoEmbed', 'HtmlFrame', 'QrCamera', 'Dashboard.Spacer', 'RichTextEditor', 'ChartLegend', 'ChartTooltip', 'ChartContainer', 'ColumnsMenu'],
   notDrawn: {},

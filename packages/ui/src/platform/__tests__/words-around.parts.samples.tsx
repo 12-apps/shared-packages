@@ -96,6 +96,11 @@ export const AGrid = sample(() => (
   </DataViewsCopyProvider>
 ));
 export const ASpacer = sample(() => <Dashboard><Dashboard.Spacer /></Dashboard>);
+export const AnExport = sample(() => (
+  <Dashboard>
+    <Dashboard.Header title="Vendas"><Dashboard.Export label="Exportar" onExport={none} /></Dashboard.Header>
+  </Dashboard>
+));
 export const SomeFormParts = sample(() => (
   <FormContainer initialValues={{ kind: 'one' }} onSubmit={none}>
     <SelectField name="kind" label="Tipo" options={[{ value: 'one', label: 'Primeiro' }]} />
