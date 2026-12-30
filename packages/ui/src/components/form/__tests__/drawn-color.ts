@@ -30,5 +30,7 @@ export function drawnColor(element: Element, property: 'color' | 'background-col
     )
     .filter((rule) => rule.value !== '' && matches(element, rule.selector))
     .reduce((won, rule) => (weight(rule.selector) >= weight(won.selector) ? rule : won));
+  // `color: currentColor`, which MUI writes on the `<input>`, is the parent's colour.
+  if (property === 'color' && /^currentcolor$/i.test(value) && element.parentElement) return drawnColor(element.parentElement);
   return rgbToHex(value).toLowerCase();
 }
