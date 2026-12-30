@@ -297,6 +297,21 @@
         "src/index.ts"
       ]
     },
+    "packages/consent": {
+      "entry": [
+        "src/index.ts",
+        "// The published subpaths, each reached only by a host's import.",
+        "src/token.ts",
+        "src/client/tick.ts",
+        "src/client/box.tsx",
+        "src/client/account-setting.tsx",
+        "src/client/unsubscribe-page.tsx",
+        "src/manifest.ts",
+        "src/manifest-server.ts",
+        "// Run by a host's prisma sync, never imported.",
+        "scripts/*.mjs"
+      ]
+    },
     "packages/video-upload": {
       "entry": [
         "src/index.ts",
