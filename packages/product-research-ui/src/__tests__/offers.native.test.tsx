@@ -45,6 +45,19 @@ describe('the native offers', () => {
     expect(open.mock.calls.map(([url]) => url)).toEqual([URL_OF_STORE]);
   });
 
+  it('explains the unit price of a pack on a tap, and has nothing to add for a single unit', () => {
+    const single = offer({ id: 'single', packQuantity: 1, priceCents: 429, unitPriceCents: 429, totalCents: 5148 });
+    render(
+      <NativeScreen>
+        <OffersTable offers={[offer(), single]} messages={PT_BR_RESEARCH_MESSAGES} />
+      </NativeScreen>,
+    );
+    fireEvent.click(screen.getByText('R$ 4,29'));
+    expect(screen.queryAllByRole('tooltip', { hidden: true })).toHaveLength(0);
+    fireEvent.click(screen.getByText('R$ 3,58'));
+    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('R$ 42,90 ÷ 12 un = R$ 3,58');
+  });
+
   it('says there is nothing to list', () => {
     render(<OffersTable offers={[]} messages={PT_BR_RESEARCH_MESSAGES} />);
     expect(screen.getByTestId('offers-empty').textContent).toContain(PT_BR_RESEARCH_MESSAGES.offersEmptyTitle);
@@ -57,6 +70,8 @@ describe('the native offers', () => {
       </NativeScreen>,
     );
     const chip = screen.getByTestId('caveat');
+    // The trigger's hint says the caveat: the words beside the label would say it twice.
+    expect(chip.textContent).toBe('outra região');
     expect(chip.matches('[tabindex]')).toBe(false);
     expect(screen.queryAllByRole('tooltip', { hidden: true })).toHaveLength(0);
     fireEvent.click(chip);

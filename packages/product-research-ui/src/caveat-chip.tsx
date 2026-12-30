@@ -14,7 +14,8 @@
  * - the full text in the DOM, visually hidden, so every screen reader
  *   announces it WITH the chip instead of only while a tooltip happens to be
  *   open. That is also what makes the caveat assertable in a test without
- *   simulating hover.
+ *   simulating hover. A device needs no such text: there the tooltip's trigger
+ *   carries the explanation as its own hint, and both would be read.
  */
 import type { JSX } from 'react';
 
@@ -24,7 +25,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import type { ColorValue } from '@12-apps/ui/tokens';
 import { VisuallyHidden } from '@12-apps/ui/utility/VisuallyHidden';
 
-import { CAVEAT_STOP } from './platform';
+import { CAVEAT_STOP, HINT_AS_TEXT } from './platform';
 
 interface CaveatChipProps {
   /** The compact visible label — what fits beside a supplier or a source name. */
@@ -48,7 +49,7 @@ export function CaveatChip({
     <Tooltip title={hint} describeChild maxWidth={340}>
       <Box flow="inline" align="center" cursor="help" {...CAVEAT_STOP} dataTestId={dataTestId}>
         <Chip label={label} size="sm" variant="outlined" color={color} />
-        <VisuallyHidden>{hint}</VisuallyHidden>
+        {HINT_AS_TEXT && <VisuallyHidden>{hint}</VisuallyHidden>}
       </Box>
     </Tooltip>
   );

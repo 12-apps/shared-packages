@@ -40,6 +40,7 @@ interface OfferRow extends Record<string, unknown> {
   title: string;
   url: string | null;
   packLabel: string;
+  /** Empty for a pack of one, where the unit price is the price. */
   packMath: string;
   unitLabel: string;
   totalLabel: string;
@@ -67,7 +68,7 @@ function toRows(offers: OfferOutput[], t: ResearchMessages): OfferRow[] {
       packMath:
         offer.packQuantity > 1
           ? t.packMath(formatCentsBRL(offer.priceCents), offer.packQuantity, unitLabel)
-          : unitLabel,
+          : '',
       unitLabel,
       totalLabel: formatCentsBRL(offer.totalCents),
       availability: availabilityLabel(offer.availability, t),

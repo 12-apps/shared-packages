@@ -3,6 +3,9 @@
 /** The tooltip's own wrapper is the stop, and the chip inside it is none. */
 export const CAVEAT_STOP: { tabIndex?: 0 } = {};
 
+/** The tooltip's trigger is read with the caveat as its hint: words beside it would say it twice. */
+export const HINT_AS_TEXT: boolean = false;
+
 /** A long press on the button that is off opens the bubble by itself. */
 export const OFF_HINT_OPEN: false | undefined = undefined;
 

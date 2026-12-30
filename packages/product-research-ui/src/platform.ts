@@ -7,6 +7,9 @@
 /** A chip that carries an explanation is a Tab stop, so its tooltip opens with no mouse. */
 export const CAVEAT_STOP: { tabIndex?: 0 } = { tabIndex: 0 };
 
+/** The caveat is also words in the page, read with the chip while its tooltip is closed. */
+export const HINT_AS_TEXT: boolean = true;
+
 /**
  * A button that is off hears no pointer, so a bubble could never open over it:
  * the browser shows the button's own `title` instead.

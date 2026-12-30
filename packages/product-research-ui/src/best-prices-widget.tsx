@@ -19,7 +19,6 @@ import { Text } from '@12-apps/ui/typography/Text';
 import type { ResearchApiClient } from './client';
 import { formatCentsBRL, formatStamp } from './format';
 import { resolveMessages, type ResearchMessages } from './messages';
-import { CARD_RADIUS } from './look';
 import { OutsideAreaBadge } from './outside-area-badge';
 import type { OfferOutput, ResearchRequestView } from './types';
 import { drawnAs } from './platform';
@@ -126,7 +125,7 @@ export function BestPricesWidget({
   const state = useLatestResearch(client, term, maxOffers);
 
   return (
-    <Box bordered radius={CARD_RADIUS} p={2} dataTestId="best-prices-widget">
+    <Box bordered radius="lg" p={2} dataTestId="best-prices-widget">
       <Stack gap={1}>
         <Stack direction="row" gap={1} align="baseline" wrap>
           <Text variant="heading" {...drawnAs('h3')} size="sm">

@@ -16,7 +16,6 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 import { formatCentsBRL } from './format';
 import { resolveMessages, type ResearchMessages } from './messages';
-import { CARD_RADIUS } from './look';
 import { OutsideAreaBadge } from './outside-area-badge';
 import { ShippingUnknownBadge } from './shipping-unknown-badge';
 import type { OfferOutput } from './types';
@@ -46,7 +45,7 @@ export function BestOfferCard({ offer, quantity, messages }: BestOfferCardProps)
   const packLabel = formatCentsBRL(offer.priceCents);
 
   return (
-    <Box bordered radius={CARD_RADIUS} p={2.5} dataTestId="best-offer-card">
+    <Box bordered radius="lg" p={2.5} dataTestId="best-offer-card">
       <Stack gap={1.5}>
         <Stack direction="row" gap={1} align="center" wrap>
           <Chip label={t.bestOfferTitle} size="sm" color="success" variant="filled" />
