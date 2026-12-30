@@ -40,47 +40,70 @@ import { ComparisonTable } from './comparison-table';
 import type { PlanPageCopy } from './copy';
 import { createPlanApi, useRead } from './plan-api';
 import { CurrentStatus } from './plan-status';
+import { SurfaceLink } from './surface-link';
 import { TierCards } from './tier-cards';
 import type { ResolvedWebConfig } from './web-config';
+
+/** Kept between a revealed banner and the edge of the scroller. */
+const BANNER_EDGE = 2;
 
 /**
  * The two things that can be true about an ask: one is open, or the last one
  * failed. Both are page-level rather than card-level — a tenant has ONE
  * conversation with us, not one per tier.
+ *
+ * The card pressed can be screens below, so an answer brings its banner into
+ * view: `answers` counts them, undefined until one comes, and nothing moves.
  */
 function RequestBanners({
   openRequest,
   error,
+  answers,
   copy,
 }: {
   openRequest: OpenPlanRequest | null;
   error: Error | null;
+  answers: number | undefined;
   copy: PlanPageCopy;
 }): JSX.Element | null {
   if (openRequest !== null) {
     return (
-      <Alert variant="info" data-testid="plan-request-open">
-        {copy.requestReceived({ plan: openRequest.requestedPlanKey })}
-      </Alert>
+      <Box revealKey={answers} scrollMarginTop={BANNER_EDGE}>
+        <Alert variant="info" data-testid="plan-request-open">
+          {copy.requestReceived({ plan: openRequest.requestedPlanKey })}
+        </Alert>
+      </Box>
     );
   }
   if (error !== null) {
     return (
-      <Alert variant="danger" data-testid="plan-request-error">
-        {error.message}
-      </Alert>
+      <Box revealKey={answers} scrollMarginTop={BANNER_EDGE}>
+        <Alert variant="danger" data-testid="plan-request-error">
+          {error.message}
+        </Alert>
+      </Box>
     );
   }
   return null;
 }
 
-/** The press-to-ask flow: one pending flag, one error, reload on success. */
+/** The press-to-ask flow: one pending flag, one error, a count of the answers, reload on success. */
 function useAskForPlan(
   config: ResolvedWebConfig,
   onFiled: () => void,
-): { asking: boolean; askError: Error | null; askFor: (tier: ComparisonTier) => void } {
+): {
+  asking: boolean;
+  askError: Error | null;
+  answers: number | undefined;
+  askFor: (tier: ComparisonTier) => void;
+} {
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<Error | null>(null);
+  const [answers, setAnswers] = useState<number>();
+  const settle = (): void => {
+    setAsking(false);
+    setAnswers((count = 0) => count + 1);
+  };
   const askFor = (tier: ComparisonTier): void => {
     setAsking(true);
     setAskError(null);
@@ -88,16 +111,16 @@ function useAskForPlan(
       .requestPlanChange({ requestedPlan: tier.key })
       .then(
         () => {
-          setAsking(false);
+          settle();
           onFiled();
         },
         (error: unknown) => {
-          setAsking(false);
+          settle();
           setAskError(error instanceof Error ? error : new Error(String(error)));
         },
       );
   };
-  return { asking, askError, askFor };
+  return { asking, askError, answers, askFor };
 }
 
 /**
@@ -222,7 +245,7 @@ export function PlanScreen({ config }: { config: ResolvedWebConfig }): JSX.Eleme
   const api = createPlanApi(config.apiBase, config.fetchImpl, config.copy.requestFailed);
   const planRead = useRead(api.getPlan);
   const requestRead = useRead(api.getOpenRequest);
-  const { asking, askError, askFor } = useAskForPlan(config, requestRead.reload);
+  const { asking, askError, answers, askFor } = useAskForPlan(config, requestRead.reload);
 
   if (planRead.pending) return <LoadingState dataTestId="plan-loading" />;
   if (planRead.error !== null || planRead.data === null) {
@@ -244,7 +267,7 @@ export function PlanScreen({ config }: { config: ResolvedWebConfig }): JSX.Eleme
         </Box>
       </Box>
 
-      <RequestBanners openRequest={openRequest} error={askError} copy={copy} />
+      <RequestBanners openRequest={openRequest} error={askError} answers={answers} copy={copy} />
 
       <TierCards
         tiers={plan.comparison}
@@ -283,7 +306,7 @@ export function PlansScreen({ config }: { config: ResolvedWebConfig }): JSX.Elem
   const copy = config.copy.planPage;
   const api = createPlanApi(config.apiBase, config.fetchImpl, config.copy.requestFailed);
   const requestRead = useRead(api.getOpenRequest);
-  const { asking, askError, askFor } = useAskForPlan(config, requestRead.reload);
+  const { asking, askError, answers, askFor } = useAskForPlan(config, requestRead.reload);
   const { plan, fallback } = usePlanShell(config);
   if (plan === null) return fallback ?? <LoadingState dataTestId="plan-loading" />;
 
@@ -293,7 +316,7 @@ export function PlansScreen({ config }: { config: ResolvedWebConfig }): JSX.Elem
   return (
     <Stack gap={3} data-testid="plans-page">
       <PlanHeader title={copy.title} plan={plan} copy={copy} />
-      <RequestBanners openRequest={openRequest} error={askError} copy={copy} />
+      <RequestBanners openRequest={openRequest} error={askError} answers={answers} copy={copy} />
       <TierCards
         tiers={plan.comparison}
         onRequest={canRequest ? askFor : null}
@@ -345,7 +368,6 @@ export function PlanSummary({ config }: { config: ResolvedWebConfig }): JSX.Elem
   const { plan, fallback } = usePlanShell(config);
   if (plan === null) return fallback ?? <LoadingState dataTestId="plan-loading" />;
 
-  const Link = config.LinkComponent;
   const blocked = plan.features.filter(
     (feature) => !feature.enabled || feature.requiredPlan !== null,
   ).length;
@@ -353,18 +375,22 @@ export function PlanSummary({ config }: { config: ResolvedWebConfig }): JSX.Elem
   return (
     <Stack gap={1} data-testid="plan-summary">
       <PlanHeader title={copy.title} plan={plan} copy={copy} />
-      {/* The space is the second link's margin, not a gap: once the row wraps,
-          a gap would also push the lines apart. */}
-      <Stack direction="row" gap={0} wrap>
+      {/* The space beside is the second link's margin. Once the row wraps, the
+          lines stand apart, so one link's press area leaves the other's words. */}
+      <Stack direction="row" gap={0} rowGap={3} wrap>
         {config.plansPath === null ? null : (
           <Text as="span" size="sm" data-testid="plan-summary-plans">
-            <Link to={config.plansPath}>{copy.summaryPlansLink}</Link>
+            <SurfaceLink config={config} size="sm" to={config.plansPath}>
+              {copy.summaryPlansLink}
+            </SurfaceLink>
           </Text>
         )}
         {config.featuresPath === null ? null : (
           <Box direction="column" shrink={1} minWidth={0} ml={config.plansPath === null ? 0 : 2}>
             <Text as="span" size="sm" data-testid="plan-summary-features">
-              <Link to={config.featuresPath}>{copy.summaryFeaturesLink({ blocked })}</Link>
+              <SurfaceLink config={config} size="sm" to={config.featuresPath}>
+                {copy.summaryFeaturesLink({ blocked })}
+              </SurfaceLink>
             </Text>
           </Box>
         )}

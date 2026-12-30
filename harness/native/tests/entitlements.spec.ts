@@ -27,6 +27,30 @@ const doubleText = (page: Page): Promise<void> =>
     });
   });
 
+/** The pairs of texts in `testId` drawn over one another, by what they say. */
+const overlaps = (page: Page, testId: string): Promise<string[]> =>
+  page.getByTestId(testId).evaluate((row) => {
+    const texts = Array.from(row.querySelectorAll('*')).filter((one) => Array.from(one.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()));
+    const drawn = texts.map((one) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      return { words: one.textContent ?? '', box: range.getBoundingClientRect() };
+    });
+    return drawn.flatMap((a, index) =>
+      drawn
+        .slice(index + 1)
+        .filter((b) => a.box.left < b.box.right - 1 && b.box.left < a.box.right - 1 && a.box.top < b.box.bottom - 1 && b.box.top < a.box.bottom - 1)
+        .map((b) => `${a.words} / ${b.words}`),
+    );
+  });
+
+/** The height a finger can press of the link in `testId`, or of the link it names. */
+const pressHeight = async (page: Page, testId: string): Promise<number> => {
+  const named = page.getByTestId(testId);
+  const link = (await named.getAttribute('role')) === 'link' ? named : named.getByRole('link');
+  return (await link.boundingBox())!.height;
+};
+
 /** The plan surface on the native build: the page, its summary, the upsell, the comparison and the page lock. */
 for (const width of [320, 390]) {
   test(`asks for a plan from its card at ${String(width)} px`, async ({ page }, testInfo) => {
@@ -34,22 +58,29 @@ for (const width of [320, 390]) {
     await expect(page.getByTestId('tier-card-keeper')).toBeVisible();
     await testInfo.attach('page', { body: await page.screenshot(), contentType: 'image/png' });
     expect(await rightEdge(page)).toBeLessThanOrEqual(width);
-    await page.getByTestId('tier-cta-station').click();
+    await page.getByTestId('tier-cta-coast').click();
     await expect(page.getByTestId('plan-request-open')).toContainText('station');
+    await expect(page.getByTestId('plan-request-open')).toBeInViewport({ ratio: 1 });
   });
 
   test(`says that an ask was refused at ${String(width)} px`, async ({ page }, testInfo) => {
     await open(page, width, '&state=refused');
-    await page.getByTestId('tier-cta-station').click();
+    await page.getByTestId('tier-cta-coast').click();
     await expect(page.getByTestId('plan-request-error')).toContainText('The server is busy.');
+    await expect(page.getByTestId('plan-request-error')).toBeInViewport({ ratio: 1 });
     await testInfo.attach('refused', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test(`follows its links through the router at ${String(width)} px`, async ({ page }) => {
     await open(page, width);
+    expect(await pressHeight(page, 'plan-switch-fog.horn')).toBeGreaterThanOrEqual(40);
     await page.getByTestId('plan-switch-fog.horn').getByRole('link').click();
     await expect(note(page)).toHaveText('went to /settings/horn');
     await open(page, width, '&screen=summary');
+    for (const id of ['plan-summary-plans', 'plan-summary-features']) {
+      expect(await pressHeight(page, id)).toBeGreaterThanOrEqual(40);
+      await page.getByTestId(id).getByRole('link').click({ trial: true });
+    }
     await page.getByTestId('plan-summary-features').getByRole('link').click();
     await expect(note(page)).toHaveText('went to /plans/features');
     expect(await rightEdge(page)).toBeLessThanOrEqual(width);
@@ -63,6 +94,7 @@ for (const width of [320, 390]) {
     await testInfo.attach('upsell', { body: await page.screenshot(), contentType: 'image/png' });
     await page.getByTestId('upsell-cta').click();
     await expect(page.getByTestId('upsell-request-sent')).toContainText('Station');
+    expect(await pressHeight(page, 'upsell-planos-link')).toBeGreaterThanOrEqual(40);
     await page.getByTestId('upsell-planos-link').click();
     await expect(page.getByTestId('upsell-modal')).toBeHidden();
     await expect(note(page)).toHaveText('went to /plans');
@@ -99,6 +131,10 @@ test('keeps every word inside the page with the text doubled at 320 px', async (
   await open(page, 320);
   await expect(page.getByTestId('tier-card-coast')).toBeVisible();
   await holds('doubled-page', ['tier-cta-station', 'plan-status-toggle']);
+  await page.getByTestId('plan-status-toggle').click();
+  await expect(page.getByTestId('plan-feature-watch.log')).toBeVisible();
+  await holds('doubled-status', ['plan-status-toggle']);
+  for (const feature of ['watch.log', 'fog.horn', 'watch.relief']) expect(await overlaps(page, `plan-feature-${feature}`)).toEqual([]);
   await open(page, 320, '&screen=summary');
   await expect(page.getByTestId('plan-summary-features')).toBeVisible();
   await holds('doubled-summary', []);

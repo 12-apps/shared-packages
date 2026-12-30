@@ -92,6 +92,7 @@ function windowOf(width: number): void {
 
 afterEach(() => {
   cleanup();
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   vi.unstubAllGlobals();
 });
 
@@ -168,7 +169,8 @@ it('says on the toggle what a press shows', async () => {
   expect(toggle.getAttribute('aria-expanded')).toBe('true');
 });
 
-it('underlines the default link', async () => {
+/** The default link into the plans, on the account page under `mode`. */
+async function plansLink(mode: 'light' | 'dark'): Promise<HTMLElement> {
   const { planSummary: Summary } = createWebEntitlements({
     apiBase: '/api/admin/acme',
     fetchImpl: async () => Response.json({ data: { plan: PLAN } }),
@@ -176,7 +178,87 @@ it('underlines the default link', async () => {
     copy: EN_US_ENTITLEMENTS_WEB_COPY,
     plansPath: '/acme/plans',
   });
-  render(<Summary />);
-  const link = within(await screen.findByTestId('plan-summary-plans')).getByRole('link');
-  expect(getComputedStyle(link).textDecoration).toContain('underline');
+  render(
+    <UiProvider theme={{ mode }}>
+      <Summary />
+    </UiProvider>,
+  );
+  return within(await screen.findByTestId('plan-summary-plans')).getByRole('link');
+}
+
+/** The luminance WCAG weighs, of an opaque colour. */
+function luminance(color: string): number {
+  const hex = /^#(..)(..)(..)$/.exec(color)?.slice(1).map((pair) => Number.parseInt(pair, 16));
+  const [red = NaN, green = NaN, blue = NaN] = (hex ?? color.match(/[\d.]+/g)?.map(Number) ?? []).map((channel) => {
+    const share = channel / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+it.each([
+  { mode: 'light', page: '#ffffff' },
+  { mode: 'dark', page: '#121212' },
+] as const)('underlines the default link in an ink that reads on a $mode page', async ({ mode, page }) => {
+  const words = getComputedStyle(within(await plansLink(mode)).getByText(EN_US_ENTITLEMENTS_WEB_COPY.planPage.summaryPlansLink));
+  expect(words.textDecoration).toContain('underline');
+  // Its own ink: jsdom draws a bare anchor in the colour around, where a browser takes its own blue.
+  expect(words.color).not.toBe(getComputedStyle(screen.getByTestId('plan-summary-plans')).color);
+  const [ink, ground] = [luminance(words.color), luminance(page)];
+  expect((Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('gives the default link room to press that moves nothing around it', async () => {
+  const box = getComputedStyle(await plansLink('light'));
+  expect([box.paddingTop, box.paddingBottom]).toEqual(['12px', '12px']);
+  expect([box.marginTop, box.marginBottom]).toEqual(['-12px', '-12px']);
+});
+
+/** What was brought into view, by what it says. jsdom has no such method. */
+function watchReveals(): string[] {
+  const revealed: string[] = [];
+  Element.prototype.scrollIntoView = function reveal(this: Element) {
+    revealed.push(this.textContent ?? '');
+  };
+  return revealed;
+}
+
+const ask = async (): Promise<void> => void fireEvent.click(await screen.findByTestId('tier-cta-network'));
+
+it('brings the answer to an ask into view, a second refusal too', async () => {
+  const revealed = watchReveals();
+  await mountPlan();
+  await ask();
+  await waitFor(() => expect(revealed).toEqual(['The server is busy.']));
+  await waitFor(() => expect(screen.getByTestId('tier-cta-network').hasAttribute('disabled')).toBe(false));
+  await ask();
+  await waitFor(() => expect(revealed).toEqual(['The server is busy.', 'The server is busy.']));
+});
+
+it('stays where it was opened when a request was already open', async () => {
+  const revealed = watchReveals();
+  await mountPlan(OPEN);
+  await screen.findByTestId('plan-request-open');
+  expect(revealed).toEqual([]);
+});
+
+it('brings the word of an accepted ask into view, on the page of the plans too', async () => {
+  const revealed = watchReveals();
+  const filed: OpenPlanRequest[] = [];
+  const { plansPage: Plans } = createWebEntitlements({
+    apiBase: '/api/admin/acme',
+    fetchImpl: async (input, init) => {
+      if (init?.method === 'POST') {
+        filed.push(OPEN);
+        return Response.json({ data: { request: { id: OPEN.id, status: 'open' }, created: true } });
+      }
+      return Response.json({ data: String(input).endsWith('/plan') ? { plan: PLAN } : { request: filed[0] ?? null } });
+    },
+    canRequestPlanChange: true,
+    copy: EN_US_ENTITLEMENTS_WEB_COPY,
+  });
+  render(<Plans />);
+  await ask();
+  const banner = await screen.findByTestId('plan-request-open');
+  await waitFor(() => expect(revealed).toEqual([banner.textContent]));
 });

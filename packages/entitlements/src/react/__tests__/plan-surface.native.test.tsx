@@ -248,6 +248,16 @@ describe('the default link on native', () => {
     expect(getComputedStyle(words).textDecoration).toContain('underline');
   });
 
+  it('has room to press that moves nothing around it, and words as large as the text around', async () => {
+    const { planSummary: Summary } = surfaceOf();
+    mount(<Summary />);
+    const link = within(await screen.findByTestId('plan-summary-plans')).getByRole('link');
+    const { paddingTop, marginTop } = getComputedStyle(link);
+    expect([paddingTop, marginTop]).toEqual(['12px', '-12px']);
+    const words = within(link).getByText(EN_US_ENTITLEMENTS_WEB_COPY.planPage.summaryPlansLink);
+    expect(getComputedStyle(words).fontSize).toBe('14px');
+  });
+
   it('names a route, never an address', () => {
     expect(linkTarget('/acme/plans')).toEqual({ to: '/acme/plans' });
   });

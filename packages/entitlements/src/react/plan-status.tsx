@@ -22,6 +22,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 import type { TenantFeatureView } from '../plan-wire';
 import type { PlanPageCopy } from './copy';
+import { SurfaceLink } from './surface-link';
 import type { ResolvedWebConfig } from './web-config';
 
 /**
@@ -56,10 +57,11 @@ function TenantSwitchLink({
   if (feature.reason !== 'disabled-by-tenant') return null;
   const location = config.switchLocation(feature.feature);
   if (location === null) return null;
-  const Link = config.LinkComponent;
   return (
     <Text as="div" size="sm" data-testid={`plan-switch-${feature.feature}`}>
-      <Link to={location.path}>{config.copy.planPage.openSwitch({ label: location.label })}</Link>
+      <SurfaceLink config={config} size="sm" to={location.path}>
+        {config.copy.planPage.openSwitch({ label: location.label })}
+      </SurfaceLink>
     </Text>
   );
 }
@@ -120,6 +122,9 @@ function hasSomethingToSay(feature: TenantFeatureView): boolean {
   return !feature.enabled || feature.requiredPlan !== null;
 }
 
+/** The room a name keeps beside its limit and chip, in px: a long word of it at a phone's largest text. */
+const NAME_ROOM = 120;
+
 function FeatureRow({
   feature,
   config,
@@ -142,14 +147,21 @@ function FeatureRow({
       bordered="bottom"
       borderColor="divider"
     >
-      <Box direction="row" align="center" justify="between" gap={1.5}>
-        {/* The floor is the web's own; a device has none, so a long word gives way to the chip. */}
-        <Box direction="column" align="start" grow={1} shrink={1} minWidth="min-content">
+      {/* A name with less than its room left keeps the line, and its limit and chip are drawn under it. */}
+      <Box direction="row" align="center" justify="between" wrap gap={1.5} rowGap={0.5}>
+        <Box
+          direction="column"
+          align="start"
+          grow={1}
+          shrink={1}
+          basis={NAME_ROOM}
+          minWidth="min-content"
+        >
           <Text as="span" size="sm" weight="medium">
             {feature.description ?? feature.feature}
           </Text>
         </Box>
-        <Stack direction="row" gap={1} align="center" shrink={0}>
+        <Stack direction="row" gap={1} align="center" shrink={1} wrap>
           {ceiling === null ? null : (
             <Text as="span" size="sm" color="secondary">
               {ceiling}
