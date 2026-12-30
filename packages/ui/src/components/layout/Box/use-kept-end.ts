@@ -37,9 +37,10 @@ function keepEnd(element: HTMLElement): () => void {
 
 /**
  * The ref a web `Box` puts on its element: the caller's own, unless `keep`
- * (`scroll="end"`), when it also hands the element to {@link keepEnd}.
+ * (`scroll="end"`), when it also hands the element to {@link keepEnd}, or a
+ * `revealKey`, when each new key brings the element into view.
  */
-export function useKeptEnd(keep: boolean, ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
+export function useKeptEnd(keep: boolean, ref: React.ForwardedRef<HTMLDivElement>, revealKey?: string | number): React.Ref<HTMLDivElement> {
   const [element, setElement] = React.useState<HTMLDivElement | null>(null);
   const both = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -50,5 +51,9 @@ export function useKeptEnd(keep: boolean, ref: React.ForwardedRef<HTMLDivElement
     [ref],
   );
   useIsomorphicLayoutEffect(() => (keep && element ? keepEnd(element) : undefined), [keep, element]);
-  return keep ? both : ref;
+  // `?.()`: a test's DOM has no such method.
+  React.useEffect(() => {
+    if (revealKey !== undefined) element?.scrollIntoView?.({ block: 'nearest' });
+  }, [element, revealKey]);
+  return keep || revealKey !== undefined ? both : ref;
 }

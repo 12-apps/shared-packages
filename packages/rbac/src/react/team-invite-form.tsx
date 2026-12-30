@@ -3,15 +3,14 @@ import { useState, type JSX } from 'react';
 import { email, required } from '@12-apps/forms-core';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
-import { MenuSelect, type SelectProps } from '@12-apps/ui/form/MenuSelect';
+import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
 import {
   Fields,
   FormContainer,
   FormErrorSnackbar,
   SubmitButton,
 } from '@12-apps/ui/form/total-form';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { TeamScreenCopy } from './copy';
@@ -106,8 +105,8 @@ function RoleChecklist({
   onToggle: (name: string, checked: boolean) => void;
 }): JSX.Element {
   return (
-    <div>
-      <Text variant="caption" as="p" color="secondary">
+    <Stack>
+      <Text variant="caption" color="secondary">
         {title}
       </Text>
       <Stack>
@@ -121,35 +120,12 @@ function RoleChecklist({
           />
         ))}
       </Stack>
-    </div>
+    </Stack>
   );
 }
 
-/**
- * The open list: short enough to fit beside the field on a phone, cutting a row
- * in half so it shows it scrolls, and a tick on every chosen row, so the choice
- * is never told by the tint alone. The tick is silent (`/ ''`): the row already
- * announces itself as selected.
- */
-const ROLE_MENU: SelectProps['MenuProps'] = {
-  slotProps: { paper: { sx: { maxHeight: 294 } } },
-  sx: {
-    '& .MuiMenuItem-root': { minHeight: 44, whiteSpace: 'normal' },
-    '& .MuiMenuItem-root.Mui-selected::after': {
-      content: "'✓' / ''",
-      marginLeft: 'auto',
-      paddingLeft: 2,
-      fontWeight: 700,
-    },
-  },
-};
-
-/** The same list over the field, for a sheet whose field sits near the bottom edge. */
-const ROLE_MENU_ABOVE: SelectProps['MenuProps'] = {
-  ...ROLE_MENU,
-  anchorOrigin: { vertical: 'top', horizontal: 'left' },
-  transformOrigin: { vertical: 'bottom', horizontal: 'left' },
-};
+/** The open list: short enough to fit beside the field on a phone, cutting a row in half so it shows it scrolls. */
+const ROLE_LIST_HEIGHT = 294;
 
 /** One list has no headings, so a custom "Cashier" beside the system's must say which it is. */
 function roleNamer(
@@ -186,8 +162,8 @@ function RoleSelect({
 }): JSX.Element {
   const chosen = names.filter((name) => picked.has(name));
   return (
-    <Stack spacing={0.75}>
-      <Text variant="body" as="p" weight="medium">
+    <Stack gap={0.75}>
+      <Text variant="body" weight="medium">
         {words.title}
       </Text>
       <MenuSelect
@@ -202,7 +178,10 @@ function RoleSelect({
           chosen.length > 0 ? chosen.map(labelFor).join(', ') : words.placeholder
         }
         onChange={(event) => onPick(event.target.value as string[])}
-        MenuProps={above ? ROLE_MENU_ABOVE : ROLE_MENU}
+        maxHeight={ROLE_LIST_HEIGHT}
+        tickChosen
+        touchRows
+        placement={above ? 'top' : 'bottom'}
       />
     </Stack>
   );
@@ -267,67 +246,70 @@ function InviteFormBody({
 }: InviteFormBodyProps): JSX.Element {
   const { picked, toggle, replace, attempt, warn } = useRolePick(defaultRole);
   const shared = { picked, onToggle: toggle };
+  // First among the validators, which the form runs on every send and nowhere else:
+  // an empty picker is judged even when the address is refused.
+  const judge = (): undefined => {
+    attempt();
+    return undefined;
+  };
 
   return (
-    // Captured, so an empty picker is judged even when the address is refused first.
-    <Box onSubmitCapture={attempt}>
-      <FormContainer<InviteFormValues>
-        initialValues={{ email: '' }}
-        schema={{
-          email: [required(copy.inviteEmailRequired), email(copy.inviteEmailInvalid)],
-        }}
-        onSubmit={async (values) => {
-          // An invite that grants nothing is refused on screen, where the warning
-          // above says why — never posted and turned down by the server.
-          if (picked.size === 0) return;
-          await onSubmit(toInviteSelection(values.email, picked, systemRoles, customRoles));
-        }}
-        dataTestId="invite-form"
-      >
-        <Fields.TextField
-          name="email"
-          type="email"
-          autoComplete="off"
-          label={copy.inviteEmailLabel}
+    <FormContainer<InviteFormValues>
+      initialValues={{ email: '' }}
+      schema={{
+        email: [judge, required(copy.inviteEmailRequired), email(copy.inviteEmailInvalid)],
+      }}
+      onSubmit={async (values) => {
+        // An invite that grants nothing is refused on screen, where the warning
+        // above says why — never posted and turned down by the server.
+        if (picked.size === 0) return;
+        await onSubmit(toInviteSelection(values.email, picked, systemRoles, customRoles));
+      }}
+      dataTestId="invite-form"
+    >
+      <Fields.TextField
+        name="email"
+        type="email"
+        autoComplete="off"
+        label={copy.inviteEmailLabel}
+      />
+      {roleSelect ? (
+        <RoleSelect
+          words={roleSelect}
+          names={[...systemRoles, ...customRoles]}
+          labelFor={roleNamer(roleSelect, labels, systemRoles, customRoles)}
+          picked={picked}
+          error={warn}
+          above={listAbove}
+          onPick={replace}
         />
-        {roleSelect ? (
-          <RoleSelect
-            words={roleSelect}
-            names={[...systemRoles, ...customRoles]}
-            labelFor={roleNamer(roleSelect, labels, systemRoles, customRoles)}
-            picked={picked}
-            error={warn}
-            above={listAbove}
-            onPick={replace}
+      ) : (
+        <>
+          <RoleChecklist
+            {...shared}
+            title={copy.inviteRoleLabel}
+            names={systemRoles}
+            labelFor={labels.roleLabel}
           />
-        ) : (
-          <>
+          {customRoles.length > 0 && (
             <RoleChecklist
               {...shared}
-              title={copy.inviteRoleLabel}
-              names={systemRoles}
-              labelFor={labels.roleLabel}
+              title={copy.inviteCustomRolesTitle}
+              names={customRoles}
+              labelFor={(name) => name}
             />
-            {customRoles.length > 0 && (
-              <RoleChecklist
-                {...shared}
-                title={copy.inviteCustomRolesTitle}
-                names={customRoles}
-                labelFor={(name) => name}
-              />
-            )}
-          </>
-        )}
-        {warn && (
-          <Alert variant="warning" description={copy.inviteNoRole} data-testid="invite-no-role" />
-        )}
-        <Text variant="caption" as="span">
-          {copy.inviteHint}
-        </Text>
-        <SubmitButton>{copy.inviteAction}</SubmitButton>
-        <FormErrorSnackbar message={copy.inviteFormError} />
-      </FormContainer>
-    </Box>
+          )}
+        </>
+      )}
+      {warn && (
+        <Alert variant="warning" description={copy.inviteNoRole} data-testid="invite-no-role" />
+      )}
+      <Text variant="caption">
+        {copy.inviteHint}
+      </Text>
+      <SubmitButton>{copy.inviteAction}</SubmitButton>
+      <FormErrorSnackbar message={copy.inviteFormError} />
+    </FormContainer>
   );
 }
 

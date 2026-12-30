@@ -265,7 +265,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const inside = useInside(contents, muiTheme);
     const gapsOf = gapsIn(layout, theme, muiTheme);
     const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(muiTheme) : belowQuery(muiTheme, entry));
-    const boxRef = useKeptEnd(layout.scroll === 'end', ref);
+    const boxRef = useKeptEnd(layout.scroll === 'end', ref, layout.revealKey);
     checkFlow(props);
     const entries = belowList(layout.below);
     const merged = [
@@ -285,6 +285,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...belowSx(entries, muiTheme, gapsOf, gridBelow(layout), queryOf),
       ...groupSx(layout, contents, queryOf),
       showSx(entries, muiTheme),
+      // The box sets a `display` of its own, which the `hidden` attribute alone would lose to.
+      props.hidden && { display: 'none' },
       ...(Array.isArray(sx) ? sx : [sx]),
     ] as SxProps<Theme>;
 
