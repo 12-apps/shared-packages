@@ -335,8 +335,8 @@ ui Storybook).
 
 ### On every device: `@12-apps/entitlements/react/entitlements`
 
-`/react` also ships the plan pages and the compare dialog, which draw with MUI
-and reach the DOM, so a React Native bundle cannot take it. A screen that runs
+`/react` also ships the plan pages, which draw with MUI and reach the DOM, so a
+React Native bundle cannot take it. A screen that runs
 on web and native imports the check alone:
 
 ```tsx

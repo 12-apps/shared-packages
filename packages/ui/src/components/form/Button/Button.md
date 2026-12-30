@@ -377,16 +377,20 @@ fill toward the label: a white 20 px label on rgb(212, 43, 31) fell from 5.04:1
 to 3.26:1 (3.69:1 at the pulsate's faintest), under the 4.5:1 a label needs. A
 solid button therefore never pulsates on focus; its press ripple is unchanged.
 A `gradient` button had the same fault (about 4.1:1 down to 2.74:1) and is
-treated the same way. `glass` keeps its own look. On React Native the button draws no
+treated the same way. So are `outline`, `text` and `ghost`: the pulsate washed
+the ground under their label (a dark theme's outline label fell to 3.92:1).
+`glass` is the only variant that pulsates, and it draws no ring unless it is
+told its `ground`. On React Native the button draws no
 focus indicator of its own, and nothing changes there.
 
 Stories: `Form/Button` › "Interactive States" (the "Focus" row);
-`Form/Button/Tests` › "A focused solid button rings, with no pulsate".
+`Form/Button/Tests` › "A focused solid button rings, with no pulsate" and
+"Focused outline, text and ghost buttons ring, with no pulsate".
 
 ## Press ripple and focus pulsate
 
-The press ripple and the focus pulsate (drawn by every variant but `solid`,
-which rings instead) paint ABOVE the button's own surface and BELOW its
+The press ripple and the focus pulsate (drawn by `glass` alone: every other
+variant rings instead) paint ABOVE the button's own surface and BELOW its
 label, icons and spinner, in every variant, colour and mode. The button is its
 own stacking context (`isolation: isolate`) and MUI's `.MuiTouchRipple-root`
 sits at `z-index: -1`. The DOM is MUI's own: no wrapper around the label and no
@@ -414,6 +418,11 @@ at rest, on any ground, and the ring stands out as much as the label. React Nati
 an Android older than 10, which paints no inset shadow. A
 button told its `ground` shows a wash instead, which its label is held on, and a
 browser with no `:has()` keeps MUI's ripple.
+
+MUI ties the ripple of the Space key to that pulsate, so pressing Space on a
+keyboard-focused button shows the press on a `glass` button with no `ground`
+alone. Every other button keeps its focus ring while Space is held, and a mouse
+or touch press shows on every variant.
 
 ## Rendering as something else
 

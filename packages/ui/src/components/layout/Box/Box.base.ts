@@ -97,8 +97,8 @@ export type BoxBorderStep = 'main' | 'light' | 'dark';
  * `Text`'s `ink="onSolid"`.
  */
 export type BoxBackgroundStep = 'main' | 'solid';
-/** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
-export type BoxBorderWidth = 1 | 2 | 3 | 4 | 5 | 6 | 8;
+/** How thick `bordered` draws, in px: none (`0`), the hairline, a frame that reads from across a room, or a stripe down one edge. */
+export type BoxBorderWidth = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8;
 /** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
 export type BoxTransformOrigin =
   | 'center' | 'top' | 'bottom' | 'left' | 'right'
@@ -222,7 +222,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   borderStep?: BoxBorderStep;
   /** The alpha, 0 to 1, the border's colour (at its `borderStep`) is drawn at. Nothing for `divider`, `field`, `on-sunken` and `transparent`, nor without `bordered`; never on a ring. */
   borderAlpha?: number;
-  /** How thick `bordered` draws, 1 to 6 or 8 px; 1 by default. Nothing without `bordered`. */
+  /** How thick `bordered` draws, 0 to 6 or 8 px; 1 by default. `0` takes off the border a `BoxButton` has from the browser. Nothing without `bordered`. */
   borderWidth?: BoxBorderWidth;
   /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
   borderStyle?: BoxBorderStyle;

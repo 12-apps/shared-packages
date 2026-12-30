@@ -157,12 +157,12 @@ function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 
 const GAP_KEYS = ['gap', 'rowGap', 'columnGap'] as const;
 
-/** The gaps, in spacing units: a flex container's and a grid's alike. */
+/** The gaps, in spacing units: a flex container's and a grid's alike. A `rem(N)` gap is each platform's own to write (`remGapSx`, `remGapStyle`). */
 function gapLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
   for (const key of GAP_KEYS) {
     const units = props[key];
-    if (units !== undefined) layout[key] = theme.spacing(units);
+    if (typeof units === 'number') layout[key] = theme.spacing(units);
   }
   return layout;
 }

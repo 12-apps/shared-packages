@@ -2,10 +2,10 @@ import type * as React from 'react';
 import type { StyleProp, View, ViewProps, ViewStyle } from 'react-native';
 
 import type { BoxBaseProps, BoxRadius } from './Box.base';
-import type { BoxCorner } from './box-corner';
+import type { BoxCorner, BoxRemGap } from './box-corner';
 import type { BoxElement, NativeElementAttributes } from './box-element';
 
-export type { BoxCorner } from './box-corner';
+export type { BoxCorner, BoxRemGap } from './box-corner';
 export type { BoxLengthExpression } from './box-expression';
 export type { BoxShadow } from './box-look';
 export type { BoxPx } from './box-px';
@@ -47,8 +47,8 @@ export type BoxProps = BoxBaseProps &
     style?: StyleProp<ViewStyle>;
   };
 
-/** `P` with a `radius` that also takes a {@link BoxCorner}. */
-export type WithCorner<P> = Omit<P, 'radius'> & { radius?: BoxRadius | number | BoxCorner };
+/** `P` with a `radius` that also takes a {@link BoxCorner}, and a `gap` that also takes a {@link BoxRemGap}. */
+export type WithCorner<P> = Omit<P, 'radius' | 'gap'> & { radius?: BoxRadius | number | BoxCorner; gap?: number | BoxRemGap };
 
 /** `E`'s own attributes, none for an element that has none. */
 type OwnAttributes<E extends BoxElement> = E extends keyof NativeElementAttributes ? NativeElementAttributes[E] : unknown;

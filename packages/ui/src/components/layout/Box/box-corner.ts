@@ -16,6 +16,9 @@ export interface ParsedCorner {
 
 const CORNER = /^(?:rem\((.+)\)|(.+)(x|%))$/u;
 
+/** A `gap` in design px that follow the type scale, `'rem(20)'`, as `sx={{ gap: sxRem(20) }}`; native draws 20dp. */
+export type BoxRemGap = `rem(${number})`;
+
 /** The corner a `radius` spells, or `null`: a number, a scale step, or a value no corner can be. */
 export function parseCorner(radius: unknown): ParsedCorner | null {
   if (typeof radius !== 'string') return null;

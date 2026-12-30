@@ -89,6 +89,15 @@ async function signUp(email: string, inboxSender?: string) {
   await screen.findByTestId("signup-verification-sent");
 }
 
+/** WCAG's relative luminance of an `rgb()` colour. */
+function luminance(colour: string): number {
+  const [r = 0, g = 0, b = 0] = (colour.match(/\d+/g) ?? []).map((channel) => {
+    const value = Number(channel) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 describe("the account-created screen", () => {
   it("offers to open Gmail on the confirmation, in a new tab", async () => {
     await signUp("ana@gmail.com", "Paladira");
@@ -105,14 +114,41 @@ describe("the account-created screen", () => {
 
     const button = screen.getByTestId("signup-open-inbox");
     expect(screen.getByTestId("signup-verification-sent").contains(button)).toBe(true);
-    expect(button.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(button.querySelector("img[aria-hidden='true']")?.getAttribute("alt")).toBe("");
+  });
+
+  it("lays white behind the button only, never on the alert's space above it", async () => {
+    await signUp("ana@gmail.com", "Paladira");
+
+    const button = screen.getByTestId("signup-open-inbox");
+    const ground = button.parentElement?.previousElementSibling as HTMLElement;
+    expect(getComputedStyle(ground).position).toBe("absolute");
+    expect(getComputedStyle(ground).top).toBe("4px");
+    expect(Number.parseFloat(getComputedStyle(ground).bottom)).toBe(0);
+  });
+
+  it("gives the button an edge that reads on its white, under the alert's faint border", async () => {
+    await signUp("ana@gmail.com", "Paladira");
+
+    const drawn = screen.getByTestId("signup-open-inbox").parentElement?.nextElementSibling as HTMLElement;
+    const edge = getComputedStyle(drawn);
+    expect(drawn.hasAttribute("inert")).toBe(true);
+    expect(edge.opacity).toBe("1");
+    expect(edge.borderTopStyle).toBe("solid");
+    // The ink is see-through: what it reads as is what it leaves of the white under it.
+    const [, , , ink = 1] = (edge.borderTopColor.match(/[\d.]+/g) ?? []).map(Number);
+    const left = Math.round(255 * (1 - ink));
+    expect(luminance(edge.borderTopColor)).toBe(0);
+    // Over 5 on white is what leaves 3 on the green panel and on the white a press darkens.
+    expect(1.05 / (luminance(`rgb(${left}, ${left}, ${left})`) + 0.05)).toBeGreaterThanOrEqual(5);
   });
 
   it("offers to open Outlook for a Hotmail address", async () => {
     await signUp("ana@hotmail.com", "Paladira");
 
-    expect(screen.getByTestId("signup-open-inbox").textContent).toBe("Abrir o Outlook");
-    expect(screen.getByTestId("signup-open-inbox").querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    const button = screen.getByTestId("signup-open-inbox");
+    expect(button.textContent).toBe("Abrir o Outlook");
+    expect(button.querySelector("img[aria-hidden='true']")?.getAttribute("alt")).toBe("");
   });
 
   it("offers no button for an address whose webmail it cannot tell", async () => {

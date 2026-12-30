@@ -301,7 +301,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...(press.ariaDisabled ? { 'aria-disabled': true } : {})}
         aria-busy={press.ariaBusy}
         disableRipple={!ripple || press.busy}
-        // A solid button's focus cue is its ring, never the pulsate that lightens its fill (FUT-6374).
+        // A variant that rings never pulsates: the pulsate lowers its label's contrast.
         focusRipple={focusRippleFor(variant, onGround)}
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}

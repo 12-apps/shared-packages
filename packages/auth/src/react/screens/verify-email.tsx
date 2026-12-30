@@ -187,6 +187,7 @@ export function VerifyEmailScreen({
           variant="solid"
           color="primary"
           fullWidth
+          wrapLabel
           onClick={onContinue}
           dataTestId="verify-continue"
         >
