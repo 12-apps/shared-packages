@@ -398,7 +398,12 @@ of its own.
 - Each column has room for its longest ordinary word, and the date for the whole
   date, at the reader's text size. Where the columns need more than the screen,
   the grid scrolls sideways inside its own box and the page does not.
-- The merged column's text is in the grid cells' own type on both platforms.
+- In the merged column the action is in the grid cells' own type on both
+  platforms. On a device the actor's line above it is in the body size, 16 px
+  against the cells' 13 px, and the column has room for a role of 14 letters or
+  a surname of 16 at that size.
+- An id of up to 25 characters stays on one line on a device; a longer one breaks
+  inside its cell, and is never cut.
 
 ## 8. The impersonation attribution PAIR
 

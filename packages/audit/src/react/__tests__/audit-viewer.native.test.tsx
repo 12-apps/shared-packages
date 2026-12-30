@@ -67,11 +67,32 @@ describe('the trail under React Native', () => {
     mount(transportOf(() => Promise.resolve(page([ENTRY]))));
     await screen.findByTestId('audit-log-actor-action-a1');
     const widths = screen.getAllByRole('columnheader').map(({ style }) => Number.parseFloat(style.width));
-    // Half an em a character of 14 px type, and 16 px of padding on each side: ten for a date, twelve for "extinguished".
+    // Half an em a character of 14 px type (the grid's is 13 px), and 16 px of padding on each side: ten for a date, twelve for "extinguished".
     const room = (characters: number): number => characters * 0.5 * 14 + 32;
     expect(widths).toHaveLength(5);
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(room(10));
     expect(widths[1]).toBeGreaterThanOrEqual(room(12));
+  });
+
+  it.each([true, false])('gives the actor room for a role of 14 letters at its own size (merged: %s)', async (merged) => {
+    mount(transportOf(() => Promise.resolve(page([ENTRY]))), merged);
+    const line = await screen.findByTestId('audit-log-actor-a1');
+    const size = Number.parseFloat(line.style.fontSize);
+    expect(size).toBe(16);
+    const widths = screen.getAllByRole('columnheader').map(({ style }) => Number.parseFloat(style.width));
+    // "· " is half an em; a capital of a wide word such as "ADMINISTRATOR" is up to 0.72 em; 16 px of padding on each side.
+    expect(widths[1]).toBeGreaterThanOrEqual((0.5 + 14 * 0.72) * size + 32);
+  });
+
+  it('keeps a 25-character id on one line, and lets a longer one break in its cell', async () => {
+    const id = 'c0123456789abcdefghijklmn';
+    mount(transportOf(() => Promise.resolve(page([{ ...ENTRY, resourceId: id }]))));
+    const text = await screen.findByText(id);
+    const widths = screen.getAllByRole('columnheader').map(({ style }) => Number.parseFloat(style.width));
+    // Such an id, letters and digits mixed, measures 0.59 em a character.
+    expect(widths[3]).toBeGreaterThanOrEqual(id.length * 0.59 * Number.parseFloat(text.style.fontSize) + 32);
+    // The box round it gives way to the cell; a text in a box wraps at its width.
+    expect(getComputedStyle(text.parentElement as HTMLElement).flexShrink).toBe('1');
   });
 
   it('holds the role apart from the name, so the line breaks before it', async () => {

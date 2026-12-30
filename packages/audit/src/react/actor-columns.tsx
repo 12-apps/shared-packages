@@ -235,11 +235,21 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
 const KEEP_WHOLE_MAX = 16;
 
 /**
- * The characters a column of names, ids or changes has room for on a device, at
- * the reader's own text size: every piece held on one line fits. A browser's
- * table widens a column to its words by itself and ignores this.
+ * The characters a column of ids, actions or changes has room for on a device,
+ * at the reader's own text size: every piece held on one line fits, as those
+ * columns draw in the cell's own type, the one the room is counted in. A
+ * browser's table widens a column to its words by itself and ignores this.
  */
 export const AUDIT_WORD_CHARS = KEEP_WHOLE_MAX;
+
+/**
+ * The same for the actor's column. Not the letter count of the longest held
+ * role ("· " and 14 letters, {@link KEEP_WHOLE_MAX}): the room is counted at
+ * 0.6 em of the grid cell's own type, 13 px, while the actor's line is drawn at
+ * the body size, 16 px, and a role is in capitals, wider than 0.6 em. The same
+ * room holds a surname of 16 letters.
+ */
+const AUDIT_ACTOR_CHARS = 23;
 
 /** A short token with a hyphen inside it, which the change cell keeps on one line. */
 export function keepsWhole(token: string): boolean {
@@ -288,7 +298,7 @@ export function actorActionColumn(labels: AuditLabels): DataViewColumn<AuditRow>
     // this, and both keep the actor, the subject and the action apart.
     accessor: (row) => [row.actorLabel, row.onBehalfOfLabel, row.actionLabel].filter(Boolean).join(' '),
     searchable: true,
-    minChars: AUDIT_WORD_CHARS,
+    minChars: AUDIT_ACTOR_CHARS,
     widthFrom: { from: `px(${AUDIT_WIDE_TABLE_PX})`, size: ACTOR_ACTION_SHARE },
     cell: ({ row }) => <ActorActionCell row={row} />,
   };
@@ -305,7 +315,7 @@ export function actorColumn(labels: AuditLabels): DataViewColumn<AuditRow> {
     accessor: (row) =>
       row.onBehalfOfLabel ? `${row.actorLabel} ${row.onBehalfOfLabel}` : row.actorLabel,
     searchable: true,
-    minChars: AUDIT_WORD_CHARS,
+    minChars: AUDIT_ACTOR_CHARS,
     cell: ({ row }) => <ActorCell row={row} />,
   };
 }

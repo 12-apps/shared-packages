@@ -27,6 +27,8 @@ import type {
   FilterFieldConfig,
   RangeFieldConfig,
 } from '@12-apps/ui/data-display/DataViews';
+import { Box } from '@12-apps/ui/layout/Box';
+import { InlineText } from '@12-apps/ui/typography/InlineText';
 import type { ExportColumn } from '@12-apps/ui/utils';
 
 import {
@@ -68,10 +70,13 @@ export const AUDIT_RANGE_PERIOD = 'period';
 
 /**
  * The characters the date and the resource have room for on a device: a whole
- * date beside its header's sort mark, and an ordinary word. The other columns
- * take {@link AUDIT_WORD_CHARS}.
+ * date beside its header's sort mark, and an ordinary word. The action and the
+ * change take {@link AUDIT_WORD_CHARS}.
  */
 const SHORT_COLUMN_CHARS = 12;
+
+/** The identifier's: a 25-character id on one line. A longer one breaks inside its cell. */
+const ID_COLUMN_CHARS = 25;
 
 /** The sortable column's id. `createdAt` is the trail's only meaningful axis. */
 export const AUDIT_SORT_COLUMN = 'date';
@@ -122,7 +127,13 @@ export function auditColumns(
       header: labels.columnResourceId,
       enableSort: false,
       accessor: (row) => row.resourceId,
-      minChars: AUDIT_WORD_CHARS,
+      minChars: ID_COLUMN_CHARS,
+      // A device's cell is a row: the box gives way to it, so a longer id breaks inside. In a web cell it changes nothing.
+      cell: ({ row }) => (
+        <Box shrink={1}>
+          <InlineText>{row.resourceId}</InlineText>
+        </Box>
+      ),
       searchable: true,
     },
     {
