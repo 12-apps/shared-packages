@@ -172,11 +172,11 @@ export function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme:
  * it replaces passed: a number is a multiple of `shape.borderRadius`, a string
  * is CSS, and `rem(N)` is design px through the type scale, as `sxRem(N)`.
  */
-function cornerSx(radius: unknown, theme: Theme) {
+function cornerSx(radius: unknown, theme: Theme): SxProps<Theme> | null {
   const corner = parseCorner(radius);
   if (corner === null) return null;
-  const { unit, value } = corner;
-  return { borderRadius: unit === 'x' ? value : unit === '%' ? `${value}%` : rem(theme, value) };
+  if (corner.unit === 'x') return { borderRadius: corner.value };
+  return { borderRadius: corner.unit === '%' ? `${corner.value}%` : rem(theme, corner.value) };
 }
 
 /** `gap` in rem when it is spelled `rem(N)`, as `sxRem(N)`, and nothing for any other value. */
