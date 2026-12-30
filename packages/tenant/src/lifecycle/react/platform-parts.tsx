@@ -38,11 +38,20 @@ export function SectionTitle({ children, first = false, level = 'h3' }: { childr
   );
 }
 
+/** A row's icon at its own size: on a device a long text beside it would press it narrower. */
+function Mark(props: Pick<IconGlyphProps, 'glyph' | 'color'>): JSX.Element {
+  return (
+    <Box direction="row" shrink={0}>
+      <GlyphIcon {...props} size="sm" />
+    </Box>
+  );
+}
+
 /** One fact with its icon, the icon in the secondary ink. */
 export function Fact({ glyph, children, dataTestId }: { glyph: IconGlyphProps['glyph']; children: ReactNode; dataTestId: string }): JSX.Element {
   return (
     <Box direction="row" gap={1.25} align="start" py={0.75} dataTestId={dataTestId}>
-      <GlyphIcon glyph={glyph} size="sm" color="neutral" />
+      <Mark glyph={glyph} color="neutral" />
       <Box shrink={1}>{children}</Box>
     </Box>
   );
@@ -55,7 +64,7 @@ function BlockerRows({ blockers, copy }: { blockers: readonly TenantClosingBlock
   if (blockers.length === 0) {
     return (
       <Box {...ROW} dataTestId="archive-pending-none">
-        <GlyphIcon glyph={CheckCircleOutline} size="sm" color="neutral" />
+        <Mark glyph={CheckCircleOutline} color="neutral" />
         <Box shrink={1}>
           <Text {...drawnAs('div')}>{copy.platformPendingNone}</Text>
         </Box>
@@ -71,7 +80,7 @@ function BlockerRows({ blockers, copy }: { blockers: readonly TenantClosingBlock
           bordered={index === blockers.length - 1 ? undefined : 'bottom'}
           dataTestId={`archive-blocker-${blocker.kind}`}
         >
-          <GlyphIcon glyph={InfoOutlined} size="sm" color={theme.palette.warning.dark} />
+          <Mark glyph={InfoOutlined} color={theme.palette.warning.dark} />
           <Box shrink={1}>
             <Text {...drawnAs('div')}>{copy.blocker(blocker.kind, blocker.count)}</Text>
           </Box>

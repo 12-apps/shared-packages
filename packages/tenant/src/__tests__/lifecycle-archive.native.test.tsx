@@ -106,3 +106,12 @@ describe('the archive card on a device', () => {
     expect(onRestore).toHaveBeenCalledTimes(1);
   });
 });
+
+it.each([
+  ['a fact', [], 'icon-MailOutline'],
+  ['nothing pending', [], 'icon-CheckCircleOutline'],
+  ['a blocker', [{ kind: 'admissions', count: 2 }], 'icon-InfoOutlined'],
+])('keeps the icon of %s at its size beside a long text', (_row, blockers, icon) => {
+  panel(blockers, async () => undefined);
+  expect(getComputedStyle(screen.getByTestId(icon).parentElement!).flexShrink).toBe('0');
+});
