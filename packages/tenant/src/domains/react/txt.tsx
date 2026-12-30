@@ -52,12 +52,15 @@ function daysMissing(since: string, now: number): number {
  * next whole day after `since`, never one ticking over the whole row.
  */
 function useNowByDay(since: string): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => ({ since, now: Date.now() }));
+  // A new start is read against the time now, never the clock of the old one (frozen past its seven days).
+  if (clock.since !== since) setClock({ since, now: Date.now() });
+  const { now } = clock;
   useEffect(() => {
     const elapsed = now - Date.parse(since);
     if (elapsed >= TXT_GRACE_DAYS * DAY_MS) return undefined;
     const next = DAY_MS - (((elapsed % DAY_MS) + DAY_MS) % DAY_MS);
-    const timer = setTimeout(() => setNow(Date.now()), next);
+    const timer = setTimeout(() => setClock({ since, now: Date.now() }), next);
     return () => clearTimeout(timer);
   }, [now, since]);
   return now;

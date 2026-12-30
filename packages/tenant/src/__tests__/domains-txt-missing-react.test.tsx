@@ -240,6 +240,16 @@ describe('the count of days, on a fixed clock', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('a new start on the same row is counted from the time now, not the old frozen clock', () => {
+    atNow();
+    const { rerender } = render(<Card domain={missing(8 * DAY)} />);
+    act(() => {
+      vi.advanceTimersByTime(3 * DAY);
+    });
+    rerender(<Card domain={item({ txtMissingSince: iso(NOW + 3 * DAY - 2 * DAY) })} />);
+    expect(screen.getByTestId('domain-txt-days').dataset.days).toBe('2');
+  });
+
   it('drops its timer when the row goes away', () => {
     atNow();
     const { unmount } = render(<Card domain={missing(2 * DAY)} />);
