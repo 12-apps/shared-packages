@@ -248,16 +248,18 @@ function RolesCell({ row, labels }: { row: TeamRow; labels: RbacLabels }): JSX.E
   );
 }
 
-/** The status chip, with a semantic colour rather than a per-status literal. */
+/** The status chip, with a semantic colour rather than a per-status literal, in a row so every renderer centres it. */
 function StatusCell({ row, copy }: { row: TeamRow; copy: TeamTableCopy }): JSX.Element {
   return (
-    <Chip
-      label={statusLabels(copy)[row.status]}
-      size="sm"
-      variant="outlined"
-      color={STATUS_COLOR[row.status]}
-      data-testid={`status-${row.userId}`}
-    />
+    <Stack direction="row">
+      <Chip
+        label={statusLabels(copy)[row.status]}
+        size="sm"
+        variant="outlined"
+        color={STATUS_COLOR[row.status]}
+        data-testid={`status-${row.userId}`}
+      />
+    </Stack>
   );
 }
 

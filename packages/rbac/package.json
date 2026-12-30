@@ -99,7 +99,7 @@
   "scripts": {
     "build": "rm -rf dist && tsup",
     "clean": "rm -rf node_modules coverage",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && vitest run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
     "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",

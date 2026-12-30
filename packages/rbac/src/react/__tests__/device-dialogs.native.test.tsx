@@ -1,10 +1,11 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { createElement, useEffect, type ComponentProps } from 'react';
+import { createElement, useEffect, useState, type ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Box } from '@12-apps/ui/layout/Box';
 
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
+import { RefusalAlert } from '../refusal-alert';
 
 import { device, mount, REFUSED } from './device-fixture.native';
 
@@ -71,6 +72,26 @@ describe('the role editor on a device', () => {
     await waitFor(() => expect(host.sent).toHaveLength(2));
     await waitFor(() => expect(reveals).toHaveLength(2));
     expect(screen.getAllByText(REFUSED.error)).toHaveLength(1);
+  });
+
+  it('brings an alert still on screen into view again for each new refusal, not for each drawing', () => {
+    function Host() {
+      const [refusal, setRefusal] = useState(REFUSED);
+      const [, setDrawing] = useState(0);
+      return (
+        <>
+          <button data-testid="refuse" onClick={() => setRefusal({ ...REFUSED })} />
+          <button data-testid="redraw" onClick={() => setDrawing((count) => count + 1)} />
+          <RefusalAlert refusal={refusal} testId="refusal" />
+        </>
+      );
+    }
+    mount(<Host />);
+    expect(reveals).toEqual([1]);
+    fireEvent.click(screen.getByTestId('redraw'));
+    expect(reveals).toEqual([1]);
+    fireEvent.click(screen.getByTestId('refuse'));
+    expect(reveals).toEqual([1, 2]);
   });
 });
 

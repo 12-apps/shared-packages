@@ -43,7 +43,7 @@ export type TeamScreenRequest = Pick<TeamScreenProps, 'inviteRequested' | 'onInv
 export type MemberScreenRequest = Pick<MemberScreenProps, 'userId'>;
 
 /** What each device gives the surface. */
-export interface SurfaceDevice {
+interface SurfaceDevice {
   MemberScreen: ComponentType<MemberScreenProps>;
   /** The lists' searches between two visits, where no address bar holds them. */
   kept: KeptSearches | null;
