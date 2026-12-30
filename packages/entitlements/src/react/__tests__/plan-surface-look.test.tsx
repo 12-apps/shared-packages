@@ -236,6 +236,25 @@ it.each([
   await waitFor(() => expect(screen.queryByTestId(link)).toBeNull());
 });
 
+it("gives a host's own link what it always was, and draws nothing in it", async () => {
+  const given: unknown[] = [];
+  const { planSummary: Summary } = createWebEntitlements({
+    apiBase: '/api/admin/acme',
+    fetchImpl: async () => Response.json({ data: { plan: PLAN } }),
+    canRequestPlanChange: true,
+    copy: EN_US_ENTITLEMENTS_WEB_COPY,
+    plansPath: '/acme/plans',
+    LinkComponent: (props) => {
+      given.push(props);
+      return <i>{props.children}</i>;
+    },
+  });
+  render(<Summary />);
+  const words = EN_US_ENTITLEMENTS_WEB_COPY.planPage.summaryPlansLink;
+  expect((await screen.findByText(words)).tagName).toBe('I');
+  expect(given[0]).toEqual({ to: '/acme/plans', children: words });
+});
+
 it('draws the summary link in the small size of its text', async () => {
   const link = await plansLink('light');
   expect(getComputedStyle(link.firstElementChild ?? link).fontSize).toBe('0.875rem');
