@@ -9,18 +9,24 @@
     "./hono": "./src/hono/index.ts",
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
-    "./manifest/web": "./src/manifest/web.ts",
+    "./manifest/web": {
+      "react-native": "./src/manifest/web.ts",
+      "default": "./src/manifest/web.ts"
+    },
     "./package.json": "./package.json",
-    "./react": "./src/react/index.ts",
+    "./react": {
+      "react-native": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
     "./server": "./src/server/index.ts"
   },
   "scripts": {
-    "clean": "rm -rf node_modules coverage",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "clean": "rm -rf node_modules coverage coverage-native",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && vitest run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "prisma:sync": "node scripts/sync-audit-schema.mjs",
     "prisma:sync:check": "node scripts/sync-audit-schema.mjs --check"
   },

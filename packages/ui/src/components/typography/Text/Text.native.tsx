@@ -223,6 +223,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       lineHeight,
       truncate,
       lines,
+      // A device has no tags: accepted, never forwarded.
+      as: _as,
       // React Native balances no lines: accepted, never forwarded.
       balance: _balance,
       // React Native fades no change: accepted, never forwarded.
@@ -261,7 +263,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
 
 Text.displayName = 'Text';
 (Text as RowReadable).rowReadable = true;
-/** The tags the web's `as` draws as a block. The native `Text` has no `as`; a screen shared with the web may pass one. */
+/** The tags the web's `as` draws as a block. The native `Text` draws no tag; a screen shared with the web may pass one. */
 const BLOCK_TAG = /^(address|article|aside|blockquote|d[dlt]|div|fig(caption|ure)|footer|h[1-6r]|header|li|main|nav|ol|p|pre|section|ul)$/;
 
 // An inline `<span>` on the web, but for the props that make it a block there.
