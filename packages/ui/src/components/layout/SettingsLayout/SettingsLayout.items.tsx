@@ -11,6 +11,7 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { statusTone } from './SettingsLayout.base';
 import { ACTIVE_ROW_OPACITY, GROUP, ROW, SELECTED_ROW_OPACITY } from './SettingsLayout.metrics';
 import { atLeastRail, TOUCH_TARGET } from './SettingsLayout.styles';
 import { rem, sxRem } from '../../../tokens/relative';
@@ -78,7 +79,9 @@ function RailItemContent({
           ...(word ? { sx: LABEL_TWO_LINES_SX } : { noWrap: true }),
         }}
       />
-      {word ? <SettingsStatusWord text={word} testId={`${testIdPrefix}-status-text-${item.id}`} /> : null}
+      {word ? (
+        <SettingsStatusWord text={word} tone={statusTone(item.status)} testId={`${testIdPrefix}-status-text-${item.id}`} />
+      ) : null}
       {item.status ? (
         <SettingsStatusMarker
           status={item.status}

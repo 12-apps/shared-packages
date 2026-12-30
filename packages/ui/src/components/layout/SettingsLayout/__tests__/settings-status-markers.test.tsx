@@ -1,13 +1,13 @@
 /**
  * The situation markers, one per status: what each is drawn as, the visible
- * word only `attention` carries, and the accessible text each row keeps.
+ * word only `attention` and `down` carry, and the accessible text each row keeps.
  *
  * `new` is a hollow ring in the primary colour, not a red dot, and `attention`
  * is amber with a word, so the one row that needs action is findable among
  * the rows that merely have not been opened yet.
  */
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -301,6 +301,82 @@ describe('the word’s contrast', () => {
   it('keeps the theme’s own step when it already passes', () => {
     expect(statusWordColor(theme)).toBe(theme.palette.warning.dark);
   });
+});
+
+describe('the down status: something stopped working', () => {
+  /** The attention row and a down row, so the two are told apart in one rail. */
+  function downItems(): SettingsNavItem[] {
+    const [first, , , attention] = markedItems();
+    if (!first || !attention) throw new Error('markedItems() lost its first or its attention row');
+    return [
+      first,
+      attention,
+      {
+        id: 'domains',
+        label: 'Domains',
+        status: 'down',
+        statusText: 'Stopped',
+        statusLabel: 'Stopped: the domain is not answering',
+      },
+    ];
+  }
+
+  it('draws a filled red dot, as large as the attention one', () => {
+    renderRail(downItems());
+    expect(screen.getByTestId('settings-status-domains')).toHaveAttribute('data-status', 'down');
+    const css = styleTextOf(markOf('settings-status-domains'));
+    expect(hexOrRgb(css, '#A83A2A', RED)).toBe(true);
+    expect(hexOrRgb(css, '#8C5908', AMBER)).toBe(false);
+    expect(css).not.toContain('border-style:solid');
+    expect(css).toContain(`width:${theme.typography.pxToRem(10)}`);
+  });
+
+  it('shows the caller’s word in the darker red, hidden from a screen reader', () => {
+    renderRail(downItems());
+    const word = screen.getByTestId('settings-status-text-domains');
+    expect(word).toHaveTextContent(/^Stopped$/u);
+    expect(word).toHaveAttribute('aria-hidden', 'true');
+    expect(styleTextOf(word)).toContain(`color:${statusWordColor(theme, 'error').replace(/\s+/gu, '').toLowerCase()}`);
+    expect(statusWordColor(theme, 'error')).not.toBe(statusWordColor(theme));
+    expect(visibleStatusWord({ status: 'down', statusText: ' Stopped ' })).toBe('Stopped');
+  });
+
+  it('reads the row with its full label, and the word when there is no label', () => {
+    renderRail(downItems());
+    expect(screen.getByTestId('settings-item-domains')).toHaveAccessibleName(
+      'Domains Stopped: the domain is not answering',
+    );
+    cleanup();
+    renderRail([{ id: 'domains', label: 'Domains', status: 'down', statusText: 'Stopped' }]);
+    expect(screen.getByTestId('settings-item-domains')).toHaveAccessibleName('Domains Stopped');
+  });
+
+  it('draws the phone chip on a red wash, with the marker, the label, then the word', () => {
+    renderChips(downItems());
+    const chip = screen.getByTestId('settings-chip-domains');
+    expect(within(chip).getByTestId('settings-chip-status-domains')).toHaveAttribute('data-status', 'down');
+    const word = within(chip).getByTestId('settings-chip-status-text-domains');
+    expect(word).toHaveTextContent(/^Stopped$/u);
+    expect(word.previousSibling?.textContent).toBe('Domains');
+    const chipCss = styleTextOf(chip);
+    expect(chipCss.includes('rgba(168,58,42') || hexOrRgb(chipCss, '#A83A2A', RED)).toBe(true);
+    expect(chipCss.includes('rgba(140,89,8')).toBe(false);
+    expect(chip).toHaveAccessibleName('Stopped: the domain is not answering Domains');
+  });
+
+  for (const [name, subject] of Object.entries({
+    'MUI’s default light theme': createTheme(),
+    'MUI’s default dark theme': createTheme({ palette: { mode: 'dark' } }),
+    'a host palette': theme,
+    'a host palette in dark mode': createTheme({ palette: { mode: 'dark', error: { main: '#E5484D' } } }),
+  })) {
+    it(`inks the word at 4.5:1 or more on the panel, the red chip and the selected row, in ${name}`, () => {
+      const ink = statusWordColor(subject, 'error');
+      for (const surface of statusWordSurfaces(subject, 'error')) {
+        expect(getContrastRatio(ink, surface)).toBeGreaterThanOrEqual(STATUS_WORD_MIN_CONTRAST);
+      }
+    });
+  }
 });
 
 describe('the label beside a word', () => {

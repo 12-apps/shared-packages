@@ -164,6 +164,25 @@ describe('SettingsSectionChips (native)', () => {
     expect(chipTextStyle(createUiTheme({ mode }), true).letterSpacing).toBe(0);
   });
 
+  it.each(['light', 'dark'] as const)('tones a down chip red, with its word and its full name (%s)', (mode) => {
+    const down: SettingsNavItem = {
+      id: 'domains',
+      label: 'Domínios',
+      status: 'down',
+      statusText: 'Parou',
+      statusLabel: 'Parou: o domínio não responde',
+    };
+    draw({ items: [...everyStatus().slice(0, 1), down] }, mode);
+    const { palette } = createUiTheme({ mode });
+    expect(pill('domains').backgroundColor).toBe(css(blend(palette.background.paper, palette.danger.main, 0.08)));
+    expect(pill('domains').borderTopColor).toBe(css(alpha(palette.danger.main, 0.5)));
+    expect(screen.getByRole('button', { name: 'Parou: o domínio não responde Domínios' })).toBe(chip('domains'));
+    expect(screen.getByTestId('s-chip-status-domains')).toHaveAttribute('data-status', 'down');
+    const mark = getComputedStyle(screen.getByTestId('s-chip-status-domains').firstElementChild!);
+    expect([mark.width, mark.backgroundColor]).toEqual(['10px', css(palette.danger.main)]);
+    expect(screen.getByTestId('s-chip-status-text-domains')).toHaveTextContent(/^Parou$/);
+  });
+
   it('washes a chip while it is pressed', () => {
     draw();
     expect(ground('s-chip-profile', false)).toBe('transparent');
