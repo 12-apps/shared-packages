@@ -4,10 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Box } from '@12-apps/ui/layout/Box';
 
+import { createMemoryNetworkTeamPort } from '../network-team/memory-port';
+import { PT_BR_NETWORK_TEAM_COPY } from '../network-team/pt-BR';
+import { NetworkTeamScreen } from '../network-team/screen';
+import type { NetworkTeamWriteResult } from '../network-team/types';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
 import { RefusalAlert } from '../refusal-alert';
 
 import { device, mount, REFUSED } from './device-fixture.native';
+import { networkTeamSeed } from './network-team-fixture';
 
 /** The two dialogs that write, in a React Native app. The scrolling itself is the ui Box's own test. */
 
@@ -172,6 +177,27 @@ describe('the save button of a dialog on a device', () => {
     await refuse();
     expect(await screen.findByTestId('role-form-error')).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('role-submit')));
+  });
+});
+
+describe('the access panel of the network team on a device', () => {
+  it.each(['save', 'resend', 'cancel-invite'])('holds the focus again on "%s" once it is refused', async (button) => {
+    const waiting: ((result: NetworkTeamWriteResult) => void)[] = [];
+    const write = vi.fn(() => new Promise<NetworkTeamWriteResult>((resolve) => waiting.push(resolve)));
+    const port = { ...createMemoryNetworkTeamPort(networkTeamSeed()), saveInvite: write, resendInvite: write, cancelInvite: write };
+    mount(<NetworkTeamScreen port={port} copy={PT_BR_NETWORK_TEAM_COPY} notify={vi.fn()} showPeople defaultRole="waiter" />);
+    fireEvent.click(await screen.findByTestId('network-team-invite-i-4-edit'));
+    await screen.findByTestId('network-team-panel');
+    fireEvent.click(screen.getByTestId(/^network-team-access-0-.+-manager$/));
+
+    for (const times of [1, 2]) {
+      await pressFocused(screen.getByTestId(`network-team-panel-${button}`));
+      expect(write).toHaveBeenCalledTimes(times);
+      await loseFocus(screen.getByTestId(`network-team-panel-${button}`));
+      await act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
+      expect(await screen.findByText(REFUSED.error)).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId(`network-team-panel-${button}`)));
+    }
   });
 });
 
