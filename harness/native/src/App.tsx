@@ -18,13 +18,13 @@ import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { IntegrationLogView } from './IntegrationLogView';
 import { NotificationsSection } from './NotificationsSection';
-import { ProductResearchView } from './ProductResearchView';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ShellSection } from './ShellSection';
 import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
+import { ProductResearchView } from './ProductResearchView';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -33,7 +33,7 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications', 'product-research']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial', 'toast-host', 'notifications']);
 
 /** The views drawn by one section with no query of their own. */
 const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element> = {
@@ -44,7 +44,6 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'email-previews': () => <EmailPreviewsSection />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
-  'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
   route: () => <RouteSections />,
@@ -52,7 +51,11 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
+  'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
 };
+
+// The research's caveats open over the screen, at the root's host too.
+PORTAL_VIEWS.add('product-research');
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' }): React.JSX.Element {
