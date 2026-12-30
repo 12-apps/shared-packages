@@ -188,11 +188,11 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
           theme={theme}
           onText={onText}
           offText={offText}
-          contrastText={checkedInk(paint, palette)}
+          contrastText={checkedInk(theme, paint, palette)}
         />
       ) : null}
       {onIcon == null ? null : (
-        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} ink={checkedInk(paint, palette)} />
+        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} ink={checkedInk(theme, paint, palette)} />
       )}
       {offIcon == null ? null : (
         <SwitchIcon icon={offIcon} shown={!checked} animated={animated} size={iconSize} side="off" width={geometry.width} ink={theme.palette.text.secondary} />

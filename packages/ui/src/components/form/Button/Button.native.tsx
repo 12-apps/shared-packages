@@ -41,6 +41,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
+import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -77,14 +78,15 @@ function gradientPaint([from, to]: readonly [string, string], palette: UiPalette
   };
 }
 
-/** A solid fill: its rest pair held at AA too, not only the pressed one (FUT-4894). */
-function solidPaint(palette: UiPaletteColor): Paint {
-  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTES);
-  return {
-    container: { backgroundColor: fill },
-    pressed: { backgroundColor: fillUnderInk(palette.dark, ink, ABSOLUTES) },
-    label: { color: ink },
-  };
+const signalPaint = ({ main, dark, contrastText }: UiPaletteColor): SolidPaint => {
+  const { ink, fill } = solidAtRest(main, contrastText || '#fff', ABSOLUTES);
+  return { fill, ink, hover: fillUnderInk(dark, ink, ABSOLUTES) };
+};
+
+/** A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held at AA too (FUT-4894). */
+function solidPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
+  const { fill, ink, hover } = controlPaint(theme, color, palette, () => signalPaint(palette));
+  return { container: { backgroundColor: fill }, pressed: { backgroundColor: hover }, label: { color: ink } };
 }
 
 /** A coloured outline, its label held at AA, washed when pressed. Its edge is the colour itself, held at 3:1 where the surface has a `labelInk`. */
@@ -155,7 +157,7 @@ export function paintFor(
     case 'gradient':
       return gradientPaint(gradientStops(theme, color, palette), palette);
     default:
-      return solidPaint(palette);
+      return solidPaint(theme, color, palette);
   }
 }
 

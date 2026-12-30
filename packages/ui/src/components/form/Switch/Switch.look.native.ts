@@ -25,9 +25,12 @@ import {
 } from './Switch.metrics';
 import { tapReach } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
+import { type Glass, glassOf, inkOnGlass } from '../../../tokens/glass';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { inkOver } from '../../../tokens/theme';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Switch` PAINTS.
@@ -79,6 +82,9 @@ export function switchTapSlop({ width, height }: SwitchGeometry, tapSize: number
 export type SwitchFlagKeys = 'glow' | 'glass' | 'gradient' | 'loading' | 'pulse';
 export type SwitchPaint = Pick<SwitchBaseProps, SwitchFlagKeys>;
 
+/** The paper a glass track lays over what is behind it. */
+const trackGlass = (theme: UiTheme): Glass => ({ color: theme.palette.background.paper, share: SWITCH_GLASS.trackAlpha });
+
 /**
  * The bar behind the thumb.
  *
@@ -105,7 +111,7 @@ export function trackStyle(
   if (paint.glass) {
     return {
       ...base,
-      backgroundColor: alpha(theme.palette.background.paper, SWITCH_GLASS.trackAlpha),
+      backgroundColor: glassOf(trackGlass(theme)),
       borderWidth: 1,
       borderColor: alpha(theme.palette.divider, SWITCH_GLASS.borderAlpha),
     };
@@ -139,9 +145,11 @@ export function trackStyle(
  * answers white and this answered dark ink, because `main` and `dark` were in
  * the list and only `light` is on screen.
  *
- * So the gradient case is ONE fill, which is the one it paints.
+ * So the gradient case is ONE fill, which is the one it paints. `glass` paints no brand at all, only a
+ * wash of the paper, so what is written on it is in the ink of the page, held on what shows through the wash.
  */
-export function checkedInk(paint: SwitchPaint, palette: SwitchPalette): string {
+export function checkedInk(theme: UiTheme, paint: SwitchPaint, palette: SwitchPalette): string {
+  if (paint.glass) return inkOnGlass(theme, theme.palette.text.primary, trackGlass(theme), ABSOLUTE_INK);
   const fills = [paint.gradient ? palette.light || palette.main : palette.main];
 
   return inkOver(fills, palette.contrastText || NEUTRAL_CONTRAST);
@@ -169,7 +177,7 @@ function thumbFill(
   theme: UiTheme,
 ): string {
   if (state.disabled) return theme.palette.grey[DISABLED.thumbGrey] ?? RESTING_THUMB;
-  return state.checked ? checkedInk(paint, palette) : RESTING_THUMB;
+  return state.checked ? checkedInk(theme, paint, palette) : RESTING_THUMB;
 }
 
 /**
@@ -208,7 +216,7 @@ export function thumbStyle(
 /** MUI's `body2` at 500, in the error hue when the row is in error. */
 export function labelTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.primary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_LABEL.fontSize,
     lineHeight: SWITCH_LABEL.fontSize * SWITCH_LABEL.lineHeight,
@@ -219,7 +227,7 @@ export function labelTextStyle(theme: UiTheme, error: boolean): TextStyle {
 /** MUI's `caption`, 4px under the label. */
 export function descriptionTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.secondary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_DESCRIPTION.fontSize,
     lineHeight: SWITCH_DESCRIPTION.fontSize * SWITCH_DESCRIPTION.lineHeight,
@@ -230,7 +238,7 @@ export function descriptionTextStyle(theme: UiTheme, error: boolean): TextStyle 
 /** `FormHelperText`, 8px under the whole control. */
 export function helperTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : theme.palette.text.secondary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_HELPER.fontSize,
     lineHeight: SWITCH_HELPER.fontSize * SWITCH_HELPER.lineHeight,

@@ -1,3 +1,4 @@
+import { ThemeContext } from '@emotion/react';
 import MuiBox from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
@@ -6,12 +7,15 @@ import { targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
+import { useInside } from '../../../platform/on-page';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { Text } from '../../typography/Text';
 import { layoutToSx, surfaceSx } from '../Box/Box';
+import { contentTheme } from '../Box/box-colors';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { inheritedInkSx } from '../Box/box-words';
 
 /** The button's own target, design px a side: the shared tap floor. */
 const TARGET = TAP_FLOOR_PX;
@@ -73,30 +77,35 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
   const resolved = resolveBoxLayout(own, uiTheme);
   // Already CSS (the corner in px), so the button's cover can take the card's own.
   const cardSx = layoutToSx(resolved, muiTheme);
+  // The words stand on the card's own ground, as in a `Box` of the same `bg`.
+  const contents = contentTheme(muiTheme, own, resolved.backgroundColor);
+  const inside = useInside(contents, muiTheme);
   return (
     <MuiBox
       component={as}
       data-testid={resolveTestId(layout)}
-      sx={[CORNER_SX, cardSx, ...surfaceSx(own, muiTheme), STATES] as SxProps<Theme>}
+      sx={[CORNER_SX, cardSx, ...inheritedInkSx(muiTheme, contents), ...surfaceSx(own, muiTheme), STATES] as SxProps<Theme>}
     >
-      {icon ? (
-        <MuiBox aria-hidden sx={{ display: 'flex', flexDirection: 'column' }}>
-          {icon}
-        </MuiBox>
-      ) : null}
-      <Text variant="body" size="lg" weight="semibold" as={headingLevel} wrapAnywhere>
-        <MuiBox
-          component="button"
-          type="button"
-          ref={ref}
-          onClick={onClick}
-          data-testid={childTestId(layout, 'open', 'target-card')}
-          sx={buttonSx(cardSx.borderRadius ?? CORNER_SX.borderRadius)}
-        >
-          {heading}
-        </MuiBox>
-      </Text>
-      {children}
+      <ThemeContext.Provider value={inside}>
+        {icon ? (
+          <MuiBox aria-hidden sx={{ display: 'flex', flexDirection: 'column' }}>
+            {icon}
+          </MuiBox>
+        ) : null}
+        <Text variant="body" size="lg" weight="semibold" as={headingLevel} wrapAnywhere>
+          <MuiBox
+            component="button"
+            type="button"
+            ref={ref}
+            onClick={onClick}
+            data-testid={childTestId(layout, 'open', 'target-card')}
+            sx={buttonSx(cardSx.borderRadius ?? CORNER_SX.borderRadius)}
+          >
+            {heading}
+          </MuiBox>
+        </Text>
+        {children}
+      </ThemeContext.Provider>
     </MuiBox>
   );
 });

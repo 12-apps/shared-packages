@@ -25,6 +25,7 @@ import {
   SPINNER,
   STATUS_DOT,
   avatarErrorPaint,
+  brandAccent,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
@@ -43,8 +44,8 @@ interface PaletteLike {
 const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
   const neutral = controlNeutral(theme);
   const colorMap: Record<string, PaletteLike> = {
-    primary: theme.palette.primary,
-    secondary: theme.palette.secondary,
+    primary: brandAccent(theme, 'primary', theme.palette.primary),
+    secondary: brandAccent(theme, 'secondary', theme.palette.secondary),
     success: theme.palette.success,
     warning: theme.palette.warning,
     info: theme.palette.info,
@@ -55,7 +56,7 @@ const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
     neutral: { main: neutral.main, contrastText: neutral.contrastText },
   };
 
-  return colorMap[color] || theme.palette.primary;
+  return colorMap[color] || brandAccent(theme, 'primary', theme.palette.primary);
 };
 
 // Read from the shared metrics, not restated: the native `Avatar` reads the

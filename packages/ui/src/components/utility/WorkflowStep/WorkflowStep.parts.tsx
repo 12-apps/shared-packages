@@ -13,6 +13,7 @@ import type {
   WorkflowStepProps,
 } from './WorkflowStep.types';
 import { rem } from '../../../tokens/relative';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 // `outlined` shows the surface through a coloured rim; the other three fill it and
 // differ only in what border they keep.
@@ -140,7 +141,7 @@ const StepContent = styled(Box, {
   '& .step-title': {
     fontSize: rem(theme, 14),
     fontWeight: theme.typography.fontWeightMedium,
-    color: theme.palette.text.primary,
+    color: wordHere(theme, 'primary'),
     marginBottom: theme.spacing(0.5),
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -150,7 +151,7 @@ const StepContent = styled(Box, {
 
   '& .step-description': {
     fontSize: rem(theme, 12),
-    color: theme.palette.text.secondary,
+    color: wordHere(theme, 'secondary'),
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',

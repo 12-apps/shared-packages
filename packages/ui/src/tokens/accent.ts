@@ -7,6 +7,8 @@ export interface Accent {
   light: string;
   dark: string;
   contrastText: string;
+  /** The fill of a hovered solid under `contrastText`, on a theme that calculated one. */
+  hover?: string;
 }
 
 /**

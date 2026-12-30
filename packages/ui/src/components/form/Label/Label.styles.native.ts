@@ -13,16 +13,18 @@ import {
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 export type LabelLook = Required<
   Pick<LabelBaseProps, 'variant' | 'size' | 'color' | 'weight' | 'transform' | 'align' | 'error' | 'disabled' | 'glow'>
 >;
 
 /** The colour `error` and `disabled` override before the palette is read, as the web's `textColor`. */
-export function labelInk({ palette }: UiTheme, { error, disabled, color }: LabelLook): string {
+export function labelInk(theme: UiTheme, { error, disabled, color }: LabelLook): string {
+  const { palette } = theme;
   if (error) return palette.danger.main;
   if (disabled) return palette.text.disabled;
-  return color === 'neutral' ? palette.text.primary : palette[color].main;
+  return color === 'neutral' ? wordHere(theme, 'primary') : palette[color].main;
 }
 
 /** The first stop of the web's gradient, which paints every glyph of the label, its mark included. */
@@ -98,7 +100,7 @@ export function labelTextStyle(theme: UiTheme, look: LabelLook): LabelTextStyle 
 export function labelHelperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
     ...muiTypeStyle(theme, 'caption', LABEL_HELPER.fontSize),
-    color: error ? theme.palette.danger.main : theme.palette.text.secondary,
+    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
     marginTop: theme.spacing(LABEL_HELPER.marginTopUnits),
   };
 }
