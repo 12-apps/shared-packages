@@ -389,7 +389,8 @@ describe.each([
   });
 });
 
-describe('Dialog placement switched on and off (native)', () => {
+/** Three children that keep a count, and the mounts they report: one set for each test. */
+function counting() {
   const mounts: string[] = [];
   const Kept = ({ id }: { id: string }) => {
     const [presses, setPresses] = React.useState(0);
@@ -412,17 +413,20 @@ describe('Dialog placement switched on and off (native)', () => {
     </DialogContent>,
     <Kept key="bare" id="bare" />,
   ];
-  const UnderPhone = () => {
-    const { width } = useWindowDimensions();
-    return (
-      <Dialog open showCloseButton={false} placement={width >= 900 ? undefined : placeByWidth()}>
-        {body}
-      </Dialog>
-    );
-  };
+  return { mounts, ids, body };
+}
 
+describe('Dialog placement switched on and off (native)', () => {
   it('keeps what each child holds when the window takes the placement off and on', () => {
-    mounts.length = 0;
+    const { mounts, ids, body } = counting();
+    const UnderPhone = () => {
+      const { width } = useWindowDimensions();
+      return (
+        <Dialog open showCloseButton={false} placement={width >= 900 ? undefined : placeByWidth()}>
+          {body}
+        </Dialog>
+      );
+    };
     setWindow(1280, 800);
     render(<UnderPhone />);
     for (const id of ids) fireEvent.click(screen.getByTestId(id));
@@ -433,7 +437,7 @@ describe('Dialog placement switched on and off (native)', () => {
   });
 
   it('leaves the children of a dialog with no placement as written, so a footer fold arriving remounts them', () => {
-    mounts.length = 0;
+    const { mounts, body } = counting();
     setWindow(390, 800);
     const drawn = (placement: ReturnType<typeof placeByWidth> | undefined) => (
       <Dialog open showCloseButton={false} placement={placement}>
