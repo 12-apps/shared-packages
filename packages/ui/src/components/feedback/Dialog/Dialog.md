@@ -708,4 +708,51 @@ import { placeByWidth } from '@12-apps/ui/dialog-placement';
 - Its sizes, margins, corners and ground are media rules on the paper: a
   caller's own `PaperProps.sx` still wins, but a plain (unqueried) key there
   does not beat a key a range sets, so override inside a media query.
+- Pass what `placeByWidth` returns as it is. A function of your own around it
+  drops what `Dialog` reads from it, and on the web is a type error.
 - It comes from its own entry, so a `Dialog` that does not ask carries none of it.
+
+### Two columns, and a footer that folds
+
+```tsx
+import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
+
+<Dialog open={open} onClose={onClose} showCloseButton={false}
+  placement={placeByWidth({ columns: { media: 340, content: 420, wideMedia: 440 }, footerHidden: looking })}>
+  <Box {...DIALOG_COLUMN.close}><CloseButton /></Box>
+  <Box {...DIALOG_COLUMN.media} sx={{ overflowY: 'auto' }}>{photo}</Box>
+  <Box {...DIALOG_COLUMN.content} sx={{ display: 'flex', flexDirection: 'column' }}>{choices}</Box>
+  <DialogActions>{actions}</DialogActions>
+</Dialog>
+```
+
+- From 900px `columns` sets two columns side by side: the one named `media`,
+  with the footer (`DialogActions`) under it, and the one named `content`, full
+  height beside both. A number is design px (written in rem); a string is any
+  CSS length. `wideMedia` is the media column's width from 1536px.
+- Name a column by spreading `DIALOG_COLUMN.media`, `.content` or `.close` on a
+  direct child. `close` lies over the top end corner of the content column.
+- Any other direct child stays in the media column, between the media and the
+  footer, in your order. A `ConfirmDialog` portalled into the paper covers both
+  columns.
+- A dialog with `columns` adds no padded body around raw children: each child
+  pads itself. A component may render the named columns, on the web only: native
+  reads the names from the elements you write (fragments included).
+- The paper does not scroll, so give each column its own scroller.
+- The paper takes no row gap with `columns` (`gap` or `rowGap` on
+  `PaperProps.sx`): put space inside the columns.
+- Keep the placement at every width: it already stacks the columns under 900px.
+  Switching one that names `columns` on or off remounts the children.
+- Leave `endWidth` out: the panel is as wide as the two columns.
+- Such a dialog has no `title`: put the heading in a column, and name the dialog
+  with `aria-labelledby` pointing at that heading's `id`. `aria-label` does not
+  name the dialog on the web.
+- Under 900px nothing is arranged: the same children stack in one column.
+- `footerHidden` folds the footer away under 900px. It stays mounted and takes
+  no focus and no screen reader. From 900px it is always shown.
+- The footer is the dialog's own `DialogActions`: a direct child, or one a
+  component renders. A row nested in a column, in `DialogContent` or in your own
+  box stays shown. On native the boxes known are `View`, `ScrollView`, this
+  library's `Box` and `Stack`, `DialogHeader` and `DialogContent`: a row inside
+  any other component, one that draws a box of its own included, folds with the
+  footer. Put that row in one of those.

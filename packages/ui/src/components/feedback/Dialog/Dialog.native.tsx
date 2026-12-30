@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
@@ -9,6 +9,7 @@ import {
   dialogLook,
   dialogSheetGrip,
   padsBottom,
+  type DialogLook,
 } from './Dialog.look.native';
 import {
   DIALOG_BODY_PADDING_UNITS,
@@ -20,10 +21,13 @@ import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
   DialogContent,
+  DialogFooterHiddenContext,
   DialogHeader,
   DialogTitledContext,
   dialogBodyTextStyle,
 } from './DialogParts.native';
+import { Box } from '../../layout/Box/Box.native';
+import { Stack } from '../../layout/Stack/Stack.native';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { HUGGED_BODY, PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
@@ -73,6 +77,82 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, { hasTitle, hug }: { 
     >
       {renderTextChildren(children, dialogBodyTextStyle(theme))}
     </FieldScrollView>
+  );
+}
+
+/** Whether `DialogActions` is written anywhere among these elements. */
+function writesActions(children: React.ReactNode): boolean {
+  return React.Children.toArray(children).some(
+    (child) =>
+      React.isValidElement<{ children?: React.ReactNode }>(child) &&
+      (child.type === DialogActions || writesActions(child.props.children)),
+  );
+}
+
+/**
+ * The elements known to draw a box. Any other may draw none, as a provider or a
+ * component returning its children does, and what it holds folds as the footer.
+ */
+const BOXES: ReadonlySet<unknown> = new Set([View, ScrollView, Box, Stack, DialogHeader]);
+
+/**
+ * A child of a placed dialog, told whether it folds: a row of actions written
+ * inside one of the caller's boxes is shown, as the web shows it. A box is
+ * wrapped, folded or not, so that no child remounts when the answer changes.
+ */
+function keepingRow(child: React.ReactNode, folded: boolean): React.ReactNode {
+  // The footer itself, and a content slot, which answers for what it holds.
+  if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return child;
+  if (child.type === React.Fragment) return <React.Fragment key={child.key}>{keepingRows(child.props.children, folded)}</React.Fragment>;
+  if (!BOXES.has(child.type)) return child;
+  return (
+    <DialogFooterHiddenContext.Provider key={child.key} value={folded && !writesActions(child.props.children)}>
+      {child}
+    </DialogFooterHiddenContext.Provider>
+  );
+}
+
+function keepingRows(children: React.ReactNode, folded: boolean): React.ReactNode {
+  return React.Children.map(children, (child) => keepingRow(child, folded));
+}
+
+/**
+ * A placement's columns: each direct child named by `data-dialog-column` gets
+ * the style around it. The others stay as they are, and no padded body is added.
+ */
+function columnsOf(theme: UiTheme, children: React.ReactNode, columns: NonNullable<DialogLook['columns']>, folded: boolean): React.ReactNode {
+  return React.Children.toArray(children).map((child) => {
+    // Native draws a loose string only inside a `<Text>`.
+    if (!React.isValidElement<{ 'data-dialog-column'?: keyof typeof columns; children?: React.ReactNode }>(child)) {
+      return renderTextChildren(child, dialogBodyTextStyle(theme));
+    }
+    // Fragments are transparent, as they are to the web's DOM.
+    if (child.type === React.Fragment) return <React.Fragment key={child.key}>{columnsOf(theme, child.props.children, columns, folded)}</React.Fragment>;
+    const name = child.props['data-dialog-column'];
+    if (!name) return keepingRow(child, folded);
+    // A row of actions inside a column is that column's, not the dialog's footer.
+    return (
+      <View key={child.key} style={columns[name]}>
+        <DialogFooterHiddenContext.Provider value={false}>{child}</DialogFooterHiddenContext.Provider>
+      </View>
+    );
+  });
+}
+
+/** The body in its columns or its wrapper, with what the slots in it read from the paper. */
+function bodyUnder(
+  theme: UiTheme,
+  children: React.ReactNode,
+  { look, hug, hasTitle }: { look: DialogLook; hug: boolean; hasTitle: boolean },
+): React.JSX.Element {
+  const folded = Boolean(look.footerHidden);
+  // Asked of the key, not of its value: neither the window nor `footerHidden` changing may remount a child.
+  const kept = 'footerHidden' in look ? keepingRows(children, folded) : children;
+  const body = look.columns ? columnsOf(theme, children, look.columns, folded) : bodyOf(theme, kept, { hasTitle, hug });
+  return (
+    <PaperHugsContext.Provider value={hug}>
+      <DialogFooterHiddenContext.Provider value={folded}>{body}</DialogFooterHiddenContext.Provider>
+    </PaperHugsContext.Provider>
   );
 }
 
@@ -133,43 +213,41 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
       liftStyle={(overlap) => dialogKeyboardLift(theme, placed ? 'sheet' : shape, overlap, phone)}
       {...modalProps}
     >
-      {(overlap) => (
-        <View
-          testID={testID}
-          style={[lookAt(overlap).paper, style]}
-        >
-          {shape === 'sheet' ? (
-            <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
-          ) : null}
-          {pulse ? (
-            <PulseRing
-              color={theme.palette.primary.main}
-              radius={look.radius}
-              squareFoot={look.squareFoot}
-              spread={DIALOG_PULSE.spread}
-              durationMs={DIALOG_PULSE.durationMs}
-              fadeAt={DIALOG_PULSE.fadeAt}
-              opacity={DIALOG_PULSE.alpha}
-              testID={`${testID}-pulse`}
-            />
-          ) : null}
-          <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
-            {title ? (
-              <DialogHeader
-                title={title}
-                subtitle={description}
-                showCloseButton={showCloseButton}
-                closeLabel={closeLabel}
-                onClose={onClose}
-                dataTestId={testID}
+      {(overlap) => {
+        const { paper, columns } = lookAt(overlap);
+        return (
+          <View testID={testID} style={[paper, style]}>
+            {shape === 'sheet' ? (
+              <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
+            ) : null}
+            {pulse ? (
+              <PulseRing
+                color={theme.palette.primary.main}
+                radius={look.radius}
+                squareFoot={look.squareFoot}
+                spread={DIALOG_PULSE.spread}
+                durationMs={DIALOG_PULSE.durationMs}
+                fadeAt={DIALOG_PULSE.fadeAt}
+                opacity={DIALOG_PULSE.alpha}
+                testID={`${testID}-pulse`}
               />
             ) : null}
-            <PaperHugsContext.Provider value={hug}>
-              {bodyOf(theme, children, { hasTitle: Boolean(title), hug })}
-            </PaperHugsContext.Provider>
-          </DialogTitledContext.Provider>
-        </View>
-      )}
+            <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
+              {title ? (
+                <DialogHeader
+                  title={title}
+                  subtitle={description}
+                  showCloseButton={showCloseButton}
+                  closeLabel={closeLabel}
+                  onClose={onClose}
+                  dataTestId={testID}
+                />
+              ) : null}
+              {bodyUnder(theme, children, { look: { ...look, columns }, hug, hasTitle: Boolean(title) })}
+            </DialogTitledContext.Provider>
+          </View>
+        );
+      }}
     </ModalLayer>
   );
 }

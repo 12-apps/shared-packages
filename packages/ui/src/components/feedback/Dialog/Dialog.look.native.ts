@@ -73,6 +73,10 @@ export interface DialogLook {
   radius: number;
   /** The paper's bottom corners are square, and so are the ring's. */
   squareFoot: boolean;
+  /** A placement's columns: the style around each named child, at every width, so none remounts. */
+  columns?: Record<'media' | 'content' | 'close', ViewStyle>;
+  /** The footer is folded away. */
+  footerHidden?: boolean;
 }
 
 /** The centred paper of `default` and `glass`, before the variant paints over it. */

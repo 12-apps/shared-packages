@@ -1,3 +1,4 @@
+import type { ViewStyle } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import type { DialogLook } from './Dialog.look.native';
@@ -9,6 +10,15 @@ export interface DialogPlacementOptions {
   topOffset?: number;
   /** The end panel's width in dp, from 900dp. Left out, it is as wide as its content. */
   endWidth?: number;
+  /**
+   * From 900dp, two columns, in dp: the `media` column with the footer under
+   * it, and the `content` column beside it; `wideMedia` is the media column's
+   * width from 1536dp. Name the children with `DIALOG_COLUMN`, and leave
+   * `endWidth` out: the panel is as wide as the two.
+   */
+  columns?: { media: number; content: number; wideMedia?: number };
+  /** Under 900dp, the footer (`DialogActions`) is folded away: still mounted, out of reach. */
+  footerHidden?: boolean;
 }
 
 /** What `Dialog` tells a placement about the screen it is drawn on. */
@@ -37,8 +47,47 @@ function insidePadding(left: number, right: number, bottom = 0) {
   };
 }
 
+/**
+ * The web's grid, with no grid: at the end the paper keeps the content
+ * column's width clear and that column lies over it, so the children stay
+ * siblings in one column whatever the width.
+ */
+function aroundColumns(content: number, end: boolean, right: number, bottom: number): NonNullable<DialogLook['columns']> {
+  const inset = DIALOG_PLACEMENT.closeInsetPx;
+  const filling: ViewStyle = { flexShrink: 1, minHeight: 0 };
+  if (!end) return { media: { flexGrow: 0, ...filling }, content: { flexGrow: 1, ...filling }, close: {} };
+  return {
+    media: { flexGrow: 1, ...filling },
+    content: { position: 'absolute', top: 0, bottom, right, width: content },
+    close: { position: 'absolute', top: inset, right: inset + right, zIndex: DIALOG_PLACEMENT.closeZIndex },
+  };
+}
+
+/** The end panel's size with its two columns; a given `endWidth` wins over their sum. */
+function columnsPaper(
+  { media, content, wideMedia = media }: NonNullable<DialogPlacementOptions['columns']>,
+  width: number,
+  right: number,
+  endWidth: number | undefined,
+): ViewStyle {
+  const mediaWidth = width >= DIALOG_PLACEMENT.wideFromPx ? wideMedia : media;
+  return { width: endWidth ?? mediaWidth + content + right, paddingRight: content + right };
+}
+
+/** What `columns` asks of the panel at this width. */
+function arranged(
+  { columns, endWidth }: DialogPlacementOptions,
+  { width, end, right, bottom = 0 }: { width: number; end: boolean; right: number; bottom: number | undefined },
+) {
+  return {
+    columns: columns && aroundColumns(columns.content, end, right, bottom),
+    paper: end && columns ? columnsPaper(columns, width, right, endWidth) : null,
+  };
+}
+
 /** The web's `placeByWidth`, from the window: full under 390dp, a sheet at the foot, from 900dp the end panel. */
-export function placeByWidth({ topOffset = 0, endWidth }: DialogPlacementOptions = {}): DialogPlacement {
+export function placeByWidth(options: DialogPlacementOptions = {}): DialogPlacement {
+  const { topOffset = 0, endWidth } = options;
   return (theme, look, { width, height, insets, safeBottom }) => {
     const { top, left, right } = { top: 0, left: 0, right: 0, ...insets };
     // The device's own top is never drawn over, whatever the host asks for.
@@ -47,7 +96,11 @@ export function placeByWidth({ topOffset = 0, endWidth }: DialogPlacementOptions
     const foot = !end && width >= DIALOG_PLACEMENT.footFromPx;
     const most = Math.min((height * DIALOG_PLACEMENT.footMaxHeightPercent) / 100, height - above);
     const radius = foot ? look.radius : 0;
+    const split = arranged(options, { width, end, right, bottom: safeBottom });
     return {
+      // There only when the options name it, at any value: `Dialog` then tells each box's own row from its footer.
+      ...('footerHidden' in options && { footerHidden: options.footerHidden && !end }),
+      columns: split.columns,
       radius,
       squareFoot: true,
       // The end panel stops short of the other edge's inset; its own edge's is padded inside it.
@@ -65,6 +118,7 @@ export function placeByWidth({ topOffset = 0, endWidth }: DialogPlacementOptions
         // Gives way when the keyboard takes room from the sheet.
         flexShrink: 1,
         ...insidePadding(end ? 0 : left, right, safeBottom),
+        ...split.paper,
       },
     };
   };
