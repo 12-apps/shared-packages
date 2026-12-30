@@ -691,11 +691,16 @@ import { placeByWidth } from '@12-apps/ui/dialog-placement';
 
 - The paper stands on the page's ground (`background.default`), not the paper colour.
 - `topOffset` stays free above it at every width, for what the host pins there.
-  A number is px (written in rem); a string is any CSS length. Native takes dp.
+  A number is px (written in rem); a string is any CSS length. A `var()` must
+  resolve to a length with a unit (`0px`, not `0`), or the browser drops the
+  height. Native takes dp.
 - `endWidth` is the panel's width from 900px, written the same way. Left out,
   the panel is as wide as its content, so give the content a width.
 - A `DialogContent` scrolls and `DialogActions` stays at the foot. A body with
-  neither scrolls the whole paper.
+  no `DialogContent` scrolls the whole paper, its actions after it, unless a
+  child of its own scrolls (`overflow-y: auto`, `flex: 1 1 auto`).
+- On web the paper does not clear the bottom safe area: the footer's owner pads
+  it (`env(safe-area-inset-bottom)`). Native clears it itself.
 - It is still the modal dialog: the fade, focus, Escape, the veil, `persistent`
   and the page's scroll lock are unchanged. It takes `scroll="paper"`, MUI's
   default. `size` and the margins of the centred paper no longer apply.

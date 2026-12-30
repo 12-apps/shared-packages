@@ -7,7 +7,8 @@ export interface DialogPlacementOptions {
   /**
    * The room left free above the dialog at every width, for what the host pins
    * there. A number is px (written in rem); a string is any CSS length, a
-   * `var()` included.
+   * `var()` included. A `var()` must resolve to a length with a unit (`0px`,
+   * not `0`), or the browser drops the height.
    */
   topOffset?: number | string;
   /**
@@ -28,7 +29,11 @@ export type DialogPlacement = (theme: Theme, look: Record<string, unknown>) => S
  */
 export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPlacementOptions = {}): DialogPlacement {
   return (theme, look) => {
-    const length = (value: number | string) => (typeof value === 'number' ? rem(theme, value) : value);
+    const length = (value: number | string) => {
+      if (typeof value === 'number') return rem(theme, value);
+      // `calc()` takes no unitless zero.
+      return value.trim() !== '' && Number(value) === 0 ? '0px' : value;
+    };
     const top = length(topOffset);
     const screen = `calc(100dvh - ${top})`;
     const column = `calc(100% - ${top})`;
@@ -49,8 +54,8 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPla
       height: screen,
       maxHeight: screen,
       borderRadius: 0,
-      // A content or actions slot scrolls by itself; a body with neither still scrolls the paper.
-      '&:has(> .MuiDialogContent-root, > .MuiDialogActions-root)': { overflow: 'hidden' },
+      // DialogContent scrolls by itself. Actions do not: without a content slot the paper scrolls.
+      '&:has(> .MuiDialogContent-root)': { overflow: 'hidden' },
       [atFoot]: {
         height: 'auto',
         maxHeight: `min(${DIALOG_PLACEMENT.footMaxHeightPercent}dvh, ${screen})`,

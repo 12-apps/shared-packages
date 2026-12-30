@@ -24,3 +24,29 @@ for (const { at, window, box } of [
     await expect(paper).toHaveCount(0);
   });
 }
+
+/** A body with no `DialogContent`: something must still scroll, and only one thing. */
+for (const [width, height] of [[360, 740], [768, 900], [1280, 800]] as const) {
+  for (const query of ['body=raw', 'body=raw&title=no', 'body=column']) {
+    test(`a long ${query} scrolls from end to end at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/#/ui-dialog-placement?${query}`);
+      await page.getByTestId('placement-open').click();
+      const paper = page.getByRole('dialog');
+      const first = paper.getByText('Line 1:');
+      const last = paper.getByText('Line 60:');
+      const add = paper.getByRole('button', { name: 'Add' });
+      await expect(add).toBeAttached();
+      await paper.hover();
+      // A person's wheel, down and then back: a box with its overflow hidden ignores it. Down
+      // first, because opening a headerless dialog focuses `Add` and may scroll on its own.
+      await page.mouse.wheel(0, 20000);
+      await expect(last).toBeInViewport();
+      await expect(add).toBeInViewport({ ratio: 1 });
+      await page.mouse.wheel(0, -20000);
+      await expect(first).toBeInViewport();
+      // A column that scrolls itself keeps the paper still, with the actions at the foot.
+      if (query === 'body=column') expect(await paper.evaluate((node) => node.scrollTop)).toBe(0);
+    });
+  }
+}

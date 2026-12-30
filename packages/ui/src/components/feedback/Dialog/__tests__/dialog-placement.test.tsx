@@ -118,7 +118,9 @@ describe('Dialog placement by width (web)', () => {
 
   it('leaves the scrolling to DialogContent when the Dialog has one', () => {
     draw(dialog({ placement: placeByWidth() }));
-    expect(written()).toContain(':has(> .MuiDialogContent-root, > .MuiDialogActions-root){overflow:hidden;}');
+    expect(written()).toContain(':has(> .MuiDialogContent-root){overflow:hidden;}');
+    // Actions scroll nothing: a raw body above them needs the paper to scroll.
+    expect(written()).not.toContain('> .MuiDialogActions-root){overflow:hidden;}');
   });
 
   it('keeps the end panel inside the window and clear of a side inset', () => {
@@ -180,6 +182,18 @@ describe('Dialog placement by width (web)', () => {
     draw(dialog({ placement: placeByWidth({ endWidth: '40vw' }) }));
     expect(last(appliedAt(900), 'width')).toBe('40vw');
     expect(last(appliedAt(389), 'height')).toBe('calc(100dvh - 0px)');
+  });
+
+  it.each(['0', ' 0 ', '0.0', '-0'])('reads a topOffset of %j as no offset, with a unit', (zero) => {
+    draw(dialog({ placement: placeByWidth({ topOffset: zero }) }));
+    expect(last(appliedAt(389), 'height')).toBe('calc(100dvh - 0px)');
+    expect(last(appliedAt(900), 'height')).toBe('calc(100% - 0px)');
+    expect(written()).toContain('max-height:min(90dvh, calc(100dvh - 0px));');
+  });
+
+  it('leaves an empty string as the caller wrote it', () => {
+    draw(dialog({ placement: placeByWidth({ endWidth: '' }) }));
+    expect(last(appliedAt(900), 'width')).not.toBe('0px');
   });
 
   it.each(['drawer', 'side-panel'] as const)('is ignored by %s, which places itself', (variant) => {
