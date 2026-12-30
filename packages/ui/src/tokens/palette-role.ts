@@ -4,7 +4,7 @@ import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { type DeclaredRole, declaredPair, hoverOf, inkOfSeed, statesInk, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 import { inkFor, plainSurfaces } from './ink-for';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';

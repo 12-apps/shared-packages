@@ -11,7 +11,7 @@ import { PT_BR_CAROUSEL_COPY, PT_BR_SETTING_CARD_COPY, PT_BR_TABLE_FILTER_COPY }
 import { type InkRole, washGrounds } from '../Text/Text.ink';
 import { inkOn } from '../../../tokens/hold-contrast';
 import { quieter } from '../../../tokens/ink-for';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 
 const MODES = ['light', 'dark'] as const;
 const ROLES = ['primary', 'success', 'warning', 'danger', 'info'] as const;

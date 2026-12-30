@@ -1,6 +1,6 @@
 import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
-import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
 import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
 import { edgeStrength } from '../../../tokens/raised-paper.core';

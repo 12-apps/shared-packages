@@ -52,13 +52,53 @@ type LinkBinding = Pick<NavigationBinding, 'useHref' | 'openExternal'> & { useNa
 /** Where no host binds a router: an address is its own `href`, and nothing moves but what follows that `href`. */
 const NO_ROUTER: LinkBinding = { useNavigate: () => undefined };
 
+export interface LinkAim {
+  /** The address is outside the app: the browser's or the machine's to open, never the router's. */
+  external?: boolean;
+  /** `false`: with no provider above, a path of the app is its own `href` instead of an error. */
+  needsRouter?: boolean;
+}
+
+const isThenable = (thrown: unknown): boolean => typeof (thrown as { then?: unknown } | null | undefined)?.then === 'function';
+
+/**
+ * What a hook of the host's router answers, or `undefined` where it throws: the
+ * provider may sit above the router, and there the router's hooks throw. What a
+ * hook throws to suspend passes on.
+ */
+function useIfRouted<Answer>(useHostHook: () => Answer): Answer | undefined {
+  try {
+    return useHostHook();
+  } catch (thrown) {
+    if (isThenable(thrown)) throw thrown;
+    return undefined;
+  }
+}
+
+/**
+ * The host's binding, for an address that needs no router. The same hooks run in
+ * the same order as for a path of the app, so a mounted link may start or stop
+ * being `external` and stay the same element: a component has a router above it
+ * on every render or on none.
+ */
+function unroutedBinding(host: LinkBinding): LinkBinding {
+  return {
+    useNavigate: () => useIfRouted(() => host.useNavigate()),
+    useHref: (to) => useIfRouted(() => useHrefOf(host, to)) ?? to,
+    openExternal: openerOf(host),
+  };
+}
+
 /**
  * The binding a link reads. With none above it, a link that `needsRouter`
- * throws as `hook` does; one that does not gets `NO_ROUTER`. Internal to the
- * navigation pieces: not exported from the entry.
+ * throws as `hook` does; one that does not gets `NO_ROUTER`. An `external` one
+ * never needs the router, nor the provider. Internal to the navigation pieces:
+ * not exported from the entry.
  */
-export function useLinkBinding(hook: string, needsRouter: boolean): LinkBinding {
-  return useFoundBinding() ?? (needsRouter ? missingProvider(hook) : NO_ROUTER);
+export function useLinkBinding(hook: string, { external = false, needsRouter = true }: LinkAim): LinkBinding {
+  const found = useFoundBinding();
+  if (external) return unroutedBinding(found ?? NO_ROUTER);
+  return found ?? (needsRouter ? missingProvider(hook) : NO_ROUTER);
 }
 
 /**
