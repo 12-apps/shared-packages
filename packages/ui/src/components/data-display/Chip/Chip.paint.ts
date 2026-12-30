@@ -2,9 +2,10 @@ import type { ChipColor, ChipVariant } from './Chip.base';
 import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from './Chip.metrics';
 import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import type { UiContrast } from '../../../tokens/contrast.core';
+import { isTranslucent } from '../../../tokens/hold-contrast';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { remember } from '../../../tokens/remember';
-import { type PaintedRole, roleSelectedMark, roleSelectedWord, roleWash, roleWashWord } from '../../../tokens/role-paint';
+import { type PaintedRole, pressedGround, rolePressedWash, roleSelectedMark, roleSelectedWord, roleWash, roleWashWord, type WashStep } from '../../../tokens/role-paint';
 import { heldOnFill } from '../../../tokens/words-on-fill';
 import { holdOnWash } from '../../typography/Text/Text.ink';
 
@@ -17,7 +18,7 @@ import { holdOnWash } from '../../typography/Text/Text.ink';
  */
 
 /** `pressed` is the web's hover and the native press. */
-type ChipState = 'rest' | 'pressed' | 'selected';
+type ChipState = 'rest' | 'pressed';
 
 export interface ChipColours {
   /** The chip's own ground; none where it lets what is behind it through. */
@@ -61,23 +62,30 @@ const held = (theme: ChipTheme, ink: string, as: keyof UiContrast, ground: strin
   return heldOnFill(theme, holdOnWash(ink, source, as), ground);
 };
 
+/** How far a ground goes under a press. */
+const STEP: WashStep = { rest: SOFT_GROUND_ALPHA, pressed: SOFT_HOVER_ALPHA };
+
+/**
+ * `action.selected` under a press: `typed`, the theme's other wash. The opaque ones a solved palette states differ in hue
+ * and hardly in light, so there it is a step toward the `ink` written on it.
+ */
+const pressedSelected = ({ palette: { action } }: ChipTheme, ink: string, typed: 'hover' | 'focus'): string =>
+  isTranslucent(action.selected) ? action[typed] : pressedGround(action.selected, ink, STEP);
+
 /** An outlined chip: its words, and its border, icon and delete glyph at full strength. */
-const outlined = (theme: ChipTheme, role: PaintedRole | undefined, state: ChipState): ChipColours => {
+const outlined = (theme: ChipTheme, role: PaintedRole | undefined, state: ChipState, selected: boolean | undefined): ChipColours => {
   const { text, action } = theme.palette;
-  const ground = { rest: undefined, pressed: action.hover, selected: action.selected }[state];
-  return {
-    ground,
-    words: held(theme, role ? roleSelectedWord(role) : text.primary, 'text', ground),
-    mark: held(theme, role ? roleSelectedMark(theme, role) : text.secondary, 'nonText', ground),
-  };
+  const [word, mark] = role ? [roleSelectedWord(role), roleSelectedMark(theme, role)] : [text.primary, text.secondary];
+  const [rest, pressed] = selected ? [action.selected, pressedSelected(theme, word, 'hover')] : [undefined, action.hover];
+  const ground = state === 'pressed' ? pressed : rest;
+  return { ground, words: held(theme, word, 'text', ground), mark: held(theme, mark, 'nonText', ground) };
 };
 
 /** A soft chip: the role's tint, and one ink on it for the words, the icon and the delete glyph. */
 const soft = (theme: ChipTheme, role: PaintedRole | undefined, state: ChipState): ChipColours => {
   const { text, action } = theme.palette;
-  const pressed = state === 'pressed';
-  const neutral = pressed ? action.hover : action.selected;
-  const ground = role ? roleWash(role, pressed ? SOFT_HOVER_ALPHA : SOFT_GROUND_ALPHA) : neutral;
+  const [rest, pressed] = role ? [roleWash(role, STEP.rest), rolePressedWash(role, STEP)] : [action.selected, pressedSelected(theme, text.secondary, 'hover')];
+  const ground = state === 'pressed' ? pressed : rest;
   const words = held(theme, role ? roleWashWord(role) : text.secondary, 'text', ground);
   return { ground, words, mark: words };
 };
@@ -92,7 +100,7 @@ const edgeOf = ({ main, outline, declared }: PaintedRole): string | undefined =>
 const filled = (theme: ChipTheme, color: ChipColor, role: (PaintedRole & FillRole) | undefined, state: ChipState): ChipColours => {
   const { text, action } = theme.palette;
   if (!role) {
-    const ground = state === 'pressed' ? action.focus : action.selected;
+    const ground = state === 'pressed' ? pressedSelected(theme, text.primary, 'focus') : action.selected;
     return { ground, words: held(theme, text.primary, 'text', ground), mark: held(theme, text.secondary, 'nonText', ground) };
   }
   const { fill, hover, ink } = controlPaint(theme, color, role);
@@ -103,16 +111,14 @@ const filled = (theme: ChipTheme, color: ChipColor, role: (PaintedRole & FillRol
 
 const painted = remember<ChipColours>(256);
 
-/** What a chip paints in `state`. A picked outlined chip keeps its ground under the pointer. */
-export const chipColours = (theme: ChipTheme, { variant, color, selected }: ChipLook, state: 'rest' | 'pressed'): ChipColours => {
-  const shown: ChipState = selected && variant === 'outlined' ? 'selected' : state;
-  return painted(
-    `${variant} ${color} ${shown}`,
+/** What a chip paints in `state`. */
+export const chipColours = (theme: ChipTheme, { variant, color, selected }: ChipLook, state: ChipState): ChipColours =>
+  painted(
+    `${variant} ${color} ${state} ${Boolean(selected)}`,
     () => {
       const role = roleOf(theme, color);
-      if (variant === 'outlined') return outlined(theme, role, shown);
-      return variant === 'soft' ? soft(theme, role, shown) : filled(theme, color, role, shown);
+      if (variant === 'outlined') return outlined(theme, role, state, selected);
+      return variant === 'soft' ? soft(theme, role, state) : filled(theme, color, role, state);
     },
     theme,
   );
-};

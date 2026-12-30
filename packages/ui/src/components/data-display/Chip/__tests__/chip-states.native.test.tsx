@@ -1,8 +1,9 @@
 /** Every state a native Chip can take is painted from the shared table (FUT-8232): at rest and held down. */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { COLOURS, SETTINGS, themeAt } from './chip-outlined-ink.cases';
+import { expectSeenStep, solvedAt, STEP_CASES, STEP_LOOKS } from './chip-press-step.cases';
 import { Chip } from '../Chip.native';
 import { type ChipLook, chipColours } from '../Chip.paint';
 import { UiProvider } from '../../../../provider/UiProvider.native';
@@ -44,6 +45,30 @@ describe.each(SETTINGS)('a native Chip in every state, %s, words at %s and marks
       expect(shown(), `${JSON.stringify(look)} at rest`).toEqual(told('rest'));
       fireEvent.mouseDown(screen.getByTestId('chip'), { button: 0 });
       await waitFor(() => expect(shown(), `${JSON.stringify(look)} held down`).toEqual(told('pressed')));
+      unmount();
+    }
+  });
+});
+
+describe.each(STEP_CASES)('a held native Chip where the tints are solved: $primary, $mode, words at $text', (setting) => {
+  const theme = solvedAt(setting);
+
+  it('moves its ground from the one at rest, and still reads on it', async () => {
+    for (const look of STEP_LOOKS) {
+      const pressedIn = vi.fn();
+      const { unmount } = render(
+        <UiProvider theme={theme}>
+          <Chip label="a" {...look} icon="i" selectable onPress={nothing} onPressIn={pressedIn} deletable onDelete={nothing} dataTestId="chip" />
+        </UiProvider>,
+      );
+      const drawn = () => {
+        const { border, ...rest } = shown();
+        return look.variant === 'outlined' ? { ...rest, border } : rest;
+      };
+      const rest = drawn();
+      fireEvent.mouseDown(screen.getByTestId('chip'), { button: 0 });
+      await waitFor(() => expect(pressedIn).toHaveBeenCalled());
+      expectSeenStep(theme, rest, drawn(), JSON.stringify(look));
       unmount();
     }
   });

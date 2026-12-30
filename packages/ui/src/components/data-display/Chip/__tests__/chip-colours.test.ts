@@ -58,6 +58,15 @@ describe.each(SETTINGS)('the colours of a chip, %s, words at %s and marks at %s'
     expect([...drawn].sort()).toEqual(['line', 'none']);
   });
 
+  it("take the theme's own wash under a press where the theme's washes are translucent", () => {
+    const theme = themeAt(mode, [text, nonText]);
+    const { hover, focus } = theme.palette.action;
+    const pressed = (look: ChipLook): string | undefined => chipColours(theme, look, 'pressed').ground;
+    expect(pressed({ variant: 'soft', color: 'neutral' })).toBe(hover);
+    expect(pressed({ variant: 'filled', color: 'neutral' })).toBe(focus);
+    for (const color of COLOURS) expect(pressed({ variant: 'outlined', color, selected: true }), color).toBe(hover);
+  });
+
   it('paint a filled chip in the brand exactly as typed', () => {
     for (const seed of SEEDS) {
       const theme = themeAt(mode, [text, nonText], seed);

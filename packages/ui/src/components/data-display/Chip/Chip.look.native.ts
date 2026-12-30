@@ -33,9 +33,9 @@ export interface ChipPaint {
 }
 
 /**
- * `Chip.paint.ts`'s colours, which the web reads too, as React Native styles. `selected` tints an OUTLINED chip, and a
- * press on it leaves its ground; a filled one is already solid. `dashed` dashes an outlined chip's border and is
- * ignored on the other variants. An `inline` one's ring is in the label's ink in every state, unless it is dashed.
+ * `Chip.paint.ts`'s colours, which the web reads too, as React Native styles. `selected` tints an OUTLINED chip; a
+ * filled one is already solid. `dashed` dashes an outlined chip's border and is ignored on the other variants. An
+ * `inline` one's ring is in the label's ink in every state, unless it is dashed.
  */
 export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor, selected: boolean, dashed = false, inline = false): ChipPaint {
   const outlined = variant === 'outlined';

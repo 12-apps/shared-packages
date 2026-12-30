@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { COLOURS, SETTINGS, themeAt } from './chip-outlined-ink.cases';
+import { expectSeenStep, solvedAt, STEP_CASES, STEP_LOOKS } from './chip-press-step.cases';
 import { Chip } from '../Chip';
 import { type ChipLook, chipColours } from '../Chip.paint';
 import { UiProvider } from '../../../../provider/UiProvider';
@@ -72,6 +73,28 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
       const told = chipColours(theme, { variant: 'filled', color }, 'pressed');
       same(disc.color, told.words, `${variant} initials`);
       same(disc.backgroundColor, told.ground, `${variant} disc`);
+      unmount();
+    }
+  });
+});
+
+describe.each(STEP_CASES)('a hovered Chip where the tints are solved: $primary, $mode, words at $text', (setting) => {
+  const theme = solvedAt(setting);
+
+  it('moves its ground from the one at rest, and still reads on it', () => {
+    for (const look of STEP_LOOKS) {
+      const { unmount } = render(
+        <UiProvider theme={theme}>
+          <Chip label="a" {...look} icon={<svg />} onClick={nothing} deletable onDelete={nothing} dataTestId="chip" />
+        </UiProvider>,
+      );
+      const chip = screen.getByTestId('chip');
+      const hovered = (part: string, property: string): string => emitted(chip, `.MuiChip-clickable:hover${part}`, property) ?? 'not emitted';
+      const { backgroundColor, color } = getComputedStyle(chip);
+      const glyph = hovered(' .MuiChip-deleteIcon', 'color');
+      const rest = { ground: backgroundColor, words: color, icon: color, glyph: color };
+      const pressed = { ground: hovered('', 'background-color'), words: hovered('', 'color'), icon: hovered(' .MuiChip-icon', 'color'), glyph };
+      expectSeenStep(theme, rest, look.variant === 'outlined' ? { ...pressed, border: hovered('', 'border-color') } : pressed, JSON.stringify(look));
       unmount();
     }
   });
