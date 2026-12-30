@@ -211,9 +211,12 @@ check(
 // ── The hourly heal spent its one retry: say so, with the run, in the headline ─
 const HEAL_RUN = "https://github.com/12-apps/shared-packages/actions/runs/52800000001";
 const healSpent = await alert({ plan: STUCK, env: { HEAL_EXHAUSTED: `auth-v1.22.0=${HEAL_RUN}` } });
+// The whole line of the issue body, compared exactly: the tag and the run URL,
+// each in its place (`creations[].body` is the raw JSON request).
+const HEAL_LINE = `- \`auth-v1.22.0\` — failed heal run: ${HEAL_RUN}`;
 check(
   "a tag whose hourly heal failed is named with the failed run's URL",
-  (healSpent.creations[0]?.body ?? "").includes(HEAL_RUN) && /auth-v1\.22\.0/.test(healSpent.creations[0]?.body ?? ""),
+  `${JSON.parse(healSpent.creations[0]?.body ?? "{}").body ?? ""}`.split("\n").some((line) => line === HEAL_LINE),
   `release-heal.mjs alerts through this script; the reader needs the run that failed. Body:\n    ${healSpent.creations[0]?.body}`,
 );
 check(
