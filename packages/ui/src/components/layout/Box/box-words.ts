@@ -2,6 +2,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { isAsTyped } from '../../../tokens/page-around';
 import { wordHere } from '../../../tokens/words-on-fill';
+import type { WordsAround } from '../../../platform/words-around';
 
 /**
  * The `color` a `Box` writes for the words that state none, which the page's body ink reaches by inheritance: the ink that
@@ -13,4 +14,14 @@ export const inheritedInkSx = (around: Theme, inside: Theme): SxProps<Theme>[] =
   if (inside === around) return [];
   const ink = wordHere(inside, 'primary');
   return ink !== inside.palette.text.primary || isAsTyped(around) ? [{ color: ink }] : [];
+};
+
+/**
+ * `text.wrapAnywhere` on the web box itself, which CSS hands down: the words that are no `Text` (a bare string, a widget
+ * the screen is given) break as a `Text` inside does. `false` stops what a box further out says.
+ */
+export const wordBreakSx = (text: WordsAround | undefined): SxProps<Theme>[] => {
+  const breaks = text?.wrapAnywhere;
+  if (breaks === undefined) return [];
+  return [{ overflowWrap: breaks === true ? 'anywhere' : breaks || 'normal' }];
 };

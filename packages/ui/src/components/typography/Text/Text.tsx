@@ -86,7 +86,7 @@ const DRAWN = [
  * as `textStep`: a type step, or a design px, which the styles turn into rem,
  * never a length they write as it came.
  */
-type TextLook = { textStep?: TextSize } & Pick<TextProps, (typeof DRAWN)[number]>;
+type TextLook = { textStep?: TextSize; wholeWords?: boolean } & Pick<TextProps, (typeof DRAWN)[number]>;
 
 // underline and strikethrough combine into one declaration rather than one
 // winning over the other.
@@ -103,7 +103,7 @@ type VariantStyles = CSSObject & { fontSize?: string };
 const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
   color: getColorFromTheme(theme, a),
   ...whiteSpaceOf(a),
-  overflowWrap: a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
+  overflowWrap: a.wholeWords ? 'normal' : a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
   fontSize: fontSizeFor(theme, a.textStep),
   lineHeight: a.lineHeight ?? stepFor(a.textStep)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],
@@ -255,11 +255,13 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     const testId = resolveTestId(others);
     // The drawing props go no further than `StyledText`, whose filter drops them.
     const props: Omit<typeof others, (typeof DRAWN)[number]> = withoutTestIdProps(others);
+    // A box that says `wrapAnywhere` hands it down in CSS too, so a text that says no has to write it.
+    const wholeWords = others.wrapAnywhere === false && Boolean(around.wrapAnywhere);
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
-        look={{ ...others, ...saidBy(others, around), textStep: size }}
+        look={{ ...others, ...saidBy(others, around), textStep: size, wholeWords }}
         {...(as && { as })}
         {...props}
       >

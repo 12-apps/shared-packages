@@ -10,7 +10,8 @@ export interface WordsAroundProps {
   /**
    * What the `Text` and `Heading` inside look like, in `Text`'s own names and values. What one states
    * for itself wins, then the nearest box, key by key. It reaches the caller's own words, never the
-   * inside of a library part, and not a bare string. Where it comes and goes, keep it written
+   * inside of a library part, and not a bare string; but on the web `wrapAnywhere` is written on the
+   * container too, and CSS hands it to everything inside. Where it comes and goes, keep it written
    * (`text={on ? words : undefined}`): a box given one it never had mounts its children again.
    */
   text?: WordsAround;
