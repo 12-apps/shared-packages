@@ -50,6 +50,27 @@ describe('Box (native): hover.lift', () => {
     expect(styleOf().transform).toBe('');
   });
 
+  it('waits for the answer of this visit, not of the one before', async () => {
+    const answers: ((reduced: boolean) => void)[] = [];
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockImplementation(() => new Promise((resolve) => void answers.push(resolve)));
+    const answer = async (visit: number, reduced: boolean): Promise<void> => {
+      await act(async () => answers[visit]?.(reduced));
+    };
+    render(<Box hover={{ lift: true }} dataTestId="box" />);
+    await point('pointerover');
+    await point('pointerout');
+    await point('pointerover');
+    await answer(0, false);
+    expect(styleOf().transform).toBe('');
+    await answer(1, false);
+    expect(styleOf().transform).toBe('translateY(-3px)');
+    await point('pointerout');
+    await point('pointerover');
+    expect(styleOf().transform).toBe('');
+    await answer(2, true);
+    expect(styleOf().transform).toBe('');
+  });
+
   it('keeps the box\'s own scale', async () => {
     device(false);
     render(<Box scale={0.5} hover={{ lift: true }} dataTestId="box" />);
