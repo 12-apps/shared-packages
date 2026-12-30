@@ -22,7 +22,7 @@ import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleGradient, roleHalo } from '../../../tokens/role-paint';
 import { disabledGround } from '../Input/Input.metrics';
-import { activeEdge, disabledGradient, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
+import { activeEdge, disabledGradient, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientFill, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -96,8 +96,6 @@ const glassVariant = (theme: Theme): CSSObject => ({
 });
 
 /** `gradient` variant: gradient fill with a masked gradient border. */
-const gradientFill = (theme: Theme, state: 'rest' | 'hover' | 'focused'): string => roleGradient(SELECT_GRADIENT.angleDeg, ...fieldTints(theme, 'gradient', state));
-
 const gradientVariant = (theme: Theme): CSSObject => ({
   background: gradientFill(theme, 'rest'),
   border: `${rem(theme, SELECT_GRADIENT.borderWidth)} solid transparent`,

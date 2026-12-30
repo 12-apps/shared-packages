@@ -16,7 +16,7 @@ import { muiFilledStyles } from '../focused-label';
 import { disabledGroundOf, frostedFieldStyles } from '../frosted-field';
 import { adornmentInk, disabledMark, fieldLook } from '../Input/Input.look.native';
 import { disabledGround, PLACEHOLDER_OPACITY } from '../Input/Input.metrics';
-import { disabledWordStyles, filledStyles, inputBaseStyles } from '../Input/Input.styles';
+import { disabledGradient, disabledWordStyles, filledStyles, gradientFill, inputBaseStyles } from '../Input/Input.styles';
 import { validityInk } from '../PhoneInput/PhoneInput.look';
 
 const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818CF8', '#0F766E', '#B91C1C', '#F59E0B', '#7C3AED', '#0284C7', '#4B5563', '#EA580C', '#111827', '#84CC16'];
@@ -25,11 +25,12 @@ const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818C
 const FIELDS = {
   glass: { ground: (theme: Theme) => disabledGround(theme, 'glass'), written: (theme: Theme) => inputBaseStyles(theme, 'glass') },
   filled: { ground: (theme: Theme) => disabledGround(theme, 'filled'), written: (theme: Theme) => filledStyles(theme) },
+  gradient: { ground: (theme: Theme) => disabledGround(theme, 'gradient'), written: (theme: Theme): CSSObject => ({ background: gradientFill(theme, 'rest'), ...disabledGradient(theme) }) },
   frosted: { ground: (theme: Theme) => disabledGroundOf(theme, 'frosted'), written: (theme: Theme) => frostedFieldStyles(theme)['& .MuiOutlinedInput-root'] as CSSObject },
   'mui-filled': { ground: (theme: Theme) => disabledGroundOf(theme, 'filled'), written: (theme: Theme) => (muiFilledStyles(theme)['& .MuiFilledInput-root'] ?? {}) as CSSObject },
 };
 const CASES = (['light', 'dark'] as const).flatMap((mode) =>
-  [4.5, 7].flatMap((text) => (['glass', 'filled', 'frosted', 'mui-filled'] as const).map((field) => ({ mode, text, field }))));
+  [4.5, 7].flatMap((text) => (['glass', 'filled', 'gradient', 'frosted', 'mui-filled'] as const).map((field) => ({ mode, text, field }))));
 
 /** The fills on which some disabled ink would read lower on the given tint: there the field keeps the theme's own. */
 const KEEP: Record<string, string[]> = { 'dark 4.5 frosted': ['#d8337b on #d8337b'], 'dark 7 frosted': ['#818CF8 on #818CF8'] };
@@ -69,7 +70,8 @@ describe.each(CASES)('a disabled $field field inside a filled Box, by $mode at $
   const moved = cases.filter((one) => one.ground.own.join() !== one.ground.given.join());
 
   it('paints the tint of its rest state, but for the fills named here, where an ink would read lower on it', () => {
-    expect(moved.length).toBeGreaterThan(0);
+    // Every dark gradient already leaves an ink that reads 4.5.
+    expect(moved.length > 0).toBe(`${at.mode} ${at.text} ${field}` !== 'dark 4.5 gradient');
     const keep = moved.filter((one) => disabledTints(one.theme, one.ground) === one.ground.own);
     expect(keep.map(({ name }) => name)).toEqual(KEEP[`${at.mode} ${at.text} ${field}`] ?? []);
     for (const one of moved.filter((all) => !keep.includes(all))) {
@@ -89,8 +91,8 @@ describe.each(CASES)('a disabled $field field inside a filled Box, by $mode at $
   });
 });
 
-describe.each(CASES.filter(({ field }) => field === 'glass' || field === 'filled'))('native: a disabled $field field, by $mode at $text', ({ field, ...at }) => {
-  const variant = field as 'glass' | 'filled';
+describe.each(CASES.filter(({ field }) => field === 'glass' || field === 'filled' || field === 'gradient'))('native: a disabled $field field, by $mode at $text', ({ field, ...at }) => {
+  const variant = field as 'glass' | 'filled' | 'gradient';
 
   it('paints the tint and the inks of the web', () => {
     for (const { name, fill, theme, ui } of boxes(at)) {

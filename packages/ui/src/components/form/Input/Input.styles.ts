@@ -8,6 +8,7 @@ import {
   type FILLED_WASH,
   FLOATING_LABEL,
   glassTint,
+  gradientStops,
   INPUT_BORDER,
   INPUT_GLASS,
   INPUT_GLOW,
@@ -22,11 +23,10 @@ import { type DisabledGround, disabledInk, disabledTints } from '../../../tokens
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
-import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
-import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
+import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
 
@@ -186,26 +186,18 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
   }
 };
 
-/** The two ends of the gradient fill, each a tint a word can lie on. */
-const gradientStops = ({ palette }: Theme, strength: number): [string, string] => [roleWash(palette.primary, strength), roleWash(palette.secondary, strength)];
-
-/**
- * A disabled gradient field keeps the see-through tint its disabled ink was read on: a solved tint is opaque, and the ink
- * fades into it. Written after the tint of every other state.
- */
-export const disabledGradient = ({ palette }: Theme): CSSObject => ({
-  '&.Mui-disabled': {
-    background: roleGradient(INPUT_GRADIENT.angleDeg, ...[palette.primary, palette.secondary].map(({ main }) => glassOf({ color: main, share: INPUT_GRADIENT.fill.rest }))),
-  },
+/** The tint of a disabled gradient field ({@link disabledGround}). Written after the tint of every other state. */
+export const disabledGradient = (theme: Theme): CSSObject => ({
+  '&.Mui-disabled': { background: roleGradient(INPUT_GRADIENT.angleDeg, ...disabledTints(theme, disabledGround(theme, 'gradient'))) },
 });
 
-/** The 135° fill between the two brand hues, at one of its three strengths. */
-const gradientFill = (theme: Theme, strength: number): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, strength));
+/** The 135° fill between the two brand hues, in one state. */
+export const gradientFill = (theme: Theme, state: FieldTint): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, state));
 
 // The border is a gradient painted behind the field and masked to a 2px ring,
 // since CSS cannot put a gradient on `border-color` directly.
 const gradientStyles = (theme: Theme): CSSObject => ({
-  background: gradientFill(theme, INPUT_GRADIENT.fill.rest),
+  background: gradientFill(theme, 'rest'),
   border: `${rem(theme, INPUT_GRADIENT.borderWidth)} solid transparent`,
   backgroundOrigin: 'border-box',
   backgroundClip: 'padding-box, border-box',
@@ -225,10 +217,10 @@ const gradientStyles = (theme: Theme): CSSObject => ({
     zIndex: -1,
   },
   '&:hover': {
-    background: gradientFill(theme, INPUT_GRADIENT.fill.hover),
+    background: gradientFill(theme, 'hover'),
   },
   '&.Mui-focused': {
-    background: gradientFill(theme, INPUT_GRADIENT.fill.focused),
+    background: gradientFill(theme, 'focused'),
     '&::before': {
       background: roleGradient(INPUT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
     },
@@ -248,10 +240,10 @@ export const browserControlSchemeStyles = (theme: Theme): CSSObject => ({
   },
 });
 
-/** The notched outline, inside a filled `Box` on the fill outside it and on what the field of `variant` paints inside. */
 /** The edge of a field in error: a tone of the role that stands out on what the field `paints` and on what lies around. */
 export const errorEdge = (theme: Theme, paints: Paints): string => edgeOnPaint(theme, roleLine(theme, theme.palette.error), paints, theme.palette.error.main);
 
+/** The notched outline, inside a filled `Box` on the fill outside it and on what the field of `variant` paints inside. */
 export const outlinedStyles = (theme: Theme, variant?: InputVariant): CSSObject => ({
   '& fieldset': {
     borderColor: edgeOnPaint(theme, fieldEdge(theme), [fieldTints(theme, variant, 'rest')]),
@@ -292,7 +284,7 @@ export const fieldTints = (theme: Theme, variant: InputVariant | undefined, stat
     case 'glass':
       return [glassTint(theme, state)];
     case 'gradient':
-      return gradientStops(theme, INPUT_GRADIENT.fill[state]);
+      return gradientStops(theme, state);
     default:
       return [];
   }

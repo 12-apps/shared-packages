@@ -1,6 +1,6 @@
 /**
  * The pane of a frosted field (AddressAutocomplete, PhoneInput) and MUI's own `filled` grey give way inside a filled
- * `Box` only where no ink reads on both halves of the label (FUT-8240).
+ * `Box` only where no ink reads on both halves of the label, and so does the fill of a gradient one (FUT-8240).
  */
 import { type Theme, createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
@@ -17,25 +17,32 @@ import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { muiFilledStyles, muiFilledTint } from '../focused-label';
 import { fieldWordStyles, frostedMenuStyles, paintsOf } from '../frosted-field';
 import { frostedCorners, frostedPaper } from '../frosted-paper';
+import { fieldLook } from '../Input/Input.look.native';
+import { gradientStops } from '../Input/Input.metrics';
+import { fieldPaints } from '../Input/Input.styles';
 import { countryWash, countryWords, paintedAs } from '../PhoneInput/PhoneInput.look';
 
 const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818CF8', '#0F766E', '#B91C1C', '#F59E0B', '#7C3AED', '#0284C7', '#4B5563', '#EA580C', '#111827', '#84CC16'];
 const AT = (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].map((text) => ({ mode, text })));
 
+const STATES = ['rest', 'hover', 'focused'] as const;
+
 /** What each field paints in its states, at rest, under the pointer and focused. */
 const FIELDS = {
   frosted: (theme: Theme): string[][] => [frostedCorners(theme, 'rest'), frostedCorners(theme, 'hover'), [frostedPaper(theme)]],
   filled: (theme: Theme): string[][] => [[muiFilledTint(theme, 'rest')], [muiFilledTint(theme, 'hover')], [muiFilledTint(theme, 'rest')]],
+  gradient: (theme: Theme): string[][] => STATES.map((state) => gradientStops(theme, state)),
 };
-const CASES = AT.flatMap((at) => (['frosted', 'filled'] as const).map((field) => ({ ...at, field })));
+const CASES = AT.flatMap((at) => (['frosted', 'filled', 'gradient'] as const).map((field) => ({ ...at, field })));
 
 const boxes = ({ mode, text }: (typeof AT)[number]) =>
   PRIMARIES.flatMap((primary) => {
-    const page: Theme = Object.assign(createTheme(muiThemeOptionsFrom({ ...createUiTheme({ mode, palette: { primary } }), contrast: { text } })), { contrast: { text } });
+    const tokens = { ...createUiTheme({ mode, palette: { primary } }), contrast: { text } };
+    const page: Theme = Object.assign(createTheme(muiThemeOptionsFrom(tokens)), { contrast: { text } });
     const { palette } = page;
     return [palette.primary.main, palette.success.main, palette.text.primary].map((typed) => {
       const fill = paintedOver([typed], [palette.background.paper])[0] ?? typed;
-      return { name: `${primary} on ${fill}`, fill, page, theme: wordsAsTyped(page, fill) };
+      return { name: `${primary} on ${fill}`, fill, page, theme: wordsAsTyped(page, fill), ui: wordsAsTyped(tokens, fill) };
     });
   });
 
@@ -49,7 +56,8 @@ describe.each(CASES)('a $field field inside a filled Box, by $mode at $text', (a
   const moved = cases.filter(({ fill, page }) => most(fill, drawn(page).flat()) < at.text);
 
   it('paints what the theme has wherever an ink reads on both halves, and gives way nowhere else', () => {
-    expect(moved.length).toBeGreaterThan(0);
+    // Every dark gradient already leaves an ink that reads 4.5.
+    expect(moved.length > 0).toBe(`${at.mode} ${at.text} ${at.field}` !== 'dark 4.5 gradient');
     expect(moved.length).toBeLessThan(cases.length);
     for (const one of cases) {
       if (moved.includes(one)) expect(most(one.fill, drawn(one.theme).flat()), one.name).toBeGreaterThanOrEqual(most(one.fill, drawn(one.page).flat()));
@@ -70,7 +78,7 @@ describe.each(CASES)('a $field field inside a filled Box, by $mode at $text', (a
       const own = drawn(page).map((tints) => paintedOver(tints, [fill]));
       const { white, black } = ABSOLUTE_INK;
       const typed = least(white, own.flat()) > least(black, own.flat()) ? white : black;
-      const value = wordOnPaint(theme, theme.palette.text.primary, paintsOf(theme, at.field));
+      const value = wordOnPaint(theme, theme.palette.text.primary, at.field === 'gradient' ? fieldPaints(theme, 'gradient') : paintsOf(theme, at.field));
       drawn(theme).forEach((tints, state) => expect(least(value, paintedOver(tints, [fill])), name).toBeGreaterThanOrEqual(Math.min(at.text, least(typed, own[state] ?? [])) - 0.005));
     }
   });
@@ -83,6 +91,21 @@ describe.each(AT)('by $mode at $text', (at) => {
       expect(given?.slice(0, 3), name).toEqual(own?.slice(0, 3));
       expect(given?.[3] ?? 1, name).toBeLessThanOrEqual(1);
       expect(frostedMenuStyles(theme).background, name).toBe(frostedMenuStyles(page).background);
+    }
+  });
+
+  it('a gradient field that gives way keeps the two hues of its fill, in one part, on web and native alike', () => {
+    for (const { name, page, theme, ui } of boxes(at)) {
+      const parts = STATES.flatMap((state) => {
+        const [own, given] = [page, theme].map((one) => gradientStops(one, state).map(rgbaValues));
+        expect(given?.map((stop) => stop.slice(0, 3)), name).toEqual(own?.map((stop) => stop.slice(0, 3)));
+        return (given ?? []).map((stop, end) => (stop[3] ?? 1) / (own?.[end]?.[3] ?? 1));
+      });
+      expect(Math.max(...parts) - Math.min(...parts), name).toBeLessThan(0.02);
+      if (at.text === 4.5) expect(Math.min(...parts), name).toBeGreaterThan(0);
+      for (const focused of [false, true]) {
+        expect(fieldLook(ui, 'gradient', 'md', { focused, error: false, disabled: false }).box.backgroundColor, name).toBe(gradientStops(theme, focused ? 'focused' : 'rest')[0]);
+      }
     }
   });
 

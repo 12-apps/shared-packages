@@ -13,6 +13,7 @@ import {
   INPUT_LINE_HEIGHT,
   UNDERLINE_COLOR,
   glassTint,
+  gradientStops,
   inputPadding,
   placeholderInk,
 } from './Input.metrics';
@@ -20,7 +21,6 @@ import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metr
 import { disabledInk, disabledTints } from '../../../tokens/disabled-ink';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
-import { glassOf } from '../../../tokens/glass';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import { edgeOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
@@ -184,10 +184,8 @@ function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState)
     case 'glass':
       return state.disabled ? disabledTints(theme, disabledGround(theme, variant))[0] : glassTint(theme, tinted);
     case 'gradient':
-      // The first stop of the web's 135° fill; React Native core has no gradient. A disabled field keeps the see-through
-      // tint its disabled inks were read on: a solved tint is opaque, and they fade into it.
-      if (state.disabled) return glassOf({ color: theme.palette.primary.main, share: INPUT_GRADIENT.fill.rest });
-      return roleWash(theme.palette.primary, state.focused ? INPUT_GRADIENT.fill.focused : INPUT_GRADIENT.fill.rest);
+      // The first stop of the web's 135° fill; React Native core has no gradient.
+      return state.disabled ? disabledTints(theme, disabledGround(theme, variant))[0] : gradientStops(theme, tinted)[0];
     default:
       return undefined;
   }

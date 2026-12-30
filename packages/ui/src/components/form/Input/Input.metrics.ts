@@ -1,11 +1,12 @@
 import type { InputVariant } from './Input.base';
 import { decomposeColor, recomposeColor } from '../../../tokens/color';
 import type { DisabledGround } from '../../../tokens/disabled-ink';
-import { tintGiving } from '../../../tokens/field-tint';
+import { fainter, partGiving, tintGiving } from '../../../tokens/field-tint';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { type Paints, wordOnPaint } from '../../../tokens/painted-ground';
+import { type PaintedRole, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { SIZE_VALUES, type SizeValue } from '../../../tokens/vocabulary';
 
@@ -238,7 +239,7 @@ export const INPUT_GLASS = {
 } as const;
 
 /** What a field's own tint reads of a theme: MUI's on the web, `UiTheme` on native. */
-type TintedTheme = Parameters<typeof tintGiving>[0] & { palette: { background: { paper: string }; action: { hover: string } } };
+type TintedTheme = Parameters<typeof tintGiving>[0] & { palette: { background: { paper: string }; action: { hover: string }; primary: PaintedRole; secondary: PaintedRole } };
 
 type TintState = 'rest' | 'hover' | 'focused' | 'disabled';
 
@@ -269,8 +270,31 @@ export const FILLED_WASH = { rest: 0.04, hover: 0.08, focused: 0.12 } as const;
 /** The grey a `filled` field paints in one state, on either renderer. */
 export const filledTint = (theme: TintedTheme, state: TintState): string => tintOf(theme, theme.palette.action.hover, FILLED_WASH, state);
 
+type Stops = [string, string];
+
+/** The two ends of the theme's own fill at `share`. */
+const washes = ({ palette }: TintedTheme, share: number): Stops => [roleWash(palette.primary, share), roleWash(palette.secondary, share)];
+
+/** The part of its fill a gradient field keeps on the fill of the `Box` around: the two hues are what it is known by, so both keep the same one. */
+const gradientPart = (theme: TintedTheme): number => partGiving(theme, Object.values(INPUT_GRADIENT.fill).map((share) => washes(theme, share)));
+
+/** The two ends of the fill a `gradient` field paints in one state, each a tint a word can lie on. React Native draws the first. */
+export const gradientStops = (theme: TintedTheme, state: Exclude<TintState, 'disabled'>): Stops => {
+  const [from, to] = washes(theme, INPUT_GRADIENT.fill[state]);
+  const part = gradientPart(theme);
+  return [fainter(from, part), fainter(to, part)];
+};
+
+/** A disabled gradient lies on the see-through tint its inks were read on, since a solved tint is opaque and they fade into it. It gives way as the other states do. */
+const disabledStops = (theme: TintedTheme): DisabledGround => {
+  const own = [theme.palette.primary, theme.palette.secondary].map(({ main }) => glassOf({ color: main, share: INPUT_GRADIENT.fill.rest }));
+  const part = gradientPart(theme);
+  return { own, given: own.map((stop) => fainter(stop, part)) };
+};
+
 /** What a disabled field of `variant` lies on: the tint of the theme, and the one its other states gave way to. */
 export const disabledGround = (theme: TintedTheme, variant?: InputVariant): DisabledGround => {
+  if (variant === 'gradient') return disabledStops(theme);
   if (variant !== 'glass' && variant !== 'filled') return { own: [], given: [] };
   const tint = variant === 'glass' ? glassTint : filledTint;
   return { own: [tint(theme, 'disabled')], given: [tint(theme, 'rest')] };
