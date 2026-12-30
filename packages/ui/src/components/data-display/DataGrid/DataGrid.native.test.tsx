@@ -355,7 +355,7 @@ describe('a DataGrid with no rows to show, in a box that says what its words loo
       return render(
         <UiProvider>
           <Box text={said ? { align: 'end', color: 'success', ink: 'onTint', noWrap: true } : undefined}>
-            <DataGrid copy={EN_US_DATA_GRID_COPY} columns={[{ field: 'name', headerName: 'Nome' }]} rows={[]} {...props} />
+            <DataGrid copy={EN_US_DATA_GRID_COPY} columns={[{ id: 'name', header: 'Nome' }]} rows={[]} emptyText="Nada" {...props} />
           </Box>
         </UiProvider>,
       ).container.innerHTML;

@@ -26,7 +26,6 @@ import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
 import { useKeptEnd } from './use-kept-end.native';
 import { useReveal } from './use-reveal.native';
-import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { wordsInside } from '../../../platform/words-around';

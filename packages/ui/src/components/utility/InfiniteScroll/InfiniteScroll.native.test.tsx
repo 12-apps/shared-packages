@@ -448,7 +448,9 @@ it('keeps its own end text in a box that says what its words look like, and lets
     render(
       <UiProvider>
         <Box text={said ? { align: 'end', color: 'danger', ink: 'onTint', noWrap: true } : undefined}>
-          <InfiniteScroll loadMore={vi.fn()} hasMore={false} endText="Fim"><Text testID="item">Ana</Text></InfiniteScroll>
+          <InfiniteScroll loadMore={vi.fn()} hasMore={false} loading={false} loadingText="Buscando" endText="Fim">
+            <Text testID="item">Ana</Text>
+          </InfiniteScroll>
         </Box>
       </UiProvider>,
     );
