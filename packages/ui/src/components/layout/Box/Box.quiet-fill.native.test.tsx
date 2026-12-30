@@ -34,7 +34,7 @@ quietFillCases({
     'the helper of a Select': { part: <Select value="a" options={OPTIONS} helperText={NOTE} />, says: [NOTE] },
     'a section Card': { part: <Card variant="section"><Text>Loud</Text><Text color="secondary">Quiet</Text></Card>, says: ['Loud', 'Quiet'] },
     'bare words in a section Card': { part: <Card variant="section">Plain</Card>, says: ['Plain'] },
-    Banner: { part: <Banner title="Title" description="Told" />, says: ['Title', 'Told'] },
-    'a critical Banner': { part: <Banner variant="critical" title="Title" description="Told" />, says: ['Title', 'Told'] },
+    Banner: { part: <Banner title="Title" description="Told" dismissLabel="Dismiss" />, says: ['Title', 'Told'] },
+    'a critical Banner': { part: <Banner variant="critical" title="Title" description="Told" dismissLabel="Dismiss" />, says: ['Title', 'Told'] },
   },
 });
