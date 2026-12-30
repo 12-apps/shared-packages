@@ -9,7 +9,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Chip } from '../Chip';
-import { outlinedColours } from '../Chip.paint';
+import { chipColours } from '../Chip.paint';
 
 const theme = createTheme();
 
@@ -39,12 +39,12 @@ describe('Chip dashed (web)', () => {
 
   it.each(['primary', 'warning', 'info', 'success'] as const)('dashes a %s outlined chip in the colour of its solid border', (color) => {
     renderIn(<Chip label="x" variant="outlined" color={color} dashed dataTestId={color} />);
-    expect(border(color)).toEqual(['1px', 'dashed', rgb(outlinedColours(theme, color, 'rest').mark)]);
+    expect(border(color)).toEqual(['1px', 'dashed', rgb(chipColours(theme, { variant: 'outlined', color }, 'rest').mark)]);
   });
 
   it('dashes a danger outlined chip in the colour of its solid border', () => {
     renderIn(<Chip label="x" variant="outlined" color="danger" dashed dataTestId="danger" />);
-    expect(border('danger')).toEqual(['1px', 'dashed', rgb(outlinedColours(theme, 'danger', 'rest').mark)]);
+    expect(border('danger')).toEqual(['1px', 'dashed', rgb(chipColours(theme, { variant: 'outlined', color: 'danger' }, 'rest').mark)]);
   });
 
   it('keeps an outlined chip without dashed solid', () => {

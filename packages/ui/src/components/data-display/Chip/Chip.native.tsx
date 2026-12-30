@@ -151,6 +151,7 @@ function ChipBody({
   const theme = useUiTheme();
   return (
     <>
+      {paint.edge ? <View testID={idFor('edge')} style={[paint.edge, { pointerEvents: 'none' }]} /> : null}
       <LeadingSlot
         metrics={metrics}
         variant={variant}

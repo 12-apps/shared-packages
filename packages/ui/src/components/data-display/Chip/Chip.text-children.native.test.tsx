@@ -3,7 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Chip } from './Chip.native';
-import { outlinedColours } from './Chip.paint';
+import { chipColours } from './Chip.paint';
 import { drawnColour, runLook, textOutsideText, textRun } from '../../../test-utils/bare-text';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -18,7 +18,7 @@ describe('Chip (native) text icon', () => {
     );
     expect(textOutsideText(container)).toEqual([]);
     const words = runLook(textRun(container, 'Etiqueta'))?.color;
-    const { mark } = outlinedColours(createUiTheme(), 'primary', 'rest');
+    const { mark } = chipColours(createUiTheme(), { variant: 'outlined', color: 'primary' }, 'rest');
     const ink = variant === 'outlined' ? drawnColour(mark) : words;
     expect(ink).toBeDefined();
     expect(runLook(textRun(container, '★'))?.color).toBe(ink);

@@ -3,6 +3,7 @@ import type * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { ChipProps } from '../Chip.types';
+import { POPOVER_DARK_LIFT } from '../../Popover/Popover.metrics';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
@@ -28,10 +29,13 @@ const PAGES = { light: { default: '#ffffff', paper: '#ffffff' }, dark: { default
 export const themeAt = (mode: (typeof MODES)[number], [text, nonText]: readonly [number, number], primary?: string): UiTheme =>
   createUiTheme({ mode, contrast: { text, nonText }, palette: { background: PAGES[mode], ...(primary && { primary }) } });
 
+/** A menu's or a dialog's paper in dark: the theme's own, lifted by the share of white the package lifts it by. */
+const raisedOver = (paper: string): string => inkOn(`rgba(255, 255, 255, ${POPOVER_DARK_LIFT})`, paper);
+
 /** The page, the paper and a dark raised surface, each bare and under a hovered and a selected row. */
 export const groundsOf = (theme: UiTheme, own = 'rgba(0, 0, 0, 0)'): string[] => {
   const { background, action } = theme.palette;
-  const flat = [background.default, background.paper, ...(theme.mode === 'dark' ? ['#383838'] : [])];
+  const flat = [background.default, background.paper, ...(theme.mode === 'dark' ? [raisedOver(background.paper)] : [])];
   return flat.flatMap((ground) => [ground, inkOn(action.hover, ground), inkOn(action.selected, ground)]).map((ground) => inkOn(own, ground));
 };
 

@@ -1,8 +1,11 @@
-import type { ChipColor } from './Chip.base';
+import type { ChipColor, ChipVariant } from './Chip.base';
+import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from './Chip.metrics';
+import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import type { UiContrast } from '../../../tokens/contrast.core';
 import type { InkTheme } from '../../../tokens/ink-for';
+import { solidRole } from '../../../tokens/palette-role';
 import { remember } from '../../../tokens/remember';
-import { type PaintedRole, roleSelectedMark, roleSelectedWord } from '../../../tokens/role-paint';
+import { type PaintedRole, roleSelectedMark, roleSelectedWord, roleWash, roleWashWord } from '../../../tokens/role-paint';
 import { heldOnFill } from '../../../tokens/words-on-fill';
 import { holdOnWash } from '../../typography/Text/Text.ink';
 
@@ -15,7 +18,7 @@ import { holdOnWash } from '../../typography/Text/Text.ink';
  */
 
 /** `pressed` is the web's hover and the native press. */
-export type ChipState = 'rest' | 'pressed' | 'selected';
+type ChipState = 'rest' | 'pressed' | 'selected';
 
 export interface ChipColours {
   /** The chip's own ground; none where it lets what is behind it through. */
@@ -24,6 +27,15 @@ export interface ChipColours {
   words: string;
   /** The border, the icon and the delete glyph. */
   mark: string;
+  /** The line inside a fill the page swallows, where the theme states one. */
+  edge?: string;
+}
+
+/** What a chip was asked to be. `selected` shows on an outlined chip alone. */
+export interface ChipLook {
+  variant: ChipVariant;
+  color: ChipColor;
+  selected?: boolean;
 }
 
 /** A theme of either renderer: MUI names the danger role `error`. */
@@ -31,13 +43,13 @@ export interface ChipTheme extends InkTheme {
   palette: InkTheme['palette'] & {
     mode: 'light' | 'dark';
     text: { primary: string; secondary: string };
-    action: { hover: string; selected: string };
+    action: { hover: string; selected: string; focus: string };
   };
 }
 
-type Roles = Partial<Record<Exclude<ChipColor, 'neutral'> | 'error', PaintedRole>>;
+type Roles = Partial<Record<Exclude<ChipColor, 'neutral'> | 'error', PaintedRole & FillRole>>;
 
-const roleOf = ({ palette }: ChipTheme, color: ChipColor): PaintedRole | undefined => {
+const roleOf = ({ palette }: ChipTheme, color: ChipColor): (PaintedRole & FillRole) | undefined => {
   if (color === 'neutral') return undefined;
   const roles = palette as Roles;
   return color === 'danger' ? (roles.error ?? roles.danger) : roles[color];
@@ -50,21 +62,52 @@ const held = (theme: ChipTheme, ink: string, as: keyof UiContrast, ground: strin
   return heldOnFill(theme, holdOnWash(ink, source, as), ground);
 };
 
+/** An outlined chip: its words, and its border, icon and delete glyph at full strength. */
+const outlined = (theme: ChipTheme, role: PaintedRole | undefined, state: ChipState): ChipColours => {
+  const { text, action } = theme.palette;
+  const ground = { rest: undefined, pressed: action.hover, selected: action.selected }[state];
+  return {
+    ground,
+    words: held(theme, role ? roleSelectedWord(role) : text.primary, 'text', ground),
+    mark: held(theme, role ? roleSelectedMark(theme, role) : text.secondary, 'nonText', ground),
+  };
+};
+
+/** A soft chip: the role's tint, and one ink on it for the words, the icon and the delete glyph. */
+const soft = (theme: ChipTheme, role: PaintedRole | undefined, state: ChipState): ChipColours => {
+  const { text, action } = theme.palette;
+  const pressed = state === 'pressed';
+  const neutral = pressed ? action.hover : action.selected;
+  const ground = role ? roleWash(role, pressed ? SOFT_HOVER_ALPHA : SOFT_GROUND_ALPHA) : neutral;
+  const words = held(theme, role ? roleWashWord(role) : text.secondary, 'text', ground);
+  return { ground, words, mark: words };
+};
+
+/** A filled chip: the role's `main` exactly as the theme states it, under the role's own ink. */
+const filled = (theme: ChipTheme, color: ChipColor, role: (PaintedRole & FillRole) | undefined, state: ChipState): ChipColours => {
+  const { text, action } = theme.palette;
+  if (!role) {
+    const ground = state === 'pressed' ? action.focus : action.selected;
+    return { ground, words: held(theme, text.primary, 'text', ground), mark: held(theme, text.secondary, 'nonText', ground) };
+  }
+  const { fill, hover, ink } = controlPaint(theme, color, role);
+  const ground = state === 'pressed' ? hover : fill;
+  const words = held(theme, ink, 'text', ground);
+  return { ground, words, mark: words, edge: (role.outline && solidRole(theme, role).outline) || undefined };
+};
+
 const painted = remember<ChipColours>(256);
 
-/** An outlined chip: its words, and its border, icon and delete glyph at full strength. */
-export const outlinedColours = (theme: ChipTheme, color: ChipColor, state: ChipState): ChipColours =>
-  painted(
-    `outlined ${color} ${state}`,
+/** What a chip paints in `state`. A picked outlined chip keeps its ground under the pointer. */
+export const chipColours = (theme: ChipTheme, { variant, color, selected }: ChipLook, state: 'rest' | 'pressed'): ChipColours => {
+  const shown: ChipState = selected && variant === 'outlined' ? 'selected' : state;
+  return painted(
+    `${variant} ${color} ${shown}`,
     () => {
       const role = roleOf(theme, color);
-      const { text, action } = theme.palette;
-      const ground = { rest: undefined, pressed: action.hover, selected: action.selected }[state];
-      return {
-        ground,
-        words: held(theme, role ? roleSelectedWord(role) : text.primary, 'text', ground),
-        mark: held(theme, role ? roleSelectedMark(theme, role) : text.secondary, 'nonText', ground),
-      };
+      if (variant === 'outlined') return outlined(theme, role, shown);
+      return variant === 'soft' ? soft(theme, role, shown) : filled(theme, color, role, shown);
     },
     theme,
   );
+};

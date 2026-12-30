@@ -1,31 +1,20 @@
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import type { ChipColor, ChipVariant, ChipWeight } from './Chip.base';
-import { inkOnWash } from './Chip.ink';
-import { type ChipColours, outlinedColours } from './Chip.paint';
+import { chipColours, type ChipColours } from './Chip.paint';
 import { tapReach } from '../../../platform/tap-reach';
 import {
   CHIP_INLINE,
   CHIP_LABEL_WEIGHTS,
   CHIP_DISABLED_OPACITY,
+  CHIP_EDGE_PX,
   CHIP_FONT_SIZE,
   CHIP_RADIUS,
   CHIP_SIZES,
-  DELETE_ICON_ALPHA,
-  DELETE_ICON_ON_COLOR_ALPHA,
-  OUTLINED_HOVER_ALPHA,
-  SOFT_GROUND_ALPHA,
-  SOFT_HOVER_ALPHA,
-  SOFT_WARNING_LIGHT_DARKEN,
   type ChipMuiSize,
   type ChipSizeMetrics,
 } from './Chip.metrics';
-import { alpha, darken } from '../../../tokens/color';
-import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
-
-/** MUI's `action.selectedOpacity`; its hover wash adds `OUTLINED_HOVER_ALPHA` on top. */
-const SELECTED_OPACITY = 0.08;
 
 export interface ChipPaint {
   container: ViewStyle;
@@ -35,93 +24,33 @@ export interface ChipPaint {
   /** A text icon's colour, where it is not the label's. */
   iconColor?: string;
   deleteColor: string;
+  /** The line inside a fill the page swallows, laid over the pill so that it takes no width. */
+  edge?: ViewStyle;
   /** The inks of a pressed chip, where its ground needs others. */
   pressedInk?: Pick<ChipPaint, 'label' | 'iconColor' | 'deleteColor'>;
 }
 
-/** `neutral` is MUI's `default`: no accent, the ink and the ramp instead. */
-const isAccented = (color: ChipColor): boolean => color !== 'neutral';
-
-function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
-  if (!isAccented(color)) {
-    return {
-      container: { backgroundColor: theme.palette.action.selected },
-      pressed: { backgroundColor: alpha(theme.palette.action.selected, SELECTED_OPACITY + OUTLINED_HOVER_ALPHA) },
-      label: { color: theme.palette.text.primary },
-      deleteColor: alpha(theme.palette.text.primary, DELETE_ICON_ALPHA),
-    };
-  }
-  const accent = theme.palette[color];
+/**
+ * `Chip.paint.ts`'s colours, which the web reads too, as React Native styles. `selected` tints an OUTLINED chip, and a
+ * press on it leaves its ground; a filled one is already solid. `dashed` dashes an outlined chip's border and is
+ * ignored on the other variants.
+ */
+export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor, selected: boolean, dashed = false): ChipPaint {
+  const outlined = variant === 'outlined';
+  const [rest, pressed] = (['rest', 'pressed'] as const).map((state) => chipColours(theme, { variant, color, selected }, state)) as [ChipColours, ChipColours];
+  const inks = ({ words, mark }: ChipColours) => ({
+    // A soft chip's state is read at a glance: the label is set semibold.
+    label: { color: words, ...(variant === 'soft' && { fontWeight: '600' as const }) },
+    iconColor: mark,
+    deleteColor: mark,
+  });
   return {
-    container: { backgroundColor: accent.main },
-    pressed: { backgroundColor: accent.hover ?? accent.dark },
-    label: { color: accent.contrastText },
-    deleteColor: alpha(accent.contrastText, DELETE_ICON_ON_COLOR_ALPHA),
-  };
-}
-
-/** The chip's ink on one of its soft washes, over the page and the paper. */
-const softInk = (theme: UiTheme, ink: string, wash: string): string =>
-  inkOnWash(theme, ink, wash, () => [theme.palette.background.default, theme.palette.background.paper], { white: WHITE, black: BLACK });
-
-function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
-  if (!isAccented(color)) {
-    const { selected, hover } = theme.palette.action;
-    const { secondary } = theme.palette.text;
-    const deleteColor = alpha(secondary, DELETE_ICON_ALPHA);
-    return {
-      container: { backgroundColor: selected },
-      pressed: { backgroundColor: hover },
-      label: { color: softInk(theme, secondary, selected), fontWeight: '600' },
-      deleteColor,
-      pressedInk: { label: { color: softInk(theme, secondary, hover), fontWeight: '600' }, deleteColor },
-    };
-  }
-  const accent = theme.palette[color];
-  // The ink that reads on a 14% tint: `dark` over a light page, `light` over a dark
-  // one; a light-mode warning darkens `dark` further, as the web does (FUT-4464).
-  const lightInk = color === 'warning' ? darken(accent.dark, SOFT_WARNING_LIGHT_DARKEN) : accent.dark;
-  const step = theme.mode === 'dark' ? accent.light : lightInk;
-  const [rest, held] = [alpha(accent.main, SOFT_GROUND_ALPHA), alpha(accent.main, SOFT_HOVER_ALPHA)];
-  // Then held at 4.5:1 on the ground each state paints, as the web's is.
-  const [ink, pressedInk] = [softInk(theme, step, rest), softInk(theme, step, held)];
-  return {
-    container: { backgroundColor: rest },
-    pressed: { backgroundColor: held },
-    label: { color: ink, fontWeight: '600' },
-    deleteColor: ink,
-    pressedInk: { label: { color: pressedInk, fontWeight: '600' }, deleteColor: pressedInk },
-  };
-}
-
-/** `Chip.paint.ts`'s outlined colours as styles. A press on a picked chip leaves its ground, as the web's hover does. */
-function outlinedPaint(theme: UiTheme, color: ChipColor, selected: boolean, dashed: boolean): ChipPaint {
-  const rest = outlinedColours(theme, color, selected ? 'selected' : 'rest');
-  const pressed = selected ? rest : outlinedColours(theme, color, 'pressed');
-  const inks = ({ words, mark }: ChipColours) => ({ label: { color: words }, iconColor: mark, deleteColor: mark });
-  return {
-    container: { backgroundColor: rest.ground ?? 'transparent', borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid', borderColor: rest.mark },
-    pressed: { backgroundColor: pressed.ground, borderColor: pressed.mark },
+    container: { backgroundColor: rest.ground ?? 'transparent', ...(outlined && { borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid', borderColor: rest.mark }) },
+    pressed: { backgroundColor: pressed.ground, ...(outlined && { borderColor: pressed.mark }) },
     ...inks(rest),
+    ...(rest.edge && { edge: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: rest.edge, borderRadius: CHIP_INLINE.radius } }),
     pressedInk: inks(pressed),
   };
-}
-
-/**
- * What MUI's chip paints, as React Native styles. `selected` tints an OUTLINED
- * chip with `action.selected` — a filled one is already solid, which is what
- * `Chip.styles.tsx` decided for the web. `dashed` dashes an outlined chip's
- * border and is ignored on the other variants.
- */
-export function chipPaint(
-  theme: UiTheme,
-  variant: ChipVariant,
-  color: ChipColor,
-  selected: boolean,
-  dashed = false,
-): ChipPaint {
-  if (variant === 'outlined') return outlinedPaint(theme, color, selected, dashed);
-  return variant === 'soft' ? softPaint(theme, color) : filledPaint(theme, color);
 }
 
 /** `tapFloor` on native: the press area reaches the shared tap floor ({@link tapReach}) round a shorter pill; the pill is drawn as is. */
@@ -226,7 +155,7 @@ export function chipInlineStyle(theme: UiTheme, { variant, color, selected, dash
     paddingLeft: CHIP_INLINE.paddingX,
     paddingRight: CHIP_INLINE.paddingX,
     ...(variant === 'outlined'
-      ? { borderWidth: CHIP_INLINE.borderWidth, ...(dashed ? {} : { borderColor: outlinedColours(theme, color, selected ? 'selected' : 'rest').words }) }
+      ? { borderWidth: CHIP_INLINE.borderWidth, ...(dashed ? {} : { borderColor: chipColours(theme, { variant, color, selected }, 'rest').words }) }
       : {}),
   };
   return { container, label: { paddingLeft: 0, paddingRight: 0 } };

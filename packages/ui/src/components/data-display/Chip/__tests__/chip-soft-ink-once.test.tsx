@@ -7,25 +7,20 @@ import { ThemeProvider, createTheme, useColorScheme, type Theme } from '@mui/mat
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { pageGrounds } from '../../../../tokens/page-grounds';
+import { holdOnWash } from '../../../typography/Text/Text.ink';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Chip } from '../Chip';
-import { inkOnWash } from '../Chip.ink';
 import { chipPaint } from '../Chip.look.native';
-import * as hover from '../../../form/Button/Button.hover';
+import { chipColours } from '../Chip.paint';
 
-// Real, only counted: the grounds are read each time an ink is worked out.
-vi.mock('../../../../tokens/page-grounds', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../../tokens/page-grounds')>();
-  return { ...real, pageGrounds: vi.fn(real.pageGrounds) };
-});
-vi.mock('../../../form/Button/Button.hover', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../form/Button/Button.hover')>();
-  return { ...real, heldText: vi.fn(real.heldText) };
+// Real, only counted: every ink of a chip is held through this one call.
+vi.mock('../../../typography/Text/Text.ink', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../typography/Text/Text.ink')>();
+  return { ...real, holdOnWash: vi.fn(real.holdOnWash) };
 });
 
 /** How many times an ink was worked out so far. */
-const worked = (): number => vi.mocked(pageGrounds).mock.calls.length;
+const worked = (): number => vi.mocked(holdOnWash).mock.calls.length;
 const dark = (secondary = '#A5AEA3'): Theme =>
   createTheme({ palette: { mode: 'dark', background: { default: '#1C231C', paper: '#283127' }, text: { secondary } } });
 
@@ -68,14 +63,13 @@ describe('the inks of a soft chip', () => {
   });
 
   it('are worked out again for another theme object, on its own grounds', () => {
-    const wash = 'rgba(255, 255, 255, 0.16)';
-    const absolutes = { white: '#fff', black: '#000' };
-    const [night, day] = [createTheme({ palette: { mode: 'dark' } }), createTheme()];
-    const ask = (theme: Theme): string => inkOnWash(theme, '#777777', wash, () => pageGrounds(theme), absolutes);
+    const [night, day] = [createUiTheme({ mode: 'dark' }), createUiTheme()];
+    const ask = (theme: typeof night): string => chipColours(theme, { variant: 'soft', color: 'success' }, 'rest').words;
     const [byNight, byDay] = [ask(night), ask(day)];
+    const before = worked();
     expect(byNight).not.toBe(byDay);
     expect([ask(night), ask(day)]).toEqual([byNight, byDay]);
-    expect(worked()).toBe(2);
+    expect(worked()).toBe(before);
   });
 
   it('follow a theme replaced by a copy with another page', () => {
@@ -123,13 +117,13 @@ describe('the inks of a soft chip', () => {
   });
 
   it('are worked out once per theme by the native chip too', () => {
-    const held = vi.mocked(hover.heldText);
     const theme = createUiTheme({ mode: 'dark' });
     const first = chipPaint(theme, 'soft', 'success', false);
-    expect(held).toHaveBeenCalledTimes(2);
+    const once = worked();
+    expect(once).toBeGreaterThan(0);
     expect(chipPaint(theme, 'soft', 'success', false)).toEqual(first);
-    expect(held).toHaveBeenCalledTimes(2);
+    expect(worked()).toBe(once);
     chipPaint(createUiTheme({ mode: 'dark' }), 'soft', 'success', false);
-    expect(held).toHaveBeenCalledTimes(4);
+    expect(worked()).toBe(2 * once);
   });
 });

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Chip } from '../Chip.native';
 import { chipPaint } from '../Chip.look.native';
-import { outlinedColours } from '../Chip.paint';
+import { chipColours } from '../Chip.paint';
 import { createUiTheme } from '../../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -26,7 +26,7 @@ describe('Chip dashed (native)', () => {
   it.each(['primary', 'warning', 'info', 'success', 'danger'] as const)('dashes a %s outlined chip in the colour of its solid border', (color) => {
     expect(chipPaint(theme, 'outlined', color, false, true).container).toMatchObject({
       borderStyle: 'dashed',
-      borderColor: outlinedColours(theme, color, 'rest').mark,
+      borderColor: chipColours(theme, { variant: 'outlined', color }, 'rest').mark,
     });
   });
 
