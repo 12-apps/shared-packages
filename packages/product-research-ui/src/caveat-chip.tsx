@@ -14,27 +14,18 @@
  * - the full text in the DOM, visually hidden, so every screen reader
  *   announces it WITH the chip instead of only while a tooltip happens to be
  *   open. That is also what makes the caveat assertable in a test without
- *   simulating hover.
+ *   simulating hover. A device needs no such text: there the tooltip's trigger
+ *   carries the explanation as its own hint, and both would be read.
  */
 import type { JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 import type { ColorValue } from '@12-apps/ui/tokens';
+import { VisuallyHidden } from '@12-apps/ui/utility/VisuallyHidden';
 
-/** Off-screen but in the accessibility tree — the standard sr-only recipe. */
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  padding: 0,
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;
+import { CAVEAT_WRAPPED } from './platform';
 
 interface CaveatChipProps {
   /** The compact visible label — what fits beside a supplier or a source name. */
@@ -42,7 +33,7 @@ interface CaveatChipProps {
   /** The full explanation: tooltip text AND the announced description. */
   hint: string;
   color?: Extract<ColorValue, 'warning' | 'danger'>;
-  /** Test id of the wrapper — the hook every surface's test asserts on. */
+  /** Test id of what opens the explanation — the hook every surface's test asserts on. */
   dataTestId: string;
 }
 
@@ -52,20 +43,20 @@ export function CaveatChip({
   color = 'warning',
   dataTestId,
 }: CaveatChipProps): JSX.Element {
+  if (!CAVEAT_WRAPPED) {
+    return (
+      <Tooltip title={hint} describeChild maxWidth={340}>
+        <Chip label={label} size="sm" variant="outlined" color={color} dataTestId={dataTestId} />
+      </Tooltip>
+    );
+  }
   return (
     // `describeChild`: the chip keeps its own label and GAINS the explanation,
     // rather than having it replace the label for screen readers.
     <Tooltip title={hint} describeChild maxWidth={340}>
-      <Box
-        component="span"
-        data-testid={dataTestId}
-        tabIndex={0}
-        sx={{ display: 'inline-flex', alignItems: 'center', cursor: 'help' }}
-      >
+      <Box flow="inline" align="center" cursor="help" tabIndex={0} dataTestId={dataTestId}>
         <Chip label={label} size="sm" variant="outlined" color={color} />
-        <Box component="span" sx={VISUALLY_HIDDEN}>
-          {hint}
-        </Box>
+        <VisuallyHidden>{hint}</VisuallyHidden>
       </Box>
     </Tooltip>
   );
