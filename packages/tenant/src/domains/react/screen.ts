@@ -64,6 +64,7 @@ function checkPack(value: unknown, key: string): void {
     if (pack[group] === undefined) continue;
     const bag = given.get(group) ?? requireBag(pack[group], `${key}.${group}`);
     given.set(group, bag);
+    if (bag[name] === undefined && TENANT_DOMAINS_OPTIONAL_COPY_KEYS.has(`${group}.${name}`)) continue;
     checkEntry(bag[name], kind, `${key}.${group}.${name}`);
   }
 }

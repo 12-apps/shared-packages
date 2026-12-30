@@ -11,7 +11,10 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import type { TxtPresence } from '../port';
 import { useDomainsScreen, type TenantDomainItem } from './context';
+import { txtCopyOf, type TenantDomainTxtCopy } from './copy';
+import { txtAnswerOf, txtAtTap, type TxtAnswer } from './txt';
 
 /** This row's own refused write: where it is told, and how it closes. */
 export interface RowRefusalState {
@@ -58,7 +61,7 @@ function VerifyButton({
   );
 }
 
-/** A live row's answer to its re-verify: found, too many tries, or not in the plan. */
+/** A live row's answer to its re-verify: found (or what the host said it saw), too many tries, or not in the plan. */
 export type RowAnswer = 'found' | 'plan' | 'rate' | null;
 
 /**
@@ -180,6 +183,51 @@ function RateAnswer({ refusal, onClose }: { refusal: RowRefusalState; onClose: (
   );
 }
 
+const TXT_ANSWER_VARIANT = {
+  firstMiss: 'warning',
+  stillMissing: 'warning',
+  stillDown: 'danger',
+  unknown: 'info',
+} as const;
+
+/**
+ * A re-verify that did not find the TXT record (FUT-9526), or could not ask:
+ * the count starts now, the date stays the same, the domain stays down and
+ * where the store still answers, or try again. Told politely: the focus stays
+ * on Verificar.
+ */
+function TxtAnswerAlert({
+  answer,
+  words,
+  platformAddress,
+  onClose,
+}: {
+  answer: Exclude<TxtAnswer, { kind: 'found' }>;
+  words: TenantDomainTxtCopy;
+  platformAddress?: string;
+  onClose: () => void;
+}): JSX.Element {
+  const { copy } = useDomainsScreen();
+  const description =
+    answer.kind === 'firstMiss'
+      ? words.verifyFirstMiss
+      : answer.kind === 'stillMissing'
+        ? words.verifyStillMissing(answer.until)
+        : answer.kind === 'stillDown'
+          ? words.verifyStillDown(platformAddress ?? null)
+          : words.verifyUnknown;
+  return (
+    <Alert
+      variant={TXT_ANSWER_VARIANT[answer.kind]}
+      announce="polite"
+      description={description}
+      action={<CloseAction label={copy.closeAlert} onClose={onClose} testId="domain-verify-txt-close" />}
+      data-testid="domain-verify-txt"
+      data-answer={answer.kind}
+    />
+  );
+}
+
 /**
  * The answer of a live row's re-verify, in the row: found (the TXT record was
  * seen again, so the last verify time moved), too many tries, or not in the
@@ -189,14 +237,21 @@ function RateAnswer({ refusal, onClose }: { refusal: RowRefusalState; onClose: (
 export function ReVerifyAnswer({
   reVerify,
   refusal,
+  platformAddress,
 }: {
   reVerify: ReVerifyState;
   refusal: RowRefusalState | null;
+  /** The tenant's platform address: where a domain taken down still answers. */
+  platformAddress?: string;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
   const { found, close: onCloseFound, handBack: onClosed } = reVerify;
   const live = copy.active;
   if (live === undefined) return null;
+  const close = () => {
+    onClosed();
+    onCloseFound();
+  };
   if (refusal?.reason === 'rate') {
     const onDismiss = refusal.onDismiss;
     return (
@@ -216,39 +271,63 @@ export function ReVerifyAnswer({
       </Text>
     );
   }
+  const words = txtCopyOf(live);
+  if (reVerify.told !== null && reVerify.told.kind !== 'found' && words !== null) {
+    return <TxtAnswerAlert answer={reVerify.told} words={words} platformAddress={platformAddress} onClose={close} />;
+  }
   if (!found) return null;
   return (
     <Alert
       variant="success"
       description={live.verifyFound}
       action={
-        <CloseAction
-          label={copy.closeAlert}
-          onClose={() => {
-            onClosed();
-            onCloseFound();
-          }}
-          testId="domain-verify-found-close"
-        />
+        <CloseAction label={copy.closeAlert} onClose={close} testId="domain-verify-found-close" />
       }
       data-testid="domain-verify-found"
     />
   );
 }
 
+/** What the host's `settled` hands back once the verify's re-read is in: what it saw of the TXT record, or null for nothing to tell. */
+export type TenantDomainVerifyAnswer = { txt: TxtPresence } | null;
+
 /**
- * Did the re-verify this row asked for find the TXT record? Only a successful
- * verify writes `verifiedAt`, so a time newer than the one at the tap says so;
- * a verify that did not see it leaves the time as it was.
+ * Did the re-verify this row asked for find the TXT record? A host that says
+ * what the verify saw (`settle`, FUT-9526) is answered with it, read against
+ * the row as it was at the tap; null tells nothing of the row's own. Without
+ * it: only a successful verify writes `verifiedAt`, so a time newer than the
+ * one at the tap says so; a verify that did not see it leaves the time as it was.
  */
 export function useReVerifyFound(domain: TenantDomainItem, busy: boolean) {
   const [asked, setAsked] = useState<{ at: string | null } | null>(null);
+  /** What the host said the verify saw: undefined until it says, null for nothing to tell. */
+  const [said, setSaid] = useState<TxtAnswer | null | undefined>(undefined);
   const focusBack = useRef(false);
-  const found = asked !== null && !busy && domain.verifiedAt !== null && domain.verifiedAt !== asked.at;
+  /** Each ask's turn: a `settled` from an earlier tap is not this one's answer. */
+  const turn = useRef(0);
+  const told = asked !== null && !busy && said !== undefined ? said : null;
+  const found =
+    said === undefined
+      ? asked !== null && !busy && domain.verifiedAt !== null && domain.verifiedAt !== asked.at
+      : told?.kind === 'found';
   return {
     found,
-    ask: () => setAsked({ at: domain.verifiedAt }),
-    close: () => setAsked(null),
+    /** The host's answer, once in and the row no longer busy. */
+    told,
+    /** Asks again; what it returns is the write's `settled`, which reads the answer against the row now. */
+    ask: () => {
+      const tap = txtAtTap(domain);
+      const mine = ++turn.current;
+      setAsked({ at: domain.verifiedAt });
+      setSaid(undefined);
+      return (answer: TenantDomainVerifyAnswer) => {
+        if (mine === turn.current) setSaid(answer === null ? null : txtAnswerOf(answer.txt, tap));
+      };
+    },
+    close: () => {
+      setAsked(null);
+      setSaid(undefined);
+    },
     /** Set by a close the person made; Verificar takes the focus back. */
     focusBack,
     handBack: () => {

@@ -135,6 +135,10 @@ describe('a live domain: the three checks', () => {
       <Card
         domain={item({
           dnsPointsHere: false,
+          dnsRecords: {
+            verification: { type: 'TXT', name: '_check', fqdn: '_check.example.net', values: ['tok-123'] },
+            pointing: [{ type: 'A', name: '@', fqdn: 'example.net', values: ['203.0.113.10'] }],
+          },
           names: [
             { hostname: 'example.net', dnsPointsHere: true },
             { hostname: 'www.example.net', dnsPointsHere: false },
@@ -145,9 +149,10 @@ describe('a live domain: the three checks', () => {
     expect(check('pointing').dataset.state).toBe('warn');
     expect(check('pointing').textContent).toContain('«pointingNot www.example.net»');
     expect(check('pointing').textContent).not.toContain('«pointingPair»');
-    // The record and its warning stay the row's own, told once, never inside the check.
-    expect(screen.getAllByTestId('domain-not-pointed')).toHaveLength(1);
-    expect(within(check('pointing')).queryAllByTestId('domain-not-pointed')).toHaveLength(0);
+    // One warning, the check's (FUT-9526): the record to publish sits inside it, and no second warning below.
+    expect(screen.queryAllByTestId('domain-not-pointed')).toHaveLength(0);
+    expect(within(check('pointing')).getAllByTestId('domain-dns-target')).toHaveLength(1);
+    expect(screen.getAllByTestId('domain-dns-target')).toHaveLength(1);
   });
 
   it('an unknown pointing is "not checked yet", never a problem', () => {
@@ -187,7 +192,11 @@ describe('a live domain: Verificar and its answers', () => {
     render(<Card run={run} />);
     expect(screen.getByTestId('domain-remove')).toBeTruthy();
     fireEvent.click(screen.getByTestId('domain-verify'));
-    expect(run).toHaveBeenCalledWith({ kind: 'verify', domain: expect.objectContaining({ id: 'd1' }) });
+    expect(run).toHaveBeenCalledWith({
+      kind: 'verify',
+      domain: expect.objectContaining({ id: 'd1' }),
+      settled: expect.any(Function),
+    });
   });
 
   it('while it runs the button says "Verificando…" and takes no second tap', () => {

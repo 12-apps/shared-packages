@@ -46,6 +46,14 @@ export interface TenantDomainItem {
   archivedBy: { userId: string; name: string | null } | null;
   verifiedAt: string | null;
   createdAt: string;
+  /**
+   * Since when the TXT record has been missing from the provider (ISO), while
+   * the domain is still up; absent or null, it was seen (FUT-9526). Seven
+   * days on, the domain is taken down.
+   */
+  txtMissingSince?: string | null;
+  /** When the domain was taken down for the missing TXT record (ISO), on a FAILED domain; absent or null, it was not. */
+  takenDownAt?: string | null;
 }
 
 /**

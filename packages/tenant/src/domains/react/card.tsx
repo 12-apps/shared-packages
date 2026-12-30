@@ -22,11 +22,17 @@ import { DomainsScreenProvider, useDomainsScreen, type TenantDomainItem, type Te
 import type { TenantDomainPairCopy, TenantDomainsCopy } from './copy';
 import { PointingRecord, domainName } from './records';
 import { RemovedList } from './removed';
+import type { TenantDomainVerifyAnswer } from './reverify';
 import { DomainRow, type RowRefusalState } from './row';
 
-/** One write on one domain. `settled` answers after the host's re-read: a restore reveals its row. */
+/**
+ * One write on one domain. `settled` answers after the host's re-read: a
+ * restore reveals its row; a verify says what it saw of the TXT record
+ * (FUT-9526), or null when it has nothing to tell (a refusal is told by
+ * `writes.errors`). A host that never calls it keeps today's answers.
+ */
 export type TenantDomainWrite<D extends TenantDomainItem> =
-  | { kind: 'verify'; domain: D }
+  | { kind: 'verify'; domain: D; settled?: (answer: TenantDomainVerifyAnswer) => void }
   | { kind: 'restore'; domain: D; settled?: (refusal: string | null) => void }
   | { kind: 'principal'; domain: D; principal: 'root' | 'www' };
 
@@ -168,7 +174,7 @@ function CardBody<D extends TenantDomainItem>({
             onRevealed={doneRevealing}
             platformAddress={platformAddress}
             onShowPlans={onShowPlans}
-            onVerify={() => run({ kind: 'verify', domain })}
+            onVerify={(settled) => run({ kind: 'verify', domain, settled })}
             onPrincipal={(principal) => run({ kind: 'principal', domain, principal })}
             onRemove={() => remove(domain)}
           />

@@ -24,7 +24,16 @@ import {
   removalConsequence,
   statusLabelFor,
 } from './records';
-import { ReVerifyAnswer, VerifyControl, useReVerifyFound, type RowAnswer, type RowRefusalState } from './reverify';
+import {
+  ReVerifyAnswer,
+  VerifyControl,
+  useReVerifyFound,
+  type RowAnswer,
+  type RowRefusalState,
+  type TenantDomainVerifyAnswer,
+} from './reverify';
+import { isTakenDown, txtStateOf } from './txt';
+import { txtCopyOf } from './copy';
 
 export type { RowRefusalState } from './reverify';
 
@@ -73,6 +82,7 @@ export function RowRefusal({
 function DomainActions({
   domain,
   pending,
+  live,
   busy,
   disabled,
   answer,
@@ -83,6 +93,8 @@ function DomainActions({
 }: {
   domain: TenantDomainItem;
   pending: boolean;
+  /** Drawn as a live row (ACTIVE, or taken down for its TXT record): verified again with the live row's answers. */
+  live: boolean;
   busy: boolean;
   disabled: boolean;
   /** The live row's answer to its re-verify; `rate` holds the button until it is closed. */
@@ -97,7 +109,7 @@ function DomainActions({
   return (
     <Stack direction="row" spacing={1}>
       <VerifyControl
-        pending={pending}
+        pending={pending && !live}
         busy={busy}
         disabled={disabled}
         answer={answer}
@@ -173,11 +185,20 @@ const STATUS_CHIP_SX = {
  */
 function StatusChip({ domain }: { domain: TenantDomainItem }): JSX.Element {
   const { copy } = useDomainsScreen();
-  const serving = domain.status === 'ACTIVE' && domain.dnsPointsHere !== false;
-  const label = statusLabelFor(domain, copy.records);
+  const words = txtCopyOf(copy.active);
+  const txt = words === null ? ({ kind: 'seen' } as const) : txtStateOf(domain);
+  const serving = domain.status === 'ACTIVE' && domain.dnsPointsHere !== false && txt.kind === 'seen';
+  // The TXT record gone says when the domain goes down, amber; taken down for it, red (FUT-9526).
+  const label =
+    words === null || txt.kind === 'seen'
+      ? statusLabelFor(domain, copy.records)
+      : txt.kind === 'down'
+        ? words.takenDownChip
+        : words.txtMissingChip(txt.until);
+  const color = txt.kind === 'down' ? 'danger' : serving ? 'success' : 'warning';
   return (
     <Box component="span" title={label} sx={STATUS_CHIP_SX}>
-      <Chip label={label} size="sm" variant="outlined" color={serving ? 'success' : 'warning'} dataTestId="domain-status" />
+      <Chip label={label} size="sm" variant="outlined" color={color} dataTestId="domain-status" />
     </Box>
   );
 }
@@ -251,7 +272,8 @@ interface DomainRowProps {
   platformAddress?: string;
   /** Opens the plans, from a live row whose plan leaves its verify out. */
   onShowPlans?: () => void;
-  onVerify: () => void;
+  /** Runs the verify; `settled` is how the host says what it saw (FUT-9526). */
+  onVerify: (settled: (answer: TenantDomainVerifyAnswer) => void) => void;
   onPrincipal: (principal: 'root' | 'www') => void;
   onRemove: () => Promise<void>;
 }
@@ -286,26 +308,29 @@ export function DomainRow({
   const { copy } = useDomainsScreen();
   const pending = domain.status !== 'ACTIVE';
   const row = useReveal(reveal, onRevealed);
-  const live = pending ? undefined : copy.active;
+  // A domain taken down for its TXT record is drawn as the live row it was, in red (FUT-9526).
+  const live = !pending || (isTakenDown(domain) && txtCopyOf(copy.active) !== null) ? copy.active : undefined;
   const reVerify = useReVerifyFound(domain, busy);
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
   const actions = (
     <DomainActions
       domain={domain}
       pending={pending}
+      live={live !== undefined}
       busy={busy}
       disabled={disabled}
-      answer={answered?.reason ?? (reVerify.found ? 'found' : null)}
+      answer={answered?.reason ?? (reVerify.found || reVerify.told !== null ? 'found' : null)}
       focusBack={reVerify.focusBack}
       onShowPlans={onShowPlans}
-      onVerify={() => {
-        reVerify.ask();
-        onVerify();
-      }}
+      onVerify={() => onVerify(reVerify.ask())}
       onRemove={onRemove}
     />
   );
-  const principal = <RowPrincipal domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />;
+  // A domain taken down answers at neither name: no principal to pick until it is back.
+  const principal =
+    live !== undefined && isTakenDown(domain) ? null : (
+      <RowPrincipal domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
+    );
 
   return (
     <Box
@@ -323,9 +348,9 @@ export function DomainRow({
           // The live row, as drawn (FUT-6499): its checks, what still needs doing, the
           // answer and the buttons, then where it answers.
           <>
-            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} />
-            <RowRecords domain={domain} dnsTargets={dnsTargets} />
-            <ReVerifyAnswer reVerify={reVerify} refusal={answered} />
+            {/* Each record it needs sits in its check: one warning per problem, not three (FUT-9526). */}
+            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} dnsTargets={dnsTargets} />
+            <ReVerifyAnswer reVerify={reVerify} refusal={answered} platformAddress={platformAddress} />
             {told('other')}
             {actions}
             {principal}
