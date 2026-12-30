@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 
 import { plotHeightPx, presetOf } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
-import { uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
 import { accentFor, rem, remPx } from '../../../tokens/scales';
 
 /**

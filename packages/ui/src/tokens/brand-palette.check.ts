@@ -1,6 +1,7 @@
 import { BODY_INK, DISC_OPACITY, MARK_MARGIN, PROMO_OPACITY, TEXT_MARGIN } from './brand-palette.constants';
+import { raisedPaper } from './brand-palette.ground';
 import { overPhotos } from './brand-palette.roles';
-import type { BelowDeclared } from './brand-palette.types';
+import type { BelowDeclared, BrandPalette } from './brand-palette.types';
 import { exactLuminance, isReadable, ratioOf, rgbValues } from './color';
 import type { UiContrast } from './contrast.core';
 import { inkOn } from './hold-contrast';
@@ -24,7 +25,9 @@ type Kind = keyof typeof HELD_AT;
 /** An ink, what it is, and the grounds it stands on, each by its path in the palette. */
 type Stated = readonly [ink: string, kind: Kind, grounds: readonly string[]];
 
-const PLAIN = ['background.default', 'background.paper'];
+/** The card's paper as MUI lightens it by night. */
+const RAISED = 'background.paper raised';
+const PLAIN = ['background.default', 'background.paper', RAISED];
 const OVER_PHOTOS = [' over black', ' over white'];
 const photosUnder = (path: string): string[] => OVER_PHOTOS.map((photo) => path + photo);
 const fillsOf = (role: string): string[] => ['main', 'dark', 'light', 'hover'].map((shade) => `${role}.${shade}`);
@@ -71,7 +74,7 @@ const PAIRS: readonly Stated[] = /* @__PURE__ */ [
   ['common.white', 'text', greys([600, 700, 800, 900])],
 ];
 
-/** Every colour of `palette` by its path, and the two that are painted see-through over a photograph as they show there. */
+/** Every colour of `palette` by its path, the two that are painted see-through over a photograph as they show there, and a dark card's raised paper. */
 function coloursOf(palette: object): Map<string, string> {
   const colours = new Map<string, string>();
   const read = (value: unknown, path: string): void => {
@@ -83,6 +86,8 @@ function coloursOf(palette: object): Map<string, string> {
     const fill = colours.get(path);
     if (fill) overPhotos(fill, opacity).forEach((shown, i) => colours.set(path + (OVER_PHOTOS[i] ?? ''), shown));
   }
+  const paper = colours.get('background.paper');
+  if (paper && colours.get('mode') === 'dark') raisedPaper('dark', paper).forEach((raised) => colours.set(RAISED, raised));
   return colours;
 }
 
@@ -108,3 +113,11 @@ export function belowDeclaredIn(palette: object, contrast: UiContrast): BelowDec
     });
   });
 }
+
+const STATUSES = ['success', 'warning', 'error', 'info'] as const;
+
+/** `palette` with each status' own colour named as the word it also is. */
+export const wordsNamed = (palette: Omit<BrandPalette, 'uiPalette' | 'belowDeclared'>): object => ({
+  ...palette,
+  ...Object.fromEntries(STATUSES.map((status) => [status, { ...palette[status], text: palette[status].main }])),
+});

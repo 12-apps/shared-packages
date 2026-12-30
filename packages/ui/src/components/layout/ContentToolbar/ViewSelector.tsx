@@ -18,7 +18,7 @@ import type SvgIcon from '@mui/material/SvgIcon/index.js';
 import React, { useState } from 'react';
 
 import type { ViewMode, ViewSelectorProps } from './ContentToolbar.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_CONTENT_TOOLBAR_LABELS } from '../../../copy/en-US.content-toolbar';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
@@ -45,8 +45,8 @@ export function ViewSelector({
   zoom,
   onZoomChange,
   cardSizeLabel,
-  gridViewLabel = EN_US_UI_LABELS.contentToolbar.gridView,
-  listViewLabel = EN_US_UI_LABELS.contentToolbar.listView,
+  gridViewLabel = EN_US_CONTENT_TOOLBAR_LABELS.gridView,
+  listViewLabel = EN_US_CONTENT_TOOLBAR_LABELS.listView,
 }: ViewSelectorProps): React.JSX.Element {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const open = Boolean(anchorEl);

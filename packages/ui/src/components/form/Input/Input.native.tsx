@@ -23,7 +23,7 @@ import type { InputProps } from './Input.types.native';
 import { typedAndSubmitted } from './Input.return-key.native';
 import { holdsControl, nodeHolds } from '../../../platform/node-holds.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
@@ -263,7 +263,7 @@ export const fieldOnlyWords = (props: Adorned): boolean => drawn(props).every((n
 export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) => {
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
-    align, weight, tabularNums, fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
+    align, weight, tabularNums, fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_COMMON_LABELS.loading, disabled, required,
     style, inputStyle, inputRef: _inputRef, focusOnMount, onSubmit, onSubmitEditing, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 

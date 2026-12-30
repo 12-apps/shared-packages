@@ -1,6 +1,7 @@
 import { LIGHTNESS_STEP, NEUTRALS, type NeutralStops, PAGE_BAND, SELECTED } from './brand-palette.constants';
-import { cap, type Direction, lch, minContrast, type Oklch, over, rgbToOklch } from './brand-palette.math';
+import { cap, type Direction, lch, minContrast, type Oklch, over, rgbToOklch, WHITE } from './brand-palette.math';
 import type { BrandPaletteMode } from './brand-palette.types';
+import { overlayAlpha } from './raised-paper.core';
 
 /** THE GROUND OF A SOLVED PALETTE. It is chosen first, and every ink of `./brand-palette.roles` is solved on it. */
 
@@ -20,7 +21,9 @@ export interface Ground {
   stops: NeutralStops;
   page: string;
   paper: string;
-  /** `page` and `paper`. */
+  /** `page` and `paper`: what a fill is seen on. */
+  flat: readonly string[];
+  /** What a word, a mark and a line are held on: `flat`, and by night the {@link raisedPaper} too. */
   surfaces: readonly string[];
   hover: string;
   selected: string;
@@ -66,6 +69,9 @@ function stopsUnder(mode: BrandPaletteMode, primary: Typed, secondary: Typed, no
   return steps.filter(inBand).map((by) => (by === 0 ? today : moved(today, by))).find(holds) ?? today;
 }
 
+/** The paper of a card, which by night MUI lightens at elevation 1: `raisedEdgeColor(paper, 1)`, as hex. Nothing by day. */
+export const raisedPaper = (mode: BrandPaletteMode, paper: string): string[] => (mode === 'dark' ? [over(WHITE, paper, overlayAlpha(1))] : []);
+
 /** The grounds two colours are painted on, in `mode`, at the theme's `nonText`. */
 export function groundOf(mode: BrandPaletteMode, primary: Typed, secondary: Typed, nonText: number): Ground {
   const stops = stopsUnder(mode, primary, secondary, nonText);
@@ -77,7 +83,8 @@ export function groundOf(mode: BrandPaletteMode, primary: Typed, secondary: Type
     stops,
     page,
     paper,
-    surfaces: [page, paper],
+    flat: [page, paper],
+    surfaces: [page, paper, ...raisedPaper(mode, paper)],
     hover: lch(hover[0], cap(hover[1], secondary), secondary.H),
     selected: over(primary.hex, paper, SELECTED),
     focus: lch(hover[0] + stops.focusStep, cap(hover[1], secondary), secondary.H),

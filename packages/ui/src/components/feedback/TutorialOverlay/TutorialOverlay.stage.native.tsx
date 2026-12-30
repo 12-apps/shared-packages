@@ -14,7 +14,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import { cssEasing } from '../../utility/Transition/Transition.easing.native';
 import { TRANSITION_EASINGS } from '../../utility/Transition/Transition.metrics';

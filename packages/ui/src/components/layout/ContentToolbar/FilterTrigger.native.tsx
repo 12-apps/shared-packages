@@ -4,7 +4,7 @@ import type { FilterTriggerProps } from './ContentToolbar.types';
 import { filterToggleName } from './FilterTrigger.base';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
+import { PT_BR_CONTENT_TOOLBAR_LABELS } from '../../../copy/pt-BR.content-toolbar';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Button } from '../../form/Button/Button.native';
 import { buttonPalette, quietInk } from '../../form/Button/Button.metrics';
@@ -32,7 +32,7 @@ export function FilterTrigger(props: FilterTriggerProps): React.JSX.Element {
     onOpenChange,
     hasActiveFilters = false,
     activeCount = 0,
-    label = PT_BR_UI_LABELS.contentToolbar.filters,
+    label = PT_BR_CONTENT_TOOLBAR_LABELS.filters,
     openFiltersLabel,
     closeFiltersLabel,
     'data-testid': testId = 'toggle-filters-btn',

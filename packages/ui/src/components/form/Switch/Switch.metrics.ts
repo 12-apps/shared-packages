@@ -1,6 +1,7 @@
 import type { SwitchVariant } from './Switch.base';
 import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK, ELEVATION_SHADOWS, NEUTRAL_RAMP } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
