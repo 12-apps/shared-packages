@@ -9,7 +9,7 @@ import {
   pickAvatarContent,
   type AvatarContentPick,
 } from './Avatar.helpers';
-import { GROUP_MAX, GROUP_OVERLAP, GROUP_HOVER, BORDER_WIDTH } from './Avatar.metrics';
+import { BORDER_WIDTH, FOCUS_RING, GROUP_HOVER, GROUP_MAX, GROUP_OVERLAP } from './Avatar.metrics';
 import type { AvatarProps, ContentType } from './Avatar.types';
 import { rem } from '../../../tokens/relative';
 import { AvatarView, type AvatarViewProps } from './Avatar.view';
@@ -196,6 +196,11 @@ const AvatarGroupContainer = styled('div')<{ overlap?: number }>(({ theme, overl
     '&:first-of-type': {
       marginLeft: 0,
     },
+  },
+  // The ring of a focused avatar crosses the one before it: the group's paper line is drawn on under the ring and past
+  // it, so the ring stands on the paper and never on another avatar's fill. Over a glow too, which is `!important`.
+  '& .MuiAvatar-root:focus-visible': {
+    boxShadow: `0 0 0 ${rem(theme, FOCUS_RING.offset + FOCUS_RING.width + BORDER_WIDTH)} ${theme.palette.background.paper} !important`,
   },
 }));
 
