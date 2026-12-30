@@ -20,6 +20,8 @@ export interface ChipPaint {
   container: ViewStyle;
   /** The web's `:hover` background, which touch has no equivalent of. */
   pressed: ViewStyle;
+  /** A pressed outlined chip's ring, laid under the caller's own `style`. */
+  pressedRing?: ViewStyle;
   label: TextStyle;
   /** A text icon's colour, where it is not the label's. */
   iconColor?: string;
@@ -33,10 +35,11 @@ export interface ChipPaint {
 /**
  * `Chip.paint.ts`'s colours, which the web reads too, as React Native styles. `selected` tints an OUTLINED chip, and a
  * press on it leaves its ground; a filled one is already solid. `dashed` dashes an outlined chip's border and is
- * ignored on the other variants.
+ * ignored on the other variants. An `inline` one's ring is in the label's ink in every state, unless it is dashed.
  */
-export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor, selected: boolean, dashed = false): ChipPaint {
+export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor, selected: boolean, dashed = false, inline = false): ChipPaint {
   const outlined = variant === 'outlined';
+  const ring = inline && !dashed ? 'words' : 'mark';
   const [rest, pressed] = (['rest', 'pressed'] as const).map((state) => chipColours(theme, { variant, color, selected }, state)) as [ChipColours, ChipColours];
   const inks = ({ words, mark }: ChipColours) => ({
     // A soft chip's state is read at a glance: the label is set semibold.
@@ -45,8 +48,9 @@ export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor
     deleteColor: mark,
   });
   return {
-    container: { backgroundColor: rest.ground ?? 'transparent', ...(outlined && { borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid', borderColor: rest.mark }) },
-    pressed: { backgroundColor: pressed.ground, ...(outlined && { borderColor: pressed.mark }) },
+    container: { backgroundColor: rest.ground ?? 'transparent', ...(outlined && { borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid', borderColor: rest[ring] }) },
+    pressed: { backgroundColor: pressed.ground },
+    ...(outlined && { pressedRing: { borderColor: pressed[ring] } }),
     ...inks(rest),
     ...(rest.edge && { edge: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: rest.edge, borderRadius: CHIP_INLINE.radius } }),
     pressedInk: inks(pressed),
@@ -143,10 +147,10 @@ export function chipLabelType(weight: ChipWeight | undefined, labelSize: number 
 /**
  * `inline` on native: the pill as tall as its label, the gap before it, the
  * raise as a shift up (Yoga has no baseline to raise off), the side padding on
- * the pill, and an outlined one's 2px ring in the label's ink. Placed in a
+ * the pill, and an outlined one's 2px ring ({@link chipPaint} colours it). Placed in a
  * row of `Text`, or nested in a `Text`, where React Native sets a view inline.
  */
-export function chipInlineStyle(theme: UiTheme, { variant, color, selected, dashed }: { variant: ChipVariant; color: ChipColor; selected?: boolean; dashed?: boolean }): { container: ViewStyle; label: TextStyle } {
+export function chipInlineStyle(variant: ChipVariant): { container: ViewStyle; label: TextStyle } {
   const container: ViewStyle = {
     height: 'auto',
     marginLeft: CHIP_INLINE.gap,
@@ -154,9 +158,7 @@ export function chipInlineStyle(theme: UiTheme, { variant, color, selected, dash
     borderRadius: CHIP_INLINE.radius,
     paddingLeft: CHIP_INLINE.paddingX,
     paddingRight: CHIP_INLINE.paddingX,
-    ...(variant === 'outlined'
-      ? { borderWidth: CHIP_INLINE.borderWidth, ...(dashed ? {} : { borderColor: chipColours(theme, { variant, color, selected }, 'rest').words }) }
-      : {}),
+    ...(variant === 'outlined' ? { borderWidth: CHIP_INLINE.borderWidth } : {}),
   };
   return { container, label: { paddingLeft: 0, paddingRight: 0 } };
 }

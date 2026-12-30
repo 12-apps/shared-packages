@@ -227,13 +227,20 @@ interface LookArgs {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The pill's numbers, its paint, and its container style: the variant's, `inline`'s over it, the caller's last. */
+/** The pill's numbers, its paint, and its container style: the variant's, `inline`'s over it, the caller's, and a press's ground last. */
 function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
   const metrics = chipMetrics(chipMuiSize(a.size));
-  const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), Boolean(a.dashed));
-  const inlined = a.inline ? chipInlineStyle(theme, a) : null;
-  const base: StyleProp<ViewStyle> = [chipContainerStyle(metrics, Boolean(a.disabled)), paint.container, inlined?.container, a.style];
-  return { metrics, paint, base, inlineLabel: inlined?.label };
+  const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), a.dashed, a.inline);
+  const inlined = a.inline ? chipInlineStyle(a.variant) : null;
+  const pill = (pressed: boolean): StyleProp<ViewStyle> => [
+    chipContainerStyle(metrics, Boolean(a.disabled)),
+    paint.container,
+    inlined?.container,
+    pressed && paint.pressedRing,
+    a.style,
+    pressed && paint.pressed,
+  ];
+  return { metrics, paint, pill, inlineLabel: inlined?.label };
 }
 
 /** What a press does: both handler spellings, then a tooltip's. */
@@ -279,7 +286,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   } = props as ChipProps & TakesTooltipPress;
   const theme = useUiTheme();
   const chipId = testID ?? dataTestId;
-  const { metrics, paint, base, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
+  const { metrics, paint, pill, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
   const acts = onClick ?? onPress;
   const clickable = isClickable(disabled, acts, selectable);
   const role = chipRole(selectable, acts);
@@ -301,7 +308,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
       {...webKeyDown(
         makeChipKeyDown({ role, disabled, deletable, selectable, acts, onClick, onDelete }),
       )}
-      style={(state) => [base, state.pressed && clickable ? paint.pressed : null]}
+      style={(state) => pill(state.pressed && clickable)}
       {...rest}
     >
       {(state) => (
