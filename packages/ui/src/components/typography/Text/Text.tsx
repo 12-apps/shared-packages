@@ -27,7 +27,7 @@ import {
 import { inkOf } from './Text.ink';
 import type { TextBelow, TextFamily, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { inLine, saidBy, useWordsAround } from '../../../platform/words-around';
+import { inLine, keepsWhole, saidBy, useWordsAround } from '../../../platform/words-around';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -255,8 +255,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     const testId = resolveTestId(others);
     // The drawing props go no further than `StyledText`, whose filter drops them.
     const props: Omit<typeof others, (typeof DRAWN)[number]> = withoutTestIdProps(others);
-    // A box's breaks come down in CSS, past a part that resets the words around, so a text that says no always writes it.
-    const wholeWords = others.wrapAnywhere === false;
+    const wholeWords = keepsWhole(others.wrapAnywhere, around);
     return (
       <StyledText
         ref={ref}
