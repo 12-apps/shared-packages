@@ -25,6 +25,7 @@ import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
 import { tableRowHeight, virtualHeight } from './Table.virtual';
+import { ownWords } from '../../../platform/words-around';
 
 export type { TableProps } from './Table.types.native';
 
@@ -355,7 +356,7 @@ export const Table: React.FC<TableProps> = own => {
   const toggle = showsToggle(props, responsive);
   const bar = useBarHeight(toggle);
   const header = useHeader(props, drawn, ink);
-  return (
+  return ownWords(
     <View
       testID={testID}
       role="table"

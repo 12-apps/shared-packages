@@ -20,6 +20,7 @@ import { GridBodyRow } from './DataGrid.row.native';
 import { useGridState, type GridState } from './DataGrid.state';
 import { GridEmpty, GridError, GridLoading, type PlaceholderChrome } from './DataGrid.states.native';
 import type { DataGridProps } from './DataGrid.types.native';
+import { ownWords } from '../../../platform/words-around';
 
 export type { DataGridProps } from './DataGrid.types.native';
 
@@ -177,7 +178,7 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
     <PlainBody drawn={drawn} sticky={stickyHeader} />
   );
 
-  return (
+  return ownWords(
     <Box
       testID={testID}
       role="grid"

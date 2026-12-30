@@ -11,6 +11,7 @@ import { buttonPalette, quietInk } from '../../form/Button/Button.metrics';
 import { Text } from '../../typography/Text/Text.native';
 import { Box } from '../Box/Box.native';
 import { tooltipHint, tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { ownWords } from '../../../platform/words-around';
 
 /** The funnel's size, as the web draws it. */
 const ICON_PX = 16;
@@ -42,7 +43,7 @@ export function FilterTrigger(props: FilterTriggerProps): React.JSX.Element {
   const color = active ? 'primary' : 'neutral';
   // The funnel takes the label's own ink, as `currentColor` gives it on the web.
   const ink = quietInk(theme, buttonPalette(theme, color));
-  return (
+  return ownWords(
     <Button
       variant="text"
       size="sm"

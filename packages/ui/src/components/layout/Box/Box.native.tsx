@@ -26,6 +26,7 @@ import { useKeptEnd } from './use-kept-end.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { wordsInside } from '../../../platform/words-around';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -335,13 +336,20 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const inner = (
     <ContainerScope name={layout.container} width={queryWidth}>
       <UiThemeContext.Provider value={contents}>
-        {grid === null ? groupChildren(fillRow(children, direction), layout, resolved, direction, inside) : gridChildren(children, grid, cells, inside, layout.align)}
+        {wordsInside(layout, grid === null ? groupChildren(fillRow(children, direction), layout, resolved, direction, inside) : gridChildren(children, grid, cells, inside, layout.align))}
         {probeEmpty}
       </UiThemeContext.Provider>
     </ContainerScope>
   );
   if (layout.flow === 'none') {
-    return <Unboxed {...heading} {...a11y} {...onLayoutProp(onLayout)} {...rest} ref={ref} box={{ ...props, component, onLayout, style }} testID={testID} hidden={hidden} style={style}>{children}</Unboxed>;
+    return (
+      <>
+        {wordsInside(
+          layout,
+          <Unboxed {...heading} {...a11y} {...onLayoutProp(onLayout)} {...rest} ref={ref} box={{ ...props, component, onLayout, style }} testID={testID} hidden={hidden} style={style}>{children}</Unboxed>,
+        )}
+      </>
+    );
   }
   const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {

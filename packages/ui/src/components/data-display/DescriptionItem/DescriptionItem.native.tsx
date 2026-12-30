@@ -16,6 +16,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text, textStyle } from '../../typography/Text/Text.native';
 import { textStepOf } from '../../typography/Text/Text.metrics';
+import { ownWords } from '../../../platform/words-around';
 
 /** How the value's own text is set, whether it comes alone or inside a node. */
 const VALUE_TEXT = {
@@ -48,7 +49,7 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
     ? { flexDirection: 'row', alignItems: 'center', gap: theme.spacing(DESCRIPTION_ITEM_ROW_GAP) }
     : { flexDirection: 'column', alignItems: FLEX_ALIGN[align] };
 
-  return (
+  return ownWords(
     <View testID={resolveTestId(ids, DESCRIPTION_ITEM_TEST_ID)} style={[styles.root, box, style]}>
       <Text
         variant="caption"

@@ -28,6 +28,7 @@ import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { inLine, useWordsAround } from '../../../platform/words-around';
 import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -199,10 +200,11 @@ function useSizeBelow(own: TextSize, below: TextBelow | undefined): TextSize {
 }
 
 export const Text = React.forwardRef<RNText, TextProps>(
-  (
-    {
+  (given, ref) => {
+    const around = useWordsAround();
+    const {
       variant = 'body',
-      color = 'neutral',
+      color = around.color ?? 'neutral',
       size: ownSize = 'md',
       below,
       weight = 'normal',
@@ -211,18 +213,19 @@ export const Text = React.forwardRef<RNText, TextProps>(
       underline = false,
       strikethrough = false,
       fade,
-      align,
-      ink,
-      noWrap,
+      align = around.align,
+      ink = around.ink,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
       // React Native always keeps a text's line breaks and indentation: accepted, never forwarded.
-      preserveLines: _preserveLines,
+      preserveLines,
       tabularNums,
       tracking,
       lineHeight,
       truncate,
       lines,
+      // Its own lines are what a `Text` says about where they break.
+      noWrap = preserveLines || lines !== undefined ? undefined : around.noWrap,
       // React Native balances no lines: accepted, never forwarded.
       balance: _balance,
       // React Native fades no change: accepted, never forwarded.
@@ -230,9 +233,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       children,
       style,
       ...others
-    },
-    ref,
-  ) => {
+    } = given;
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const size = useSizeBelow(ownSize, below);
@@ -252,7 +253,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
           {...lineLimit(noWrap, truncate, lines)}
           {...rest}
         >
-          {children}
+          {inLine(around, children)}
         </RNText>
       </TextSizeContext.Provider>
     );

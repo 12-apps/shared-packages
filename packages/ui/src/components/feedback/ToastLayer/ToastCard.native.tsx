@@ -35,6 +35,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { flexAlign } from '../../layout/Box/box-align';
 import { Text } from '../../typography/Text/Text.native';
+import { ownWords } from '../../../platform/words-around';
 
 const ICONS = {
   success: 'CheckCircle',
@@ -113,7 +114,7 @@ export function ToastSurface({ alignSelf, ...props }: ToastSurfaceProps): React.
 export function ToastNote({ children, testId }: ToastNoteProps): React.JSX.Element {
   const theme = useUiTheme();
   useAnnouncement(children, 'polite');
-  return (
+  return ownWords(
     <View aria-live="polite" style={styles.note}>
       <Surface testId={testId} style={{ paddingHorizontal: theme.spacing(1.5), paddingVertical: theme.spacing(0.25) }}>
         <Text variant="caption">{children}</Text>
@@ -215,7 +216,7 @@ export function ToastCard<A extends ToastCardAction>({
     gap: theme.spacing(1.25),
     paddingVertical: theme.spacing(0.5),
   };
-  return (
+  return ownWords(
     <Surface testId={testId} style={{ paddingHorizontal: theme.spacing(1.5), paddingVertical: theme.spacing(1) }}>
       <View style={[styles.row, row]}>
         <View style={[styles.sentence, sentence]}>
