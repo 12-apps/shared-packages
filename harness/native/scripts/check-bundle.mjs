@@ -74,6 +74,10 @@ const MUST_CONTAIN = [
   // dialog's button, which the shell loads on demand (FUT-7307).
   ['createNativeAppShell of @12-apps/app-shell/react', 'must be an absolute http(s) address'],
   ['the consent dialog of @12-apps/app-shell/react', 'terms-consent-accept'],
+  // What the guided section says outside its provider, and a block of the landing:
+  // the section and the connect flow that runs on it were bundled (FUT-7313).
+  ['the guided section of @12-apps/onboarding', 'useOnboarding must be used within'],
+  ['the connect flow of @12-apps/mcp/react', 'ai-capability-examples'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
