@@ -13,10 +13,10 @@ import { fieldWordStyles, frostedFieldStyles } from '../frosted-field';
 // Kept module-local on purpose: the inferred type of a styled() component cannot
 // be named across a module boundary here (TS2742), so the plain component below
 // is what the rest of the folder imports.
-const GlassTextField = styled(TextField)(({ theme }) => [frostedFieldStyles(theme), ...fieldWordStyles(theme)]);
+const GlassTextField = styled(TextField)(({ theme }) => [frostedFieldStyles(theme), ...fieldWordStyles(theme, 'frosted')]);
 
 /** The plain variants: MUI's own field, on the theme's field radius. */
-const FieldTextField = styled(TextField)(({ theme }) => [fieldTextFieldStyles(theme), ...fieldWordStyles(theme)]);
+const FieldTextField = styled(TextField)(({ theme, variant }) => [fieldTextFieldStyles(theme), ...fieldWordStyles(theme, variant)]);
 
 export type AddressTextFieldProps = Omit<TextFieldProps, 'variant'> & {
   addressVariant: AddressAutocompleteProps['variant'];

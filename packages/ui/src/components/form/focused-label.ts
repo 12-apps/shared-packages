@@ -1,7 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { InputVariant } from './Input/Input.base';
-import { fieldPaints } from './Input/Input.styles';
+import { fieldTints } from './Input/Input.styles';
 import { frostedPaper } from './frosted-paper';
 import { fieldLabelInk } from '../../tokens/field-label';
 import { glassOf } from '../../tokens/glass';
@@ -9,20 +9,22 @@ import { absoluteInk } from '../../tokens/ink';
 import { backOnPage } from '../../tokens/page-around';
 import { remember } from '../../tokens/remember';
 
-/** The grey MUI's own `filled` field paints, for the fields that leave it as it is. */
-export const MUI_FILLED = { light: { of: 'black', share: 0.06 }, dark: { of: 'white', share: 0.09 } } as const;
+/** The grey MUI's own `filled` field paints at rest, focused and under the pointer, for the fields that leave it as it is. */
+const MUI_FILLED = { light: { of: 'black', rest: 0.06, hover: 0.09 }, dark: { of: 'white', rest: 0.09, hover: 0.13 } } as const;
+
+export const muiFilledTint = (theme: Theme, state: 'rest' | 'hover'): string => {
+  const grey = MUI_FILLED[theme.palette.mode];
+  return glassOf({ color: absoluteInk(theme)[grey.of], share: grey[state] });
+};
 
 /** What a focused field paints: one of our variants, `frosted`, the paper of `frosted-field`, or `mui-filled`, MUI's own `filled` left as it is. */
 export type LabelledField = InputVariant | 'default' | 'frosted' | 'mui-filled';
 
 /** What a focused field paints under its own label, from what paints it. */
 const paintsOf = (theme: Theme, variant?: LabelledField): readonly string[] => {
-  if (variant === 'mui-filled') {
-    const { of, share } = MUI_FILLED[theme.palette.mode];
-    return [glassOf({ color: absoluteInk(theme)[of], share })];
-  }
+  if (variant === 'mui-filled') return [muiFilledTint(theme, 'rest')];
   if (variant === 'frosted') return [frostedPaper(theme)];
-  return variant === 'default' ? [] : fieldPaints(theme, variant);
+  return variant === 'default' ? [] : fieldTints(theme, variant, 'focused');
 };
 
 /**

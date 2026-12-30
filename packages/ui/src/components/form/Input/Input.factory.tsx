@@ -13,7 +13,7 @@ import {
   filledStyles,
   floatingLabelStyles,
   errorWordStyles,
-  fieldWash,
+  fieldPaints,
   glowStyles,
   inputBaseStyles,
   inputRadiusStyles,
@@ -71,11 +71,11 @@ function styledField(TextField: TextFieldSlimComponent) {
     },
 
     ...browserControlSchemeStyles(theme),
-    '& .MuiOutlinedInput-root': outlinedStyles(theme),
+    '& .MuiOutlinedInput-root': outlinedStyles(theme, variant),
     '& .MuiFilledInput-root': filledStyles(theme),
-    ...placeholderStyles(theme, fieldWash(theme, variant), floating),
-    ...errorWordStyles(theme, floating),
-    ...(warning ? warningStyles(theme, floating) : {}),
+    ...placeholderStyles(theme, fieldPaints(theme, variant), floating),
+    ...errorWordStyles(theme, fieldPaints(theme, variant), floating),
+    ...(warning ? warningStyles(theme, fieldPaints(theme, variant), floating) : {}),
     ...valueTypeStyles(valueType),
   }));
 }

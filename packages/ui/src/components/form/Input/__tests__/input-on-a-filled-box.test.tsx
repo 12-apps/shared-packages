@@ -18,7 +18,7 @@ import { Box } from '../../../layout/Box/Box';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Select } from '../../Select/Select';
 import { Input } from '../Input';
-import { fieldWash } from '../Input.styles';
+import { fieldTints } from '../Input.styles';
 
 /** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
 afterEach(() => new Promise((done) => setTimeout(done)));
@@ -42,14 +42,19 @@ describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as cons
   const fill = theme.palette.primary.main;
   const inBox = (field: React.ReactElement) => render(<ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>);
   const holds = (word: HTMLElement, ground: string): void => expect(exactSeen(drawnColor(word), ground)).toBeGreaterThanOrEqual(Math.min(text, best(ground)));
+  /** Two grounds can be too far apart for one ink: none may then read under the number and under the ink the theme typed. */
+  const keeps = (word: HTMLElement, typed: string, ground: string): void =>
+    expect(exactSeen(drawnColor(word), ground)).toBeGreaterThanOrEqual(Math.min(text, exactSeen(typed, ground)) - 0.005);
 
   it.each(VARIANTS)('reads the value, prefix, label and hint of the %s field', (variant) => {
     inBox(<Input variant={variant} label="Street" helperText="Hint" defaultValue="Elm" startAdornment="No." />);
-    const wash = fieldWash(theme, variant);
-    const ground = wash === undefined ? fill : laid(wash, fill);
-    holds(screen.getByLabelText('Street'), ground);
-    holds(screen.getByText('No.'), ground);
-    holds(screen.getByText('Street', { selector: 'label' }), fill);
+    const painted = (['rest', 'hover', 'focused'] as const).flatMap((state) => fieldTints(theme, variant, state)).map((tint) => laid(tint, fill));
+    const { primary, secondary } = theme.palette.text;
+    for (const ground of painted.length > 0 ? painted : [fill]) {
+      keeps(screen.getByLabelText('Street'), primary, ground);
+      keeps(screen.getByText('No.'), secondary, ground);
+    }
+    for (const half of [fill, ...painted]) keeps(screen.getByText('Street', { selector: 'label' }), secondary, half);
     holds(screen.getByText('Hint'), fill);
   });
 

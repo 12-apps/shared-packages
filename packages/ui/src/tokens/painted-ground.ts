@@ -79,6 +79,10 @@ export const inkOnPaint = (theme: InkTheme, request: PaintedInk): string =>
 export const wordOnPaint = (theme: InkTheme, ink: string, paints: Paints, typed?: string): string =>
   fillOf(theme) ? inkOnPaint(theme, { ink, paints, typed }) : ink;
 
+/** `ink` for a label that stands half on what its field paints and half on the fill of the `Box` around. On the page it is returned as it is. */
+export const labelOnPaint = (theme: InkTheme, ink: string, paints: Paints, typed?: string): string =>
+  fillOf(theme) ? inkOnPaint(theme, { ink, paints, typed, straddles: true }) : ink;
+
 /** `shade` for the edge of a part inside a filled `Box`, which has the fill on one side and what the part `paints` on the other. On the page it is returned as it is. */
 export const edgeOnPaint = (theme: InkTheme, shade: string, paints: Paints = [], typed?: string): string =>
   fillOf(theme) ? inkOnPaint(theme, { ink: shade, paints, typed, as: 'nonText', straddles: true }) : shade;

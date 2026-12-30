@@ -19,9 +19,10 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { edgeOnPaint, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
 import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 type InputVariant = NonNullable<InputProps['variant']>;
 
@@ -97,6 +98,12 @@ export const inputRadiusStyles = (theme: Theme, variant?: InputVariant): CSSObje
   return { borderRadius: radius };
 };
 
+/** The paper a `glass` field lets through in one state. */
+const glassTint = (theme: Theme, state: FieldTint): string => glassOf({ color: theme.palette.background.paper, share: INPUT_GLASS.background[state] });
+
+/** The grey a `filled` field paints in one state. */
+const filledTint = (theme: Theme, state: FieldTint): string => glassOf({ color: theme.palette.action.hover, share: FILLED_WASH[state] });
+
 /** The glass focus ring: `role`'s halo round the notched outline, which marks the focus itself ({@link outlinedStyles}). */
 const glassRing = (theme: Theme, role: PaintedRole): CSSObject => ({
   filter: `drop-shadow(0 0 ${rem(theme, INPUT_GLASS.focusRing.width)} ${roleHalo(role, INPUT_GLASS.focusRing.alpha)})`,
@@ -111,18 +118,22 @@ const glassRing = (theme: Theme, role: PaintedRole): CSSObject => ({
  * fieldset, so it stops at the notch, and takes the field's tone.
  */
 const glassStyles = (theme: Theme, warning?: boolean): CSSObject => ({
-  backgroundColor: glassOf({ color: theme.palette.background.paper, share: INPUT_GLASS.background.rest }),
+  backgroundColor: glassTint(theme, 'rest'),
   backdropFilter: `blur(${rem(theme, INPUT_GLASS.blur)})`,
   border: `${FIELD_BORDER_WIDTH}px solid transparent`,
   '&:hover': {
-    backgroundColor: glassOf({ color: theme.palette.background.paper, share: INPUT_GLASS.background.hover }),
+    backgroundColor: glassTint(theme, 'hover'),
   },
   '&.Mui-focused': {
-    backgroundColor: glassOf({ color: theme.palette.background.paper, share: INPUT_GLASS.background.focused }),
+    backgroundColor: glassTint(theme, 'focused'),
     '& fieldset': glassRing(theme, warning ? theme.palette.warning : theme.palette.primary),
   },
   '&.Mui-focused.Mui-error fieldset': glassRing(theme, theme.palette.error),
 });
+
+/** The edge of a field under the pointer or focused, on what it paints then. */
+export const activeEdge = (theme: Theme, paints: Paints = [], typed = theme.palette.primary.main): string =>
+  edgeOnPaint(theme, roleMark(theme, theme.palette.primary), paints, typed);
 
 export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: boolean): CSSObject => {
   switch (variant) {
@@ -131,13 +142,13 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
     case 'underline':
       return {
         '&:before': {
-          borderBottomColor: fieldEdge(theme),
+          borderBottomColor: edgeOnPaint(theme, fieldEdge(theme)),
         },
         '&:hover:not(.Mui-disabled):before': {
-          borderBottomColor: roleMark(theme, theme.palette.primary),
+          borderBottomColor: activeEdge(theme),
         },
         '&:after': {
-          borderBottomColor: roleMark(theme, theme.palette.primary),
+          borderBottomColor: activeEdge(theme),
         },
       };
     case 'gradient':
@@ -149,6 +160,16 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
 
 /** The two ends of the gradient fill, each a tint a word can lie on. */
 const gradientStops = ({ palette }: Theme, strength: number): [string, string] => [roleWash(palette.primary, strength), roleWash(palette.secondary, strength)];
+
+/**
+ * A disabled gradient field keeps the see-through tint its disabled ink was read on: a solved tint is opaque, and the ink
+ * fades into it. Written after the tint of every other state.
+ */
+export const disabledGradient = ({ palette }: Theme): CSSObject => ({
+  '&.Mui-disabled': {
+    background: roleGradient(INPUT_GRADIENT.angleDeg, ...[palette.primary, palette.secondary].map(({ main }) => glassOf({ color: main, share: INPUT_GRADIENT.fill.rest }))),
+  },
+});
 
 /** The 135° fill between the two brand hues, at one of its three strengths. */
 const gradientFill = (theme: Theme, strength: number): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, strength));
@@ -184,6 +205,7 @@ const gradientStyles = (theme: Theme): CSSObject => ({
       background: roleGradient(INPUT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
     },
   },
+  ...disabledGradient(theme),
 });
 
 /**
@@ -198,73 +220,82 @@ export const browserControlSchemeStyles = (theme: Theme): CSSObject => ({
   },
 });
 
-export const outlinedStyles = (theme: Theme): CSSObject => ({
+/** The notched outline, inside a filled `Box` on the fill outside it and on what the field of `variant` paints inside. */
+export const outlinedStyles = (theme: Theme, variant?: InputVariant): CSSObject => ({
   '& fieldset': {
-    borderColor: fieldEdge(theme),
+    borderColor: edgeOnPaint(theme, fieldEdge(theme), [fieldTints(theme, variant, 'rest')]),
   },
   '&:hover fieldset': {
-    borderColor: roleMark(theme, theme.palette.primary),
+    borderColor: activeEdge(theme, [fieldTints(theme, variant, 'hover')]),
   },
   '&.Mui-focused fieldset': {
-    borderColor: roleMark(theme, theme.palette.primary),
+    borderColor: activeEdge(theme, [fieldTints(theme, variant, 'focused')]),
     borderWidth: rem(theme, INPUT_BORDER.focused),
   },
   '&.Mui-error fieldset': {
-    borderColor: roleLine(theme, theme.palette.error),
+    borderColor: edgeOnPaint(theme, roleLine(theme, theme.palette.error), fieldPaints(theme, variant), theme.palette.error.main),
   },
 });
 
-/** The label and the helper text of a field in error, as words: MUI writes both in the role's fill. A disabled field keeps MUI's. */
-export const errorWordStyles = (theme: Theme, floating?: boolean): CSSObject => ({
-  '& .MuiInputLabel-root.Mui-error:not(.Mui-disabled), & .MuiFormHelperText-root.Mui-error:not(.Mui-disabled)': {
-    color: heldOnFill(theme, roleWord(theme.palette.error)),
-  },
-  ...(floating ? { '& .MuiInputLabel-shrink.Mui-error:not(.Mui-disabled)': { color: roleWord(theme.palette.error) } } : {}),
-});
+/**
+ * The label and the helper text of a field in error, as words: MUI writes both in the role's fill. The label stands half on
+ * what the field `paints`, and the helper text on what lies around. A disabled field keeps MUI's.
+ */
+export const errorWordStyles = (theme: Theme, paints: Paints = [], floating?: boolean): CSSObject => {
+  const { error } = theme.palette;
+  return {
+    '& .MuiInputLabel-root.Mui-error:not(.Mui-disabled)': { color: labelOnPaint(theme, roleWord(error), paints, error.main) },
+    '& .MuiFormHelperText-root.Mui-error:not(.Mui-disabled)': { color: wordOnPaint(theme, roleWord(error), [], error.main) },
+    ...(floating ? { '& .MuiInputLabel-shrink.Mui-error:not(.Mui-disabled)': { color: roleWord(error) } } : {}),
+  };
+};
 
-/** The see-through tint a variant paints under its words, at the strength of a focused field: the farthest it moves from what lies around. */
-export const fieldWash = (theme: Theme, variant?: InputVariant): string | undefined => {
+/** The states a field paints a tint of its own in. */
+type FieldTint = keyof typeof FILLED_WASH;
+
+/** The colours a field of `variant` paints in one state, from the numbers its styles paint it with: one, both ends of the gradient, or none. */
+export const fieldTints = (theme: Theme, variant: InputVariant | undefined, state: FieldTint): readonly string[] => {
   switch (variant) {
     case 'filled':
-      return glassOf({ color: theme.palette.action.hover, share: FILLED_WASH.focused });
+      return [filledTint(theme, state)];
     case 'glass':
-      return glassOf({ color: theme.palette.background.paper, share: INPUT_GLASS.background.focused });
+      return [glassTint(theme, state)];
     case 'gradient':
-      return roleWash(theme.palette.primary, INPUT_GRADIENT.fill.focused);
+      return gradientStops(theme, INPUT_GRADIENT.fill[state]);
     default:
-      return undefined;
+      return [];
   }
 };
 
-/** Every colour a focused field of `variant` paints under its label: {@link fieldWash}, and both ends of the gradient. */
-export const fieldPaints = (theme: Theme, variant?: InputVariant): readonly string[] => {
-  if (variant === 'gradient') return gradientStops(theme, INPUT_GRADIENT.fill.focused);
-  const wash = fieldWash(theme, variant);
-  return wash === undefined ? [] : [wash];
-};
+/** Every colour a field of `variant` paints under its words, at rest, under the pointer and focused: they keep one ink through all three. */
+export const fieldPaints = (theme: Theme, variant?: InputVariant): Paints => [
+  (['rest', 'hover', 'focused'] as const).flatMap((state) => fieldTints(theme, variant, state)),
+];
 
 /**
- * The words of a field with no tone, held on the fill of a `Box` around: the value and what sits beside it (over the
- * field's own `wash`), the label at rest and the helper text. Anywhere else MUI's own inks are the theme's, so nothing is
+ * The words of a field with no tone inside a filled `Box`: the value and what sits beside it on what the field `paints`,
+ * the label half on that, and the helper text on the fill. Anywhere else MUI's own inks are the theme's, so nothing is
  * written. A `floating` label brings a paper of its own when it lifts, and keeps MUI's ink there. A disabled field keeps
  * MUI's; the rules of error and warning win over these, and `FieldLabel` holds the focused label.
  */
-const wordsOnFill = (theme: Theme, wash?: string, floating?: boolean): CSSObject => {
-  const quiet = wordHere(theme, 'secondary');
-  if (heldOnFill(theme, theme.palette.text.primary, wash) === theme.palette.text.primary && quiet === theme.palette.text.secondary) return {};
+const wordsOnFill = (theme: Theme, paints: Paints, floating?: boolean): CSSObject => {
+  const { primary, secondary } = theme.palette.text;
+  const [value, side, label, helper] = [wordOnPaint(theme, primary, paints), wordOnPaint(theme, secondary, paints), labelOnPaint(theme, secondary, paints), wordHere(theme, 'secondary')];
+  if (value === primary && [side, label, helper].every((ink) => ink === secondary)) return {};
   return {
-    '& .MuiInputBase-root:not(.Mui-disabled)': { color: wordHere(theme, 'primary', wash) },
-    '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: wordHere(theme, 'secondary', wash) },
-    '& .MuiInputLabel-root:not(.Mui-disabled):where(:not(.Mui-focused)), & .MuiFormHelperText-root:not(.Mui-disabled)': { color: quiet },
-    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled):where(:not(.Mui-focused))': { color: theme.palette.text.secondary } } : {}),
+    '& .MuiInputBase-root:not(.Mui-disabled)': { color: value },
+    '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: side },
+    '& .MuiInputLabel-root:not(.Mui-disabled):where(:not(.Mui-focused))': { color: label },
+    '& .MuiFormHelperText-root:not(.Mui-disabled)': { color: helper },
+    ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled):where(:not(.Mui-focused))': { color: secondary } } : {}),
   };
 };
 
 /** The placeholder is a word in the quiet ink: MUI fades the value's by an opacity that need not read. A disabled field keeps MUI's. */
-export const placeholderStyles = (theme: Theme, wash?: string, floating?: boolean): CSSObject => ({
-  ...wordsOnFill(theme, wash, floating),
+export const placeholderStyles = (theme: Theme, paints: Paints = [], floating?: boolean): CSSObject => ({
+  ...wordsOnFill(theme, paints, floating),
   '& .MuiInputBase-input:not(.Mui-disabled)::placeholder': {
-    color: wordHere(theme, 'secondary', wash),
+    color: wordOnPaint(theme, theme.palette.text.secondary, paints),
     opacity: 1,
   },
 });
@@ -275,9 +306,9 @@ export const placeholderStyles = (theme: Theme, wash?: string, floating?: boolea
  * Declared after `outlinedStyles` so it wins hover and focus, as `.Mui-error`
  * does. Never applied while `error` is set: error wins.
  */
-export const warningStyles = (theme: Theme, floating?: boolean): CSSObject => {
+export const warningStyles = (theme: Theme, paints: Paints = [], floating?: boolean): CSSObject => {
   const { warning } = theme.palette;
-  const line = roleLine(theme, warning);
+  const line = edgeOnPaint(theme, roleLine(theme, warning), paints, warning.main);
   return {
     '& .MuiOutlinedInput-root fieldset, & .MuiOutlinedInput-root:hover fieldset, & .MuiOutlinedInput-root.Mui-focused fieldset': {
       borderColor: line,
@@ -285,8 +316,11 @@ export const warningStyles = (theme: Theme, floating?: boolean): CSSObject => {
     '& .MuiFilledInput-root::before, & .MuiFilledInput-root::after, & .MuiInput-root::before, & .MuiInput-root::after': {
       borderBottomColor: line,
     },
-    '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiFormHelperText-root, & .MuiInputLabel-root:not(.Mui-disabled), & .MuiFormHelperText-root:not(.Mui-disabled)': {
-      color: heldOnFill(theme, roleWord(warning)),
+    '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiInputLabel-root:not(.Mui-disabled)': {
+      color: labelOnPaint(theme, roleWord(warning), paints, warning.main),
+    },
+    '& .MuiFormHelperText-root, & .MuiFormHelperText-root:not(.Mui-disabled)': {
+      color: wordOnPaint(theme, roleWord(warning), [], warning.main),
     },
     ...(floating ? { '& .MuiInputLabel-root.MuiInputLabel-shrink:not(.Mui-disabled)': { color: roleWord(warning) } } : {}),
   };
@@ -308,11 +342,11 @@ export const valueTypeStyles = ({ align, weight, tabularNums }: ValueType): CSSO
 };
 
 export const filledStyles = (theme: Theme): CSSObject => ({
-  backgroundColor: glassOf({ color: theme.palette.action.hover, share: FILLED_WASH.rest }),
+  backgroundColor: filledTint(theme, 'rest'),
   '&:hover': {
-    backgroundColor: glassOf({ color: theme.palette.action.hover, share: FILLED_WASH.hover }),
+    backgroundColor: filledTint(theme, 'hover'),
   },
   '&.Mui-focused': {
-    backgroundColor: glassOf({ color: theme.palette.action.hover, share: FILLED_WASH.focused }),
+    backgroundColor: filledTint(theme, 'focused'),
   },
 });

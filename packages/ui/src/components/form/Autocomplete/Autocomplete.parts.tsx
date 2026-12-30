@@ -124,7 +124,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
       <TextField
         ref={props.inputRef}
         fullWidth
-        sx={[fieldTextFieldStyles, placeholderStyles]}
+        sx={[fieldTextFieldStyles, placeholderStyles(theme)]}
         value={props.inputValue}
         onChange={props.onChange}
         onKeyDown={props.onKeyDown}

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
-import { alpha, blend, decomposeColor } from '../../../tokens/color';
+import { blend, decomposeColor } from '../../../tokens/color';
 import { roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -22,7 +22,7 @@ import { NumberBoundInput } from '../../data-display/DataViews/data-views-number
 import { RangePresets } from '../../data-display/DataViews/data-views-preset-chips';
 import { Box } from '../../layout/Box/Box';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
-import { MUI_FILLED } from '../focused-label';
+import { muiFilledTint } from '../focused-label';
 import { Input } from '../Input/Input';
 import { FILLED_WASH, INPUT_GRADIENT } from '../Input/Input.metrics';
 import { Input as OutlinedInput } from '../Input/outlined';
@@ -203,9 +203,8 @@ it.each(['light', 'dark'] as const)('counts the grey that MUI paints in a focuse
   const { mui } = themeAt({ mode, text: 4.5, primary: '#6366F1' });
   const { container } = render(<ThemeProvider theme={mui}><AddressTextField addressVariant="filled" label="Street" /></ThemeProvider>);
   fireEvent.focusIn(container.querySelector('input') as HTMLElement);
-  const { of, share } = MUI_FILLED[mode];
   const painted = drawnColor(container.querySelector('.MuiFilledInput-root.Mui-focused') as HTMLElement, 'background-color');
-  expect(painted).toBe(rgbToHex(alpha(of === 'black' ? '#000000' : '#ffffff', share)).toLowerCase());
+  expect(painted).toBe(rgbToHex(muiFilledTint(mui, 'rest')).toLowerCase());
 });
 
 describe('what the focused label leaves alone', () => {
