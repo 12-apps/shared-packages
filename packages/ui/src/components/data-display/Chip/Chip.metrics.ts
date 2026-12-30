@@ -96,8 +96,6 @@ export const CHIP_LABEL_WEIGHTS = { bold: 700, extrabold: 800 } as const;
 export const CHIP_INLINE = { gap: 10, raise: 4, paddingX: 12, borderWidth: 2, radius: 999 } as const;
 /** MUI's `palette.action.disabledOpacity`. */
 export const CHIP_DISABLED_OPACITY = 0.38;
-/** An outlined chip's hairline: the hue at 0.7, or the grey ramp for `neutral`. */
-export const OUTLINED_BORDER_ALPHA = 0.7;
 /** The delete glyph over an unaccented chip, and over a coloured one. */
 export const DELETE_ICON_ALPHA = 0.26;
 export const DELETE_ICON_ON_COLOR_ALPHA = 0.7;

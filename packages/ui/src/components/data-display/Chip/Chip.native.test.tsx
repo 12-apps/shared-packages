@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { chipPaint } from './Chip.look.native';
 import { Chip } from './Chip.native';
 import { CHIP_RADIUS, CHIP_SIZES, SOFT_WARNING_LIGHT_DARKEN } from './Chip.metrics';
+import { outlinedColours } from './Chip.paint';
 import { exactRatio, inkOn } from '../../form/Button/Button.hover';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, darken, hexToRgb, rgbValues } from '../../../tokens/color';
@@ -52,20 +53,20 @@ describe('Chip (native)', () => {
     );
   });
 
-  it('outlines with the hue at 0.7 and tightens the label by a pixel', () => {
+  it('outlines in the mark of the role at full strength and tightens the label by a pixel', () => {
     render(<Chip label="Contorno" variant="outlined" dataTestId="o" />);
     const chip = screen.getByTestId('o').style;
     // jsdom normalises `transparent` to its rgba form.
     expect(chip.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(chip.borderTopWidth).toBe('1px');
-    expect(chip.borderTopColor).toBe(alpha(theme.palette.primary.main, 0.7));
+    expect(chip.borderTopColor).toBe(paint(outlinedColours(theme, 'primary', 'rest').mark));
     expect(screen.getByTestId('o-label').style.paddingLeft).toBe(
       `${CHIP_SIZES.medium.labelPaddingOutlined}px`,
     );
-    expect(screen.getByTestId('o-label').style.color).toBe(paint(theme.palette.primary.main));
+    expect(screen.getByTestId('o-label').style.color).toBe(paint(outlinedColours(theme, 'primary', 'rest').words));
   });
 
-  it('paints neutral as MUI\'s unaccented default, ink and all', () => {
+  it('paints neutral in the text inks', () => {
     render(
       <>
         <Chip label="n" color="neutral" dataTestId="n" />
@@ -74,7 +75,7 @@ describe('Chip (native)', () => {
     );
     expect(screen.getByTestId('n').style.backgroundColor).toBe(theme.palette.action.selected);
     expect(screen.getByTestId('n-label').style.color).toBe(theme.palette.text.primary);
-    expect(screen.getByTestId('no').style.borderTopColor).toBe(paint(theme.palette.grey[400]));
+    expect(screen.getByTestId('no').style.borderTopColor).toBe(theme.palette.text.secondary);
     expect(chipPaint(theme, 'filled', 'danger', false).container.backgroundColor).toBe(
       theme.palette.danger.main,
     );
@@ -244,7 +245,7 @@ describe('Chip (native)', () => {
         <Chip label="x" color="neutral" variant="outlined" dataTestId="d" />
       </UiProvider>,
     );
-    expect(screen.getByTestId('d').style.borderTopColor).toBe(paint(dark.palette.grey[700]));
+    expect(screen.getByTestId('d').style.borderTopColor).toBe(paint(dark.palette.text.secondary));
     expect(screen.getByTestId('d-label').style.color).toBe(paint(dark.palette.text.primary));
   });
 

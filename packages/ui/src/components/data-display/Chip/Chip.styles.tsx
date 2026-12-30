@@ -26,6 +26,7 @@ import {
 } from './Chip.metrics';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { inkOnWash } from './Chip.ink';
+import { type ChipColours, type ChipState, outlinedColours } from './Chip.paint';
 import { absoluteInk, shadowInk } from '../../../tokens/ink';
 import { pageGrounds } from '../../../tokens/page-grounds';
 import { rem, rems, sxRem } from '../../../tokens/relative';
@@ -89,12 +90,6 @@ const hoverShadow = (theme: Theme): string =>
     theme.palette.mode === 'dark' ? HOVER_SHADOW.alphaDark : HOVER_SHADOW.alphaLight,
   )}`;
 
-/**
- * Selection styling uses SEMANTIC palette tokens (not hardcoded rgba). A filled
- * selected chip keeps MUI's solid `color.main` + contrast text (clear active
- * state); an outlined selected chip gets a subtle theme-driven `action.selected`
- * tint so it reads as active without muddying the fill.
- */
 /** The palette entry a colour paints with; `neutral` has none and takes the ink. */
 const paletteKey = (color: NonNullable<ChipProps['color']>): 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' | null => {
   if (color === 'neutral') return null;
@@ -211,15 +206,28 @@ const drawsFocusRing = (args: ChipStyleArgs): boolean =>
   !(args.variant === 'soft' && paletteKey(args.color ?? 'primary') !== null);
 
 /**
- * An outlined chip's dashed border: the colour's `main` at full strength (MUI's
- * outline is `main` at 0.7, under 3:1 for most colours on a light page), a
- * `neutral` chip's `text.secondary`. The native chip paints the same.
+ * An outlined chip's colours, on the web: `Chip.paint.ts`'s, which the native chip reads too. The pointer over a picked
+ * chip leaves its ground. An `inline` one rings its label in the label's own ink.
  */
-const dashedOutlineSx = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
-  const key = paletteKey(color);
+const outlinedSx = ({ color = 'primary', selected, dashed, inline }: ChipStyleArgs): SxProps<Theme> => {
+  const paint = (state: ChipState): object => {
+    const read = (part: keyof ChipColours) => (theme: Theme) => outlinedColours(theme, color, state)[part];
+    const mark = { color: read('mark') };
+    return {
+      color: read('words'),
+      borderColor: read(inline && !dashed ? 'words' : 'mark'),
+      backgroundColor: (theme: Theme) => outlinedColours(theme, color, state).ground ?? 'transparent',
+      '& .MuiChip-icon': mark,
+      '& .MuiChip-deleteIcon': { ...mark, '&:hover': mark },
+    };
+  };
+  const rest = selected ? 'selected' : 'rest';
   return {
-    borderStyle: 'dashed',
-    borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.secondary),
+    borderWidth: '1px',
+    borderStyle: dashed ? 'dashed' : 'solid',
+    ...paint(rest),
+    '&.MuiChip-clickable:hover': paint(selected ? 'selected' : 'pressed'),
+    '&.Mui-focusVisible': paint(rest),
   };
 };
 
@@ -233,34 +241,26 @@ const labelSizeSx = (px: number): SxProps<Theme> => ({ fontSize: (theme: Theme) 
  * `inline`: a pill in a running line. MUI's root is already `inline-flex`;
  * its fixed height gives way to the label's, the gap and the raise set it among
  * the words, and the side padding moves from the label to the pill. An
- * outlined one rings its label in the label's own ink, 2px wide.
+ * outlined one's ring is 2px wide.
  */
-const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
-  const key = paletteKey(color);
-  return {
-    height: 'auto',
-    verticalAlign: (theme: Theme) => rem(theme, CHIP_INLINE.raise),
-    marginLeft: (theme: Theme) => rem(theme, CHIP_INLINE.gap),
-    borderRadius: (theme: Theme) => rem(theme, CHIP_INLINE.radius),
-    paddingLeft: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
-    paddingRight: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
-    '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
-    ...(variant === 'outlined' && {
-      borderWidth: (theme: Theme) => rem(theme, CHIP_INLINE.borderWidth),
-      borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.primary),
-    }),
-  };
-};
+const inlineSx = (variant: ChipProps['variant']): SxProps<Theme> => ({
+  height: 'auto',
+  verticalAlign: (theme: Theme) => rem(theme, CHIP_INLINE.raise),
+  marginLeft: (theme: Theme) => rem(theme, CHIP_INLINE.gap),
+  borderRadius: (theme: Theme) => rem(theme, CHIP_INLINE.radius),
+  paddingLeft: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
+  paddingRight: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
+  '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
+  ...(variant === 'outlined' && { borderWidth: (theme: Theme) => rem(theme, CHIP_INLINE.borderWidth) }),
+});
 
-/** What the props add over the chip's look, in order: the dashed border over an inline ring, the focus ring last. */
+/** What the props add over the chip's look, in order: the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
-  const color = args.color ?? 'primary';
   const extras: [unknown, () => unknown][] = [
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
-    [args.inline, () => inlineSx(args.variant, color)],
-    [args.dashed && args.variant === 'outlined', () => dashedOutlineSx(color)],
+    [args.inline, () => inlineSx(args.variant)],
     [drawsFocusRing(args), () => focusRingSx],
   ];
   return extras.filter(([on]) => Boolean(on)).map(([, sx]) => sx()) as SxProps<Theme>[];
@@ -271,27 +271,12 @@ export const chipStyles = (args: ChipStyleArgs): SxProps<Theme> => {
   return extras.length === 0 ? chipLook(args) : ([chipLook(args), ...extras] as SxProps<Theme>);
 };
 
-const chipLook = ({
-  variant,
-  color = 'primary',
-  selected,
-  clickable,
-  disabled,
-}: ChipStyleArgs): SxProps<Theme> => {
-  const lifts = clickable && !disabled;
+const chipLook = (args: ChipStyleArgs): SxProps<Theme> => {
+  const lifts = args.clickable && !args.disabled;
 
   return {
-    ...(variant === 'soft' ? (softStyles(color) as object) : {}),
-    // Enhanced styling for outlined variant
-    ...(variant === 'outlined' && {
-      borderWidth: '1px',
-      borderStyle: 'solid',
-      backgroundColor: 'transparent',
-    }),
-    ...(selected &&
-      variant === 'outlined' && {
-        backgroundColor: (theme: Theme) => theme.palette.action.selected,
-      }),
+    ...(args.variant === 'soft' ? (softStyles(args.color ?? 'primary') as object) : {}),
+    ...(args.variant === 'outlined' ? (outlinedSx(args) as object) : {}),
     '&:hover': {
       ...(lifts && {
         transform: (theme: Theme) => `translateY(${rem(theme, -HOVER_LIFT_PX)})`,
