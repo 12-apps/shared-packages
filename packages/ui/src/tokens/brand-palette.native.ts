@@ -5,3 +5,4 @@
  * It names `.core`, never `./brand-palette`: a resolver that tries `.native` first would hand it back to itself, empty.
  */
 export * from './brand-palette.core';
+export * from './brand-palette.definition';

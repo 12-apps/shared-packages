@@ -1,7 +1,7 @@
 import { BODY_INK, DISC_OPACITY, MARK_MARGIN, PROMO_OPACITY, TEXT_MARGIN } from './brand-palette.constants';
 import { raisedPaper } from './brand-palette.ground';
 import { overPhotos } from './brand-palette.roles';
-import type { BelowDeclared } from './brand-palette.types';
+import type { BelowDeclared, BrandPalette } from './brand-palette.types';
 import { exactLuminance, isReadable, ratioOf, rgbValues } from './color';
 import type { UiContrast } from './contrast.core';
 import { inkOn } from './hold-contrast';
@@ -113,3 +113,11 @@ export function belowDeclaredIn(palette: object, contrast: UiContrast): BelowDec
     });
   });
 }
+
+const STATUSES = ['success', 'warning', 'error', 'info'] as const;
+
+/** `palette` with each status' own colour named as the word it also is. */
+export const wordsNamed = (palette: Omit<BrandPalette, 'uiPalette' | 'belowDeclared'>): object => ({
+  ...palette,
+  ...Object.fromEntries(STATUSES.map((status) => [status, { ...palette[status], text: palette[status].main }])),
+});

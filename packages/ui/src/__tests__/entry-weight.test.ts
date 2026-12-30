@@ -59,3 +59,17 @@ describe('a component of the first screen', () => {
     expect(reached('components/data-display/Chart/Chart.tsx')).toEqual(expect.arrayContaining(['tokens/ink.core.ts', 'tokens/ui-ink.ts']));
   });
 });
+
+describe('a page that solves its palette', () => {
+  const SOLVER = 'tokens/brand-palette.core.ts';
+
+  it('loads no theme builder with the solver: other screens share it, so a host puts it in the entry whole', () => {
+    const files = reached(SOLVER);
+    expect(files).not.toContain('tokens/theme.ts');
+    expect(files).toEqual(expect.arrayContaining(['tokens/brand-palette.roles.ts', 'tokens/default-brand.ts']));
+  });
+
+  it('and the public entry still brings the lint, which builds a theme', () => {
+    expect(reached('tokens/brand-palette.ts')).toEqual(expect.arrayContaining([SOLVER, 'tokens/brand-palette.definition.ts', 'tokens/theme.ts']));
+  });
+});

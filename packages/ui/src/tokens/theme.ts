@@ -18,6 +18,7 @@ import {
   type ResolvedDensity,
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
+import { DEFAULT_BRAND } from './default-brand';
 import { resolveContrast, type StatedContrast, type UiContrastOptions } from './contrast.core';
 import { type DeclaredRole, inkOfSeed } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
@@ -33,6 +34,7 @@ export type { DensityLevel, ResolvedDensity };
 // Tables in a module of their own: a component that reads one does not load the theme builder.
 export { FONT_WEIGHTS, TYPE_SIZES, WEB_FONT_FAMILY, WEB_MONOSPACE_FONT_FAMILY } from './type-tables';
 export type { UiFontWeight, UiHeadingStep, UiTypeStep } from './type-tables';
+export { DEFAULT_BRAND };
 
 /**
  * THE THEME BOTH RENDERERS READ.
@@ -220,16 +222,6 @@ export const GREY: Record<UiGreyStep, string> = {
   700: '#616161',
   800: '#424242',
   900: '#212121',
-};
-
-/**
- * The platform's own seeds. The pair `@12-apps/ui`'s Storybook preview and
- * `@12-apps/app-shell`'s `DEFAULT_THEME_TOKENS` both carry — keep the three in
- * step if the design tokens change.
- */
-export const DEFAULT_BRAND: Record<UiThemeMode, { primary: string; secondary: string }> = {
-  light: { primary: '#6366F1', secondary: '#8B5CF6' },
-  dark: { primary: '#818CF8', secondary: '#A78BFA' },
 };
 
 /** MUI's semantic defaults per mode. These are declared shades, not derived. */
