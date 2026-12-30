@@ -1,3 +1,5 @@
+import type { YouTubePlayer, YouTubePlayerEvents, YouTubePlayerSetup } from './player-guard';
+
 /**
  * The IFrame Player API, loaded once for every slot on the page.
  *
@@ -7,43 +9,17 @@
 
 export const API_URL = 'https://www.youtube.com/iframe_api';
 
-/** `onStateChange`'s `data`. */
-export const PLAYER_STATE = { unstarted: -1, ended: 0, playing: 1, paused: 2, buffering: 3, cued: 5 } as const;
-
-export interface YouTubePlayer {
-  destroy: () => void;
-  mute: () => void;
-  /** Undocumented but long-stable: unloads a player module (`captions`, `cc`). Optional: a stub may lack it. */
-  unloadModule?: (name: string) => void;
-  playVideo: () => void;
-  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
-  getCurrentTime: () => number;
-  /** Seconds, 0 until the player knows it. A live stream reports a real one that does not follow the playhead. Optional: a stub may lack it. */
-  getDuration?: () => number;
-  getPlayerState: () => number;
+/** The player as the page has it: the guard's slice, and the frame it drew. */
+export interface YouTubeFramePlayer extends YouTubePlayer {
   getIframe: () => HTMLIFrameElement;
 }
 
-export interface YouTubePlayerEvent {
-  target: YouTubePlayer;
-  data: number;
-}
-
-export interface YouTubePlayerOptions {
-  videoId: string;
-  host: string;
-  width: string;
-  height: string;
-  playerVars: Record<string, string | number>;
-  events: {
-    onReady: (event: YouTubePlayerEvent) => void;
-    onStateChange: (event: YouTubePlayerEvent) => void;
-    onError: (event: YouTubePlayerEvent) => void;
-  };
+export interface YouTubePlayerOptions extends YouTubePlayerSetup {
+  events: YouTubePlayerEvents;
 }
 
 export interface YouTubeApi {
-  Player: new (element: HTMLElement, options: YouTubePlayerOptions) => YouTubePlayer;
+  Player: new (element: HTMLElement, options: YouTubePlayerOptions) => YouTubeFramePlayer;
 }
 
 interface YouTubeWindow {
