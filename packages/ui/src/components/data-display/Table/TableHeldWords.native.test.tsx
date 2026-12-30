@@ -89,12 +89,8 @@ describe.each([
 });
 
 describe('words drawn in a slot that is not a cell', () => {
-  const slot = (
-    <>
-      <Text testID="words">{WORDS}</Text>
-      <Text>{WORDS}</Text>
-    </>
-  );
+  // One text alone: the rule of a cell holds only that, so a slot that took it would show here.
+  const slot = <Text testID="words">{WORDS}</Text>;
   const columns = [{ key: 'name', label: 'Name', width: 120 }];
   const table = (props: Partial<React.ComponentProps<typeof Table>>): React.JSX.Element => (
     <Table columns={columns} data={[{ name: 'a' }]} emptyText="No names" {...props} />
