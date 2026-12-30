@@ -343,6 +343,23 @@ describe.each([
   });
 });
 
+/** A child that counts its presses, and the log of every mount: new for each test. */
+function counted() {
+  const log: string[] = [];
+  const Kept = ({ id }: { id: string }) => {
+    const [presses, setPresses] = React.useState(0);
+    React.useEffect(() => {
+      log.push(id);
+    }, [id]);
+    return (
+      <Text testID={id} onPress={() => setPresses(presses + 1)}>
+        {presses}
+      </Text>
+    );
+  };
+  return { mounts: log, Kept };
+}
+
 describe.each([
   ['no columns', 390, {}],
   ['no columns', 1280, {}],
@@ -351,18 +368,7 @@ describe.each([
 ])('Dialog footerHidden toggled with %s at %idp (native)', (_name, width, options) => {
   it('remounts nothing and keeps what each child holds', () => {
     setWindow(width, 800);
-    const mounts: string[] = [];
-    const Kept = ({ id }: { id: string }) => {
-      const [presses, setPresses] = React.useState(0);
-      React.useEffect(() => {
-        mounts.push(id);
-      }, [id]);
-      return (
-        <Text testID={id} onPress={() => setPresses(presses + 1)}>
-          {presses}
-        </Text>
-      );
-    };
+    const { mounts, Kept } = counted();
     const ids = ['in-view', 'in-content', 'in-actions', 'in-fragment', 'bare'];
     const toggled = (footerHidden: boolean | undefined) => (
       <Dialog open showCloseButton={false} placement={placeByWidth({ ...options, footerHidden })}>
@@ -389,22 +395,8 @@ describe.each([
   });
 });
 
-/** Three children that keep a count, and the mounts they report: one set for each test. */
-function counting() {
-  const mounts: string[] = [];
-  const Kept = ({ id }: { id: string }) => {
-    const [presses, setPresses] = React.useState(0);
-    React.useEffect(() => {
-      mounts.push(id);
-    }, [id]);
-    return (
-      <Text testID={id} onPress={() => setPresses(presses + 1)}>
-        {presses}
-      </Text>
-    );
-  };
-  const ids = ['in-view', 'in-content', 'bare'];
-  const body = [
+describe('Dialog placement switched on and off (native)', () => {
+  const bodyOf = (Kept: ReturnType<typeof counted>['Kept']) => [
     <View key="view">
       <Kept id="in-view" />
     </View>,
@@ -413,12 +405,11 @@ function counting() {
     </DialogContent>,
     <Kept key="bare" id="bare" />,
   ];
-  return { mounts, ids, body };
-}
 
-describe('Dialog placement switched on and off (native)', () => {
   it('keeps what each child holds when the window takes the placement off and on', () => {
-    const { mounts, ids, body } = counting();
+    const { mounts, Kept } = counted();
+    const body = bodyOf(Kept);
+    const ids = ['in-view', 'in-content', 'bare'];
     const UnderPhone = () => {
       const { width } = useWindowDimensions();
       return (
@@ -437,7 +428,8 @@ describe('Dialog placement switched on and off (native)', () => {
   });
 
   it('leaves the children of a dialog with no placement as written, so a footer fold arriving remounts them', () => {
-    const { mounts, body } = counting();
+    const { mounts, Kept } = counted();
+    const body = bodyOf(Kept);
     setWindow(390, 800);
     const drawn = (placement: ReturnType<typeof placeByWidth> | undefined) => (
       <Dialog open showCloseButton={false} placement={placement}>
