@@ -15,6 +15,12 @@ const removedRow = (page: Page, name: string) => page.getByTestId('domain-remove
 /** The row of the one domain with a single record left to publish. */
 const oneRecord = (page: Page) => row(page, 'Point the domain here with one A record');
 
+/** How far a row's head is under the top edge of the page's scroller. */
+const topOf = async (page: Page, name: string): Promise<number> => {
+  const [edge, box] = await Promise.all([page.getByTestId('app-root').boundingBox(), row(page, name).boundingBox()]);
+  return (box?.y ?? Number.NaN) - (edge?.y ?? Number.NaN);
+};
+
 const note = (page: Page) => page.getByTestId('domains-note');
 
 /** The domains card and the network overview on the native build: the writes run, a refusal and a restored row come into view, a place opens. */
@@ -33,7 +39,8 @@ for (const width of [320, 390]) {
     await removedRow(page, 'example.net + www').getByTestId('domain-restore').click();
     await expect(note(page)).toHaveText('restore gone');
     await expect(page.getByTestId('domain-row')).toHaveCount(4);
-    await expect(row(page, 'example.net + www')).toBeInViewport();
+    // Its head stops 16 px under the scroller's top edge.
+    await expect.poll(() => topOf(page, 'example.net + www')).toBeCloseTo(16, 0);
     await testInfo.attach('restored', { body: await page.screenshot(), contentType: 'image/png' });
     expect(await rightEdge(page)).toBeLessThanOrEqual(width);
   });

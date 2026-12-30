@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+/**
+ * A restored domain's row comes to the top of the page and takes the focus
+ * (FUT-9323), each time it is restored: the list it lands in can be long.
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import {
+  TENANT_DOMAINS_COPY_SHAPE,
+  createDomainsScreen,
+  type TenantDomainItem,
+  type TenantDomainWrite,
+  type TenantDomainsCopy,
+} from '../domains/react';
+
+afterEach(cleanup);
+
+/** Every word names its key. */
+const group = (shape: Record<string, 'text' | 'sentence'>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(shape).map(([key, kind]) => [key, kind === 'text' ? `«${key}»` : () => `«${key}»`]));
+
+const PACK = {
+  records: group(TENANT_DOMAINS_COPY_SHAPE.records),
+  pair: {
+    ...group(TENANT_DOMAINS_COPY_SHAPE.pair),
+    pairAnnouncement: () => ({ before: '', and: ' + ', after: '' }),
+    answersAt: () => ({ before: '', after: '' }),
+    redirectsFrom: () => ({ before: '', after: '' }),
+    locale: 'en-GB',
+  },
+  closeAlert: '«close»',
+} as unknown as TenantDomainsCopy;
+
+const { DomainsCard } = createDomainsScreen({
+  copy: { locales: { 'x-test': PACK }, defaultLocale: 'x-test' },
+  components: { ConfirmButton: () => null, Segmented: () => null },
+});
+
+const GONE: TenantDomainItem = {
+  id: 'gone',
+  hostname: 'example.net',
+  wwwHostname: null,
+  principal: 'root',
+  principalHostname: 'example.net',
+  status: 'PENDING',
+  recordName: '_check.example.net',
+  dnsRecords: { verification: { type: 'TXT', name: '_check', fqdn: '_check.example.net', values: ['tok-123'] }, pointing: [] },
+  dnsPointsHere: null,
+  canonical: false,
+  archived: true,
+  archivedAt: '2026-12-10T12:00:00Z',
+  archivedBy: null,
+  verifiedAt: null,
+  createdAt: '2026-01-01T00:00:00Z',
+};
+
+it('brings a restored row to the top and gives it the focus, the second time too', async () => {
+  const seen: [Element, unknown][] = [];
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element, how) {
+    seen.push([this, how]);
+  };
+  const run = vi.fn((write: TenantDomainWrite<TenantDomainItem>) => {
+    if (write.kind === 'restore') write.settled?.(null);
+  });
+  const card = (live: boolean) => (
+    <DomainsCard
+      domains={live ? [{ ...GONE, archived: false }] : []}
+      removed={live ? [] : [GONE]}
+      dnsTargets={['203.0.113.10']}
+      disabled={false}
+      copy={PACK}
+      writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run, remove: async () => undefined }}
+    />
+  );
+  const view = render(card(false));
+  for (const time of [1, 2]) {
+    fireEvent.click(screen.getByTestId('domain-restore'));
+    view.rerender(card(true));
+    const row = screen.getByTestId('domain-row');
+    await waitFor(() => expect(seen).toHaveLength(time));
+    expect(seen[time - 1]).toEqual([row, { block: 'start' }]);
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    view.rerender(card(false));
+  }
+});

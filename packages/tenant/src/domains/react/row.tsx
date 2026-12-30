@@ -3,7 +3,7 @@
  * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
-import { useEffect, type JSX, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type JSX, type ReactNode, type RefObject } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
@@ -201,15 +201,20 @@ function RowRecords({ domain, dnsTargets }: { domain: TenantDomainItem; dnsTarge
   );
 }
 
-/** A restored row takes the focus once the list shows it; its own box brings it into view (`revealKey`). */
+/**
+ * A restored row takes the focus once the list shows it, and its own box brings it into view. `times` is that
+ * box's key: it outlives `reveal`, which the card takes back at once, before the box could have moved.
+ */
 function useReveal(reveal: boolean, onRevealed: () => void) {
   const row = useFocusPlace();
+  const [times, setTimes] = useState(0);
   useEffect(() => {
     if (!reveal) return;
     row.node()?.focus({ preventScroll: true });
+    setTimes((before) => before + 1);
     onRevealed();
   }, [reveal, onRevealed, row]);
-  return row.attach;
+  return { attach: row.attach, times };
 }
 
 /** The row's heading: the domain's name and its status. */
@@ -238,10 +243,10 @@ function RowFrame({
   children: ReactNode;
 }): JSX.Element {
   const { copy } = useDomainsScreen();
-  const row = useReveal(reveal, onRevealed);
+  const { attach, times } = useReveal(reveal, onRevealed);
   return (
     <Box
-      ref={row}
+      ref={attach}
       component="section"
       tabIndex={-1}
       aria-label={domainName(domain, copy.pair)}
@@ -249,7 +254,7 @@ function RowFrame({
       radius="1x"
       p={2}
       // Head first (its name and status), with room above it: on a narrow phone a restored row is taller than the screen.
-      revealKey={reveal ? { key: 'restored', align: 'start' } : undefined}
+      revealKey={times > 0 ? { key: times, align: 'start' } : undefined}
       scrollMarginTop={2}
       scrollMarginBottom={2}
       data-testid="domain-row"
