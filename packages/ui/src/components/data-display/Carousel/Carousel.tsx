@@ -15,7 +15,7 @@ import { useCarouselInteraction } from './Carousel.swipe';
 import { CarouselChrome } from './Carousel.chrome';
 import { CarouselBelow } from './Carousel.below';
 import { CarouselTrack } from './Carousel.slide';
-import { containerStyles, frameBox, interactionSx } from './Carousel.styles';
+import { containerStyles, frameBox, interactionSx, slideGround } from './Carousel.styles';
 import type { CarouselCopy } from '../../../copy';
 import type { CarouselProps } from './Carousel.types';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
@@ -106,6 +106,7 @@ export const Carousel: React.FC<CarouselProps> = (props) => {
           items={items}
           activeIndex={activeIndex}
           variant={variant}
+          ground={slideGround(theme, { variant, color, glass, gradient })}
           animation={animation}
           transition={TRANSITIONS[animation] ?? Slide}
           timeout={reducedMotion ? 0 : TRANSITION_MS}

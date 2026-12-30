@@ -3,7 +3,7 @@ import type { UiContrast } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
 import { inkFor, type InkTheme } from './ink-for';
-import { fillAround, isAsTyped } from './page-around';
+import { fillAround, isAsTyped, paintedBy, type PartPaint } from './page-around';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
 export const numberOn = (palette: InkTheme['palette'], painted: string): keyof UiContrast => {
@@ -27,3 +27,9 @@ export const heldOnFill = (theme: InkTheme, ink: string, wash?: string | Glass):
  */
 export const wordHere = (theme: InkTheme & { palette: { text: { primary: string; secondary: string } } }, ink: WordInk, wash?: string | Glass): string =>
   heldOnFill(theme, theme.palette.text[ink], wash);
+
+/** The ink of the words that name none, inside a part that paints `paint`: they inherit the one held on what lies around it. Nothing where the part changes no ground. */
+export const wordInside = <T extends Parameters<typeof wordHere>[0] & Parameters<typeof paintedBy>[0]>(theme: T, paint: PartPaint): string | undefined => {
+  const inside = paintedBy(theme, paint);
+  return inside === theme ? undefined : wordHere(inside, 'primary');
+};
