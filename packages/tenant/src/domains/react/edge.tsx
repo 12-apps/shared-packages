@@ -46,7 +46,7 @@ export function EdgePrincipalLine({ domain, pending }: { domain: TenantDomainIte
   const say = copy.pair.edgePrincipalPending;
   if (!pending || say === undefined || domain.wwwHostname === null || !servedThroughEdge(domain)) return null;
   return (
-    <Text variant="caption" size="xs" as="span" style={{ overflowWrap: 'anywhere' }} data-testid="domain-principal-edge">
+    <Text variant="caption" size="xs" as="span" wrapAnywhere data-testid="domain-principal-edge">
       {say(domain.wwwHostname)}
     </Text>
   );

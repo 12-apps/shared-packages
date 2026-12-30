@@ -11,9 +11,15 @@
     ".": "./src/index.ts",
     "./server": "./src/server/index.ts",
     "./hono": "./src/hono/index.ts",
-    "./react": "./src/react/index.ts",
+    "./react": {
+      "react-native": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
     "./domains": "./src/domains/index.ts",
-    "./domains/react": "./src/domains/react/index.ts",
+    "./domains/react": {
+      "react-native": "./src/domains/react/index.ts",
+      "default": "./src/domains/react/index.ts"
+    },
     "./lifecycle/react": {
       "react-native": "./src/lifecycle/react/index.native.ts",
       "default": "./src/lifecycle/react/index.ts"
@@ -25,10 +31,16 @@
       "react-native": "./src/network/react.native.tsx",
       "default": "./src/network/react.tsx"
     },
-    "./network/overview": "./src/network/overview/react.tsx",
+    "./network/overview": {
+      "react-native": "./src/network/overview/react.tsx",
+      "default": "./src/network/overview/react.tsx"
+    },
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
-    "./manifest/web": "./src/manifest/web.ts",
+    "./manifest/web": {
+      "react-native": "./src/manifest/web.native.ts",
+      "default": "./src/manifest/web.ts"
+    },
     "./e2e": {
       "types": "./dist/e2e/index.d.ts",
       "default": "./dist/e2e/index.js"

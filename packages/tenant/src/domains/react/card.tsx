@@ -14,8 +14,8 @@ import { useCallback, useState, type JSX, type ReactNode } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { DomainsScreenProvider, useDomainsScreen, type TenantDomainItem, type TenantDomainsComponents } from './context';
@@ -134,7 +134,7 @@ function CardBody<D extends TenantDomainItem>({
   const headRefusals = writes.errors.filter((refusal) => refusal.input.kind !== 'restore' && !live.has(refusal.key));
 
   return (
-    <Stack spacing={2} data-testid="domains-card">
+    <Stack gap={2} data-testid="domains-card">
       {headRefusals.map((refusal) => (
         <Alert
           key={refusal.key}
@@ -216,11 +216,8 @@ export function PairAnnouncement({
     </Text>
   );
   return (
-    <Box
-      sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1.25, maxWidth: '40rem' }}
-      data-testid="domain-pair-announcement"
-    >
-      <Text variant="body" size="sm" style={{ overflowWrap: 'anywhere' }}>
+    <Box bg="hover" radius="1x" px={1.5} py={1.25} maxWidth={640} data-testid="domain-pair-announcement">
+      <Text variant="body" size="sm" wrapAnywhere>
         {words.before}
         {strong(root)}
         {words.and}

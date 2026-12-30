@@ -11,6 +11,7 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-place';
 import { useDomainsScreen, type TenantDomainItem } from './context';
 
 /** This row's own refused write: where it is told, and how it closes. */
@@ -31,7 +32,7 @@ function VerifyButton({
   disabled,
   rate,
   label,
-  buttonRef,
+  place,
   onVerify,
 }: {
   reVerify: boolean;
@@ -39,12 +40,12 @@ function VerifyButton({
   disabled: boolean;
   rate: boolean;
   label: string;
-  buttonRef: RefObject<HTMLButtonElement | null>;
+  place: FocusPlace;
   onVerify: () => void;
 }): JSX.Element {
   return (
     <Button
-      ref={buttonRef}
+      ref={place.attach}
       variant="solid"
       color="primary"
       size="sm"
@@ -70,16 +71,16 @@ export type RowAnswer = 'found' | 'plan' | 'rate' | null;
  * (The warning itself takes the focus while it is shown: `RateAnswer`.)
  */
 function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const chipRef = useRef<HTMLDivElement>(null);
+  const button = useFocusPlace();
+  const chip = useFocusPlace();
   useEffect(() => {
-    if (answer === 'plan') chipRef.current?.focus();
+    if (answer === 'plan') chip.node()?.focus();
     if (answer === null && focusBack.current) {
       focusBack.current = false;
-      buttonRef.current?.focus();
+      button.node()?.focus();
     }
-  }, [answer, focusBack]);
-  return { buttonRef, chipRef };
+  }, [answer, focusBack, button, chip]);
+  return { button, chip };
 }
 
 /**
@@ -112,13 +113,13 @@ export function VerifyControl({
   onVerify: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const { buttonRef, chipRef } = useAnswerFocus(answer, focusBack);
+  const { button, chip } = useAnswerFocus(answer, focusBack);
   const live = copy.active;
   const reVerify = !pending && live !== undefined;
   if (reVerify && answer === 'plan') {
     return (
       <Chip
-        ref={chipRef}
+        ref={chip.attach}
         tapFloor
         label={live.planLocked}
         icon={<Icon name="LockOutlined" size="xs" />}
@@ -139,7 +140,7 @@ export function VerifyControl({
       disabled={disabled}
       rate={answer === 'rate'}
       label={label}
-      buttonRef={buttonRef}
+      place={button}
       onVerify={onVerify}
     />
   );
@@ -166,12 +167,12 @@ function CloseAction({ label, onClose, testId }: { label: string; onClose: () =>
  */
 function RateAnswer({ refusal, onClose }: { refusal: RowRefusalState; onClose: () => void }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  const place = useFocusPlace();
+  useEffect(() => place.node()?.focus(), [place]);
   if (copy.active === undefined) return null;
   return (
     <Alert
-      ref={ref}
+      ref={place.attach}
       variant="warning"
       description={copy.active.verifyRate}
       action={<CloseAction label={copy.closeAlert} onClose={onClose} testId={`${refusal.testId}-close`} />}

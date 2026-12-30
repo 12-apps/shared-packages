@@ -14,8 +14,9 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
-import { Fragment, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import { Fragment, useEffect, useState, type JSX } from 'react';
 
+import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-place';
 import { isContainer, opensRow, rowUnitCount, type TenantNetworkNode } from '../tree-model';
 import type { TenantOverviewCopy } from './copy';
 import {
@@ -291,10 +292,10 @@ interface NoticesProps {
 interface NoticeGroupProps extends Omit<NoticesProps, 'groups'> {
   readonly group: TenantOverviewNoticeGroup;
   /** Given to the first group "more" reveals: its first action takes the focus. */
-  readonly focusRef?: RefObject<HTMLButtonElement | null>;
+  readonly focusPlace?: FocusPlace;
 }
 
-function NoticeGroup({ copy, group, onSeeNotice, focusRef }: NoticeGroupProps): JSX.Element {
+function NoticeGroup({ copy, group, onSeeNotice, focusPlace }: NoticeGroupProps): JSX.Element {
   const { unit } = group;
   return (
     <List.Item bordered="bottom" py={2} dataTestId={`tenant-overview-notices-${unit.id}`}>
@@ -313,7 +314,7 @@ function NoticeGroup({ copy, group, onSeeNotice, focusRef }: NoticeGroupProps): 
               ) : null}
             </Stack>
             <Button
-              ref={index === 0 ? focusRef : undefined}
+              ref={index === 0 ? focusPlace?.attach : undefined}
               variant="text"
               aria-label={copy.seeLabel(notice.title, unit.name)}
               onClick={() => onSeeNotice(notice)}
@@ -337,10 +338,10 @@ export function OverviewNotices({ copy, groups, onSeeNotice }: NoticesProps): JS
   const [expanded, setExpanded] = useState(false);
   const { shown, more } = shownGroups(groups, expanded);
   const [revealedFrom, setRevealedFrom] = useState<number | undefined>(undefined);
-  const revealed = useRef<HTMLButtonElement | null>(null);
+  const revealed = useFocusPlace();
   useEffect(() => {
-    if (revealedFrom !== undefined) revealed.current?.focus();
-  }, [revealedFrom]);
+    if (revealedFrom !== undefined) revealed.node()?.focus();
+  }, [revealedFrom, revealed]);
   return (
     <Card variant="outlined" dataTestId="tenant-overview-attention">
       <CardContent>
@@ -360,7 +361,7 @@ export function OverviewNotices({ copy, groups, onSeeNotice }: NoticesProps): JS
                   copy={copy}
                   group={group}
                   onSeeNotice={onSeeNotice}
-                  focusRef={index === revealedFrom ? revealed : undefined}
+                  focusPlace={index === revealedFrom ? revealed : undefined}
                 />
               ))}
             </List>
