@@ -77,7 +77,7 @@ it('brings a restored row to the top and gives it the focus, the second time too
   for (const time of [1, 2]) {
     fireEvent.click(screen.getByTestId('domain-restore'));
     view.rerender(card(true));
-    const row = screen.getByTestId('domain-row');
+    const row = screen.getByRole('region', { name: 'example.net' });
     await waitFor(() => expect(seen).toHaveLength(time));
     expect(seen[time - 1]).toEqual([row, { block: 'start' }]);
     await waitFor(() => expect(document.activeElement).toBe(row));
