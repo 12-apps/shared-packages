@@ -6,4 +6,20 @@ export const DIALOG_PLACEMENT = {
   endFromPx: 900,
   /** The most of the window's height the sheet at the foot takes. */
   footMaxHeightPercent: 90,
+  /** From this width a `wideMedia` column width applies; MUI's `xl`. */
+  wideFromPx: 1536,
+  /** The close button's distance from the top and end of the content column, over it. */
+  closeInsetPx: 12,
+  closeZIndex: 6,
+} as const;
+
+/**
+ * The names a direct child of a `Dialog` with `columns` takes, spread on it:
+ * `<Box {...DIALOG_COLUMN.media}>`. The footer needs none: it is the
+ * `DialogActions`.
+ */
+export const DIALOG_COLUMN = {
+  media: { 'data-dialog-column': 'media' },
+  content: { 'data-dialog-column': 'content' },
+  close: { 'data-dialog-column': 'close' },
 } as const;

@@ -49,6 +49,9 @@ import type { InlineLevel } from '../../../platform/inline-level';
  */
 export const DialogTitledContext = React.createContext(false);
 
+/** Whether the placement folds the footer away. Every `Dialog` answers, so one inside another asks its own. */
+export const DialogFooterHiddenContext = React.createContext(false);
+
 /** The body text of a slot, in MUI's `body1`, so a bare string is not unstyled. */
 export const dialogBodyTextStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'body1'),
@@ -195,6 +198,7 @@ export function DialogActions({
   ...others
 }: DialogActionsProps): React.JSX.Element {
   const theme = useUiTheme();
+  const folded = React.useContext(DialogFooterHiddenContext);
   const { style, ...viewProps } = withoutTestIdProps(others);
 
   return (
@@ -208,6 +212,7 @@ export function DialogActions({
           gap: theme.spacing(spacing),
         },
         style,
+        folded && styles.folded,
       ]}
       {...viewProps}
     >
@@ -235,6 +240,9 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     flexShrink: 1,
+  },
+  folded: {
+    display: 'none',
   },
   actions: {
     flexDirection: 'row',

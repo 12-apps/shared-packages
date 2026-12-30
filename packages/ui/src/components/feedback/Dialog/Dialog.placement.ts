@@ -1,6 +1,6 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
-import { DIALOG_PLACEMENT } from './Dialog.placement.metrics';
+import { DIALOG_COLUMN, DIALOG_PLACEMENT } from './Dialog.placement.metrics';
 import { rem } from '../../../tokens/relative';
 
 export interface DialogPlacementOptions {
@@ -15,10 +15,58 @@ export interface DialogPlacementOptions {
    * panel is as wide as its content, so give the content a width.
    */
   endWidth?: number | string;
+  /**
+   * From 900px, two columns: the `media` column with the footer under it, and
+   * the `content` column beside it, each written as `topOffset` is;
+   * `wideMedia` is the media column's width from 1536px. Name the children with
+   * `DIALOG_COLUMN`, and leave `endWidth` out: the panel is as wide as the two.
+   */
+  columns?: { media: number | string; content: number | string; wideMedia?: number | string };
+  /** Under 900px, the footer (`DialogActions`) is folded away: still mounted, out of reach. */
+  footerHidden?: boolean;
 }
 
 /** The value of `Dialog`'s `placement`: the paper's look, placed by the window's width. */
 export type DialogPlacement = (theme: Theme, look: Record<string, unknown>) => SxProps<Theme>;
+
+/** The footer, also one a component renders: the body's wrapper then sits between, with no box. */
+const FOOTER = '& > .MuiDialogActions-root, & > div > .MuiDialogActions-root';
+
+const named = (name: keyof typeof DIALOG_COLUMN) => `& > [data-dialog-column="${DIALOG_COLUMN[name]['data-dialog-column']}"]`;
+
+/**
+ * The media column is the first row and the footer the third, with what else
+ * the caller draws (a message) between them; the content column spans all
+ * three, and the close button lies over its top end corner.
+ */
+function gridOf(
+  theme: Theme,
+  { media, content }: NonNullable<DialogPlacementOptions['columns']>,
+  length: (value: number | string) => string,
+) {
+  const inset = rem(theme, DIALOG_PLACEMENT.closeInsetPx);
+  return {
+    display: 'grid',
+    gridTemplateColumns: `${length(media)} ${length(content)}`,
+    gridTemplateRows: 'minmax(0, 1fr) auto auto',
+    // The columns scroll, never the paper.
+    overflow: 'hidden',
+    '& > *': { gridColumn: 1 },
+    [named('media')]: { gridColumn: 1, gridRow: 1, minHeight: 0 },
+    [named('content')]: { gridColumn: 2, gridRow: '1 / -1', minHeight: 0 },
+    [named('close')]: {
+      gridColumn: 2,
+      gridRow: 1,
+      position: 'absolute',
+      top: inset,
+      right: inset,
+      zIndex: DIALOG_PLACEMENT.closeZIndex,
+    },
+    [FOOTER]: { gridColumn: 1, gridRow: 3 },
+    // A dialog drawn inside this one covers it whole.
+    '& > .MuiModal-root': { gridColumn: '1 / -1', gridRow: '1 / -1' },
+  };
+}
 
 /**
  * The screen under 390px; to 899px a sheet at the foot, 90% of the height at
@@ -26,7 +74,7 @@ export type DialogPlacement = (theme: Theme, look: Record<string, unknown>) => S
  * full-height panel on the end edge. The paper stands on the page's ground
  * (`background.default`). Media queries, so the first paint is already placed.
  */
-export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPlacementOptions = {}): DialogPlacement {
+export function placeByWidth({ topOffset = '0px', endWidth = 'auto', columns, footerHidden }: DialogPlacementOptions = {}): DialogPlacement {
   return (theme, look) => {
     const length = (value: number | string) => (typeof value === 'number' ? rem(theme, value) : value);
     const top = length(topOffset);
@@ -37,6 +85,7 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPla
     const { footFromPx, endFromPx } = DIALOG_PLACEMENT;
     const atFoot = theme.breakpoints.between(footFromPx, endFromPx);
     const atEnd = theme.breakpoints.up(endFromPx);
+    const grid = columns && gridOf(theme, columns, length);
     return {
       ...look,
       backgroundColor: theme.palette.background.default,
@@ -56,6 +105,7 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPla
         maxHeight: `min(${DIALOG_PLACEMENT.footMaxHeightPercent}dvh, ${screen})`,
         borderRadius: `${look.borderRadius} ${look.borderRadius} 0 0`,
       },
+      ...(footerHidden && { [theme.breakpoints.down(endFromPx)]: { [FOOTER]: { display: 'none' } } }),
       [atEnd]: {
         width: length(endWidth),
         maxWidth: '100%',
@@ -65,7 +115,13 @@ export function placeByWidth({ topOffset = '0px', endWidth = 'auto' }: DialogPla
         marginInlineStart: 'auto',
         // A phone held sideways keeps the content clear of its sensor housing.
         paddingRight: 'env(safe-area-inset-right, 0px)',
+        ...grid,
       },
+      ...(columns?.wideMedia && {
+        [theme.breakpoints.up(DIALOG_PLACEMENT.wideFromPx)]: {
+          gridTemplateColumns: `${length(columns.wideMedia)} ${length(columns.content)}`,
+        },
+      }),
     } as SxProps<Theme>;
   };
 }

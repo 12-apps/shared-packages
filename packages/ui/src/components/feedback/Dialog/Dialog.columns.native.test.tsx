@@ -1,0 +1,180 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import { Dimensions, View } from 'react-native';
+import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { Dialog } from './Dialog.native';
+import { DIALOG_COLUMN } from './Dialog.placement.metrics';
+import { placeByWidth, type DialogPlacementOptions } from './Dialog.placement.native';
+import { DialogActions, DialogContent } from './DialogParts.native';
+import { phone } from '../../../__tests__/soft-keyboard';
+
+/** react-native-web reads the window from `documentElement`, which jsdom leaves at 0. */
+function setWindow(width: number, height: number): void {
+  Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
+  Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: height });
+  act(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+}
+
+afterEach(() => {
+  setWindow(0, 0);
+});
+
+const COLUMNS = { media: 340, wideMedia: 440, content: 420 };
+const LANDSCAPE: EdgeInsets = { top: 0, bottom: 21, left: 59, right: 59 };
+
+const Box = ({ id, name }: { id: string; name?: keyof typeof DIALOG_COLUMN }) => (
+  <View testID={id} {...(name ? DIALOG_COLUMN[name] : null)} />
+);
+
+const WrappedFooter = () => (
+  <DialogActions testID="actions">
+    <View />
+  </DialogActions>
+);
+
+/** The named children as the caller writes them: the column name is a prop of the direct child. */
+const columnChildren = [
+  <View key="close" testID="close" {...DIALOG_COLUMN.close} />,
+  <View key="media" testID="media" {...DIALOG_COLUMN.media} />,
+  <View key="content" testID="content" {...DIALOG_COLUMN.content} />,
+  <Box key="message" id="message" />,
+  <DialogActions key="actions" testID="actions">
+    <View />
+  </DialogActions>,
+];
+
+const dialog = (options: DialogPlacementOptions, insets: EdgeInsets | null = null) => (
+  <SafeAreaInsetsContext.Provider value={insets}>
+    <Dialog open showCloseButton={false} dataTestId="d" placement={placeByWidth(options)}>
+      {columnChildren}
+    </Dialog>
+  </SafeAreaInsetsContext.Provider>
+);
+
+const styleOf = (id: string) => getComputedStyle(screen.getByTestId(id));
+/** The style around a named child. */
+const around = (id: string) => getComputedStyle(screen.getByTestId(id).parentElement!);
+
+function drawnAt(width: number, options: DialogPlacementOptions, insets: EdgeInsets | null = null) {
+  setWindow(width, 800);
+  return render(dialog(options, insets));
+}
+
+describe('Dialog columns (native)', () => {
+  it('keeps the content column clear at the end and lays it there', () => {
+    drawnAt(900, { columns: COLUMNS });
+    expect(styleOf('d')).toMatchObject({ width: '760px', paddingRight: '420px' });
+    expect(around('content')).toMatchObject({ position: 'absolute', top: '0px', bottom: '0px', right: '0px', width: '420px' });
+    expect(around('media')).toMatchObject({ flexGrow: '1', flexShrink: '1', minHeight: '0px' });
+    expect(around('close')).toMatchObject({ position: 'absolute', top: '12px', right: '12px', zIndex: '6' });
+    expect(screen.getByTestId('message').parentElement).toBe(screen.getByTestId('d'));
+    expect(screen.getByTestId('actions').parentElement).toBe(screen.getByTestId('d'));
+  });
+
+  it.each([
+    [1535, '760px'],
+    [1536, '860px'],
+  ])('is %s wide at %idp', (width, wide) => {
+    drawnAt(width, { columns: COLUMNS });
+    expect(styleOf('d').width).toBe(wide);
+  });
+
+  it('keeps the media width past 1536dp with no wide one', () => {
+    drawnAt(1920, { columns: { media: 300, content: 400 } });
+    expect(styleOf('d').width).toBe('700px');
+  });
+
+  it('takes the end width over the sum of the columns', () => {
+    drawnAt(1280, { columns: COLUMNS, endWidth: 900 });
+    expect(styleOf('d').width).toBe('900px');
+  });
+
+  it('leaves the children in one column under 900dp', () => {
+    drawnAt(899, { columns: COLUMNS });
+    expect(styleOf('d')).toMatchObject({ width: '100%', paddingRight: '0px' });
+    expect(around('content')).toMatchObject({ position: 'relative', flexGrow: '1', flexShrink: '1' });
+    expect(around('media')).toMatchObject({ flexGrow: '0', flexShrink: '1' });
+    expect(around('close').position).toBe('relative');
+  });
+
+  it('keeps both columns and the close button clear of a side and a foot inset', () => {
+    drawnAt(932, { columns: COLUMNS }, LANDSCAPE);
+    expect(styleOf('d')).toMatchObject({ width: '819px', paddingRight: '479px', paddingBottom: '21px' });
+    expect(around('content')).toMatchObject({ right: '59px', bottom: '21px', width: '420px' });
+    expect(around('close')).toMatchObject({ right: '71px', top: '12px' });
+  });
+
+  it('does not remount a child when the window crosses 900dp', () => {
+    drawnAt(899, { columns: COLUMNS });
+    const before = [screen.getByTestId('content'), screen.getByTestId('media'), screen.getByTestId('actions')];
+    setWindow(900, 800);
+    expect([screen.getByTestId('content'), screen.getByTestId('media'), screen.getByTestId('actions')]).toEqual(before);
+    expect(around('content').position).toBe('absolute');
+  });
+
+  it('wraps nothing without the option, whatever the children are named', () => {
+    drawnAt(1280, {});
+    expect(screen.getByTestId('media').parentElement).toBe(screen.getByTestId('d'));
+  });
+
+  it('adds no padded body around columns that hold no slot', () => {
+    setWindow(1280, 800);
+    render(
+      <Dialog open dataTestId="d" placement={placeByWidth({ columns: COLUMNS })}>
+        <View testID="media" {...DIALOG_COLUMN.media} />
+      </Dialog>,
+    );
+    expect(screen.getByTestId('media').parentElement!.parentElement).toBe(screen.getByTestId('d'));
+  });
+
+  it('with the keyboard up, takes the content column to the foot of what is left', async () => {
+    const device = phone();
+    onTestFinished(() => device.undo());
+    // The phone's keyboard, under a window wide enough for the columns.
+    vi.mocked(Dimensions.get).mockReturnValue({ width: 1280, height: 844, scale: 1, fontScale: 1 });
+    drawnAt(1280, { columns: COLUMNS }, LANDSCAPE);
+    const overlay = screen.getByTestId('d').parentElement as HTMLElement;
+    await device.layOut(overlay, { height: 844 });
+    expect(around('content').bottom).toBe('21px');
+    device.showKeyboard();
+    await waitFor(() => expect(around('content').bottom).toBe('0px'));
+  });
+});
+
+describe('Dialog footerHidden (native)', () => {
+  it.each([
+    [389, 'none'],
+    [899, 'none'],
+    [900, 'flex'],
+  ])('at %idp shows the footer as %s, still mounted', (width, display) => {
+    drawnAt(width, { footerHidden: true });
+    expect(styleOf('actions').display).toBe(display);
+  });
+
+  it('shows the footer without the option', () => {
+    drawnAt(390, { footerHidden: false });
+    expect(styleOf('actions').display).toBe('flex');
+  });
+
+  it('folds a footer a component renders, and not the footer of a dialog drawn inside', () => {
+    setWindow(390, 800);
+    render(
+      <Dialog open placement={placeByWidth({ footerHidden: true })}>
+        <DialogContent>
+          <Dialog open>
+            <DialogActions testID="inner">
+              <View />
+            </DialogActions>
+          </Dialog>
+        </DialogContent>
+        <WrappedFooter />
+      </Dialog>,
+    );
+    expect(styleOf('actions').display).toBe('none');
+    expect(styleOf('inner').display).toBe('flex');
+  });
+});

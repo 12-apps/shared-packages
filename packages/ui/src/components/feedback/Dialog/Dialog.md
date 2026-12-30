@@ -704,3 +704,33 @@ import { placeByWidth } from '@12-apps/ui/dialog-placement';
   caller's own `PaperProps.sx` still wins, but a plain (unqueried) key there
   does not beat a key a range sets, so override inside a media query.
 - It comes from its own entry, so a `Dialog` that does not ask carries none of it.
+
+### Two columns, and a footer that folds
+
+```tsx
+import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
+
+<Dialog open={open} onClose={onClose} showCloseButton={false}
+  placement={placeByWidth({ columns: { media: 340, content: 420, wideMedia: 440 }, footerHidden: looking })}>
+  <Box {...DIALOG_COLUMN.close}><CloseButton /></Box>
+  <Box {...DIALOG_COLUMN.media} sx={{ overflowY: 'auto' }}>{photo}</Box>
+  <Box {...DIALOG_COLUMN.content} sx={{ display: 'flex', flexDirection: 'column' }}>{choices}</Box>
+  <DialogActions>{actions}</DialogActions>
+</Dialog>
+```
+
+- From 900px `columns` sets two columns side by side: the one named `media`,
+  with the footer (`DialogActions`) under it, and the one named `content`, full
+  height beside both. A number is design px (written in rem); a string is any
+  CSS length. `wideMedia` is the media column's width from 1536px.
+- Name a column by spreading `DIALOG_COLUMN.media`, `.content` or `.close` on a
+  direct child. `close` lies over the top end corner of the content column.
+- Any other direct child stays in the media column, between the media and the
+  footer. A `ConfirmDialog` portalled into the paper covers both columns.
+- The paper does not scroll, so give each column its own scroller.
+- Leave `endWidth` out: the panel is as wide as the two columns.
+- Such a dialog has no `title`: put the heading in a column, and name the dialog
+  with `aria-labelledby` or `aria-label`.
+- Under 900px nothing is arranged: the same children stack in one column.
+- `footerHidden` folds the footer away under 900px. It stays mounted and takes
+  no focus and no screen reader. From 900px it is always shown.

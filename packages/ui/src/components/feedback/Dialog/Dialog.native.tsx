@@ -9,6 +9,7 @@ import {
   dialogLook,
   dialogSheetGrip,
   padsBottom,
+  type DialogLook,
 } from './Dialog.look.native';
 import {
   DIALOG_BODY_PADDING_UNITS,
@@ -20,6 +21,7 @@ import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
   DialogContent,
+  DialogFooterHiddenContext,
   DialogHeader,
   DialogTitledContext,
   dialogBodyTextStyle,
@@ -73,6 +75,27 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, { hasTitle, hug }: { 
     >
       {renderTextChildren(children, dialogBodyTextStyle(theme))}
     </FieldScrollView>
+  );
+}
+
+/**
+ * A placement's columns: each direct child named by `data-dialog-column` gets
+ * the style around it. The others stay as they are, and no padded body is added.
+ */
+function columnsOf(children: React.ReactNode, columns: NonNullable<DialogLook['columns']>): React.ReactNode {
+  return React.Children.toArray(children).map((child) => {
+    if (!React.isValidElement<{ 'data-dialog-column'?: keyof typeof columns }>(child)) return child;
+    const name = child.props['data-dialog-column'];
+    return name ? <View key={child.key} style={columns[name]}>{child}</View> : child;
+  });
+}
+
+/** What the slots in the body read from the paper: whether it hugs, and whether the footer is folded. */
+function bodyUnder(look: DialogLook, hug: boolean, body: React.ReactNode): React.JSX.Element {
+  return (
+    <PaperHugsContext.Provider value={hug}>
+      <DialogFooterHiddenContext.Provider value={Boolean(look.footerHidden)}>{body}</DialogFooterHiddenContext.Provider>
+    </PaperHugsContext.Provider>
   );
 }
 
@@ -133,43 +156,41 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
       liftStyle={(overlap) => dialogKeyboardLift(theme, placed ? 'sheet' : shape, overlap, phone)}
       {...modalProps}
     >
-      {(overlap) => (
-        <View
-          testID={testID}
-          style={[lookAt(overlap).paper, style]}
-        >
-          {shape === 'sheet' ? (
-            <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
-          ) : null}
-          {pulse ? (
-            <PulseRing
-              color={theme.palette.primary.main}
-              radius={look.radius}
-              squareFoot={look.squareFoot}
-              spread={DIALOG_PULSE.spread}
-              durationMs={DIALOG_PULSE.durationMs}
-              fadeAt={DIALOG_PULSE.fadeAt}
-              opacity={DIALOG_PULSE.alpha}
-              testID={`${testID}-pulse`}
-            />
-          ) : null}
-          <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
-            {title ? (
-              <DialogHeader
-                title={title}
-                subtitle={description}
-                showCloseButton={showCloseButton}
-                closeLabel={closeLabel}
-                onClose={onClose}
-                dataTestId={testID}
+      {(overlap) => {
+        const { paper, columns } = lookAt(overlap);
+        return (
+          <View testID={testID} style={[paper, style]}>
+            {shape === 'sheet' ? (
+              <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
+            ) : null}
+            {pulse ? (
+              <PulseRing
+                color={theme.palette.primary.main}
+                radius={look.radius}
+                squareFoot={look.squareFoot}
+                spread={DIALOG_PULSE.spread}
+                durationMs={DIALOG_PULSE.durationMs}
+                fadeAt={DIALOG_PULSE.fadeAt}
+                opacity={DIALOG_PULSE.alpha}
+                testID={`${testID}-pulse`}
               />
             ) : null}
-            <PaperHugsContext.Provider value={hug}>
-              {bodyOf(theme, children, { hasTitle: Boolean(title), hug })}
-            </PaperHugsContext.Provider>
-          </DialogTitledContext.Provider>
-        </View>
-      )}
+            <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
+              {title ? (
+                <DialogHeader
+                  title={title}
+                  subtitle={description}
+                  showCloseButton={showCloseButton}
+                  closeLabel={closeLabel}
+                  onClose={onClose}
+                  dataTestId={testID}
+                />
+              ) : null}
+              {bodyUnder(look, hug, columns ? columnsOf(children, columns) : bodyOf(theme, children, { hasTitle: Boolean(title), hug }))}
+            </DialogTitledContext.Provider>
+          </View>
+        );
+      }}
     </ModalLayer>
   );
 }
