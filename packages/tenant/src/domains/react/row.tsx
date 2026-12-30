@@ -3,7 +3,7 @@
  * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
-import { useEffect, type JSX, type RefObject } from 'react';
+import { useEffect, type JSX, type ReactNode, type RefObject } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
@@ -225,6 +225,40 @@ function RowHeading({ domain }: { domain: TenantDomainItem }): JSX.Element {
   );
 }
 
+/** The row's own box: a section named after its domain; a restored one comes into view and takes the focus. */
+function RowFrame({
+  domain,
+  reveal,
+  onRevealed,
+  children,
+}: {
+  domain: TenantDomainItem;
+  reveal: boolean;
+  onRevealed: () => void;
+  children: ReactNode;
+}): JSX.Element {
+  const { copy } = useDomainsScreen();
+  const row = useReveal(reveal, onRevealed);
+  return (
+    <Box
+      ref={row}
+      component="section"
+      tabIndex={-1}
+      aria-label={domainName(domain, copy.pair)}
+      bordered
+      radius="1x"
+      p={2}
+      // Head first (its name and status), with room above it: on a narrow phone a restored row is taller than the screen.
+      revealKey={reveal ? { key: 'restored', align: 'start' } : undefined}
+      scrollMarginTop={2}
+      scrollMarginBottom={2}
+      data-testid="domain-row"
+    >
+      {children}
+    </Box>
+  );
+}
+
 /** What one domain's row is handed. */
 interface DomainRowProps {
   domain: TenantDomainItem;
@@ -274,7 +308,6 @@ export function DomainRow({
 }: DomainRowProps): JSX.Element {
   const { copy } = useDomainsScreen();
   const pending = domain.status !== 'ACTIVE';
-  const row = useReveal(reveal, onRevealed);
   const live = pending ? undefined : copy.active;
   const reVerify = useReVerifyFound(domain, busy);
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
@@ -297,20 +330,7 @@ export function DomainRow({
   const principal = <RowPrincipal domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />;
 
   return (
-    <Box
-      ref={row}
-      component="section"
-      tabIndex={-1}
-      aria-label={domainName(domain, copy.pair)}
-      bordered
-      radius="1x"
-      p={2}
-      // Head first (its name and status), with room above it: on a narrow phone a restored row is taller than the screen.
-      revealKey={reveal ? { key: 'restored', align: 'start' } : undefined}
-      scrollMarginTop={2}
-      scrollMarginBottom={2}
-      data-testid="domain-row"
-    >
+    <RowFrame domain={domain} reveal={reveal} onRevealed={onRevealed}>
       <Stack gap={1.5}>
         <RowHeading domain={domain} />
 
@@ -340,6 +360,6 @@ export function DomainRow({
           </>
         )}
       </Stack>
-    </Box>
+    </RowFrame>
   );
 }

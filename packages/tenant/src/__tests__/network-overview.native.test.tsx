@@ -34,7 +34,7 @@ describe('the network overview on a device', () => {
     expect(screen.getByTestId('tenant-overview-cell-u4-sales').textContent).toBe(COPY.noFigure);
     expect(screen.getByTestId('tenant-overview-row-u2')).toBeTruthy();
     fireEvent.click(screen.getByTestId('tenant-overview-toggle-north'));
-    expect(screen.queryByTestId('tenant-overview-row-u2')).toBeNull();
+    expect(screen.queryAllByTestId('tenant-overview-row-u2')).toHaveLength(0);
   });
 
   it('opens a unit, sees a notice and names its button after both', () => {

@@ -9,6 +9,12 @@ const open = async (page: Page, width: number, query: string): Promise<void> => 
   await page.goto(`/?view=tenant-domains${query}`);
 };
 
+/** A live domain's row, and a removed one's, by a name only it shows. */
+const row = (page: Page, name: string) => page.getByTestId('domain-row').filter({ hasText: name });
+const removedRow = (page: Page, name: string) => page.getByTestId('domain-removed-row').filter({ hasText: name });
+/** The row of the one domain with a single record left to publish. */
+const oneRecord = (page: Page) => row(page, 'Point the domain here with one A record');
+
 const note = (page: Page) => page.getByTestId('domains-note');
 
 /** The domains card and the network overview on the native build: the writes run, a refusal and a restored row come into view, a place opens. */
@@ -19,22 +25,22 @@ for (const width of [320, 390]) {
     await testInfo.attach('domains', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     expect(await rightEdge(page)).toBeLessThanOrEqual(width);
 
-    await page.getByTestId('domain-record-copy').first().click();
-    await page.getByTestId('domain-row').nth(1).getByTestId('domain-verify').click();
+    await oneRecord(page).getByTestId('domain-record-copy').click();
+    await row(page, 'example.org + www').getByTestId('domain-verify').click();
     await expect(note(page)).toHaveText('verify new');
-    await expect(page.getByTestId('domain-row').nth(1).getByTestId('domain-status')).toHaveText('Active');
+    await expect(row(page, 'example.org + www').getByTestId('domain-status')).toHaveText('Active');
 
-    await page.getByTestId('domain-restore').first().click();
+    await removedRow(page, 'example.net + www').getByTestId('domain-restore').click();
     await expect(note(page)).toHaveText('restore gone');
     await expect(page.getByTestId('domain-row')).toHaveCount(4);
-    await expect(page.getByTestId('domain-row').nth(3)).toBeInViewport();
+    await expect(row(page, 'example.net + www')).toBeInViewport();
     await testInfo.attach('restored', { body: await page.screenshot(), contentType: 'image/png' });
     expect(await rightEdge(page)).toBeLessThanOrEqual(width);
   });
 
   test(`brings a refused restore into view at ${String(width)} px`, async ({ page }, testInfo) => {
     await open(page, width, '&state=refused');
-    const restore = page.getByTestId('domain-restore').first();
+    const restore = removedRow(page, 'example.net + www').getByTestId('domain-restore');
     await restore.scrollIntoViewIfNeeded();
     await page.setViewportSize({ width, height: 420 });
     await restore.click();
@@ -113,13 +119,14 @@ test('keeps every word and every button with the text doubled at 320 px', async 
   await doubleText(page);
   expect(await cutTexts(page)).toEqual([]);
   expect(await rightEdge(page)).toBeLessThanOrEqual(320);
-  for (const button of ['domain-record-copy', 'domain-verify', 'domain-remove', 'domain-restore']) {
-    await page.getByTestId(button).first().click({ trial: true });
+  for (const button of ['domain-record-copy', 'domain-verify', 'domain-remove']) {
+    await oneRecord(page).getByTestId(button).click({ trial: true });
   }
+  await removedRow(page, 'example.net + www').getByTestId('domain-restore').click({ trial: true });
   await shot('doubled-domains');
 
   await open(page, 320, '&state=refused');
-  await page.getByTestId('domain-restore').first().click();
+  await removedRow(page, 'example.net + www').getByTestId('domain-restore').click();
   await expect(page.getByTestId('domain-restore-error')).toBeVisible();
   await holdsDoubled(page, []);
   await shot('doubled-refused');

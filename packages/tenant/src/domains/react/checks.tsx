@@ -94,6 +94,7 @@ function TxtCheck({ domain, copy }: { domain: TenantDomainItem; copy: TenantDoma
             color="primary"
             size="sm"
             inline
+            wrapLabel
             aria-expanded={open}
             aria-controls={region}
             onClick={() => setOpen((was) => !was)}

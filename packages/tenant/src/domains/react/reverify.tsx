@@ -9,8 +9,10 @@ import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ButtonFit } from '../../lifecycle/react/button-fit';
 import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-place';
 import { useDomainsScreen, type TenantDomainItem } from './context';
 
@@ -44,18 +46,21 @@ function VerifyButton({
   onVerify: () => void;
 }): JSX.Element {
   return (
-    <Button
-      ref={place.attach}
-      variant="solid"
-      color="primary"
-      size="sm"
-      disabled={disabled || (busy && !reVerify) || rate}
-      loading={reVerify && busy}
-      onClick={onVerify}
-      dataTestId="domain-verify"
-    >
-      {label}
-    </Button>
+    <ButtonFit>
+      <Button
+        ref={place.attach}
+        variant="solid"
+        color="primary"
+        size="sm"
+        wrapLabel
+        disabled={disabled || (busy && !reVerify) || rate}
+        loading={reVerify && busy}
+        onClick={onVerify}
+        dataTestId="domain-verify"
+      >
+        {label}
+      </Button>
+    </ButtonFit>
   );
 }
 
@@ -118,17 +123,20 @@ export function VerifyControl({
   const reVerify = !pending && live !== undefined;
   if (reVerify && answer === 'plan') {
     return (
-      <Chip
-        ref={chip.attach}
-        tapFloor
-        label={live.planLocked}
-        icon={<Icon name="LockOutlined" size="xs" />}
-        variant="outlined"
-        color="neutral"
-        dashed
-        onClick={onShowPlans}
-        dataTestId="domain-verify-plan"
-      />
+      <Box direction="row" align="start" shrink={1} minWidth={0}>
+        <Chip
+          ref={chip.attach}
+          tapFloor
+          wrapLabel
+          label={live.planLocked}
+          icon={<Icon name="LockOutlined" size="xs" />}
+          variant="outlined"
+          color="neutral"
+          dashed
+          onClick={onShowPlans}
+          dataTestId="domain-verify-plan"
+        />
+      </Box>
     );
   }
   if (!pending && !reVerify) return null;

@@ -124,7 +124,7 @@ describe('the domains card on a device', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getAllByTestId('domain-row')[1]));
   });
 
-  it('tells a refusal in the row it belongs to, and closes it', () => {
+  it('tells a refusal in the row it belongs to, and closes it', async () => {
     const { dismiss } = card({
       errors: [
         { key: 'new', message: '«busy»', input: { kind: 'verify', domain: NEW } },
@@ -134,7 +134,22 @@ describe('the domains card on a device', () => {
     expect(within(screen.getByTestId('domain-row')).getByTestId('domains-error').textContent).toContain('«busy»');
     expect(within(screen.getByTestId('domain-removed-row')).getByTestId('domain-restore-error').textContent).toContain('«taken»');
     fireEvent.click(within(screen.getByTestId('domains-error')).getByRole('button'));
-    expect(dismiss).toHaveBeenCalledWith('new');
+    // The notice folds away first, then tells the host.
+    await waitFor(() => expect(dismiss).toHaveBeenCalledWith('new'));
+  });
+
+  it('lets long words give way in a row, which a device does only when told', () => {
+    card({
+      domains: [item('live', { status: 'ACTIVE', dnsPointsHere: true, verifiedAt: '2026-12-01T00:00:00Z' })],
+      errors: [{ key: 'live', message: '«plan»', input: { kind: 'verify', domain: item('live') }, reason: 'plan' } as never],
+    });
+    const chip = screen.getByTestId('domain-verify-plan');
+    expect(chip.parentElement!.style.flexShrink).toBe('1');
+    // One line, cut at its end, is `nowrap` on a device's text too.
+    for (const words of [within(chip).getByText('«planLocked»'), within(screen.getByTestId('domain-txt-toggle')).getByText('«showTxt»')]) {
+      expect(getComputedStyle(words).whiteSpace).not.toBe('nowrap');
+    }
+    expect(screen.getByText('gone.example.net').parentElement!.style.flexShrink).toBe('1');
   });
 
   it('gives a device no title: it has no pointer to show one', () => {

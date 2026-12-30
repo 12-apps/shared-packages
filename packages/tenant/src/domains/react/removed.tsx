@@ -17,6 +17,7 @@ import { Collapsible } from '@12-apps/ui/layout/Collapsible';
 import { Box } from '@12-apps/ui/layout/Box';
 import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { useUiTheme } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { useDomainsScreen, type TenantDomainItem } from './context';
@@ -54,7 +55,7 @@ function RemovedRow({
       wrap
       data-testid="domain-removed-row"
     >
-      <Stack gap={0.25} minWidth={0}>
+      <Stack gap={0.25} minWidth={0} shrink={1}>
         <Text variant="body" size="sm" as="span" wrapAnywhere>
           {domainName(domain, pair)}
         </Text>
@@ -87,6 +88,8 @@ export function RemovedList<D extends TenantDomainItem>({
 }): JSX.Element | null {
   const pair = useDomainsScreen().copy.pair;
   const [open, setOpen] = useState(true);
+  // A browser's button has an ink of its own, black by night too: the chevron takes the words'.
+  const { primary: ink } = useUiTheme().palette.text;
   if (removed.length === 0) return null;
   return (
     <Box bordered radius="1x" px={2} py={0.5} data-testid="domains-removed">
@@ -107,8 +110,8 @@ export function RemovedList<D extends TenantDomainItem>({
         bg="transparent"
         cursor="pointer"
       >
-        <GlyphIcon glyph={open ? ExpandMore : ChevronRight} size="sm" color="inherit" />
-        <Text as="span" weight="semibold" align="start">
+        <GlyphIcon glyph={open ? ExpandMore : ChevronRight} size="sm" color={ink} />
+        <Text as="span" weight="semibold" align="start" tracking={0}>
           {pair.removedTitle(removed.length)}
         </Text>
       </BoxButton>

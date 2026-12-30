@@ -108,6 +108,21 @@ STARTS.rate = STARTS.all!;
 type Refusal = TenantDomainRefusal<TenantDomainItem>;
 const REFUSED = 'The server is busy. Try again in a minute.';
 
+/** The refusal the server answers a write with: a verify is told its reason, where the screen has words for it. */
+const refusalOf = ({ kind, domain: asked }: TenantDomainWrite<TenantDomainItem>, state: string): Refusal => ({
+  key: asked.id,
+  message: REFUSED,
+  input: { kind, domain: asked },
+  reason: kind === 'verify' && state !== 'refused' ? (state as 'plan' | 'rate') : undefined,
+});
+
+/** What an applied verify or principal write leaves in the domain. */
+const applied = (write: TenantDomainWrite<TenantDomainItem>): Partial<TenantDomainItem> => {
+  if (write.kind !== 'principal') return { ...LIVE, verifiedAt: '2026-12-30T12:00:00Z' };
+  const { principal, domain: asked } = write;
+  return { principal, principalHostname: principal === 'www' ? (asked.wwwHostname ?? asked.hostname) : asked.hostname };
+};
+
 /** The host's server: it applies a write at once, or answers it with a refusal. */
 function useDomains(state: string, say: (text: string) => void) {
   const [[live, removed], setLists] = React.useState(STARTS[state] ?? STARTS.all!);
@@ -119,21 +134,13 @@ function useDomains(state: string, say: (text: string) => void) {
     say(`${kind} ${asked.id}`);
     dismiss(asked.id);
     if (refuses) {
-      const reason = kind === 'verify' && state !== 'refused' ? (state as 'plan' | 'rate') : undefined;
-      setErrors((now) => [...now, { key: asked.id, message: REFUSED, input: { kind, domain: asked }, reason }]);
+      setErrors((now) => [...now, refusalOf(write, state)]);
       if (kind === 'restore') write.settled?.(REFUSED);
-      return;
-    }
-    const patch = (next: Partial<TenantDomainItem>) =>
-      setLists(([now, gone]) => [now.map((each) => (each.id === asked.id ? { ...each, ...next } : each)), gone]);
-    if (kind === 'verify') patch({ ...LIVE, verifiedAt: '2026-12-30T12:00:00Z' });
-    if (kind === 'principal') {
-      const { principal } = write;
-      patch({ principal, principalHostname: principal === 'www' ? (asked.wwwHostname ?? asked.hostname) : asked.hostname });
-    }
-    if (kind === 'restore') {
+    } else if (kind === 'restore') {
       setLists(([now, gone]) => [[...now, { ...asked, archived: false }], gone.filter((each) => each.id !== asked.id)]);
       write.settled?.(null);
+    } else {
+      setLists(([now, gone]) => [now.map((each) => (each.id === asked.id ? { ...each, ...applied(write) } : each)), gone]);
     }
   };
   const remove = (asked: TenantDomainItem): Promise<void> => {
