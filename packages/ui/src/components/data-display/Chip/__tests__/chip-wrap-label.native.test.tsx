@@ -21,7 +21,7 @@ describe('Chip wrapLabel (native)', () => {
   });
 
   it('lets a word wider than the pill break inside it, beside an icon and a delete too', () => {
-    expect(draw({ wrapLabel: true, icon: 'i', onDelete: () => undefined }).label.minWidth).toBe('0px');
+    expect(draw({ wrapLabel: true, icon: 'i', deletable: true, onDelete: () => undefined }).label.minWidth).toBe('0px');
   });
 
   it('keeps an inline pill\'s corners clear of its lines, and round without it', () => {

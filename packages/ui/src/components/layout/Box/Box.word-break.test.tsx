@@ -15,6 +15,19 @@ import { TopLayer } from '../../utility/TopLayer/TopLayer';
 const breakOf = (id: string): string => getComputedStyle(screen.getByTestId(id)).overflowWrap;
 
 describe('Box text.wrapAnywhere (web)', () => {
+  const WORDS = [
+    ['Text', (props: { wrapAnywhere?: boolean; testID: string }) => <Text {...props}>loja</Text>],
+    ['Paragraph', (props: { wrapAnywhere?: boolean; testID: string }) => <Paragraph {...props}>loja</Paragraph>],
+  ] as const;
+
+  // First in the file: React says it once for each prop, in the whole run.
+  it.each(WORDS)('a %s that says no hands the element no prop it does not know', (_name, words) => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<Box text={{ wrapAnywhere: true }}>{words({ wrapAnywhere: false, testID: 'words' })}</Box>);
+    expect(said).not.toHaveBeenCalled();
+    said.mockRestore();
+  });
+
   it.each([
     [true, 'anywhere'],
     ['break-word', 'break-word'],
@@ -35,11 +48,6 @@ describe('Box text.wrapAnywhere (web)', () => {
     expect(breakOf('box')).toBe('normal');
   });
 
-  const WORDS = [
-    ['Text', (props: { wrapAnywhere?: boolean; testID: string }) => <Text {...props}>loja</Text>],
-    ['Paragraph', (props: { wrapAnywhere?: boolean; testID: string }) => <Paragraph {...props}>loja</Paragraph>],
-  ] as const;
-
   it.each(WORDS)('is stopped by a %s that says no, straight in the box and in a Card on it', (_name, words) => {
     render(
       <Box text={{ wrapAnywhere: true }}>
@@ -58,13 +66,6 @@ describe('Box text.wrapAnywhere (web)', () => {
       </Box>,
     );
     expect([breakOf('in-text'), breakOf('in-part')]).toEqual(['normal', 'normal']);
-  });
-
-  it.each(WORDS)('a %s that says no hands the element no prop it does not know', (_name, words) => {
-    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    render(<Box text={{ wrapAnywhere: true }}>{words({ wrapAnywhere: false, testID: 'words' })}</Box>);
-    expect(said).not.toHaveBeenCalled();
-    said.mockRestore();
   });
 
   it.each(WORDS)('a %s that says no writes nothing where no box breaks the words', (_name, words) => {

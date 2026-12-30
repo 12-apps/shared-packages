@@ -317,8 +317,11 @@ export const WrapLabel: Story = {
       <Chip label="Ativo, DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" wrapLabel dataTestId="wrap-small" />
       <Chip label="Ativo, DNS ainda não aponta para cá" color="warning" wrapLabel dataTestId="wrap-medium" />
       <Chip label={LONG_WORD} variant="soft" wrapLabel dataTestId="wrap-word" />
-      <Chip label={LONG_WORD} icon={<Star />} onDelete={() => undefined} wrapLabel dataTestId="wrap-word-parts" />
-      <Chip label={`Ativo, DNS ainda não aponta para ${LONG_WORD}`} variant="outlined" inline wrapLabel dataTestId="wrap-inline" />
+      <Chip label={LONG_WORD} icon={<Star />} deletable onDelete={() => undefined} wrapLabel dataTestId="wrap-word-parts" />
+      <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline', width: 200 }}>
+        <Text>Loja</Text>
+        <Chip label={`Ativo, DNS ainda não aponta para ${LONG_WORD}`} variant="outlined" inline wrapLabel dataTestId="wrap-inline" />
+      </div>
       <Chip label="Ativo" size="sm" wrapLabel dataTestId="wrap-short" />
       <Chip label="Ativo, DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" dataTestId="wrap-off" />
     </div>
