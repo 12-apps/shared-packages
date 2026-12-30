@@ -18,21 +18,12 @@ import type { ComponentType, JSX } from 'react';
 
 import type { EntitlementsWebCopy, ResolvedEntitlementsWebCopy } from './copy';
 import { EN_US_ENTITLEMENTS_WEB_COPY } from './en-US';
-import type { EntitlementsLinkProps, ResolvedWebConfig, WebEntitlementsConfig } from './web-config';
+import type { ResolvedWebConfig, WebEntitlementsConfig } from './web-config';
 import { PlanCompareDialog, type PlanCompareProps } from './plan-compare-dialog';
 import { PlanFeaturesScreen, PlanScreen, PlanSummary, PlansScreen } from './plan-page';
 import { UpsellPromptHost } from './upsell-host';
 import { UpgradeButton, type UpgradeButtonProps } from './upgrade-button';
 import { createWithEntitlement, type EntitlementGate } from './with-entitlement';
-
-/** The default link: a plain anchor that keeps every prop it is given. */
-function PlainAnchor({ to, children, ...rest }: EntitlementsLinkProps): JSX.Element {
-  return (
-    <a href={to} {...rest}>
-      {children}
-    </a>
-  );
-}
 
 export interface WebEntitlements {
   /**
@@ -130,7 +121,7 @@ export function createWebEntitlements(config: WebEntitlementsConfig): WebEntitle
     switchLocation: config.switchLocation ?? (() => null),
     plansPath: config.plansPath ?? null,
     featuresPath: config.featuresPath ?? null,
-    LinkComponent: config.LinkComponent ?? PlainAnchor,
+    LinkComponent: config.LinkComponent,
   };
 
   function Page(): JSX.Element {

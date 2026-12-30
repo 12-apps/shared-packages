@@ -115,7 +115,7 @@ export function UpgradeCta({
           {state.error.message}
         </Alert>
       )}
-      <Button size="sm" fullWidth disabled={state.pending} data-testid="upsell-cta" onClick={ask}>
+      <Button size="sm" fullWidth wrapLabel disabled={state.pending} data-testid="upsell-cta" onClick={ask}>
         {copy.requestAction}
       </Button>
     </Box>
