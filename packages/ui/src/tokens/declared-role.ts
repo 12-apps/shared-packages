@@ -19,8 +19,11 @@ export interface DeclaredRole extends Shades {
   contrastText?: string;
   /** Whether the host stated `contrastText`; the package's own default ink is not its word. */
   inkStated?: boolean;
-  /** A brand's: its `main` is painted as typed on every ground, and only the ink and the hover are calculated (`./brand-fill`). */
-  exact?: boolean;
+  /**
+   * A brand's: its `main` is painted as typed on every ground, and only the ink and the hover are calculated (`./brand-fill`).
+   * `solved` is a status of a solved palette, painted as it is while it still has the `main` and the ink it was solved with.
+   */
+  exact?: boolean | 'solved';
   /** The number its ink was calculated at, where the answer is the same on every ground: a role still in `to` is then read, and nothing is calculated. */
   solvedAt?: number;
   to?: Partial<Pair> & Shades & { hover?: string };
