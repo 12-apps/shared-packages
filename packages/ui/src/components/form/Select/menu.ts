@@ -6,6 +6,7 @@ export { MenuSelect } from './Select.menu';
 export type {
   MenuSelectProps,
   SelectBaseProps,
+  SelectListProps,
   SelectOption,
   SelectProps,
   SelectValue,

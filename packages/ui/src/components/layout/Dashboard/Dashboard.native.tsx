@@ -5,6 +5,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { DashboardContext, useDashboardContext } from './DashboardContext';
+import { DashboardBreadcrumb, DashboardExport, DashboardInfo } from './DashboardParts.native';
 import { DASHBOARD_GAP_UNITS, DASHBOARD_HEADER } from './Dashboard.metrics';
 import { orderDashboardChildren, type SlottedComponent } from './Dashboard.slots';
 import type { DashboardActionProps, DashboardBodyProps, DashboardHeaderProps, DashboardProps } from './Dashboard.types.native';
@@ -14,11 +15,11 @@ export { markDashboardSlot } from './Dashboard.slots';
 export type { DashboardSlot } from './Dashboard.slots';
 
 /**
- * THE NATIVE `Dashboard`: the root, `Dashboard.Header`, `Dashboard.Body`,
+ * THE NATIVE `Dashboard`: the root, `Dashboard.Breadcrumb`,
+ * `Dashboard.Header`, `Dashboard.Body`, `Dashboard.Info`, `Dashboard.Export`,
  * `Dashboard.Spacer` and `Dashboard.Action`, under the web's test ids
- * (`<prefix>`, `<prefix>-header`, `<prefix>-body`) and the web's slot order.
- * The filter, breadcrumb, info, settings and export parts are web-only (see
- * NATIVE-NOTES.md).
+ * (`<prefix>`, `<prefix>-header`, `<prefix>-body`…) and the web's slot order.
+ * The filter, settings and action list parts are web-only (see NATIVE-NOTES.md).
  */
 export const Dashboard = ({
   children,
@@ -122,7 +123,10 @@ const DashboardAction = ({ children }: DashboardActionProps): React.JSX.Element 
 DashboardAction.displayName = 'Dashboard.Action';
 (DashboardAction as InlineLevel).inlineLevel = byWhatItHolds;
 
+Dashboard.Breadcrumb = DashboardBreadcrumb;
 Dashboard.Header = DashboardHeader;
+Dashboard.Info = DashboardInfo;
+Dashboard.Export = DashboardExport;
 Dashboard.Body = DashboardBody;
 Dashboard.Spacer = DashboardSpacer;
 Dashboard.Action = DashboardAction;

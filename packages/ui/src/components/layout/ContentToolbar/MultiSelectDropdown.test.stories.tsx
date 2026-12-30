@@ -16,7 +16,7 @@ import {
 } from './MultiSelectDropdown.stories.data';
 import { Box } from '../Box';
 
-/** A pill that names its selection grows with each pick; its open menu stays where it opened. */
+/** A pill that names its selection draws the picks when its menu closes; the open menu stays where it opened. */
 const meta: Meta<typeof MultiSelectDropdown> = {
   title: 'Layout/ContentToolbar/Named Pill/Tests',
   component: MultiSelectDropdown,
@@ -62,8 +62,6 @@ const pickAtBothEnds: Story = {
   ),
   play: async ({ canvasElement }) => {
     await pickTwoWithoutAiming(canvasElement, 'inicio');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByText('Limpar')).toBeNull());
     await pickTwoWithoutAiming(canvasElement, 'borda');
   },
 };

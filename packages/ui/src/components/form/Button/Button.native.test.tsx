@@ -72,11 +72,20 @@ describe('Button (native)', () => {
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
-  it('names the busy spinner with the caller loadingLabel, else "loading"', () => {
+  it('names the busy spinner with the caller loadingLabel, else with its own text', () => {
     const { rerender } = render(<Button dataTestId="save" loading loadingLabel="Carregando">Salvar</Button>);
     expect(screen.getByTestId('save-loading')).toHaveAttribute('aria-label', 'Carregando');
     rerender(<Button dataTestId="save" loading>Salvar</Button>);
+    expect(screen.getByTestId('save-loading')).toHaveAttribute('aria-label', 'Salvar');
+    // The words alone do not say it waits: the button's own state does.
+    expect(screen.getByTestId('save')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByTestId('save')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('names the busy spinner of an icon alone "loading", having no text to take', () => {
+    render(<Button dataTestId="save" loading aria-label="Salvar" icon={<span />} />);
     expect(screen.getByTestId('save-loading')).toHaveAttribute('aria-label', 'loading');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveAttribute('aria-busy', 'true');
   });
 
   it('names itself from a label built of text and numbers while loading', () => {

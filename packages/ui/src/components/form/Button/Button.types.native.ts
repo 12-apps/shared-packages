@@ -67,7 +67,7 @@ export type ButtonProps = ButtonBaseProps<ButtonGround, ButtonOneLine> &
      * stops it. Outside one a press only runs the handlers.
      */
     type?: 'button' | 'submit' | 'reset';
-    /** The busy spinner's accessible name; defaults to the labels pack's `loading`. */
+    /** The busy spinner's accessible name; defaults to the button's own text, else (an icon alone) the English `loading`. */
     loadingLabel?: string;
     /**
      * Last over the button's own paint. A function of the press state, as

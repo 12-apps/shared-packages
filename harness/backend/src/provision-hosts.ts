@@ -28,6 +28,8 @@ import { applyAuthMigrations, reseedAuth } from './auth-db';
 import { authHost } from './auth-host';
 import { billingHost, provisionBilling } from './billing-host';
 import { applyChatMigrations, chatHost } from './chat-host';
+import { provisionConsent } from './consent-db';
+import { consentHost } from './consent-host';
 import { applyDiscountMigrations } from './discounts-db';
 import { createDiscountCatalogTables, discountsHost, reseedDiscounts } from './discounts-host';
 import { createEntitlementsHost } from './entitlements-host';
@@ -144,12 +146,12 @@ async function provisionStored(pg: PGlite) {
   // through the same client's `$transaction`, over its own migration.
   await applyFiscalMigrations(pg);
   await applyMessagingMigrations(pg); // @12-apps/messaging (FUT-3734): the fifth, same client.
+  await provisionConsent(pg); // @12-apps/consent: the sixth, same client, plus the host's audit table.
   const prisma = await createPrismaClient(pg);
   const payments = paymentsHost(prisma);
   const chat = chatHost(prisma);
   const marketplace = marketplaceHost(prisma);
-  const fiscal = fiscalHost(prisma);
-  return { rbac, audit, lifecycle, notifications, shift, research, billing, storage, payments, chat, marketplace, fiscal, messaging: messagingHost(prisma) };
+  return { rbac, audit, lifecycle, notifications, shift, research, billing, storage, payments, chat, marketplace, fiscal: fiscalHost(prisma), messaging: messagingHost(prisma), consent: consentHost(prisma) };
 }
 
 export async function provisionHosts(pg: PGlite): Promise<Hosts> {
@@ -243,5 +245,6 @@ export interface Hosts {
   marketplace: ReturnType<typeof marketplaceHost>;
   fiscal: ReturnType<typeof fiscalHost>;
   messaging: ReturnType<typeof messagingHost>;
+  consent: ReturnType<typeof consentHost>;
 }
 

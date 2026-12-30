@@ -100,3 +100,27 @@ export interface SelectBaseProps {
    */
   wrapOptions?: boolean;
 }
+
+/** What a `MenuSelect` may say of its open list. All optional: unset, the list draws as it always has. */
+export interface SelectListProps {
+  /** The most the open list may take, in design px. It scrolls past that, and never passes the window. */
+  maxHeight?: number;
+  /**
+   * Which side of the field the list opens on: `'top'` for a field near the
+   * bottom edge, as in a sheet.
+   * @default 'bottom'
+   */
+  placement?: 'top' | 'bottom';
+  /**
+   * A tick at the end of every chosen row, so the choice is not told by the tint
+   * alone. It is silent: the row already announces whether it is chosen.
+   * @default false
+   */
+  tickChosen?: boolean;
+  /**
+   * Rows a finger can press, 44px at least, and an option longer than the list
+   * wraps instead of being cut.
+   * @default false
+   */
+  touchRows?: boolean;
+}

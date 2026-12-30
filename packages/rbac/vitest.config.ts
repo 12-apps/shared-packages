@@ -16,6 +16,8 @@ export default defineConfig({
     // bound as @12-apps/auth, notifications and report-builder; a hang still fails.
     testTimeout: 20_000,
     include: ['src/**/*.test.{ts,tsx}'],
+    // The native lane has its own config: see vitest.native.config.ts.
+    exclude: ['**/node_modules/**', 'src/**/*.native.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

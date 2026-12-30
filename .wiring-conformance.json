@@ -287,6 +287,42 @@
     "kind": "exempt",
     "why": "a form-state library hosts embed inside their own screens; it mounts nothing and owns nothing host-wired — the contract must stay something only packages with host-wired capabilities carry"
   },
+  "@12-apps/consent :: areas": {
+    "kind": "exempt",
+    "why": "suggests no nav rows: the account switches sit inside the host's own account page, and the unsubscribe page is reached from a mail, never from a nav"
+  },
+  "@12-apps/consent :: e2e": {
+    "kind": "exempt",
+    "why": "ships no packaged journeys: the routes are asserted by the unit suite and by a wiring host over a real Postgres, and the screens by a component test per state; the page they sit in is the host's"
+  },
+  "@12-apps/consent :: email": {
+    "kind": "exempt",
+    "why": "sends no mail: it records who may be mailed and signs the unsubscribe token; the marketing mail that carries it is the host's"
+  },
+  "@12-apps/consent :: env": {
+    "kind": "exempt",
+    "why": "reads no process.env: the secrets, their labels and the cookie's Secure flag reach it as arguments"
+  },
+  "@12-apps/consent :: jobs": {
+    "kind": "exempt",
+    "why": "owns no periodic work: a consent changes only on a person's own act"
+  },
+  "@12-apps/consent :: mcp": {
+    "kind": "exempt",
+    "why": "declares no agent tools, on purpose: consent is the person's own act, and the account switch refuses an agent's bearer"
+  },
+  "@12-apps/consent :: notifications": {
+    "kind": "exempt",
+    "why": "raises no alerts: granting or revoking answers the person who did it, on the screen they did it on"
+  },
+  "@12-apps/consent :: permissions": {
+    "kind": "exempt",
+    "why": "contributes no permission ids: a buyer acts on their own consent, or holds a signed token; staff never grant for a buyer"
+  },
+  "@12-apps/consent :: surface": {
+    "kind": "exempt",
+    "why": "three screens a host places inside its own forms and pages, each by its own static subpath, so none of them weighs on a page that does not draw it"
+  },
   "@12-apps/health :: areas": {
     "kind": "exempt",
     "why": "suggests no nav rows: the package has no screen, only two probe endpoints"

@@ -1,11 +1,8 @@
 'use client';
 
 import { useMemo, type ComponentType, type JSX } from 'react';
-import { useSearchParams } from 'react-router-dom';
 
-import AddIcon from '@mui/icons-material/Add';
-
-import { useServerDataViews } from '@12-apps/app-shell/react';
+import { useListSearch, useServerDataViews } from '@12-apps/app-shell/react/server-data-views';
 import { CardActionsProvider } from '@12-apps/ui/data-display/CardKit';
 import {
   DataViewsCopyProvider,
@@ -16,6 +13,7 @@ import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { HeaderButton } from '@12-apps/ui/form/HeaderButton';
+import { Icon } from '@12-apps/ui/icons';
 import { Dashboard, markDashboardSlot } from '@12-apps/ui/layout/Dashboard';
 import { Text } from '@12-apps/ui/typography/Text';
 
@@ -26,14 +24,12 @@ import type { RbacApiClient } from './api';
 import { useCan } from './context';
 import type { RbacWebCopy } from './copy';
 import type { RbacLabels } from './labels';
+import { ListAddress } from './list-address';
 import { RoleActionsMenu, type RoleMenuContext } from './role-actions-menu';
 import { RoleCard } from './role-card';
 import { RoleFormDialog } from './role-form-dialog';
 import { useRoleWrite } from './use-role-write';
-import {
-  roleCells,
-  RoleListCard,
-} from './role-list-card';
+import { roleCells, RoleListCard } from './role-list-card';
 import {
   roleColumns,
   roleFields,
@@ -191,11 +187,7 @@ function RolesBody({
       dataTestId="roles-grid"
       testIdPrefix="roles"
       server={server}
-      emptyState={
-        <Text variant="body" as="p">
-          {copy.rolesList.emptyState}
-        </Text>
-      }
+      emptyState={<Text variant="body">{copy.rolesList.emptyState}</Text>}
     />
   );
 }
@@ -294,7 +286,7 @@ export function RolesHeader({
         <Dashboard.Action>
           <HeaderButton
             text={copy.rolesList.newRoleAction}
-            icon={<AddIcon fontSize="small" />}
+            icon={<Icon name="Add" size="sm" />}
             onClick={onCreate}
             disabled={pending}
             dataTestId="add-role-button"
@@ -309,10 +301,19 @@ export function RolesHeader({
 // below the grid.
 markDashboardSlot(RolesHeader, 'header');
 
+/** The screen, inside what holds its search. Above every early return: a gate must not drop the filters. */
 export function RolesScreen(props: RolesScreenProps): JSX.Element {
+  return (
+    <ListAddress name="roles">
+      <RolesCatalog {...props} />
+    </ListAddress>
+  );
+}
+
+function RolesCatalog(props: RolesScreenProps): JSX.Element {
   const { api, copy } = props;
   const { canManage, canView } = useRolesGates(props);
-  const [searchParams] = useSearchParams();
+  const [searchParams] = useListSearch();
   const search = rolesSearch(searchParams);
   // Keyed on VIEW, not on manage: the endpoint refuses an actor who may not
   // read, and a read-only caller may. Fetching on `canManage` would leave the
