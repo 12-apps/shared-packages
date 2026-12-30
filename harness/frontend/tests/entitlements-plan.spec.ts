@@ -72,6 +72,25 @@ test("the tenant's own switch earns the way back to it — never a sale", async 
   await expect(page.getByTestId('plan-blocked-other')).not.toContainText('Disponível no plano');
 });
 
+test('the keyboard ring of a default link leaves the sentence above it alone', async ({ page }) => {
+  await page.goto('#/entitlements-plan');
+  const link = page.getByTestId('plan-switch-submissions.notes').getByRole('link');
+  await expect(link).toBeVisible();
+  await page.keyboard.press('Tab');
+  await link.press('Shift'); // focuses it, as a keyboard does, and opens nothing
+
+  const ring = await link.evaluate((one) => {
+    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(one);
+    const above = document.createRange();
+    above.selectNodeContents(one.parentElement!.previousElementSibling!);
+    const top = one.getBoundingClientRect().top - Number.parseFloat(outlineWidth) - Number.parseFloat(outlineOffset);
+    return { outlineStyle, gap: top - above.getBoundingClientRect().bottom };
+  });
+  // `auto`, the browser's own, is drawn round the link's room to press too, which no box measures.
+  expect(ring.outlineStyle).toBe('solid');
+  expect(ring.gap).toBeGreaterThanOrEqual(0);
+});
+
 test('an outgrown quota says everything keeps working', async ({ page }) => {
   await page.goto('#/entitlements-plan');
 

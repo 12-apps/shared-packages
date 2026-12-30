@@ -210,9 +210,21 @@ it.each([
 });
 
 it('gives the default link room to press that moves nothing around it', async () => {
-  const box = getComputedStyle(await plansLink('light'));
-  expect([box.paddingTop, box.paddingBottom]).toEqual(['12px', '12px']);
-  expect([box.marginTop, box.marginBottom]).toEqual(['-12px', '-12px']);
+  const link = await plansLink('light');
+  const room = getComputedStyle(link.lastElementChild ?? link);
+  expect(getComputedStyle(link).position).toBe('relative');
+  expect([room.position, room.top, room.bottom, room.left, room.right]).toEqual(['absolute', '-1rem', '-0.5rem', '0rem', '0rem']);
+});
+
+it('draws the keyboard ring of the default link round its words, not round its room to press', async () => {
+  const link = await plansLink('light');
+  // A browser's own ring (`auto`) goes round everything the link holds.
+  const drawn = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText);
+  const own = drawn.filter((rule) => rule.includes(':focus-visible') && [...link.classList].some((name) => rule.includes(`.${name}`)));
+  expect(own).toHaveLength(1);
+  expect(own[0]).toMatch(/outline-width: 2px; outline-style: solid; outline-color: [^;]+; outline-offset: 0px;/u);
+  const { paddingTop, paddingBottom } = getComputedStyle(link);
+  expect([paddingTop, paddingBottom].map((side) => Number.parseFloat(side) || 0)).toEqual([0, 0]);
 });
 
 it.each([
@@ -255,9 +267,28 @@ it("gives a host's own link what it always was, and draws nothing in it", async 
   expect(given[0]).toEqual({ to: '/acme/plans', children: words });
 });
 
-it('draws the summary link in the small size of its text', async () => {
-  const link = await plansLink('light');
-  expect(getComputedStyle(link.firstElementChild ?? link).fontSize).toBe('0.875rem');
+it('draws every link inside small text in that size', async () => {
+  const [first] = PLAN.features;
+  const off = { ...first, feature: 'alerts', enabled: false, reason: 'disabled-by-tenant' } as TenantPlanPayload['features'][number];
+  const { planSummary: Summary, featuresPage: Features } = createWebEntitlements({
+    apiBase: '/api/admin/acme',
+    fetchImpl: async () => Response.json({ data: { plan: { ...PLAN, features: [off] } } }),
+    canRequestPlanChange: true,
+    copy: EN_US_ENTITLEMENTS_WEB_COPY,
+    plansPath: '/acme/plans',
+    featuresPath: '/acme/features',
+    switchLocation: () => ({ path: '/acme/alerts', label: 'Alerts' }),
+  });
+  render(
+    <>
+      <Summary />
+      <Features />
+    </>,
+  );
+  for (const around of ['plan-summary-plans', 'plan-summary-features', 'plan-switch-alerts']) {
+    const link = within(await screen.findByTestId(around)).getByRole('link');
+    expect([around, getComputedStyle(link.firstElementChild ?? link).fontSize]).toEqual([around, '0.875rem']);
+  }
 });
 
 /** What was brought into view, by what it says. jsdom has no such method. */

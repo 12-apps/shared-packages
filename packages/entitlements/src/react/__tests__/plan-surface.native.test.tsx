@@ -252,8 +252,8 @@ describe('the default link on native', () => {
     const { planSummary: Summary } = surfaceOf();
     mount(<Summary />);
     const link = within(await screen.findByTestId('plan-summary-plans')).getByRole('link');
-    const { paddingTop, marginTop } = getComputedStyle(link);
-    expect([paddingTop, marginTop]).toEqual(['12px', '-12px']);
+    const { position, top, bottom } = getComputedStyle(link.lastElementChild ?? link);
+    expect([position, top, bottom]).toEqual(['absolute', '-16px', '-8px']);
     const words = within(link).getByText(EN_US_ENTITLEMENTS_WEB_COPY.planPage.summaryPlansLink);
     expect(getComputedStyle(words).fontSize).toBe('14px');
   });
