@@ -223,6 +223,9 @@ The pull is the bar's own height, so a parent's `gap` stays between its
 neighbours, and a column that may shrink the bar needs that turned off
 (`shrink={0}`), or what follows starts above it.
 
+Keep it out of a `share` box: `share` sizes the bar itself, so the pull no longer
+matches it and what follows is drawn over or under its place.
+
 ## Room at the screen's edge
 
 Something that floats at the right edge can cover what is under it. A page that
