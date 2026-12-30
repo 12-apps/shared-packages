@@ -11,6 +11,7 @@ import {
   selectInputSize,
 } from './Select.metrics';
 import type { SelectProps } from './Select.types';
+import { focusedLabelStyles } from '../focused-label';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
@@ -152,6 +153,7 @@ const StyledFormControl = styled(FormControl, {
   position: 'relative',
   // The theme's field height for this size — the height `Input` draws for it.
   ...fieldControlStyles(theme, fieldSize),
+  ...focusedLabelStyles(theme, customVariant),
   ...(glow ? glowStyles(theme) : {}),
   ...(pulse ? pulseStyles(theme, fieldSize) : {}),
   '& .MuiOutlinedInput-root': {
