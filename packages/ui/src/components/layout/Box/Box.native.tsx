@@ -359,14 +359,8 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
     </ContainerScope>
   );
   if (layout.flow === 'none') {
-    return (
-      <>
-        {wordsInside(
-          layout,
-          <Unboxed {...heading} {...a11y} {...onLayoutProp(onLayout)} {...rest} ref={ref} box={{ ...props, component, onLayout, style }} testID={testID} hidden={hidden} style={style}>{children}</Unboxed>,
-        )}
-      </>
-    );
+    const bare = <Unboxed {...heading} {...a11y} {...onLayoutProp(onLayout)} {...rest} ref={ref} box={{ ...props, component, onLayout, style }} testID={testID} hidden={hidden} style={style}>{children}</Unboxed>;
+    return <>{wordsInside(layout, bare)}</>;
   }
   const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {
