@@ -79,7 +79,10 @@ export const DashboardInfo = ({ title, children, ariaLabel }: DashboardInfoProps
         style={({ pressed }) => ({
           padding: pad,
           borderRadius: theme.radius.full,
-          backgroundColor: pressed || focused ? theme.palette.action.hover : 'transparent',
+          backgroundColor: pressed ? theme.palette.action.hover : 'transparent',
+          outlineStyle: 'solid',
+          outlineWidth: focused ? 2 : 0,
+          outlineColor: theme.palette.primary.main,
         })}
       >
         <Icon name="InfoOutlined" size={icon} color={ink} />

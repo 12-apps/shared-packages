@@ -44,6 +44,12 @@ describe('Dashboard.Breadcrumb (native)', () => {
     expect(within(trail).getByText('Ana')).toBeTruthy();
   });
 
+  it('draws a crumb with no address as text, not as a link', () => {
+    mount(<Dashboard.Breadcrumb items={[{ label: 'Loja' }, { label: 'Equipe', href: '/equipe' }, { label: 'Ana' }]} />);
+    expect(screen.getByText('Loja')).toBeTruthy();
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Equipe']);
+  });
+
   it('is put above the header, as on the web', () => {
     render(
       <UiProvider>
@@ -83,6 +89,24 @@ describe('Dashboard.Info (native)', () => {
     expect(screen.getByTestId('equipe-info-popover')).toBeTruthy();
     fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
     await waitFor(() => expect(screen.queryByText('Quem entra na loja.')).toBeNull());
+  });
+});
+
+describe('Dashboard.Info focus (native)', () => {
+  it('draws a ring round a focused button and takes it away on blur, with no pressed tint', async () => {
+    mount(
+      <Dashboard.Header title="Equipe">
+        <Dashboard.Info title="Sobre" ariaLabel="Informações">Quem entra.</Dashboard.Info>
+      </Dashboard.Header>,
+    );
+    const button = screen.getByRole('button', { name: 'Informações' });
+    const ground = getComputedStyle(button).backgroundColor;
+    vi.spyOn(button, 'matches').mockReturnValue(true);
+    fireEvent.focusIn(button);
+    await waitFor(() => expect(getComputedStyle(button).outlineWidth).toBe('2px'));
+    expect(getComputedStyle(button).backgroundColor).toBe(ground);
+    fireEvent.focusOut(button);
+    await waitFor(() => expect(getComputedStyle(button).outlineWidth).toBe('0px'));
   });
 });
 
