@@ -17,6 +17,7 @@ import {
 } from './Input.metrics';
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { fieldLabelInk } from '../../../tokens/field-label';
 import { glassOf } from '../../../tokens/glass';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import { roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
@@ -295,7 +296,7 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
       : state.warning
         ? heldOnFill(theme, roleWord(theme.palette.warning))
         : state.focused
-          ? heldOnFill(theme, roleWord(theme.palette.primary))
+          ? fieldLabelInk(theme)
           : wordHere(theme, 'secondary');
 
   return {

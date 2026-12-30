@@ -212,18 +212,6 @@ export const outlinedStyles = (theme: Theme): CSSObject => ({
   },
 });
 
-/**
- * The focused label is a word: MUI paints it in the primary's fill, which need not read as one. Error and disabled
- * are left out, for MUI's own rules to win; the warning tone has its own ({@link warningStyles}). A `floating` label
- * lifts onto a paper of its own when focused, so no fill around it is under the word.
- */
-export const focusedLabelStyles = (theme: Theme, floating?: boolean): CSSObject => {
-  const word = roleWord(theme.palette.primary);
-  return {
-    '& .MuiInputLabel-root.Mui-focused:not(.Mui-error):not(.Mui-disabled)': { color: floating ? word : heldOnFill(theme, word) },
-  };
-};
-
 /** The label and the helper text of a field in error, as words: MUI writes both in the role's fill. A disabled field keeps MUI's. */
 export const errorWordStyles = (theme: Theme, floating?: boolean): CSSObject => ({
   '& .MuiInputLabel-root.Mui-error:not(.Mui-disabled), & .MuiFormHelperText-root.Mui-error:not(.Mui-disabled)': {

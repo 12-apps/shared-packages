@@ -1,11 +1,10 @@
 import React from 'react';
-import { Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { ariaSortOf, sortedLabel } from '../../../platform/sort-a11y';
-import { plainText, renderTextChildren } from '../../../platform/text-children';
-import { muiTypeStyle } from '../../../tokens/mui-type';
+import { plainText } from '../../../platform/text-children';
 import type { UiTheme } from '../../../tokens/theme';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import type { BoxBackground, BoxTint } from '../../layout/Box/Box.base';
@@ -29,6 +28,9 @@ import {
   textRoom,
 } from './TableCell.native';
 import { fixedAt, holdsFirst, type FixedColumn } from './TableFixed.native';
+import { callerCell, callerContent, Held } from './TableHeld.native';
+
+export { cellTextStyle } from './TableHeld.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
@@ -96,19 +98,11 @@ interface HeaderProps {
   testID: string;
 }
 
-/**
- * Content held to its column: a word wider than the column breaks inside it.
- * Drawn straight in the cell's row, react-native-web gives it its longest
- * word's width and the cell's clip cuts it.
- */
-const Held: React.FC<{ children: React.ReactNode }> = ({ children }) => <View style={HELD}>{children}</View>;
-const HELD: ViewStyle = { flexShrink: 1, minWidth: 0 };
-
-/** What a header cell shows: the column's `header`, its bare text drawn as a label, else the `label`. */
-const headerContent = (column: ColumnConfig, theme: UiTheme, density: TableDensity): React.ReactNode => {
+/** What a header cell shows: the column's `header`, its bare text drawn as a label, else the `label`; `held` in a {@link Held}. */
+const headerContent = (column: ColumnConfig, theme: UiTheme, density: TableDensity, held: boolean): React.ReactNode => {
   const drawn = ownHeader(column) ?? column.label;
   const text = plainText(drawn);
-  if (text === null) return callerContent(drawn, theme, density);
+  if (text === null) return (held ? callerContent : callerCell)(drawn, theme, density);
   return (
     <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
       {text}
@@ -133,7 +127,7 @@ const HeaderCell: React.FC<{
   const padding = TABLE_DENSITY_METRICS[density].headerPadding;
   const look = columnLook(theme, column.shaded, column.headerVerticalAlign ?? column.verticalAlign);
   const style: ViewStyle = { ...cellStyle(theme, width, padding, column.align), ...look };
-  const content = headerContent(column, theme, density);
+  const content = headerContent(column, theme, density, held);
   const label = held ? <Held>{content}</Held> : content;
   const name = ownHeader(column) === undefined ? undefined : { 'aria-label': column.label };
   if (!sortable || column.sortable === false) {
@@ -238,36 +232,6 @@ interface RowProps {
   testID: string;
 }
 
-/** The style a caller's bare text takes in a cell or a custom row: the cell's own type at the table's density. */
-export const cellTextStyle = (theme: UiTheme, density: TableDensity): TextStyle => ({
-  ...muiTypeStyle(theme, 'body2', dp(theme, TABLE_DENSITY_METRICS[density].fontSize)),
-  color: theme.palette.text.primary,
-});
-
-/**
- * A caller's cell or row output, safe for a View: React Native throws on a bare string or
- * number there, so text runs are wrapped in a Text and elements render as given.
- */
-export const callerContent = (
-  content: React.ReactNode,
-  theme: UiTheme,
-  density: TableDensity,
-  lines?: number,
-  maxScale?: number,
-): React.ReactNode => {
-  if (content === null || content === undefined || typeof content === 'boolean') return null;
-  const text = plainText(content);
-  if (text !== null) {
-    return (
-      <Text size={TABLE_DENSITY_METRICS[density].fontSize} lines={lines} maxFontSizeMultiplier={maxScale}>
-        {text}
-      </Text>
-    );
-  }
-  // The text runs among a caller's elements take the same cap, so a fixed row's text never outgrows it (FUT-8673).
-  return renderTextChildren(content, cellTextStyle(theme, density), undefined, maxScale);
-};
-
 /** The room for text in a virtual row of `height` dp: inside the cell's padding and the row's bottom rule. */
 const rowRoom = (theme: UiTheme, density: TableDensity, height: number): number =>
   textRoom(height, dp(theme, TABLE_DENSITY_METRICS[density].cellPadding[0]));
@@ -309,15 +273,16 @@ export const cellScaleCap = (theme: UiTheme, density: TableDensity, height: numb
  */
 const cellClamps = (column: ColumnConfig, value: unknown): boolean => !keepsWhole(column, value);
 
-/** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text. */
-const cellContent = (props: RowProps, column: ColumnConfig, fontScale: number): React.ReactNode => {
+/** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text; `held` in a {@link Held}. */
+const cellContent = (props: RowProps, column: ColumnConfig, fontScale: number, held = false): React.ReactNode => {
   const value = props.rowData[column.key];
   const lines = cellClamps(column, value) ? cellLines(props.theme, props.density, props.height, fontScale) : undefined;
   const cap = cellScaleCap(props.theme, props.density, props.height);
+  const draw = held ? callerContent : callerCell;
   if (props.renderCell) {
-    return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density, lines, cap);
+    return draw(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density, lines, cap);
   }
-  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density, lines, cap);
+  if (column.render) return draw(column.render(value, props.rowData), props.theme, props.density, lines, cap);
   return (
     <Text size={TABLE_DENSITY_METRICS[props.density].fontSize} lines={lines} maxFontSizeMultiplier={cap}>
       {value === undefined || value === null ? '' : String(value as string)}
@@ -342,9 +307,10 @@ export const BodyRow: React.FC<RowProps> = props => {
   const { fontScale } = useWindowDimensions();
   const fill = rowFill(props);
   const size = rowSize(props);
-  const contents = columns.map(column => cellContent(props, column, fontScale));
+  const compared = compares(columns);
+  const held = columns.map((_column, at) => compared || holdsFirst(props.fixed, at));
+  const contents = columns.map((column, at) => cellContent(props, column, fontScale, held[at]));
   const row = rowName(props, contents);
-  const held = compares(columns);
   const cells = (
     <Box
       direction="row"
@@ -384,7 +350,7 @@ export const BodyRow: React.FC<RowProps> = props => {
               CELL_CLIP,
             ]}
           >
-            {held || holdsFirst(props.fixed, at) ? <Held>{content}</Held> : content}
+            {held[at] ? <Held>{content}</Held> : content}
           </View>
         ));
       })}

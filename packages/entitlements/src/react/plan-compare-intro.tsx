@@ -4,7 +4,7 @@
  */
 import type { JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 
 /** The picture and the sentence above the table, when the screen gave either. */
@@ -21,19 +21,19 @@ export function CompareIntro({
   const hasPicture = illustration !== undefined && illustration !== null && illustration !== false;
   if (!hasText && !hasPicture) return null;
   return (
-    <Box
-      sx={{ display: 'flex', alignItems: 'center', columnGap: 2, mb: gap }}
-      data-testid="plan-compare-intro"
-    >
+    <Box direction="row" align="center" columnGap={2} mb={gap} dataTestId="plan-compare-intro">
       {hasPicture ? (
-        <Box sx={{ flexShrink: 0 }} data-testid="plan-compare-illustration">
+        <Box shrink={0} dataTestId="plan-compare-illustration">
           {illustration}
         </Box>
       ) : null}
       {hasText ? (
-        <Text as="div" color="secondary" data-testid="plan-compare-subtitle">
-          {subtitle}
-        </Text>
+        // The words wrap in the room the picture leaves; a device's row does not shrink them unasked.
+        <Box shrink={1} minWidth={0}>
+          <Text align="start" color="secondary" dataTestId="plan-compare-subtitle">
+            {subtitle}
+          </Text>
+        </Box>
       ) : null}
     </Box>
   );
@@ -47,8 +47,8 @@ export function CompareFootnote({
 }): JSX.Element | null {
   if (footnote === undefined || footnote === '') return null;
   return (
-    <Box sx={{ mt: 1 }}>
-      <Text as="div" size="sm" color="secondary" data-testid="plan-compare-footnote">
+    <Box mt={1}>
+      <Text align="start" size="sm" color="secondary" dataTestId="plan-compare-footnote">
         {footnote}
       </Text>
     </Box>

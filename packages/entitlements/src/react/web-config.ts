@@ -19,12 +19,11 @@ export interface TenantSwitchLocation {
  *
  * It takes every prop an anchor takes, plus `to` for `href` and a forwarded
  * `ref`, and an adapter MUST pass ALL of them to the element it renders
- * (`<RouterLink {...props} />`, never a hand-picked few). Some surfaces paint
- * the link as a button (the plan comparison's "Conhecer o <plano>"): the
- * button's look comes in as `className` and its keyboard focus ring as the
- * `onFocus`/`onBlur` handlers and the `ref` it owns, so an adapter that
- * forwards only `to` and `onClick` still navigates but draws a bare link with
- * no visible focus.
+ * (`<RouterLink {...props} />`, never a hand-picked few). A surface may paint
+ * the link as a button: the button's look comes in as `className` and its
+ * keyboard focus ring as the `onFocus`/`onBlur` handlers and the `ref` it
+ * owns, so an adapter that forwards only `to` and `onClick` still navigates
+ * but draws a bare link with no visible focus.
  */
 export interface EntitlementsLinkProps
   extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
@@ -78,6 +77,10 @@ export interface WebEntitlementsConfig {
   /**
    * The anchor the surface renders links with. Defaults to a plain `<a>` over
    * `to` — pass the router's `Link` so client-side navigation survives.
+   *
+   * The plan comparison does not use it: its links are `@12-apps/ui`'s `Link`,
+   * which follows the router bound by that package's `NavigationProvider`, and
+   * is a plain anchor (a full page load) where none is mounted.
    */
   LinkComponent?: ComponentType<EntitlementsLinkProps>;
 }

@@ -192,6 +192,11 @@
         "src/react/index.ts",
         "src/hono/index.ts",
         "scripts/*.mjs"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
       ]
     },
     "packages/entity-lifecycle": {
@@ -275,7 +280,11 @@
       "entry": [
         "src/index.ts",
         "// The published React entry, reached only by a host's import.",
-        "src/react/index.ts"
+        "src/react/index.ts",
+        "// The device lane's config, run by the `test` script with --config,",
+        "// and the web view its resolve.alias points at.",
+        "vitest.native.config.ts",
+        "src/__tests__/fake-web-view.ts"
       ]
     },
     "packages/br-lookup": {

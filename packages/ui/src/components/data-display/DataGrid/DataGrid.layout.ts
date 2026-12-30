@@ -1,3 +1,4 @@
+import { belowApplies, NO_CONTAINER, type ContainerWidths } from '../../layout/Box/box-below';
 import { layoutColumns, type TableColumnLayout } from '../Table/Table.layout';
 
 import type { GridColumn } from './DataGrid.types';
@@ -20,13 +21,18 @@ export const gridColumnPx = (value: number | string | undefined): number | undef
   return px ? Number(px[1]) : undefined;
 };
 
+/** The `width` a column has now: its `widthFrom` size where that line is met, its own `width` below it. */
+export const widthNow = <T>({ width, widthFrom }: GridColumn<T>, containers: ContainerWidths): GridColumn<T>['width'] =>
+  widthFrom && belowApplies({ from: widthFrom.from, container: widthFrom.container }, containers) ? widthFrom.size : width;
+
 /**
  * The grid's column widths, through the native Table's own `layoutColumns`
  * (one width per column, so the header and every row line up), then each held
  * to its `maxWidth` when that is design px. `fitted` is each column's floor
  * raised to fit its whole values (`fitGridColumns`, FUT-8673): it takes the
  * place of the column's `minWidth`, and wins over its `maxWidth`, since a
- * narrower amount column would cut a digit.
+ * narrower amount column would cut a digit. `containers` are the measured
+ * containers a column's `widthFrom` reads.
  */
 export const layoutGridColumns = <T>(
   columns: readonly GridColumn<T>[],
@@ -34,10 +40,11 @@ export const layoutGridColumns = <T>(
   factor: number,
   leading: number,
   fitted: readonly (number | undefined)[] = [],
+  containers: ContainerWidths = NO_CONTAINER,
 ): TableColumnLayout => {
   const laid = layoutColumns(
     columns.map((column, at) => ({
-      width: gridColumnWidth(column.width),
+      width: gridColumnWidth(widthNow(column, containers)),
       minWidth: fitted[at] ?? gridColumnPx(column.minWidth),
     })),
     available,

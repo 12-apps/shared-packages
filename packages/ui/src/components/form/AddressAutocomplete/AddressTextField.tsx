@@ -15,7 +15,10 @@ import { fieldWordStyles, frostedFieldStyles } from '../frosted-field';
 const GlassTextField = styled(TextField)(({ theme }) => [frostedFieldStyles(theme), ...fieldWordStyles(theme)]);
 
 /** The plain variants: MUI's own field, on the theme's field radius. */
-const FieldTextField = styled(TextField)(({ theme }) => [fieldTextFieldStyles(theme), ...fieldWordStyles(theme)]);
+const FieldTextField = styled(TextField)(({ theme, variant }) => [
+  fieldTextFieldStyles(theme),
+  ...fieldWordStyles(theme, variant === 'filled' ? 'mui-filled' : undefined),
+]);
 
 export type AddressTextFieldProps = Omit<TextFieldProps, 'variant'> & {
   addressVariant: AddressAutocompleteProps['variant'];

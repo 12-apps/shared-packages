@@ -210,6 +210,32 @@ export const SolidFocusRing: Story = {
   },
 };
 
+/** An unfilled button reached with Tab draws the same ring, and nothing washes the ground under its label. */
+export const UnfilledFocusRing: Story = {
+  name: '💍 Focused outline, text and ghost buttons ring, with no pulsate',
+  // Web only: the ring is `:focus-visible` CSS; the native Button draws no focus.
+  tags: ['native-skip'],
+  render: () => (
+    <Box direction="row" gap={2}>
+      <Button variant="outline" dataTestId="outline">Pesar</Button>
+      <Button variant="text" dataTestId="text">Cancelar</Button>
+      <Button variant="ghost" dataTestId="ghost">Voltar</Button>
+    </Box>
+  ),
+  play: async ({ canvasElement, step }) => {
+    for (const variant of ['outline', 'text', 'ghost']) {
+      const button = within(canvasElement).getByTestId(variant);
+
+      await step(`Tab to the ${variant} button: the ring, and no focus pulsate`, async () => {
+        await userEvent.tab();
+        await waitFor(() => expect(button).toHaveFocus());
+        await waitFor(() => expect(getComputedStyle(button).outlineStyle).toBe('solid'));
+        await waitFor(() => expect(button.querySelector('.MuiTouchRipple-ripplePulsate')).toBeNull());
+      });
+    }
+  },
+};
+
 /**
  * FUT-6094: a card reader types into the focused field; a press on a
  * `keepFocus` button must not take the focus from it. The click still fires,

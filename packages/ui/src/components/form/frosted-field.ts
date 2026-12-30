@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { errorWordStyles, focusedLabelStyles, placeholderStyles } from './Input/Input.styles';
+import { focusedLabelStyles, type LabelledField } from './focused-label';
+import { errorWordStyles, placeholderStyles } from './Input/Input.styles';
 
 import { fieldEdge } from '../../tokens/field-edge';
 import { fieldControlStyles } from '../../tokens/field-height';
@@ -23,7 +24,11 @@ const blurred = (theme: Theme, px: number): CSSObject => ({
 });
 
 /** The words a MUI text field draws itself: its value and placeholder, held on the pane where it hides least, and its label and helper text. */
-export const fieldWordStyles = (theme: Theme): CSSObject[] => [placeholderStyles(theme, glassOf({ color: theme.palette.background.paper, share: PANES.rest[1] })), focusedLabelStyles(theme), errorWordStyles(theme)];
+export const fieldWordStyles = (theme: Theme, variant?: LabelledField): CSSObject[] => [
+  placeholderStyles(theme, glassOf({ color: theme.palette.background.paper, share: PANES.rest[1] })),
+  focusedLabelStyles(theme, variant),
+  errorWordStyles(theme),
+];
 
 export const frostedFieldStyles = (theme: Theme): CSSObject => ({
   ...fieldControlStyles(theme),

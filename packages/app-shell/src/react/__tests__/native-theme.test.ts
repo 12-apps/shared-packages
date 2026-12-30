@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { uiThemeFromMui } from '@12-apps/ui/provider';
-import { densityThemeOptions, themeContrast } from '@12-apps/ui/tokens';
+import { densityThemeOptions, resolveContrast } from '@12-apps/ui/tokens';
 
 import { contrastRatio, DEFAULT_SURFACES } from '../../core/brand-palette';
 import { createAppTheme as createWebTheme } from '../theme';
@@ -32,17 +32,17 @@ describe.each(['light', 'dark'] as const)('the native theme, %s', (mode) => {
     const options: SharedThemeOptions = { contrast: { text: 7, brand: 3 }, captionFade: false, override: { primary: '#ffe066' } };
     const web = uiThemeFromMui(createWebTheme(mode, options));
     const native = createNativeTheme(mode, options);
-    expect(themeContrast(native)).toEqual(themeContrast(web));
-    expect(themeContrast(native)).toMatchObject({ text: 7, brand: 3 });
+    expect(resolveContrast(native.contrast)).toEqual(resolveContrast(web.contrast));
+    expect(resolveContrast(native.contrast)).toMatchObject({ text: 7, brand: 3 });
     expect(native.captionFade).toBe(false);
     expect(web.captionFade).toBe(false);
     expect(native.palette.primary.declared?.main).toBe('#ffe066');
     expect(contrastRatio(native.palette.primary.main, DEFAULT_SURFACES[mode])).toBeGreaterThanOrEqual(7);
   });
 
-  it('states no contrast and no fade the host did not', () => {
+  it('states no fade the host did not, and the default contrast', () => {
     const native = createNativeTheme(mode);
-    expect(native.contrast).toEqual(uiThemeFromMui(createWebTheme(mode)).contrast);
+    expect(resolveContrast(native.contrast)).toEqual(resolveContrast(uiThemeFromMui(createWebTheme(mode)).contrast));
     expect(native.captionFade).toBeUndefined();
   });
 

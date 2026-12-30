@@ -11,6 +11,7 @@ import {
   selectInputSize,
 } from './Select.metrics';
 import type { SelectProps } from './Select.types';
+import { focusedLabelStyles } from '../focused-label';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
@@ -20,7 +21,7 @@ import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { roleGradient, roleHalo, roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
-import { errorWordStyles, fieldWash, focusedLabelStyles, placeholderStyles } from '../Input/Input.styles';
+import { errorWordStyles, fieldWash, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -157,7 +158,7 @@ const StyledFormControl = styled(FormControl, {
   ...fieldControlStyles(theme, fieldSize),
   ...placeholderStyles(theme, customVariant === 'default' ? undefined : fieldWash(theme, customVariant)),
   ...errorWordStyles(theme),
-  ...focusedLabelStyles(theme),
+  ...focusedLabelStyles(theme, customVariant),
   ...(glow ? glowStyles(theme) : {}),
   ...(pulse ? pulseStyles(theme, fieldSize) : {}),
   '& .MuiOutlinedInput-root': {

@@ -220,6 +220,16 @@ describe("LoginPage", () => {
     expect(formAt).toBeGreaterThan(dividerAt);
   });
 
+  it("draws one divider, under the providers", () => {
+    const { LoginPage } = pages();
+    render(<LoginPage {...loginProps} providers={<button type="button">Continue with Google</button>} />);
+
+    // `getBy` refuses a second one.
+    const divider = screen.getByTestId(PROVIDER_DIVIDER_TEST_ID);
+    const provider = screen.getByRole("button", { name: "Continue with Google" });
+    expect(provider.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("renders the host's notice above the form", () => {
     const { LoginPage } = pages();
     render(<LoginPage {...loginProps} notice={<div>Sessão expirada</div>} />);

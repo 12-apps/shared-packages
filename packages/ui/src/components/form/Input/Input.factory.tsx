@@ -12,7 +12,6 @@ import {
   browserControlSchemeStyles,
   filledStyles,
   floatingLabelStyles,
-  focusedLabelStyles,
   errorWordStyles,
   fieldWash,
   glowStyles,
@@ -28,6 +27,7 @@ import {
   type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
+import { focusedLabelStyles } from '../focused-label';
 import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
@@ -75,7 +75,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     '& .MuiFilledInput-root': filledStyles(theme),
     ...placeholderStyles(theme, fieldWash(theme, variant), floating),
     ...errorWordStyles(theme, floating),
-    ...(warning ? warningStyles(theme, floating) : focusedLabelStyles(theme, floating)),
+    ...(warning ? warningStyles(theme, floating) : focusedLabelStyles(theme, variant, floating)),
     ...valueTypeStyles(valueType),
   }));
 }

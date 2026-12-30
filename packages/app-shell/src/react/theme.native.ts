@@ -1,7 +1,7 @@
-import { createUiTheme, type UiTheme } from '@12-apps/ui/tokens';
+import { augmentColor, createUiTheme, NEUTRAL, type UiPaletteColor, type UiTheme } from '@12-apps/ui/tokens';
 
 import { statedReading, themePalette } from './theme-palette';
-import type { SharedThemeOptions, ThemeMode } from './theme-tokens';
+import type { BrandRole, SharedThemeOptions, ThemeMode } from './theme-tokens';
 
 export {
   DEFAULT_THEME_TOKENS,
@@ -11,6 +11,9 @@ export {
   type ThemeMode,
 } from './theme-tokens';
 export { DEFAULT_SURFACES } from '../core/brand-palette';
+
+/** A brand role with the shades MUI would derive for it, and the hex the tenant typed kept beside them. */
+const roleOf = (role: BrandRole): UiPaletteColor => ({ ...augmentColor(role), ...(role.declared ? { declared: role.declared } : {}) });
 
 /**
  * The app's theme on React Native: the web's `createAppTheme`, name for name,
@@ -24,6 +27,7 @@ export { DEFAULT_SURFACES } from '../core/brand-palette';
  */
 export function createAppTheme(mode: ThemeMode = 'light', options: SharedThemeOptions = {}): UiTheme {
   const { error, divider, ...seeds } = themePalette(mode, options);
+  const { primary, secondary, success, warning, info } = seeds;
   const theme = createUiTheme({
     mode,
     // MUI calls the fourth meaning `error`; the renderer-neutral theme, `danger`.
@@ -34,6 +38,21 @@ export function createAppTheme(mode: ThemeMode = 'light', options: SharedThemeOp
     density: options.density,
     densityFactors: options.densityFactors,
   });
-  // The one stated colour the neutral theme takes no seed for.
-  return divider === undefined ? theme : { ...theme, palette: { ...theme.palette, divider } };
+  return {
+    ...theme,
+    palette: {
+      ...theme.palette,
+      // The roles as the web's theme hands them over: `main` stays the corrected tone, for the words still
+      // written in it, and each component calculates its own ink and fill from the role, as in the browser.
+      primary: roleOf(primary),
+      secondary: roleOf(secondary),
+      success: augmentColor(success),
+      warning: augmentColor(warning),
+      info: augmentColor(info),
+      danger: augmentColor(error),
+      neutral: NEUTRAL,
+      // The one stated colour the neutral theme takes no seed for.
+      ...(divider === undefined ? {} : { divider }),
+    },
+  };
 }

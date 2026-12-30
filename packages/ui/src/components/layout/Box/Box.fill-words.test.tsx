@@ -1,3 +1,4 @@
+import MuiBox from '@mui/material/Box/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -29,6 +30,9 @@ import { Text } from '../../typography/Text/Text';
 import { Card } from '../Card/Card';
 
 const OPTIONS = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }];
+
+/** A host's words back on the page: the one line `Box.md` gives for a paper the host paints itself. */
+const ON_PAPER = <Box bg="paper"><p>Plain</p><Text>Said</Text><Text color="secondary">Quiet</Text></Box>;
 
 afterEach(clearStyles);
 
@@ -64,6 +68,10 @@ fillWordsCases({
     Textarea: <Textarea value="Typed" onChange={() => undefined} />,
     Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'By phone', timestamp: '10:00' }]} />,
     ToggleGroup: <ToggleGroup look="framed" options={OPTIONS} value="a" />,
+  },
+  foreign: {
+    'a div': (color) => <div style={{ backgroundColor: color }}>{ON_PAPER}</div>,
+    'a Box of MUI': (color) => <MuiBox sx={{ bgcolor: color }}>{ON_PAPER}</MuiBox>,
   },
 });
 
