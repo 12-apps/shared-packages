@@ -26,7 +26,10 @@ const SHARED = '&& > *';
  * `*` is needed: a key that starts with `:` gets the box's class put before it.
  */
 const SHRINKS = '*:where(&) > *';
-const SHARES = { equal: { flex: '1 1 0%', minWidth: 0 }, natural: { flex: '1 1 auto' } } as const;
+const SHARES = {
+  equal: { [SHARED]: { flex: '1 1 0%', minWidth: 0 }, [SHRINKS]: { minHeight: 0 } },
+  natural: { [SHARED]: { flex: '1 1 auto' } },
+};
 
 /** `divided`: the theme's divider on the facing edge, moved to the new one under each `below` that turns the box. */
 function dividedSx({ direction = 'column', below }: BoxBaseProps, theme: Theme, queryOf: (entry: BoxBelow) => string): SxProps<Theme>[] {
@@ -37,14 +40,13 @@ function dividedSx({ direction = 'column', below }: BoxBaseProps, theme: Theme, 
     written[FACING[facing]] = 0;
     return { [FOLLOWERS]: edges };
   };
-  return [ruled(direction), ...belowList(below).flatMap((entry) => (entry.direction ? [{ [queryOf(entry)]: ruled(entry.direction) }] : []))];
+  return [ruled(direction), ...belowList(below).map((entry) => entry.direction && { [queryOf(entry)]: ruled(entry.direction) })] as SxProps<Theme>[];
 }
 
 export function groupSx(props: BoxBaseProps, theme: Theme, queryOf: (entry: BoxBelow) => string): SxProps<Theme>[] {
   return [
-    ...(props.share ? [{ [SHARED]: SHARES[props.share] }] : []),
-    ...(props.share === 'equal' ? [{ [SHRINKS]: { minHeight: 0 } }] : []),
+    props.share && SHARES[props.share],
     ...(props.divided ? dividedSx(props, theme, queryOf) : []),
-    ...(props.hideWhenEmpty ? [{ '&:empty': { display: 'none' } }] : []),
-  ];
+    props.hideWhenEmpty && { '&:empty': { display: 'none' } },
+  ] as SxProps<Theme>[];
 }
