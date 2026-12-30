@@ -33,4 +33,11 @@ export interface TooltipBaseProps {
 
   /** The bubble asks to hide. */
   onClose?: () => void;
+
+  /**
+   * On the web the title describes the child instead of naming it, so the
+   * child keeps the name its own words give it. Changes nothing on native,
+   * where the title is always the child's hint, read after its name.
+   */
+  describeChild?: boolean;
 }

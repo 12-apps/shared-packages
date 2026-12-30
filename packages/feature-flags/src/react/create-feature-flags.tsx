@@ -28,8 +28,8 @@ export function createWebFeatureFlags(config: FeatureFlagsWebConfig): {
   if (typeof config.api?.listFlags !== "function") {
     throw new FeatureFlagsError("invalid_config", "api is required — the host's client.");
   }
-  const copy: FeatureFlagsCopy = config.copy;
   const api = config.api;
+  const copy: FeatureFlagsCopy = config.copy;
 
   function FeatureFlags(): JSX.Element {
     return <FeatureFlagsPage api={api} copy={copy} />;

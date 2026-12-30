@@ -22,7 +22,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { tapReach } from '../../../platform/tap-reach';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
+import { PT_BR_APP_HEADER_LABELS } from '../../../copy/pt-BR.app-header';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -111,7 +111,7 @@ function DiscloseButton(props: NameProps): React.JSX.Element {
     <Pressable
       role="button"
       testID={dataTestId}
-      aria-label={discloseLabel ?? PT_BR_UI_LABELS.appHeader.disclose(title)}
+      aria-label={discloseLabel ?? PT_BR_APP_HEADER_LABELS.disclose(title)}
       aria-expanded={disclosed}
       {...webAria({ 'aria-haspopup': 'dialog' })}
       hitSlop={{ top: reach, bottom: reach }}

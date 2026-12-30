@@ -8,7 +8,8 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { openerOf, useLinkBinding } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
-import { inkFor, wordOf } from '../../../tokens/ink-for';
+import { inkFor, type InkLayer, wordOf } from '../../../tokens/ink-for';
+import { RAISED_PAPER_LIFT } from '../../../tokens/raised-paper.core';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -27,7 +28,7 @@ interface RouterClickOptions {
  * the browser's.
  */
 function useRouterClick(to: LinkProps['to'], { replace, state, disabled, external, onClick }: RouterClickOptions) {
-  const binding = useLinkBinding('Link', false);
+  const binding = useLinkBinding('Link', { external, needsRouter: false });
   const navigate = binding.useNavigate();
   const openExternal = openerOf(binding);
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -49,6 +50,9 @@ const dataMarks = (rest: object): Record<string, unknown> =>
   Object.fromEntries(Object.entries(rest).filter(([name]) => name.startsWith('data-') && name !== 'data-testid'));
 
 type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'fullWidth' | 'children' | 'aria-label'>;
+
+/** A label that wraps is centred on every line: a `<button>` does it by itself, an anchor has to be told. */
+const LABEL_LINES: React.CSSProperties = { textAlign: 'center' };
 
 /** `appearance="button"`: the house `Button`, still an anchor with a real `href`. */
 function LinkButton({
@@ -83,6 +87,7 @@ function LinkButton({
       icon={icon}
       iconPosition={iconPosition}
       weight={weight}
+      style={LABEL_LINES}
       fullWidth={fullWidth}
       minTapHeight={tapFloor}
       disabled={disabled}
@@ -108,6 +113,21 @@ export const linkTapStyles =
     return { paddingBlock: spare, marginBlock: `calc(-1 * ${spare})` };
   };
 
+/** `underline`: the line in the words' own ink; MUI's is that ink at 0.4, too faint to be seen as a line. */
+const RESTING_LINE: CSSObject = { textDecorationColor: 'currentcolor' };
+
+/** An underlined link stands in rows a table tints under the mouse, so its ink holds on that tint too, lifted paper included. */
+const rowGrounds = ({ palette }: Theme): InkLayer[] => [...(palette.mode === 'dark' ? [RAISED_PAPER_LIFT] : []), palette.action.hover];
+
+const linkInk = (theme: Theme, underline: boolean | undefined): string =>
+  inkFor(theme, { ...wordOf(theme.palette.primary), on: underline ? rowGrounds(theme) : [] });
+
+/** How a text link is drawn: its line, and the room `minTapHeight` gives it. */
+const textLook = (underline: boolean | undefined, tapFloor: LinkProps['minTapHeight']) => ({
+  underline: underline ? ('always' as const) : ('hover' as const),
+  sx: [underline ? RESTING_LINE : {}, tapFloor === undefined ? {} : linkTapStyles(tapFloor)],
+});
+
 /**
  * A link to a screen of the host, on the host's router (`NavigationProvider`).
  *
@@ -120,7 +140,8 @@ export const linkTapStyles =
  * anchor: its `href` is `to`, and every click is the browser's.
  *
  * `external` opens an address outside the app instead: a new-tab anchor whose
- * plain click goes to the host's `openExternal` when it binds one. A `to` the
+ * plain click goes to the host's `openExternal` when it binds one. It needs no
+ * router, so it also works where the provider is above the router. A `to` the
  * link may not open (`isOpenable`: a scheme or `//host` in the app,
  * `javascript:` anywhere) renders an inert link with no `href`.
  */
@@ -136,7 +157,7 @@ export function Link({
   'aria-label': ariaLabel,
   ...rest
 }: LinkProps): React.JSX.Element {
-  const { variant, color, size, icon, iconPosition, weight, fullWidth, minTapHeight: tapFloor, ...ids } = rest;
+  const { variant, color, size, icon, iconPosition, weight, fullWidth, underline, minTapHeight: tapFloor, ...ids } = rest;
   const { inert, href: target } = useLinkAddress(to, { external, disabled, needsRouter: false });
   const testId = resolveTestId(ids, LINK_TEST_ID);
   const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
@@ -153,13 +174,12 @@ export function Link({
       {...dataMarks(ids)}
       href={target}
       {...newTab}
-      underline="hover"
-      color={disabled ? 'text.disabled' : inkFor(theme, wordOf(theme.palette.primary))}
+      {...textLook(underline, tapFloor)}
+      color={disabled ? 'text.disabled' : linkInk(theme, underline)}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       onClick={handleClick}
       data-testid={testId}
-      sx={tapFloor === undefined ? undefined : linkTapStyles(tapFloor)}
     >
       {children}
     </MuiLink>

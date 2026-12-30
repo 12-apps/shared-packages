@@ -5,7 +5,7 @@ import { exactSeen } from './measure';
 import { decomposeColor } from '../color';
 import { framedEdge } from '../framed-edge';
 import { inkOn } from '../hold-contrast';
-import { ABSOLUTE_INK } from '../ink.core';
+import { ABSOLUTE_INK } from '../absolute-ink.core';
 
 const theme = heldTheme({ contrast: { text: 4.5, nonText: 3 } });
 const min = theme.contrast.nonText;

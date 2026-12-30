@@ -16,12 +16,12 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 
-/** MUI's `Link` on `body1`: the primary ink, no underline (a device has no hover to show one on). */
-export function linkTextStyle(theme: UiTheme, disabled: boolean): TextStyle {
+/** MUI's `Link` on `body1`: the primary ink, a line only when asked (a device has no hover to show one on). An underlined one takes the web's ink, held on a table row's tint. */
+export function linkTextStyle(theme: UiTheme, disabled: boolean, underline = false): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body1'),
-    color: disabled ? theme.palette.text.disabled : inkFor(theme, wordOf(theme.palette.primary)),
-    textDecorationLine: 'none',
+    color: disabled ? theme.palette.text.disabled : inkFor(theme, { ...wordOf(theme.palette.primary), on: underline ? [theme.palette.action.hover] : [] }),
+    textDecorationLine: underline ? 'underline' : 'none',
   };
 }
 
@@ -54,7 +54,7 @@ interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> 
 
 /** The press: `onClick`, then the move. */
 function usePress(to: string, { inert, external, needsRouter, replace, state, onClick }: PressOptions) {
-  const move = useMove(needsRouter);
+  const move = useMove({ external, needsRouter });
   return (event: GestureResponderEvent) => {
     if (inert) return;
     onClick?.(event);
@@ -71,8 +71,9 @@ const isNavigators = (to: string, external: boolean): boolean => !external && is
  * The native `Link`. A press moves through the navigator the host bound with
  * `NavigationProvider`; under react-native-web the text is also an anchor with
  * the bound `href`, so a browser can still open it elsewhere. `external` and
- * a refused `to` behave as on the web (`isOpenable`), and need no provider: a
- * device has no address bar to follow an in-app path, so that one throws.
+ * a refused `to` behave as on the web (`isOpenable`) and need no provider; an
+ * `external` one needs no router either. A device has no address bar to follow
+ * an in-app path, so with no provider that one throws.
  */
 export function Link({
   to,
@@ -89,6 +90,7 @@ export function Link({
   wrapLabel,
   minTapHeight,
   fullWidth,
+  underline,
   disabled = false,
   onClick,
   children,
@@ -102,7 +104,7 @@ export function Link({
   const press = usePress(to, { inert, external, needsRouter, replace, state, onClick });
   const { onPressIn, onLongPress } = ids as TooltipHold;
   const hint = tooltipHint(ids);
-  const look = linkTextStyle(theme, disabled);
+  const look = linkTextStyle(theme, disabled, underline);
 
   if (appearance === 'button') {
     return (

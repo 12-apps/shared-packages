@@ -27,7 +27,8 @@ node scripts/harness-install.mjs --only harness/native   # one of them
 `harness/native` installs `@12-apps/ui`, `@12-apps/card-terminal` for the charge
 screens of its `./react`, `@12-apps/integration-log-ui` for its diagnostics
 screen (`?view=integration-log`) with the `@12-apps/wiring` that types its
-manifest, `@12-apps/notifications` for its mail preview page
+manifest, `@12-apps/feature-flags` for its management screen (`?view=feature-flags`),
+`@12-apps/notifications` for its mail preview page
 (`?view=email-previews`) and its toast host (`?view=toast-host`), `@12-apps/pwa` for its pull and its
 invite, `@12-apps/auth` for its session (`./react/session`), plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
@@ -51,6 +52,9 @@ reads it (`scripts/check-bundle.mjs`), and runs Playwright against the web
 export (react-native-web in Chromium). `HARNESS_CHROMIUM_PATH=/path/to/chrome`
 points the browser launch at a pre-installed Chromium where Playwright cannot
 download its own. The design it exercises is in `packages/ui/NATIVE.md`.
+
+`harness/native` also draws the research screens of `@12-apps/product-research-ui`
+(`?view=product-research`), with the `@12-apps/product-research` they read.
 
 ## Adding a page
 

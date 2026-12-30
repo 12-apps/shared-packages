@@ -1,5 +1,5 @@
 import { blend, isReadable } from './color';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 
 /** How much white MUI lays over the paper of a dark `Dialog` (its elevation 24, `getOverlayAlpha`): the one place this is written. Ours paint their paper plain; a host's own MUI dialog still lifts it. */
 export const DIALOG_LIFT = 0.165;
