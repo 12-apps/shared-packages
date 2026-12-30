@@ -33,7 +33,7 @@ import {
   type TenantDomainVerifyAnswer,
 } from './reverify';
 import { isTakenDown, txtStateOf } from './txt';
-import { txtCopyOf } from './copy';
+import { txtCopyOf, type TenantDomainsCopy } from './copy';
 
 export type { RowRefusalState } from './reverify';
 
@@ -291,6 +291,17 @@ function useRowRefusal(refusal: RowRefusalState | null, live: boolean) {
   return { answered, told };
 }
 
+/** The words that draw the row live: an ACTIVE domain, or one taken down for its TXT record when the pack has the words (FUT-9526). */
+function liveCopyOf(domain: TenantDomainItem, copy: TenantDomainsCopy): TenantDomainsCopy['active'] | undefined {
+  const pending = domain.status !== 'ACTIVE';
+  return !pending || (isTakenDown(domain) && txtCopyOf(copy.active) !== null) ? copy.active : undefined;
+}
+
+/** What the buttons answer: the row's refusal, else found when the verify found it or told what it saw. */
+function actionsAnswer(answered: RowRefusalState | null, reVerify: ReturnType<typeof useReVerifyFound>) {
+  return answered?.reason ?? (reVerify.found || reVerify.told !== null ? 'found' : null);
+}
+
 export function DomainRow({
   domain,
   dnsTargets,
@@ -308,8 +319,7 @@ export function DomainRow({
   const { copy } = useDomainsScreen();
   const pending = domain.status !== 'ACTIVE';
   const row = useReveal(reveal, onRevealed);
-  // A domain taken down for its TXT record is drawn as the live row it was, in red (FUT-9526).
-  const live = !pending || (isTakenDown(domain) && txtCopyOf(copy.active) !== null) ? copy.active : undefined;
+  const live = liveCopyOf(domain, copy);
   const reVerify = useReVerifyFound(domain, busy);
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
   const actions = (
@@ -319,7 +329,7 @@ export function DomainRow({
       live={live !== undefined}
       busy={busy}
       disabled={disabled}
-      answer={answered?.reason ?? (reVerify.found || reVerify.told !== null ? 'found' : null)}
+      answer={actionsAnswer(answered, reVerify)}
       focusBack={reVerify.focusBack}
       onShowPlans={onShowPlans}
       onVerify={() => onVerify(reVerify.ask())}
@@ -327,10 +337,9 @@ export function DomainRow({
     />
   );
   // A domain taken down answers at neither name: no principal to pick until it is back.
-  const principal =
-    live !== undefined && isTakenDown(domain) ? null : (
-      <RowPrincipal domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
-    );
+  const principal = live !== undefined && isTakenDown(domain) ? null : (
+    <RowPrincipal domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
+  );
 
   return (
     <Box

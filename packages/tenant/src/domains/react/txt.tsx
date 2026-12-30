@@ -14,11 +14,11 @@ import type { TenantDomainItem } from './context';
 import type { TenantDomainTxtCopy } from './copy';
 
 /** How long a domain stays up without its TXT record. */
-export const TXT_GRACE_DAYS = 7;
+const TXT_GRACE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Where the domain's TXT record stands, as the row draws it. */
-export type TxtState =
+type TxtState =
   | { kind: 'seen' }
   | { kind: 'missing'; since: string; until: string }
   | { kind: 'down'; at: string };
@@ -29,7 +29,7 @@ export function isTakenDown(domain: TenantDomainItem): boolean {
 }
 
 /** When a domain missing its record since `since` is taken down: seven days on. */
-export function takedownDate(since: string): string {
+function takedownDate(since: string): string {
   return new Date(Date.parse(since) + TXT_GRACE_DAYS * DAY_MS).toISOString();
 }
 
@@ -42,7 +42,7 @@ export function txtStateOf(domain: TenantDomainItem): TxtState {
 }
 
 /** Whole days the record has been missing at `now`, 0 on the first day, never past seven. */
-export function daysMissing(since: string, now: number): number {
+function daysMissing(since: string, now: number): number {
   const days = Math.floor((now - Date.parse(since)) / DAY_MS);
   return Math.min(TXT_GRACE_DAYS, Math.max(0, days));
 }
@@ -93,7 +93,7 @@ function DaysBar({ days, tone, caption }: { days: number; tone: 'warning' | 'dan
  * has them (the prototype bolds the date, each name and the platform address).
  * The longest value is tried first, so `www.` + a name never splits on the name.
  */
-export function Emphasized({ text, marks }: { text: string; marks: readonly (string | null)[] }): JSX.Element {
+function Emphasized({ text, marks }: { text: string; marks: readonly (string | null)[] }): JSX.Element {
   const found = [...new Set(marks.filter((mark): mark is string => mark !== null && mark !== ''))].sort(
     (a, b) => b.length - a.length,
   );
@@ -181,7 +181,7 @@ export type TxtAnswer =
   | { kind: 'unknown' };
 
 /** The row as it was when Verificar was tapped: the answer is read against it, not against the re-read. */
-export interface TxtAtTap {
+interface TxtAtTap {
   txtMissingSince: string | null;
   takenDownAt: string | null;
 }
