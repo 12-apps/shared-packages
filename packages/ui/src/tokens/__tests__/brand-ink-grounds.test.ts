@@ -107,7 +107,7 @@ brandInkGroundCases(
     ...reads('the paint under it, calculated in the file', ['AnimatedIcon.base.ts', 'Button.hover.ts', 'Button.styles.ts', 'Button.variants.ts', 'Calendar.band.ts', 'Card.styles.ts', 'Switch.styles.ts']),
     ...reads('nothing: the ink is carried in the palette and no text is written in it', ['InputOTP.styles.ts', 'Textarea.styles.ts']),
     ...reads('both stops, the second one the fill the ink is held on', ['ToggleGroup.chosen.ts', 'ToggleGroup.tsx']),
-    ...reads('nothing: a comment names it', ['Button.metrics.ts', 'Chip.styles.tsx']),
+    ...reads('nothing: a comment names it', ['Button.metrics.ts']),
   },
 );
 

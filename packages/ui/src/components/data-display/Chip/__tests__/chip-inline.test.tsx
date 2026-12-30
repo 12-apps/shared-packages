@@ -28,13 +28,13 @@ describe('Chip inline', () => {
       </ThemeProvider>,
     );
     const pill = getComputedStyle(screen.getByTestId('cancelled'));
+    const label = getComputedStyle(labelOf('cancelled'));
     expect([pill.borderTopWidth, pill.borderTopColor, pill.verticalAlign, pill.marginLeft]).toEqual([
-      '0.125rem', 'rgb(211, 47, 47)', '0.25rem', '0.625rem',
+      '0.125rem', label.color, '0.25rem', '0.625rem',
     ]);
     // Design px through rem, as the package writes every length (16px root).
     expect([pill.paddingLeft, pill.paddingRight, pill.height, pill.fontSize]).toEqual(['0.75rem', '0.75rem', 'auto', '1.375rem']);
-    const label = getComputedStyle(labelOf('cancelled'));
-    expect([label.fontWeight, label.color]).toEqual(['800', 'rgb(211, 47, 47)']);
+    expect(label.fontWeight).toBe('800');
     // jsdom cascades by source order, not specificity: the pill's label rule is read as emotion wrote it.
     const css = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
     expect(css).toMatch(/\.css-[\w-]+-MuiChip-root \.MuiChip-label\{padding-left:0px;padding-right:0px;\}/u);

@@ -55,7 +55,7 @@ function LeadingSlot({
   testID,
 }: SlotArgs &
   Pick<ChipProps, 'avatar' | 'avatarSrc' | 'icon'> & {
-    /** A text icon's colour: the label's, as the web's `.MuiChip-icon { color: ink }`. */
+    /** A text icon's colour, as the web's `.MuiChip-icon`. */
     ink: TextStyle['color'];
     testID: string;
   }): React.JSX.Element | null {
@@ -151,13 +151,14 @@ function ChipBody({
   const theme = useUiTheme();
   return (
     <>
+      {paint.edge ? <View testID={idFor('edge')} style={[paint.edge, { pointerEvents: 'none' }]} /> : null}
       <LeadingSlot
         metrics={metrics}
         variant={variant}
         avatar={avatar}
         avatarSrc={avatarSrc}
         icon={icon}
-        ink={paint.label.color}
+        ink={paint.iconColor ?? paint.label.color}
         testID={idFor('icon')}
       />
       <RNText
@@ -230,7 +231,7 @@ interface LookArgs {
 function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
   const metrics = chipMetrics(chipMuiSize(a.size));
   const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), Boolean(a.dashed));
-  const inlined = a.inline ? chipInlineStyle(theme, a.variant, a.color) : null;
+  const inlined = a.inline ? chipInlineStyle(theme, a) : null;
   const base: StyleProp<ViewStyle> = [chipContainerStyle(metrics, Boolean(a.disabled)), paint.container, inlined?.container, a.style];
   return { metrics, paint, base, inlineLabel: inlined?.label };
 }

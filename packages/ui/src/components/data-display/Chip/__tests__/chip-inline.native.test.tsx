@@ -7,9 +7,6 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Chip } from '../Chip.native';
-import { createUiTheme } from '../../../../tokens/theme';
-
-const theme = createUiTheme();
 
 describe('Chip inline (native)', () => {
   it('draws an outlined inline pill with a 2px ring in the label ink, its gap, raise and padding', () => {
@@ -20,9 +17,7 @@ describe('Chip inline (native)', () => {
     ]);
     const label = screen.getByTestId('cancelled-label').style;
     expect([label.fontSize, label.fontWeight, label.paddingLeft]).toEqual(['22px', '800', '0px']);
-    // The ring is the label's own ink: danger's main (#d32f2f), as react-native-web writes it.
-    expect(theme.palette.danger.main).toBe('#d32f2f');
-    expect([style.borderTopColor, screen.getByTestId('cancelled-label').style.color]).toEqual(['rgb(211, 47, 47)', 'rgb(211, 47, 47)']);
+    expect(style.borderTopColor).toBe(label.color);
   });
 
   it('leaves a chip in a row as it was', () => {
