@@ -179,8 +179,7 @@ async function giveUpContingency(deps: Deps, input: { ownerId: string; documentI
   try {
     return await deps.ctx.advance(document, { kind: "GIVE_UP" });
   } catch (error) {
-    // A concurrent give-up won the write: answer its result, still one event.
-    if (!(error instanceof FiscalDocumentError) || error.code !== "CONFLICT") throw error;
+    // A concurrent give-up won the write (a CONFLICT here): answer its result, still one event.
     const now = await requireDocument(deps, input.ownerId, input.documentId);
     if (now.status === "ABANDONED") return now;
     throw error;

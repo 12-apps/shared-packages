@@ -170,12 +170,25 @@ describe.each(STORES)("giving up a rejected contingency NFC-e (%s store)", (_nam
     expect(await giveUpsOf(service, rejected)).toHaveLength(1);
   });
 
+  it("answers two give-ups racing on the same note with the one ABANDONED document and one event", async () => {
+    const { service, rejected } = await rejectedOffline();
+    const both = await Promise.all([
+      service.giveUpContingency({ ownerId: "o", documentId: rejected.id }),
+      service.giveUpContingency({ ownerId: "o", documentId: rejected.id }),
+    ]);
+    expect(both.map((d) => d.status)).toEqual(["ABANDONED", "ABANDONED"]);
+    expect(both[1]).toEqual(both[0]);
+    expect(await giveUpsOf(service, rejected)).toHaveLength(1);
+  });
+
   it("refuses an online REJECTED document, a replaced one and a contingency note not rejected, changing nothing", async () => {
     const online = await setup({ issue: async () => err("REJECTED", { code: "539" }) });
     await online.service.issue(ISSUE);
     const [rejectedOnline] = await online.store.listBySubject("o", "sale-1", "NFCE");
     expect(rejectedOnline).toMatchObject({ status: "REJECTED", seriesKind: "ONLINE" });
     await refusedAs(online.service.giveUpContingency({ ownerId: "o", documentId: rejectedOnline!.id }), "TRANSITION_REFUSED");
+    // Refused by the act itself, before the state machine is asked.
+    await expect(online.service.giveUpContingency({ ownerId: "o", documentId: rejectedOnline!.id })).rejects.toThrow(/is not a rejected contingency NFC-e/);
     expect(await online.service.getDocument("o", rejectedOnline!.id)).toEqual(rejectedOnline);
     expect(await giveUpsOf(online.service, rejectedOnline!)).toEqual([]);
 
