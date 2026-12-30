@@ -41,6 +41,9 @@ export interface ChipSizeMetrics {
   deleteMarginRightOutlined: number;
 }
 
+/** The medium avatar's box, which an `avatarSrc` is drawn in on the web at either size: apart, so the web loads no table. */
+export const CHIP_AVATAR_PX = 24;
+
 export const CHIP_SIZES: Record<ChipMuiSize, ChipSizeMetrics> = {
   medium: {
     height: 32,
@@ -50,7 +53,7 @@ export const CHIP_SIZES: Record<ChipMuiSize, ChipSizeMetrics> = {
     iconMarginLeft: 5,
     iconMarginLeftOutlined: 4,
     iconMarginRight: -6,
-    avatarSize: 24,
+    avatarSize: CHIP_AVATAR_PX,
     avatarFontSize: 12,
     avatarMarginLeft: 5,
     avatarMarginLeftOutlined: 4,
@@ -117,8 +120,6 @@ export const CHIP_TRANSITION_PROPERTIES = ['background-color', 'border-color', '
 export const SOFT_GROUND_ALPHA = 0.14;
 /** A soft chip's hover ground. */
 export const SOFT_HOVER_ALPHA = 0.22;
-/** A soft chip's keyboard-focus ring, in design px (read through `rem`). */
-export const SOFT_FOCUS_RING = { width: 2, offset: 2 } as const;
 
 /**
  * The delete control's hit area, in px: the 40px touch-target floor the rest of
@@ -135,9 +136,7 @@ export { TAP_FLOOR_PX as CHIP_TAP_FLOOR_PX } from '../../../platform/tap-reach';
  * `width` wide, `offset` off the box, inside a page-surface (`background.paper`)
  * halo reaching `halo` out, the Carousel's ring. The ink sits on the halo, so it
  * clears 3:1 on any ground, light or dark. A clickable chip draws it round its
- * pill (FUT-9291), the delete control round its glyph (FUT-6468).
+ * pill (FUT-9291), the delete control round its glyph (FUT-6468); an accented soft
+ * chip draws the outline alone, in its ink (FUT-4461).
  */
 export const CHIP_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
-
-/** The ring `:focus-visible` draws round the delete control, a tab stop of its own. */
-export const CHIP_DELETE_FOCUS_RING = CHIP_FOCUS_RING;
