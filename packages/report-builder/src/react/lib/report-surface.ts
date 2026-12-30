@@ -16,6 +16,7 @@ import { useMemo, type CSSProperties } from "react";
 
 import { createTheme, useTheme, type Theme } from "@12-apps/ui/mui/styles";
 import { fieldHeight, surfaces } from "@12-apps/ui/tokens";
+import { exactLuminance, ratioOf, resolveContrast } from "@12-apps/ui/tokens/color";
 
 /** The canvas gap, in px, so a block's flex basis can subtract it exactly. */
 export const GRID_GAP_PX = 16;
@@ -101,8 +102,8 @@ const REPORT_SURFACE_SX = {
   "& .MuiInputBase-input, & .MuiInputLabel-root": { fontSize: "0.875rem" },
 } as const;
 
-/** WCAG 1.4.3 for body-sized text. */
-const MIN_TEXT_CONTRAST = 4.5;
+/** WCAG 1.4.3 for body-sized text: the contrast the tokens declare. */
+const MIN_TEXT_CONTRAST = resolveContrast().text;
 
 type Rgb = readonly [number, number, number];
 
@@ -131,22 +132,16 @@ function parseColor(value: string): Rgb | null {
   return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
 }
 
-function relativeLuminance([r, g, b]: Rgb): number {
-  const channel = (raw: number): number => {
-    const c = raw / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+/** How light a CSS colour is, 0 to 1; null when it cannot be parsed. */
+function lightOf(value: string): number | null {
+  const rgb = parseColor(value);
+  return rgb && exactLuminance(rgb);
 }
 
 /** WCAG contrast between two CSS colours; 1 when either cannot be parsed. */
 export function contrastRatio(foreground: string, background: string): number {
-  const fg = parseColor(foreground);
-  const bg = parseColor(background);
-  if (fg === null || bg === null) return 1;
-  const a = relativeLuminance(fg);
-  const b = relativeLuminance(bg);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const [ink, ground] = [lightOf(foreground), lightOf(background)];
+  return ink === null || ground === null ? 1 : ratioOf(ink, ground);
 }
 
 /**

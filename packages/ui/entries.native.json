@@ -1,4 +1,5 @@
 {
+  "box-extras": "src/box-extras/index.native.ts",
   "button-extras": "src/button-extras/index.native.ts",
   "charts": "src/charts/index.native.ts",
   "data-display/Alert": "src/components/data-display/Alert/index.native.ts",
@@ -147,7 +148,9 @@
   "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
   "provider": "src/provider/index.native.ts",
   "social-login-button": "src/social-login-button/index.native.ts",
+  "toggle-group-extras": "src/toggle-group-extras/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
+  "tokens/color": "src/tokens/color.entry.native.ts",
   "tokens/layers": "src/tokens/layers.native.ts",
   "typography/Blockquote": "src/components/typography/Blockquote/index.native.ts",
   "typography/BreakAfter": "src/components/typography/BreakAfter/index.native.ts",

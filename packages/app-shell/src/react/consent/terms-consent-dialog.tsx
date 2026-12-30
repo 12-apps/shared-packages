@@ -8,7 +8,7 @@ import {
   type AppShellLocaleHook,
   type AppShellMessages,
 } from '../messages';
-import { useTermsConsent } from './use-terms-consent';
+import { useTermsConsent, type UseTermsConsentOptions } from './use-terms-consent';
 
 /**
  * The dialog itself, fetched the first time consent is actually stale.
@@ -111,7 +111,8 @@ const noSignal: ConsentSignalHook = () => ({ connected: false });
  * untouched because they open in a new one.
  */
 function isReadingTheDocuments(hrefs: readonly string[]): boolean {
-  if (typeof window === 'undefined') return false;
+  // React Native has a `window` and no `location` on it: no address, no page to be on.
+  if (typeof window === 'undefined' || !window.location) return false;
   // `stripTrailingSlashes`, not `replace(/\/+$/, '')`: the anchored form is quadratic
   // on a slash run with a non-slash tail, and `location.pathname` is attacker-supplied
   // — a link is enough to hand it one. See `../../core/paths.ts`.
@@ -138,6 +139,10 @@ export interface TermsConsentDialogProps {
    * and the parent here is a factory-built component with no props at all.
    */
   useLocale?: AppShellLocaleHook;
+  /** See {@link UseTermsConsentOptions.fetchImpl}. */
+  fetchImpl?: UseTermsConsentOptions['fetchImpl'];
+  /** See {@link UseTermsConsentOptions.identity}. */
+  identity?: UseTermsConsentOptions['identity'];
 }
 
 /**
@@ -162,6 +167,8 @@ export function TermsConsentDialog({
   messages: source,
   useSignal,
   useLocale,
+  fetchImpl,
+  identity,
 }: TermsConsentDialogProps): JSX.Element | null {
   // Hooks may not be called conditionally, so an absent seam is stood in for by
   // a no-op rather than branched on at the call site — the same shape
@@ -171,9 +178,7 @@ export function TermsConsentDialog({
   // mounted app-wide and renders `null` on nearly every pass, so the language
   // is chosen at the one moment a reader is actually about to read it.
   const messages = messagesOf(source, locale);
-  const { stale, accepting, accept, refresh } = useTermsConsent(
-    apiBase === undefined ? {} : { apiBase },
-  );
+  const { stale, accepting, accept, refresh } = useTermsConsent({ apiBase, fetchImpl, identity });
 
   useConsentStream(refresh, useSignal);
 

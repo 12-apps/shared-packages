@@ -40,5 +40,25 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(asked).toHaveText('split');
       await section.screenshot({ path: `test-results/section-nav-${mode}-${width}.png` });
     });
+
+    test(`the last slot's count is whole inside the bar at ${width}, ${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/?mode=${mode}`);
+      await page.getByTestId('section-section-nav').scrollIntoViewIfNeeded();
+
+      const bar = await boxOf(page, 'places-surface');
+      const count = page.getByTestId('places-dest-close-badge-content-wrapper');
+      await expect(count).toHaveText('99+');
+      const badge = await boxOf(page, 'places-dest-close-badge-content-wrapper');
+      expect(badge.x + badge.width).toBeLessThanOrEqual(bar.x + bar.width);
+
+      for (const id of ['dest-tables', 'dest-reservations', 'primary', 'dest-service', 'dest-close']) {
+        expect((await boxOf(page, `places-${id}`)).width).toBeGreaterThanOrEqual(44);
+      }
+      // Nothing runs past the bar, nor the bar past the screen.
+      const last = await boxOf(page, 'places-dest-close');
+      expect(last.x + last.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
+      expect(bar.x + bar.width).toBeLessThanOrEqual(width);
+    });
   }
 }

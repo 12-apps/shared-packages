@@ -15,7 +15,7 @@ import { surfaces } from '../../../tokens/surfaces';
  */
 type Sx = Record<string, unknown>;
 
-type VariantProps = Pick<ToggleGroupBaseProps, 'look' | 'frame' | 'selection' | 'iconPosition'>;
+type VariantProps = Pick<ToggleGroupBaseProps, 'look' | 'frame' | 'iconPosition'> & { selection?: unknown };
 
 /**
  * Over `framedFrameSx`: the raised surface and its on-sunken edge

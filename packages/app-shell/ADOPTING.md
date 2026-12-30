@@ -131,6 +131,14 @@ already open when the terms changed. It is an **accelerator** — the fetch rema
 the thing that decides, because a best-effort bus loses events by contract and a
 prompt that existed only on the stream would miss anyone whose connection dropped.
 
+### Wiring a React Native app
+
+The same path resolves to the native build, whose factory is
+`createNativeAppShell`. It asks for `apiBase`, `consent.termsHref` and
+`consent.privacyHref` as absolute addresses, because an app has no page to
+complete `/api` or `/terms` from. The options and an example are in the README,
+"The shell of an app".
+
 ### Wiring the collapsible nav's persisted state
 
 ```ts
@@ -154,7 +162,8 @@ const [rail, toggleRail] = useSidebarRail(storeKey);
 content beside it, as a function of the theme rather than a second hard-coded
 grey — `<Box sx={{ bgcolor: sidebarPanelBg }}>`.
 
-Both hooks read and write ONE `localStorage` entry per key, and both re-read it
+Both hooks read and write ONE `localStorage` entry per key (on React Native, one
+entry of the store your `StorageProvider` binds), and both re-read it
 when the key changes. Three things to know:
 
 - **The prefix is yours.** Two shells of the same product on one origin share a
