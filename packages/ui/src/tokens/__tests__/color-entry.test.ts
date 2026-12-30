@@ -40,6 +40,12 @@ describe('what the entry gives', () => {
 
   it('has the formula and the declared contrast', () => {
     expect(onWeb.getContrastRatio('#000000', '#ffffff')).toBe(21);
-    expect(onWeb.resolveContrast()).toEqual({ text: 4.5, large: 3, nonText: 3, brand: 4.5 });
+    expect(onWeb.resolveContrast()).toEqual({
+      text: 4.5,
+      large: 3,
+      nonText: 3,
+      brand: 4.5,
+      disabledLabel: { min: 2.8, aim: 3, max: 3.2 },
+    });
   });
 });
