@@ -27,10 +27,16 @@ const FAILING: Partial<IntegrationDiagnosticsClient> = {
   list: () => Promise.resolve({ items: [attempt()], nextCursor: null }),
 };
 
-/** Opens the first failure group and waits for its newest attempt. */
+/**
+ * Opens the first failure group and waits for its newest attempt. The draw that
+ * shows the attempt also enables the copy button, and react-native-web hands a
+ * Pressable its new press handler in an effect after that draw: a click in
+ * between is refused, so the pending effects run first.
+ */
 async function openDetail(): Promise<void> {
   fireEvent.click(await screen.findByTestId('integration-failure-group'));
   await screen.findByTestId('integration-attempt');
+  await act(async () => {});
 }
 
 /** Opens a select and picks one of its options by its words. */

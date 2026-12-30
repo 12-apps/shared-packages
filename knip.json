@@ -275,7 +275,11 @@
       "entry": [
         "src/index.ts",
         "// The published React entry, reached only by a host's import.",
-        "src/react/index.ts"
+        "src/react/index.ts",
+        "// The device lane's config, run by the `test` script with --config,",
+        "// and the web view its resolve.alias points at.",
+        "vitest.native.config.ts",
+        "src/__tests__/fake-web-view.ts"
       ]
     },
     "packages/br-lookup": {

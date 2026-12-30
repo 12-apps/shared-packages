@@ -1496,6 +1496,14 @@
       "types": "./dist/types/components/utility/lazyComponent/index.d.ts",
       "default": "./dist/utility/lazyComponent.js"
     },
+    "./media/MediaStage": {
+      "react-native": {
+        "types": "./dist/types-native/components/media/MediaStage/index.native.d.ts",
+        "default": "./dist/native/media/MediaStage.js"
+      },
+      "types": "./dist/types/components/media/MediaStage/index.d.ts",
+      "default": "./dist/media/MediaStage.js"
+    },
     "./media/QrCamera": {
       "react-native": {
         "types": "./dist/types-native/components/media/QrCamera/index.native.d.ts",

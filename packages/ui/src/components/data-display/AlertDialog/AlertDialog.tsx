@@ -14,7 +14,7 @@ import React from 'react';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { useStyleAboveHeldSheets } from '../Sheet/use-style-above-held-sheets';
 
-import { dialogCloseInk, dialogWordsInk } from './AlertDialog.look';
+import { dialogCloseInk, dialogWordsInk, footStyle } from './AlertDialog.look';
 import {
   ALERT_DIALOG_CLOSE,
   ALERT_DIALOG_CONTENT,
@@ -67,11 +67,15 @@ const QUERY_CONTAINER = {
 
 const StyledDialog = styled(Dialog, {
   shouldForwardProp: (prop) => 
-    !['customVariant', 'glow', 'pulse'].includes(prop as string),
+    !['customVariant', 'glow', 'pulse', 'foot', 'contentMaxWidth', 'held'].includes(prop as string),
 })<{ 
   customVariant?: string; 
   glow?: boolean; 
   pulse?: boolean; 
+  foot?: boolean;
+  contentMaxWidth?: number;
+  /** A `container` of its own holds the dialog and its veil. */
+  held?: boolean;
 }>(QUERY_CONTAINER, ({ theme, customVariant, glow, pulse }) => ({
   '& .MuiDialog-paper': {
     ...PLAIN_PAPER,
@@ -151,7 +155,9 @@ const StyledDialog = styled(Dialog, {
       },
     }),
   },
-}));
+}),
+// A later style, so it wins over the paper's own at the same specificity.
+({ theme, foot, held, contentMaxWidth }) => (foot ? footStyle(theme, contentMaxWidth, held) : null));
 
 /**
  * The title row. Wide: the icon beside the title, which keeps clear of the
@@ -329,6 +335,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
     children,
     onClose,
     'data-testid': dataTestId = 'alert-dialog',
+    placement, contentMaxWidth,
     style,
     ...props
   }, ref) => {
@@ -344,6 +351,9 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
         customVariant={variant}
         glow={glow}
         pulse={pulse}
+        foot={placement === 'foot'}
+        contentMaxWidth={contentMaxWidth}
+        held={Boolean(props.container)}
         onClose={onClose}
         data-testid={dataTestId}
         slotProps={ariaSlotProps(dataTestId, title, description)}
