@@ -61,6 +61,7 @@ function LinkSent({
           variant="outline"
           color="primary"
           fullWidth
+          wrapLabel
           onClick={onBackToLogin}
           dataTestId="back-to-login"
         >

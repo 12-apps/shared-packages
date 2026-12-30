@@ -192,6 +192,7 @@ export function LinkButton({
       color="primary"
       size="sm"
       fullWidth
+      wrapLabel
       onClick={onClick}
       dataTestId={dataTestId}
     >

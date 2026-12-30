@@ -60,6 +60,7 @@ function Outcome({
           variant="solid"
           color="primary"
           fullWidth
+          wrapLabel
           onClick={onAction}
           dataTestId={dataTestId}
         >
@@ -226,6 +227,7 @@ function ResetForm({ form }: { form: ResetState }): JSX.Element {
             variant="solid"
             color="primary"
             fullWidth
+            wrapLabel
             loading={form.pending}
             disabled={form.pending || form.password.length === 0 || form.mismatch}
             dataTestId="reset-submit"
