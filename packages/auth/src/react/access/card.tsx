@@ -51,7 +51,8 @@ export interface AccessBrand {
   initials?: string;
   /**
    * The store's colour, when it has earned one. Write it as hex,
-   * `rgb(r, g, b)` or `hsl()`: the initials stay readable on those forms only.
+   * `rgb(r, g, b)` or `hsl(h, s%, l%)`, with the commas: the initials stay
+   * readable on those forms only.
    */
   color?: string;
   /**
