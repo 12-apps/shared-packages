@@ -21,7 +21,7 @@ import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleGradient, roleHalo } from '../../../tokens/role-paint';
-import { activeEdge, disabledGradient, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
+import { activeEdge, disabledGradient, disabledTint, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -91,6 +91,7 @@ const glassVariant = (theme: Theme): CSSObject => ({
     borderColor: activeEdge(theme, [fieldTints(theme, 'glass', 'focused')]),
     boxShadow: `0 0 0 ${rem(theme, SELECT_GLASS.focusRing.width)} ${roleHalo(theme.palette.primary, SELECT_GLASS.focusRing.alpha)}`,
   },
+  ...disabledTint(theme),
 });
 
 /** `gradient` variant: gradient fill with a masked gradient border. */

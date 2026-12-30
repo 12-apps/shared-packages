@@ -1,6 +1,6 @@
 import type { InputVariant } from './Input.base';
 import { decomposeColor, recomposeColor } from '../../../tokens/color';
-import { glassPaper } from '../../../tokens/field-glass';
+import { tintGiving } from '../../../tokens/field-tint';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
@@ -236,9 +236,17 @@ export const INPUT_GLASS = {
   focusRing: { width: 2, alpha: 0.1 },
 } as const;
 
+/** What a field's own tint reads of a theme: MUI's on the web, `UiTheme` on native. */
+type TintedTheme = Parameters<typeof tintGiving>[0] & { palette: { background: { paper: string }; action: { hover: string } } };
+
+type TintState = 'rest' | 'hover' | 'focused' | 'disabled';
+
+/** `colour` as the tint of one state. A disabled field keeps the colour of the theme, which its disabled inks were read on. */
+const tintOf = (theme: TintedTheme, colour: string, shares: Record<Exclude<TintState, 'disabled'>, number>, state: TintState): string =>
+  state === 'disabled' ? glassOf({ color: colour, share: shares.rest }) : glassOf({ color: tintGiving(theme, colour, Object.values(shares)), share: shares[state] });
+
 /** What a `glass` field paints in one state, on either renderer. */
-export const glassTint = (theme: Parameters<typeof glassPaper>[0], state: keyof typeof INPUT_GLASS.background): string =>
-  glassOf({ color: glassPaper(theme, Object.values(INPUT_GLASS.background)), share: INPUT_GLASS.background[state] });
+export const glassTint = (theme: TintedTheme, state: TintState): string => tintOf(theme, theme.palette.background.paper, INPUT_GLASS.background, state);
 
 /** `gradient`: a 135° fill between the two brand hues, inside a 2px masked ring. */
 export const INPUT_GRADIENT = {
@@ -256,6 +264,9 @@ export const INPUT_GRADIENT = {
 
 /** `filled`: MUI's own grey replaced by a wash of `action.hover`. */
 export const FILLED_WASH = { rest: 0.04, hover: 0.08, focused: 0.12 } as const;
+
+/** The grey a `filled` field paints in one state, on either renderer. */
+export const filledTint = (theme: TintedTheme, state: TintState): string => tintOf(theme, theme.palette.action.hover, FILLED_WASH, state);
 
 /**
  * The props the web spreads onto the `TextField` for a size: MUI's density, and

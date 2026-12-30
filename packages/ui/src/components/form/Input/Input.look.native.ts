@@ -2,7 +2,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { InputBaseProps, InputVariant } from './Input.base';
 import {
-  FILLED_WASH,
+  filledTint,
   HELPER_TEXT,
   INPUT_MUI_SIZE,
   INPUT_BORDER,
@@ -168,11 +168,12 @@ function focusedShadedEdge(theme: UiTheme, variant: InputVariant, shade: string)
 
 /** The fill behind the value. `outlined` and `underline` have none. */
 function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState): string | undefined {
+  const tinted = state.disabled ? 'disabled' : state.focused ? 'focused' : 'rest';
   switch (variant) {
     case 'filled':
-      return glassOf({ color: theme.palette.action.hover, share: state.focused ? FILLED_WASH.focused : FILLED_WASH.rest });
+      return filledTint(theme, tinted);
     case 'glass':
-      return glassTint(theme, state.focused ? 'focused' : 'rest');
+      return glassTint(theme, tinted);
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient. A disabled field keeps the see-through
       // tint its disabled inks were read on: a solved tint is opaque, and they fade into it.

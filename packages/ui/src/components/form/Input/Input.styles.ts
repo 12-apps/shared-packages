@@ -2,7 +2,8 @@ import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import {
-  FILLED_WASH,
+  filledTint,
+  type FILLED_WASH,
   FLOATING_LABEL,
   glassTint,
   INPUT_BORDER,
@@ -99,8 +100,11 @@ export const inputRadiusStyles = (theme: Theme, variant?: InputVariant): CSSObje
   return { borderRadius: radius };
 };
 
-/** The grey a `filled` field paints in one state. */
-const filledTint = (theme: Theme, state: FieldTint): string => glassOf({ color: theme.palette.action.hover, share: FILLED_WASH[state] });
+/** The tint of a disabled field, where the one of its other states gave way. Written after them. */
+export const disabledTint = (theme: Theme, tint: typeof glassTint = glassTint): CSSObject => {
+  const own = tint(theme, 'disabled');
+  return own === tint(theme, 'rest') ? {} : { '&.Mui-disabled': { backgroundColor: own } };
+};
 
 /** The glass focus ring: `role`'s halo round the notched outline, which marks the focus itself ({@link outlinedStyles}). */
 const glassRing = (theme: Theme, role: PaintedRole): CSSObject => ({
@@ -127,6 +131,7 @@ const glassStyles = (theme: Theme, warning?: boolean): CSSObject => ({
     '& fieldset': glassRing(theme, warning ? theme.palette.warning : theme.palette.primary),
   },
   '&.Mui-focused.Mui-error fieldset': glassRing(theme, theme.palette.error),
+  ...disabledTint(theme),
 });
 
 /** The edge of a field under the pointer or focused, on what it paints then. */
@@ -347,4 +352,5 @@ export const filledStyles = (theme: Theme): CSSObject => ({
   '&.Mui-focused': {
     backgroundColor: filledTint(theme, 'focused'),
   },
+  ...disabledTint(theme, filledTint),
 });
