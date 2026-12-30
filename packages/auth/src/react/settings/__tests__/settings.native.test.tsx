@@ -29,4 +29,14 @@ describe("the platform settings screen on a device", () => {
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByText(PT_BR_SETTINGS.verificationInertNote)).toBeNull());
   });
+
+  it("breaks the label of the retry into lines at a large type size", async () => {
+    const { page: Screen } = createWebAuthSettings({
+      client: { read: () => Promise.reject(new Error("Sem rede")), save: async () => snapshot(true) },
+      copy: PT_BR_SETTINGS,
+      formatWhen: (iso) => iso,
+    });
+    render(<Screen />);
+    expect(getComputedStyle(await screen.findByText(PT_BR_SETTINGS.retry)).whiteSpace).toBe("pre-wrap");
+  });
 });

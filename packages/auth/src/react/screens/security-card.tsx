@@ -181,6 +181,7 @@ function PasswordForm({ card, adding }: { card: CardState; adding: boolean }): J
         type="submit"
         variant="solid"
         color="primary"
+        wrapLabel
         loading={card.pending}
         disabled={
           card.pending ||

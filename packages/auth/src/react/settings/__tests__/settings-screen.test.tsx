@@ -88,6 +88,15 @@ describe("the platform settings screen", () => {
     });
   });
 
+  it("lets the words give way to the switch, which stays inside its card at a large type size", async () => {
+    const { Screen } = screenFor(METHOD_ON);
+    render(<Screen />);
+    const row = await screen.findByTestId("toggle-require-verification");
+    expect(getComputedStyle(row.firstElementChild as HTMLElement).minWidth).toMatch(/^0(px|rem)?$/);
+    // The switch's own unseen input is three times its width: clipped, or the page scrolls sideways.
+    expect(getComputedStyle(row).overflow).toBe("hidden");
+  });
+
   it("sends only the switch that moved", async () => {
     // The PATCH semantics, from the screen's side. Sending both would mean one
     // operator's stale tab rewrites the switch they did not touch.

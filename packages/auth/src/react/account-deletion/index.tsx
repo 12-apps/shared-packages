@@ -184,7 +184,7 @@ function LoadFailed({ ctx, retry }: { ctx: Ctx; retry: () => void }): JSX.Elemen
     <Box direction="column" gap={2} align="start">
       <Heading>{ctx.copy.title}</Heading>
       <Paragraph role="alert">{ctx.copy.loadFailed}</Paragraph>
-      <Button variant="outline" color="primary" size="md" onClick={retry}>{ctx.copy.retry}</Button>
+      <Button variant="outline" color="primary" size="md" wrapLabel onClick={retry}>{ctx.copy.retry}</Button>
     </Box>
   );
 }
@@ -206,7 +206,7 @@ function Confirmation({ ctx, report, password, setPassword, error, fieldRef }: C
       <Box direction="column" gap={1} align="start">
         <Paragraph size="sm">{report.freshSignIn ? ctx.copy.googleFresh : ctx.copy.googleLead}</Paragraph>
         {report.freshSignIn ? null : (
-          <Button variant="outline" color="primary" size="md" onClick={() => void signIn(ctx.config.freshProvider ?? "google", ctx.config.pagePath)} dataTestId="delete-account-google">{ctx.copy.googleAction}</Button>
+          <Button variant="outline" color="primary" size="md" wrapLabel onClick={() => void signIn(ctx.config.freshProvider ?? "google", ctx.config.pagePath)} dataTestId="delete-account-google">{ctx.copy.googleAction}</Button>
         )}
       </Box>
     );
@@ -262,8 +262,8 @@ function DeleteAccountPage({ ctx, actions }: { ctx: Ctx; actions: PageProps }): 
         <Confirmation ctx={ctx} report={report} password={page.password} setPassword={page.setPassword} error={page.error} fieldRef={page.fieldRef} />
         <ErrorLine message={page.error} id="delete-account-error" />
         <When ctx={ctx} report={report} />
-        <Box direction="row">
-          <Button type="submit" variant="solid" color="primary" size="md" loading={page.pending} disabled={!isReady(report, page.password) || page.pending} dataTestId="delete-account-submit">{ctx.copy.submit}</Button>
+        <Box direction="column" align="start">
+          <Button type="submit" variant="solid" color="primary" size="md" wrapLabel loading={page.pending} disabled={!isReady(report, page.password) || page.pending} dataTestId="delete-account-submit">{ctx.copy.submit}</Button>
         </Box>
       </BoxForm>
     </CardRoom>
@@ -303,8 +303,12 @@ function PendingDeletionScreen({ ctx, purgeAt }: { ctx: Ctx; purgeAt: string }):
         <Paragraph color="secondary">{ctx.copy.pendingBody}</Paragraph>
         <ErrorLine message={error} />
         <Box direction="row" wrap gap={1}>
-          <Button ref={cancelRef} variant="solid" color="primary" size="md" loading={busy} disabled={busy} onClick={() => void cancel()} dataTestId="deletion-pending-cancel">{ctx.copy.pendingCancel}</Button>
-          <Button variant="outline" color="primary" size="md" disabled={busy} onClick={() => void signOut().then(() => ctx.navigate("/"))} dataTestId="deletion-pending-sign-out">{ctx.copy.pendingSignOut}</Button>
+          <Box direction="column" shrink={1} minWidth={0} maxWidth="100%">
+            <Button ref={cancelRef} variant="solid" color="primary" size="md" wrapLabel loading={busy} disabled={busy} onClick={() => void cancel()} dataTestId="deletion-pending-cancel">{ctx.copy.pendingCancel}</Button>
+          </Box>
+          <Box direction="column" shrink={1} minWidth={0} maxWidth="100%">
+            <Button variant="outline" color="primary" size="md" wrapLabel disabled={busy} onClick={() => void signOut().then(() => ctx.navigate("/"))} dataTestId="deletion-pending-sign-out">{ctx.copy.pendingSignOut}</Button>
+          </Box>
         </Box>
       </Box>
     </Box>

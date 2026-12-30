@@ -28,4 +28,11 @@ describe("the password card on a device", () => {
     await waitFor(() => expect(setPassword).toHaveBeenCalledExactlyOnceWith({ password: "segredo123" }));
     expect(await screen.findByText(PT_BR.securityCard.savedTitleAdd)).toBeTruthy();
   });
+
+  it("breaks the label of its button into lines at a large type size", async () => {
+    onADevice(<PasswordSecurityCard />, {
+      client: { getSecurity: async () => ({ ok: true, data: { enabled: true, hasPassword: true, emailVerified: true } }) },
+    });
+    expect(getComputedStyle(await screen.findByText(PT_BR.securityCard.submitChange)).whiteSpace).toBe("pre-wrap");
+  });
 });

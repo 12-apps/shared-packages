@@ -66,8 +66,8 @@ function ToggleRow({
   onChange,
 }: ToggleRowProps): JSX.Element {
   return (
-    <Box dataTestId={testId} direction="row" align="start" gap={2} p={2} bordered borderColor="divider" radius="1x">
-      <Box flex={1} direction="column" gap={0.5}>
+    <Box dataTestId={testId} direction="row" align="start" gap={2} p={2} bordered borderColor="divider" radius="1x" overflow="hidden">
+      <Box flex={1} minWidth={0} direction="column" gap={0.5}>
         <Text size="md" weight="semibold">
           {label}
         </Text>
@@ -230,7 +230,7 @@ function buildSettingsScreen(config: EmailAuthSettingsScreenConfig): () => JSX.E
       return (
         <Box dataTestId="auth-settings-load-error" direction="column" gap={1} align="start">
           <Alert variant="danger" title={copy.loadFailedTitle} description={loadError} />
-          <Button variant="outline" onClick={() => void load()} dataTestId="auth-settings-retry">
+          <Button variant="outline" wrapLabel onClick={() => void load()} dataTestId="auth-settings-retry">
             {copy.retry}
           </Button>
         </Box>

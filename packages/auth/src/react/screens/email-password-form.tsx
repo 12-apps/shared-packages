@@ -200,6 +200,7 @@ export function EmailPasswordForm({
         variant="solid"
         color="primary"
         fullWidth
+        wrapLabel
         loading={form.pending}
         disabled={form.pending || form.email.length === 0 || form.password.length === 0}
         dataTestId="login-submit"

@@ -130,3 +130,46 @@ describe("the Excluir minha conta page on a device", () => {
     expect([room.flexShrink, room.minWidth]).toEqual(["1", "0px"]);
   });
 });
+
+describe("the labels of the account deletion on a device, at a large type size", () => {
+  const drawn = async (words: string): Promise<string> => getComputedStyle(await screen.findByText(words)).whiteSpace;
+
+  it("breaks the button that deletes, and the one that signs in again", async () => {
+    const { DeleteAccountPage } = onADevice(READY, scheduled);
+    const { unmount } = render(<DeleteAccountPage />);
+    expect(await drawn("Excluir minha conta")).toBe("pre-wrap");
+    unmount();
+    const { DeleteAccountPage: Google } = onADevice({ ...READY, confirm: "google" }, scheduled);
+    render(<Google />);
+    expect(await drawn("Entrar com o Google")).toBe("pre-wrap");
+  });
+
+  it("breaks the retry of a page that failed to load", async () => {
+    const { DeleteAccountPage } = createWebAccountDeletion(
+      { mount: "/api", facts: { goes: [], stays: [] }, timeZone: "UTC", fetchImpl: () => Promise.reject(new TypeError("Sem rede")) },
+      { useSession: () => ({ signIn: async () => undefined, signOut: async () => undefined }) },
+    );
+    render(<DeleteAccountPage />);
+    expect(await drawn("Tentar de novo")).toBe("pre-wrap");
+  });
+
+  it("breaks both ways on from a deletion already scheduled", async () => {
+    const { PendingDeletionScreen } = onADevice(READY, scheduled);
+    render(<PendingDeletionScreen purgeAt="2026-12-04T15:00:00.000Z" />);
+    expect(await drawn("Cancelar exclusão")).toBe("pre-wrap");
+    expect(await drawn("Sair")).toBe("pre-wrap");
+  });
+
+  it("holds the buttons inside their card, which a row on a device does not", async () => {
+    const { DeleteAccountPage, PendingDeletionScreen } = onADevice(READY, scheduled);
+    const { unmount } = render(<DeleteAccountPage />);
+    const submit = (await screen.findByTestId("delete-account-submit")).parentElement as HTMLElement;
+    expect(getComputedStyle(submit).flexDirection).toBe("column");
+    unmount();
+    render(<PendingDeletionScreen purgeAt="2026-12-04T15:00:00.000Z" />);
+    for (const id of ["deletion-pending-cancel", "deletion-pending-sign-out"]) {
+      const room = getComputedStyle(screen.getByTestId(id).parentElement as HTMLElement);
+      expect([room.flexDirection, room.flexShrink, room.maxWidth]).toEqual(["column", "1", "100%"]);
+    }
+  });
+});

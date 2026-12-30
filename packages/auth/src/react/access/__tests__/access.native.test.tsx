@@ -50,4 +50,11 @@ describe("the access pieces on a device", () => {
     expect(onResend).toHaveBeenCalledOnce();
     expect(onChangeEmail).toHaveBeenCalledOnce();
   });
+
+  it("breaks both labels into lines at a large type size", () => {
+    const copy = PT_BR_ACCESS.checkEmail;
+    render(<CheckEmailPanel email="ana@example.com" copy={copy} onResend={vi.fn()} onChangeEmail={vi.fn()} />);
+    const drawn = [copy.resend, copy.changeEmail].map((words) => getComputedStyle(screen.getByText(words)).whiteSpace);
+    expect(drawn).toEqual(["pre-wrap", "pre-wrap"]);
+  });
 });
