@@ -18,10 +18,10 @@ import { Select } from '../Select/Select.native';
 const nothing = (): Promise<never> => new Promise(() => undefined);
 const services: AddressServices = { getPredictions: nothing, getDetails: nothing, reverseGeocode: nothing, getCurrentPosition: nothing };
 const FOCUSED: [string, React.ReactElement, () => void][] = [
-  ['Input', <Input key="i" label="Street" testID="field" />, () => fireEvent.focus(screen.getByTestId('field'))],
+  ['Input', <Input key="i" label="Street" testID="field" />, () => fireEvent.focusIn(screen.getByTestId('field'))],
   ['Select', <Select key="s" label="Street" dataTestId="select" options={[{ value: 'a', label: 'A' }]} />, () => fireEvent.click(screen.getByTestId('select-select'))],
-  ['PhoneInput', <PhoneInput key="p" copy={{ ...PHONE_COPY, label: 'Street' }} />, () => fireEvent.focus(screen.getByTestId('phone-input-field'))],
-  ['address field', <AddressAutocomplete key="a" copy={ADDRESS_COPY} label="Street" onSelect={() => undefined} />, () => fireEvent.focus(screen.getByTestId('address-input'))],
+  ['PhoneInput', <PhoneInput key="p" copy={{ ...PHONE_COPY, label: 'Street' }} />, () => fireEvent.focusIn(screen.getByTestId('phone-input-field'))],
+  ['address field', <AddressAutocomplete key="a" copy={ADDRESS_COPY} label="Street" onSelect={() => undefined} />, () => fireEvent.focusIn(screen.getByTestId('address-input'))],
 ];
 
 describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as const)('a native field on a filled Box, %s at %s', (mode, text) => {
@@ -43,7 +43,7 @@ describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as cons
     for (const ink of inks()) expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(Math.min(text, best));
   });
 
-  it.each(FOCUSED)('reads the focused label of the %s', (_name, field, focus) => {
+  it.each(FOCUSED)('reads the focused label of the %s', (_name, field, press) => {
     const show = (ground?: 'primary') => render(
       <UiProvider theme={theme}>
         <PortalHost>
@@ -55,12 +55,12 @@ describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as cons
     // On the page the focus shows in the label: the press below is one.
     const { unmount } = show();
     const resting = label();
-    focus();
+    press();
     expect(label()).not.toBe(resting);
     unmount();
 
     show('primary');
-    focus();
+    press();
     const fill = theme.palette.primary.main;
     const best = Math.max(exactSeen('#000', fill), exactSeen('#fff', fill));
     expect(exactSeen(label(), fill)).toBeGreaterThanOrEqual(Math.min(text, best));

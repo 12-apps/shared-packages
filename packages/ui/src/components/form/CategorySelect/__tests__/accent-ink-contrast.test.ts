@@ -11,7 +11,7 @@ import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { wordsAsTyped } from '../../../layout/Box/box-colors';
-import { accentInk, accentTray, accentWash } from '../accent-ink';
+import { accentInk, accentTray, accentWash, triggerAccentInk } from '../accent-ink';
 import { checkboxSx, pinnedSx, rowMetaSx, rowSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
 
 const SEEDS = ['#6366F1', '#F8D7A8', '#C0392B', '#00C853', '#1B263B'];
@@ -70,6 +70,23 @@ describe.each(MODES.flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((seed
     });
   },
 );
+
+// The tint of a theme nobody solved is see-through, so the fill of a Box around shows under the trigger, never under a chip.
+describe.each(MODES.flatMap((mode) => SEEDS.map((seed) => [mode, seed] as const)))('the selected trigger inside a filled Box, %s, brand %s', (mode, seed) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, palette: { primary: seed } })));
+  const { palette } = theme;
+
+  it.each([['inverse', palette.text.primary], ['success', palette.success.main], ['primary', palette.primary.main]])('reads on its tint over %s as well as an ink can', (_name, painted) => {
+    const inBox = wordsAsTyped(theme, painted);
+    const [fill = ''] = paintedOver([painted], [palette.background.paper]);
+    const rest = paintedOver([accentWash(theme)], [fill]);
+    const grounds = [...rest, ...paintedOver([palette.action.hover], rest)];
+    const worst = (ink: string): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
+    const ink = String(triggerSx(inBox, true, false).color);
+    expect(ink).toBe(triggerAccentInk(inBox));
+    expect(worst(ink)).toBeGreaterThanOrEqual(Math.min(4.5, Math.max(worst('#000'), worst('#fff'))));
+  });
+});
 
 // FUT-9251: the selected trigger wrote its label and × in `primary.dark` in both modes, which on the
 // dark field read 3.1:1 and about 1.8:1.

@@ -147,9 +147,11 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
   }
 };
 
+/** The two ends of the gradient fill, each a tint a word can lie on. */
+const gradientStops = ({ palette }: Theme, strength: number): [string, string] => [roleWash(palette.primary, strength), roleWash(palette.secondary, strength)];
+
 /** The 135° fill between the two brand hues, at one of its three strengths. */
-const gradientFill = (theme: Theme, strength: number): string =>
-  roleGradient(INPUT_GRADIENT.angleDeg, roleWash(theme.palette.primary, strength), roleWash(theme.palette.secondary, strength));
+const gradientFill = (theme: Theme, strength: number): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, strength));
 
 // The border is a gradient painted behind the field and masked to a 2px ring,
 // since CSS cannot put a gradient on `border-color` directly.
@@ -234,6 +236,13 @@ export const fieldWash = (theme: Theme, variant?: InputVariant): string | undefi
   }
 };
 
+/** Every colour a focused field of `variant` paints under its label: {@link fieldWash}, and both ends of the gradient. */
+export const fieldPaints = (theme: Theme, variant?: InputVariant): readonly string[] => {
+  if (variant === 'gradient') return gradientStops(theme, INPUT_GRADIENT.fill.focused);
+  const wash = fieldWash(theme, variant);
+  return wash === undefined ? [] : [wash];
+};
+
 /**
  * The words of a field with no tone, held on the fill of a `Box` around: the value and what sits beside it (over the
  * field's own `wash`), the label at rest and the helper text. Anywhere else MUI's own inks are the theme's, so nothing is
@@ -244,7 +253,7 @@ const wordsOnFill = (theme: Theme, wash?: string, floating?: boolean): CSSObject
   const quiet = wordHere(theme, 'secondary');
   if (heldOnFill(theme, theme.palette.text.primary, wash) === theme.palette.text.primary && quiet === theme.palette.text.secondary) return {};
   return {
-    '& .MuiInputBase-input:not(.Mui-disabled)': { color: wordHere(theme, 'primary', wash) },
+    '& .MuiInputBase-root:not(.Mui-disabled)': { color: wordHere(theme, 'primary', wash) },
     '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: wordHere(theme, 'secondary', wash) },
     '& .MuiInputLabel-root:not(.Mui-disabled):where(:not(.Mui-focused)), & .MuiFormHelperText-root:not(.Mui-disabled)': { color: quiet },
     ...(floating ? { '& .MuiInputLabel-shrink:not(.Mui-disabled):where(:not(.Mui-focused))': { color: theme.palette.text.secondary } } : {}),

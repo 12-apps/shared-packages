@@ -1,5 +1,6 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { frostedPaper } from './frosted-paper';
 import { errorWordStyles, placeholderStyles } from './Input/Input.styles';
 
 import { fieldEdge } from '../../tokens/field-edge';
@@ -41,7 +42,7 @@ export const frostedFieldStyles = (theme: Theme): CSSObject => ({
       borderColor: roleMark(theme, theme.palette.primary),
     },
     '&.Mui-focused': {
-      background: theme.palette.background.paper,
+      background: frostedPaper(theme),
       // The halo is decoration: this line is what marks the focus.
       borderColor: roleMark(theme, theme.palette.primary),
       boxShadow: `0 0 0 ${rem(theme, 2)} ${roleHalo(theme.palette.primary, 0.25)}`,

@@ -9,7 +9,8 @@ import { cloneElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import { alpha, blend } from '../../../tokens/color';
+import { solveBrandPalette } from '../../../tokens/brand-palette';
+import { alpha, blend, decomposeColor } from '../../../tokens/color';
 import { roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -130,13 +131,16 @@ describe.each<[string, ReactElement]>([
   });
 });
 
+/** The fields that paint opaque paper when focused, so their label stands half on it: judged on both halves below. */
+const FROSTED = ['PhoneInput glass', 'address field, glass'];
+
 /** The most one ink reaches on every ground at once: a brand's fill stays as typed, and a middle one leaves no room for 7. */
 const best = (grounds: string[]): number => Math.max(...['#000', '#fff'].map((ink) => Math.min(...grounds.map((ground) => exactSeen(ink, ground)))));
 /** MUI's own `filled` grey over an opaque ground, as MUI writes it. */
 const greyOn = (ground: string, mode: 'light' | 'dark'): string => (mode === 'light' ? blend(ground, '#000000', 0.06) : blend(ground, '#ffffff', 0.09));
 
 describe.each<[string, ReactElement, boolean?]>([
-  ...Object.entries(FIELDS),
+  ...Object.entries(FIELDS).filter(([name]) => !FROSTED.includes(name)),
   ['PhoneInput filled', <PhoneInput key="phone" variant="filled" copy={{ ...PHONE_COPY, label: 'Street' }} />, true],
   ['address field, filled', <AddressTextField key="address" addressVariant="filled" label="Street" />, true],
 ])('the focused label of %s inside a filled Box', (_name, field, grey = false) => {
@@ -146,6 +150,46 @@ describe.each<[string, ReactElement, boolean?]>([
     const grounds = grey ? [fill, greyOn(fill, mode)] : [fill];
     const ink = labelInk(<Box bg="primary">{field}</Box>, mui);
     grounds.forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(Math.min(text, best(grounds))));
+  });
+});
+
+/** `top` as it shows over an opaque `under`. */
+const shown = (top: string, under: string): string => {
+  const [over, base] = [decomposeColor(top).values, decomposeColor(under).values];
+  const share = over[3] ?? 1;
+  return `rgb(${[0, 1, 2].map((i) => (over[i] ?? 0) * share + (base[i] ?? 0) * (1 - share)).join(', ')})`;
+};
+
+/** What each field paints under the half of its label that lies in it, by the browser's own reading of the focused field. */
+const drawnUnder = (field: ReactElement, theme: Theme): string[] => {
+  const { container, unmount } = render(<ThemeProvider theme={theme}>{field}</ThemeProvider>);
+  fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"]') as HTMLElement);
+  const root = container.querySelector('.MuiInputBase-root.Mui-focused') as HTMLElement;
+  const { backgroundColor, backgroundImage, background } = getComputedStyle(root);
+  unmount();
+  return `${background} ${backgroundImage} ${backgroundColor}`.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi) ?? [];
+};
+
+// The label straddles the edge of its field, so a filled Box is under one half of it and the field's own paint under the
+// other. Where no ink reads on both, neither half may lose what `primary.main`, the label of a plain MUI field, reads there.
+describe.each<[string, ReactElement]>([
+  ['Input gradient', <Input key="input" variant="gradient" label="Street" />],
+  ['Select gradient', <Select key="select" variant="gradient" label="Street" options={options} />],
+  ...Object.entries(FIELDS).filter(([name]) => FROSTED.includes(name)),
+])('the two halves of the focused label of %s inside a filled Box', (_name, field) => {
+  const cases = (['light', 'dark'] as const).flatMap((mode) => (['typed', 'solved'] as const).flatMap((kind) => ['#6366F1', '#F8D7A8', '#1B263B'].map((primary) => ({ mode, kind, primary }))));
+  it.each(cases)('lose nothing by $mode with a $kind $primary', ({ mode, kind, primary }) => {
+    const ui = createUiTheme(kind === 'solved' ? { brandPalette: solveBrandPalette({ primary, secondary: '#0F766E', mode, contrast: { text: 4.5 } }) } : { mode, palette: { primary } });
+    const theme = createTheme(muiThemeOptionsFrom(ui));
+    const { palette } = theme;
+    for (const [bg, fill] of [['success', palette.success.main], ['inverse', palette.text.primary]] as const) {
+      const boxed = <Box bg={bg}>{field}</Box>;
+      const under = shown(fill, palette.background.paper);
+      const inside = drawnUnder(boxed, theme).map((paint) => shown(paint, under));
+      expect(inside).not.toEqual([]);
+      const ink = labelInk(boxed, theme);
+      for (const half of [under, ...inside]) expect(exactSeen(ink, half)).toBeGreaterThanOrEqual(Math.min(4.5, exactSeen(palette.primary.main, half)));
+    }
   });
 });
 

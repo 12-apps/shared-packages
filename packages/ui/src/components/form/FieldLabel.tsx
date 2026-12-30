@@ -28,3 +28,16 @@ FieldLabel.displayName = 'FieldLabel';
 
 /** The `slots` of a MUI `TextField` that draws it. */
 export const FIELD_LABEL_SLOTS = { inputLabel: FieldLabel } as const;
+
+const FROSTED = { variant: 'frosted' } as const;
+
+const FrostedLabel = React.forwardRef<HTMLLabelElement, InputLabelProps>((props, ref) => (
+  <LabelledFieldContext.Provider value={FROSTED}>
+    <FieldLabel ref={ref} {...props} />
+  </LabelledFieldContext.Provider>
+));
+
+FrostedLabel.displayName = 'FrostedLabel';
+
+/** The same for a field drawn by `frostedFieldStyles`. */
+export const FROSTED_LABEL_SLOTS = { inputLabel: FrostedLabel } as const;

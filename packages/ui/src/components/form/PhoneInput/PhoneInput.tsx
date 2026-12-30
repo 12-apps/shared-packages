@@ -22,7 +22,7 @@ import type { PhoneInputCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
 import { roleBannerWash, roleGradient, roleMark, roleWash } from '../../../tokens/role-paint';
-import { FIELD_LABEL_SLOTS } from '../FieldLabel';
+import { FIELD_LABEL_SLOTS, FROSTED_LABEL_SLOTS } from '../FieldLabel';
 import { fieldWordStyles, frostedFieldStyles, frostedMenuStyles } from '../frosted-field';
 
 // Country data with expanded support
@@ -92,7 +92,7 @@ const PhoneField: React.FC<{
   onCountryOpen,
   onCountryOpenViaKeyboard }) => (
       <TextFieldComponent
-        slots={FIELD_LABEL_SLOTS}
+        slots={variant === 'glass' ? FROSTED_LABEL_SLOTS : FIELD_LABEL_SLOTS}
         variant={variant === 'glass' ? 'outlined' : variant}
         label={label}
         placeholder={placeholder}

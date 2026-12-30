@@ -29,7 +29,7 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
-import { accentInk, accentTray, accentWash } from './accent-ink';
+import { accentInk, accentTray, accentWash, triggerAccentInk } from './accent-ink';
 import { ownPaper } from '../../../tokens/own-paper';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
@@ -37,7 +37,6 @@ import { ownPaper } from '../../../tokens/own-paper';
 /** Accent family, derived so a white-labelled palette carries through. */
 const accent = (theme: Theme) => ({
   mark: roleMark(theme, theme.palette.primary),
-  ink: accentInk(theme),
   soft: accentWash(theme),
   edge: roleBannerLine(theme.palette.primary, ACCENT_ALPHA.edge),
   ring: roleHalo(theme.palette.primary, ACCENT_ALPHA.ring),
@@ -55,7 +54,7 @@ export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSOb
     borderRadius: fieldRadiusPx(theme),
     border: `1px solid ${open || selected ? brand.mark : fieldEdge(theme)}`,
     background: selected ? brand.soft : theme.palette.background.paper,
-    color: selected ? brand.ink : theme.palette.text.primary,
+    color: selected ? triggerAccentInk(theme) : theme.palette.text.primary,
     font: 'inherit',
     fontSize: rem(theme, TRIGGER.fontSize),
     cursor: 'pointer',
@@ -196,7 +195,7 @@ export const chipSx = (theme: Theme): CSSObject => {
     gap: rem(theme, CHIP.gap),
     fontSize: rem(theme, CHIP.fontSize),
     background: brand.soft,
-    color: brand.ink,
+    color: accentInk(theme),
     border: `1px solid ${brand.edge}`,
     borderRadius: rem(theme, CHIP.radius),
     padding: rems(theme, CHIP.paddingY, CHIP.paddingEnd, CHIP.paddingY, CHIP.paddingStart),
