@@ -8,14 +8,19 @@
 export const CAVEAT_WRAPPED: boolean = false;
 
 /**
- * A device gives every column the same floor, 96 on a small phone, which cuts
- * a chip and the long word of a title: these have room for the longest one,
- * and the caveats' for theirs at a larger text size.
+ * A device gives every column the same floor, 96 on a small phone, and clips
+ * what is wider. These hold the longest word of the column's header and of its
+ * cells with the text at twice its size: the floor does not grow with it.
  */
-export const COLUMN_ROOM: Record<'caveat' | 'chip' | 'title', { minWidth?: number }> = {
+export const COLUMN_ROOM: Record<
+  'caveat' | 'chip' | 'title' | 'availability' | 'relevance',
+  { minWidth?: number }
+> = {
   caveat: { minWidth: 240 },
-  chip: { minWidth: 120 },
-  title: { minWidth: 160 },
+  chip: { minWidth: 160 },
+  title: { minWidth: 200 },
+  availability: { minWidth: 240 },
+  relevance: { minWidth: 180 },
 };
 
 /** A long press on the button that is off opens the bubble by itself. */

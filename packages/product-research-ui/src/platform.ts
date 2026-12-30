@@ -11,10 +11,19 @@
  */
 export const CAVEAT_WRAPPED: boolean = true;
 
-type ColumnRoom = Record<'caveat' | 'chip' | 'title', { minWidth?: number }>;
+type ColumnRoom = Record<
+  'caveat' | 'chip' | 'title' | 'availability' | 'relevance',
+  { minWidth?: number }
+>;
 
 /** A browser shares the table's width out by content: no column asks for any. */
-export const COLUMN_ROOM: ColumnRoom = { caveat: {}, chip: {}, title: {} };
+export const COLUMN_ROOM: ColumnRoom = {
+  caveat: {},
+  chip: {},
+  title: {},
+  availability: {},
+  relevance: {},
+};
 
 /**
  * A button that is off hears no pointer, so a bubble could never open over it:

@@ -235,8 +235,20 @@ function buildColumns(t: ResearchMessages): DataViewColumn<OfferRow>[] {
       ...COLUMN_ROOM.caveat,
       cell: ({ row }) => <TotalCell row={row} t={t} />,
     },
-    { id: 'availability', header: t.columnAvailability, accessor: 'availability', enableSort: false },
-    { id: 'relevance', header: t.columnRelevance, accessor: 'relevanceLabel', enableSort: false },
+    {
+      id: 'availability',
+      header: t.columnAvailability,
+      accessor: 'availability',
+      enableSort: false,
+      ...COLUMN_ROOM.availability,
+    },
+    {
+      id: 'relevance',
+      header: t.columnRelevance,
+      accessor: 'relevanceLabel',
+      enableSort: false,
+      ...COLUMN_ROOM.relevance,
+    },
     {
       id: 'link',
       header: t.columnLink,

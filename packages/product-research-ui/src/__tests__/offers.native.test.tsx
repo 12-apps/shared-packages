@@ -72,6 +72,22 @@ describe('the native offers', () => {
     }
   });
 
+  it('gives each column the room of its header with the text at twice its size', () => {
+    render(
+      <NativeScreen>
+        <OffersTable offers={[offer()]} messages={PT_BR_RESEARCH_MESSAGES} />
+      </NativeScreen>,
+    );
+    // What the word, the cell's padding and the sort icon take, measured in a drawn build with the text doubled.
+    const needs = { rank: 73, supplier: 200, source: 126, title: 154, pack: 95, unit: 107, total: 93, availability: 224, relevance: 167, link: 84 };
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers).toHaveLength(Object.keys(needs).length);
+    const cut = Object.entries(needs).filter(
+      ([, need], at) => !(Number.parseFloat(headers[at]?.style.width ?? '') >= need),
+    );
+    expect(cut).toEqual([]);
+  });
+
   it('says there is nothing to list', () => {
     render(<OffersTable offers={[]} messages={PT_BR_RESEARCH_MESSAGES} />);
     expect(screen.getByTestId('offers-empty').textContent).toContain(PT_BR_RESEARCH_MESSAGES.offersEmptyTitle);
