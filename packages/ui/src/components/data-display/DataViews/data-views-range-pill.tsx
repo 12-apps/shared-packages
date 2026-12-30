@@ -27,6 +27,7 @@ import { TableFilterContext } from '../../layout/TableFilter/TableFilterContext'
 import { RangePresets } from './data-views-preset-chips';
 import { RangeBounds } from './data-views-range-bounds';
 import { RangeSummary } from './data-views-range-summary';
+import { useHeldRange } from './data-views-held-range';
 import { useStillAnchor } from './data-views-still-anchor';
 import { presetsFor } from './data-views-range-presets';
 import {
@@ -92,6 +93,7 @@ function RangeTrigger<T extends Record<string, unknown>>({
   onChange,
   onOpen,
   open,
+  spoken,
   testId,
 }: {
   field: RangeFieldConfig<T>;
@@ -99,6 +101,8 @@ function RangeTrigger<T extends Record<string, unknown>>({
   onChange: (range: RangeValue) => void;
   onOpen: (anchor: HTMLElement) => void;
   open: boolean;
+  /** The accessible name, where it is not the text. */
+  spoken: string | undefined;
   testId: string;
 }): React.JSX.Element {
   const active = isRangeSet(value);
@@ -115,6 +119,7 @@ function RangeTrigger<T extends Record<string, unknown>>({
       data-testid={testId}
       aria-haspopup="dialog"
       aria-expanded={open}
+      aria-label={spoken}
       onClick={(event) => onOpen(event.currentTarget)}
       // ✕ FIRST, chevron LAST — the same shape as every other pill. It used to
       // replace the chevron at the end, so a range pill and a multi-select pill
@@ -194,6 +199,7 @@ export function RangePill<T extends Record<string, unknown>>({
   value,
   onChange,
   onOpenChange,
+  holdsStill,
   testIdPrefix,
 }: {
   field: RangeFieldConfig<T>;
@@ -201,9 +207,12 @@ export function RangePill<T extends Record<string, unknown>>({
   onChange: (range: RangeValue) => void;
   /** So a measured toolbar can hold still while this is open. */
   onOpenChange?: (open: boolean) => void;
+  /** The bar has a bound pill (`hasBoundPill`): this one keeps its text while open. */
+  holdsStill?: boolean;
   testIdPrefix: string;
 }): React.JSX.Element {
   const still = useStillAnchor();
+  const { drawn, spoken, hold, release } = useHeldRange(field, value, holdsStill);
   const testId = `${testIdPrefix}-range-${field.id}`;
   const calendarMonths = useCalendarMonths();
   const theme = useTheme();
@@ -212,10 +221,12 @@ export function RangePill<T extends Record<string, unknown>>({
     <>
       <RangeTrigger
         field={field}
-        value={value}
+        value={drawn}
+        spoken={spoken}
         onChange={onChange}
         onOpen={(element) => {
           still.open(element);
+          hold();
           onOpenChange?.(true);
         }}
         open={Boolean(still.anchor)}
@@ -226,6 +237,7 @@ export function RangePill<T extends Record<string, unknown>>({
         {...still.popoverProps}
         onClose={() => {
           still.close();
+          release();
           onOpenChange?.(false);
         }}
         // Below `sm` a day popover keeps 8px from the screen's edges instead of 16.
