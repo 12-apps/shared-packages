@@ -80,8 +80,16 @@ for (const scale of [1, 2]) {
     const words = await shortWords(page);
     const read = words.map(({ word }) => word);
     expect(read).toEqual(expect.arrayContaining(['OWNER', 'MANAGER', 'FINANCIAL', 'extinguished']));
-    expect(read.filter((word) => /\d{4}/.test(word))).toHaveLength(3);
+    expect(read.filter((word) => /^\d+\/\d+\/\d+/.test(word))).toHaveLength(3);
     expect(words.filter(({ whole }) => !whole)).toEqual([]);
+
+    // The role is one piece, and scrolling the grid brings it on screen whole.
+    for (const role of ['OWNER', 'MANAGER', 'FINANCIAL']) {
+      const piece = page.getByText(`· ${role}`, { exact: true });
+      await piece.scrollIntoViewIfNeeded();
+      await expect(piece).toBeInViewport({ ratio: 0.99 });
+    }
+    await testInfo.attach('actor', { body: await page.screenshot(), contentType: 'image/png' });
 
     // What the reader scrolls sideways, inside the grid's own box.
     const gridScroll = await page.getByRole('grid').evaluate((grid) => {
