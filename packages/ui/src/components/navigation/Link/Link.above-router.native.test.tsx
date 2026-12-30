@@ -59,7 +59,14 @@ const PARTS: readonly (readonly [string, (to: string) => React.JSX.Element])[] =
   ['a list card', (to) => <BaseListCard testId="card" title="Ajuda" href={to} />],
 ];
 
+const setWidth = (width: number): void => {
+  Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
+  fireEvent(window, new Event('resize'));
+};
+
 beforeEach(() => {
+  // Wide enough for the settings rail, whose rows are links.
+  setWidth(1280);
   vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 });
 afterEach(() => vi.restoreAllMocks());
@@ -107,6 +114,7 @@ describe('the native parts that take an address, above the navigator', () => {
   });
 
   it('a settings way back draws an address outside the app', () => {
+    setWidth(390);
     render(
       under(above, <SettingsLayout groups={[{ id: 'g', label: 'Loja', items: [{ id: 'a', label: 'A' }] }]} activeId="a" navVariant="drilldown" indexHref={HELP} backLabel="Voltar" testIdPrefix="s" />),
     );
