@@ -269,6 +269,8 @@ function useRowRefusal(refusal: RowRefusalState | null, live: boolean) {
   return { answered, told };
 }
 
+const isVerifyRefusal = (r: RowRefusalState | null): boolean => r?.verify === true;
+
 export function DomainRow({
   domain,
   dnsTargets,
@@ -287,7 +289,7 @@ export function DomainRow({
   const pending = domain.status !== 'ACTIVE';
   const row = useReveal(reveal, onRevealed);
   const live = pending ? undefined : copy.active;
-  const reVerify = useReVerifyFound(domain, busy, refusal?.verify === true);
+  const reVerify = useReVerifyFound(domain, busy, isVerifyRefusal(refusal));
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
   const actions = (
     <DomainActions
