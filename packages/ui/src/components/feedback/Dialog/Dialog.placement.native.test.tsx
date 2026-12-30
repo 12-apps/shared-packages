@@ -92,6 +92,26 @@ describe('Dialog placeByWidth (native)', () => {
     expect(paper()).toHaveStyle({ backgroundColor: 'rgb(251, 247, 240)' });
   });
 
+  it.each([
+    ['the sheet', 390, '16px'],
+    ['the end panel', 900, '0px'],
+  ])('draws the pulse ring of %s with its corners and a square foot', (_, width, top) => {
+    drawnAt(width, 800, { pulse: true });
+    expect(screen.getByTestId('d-pulse')).toHaveStyle({
+      borderTopLeftRadius: top,
+      borderTopRightRadius: top,
+      borderBottomLeftRadius: '0px',
+      borderBottomRightRadius: '0px',
+    });
+  });
+
+  it('keeps what the variant draws on the paper', () => {
+    expect(drawnAt(390, 800, { variant: 'glass' }).paper).toMatchObject({
+      borderTopWidth: '1px',
+      borderTopColor: 'rgba(99, 102, 241, 0.2)',
+    });
+  });
+
   it('pads both sides and the foot of a sheet in landscape, with the close button inside', () => {
     const drawn = drawnAt(844, 390, { insets: LANDSCAPE });
     expect(SIDES(drawn.paper)).toEqual(['0px', '59px', '21px', '59px']);
