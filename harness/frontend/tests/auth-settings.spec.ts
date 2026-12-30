@@ -61,7 +61,10 @@ test('a script that scrolls to a switch does not shift its row', async ({ page }
   await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
 
   const row = page.getByTestId('toggle-email-password');
-  await page.getByTestId('toggle-email-password-switch').scrollIntoViewIfNeeded();
+  const control = page.getByTestId('toggle-email-password-switch');
+  // Only a switch that is on has its unseen input past the row's end.
+  await expect(control).toBeChecked();
+  await control.scrollIntoViewIfNeeded();
   expect(await row.evaluate((element) => element.scrollLeft)).toBe(0);
 
   // Nor does the switch's unseen input hang past the row, which would widen the page.

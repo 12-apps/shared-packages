@@ -179,7 +179,7 @@ import { AvatarGroup } from '@procurement/ui';
 | `bordered`            | `boolean`                                                                    | `false`     | Add border to the avatar                               |
 | `status`              | `'online' \| 'offline' \| 'away' \| 'busy'`                                  | -           | Status indicator (requires variant="status")           |
 | `color`               | `'primary' \| 'secondary' \| 'error' \| 'warning' \| 'success' \| 'neutral'` | `'primary'` | Theme color for the avatar background                  |
-| `fill`                | `string`    | -            | Exact background colour; the ink is held at 4.5:1 on it |
+| `fill`                | `string`    | -            | Exact background colour; the ink is held at 4.5:1 on it, except on a colour written as a name (`teal`), where the ink stays as it was |
 | `loading`             | `boolean`                                                                    | `false`     | Show loading state with shimmer effect                 |
 | `interactive`         | `boolean`                                                                    | `false`     | Enable interactive hover/focus states                  |
 | `onClick`             | `(event: MouseEvent) => void`                                                | -           | Click handler (automatically makes avatar interactive) |
