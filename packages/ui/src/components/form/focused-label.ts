@@ -15,30 +15,38 @@ const washOf = ({ palette }: Theme, variant?: InputVariant | 'default'): FieldWa
 const LABELS = ['MuiFormLabel', 'MuiInputLabel'] as const;
 const FIELDS = ['MuiTextField', 'MuiFormControl'] as const;
 
-/** Whether a style override, an object, a function or a list of either, states a colour under a selector `named` accepts. */
-const statesColor = (style: unknown, theme: Theme, named: (selector: string) => boolean): boolean => {
-  if (typeof style === 'function') return statesColor(style({ theme, ownerState: { focused: true, color: 'primary' } }), theme, named);
-  if (Array.isArray(style)) return style.some((one) => statesColor(one, theme, named));
+type Statement = (path: string) => boolean;
+
+/** A rule on the ordinary focused label, not on the error or the disabled one. */
+const focused: Statement = (path) => path.split(',').some((one) => one.includes('.Mui-focused') && !/\.Mui-(?:error|disabled)/.test(one));
+
+/**
+ * Whether a style may state a colour where `names` says the label is. What only MUI can answer, a function or a
+ * `variants` list, counts as stated: the host keeps what it had, and is never repainted on a guess.
+ */
+const mayState = (style: unknown, names: Statement, path = ''): boolean => {
+  if (typeof style === 'function') return true;
+  if (Array.isArray(style)) return style.some((one) => mayState(one, names, path));
   if (typeof style !== 'object' || style === null) return false;
   return Object.entries(style).some(
-    ([selector, rule]) => named(selector) && typeof rule === 'object' && rule !== null && 'color' in rule,
+    ([key, rule]) => key === 'variants' || (key === 'color' ? names(path) : mayState(rule, names, `${path} ${key}`)),
   );
 };
 
-/** Whether the host's theme gives the focused label a colour of its own, in any of MUI's spellings. */
-const hostStates = (theme: Theme): boolean => {
-  const states = (part: (typeof LABELS)[number] | (typeof FIELDS)[number], named: (selector: string) => boolean): boolean =>
-    Object.values(theme.components?.[part]?.styleOverrides ?? {}).some((style) => statesColor(style, theme, named));
-  const focused = (selector: string): boolean => selector.includes('.Mui-focused');
+/** Whether the host's theme may give the focused label a colour of its own. */
+const hostStates = ({ components = {} }: Theme): boolean => {
+  const states = (part: (typeof LABELS)[number] | (typeof FIELDS)[number], names: Statement): boolean => {
+    const { styleOverrides = {}, variants = [] } = components[part] ?? {};
+    return variants.length > 0 || Object.values(styleOverrides).some((style) => mayState(style, names));
+  };
   return (
-    LABELS.some((part) => states(part, focused)) ||
-    FIELDS.some((part) => states(part, (selector) => focused(selector) && /label/i.test(selector)))
+    LABELS.some((part) => states(part, focused)) || FIELDS.some((part) => states(part, (path) => focused(path) && /label/i.test(path)))
   );
 };
 
 /**
  * The label of a focused field, as a word. Error and disabled are left out, for MUI's own rules to win. A host theme
- * that states the focused label's colour keeps it: nothing is written then.
+ * that states the focused label's colour, or may, keeps it: nothing is written then.
  */
 export const focusedLabelStyles = (theme: Theme, variant?: InputVariant | 'default'): CSSObject =>
   hostStates(theme)
