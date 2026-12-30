@@ -85,6 +85,8 @@ export {
   sessionCookieName,
 } from "./session-token";
 export type { SessionTokenConfig, SessionTokenIdentity } from "./session-token";
+export { reissueSessionCookie } from "./reissue-session";
+export type { ReissueSessionConfig } from "./reissue-session";
 
 export { createApiAuth } from "../create-api-auth";
 export type { ApiAuth, ApiAuthConfig } from "../create-api-auth";

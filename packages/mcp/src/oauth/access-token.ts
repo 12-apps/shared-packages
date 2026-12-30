@@ -39,6 +39,8 @@ export interface VerifiedAccessToken {
   email: string;
   subject: string;
   scopes: string[];
+  /** The host's own claims ({@link SignAccessTokenInput.claims}); absent when the token has none. */
+  claims?: Readonly<Record<string, string>>;
 }
 
 /** Distinct verification failure reasons the caller maps to OAuth challenges. */
@@ -104,6 +106,12 @@ export interface SignAccessTokenInput {
   resourcePath?: string;
   /** Token lifetime in seconds. Default 15 minutes. */
   ttlSeconds?: number;
+  /**
+   * The host's own claims. They travel under ONE member of the token, so none can
+   * stand in for `sub`, `scope` or any other claim this server decides by. Readable
+   * by whoever holds the token: signed, not encrypted.
+   */
+  claims?: Readonly<Record<string, string>>;
 }
 
 /** Deterministic-clock option shared by mint + verify. */
@@ -112,10 +120,25 @@ interface ClockOption {
   now?: number;
 }
 
+/** The one member the host's claims live under. */
+const HOST_CLAIMS = "host_claims";
+
+/** The host's claims of a VERIFIED payload; anything but a map of strings reads as none. */
+function hostClaims(payload: JWTPayload): Pick<VerifiedAccessToken, "claims"> {
+  const value = payload[HOST_CLAIMS];
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
+  return {
+    claims: Object.fromEntries(
+      Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    ),
+  };
+}
+
 /** The full access-token claim set (beyond the registered JWT claims). */
 interface AccessTokenClaims extends JWTPayload {
   email: string;
   scope: string;
+  [HOST_CLAIMS]?: Readonly<Record<string, string>>;
 }
 
 function nowSeconds(now?: number): number {
@@ -147,6 +170,7 @@ export async function signAccessToken(
     scope,
     ...(input.clientId ? { client_id: input.clientId } : {}),
     ...(input.refreshTokenHash ? { refresh_token_id: input.refreshTokenHash } : {}),
+    ...(input.claims ? { [HOST_CLAIMS]: input.claims } : {}),
   } satisfies AccessTokenClaims)
     .setProtectedHeader({ alg: SIGNING_ALG, kid: key.kid })
     .setIssuer(issuer(input.origin, input.issuerPath))
@@ -271,7 +295,7 @@ export async function verifyAccessToken(
     );
   }
 
-  return { email, subject, scopes };
+  return { email, subject, scopes, ...hostClaims(payload) };
 }
 
 /** A deliberately opaque failure: expired grant, disconnect and lookup failure

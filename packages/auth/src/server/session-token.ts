@@ -65,7 +65,7 @@ export interface SessionTokenConfig {
  * point owns. The name's own derivation lives in `../session-cookie`; both read
  * the same protocol, which is what keeps them from disagreeing.
  */
-function usesSecureCookies(config: SessionTokenConfig): boolean {
+function usesSecureCookies(config: Pick<SessionTokenConfig, 'baseUrl'>): boolean {
   return (config.baseUrl ?? '').startsWith('https://');
 }
 
@@ -77,7 +77,7 @@ function usesSecureCookies(config: SessionTokenConfig): boolean {
  * point keeps its config-shaped signature, which is what every caller here
  * already holds.
  */
-export function sessionCookieName(config: SessionTokenConfig): string {
+export function sessionCookieName(config: Pick<SessionTokenConfig, 'baseUrl'>): string {
   return sessionCookieNameFor(config.baseUrl);
 }
 
@@ -126,8 +126,17 @@ export function encodeSessionToken(
  * make the session invisible on the very redirect that follows.
  */
 export function sessionCookieHeader(config: SessionTokenConfig, token: string): string {
+  return sessionCookieLine(config, sessionCookieName(config), token);
+}
+
+/** The same `Set-Cookie` under an explicit name: a chunk is `<name>.0`, `<name>.1`, … */
+export function sessionCookieLine(
+  config: Pick<SessionTokenConfig, 'baseUrl' | 'maxAgeSeconds'>,
+  name: string,
+  value: string,
+): string {
   const parts = [
-    `${sessionCookieName(config)}=${token}`,
+    `${name}=${value}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
