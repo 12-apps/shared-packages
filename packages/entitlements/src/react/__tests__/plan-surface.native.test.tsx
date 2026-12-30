@@ -1,0 +1,223 @@
+import { NavigationProvider } from '@12-apps/ui/navigation/Link';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ComponentProps, ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { entitlementsWebManifest } from '../../manifest/web';
+import type { ComparisonTier, OpenPlanRequest, TenantFeatureView, TenantPlanPayload } from '../../plan-wire';
+import { EN_US_ENTITLEMENTS_WEB_COPY, EntitlementsProvider, raiseUpsell } from '../index';
+
+/**
+ * The plan surface through `@12-apps/ui`'s NATIVE pieces (the `react-native`
+ * export condition), drawn by react-native-web and built the way a native host
+ * builds it: from the web manifest, with no `LinkComponent`.
+ */
+
+const tier = (key: string, name: string, over: Partial<ComparisonTier> = {}): ComparisonTier => ({
+  key,
+  name,
+  priceCents: 9900,
+  price: '99.00 cr',
+  priceNote: '/cycle',
+  pitch: `The ${name} pitch`,
+  headline: 'unlimited',
+  headlineUnit: 'stations',
+  current: false,
+  upgrade: true,
+  recommended: false,
+  sections: [
+    {
+      title: 'Telemetry',
+      lines: [
+        { key: 'stations', label: 'Stations', included: true, detail: 'up to 9' },
+        { key: 'alerts', label: 'Alerts by suit', included: name === 'Network', detail: null },
+      ],
+    },
+  ],
+  ...over,
+});
+
+const feature = (key: string, over: Partial<TenantFeatureView> = {}): TenantFeatureView => ({
+  feature: key,
+  description: key,
+  enabled: true,
+  note: '',
+  reason: 'enabled',
+  limit: null,
+  used: null,
+  requiredPlan: null,
+  requiredPlanLabel: null,
+  ...over,
+});
+
+const PLAN: TenantPlanPayload = {
+  planKey: 'hobby',
+  name: 'Hobby',
+  priceCents: 0,
+  price: '0.00 cr',
+  comparison: [
+    tier('hobby', 'Hobby', { current: true, upgrade: false }),
+    tier('network', 'Network', { recommended: true }),
+  ],
+  features: [
+    feature('exports'),
+    feature('siren', { enabled: false, reason: 'disabled-by-tenant', note: 'You switched this off.' }),
+    feature('alerts', { enabled: false, reason: 'not-entitled', requiredPlan: 'network', requiredPlanLabel: 'Network' }),
+  ],
+};
+
+type Create = typeof entitlementsWebManifest.surface.create;
+
+/** A server that keeps the ask it takes, or answers 503 to it. */
+function serverOf(refuses: boolean): typeof fetch {
+  let request: OpenPlanRequest | null = null;
+  return async (input, init) => {
+    if (init?.method === 'POST') {
+      if (refuses) return Response.json({ error: 'The server is busy.' }, { status: 503 });
+      request = { id: 'ask-1', requestedPlanKey: 'network', createdAt: '2026-01-15T09:00:00.000Z' };
+      return Response.json({ data: { request: { id: 'ask-1', status: 'open' }, created: true } });
+    }
+    return Response.json({ data: String(input).endsWith('/plan') ? { plan: PLAN } : { request } });
+  };
+}
+
+function surfaceOf(refuses = false, over: Partial<Parameters<Create>[0]> = {}): ReturnType<Create> {
+  return entitlementsWebManifest.surface.create({
+    apiBase: '/api/admin/acme',
+    fetchImpl: serverOf(refuses),
+    canRequestPlanChange: true,
+    copy: EN_US_ENTITLEMENTS_WEB_COPY,
+    plansPath: '/acme/plans',
+    featuresPath: '/acme/features',
+    switchLocation: () => ({ path: '/acme/switches', label: 'Settings' }),
+    ...over,
+  });
+}
+
+function mount(children: ReactNode) {
+  const navigate = vi.fn();
+  const binding = {
+    useNavigate: () => navigate,
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'test' }),
+    useParams: () => ({}),
+  };
+  render(<NavigationProvider binding={binding}>{children}</NavigationProvider>);
+  return navigate;
+}
+
+const pressLinkIn = (testId: string): boolean =>
+  fireEvent.click(within(screen.getByTestId(testId)).getByRole('link'));
+
+afterEach(() => {
+  // No class of the web renderer anywhere, the overlays included.
+  expect(document.body.innerHTML).not.toContain('Mui');
+  cleanup();
+});
+
+describe('the plan page on native', () => {
+  it('draws a card for each plan and files an ask from one', async () => {
+    const { page: Page } = surfaceOf();
+    mount(<Page />);
+    const card = within(await screen.findByTestId('tier-card-network'));
+    expect(card.getByText('99.00 cr')).toBeDefined();
+    expect(card.getByText('The Network pitch')).toBeDefined();
+    fireEvent.click(await screen.findByTestId('tier-cta-network'));
+    expect((await screen.findByTestId('plan-request-open')).textContent).toContain('network');
+    expect(screen.queryByTestId('tier-cta-network')).toBeNull();
+  });
+
+  it('announces why an ask was refused, and keeps the button', async () => {
+    const { page: Page } = surfaceOf(true);
+    mount(<Page />);
+    fireEvent.click(await screen.findByTestId('tier-cta-network'));
+    expect((await screen.findByTestId('plan-request-error')).textContent).toContain('The server is busy.');
+    expect(screen.getByRole('alert')).toBeDefined();
+    expect(screen.getByTestId('tier-cta-network')).toBeDefined();
+  });
+
+  it('opens the switch of a feature the tenant turned off through the bound router', async () => {
+    const { page: Page } = surfaceOf();
+    const navigate = mount(<Page />);
+    await screen.findByTestId('plan-switch-siren');
+    pressLinkIn('plan-switch-siren');
+    expect(navigate).toHaveBeenCalledWith('/acme/switches', expect.anything());
+  });
+
+  it('shows the quiet features on demand', async () => {
+    const { page: Page } = surfaceOf();
+    mount(<Page />);
+    const toggle = await screen.findByTestId('plan-status-toggle');
+    expect(screen.queryByTestId('plan-feature-exports')).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('plan-feature-exports')).toBeDefined();
+  });
+});
+
+describe('the plan summary on native', () => {
+  it.each([
+    ['plan-summary-plans', '/acme/plans'],
+    ['plan-summary-features', '/acme/features'],
+  ])('%s goes to %s through the bound router', async (testId, path) => {
+    const { planSummary: Summary } = surfaceOf();
+    const navigate = mount(<Summary />);
+    await screen.findByTestId(testId);
+    pressLinkIn(testId);
+    expect(navigate).toHaveBeenCalledWith(path, expect.anything());
+  });
+
+  it('draws the link the host passes instead of its own', async () => {
+    const { planSummary: Summary } = surfaceOf(false, { LinkComponent: ({ to }) => <>{`host link to ${to}`}</> });
+    mount(<Summary />);
+    expect((await screen.findByTestId('plan-summary-plans')).textContent).toBe('host link to /acme/plans');
+  });
+});
+
+describe('the upsell and the page lock on native', () => {
+  const snapshot: ComponentProps<typeof EntitlementsProvider>['snapshot'] = {
+    tenantId: 'acme',
+    planKey: 'hobby',
+    status: 'active',
+    features: {
+      alerts: { feature: 'alerts', enabled: false, reason: 'not-entitled', limit: null, policy: 'disable', requiredPlan: 'network' },
+      exports: { feature: 'exports', enabled: true, reason: 'enabled', limit: null, policy: 'disable', requiredPlan: null },
+    },
+  };
+
+  it('sells the plan a locked page needs, then leads to every plan', async () => {
+    const { withEntitlement, UpsellHost } = surfaceOf();
+    const Alerts = withEntitlement('alerts', () => <>the alerts page</>);
+    const navigate = mount(
+      <EntitlementsProvider snapshot={snapshot}>
+        <Alerts />
+        <UpsellHost />
+      </EntitlementsProvider>,
+    );
+    expect(document.body.textContent).not.toContain('the alerts page');
+    fireEvent.click(screen.getByTestId('page-locked-upsell'));
+    expect((await screen.findByTestId('upsell-plan-name')).textContent).toContain('Network');
+    fireEvent.click(screen.getByTestId('upsell-cta'));
+    expect((await screen.findByTestId('upsell-request-sent')).textContent).toContain('Network');
+    fireEvent.click(screen.getByTestId('upsell-planos-link'));
+    expect(navigate).toHaveBeenCalledWith('/acme/plans', expect.anything());
+  });
+
+  it('says why the ask of the upsell was refused', async () => {
+    const { UpsellHost } = surfaceOf(true);
+    mount(<UpsellHost />);
+    act(() => raiseUpsell({ feature: 'alerts', requiredPlan: 'network', reason: 'not-entitled' }));
+    fireEvent.click(await screen.findByTestId('upsell-cta'));
+    expect((await screen.findByTestId('upsell-request-error')).textContent).toContain('The server is busy.');
+  });
+
+  it('opens a page the plan includes', () => {
+    const { withEntitlement } = surfaceOf();
+    const Exports = withEntitlement('exports', () => <>the exports page</>);
+    mount(
+      <EntitlementsProvider snapshot={snapshot}>
+        <Exports />
+      </EntitlementsProvider>,
+    );
+    expect(document.body.textContent).toContain('the exports page');
+    expect(screen.queryByTestId('page-locked')).toBeNull();
+  });
+});

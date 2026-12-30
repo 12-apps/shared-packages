@@ -362,7 +362,7 @@ export function PlanSummary({ config }: { config: ResolvedWebConfig }): JSX.Elem
           </Text>
         )}
         {config.featuresPath === null ? null : (
-          <Box direction="column" ml={config.plansPath === null ? 0 : 2}>
+          <Box direction="column" shrink={1} minWidth={0} ml={config.plansPath === null ? 0 : 2}>
             <Text as="span" size="sm" data-testid="plan-summary-features">
               <Link to={config.featuresPath}>{copy.summaryFeaturesLink({ blocked })}</Link>
             </Text>

@@ -143,9 +143,12 @@ function FeatureRow({
       borderColor="divider"
     >
       <Box direction="row" align="center" justify="between" gap={1.5}>
-        <Text as="span" size="sm" weight="medium">
-          {feature.description ?? feature.feature}
-        </Text>
+        {/* The floor is the web's own; a device has none, so a long word gives way to the chip. */}
+        <Box direction="column" align="start" grow={1} shrink={1} minWidth="min-content">
+          <Text as="span" size="sm" weight="medium">
+            {feature.description ?? feature.feature}
+          </Text>
+        </Box>
         <Stack direction="row" gap={1} align="center" shrink={0}>
           {ceiling === null ? null : (
             <Text as="span" size="sm" color="secondary">
@@ -354,16 +357,20 @@ export function CurrentStatus({
                 ))
             : null}
           {hidden === 0 ? null : (
-            <Box mt={1}>
-              <Button
-                variant="text"
-                size="sm"
-                onClick={() => setShowAll((was) => !was)}
-                aria-expanded={showAll}
-                data-testid="plan-status-toggle"
-              >
-                {showAll ? copy.statusShowBlocked : copy.statusShowAll({ count: hidden })}
-              </Button>
+            <Box direction="row" mt={1}>
+              {/* Shrinks to the row, so a device wraps large words instead of cutting them. */}
+              <Box direction="column" shrink={1} minWidth={0}>
+                <Button
+                  variant="text"
+                  size="sm"
+                  onClick={() => setShowAll((was) => !was)}
+                  aria-expanded={showAll}
+                  wrapLabel
+                  data-testid="plan-status-toggle"
+                >
+                  {showAll ? copy.statusShowBlocked : copy.statusShowAll({ count: hidden })}
+                </Button>
+              </Box>
             </Box>
           )}
         </>

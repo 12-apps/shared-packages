@@ -76,7 +76,9 @@ export interface WebEntitlementsConfig {
   featuresPath?: string;
   /**
    * The anchor the surface renders links with. Defaults to a plain `<a>` over
-   * `to` — pass the router's `Link` so client-side navigation survives.
+   * `to` on the web: pass the router's `Link` so client-side navigation
+   * survives. On a device the default follows the router bound by
+   * `@12-apps/ui`'s `NavigationProvider`, so a native host passes nothing.
    *
    * The plan comparison does not use it: its links are `@12-apps/ui`'s `Link`,
    * which follows the router bound by that package's `NavigationProvider`, and

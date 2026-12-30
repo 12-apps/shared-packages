@@ -79,6 +79,7 @@ function PageLock({
         {reasonCopy.body}
       </Text>
       <Button
+        wrapLabel
         data-testid="page-locked-upsell"
         onClick={() =>
           raiseUpsell({ feature, requiredPlan: decision.requiredPlan ?? null, reason })

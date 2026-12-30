@@ -49,17 +49,21 @@ export function ComparisonTable({
   return (
     <Box {...measureProps} position="relative">
       {ruler}
-      {/* A row, so a device draws the button as wide as its words. */}
+      {/* A row, so a device draws the button as wide as its words, and
+          a box that shrinks, so large words wrap instead of being cut. */}
       <Box direction="row">
-        <Button
-          variant="text"
-          size="sm"
-          onClick={() => setOpen((was) => !was)}
-          aria-expanded={open}
-          data-testid="plan-compare-toggle"
-        >
-          {open ? copy.close : copy.open}
-        </Button>
+        <Box direction="column" shrink={1} minWidth={0}>
+          <Button
+            variant="text"
+            size="sm"
+            onClick={() => setOpen((was) => !was)}
+            aria-expanded={open}
+            wrapLabel
+            data-testid="plan-compare-toggle"
+          >
+            {open ? copy.close : copy.open}
+          </Button>
+        </Box>
       </Box>
       {/* Unmounted rather than hidden while closed: ~30 rows × 5 columns is
           real DOM, and nothing below depends on it existing. */}

@@ -46,6 +46,7 @@ export function UpgradeButton({
       size="sm"
       variant="outline"
       color={color}
+      wrapLabel
       onClick={() => raiseUpsell(prompt)}
       dataTestId="upgrade-button"
     >

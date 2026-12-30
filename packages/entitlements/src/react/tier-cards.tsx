@@ -166,7 +166,7 @@ function TierCta({
 }): JSX.Element | null {
   if (tier.current) {
     return (
-      <Button size="sm" variant="outline" disabled fullWidth data-testid={`tier-cta-${tier.key}`}>
+      <Button size="sm" variant="outline" disabled fullWidth wrapLabel data-testid={`tier-cta-${tier.key}`}>
         {copy.currentAction}
       </Button>
     );
@@ -176,6 +176,7 @@ function TierCta({
     <Button
       size="sm"
       fullWidth
+      wrapLabel
       disabled={pending}
       onClick={() => onRequest(tier)}
       data-testid={`tier-cta-${tier.key}`}
