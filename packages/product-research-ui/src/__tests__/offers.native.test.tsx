@@ -58,17 +58,23 @@ describe('the native offers', () => {
     expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('R$ 42,90 ÷ 12 un = R$ 3,58');
   });
 
-  it('gives each column that may hold a caveat the room of its longest chip', () => {
+  it('gives each caveat chip its whole width with the text at twice its size', () => {
     const caveated = offer({ outsideDeliveryArea: true, suspectUnitPrice: true, shippingCents: null });
     render(
       <NativeScreen>
         <OffersTable offers={[caveated]} messages={PT_BR_RESEARCH_MESSAGES} />
       </NativeScreen>,
     );
-    for (const chip of ['offer-outside-area-offer-1', 'offer-suspect-unit-offer-1', 'offer-shipping-unknown-offer-1']) {
+    // What the chip and the cell's padding take, measured in a drawn build with the text doubled.
+    const needs = {
+      'offer-outside-area-offer-1': 341,
+      'offer-suspect-unit-offer-1': 331,
+      'offer-shipping-unknown-offer-1': 296,
+    };
+    for (const [chip, need] of Object.entries(needs)) {
       const cell = screen.getAllByRole('gridcell').filter((one) => one.contains(screen.getByTestId(chip)));
       expect(cell).toHaveLength(1);
-      expect(Number.parseFloat(cell[0]?.style.width ?? '')).toBeGreaterThanOrEqual(240);
+      expect(Number.parseFloat(cell[0]?.style.width ?? '')).toBeGreaterThanOrEqual(need);
     }
   });
 

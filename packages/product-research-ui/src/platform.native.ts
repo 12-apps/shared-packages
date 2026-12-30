@@ -9,14 +9,16 @@ export const CAVEAT_WRAPPED: boolean = false;
 
 /**
  * A device gives every column the same floor, 96 on a small phone, and clips
- * what is wider. These hold the longest word of the column's header and of its
- * cells with the text at twice its size: the floor does not grow with it.
+ * what is wider. The floor does not grow with the reader's text, so each one is
+ * sized for the text at twice its size, on the pt-BR words: `caveat` for the
+ * longest caveat chip, which is one line, `chip` for a source's name, the rest
+ * for the longest word of the header or of a usual cell, which wraps.
  */
 export const COLUMN_ROOM: Record<
   'caveat' | 'chip' | 'title' | 'availability' | 'relevance',
   { minWidth?: number }
 > = {
-  caveat: { minWidth: 240 },
+  caveat: { minWidth: 344 },
   chip: { minWidth: 160 },
   title: { minWidth: 200 },
   availability: { minWidth: 240 },
