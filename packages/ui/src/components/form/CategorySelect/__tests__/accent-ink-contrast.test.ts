@@ -102,12 +102,15 @@ describe.each(MODES.flatMap((mode) => SEEDS.map((seed) => [mode, seed] as const)
   });
 });
 
-it.each(MODES)('writes the selected trigger of the default theme at the number inside a Box filled with the brand, %s', (mode) => {
+it.each(MODES)('writes the selected trigger of the default theme as near the number as any ink reads inside a Box filled with the brand, %s', (mode) => {
   const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
   const fill = theme.palette.primary.main;
   const { color, background } = triggerSx(wordsAsTyped(theme, fill), true, false);
   const rest = paintedOver([String(background)], [fill]);
-  for (const ground of [...rest, ...paintedOver([theme.palette.action.hover], rest)]) expect(exactSeen(String(color), ground)).toBeGreaterThanOrEqual(4.49);
+  const grounds = [...rest, ...paintedOver([theme.palette.action.hover], rest)];
+  const worst = (ink: string): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
+  // By day no ink makes 4.5 on both the tint and the tint under the pointer: the best of them all is asked there.
+  expect(worst(String(color))).toBeGreaterThanOrEqual(Math.min(4.5, Math.max(worst('#000'), worst('#fff'))) - 0.005);
 });
 
 // FUT-9251: the selected trigger wrote its label and × in `primary.dark` in both modes, which on the

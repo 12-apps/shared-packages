@@ -1,6 +1,7 @@
 import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { wordsAsTyped } from '../../../layout/Box/box-colors';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { resolveContrast } from '../../../../tokens/contrast.core';
@@ -58,5 +59,26 @@ describe.each(CASES)('the strength meter on %s, in %s', (_, _mode, theme) => {
 
   it('writes a tip in a warning ink that reads', () => {
     expect(reads(roleWord(palette.warning))).toBeGreaterThanOrEqual(text);
+  });
+});
+
+/** The tint, the line and the word of the pill, on the page and inside a filled `Box`, never lower than the bare `main` at the same share. */
+describe.each(CASES)('the pill of the band on %s, in %s', (_, _mode, theme) => {
+  const { text, nonText } = resolveContrast(theme.contrast);
+  const { palette } = theme;
+  const FILLS = { page: undefined, primary: palette.primary.main, secondary: palette.secondary.main, success: palette.success.main, inverse: palette.text.primary };
+
+  it.each(Object.entries(FILLS))('keeps its line and its word on %s', (_name, fill) => {
+    const inside = fill ? wordsAsTyped(theme, fill) : theme;
+    const around = fill ? paintedOver([fill], [palette.background.paper]) : [palette.background.default, palette.background.paper];
+    const box = paintedOver(containerPaint(theme).stops.map(glassOf), around);
+    for (const tone of TONES) {
+      const { wash, line, word } = pillPaint(inside, palette[tone]);
+      const faint = glassOf({ color: palette[tone].main, share: 0.3 });
+      for (const ground of [...box, ...paintedOver([wash], box)]) {
+        expect(exactSeen(line, ground)).toBeGreaterThanOrEqual(Math.min(nonText, exactSeen(faint, ground)) - 0.005);
+        expect(exactSeen(word, ground)).toBeGreaterThanOrEqual(Math.min(text, exactSeen(palette[tone].main, ground)) - 0.005);
+      }
+    }
   });
 });

@@ -5,6 +5,7 @@ import { isTranslucent, paintedOver, stepUntilHeld, worstRatio } from './hold-co
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from './ink-for';
 import { fillAround, isAsTyped } from './page-around';
 import { remember } from './remember';
+import { type PaintedRole, roleWord } from './role-paint';
 
 /**
  * THE GROUND A PART REALLY PAINTS, AND THE INK THAT READS ON IT (FUT-8240).
@@ -80,6 +81,9 @@ export const inkOnPaint = (theme: InkTheme, request: PaintedInk): string =>
 /** `ink` for a word on what a part paints inside a filled `Box`. On the page it is the theme's own answer already, and is returned as it is. */
 export const wordOnPaint = (theme: InkTheme, ink: string, paints: Paints, typed?: string): string =>
   fillOf(theme) ? inkOnPaint(theme, { ink, paints, typed }) : ink;
+
+/** `role` as a word on what a part paints inside a filled `Box`, or straight on the fill: never lower than its `main` reads there. */
+export const roleWordOnPaint = (theme: InkTheme, role: PaintedRole, paints: Paints = []): string => wordOnPaint(theme, roleWord(role), paints, role.main);
 
 /** `ink` for a label that stands half on what its field paints and half on the fill of the `Box` around. On the page it is returned as it is. */
 export const labelOnPaint = (theme: InkTheme, ink: string, paints: Paints, typed?: string): string =>

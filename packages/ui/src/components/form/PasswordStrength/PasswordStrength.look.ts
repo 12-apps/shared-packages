@@ -1,8 +1,9 @@
 import { BAR, CONTAINER, DIAL, PILL, REQUIREMENT, STEPS } from './PasswordStrength.metrics';
 import { glassOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { backOnPage } from '../../../tokens/page-around';
-import { type PaintedRole, roleBannerLine, roleBannerWash, roleHalo, roleMark, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
+import { backOnPage, isAsTyped } from '../../../tokens/page-around';
+import { inkOnPaint } from '../../../tokens/painted-ground';
+import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleMark, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the meter reads of a theme, on either renderer. */
 type StrengthTheme = InkTheme & {
@@ -40,13 +41,18 @@ export const stepPaint = (theme: StrengthTheme, tone: PaintedRole) => ({
   glow: roleHalo(tone, STEPS.shadowAlpha),
 });
 
-/** The pill that names the band: the tint breathes, and the word on it does not. It lies on the meter's own paper, whatever is filled around it. */
+/** The pill that names the band: the tint breathes, and the word on it does not. It lies on the meter's own paper, which lets a fill around it through. */
 export const pillPaint = (theme: StrengthTheme, tone: PaintedRole) => {
   const wash = roleBannerWash(tone, PILL.backgroundAlpha);
+  const line = roleEdge(theme, tone, PILL.borderAlpha);
+  const word = roleWordOver(backOnPage(theme), { main: roleWashWord(tone) }, wash);
+  if (!isAsTyped(theme)) return { wash, line, word };
+  // The line has the bare paper on one side, and so has the word while the tint breathes.
+  const paints = [containerPaint(theme).stops.map(glassOf), maybeOver(wash)];
   return {
     wash,
-    line: roleBannerLine(tone, PILL.borderAlpha),
-    word: roleWordOver(backOnPage(theme), { main: roleWashWord(tone) }, wash),
+    line: inkOnPaint(theme, { ink: line, paints, typed: glassOf({ color: tone.main, share: PILL.borderAlpha }), as: 'nonText' }),
+    word: inkOnPaint(theme, { ink: word, paints, typed: tone.main, as: 'text' }),
   };
 };
 
