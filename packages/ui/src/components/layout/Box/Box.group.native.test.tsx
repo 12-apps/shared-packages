@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box.native';
 import { ContainerScope } from './box-container.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
 import { Stack } from '../Stack/Stack.native';
 
 /** `hover`, `divided`, `share` and `hideWhenEmpty`, native half. The web half is `Box.group.test.tsx`. */
@@ -29,15 +31,23 @@ const point = (type: 'pointerover' | 'pointerout', pointerType: string): void =>
 };
 
 describe('Box (native): hover', () => {
-  const box = <Box bg="paper" bordered borderColor="divider" hover={{ bg: 'primary', borderColor: 'primary' }} dataTestId="box"><Item id="a" /></Box>;
+  const Word = ({ id }: { id: string }): React.JSX.Element => <Text testID={id} color="primary" ink="onFill">{id}</Text>;
+  const box = <Box bg="paper" bordered borderColor="divider" hover={{ bg: 'primary', borderColor: 'primary' }} dataTestId="box"><Word id="a" /></Box>;
 
   it('is drawn while a mouse is over the box, and no longer', () => {
-    render(<>{box}<Box bg="primary" bordered borderColor="primary" dataTestId="lit"><Item id="b" /></Box></>);
+    // A brand that takes white words: on the default one the ink is dark on the fill and on the page alike.
+    render(
+      <UiProvider theme={createUiTheme({ palette: { primary: '#1d4ed8' } })}>
+        {box}<Box bg="primary" bordered borderColor="primary" dataTestId="lit"><Word id="b" /></Box>
+      </UiProvider>,
+    );
     const before = styleOf('box').backgroundColor;
+    const word = styleOf('a').color;
     point('pointerover', 'mouse');
     expect(styleOf('box').backgroundColor).toBe(styleOf('lit').backgroundColor);
     expect(styleOf('box').borderTopColor).toBe(styleOf('lit').borderTopColor);
     expect(styleOf('a').color).toBe(styleOf('b').color);
+    expect(styleOf('a').color).not.toBe(word);
     point('pointerout', 'mouse');
     expect(styleOf('box').backgroundColor).toBe(before);
   });
