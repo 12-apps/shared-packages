@@ -5,6 +5,7 @@ import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { ownWords } from '../../../platform/words-around';
 import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
@@ -78,7 +79,7 @@ export function TopLayer({
             collapsable={false}
             onAccessibilityEscape={closeOnEscape ? portals.onRequestClose : undefined}
           >
-            {children}
+            {ownWords(children)}
           </View>
         </PortalRoot>
       </OverlayScope>

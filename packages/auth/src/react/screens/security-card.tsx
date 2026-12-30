@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent, type JSX } from "react";
+import { useCallback, useEffect, useState, type JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
 import { LoadingState } from "@12-apps/ui/data-display/LoadingState";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxForm } from "@12-apps/ui/layout/BoxForm";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
 import { Text } from "@12-apps/ui/typography/Text";
 
@@ -59,7 +61,7 @@ interface CardState {
   setConfirmation: (value: string) => void;
   setCurrentPassword: (value: string) => void;
   dismiss: () => void;
-  submit: (event: FormEvent) => Promise<void>;
+  submit: () => Promise<void>;
 }
 
 function useSecurityCard(): CardState {
@@ -87,8 +89,7 @@ function useSecurityCard(): CardState {
     void load();
   }, [load]);
 
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault();
+  async function submit(): Promise<void> {
     if (pending || mismatch) return;
     setPending(true);
     refusal.clear();
@@ -138,7 +139,7 @@ function useSecurityCard(): CardState {
 function PasswordForm({ card, adding }: { card: CardState; adding: boolean }): JSX.Element {
   const { copy } = useScreens();
   return (
-    <form onSubmit={(event) => void card.submit(event)} data-testid="set-password-form">
+    <BoxForm onSend={() => void card.submit()} dataTestId="set-password-form">
       {!adding && (
         <>
           <PasswordField
@@ -180,6 +181,7 @@ function PasswordForm({ card, adding }: { card: CardState; adding: boolean }): J
         type="submit"
         variant="solid"
         color="primary"
+        wrapLabel
         loading={card.pending}
         disabled={
           card.pending ||
@@ -191,7 +193,7 @@ function PasswordForm({ card, adding }: { card: CardState; adding: boolean }): J
       >
         {adding ? copy.securityCard.submitAdd : copy.securityCard.submitChange}
       </Button>
-    </form>
+    </BoxForm>
   );
 }
 
@@ -213,8 +215,8 @@ export function PasswordSecurityCard(): JSX.Element | null {
     // in, so a test reads it without matching the host's title copy. It is the
     // one thing about this card worth asserting portably: "add" and "change"
     // are different flows, and only the server knows which applies.
-    <section data-testid="password-security-card" data-mode={adding ? "add" : "change"}>
-      <Text size="lg" style={{ fontWeight: 600 }}>
+    <Box component="section" dataTestId="password-security-card" data-mode={adding ? "add" : "change"}>
+      <Text size="lg" weight="semibold">
         {adding ? copy.securityCard.addTitle : copy.securityCard.changeTitle}
       </Text>
       <Spacer size="xs" />
@@ -248,6 +250,6 @@ export function PasswordSecurityCard(): JSX.Element | null {
       />
 
       <PasswordForm card={card} adding={adding} />
-    </section>
+    </Box>
   );
 }

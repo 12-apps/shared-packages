@@ -33,6 +33,7 @@ const PARTS: Record<Part, (button: React.ReactElement) => React.ReactElement> = 
   'soft-danger Box': (button) => <Box bg="soft-danger">{button}</Box>,
   'selected Box': (button) => <Box bg="selected">{button}</Box>,
   'hover Box': (button) => <Box bg="hover">{button}</Box>,
+  'divider Box': (button) => <Box bg="divider">{button}</Box>,
   'glass Card': (button) => <Card variant="glass">{button}</Card>,
   'section Card in a primary Box': (button) => <Box bg="primary"><Card variant="section">{button}</Card></Box>,
   Banner: (button) => <Banner variant="info" dismissLabel="Close">{button}</Banner>,

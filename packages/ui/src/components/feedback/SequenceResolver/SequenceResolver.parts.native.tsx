@@ -23,6 +23,7 @@ import {
   titleStyle,
 } from './SequenceResolver.look.native';
 import type { SequenceAction, SequenceDone, SequenceIntro, SequenceStep } from './SequenceResolver.types.native';
+import { ownWords } from '../../../platform/words-around';
 
 /** A node a screen moves focus to: its title (a `Text`) or its body (a `View`). */
 export type Focusable = RNText | View;
@@ -45,7 +46,7 @@ export const ResolverTitle = React.forwardRef<RNText, TitleProps>(({ id, style, 
   const [stop, setStop] = useState(true);
   // `onBlur` reaches the host node; react-native-web's `Text` passes it on, the props type leaves it out.
   const own = { nativeID: id, id, accessible: true, onBlur: () => setStop(false), ...(stop ? { tabIndex: -1 } : {}) } as object;
-  return (
+  return ownWords(
     <Heading ref={ref} level="h2" {...own} style={style}>
       {children}
     </Heading>

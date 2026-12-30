@@ -8,7 +8,7 @@ import { belowList, containerIdent } from './box-below';
 import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, trackCss, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
-import { parseCorner } from './box-corner';
+import { parseCorner, parseRem } from './box-corner';
 import { flowSx, gridBelow, plainReset, plainRole } from './box-flow';
 import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
@@ -17,6 +17,7 @@ import { emptyMark, groupSx } from './box-group';
 import { useHover } from './box-hover';
 import { lengthCss } from './box-px-css';
 import { inheritedInkSx } from './box-words';
+import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { isBoxGrid, resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -26,6 +27,7 @@ import { BOX_DONE_RING } from './Box.metrics';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { useInside } from '../../../platform/on-page';
 import { resolveTestId } from '../../../platform/test-id';
+import { wordsInside } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
@@ -51,6 +53,12 @@ const UNITLESS = /^(flex(Grow|Shrink)?|opacity|aspectRatio|zIndex)$/u;
 /** A length that is px by contract: the theme's own, or one spelled `px(N)`. */
 const rawPx = (value: number): string => `${value}px`;
 
+/** A string as it is, unless it is a padding's `rem(N)`, which follows the type scale. */
+function textOf<T>(theme: Theme, key: string, value: T): T | string {
+  const designPx = key.startsWith('padding') ? parseRem(value) : null;
+  return designPx === null ? value : rem(theme, designPx);
+}
+
 function lengthOf(theme: Theme, key: string, value: number): string | number {
   if (THEME_PX.test(key)) return rawPx(value);
   return UNITLESS.test(key) ? value : rem(theme, value);
@@ -62,7 +70,7 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
       // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
       key === 'scale'
         ? ['transform', `scale(${value})`]
-        : [key, typeof value === 'number' ? lengthOf(theme, key, value) : value],
+        : [key, typeof value === 'number' ? lengthOf(theme, key, value) : textOf(theme, key, value)],
     ),
   );
 }
@@ -93,14 +101,35 @@ function gridCss({ columns, rows, autoRows }: GridProps, display: string | false
 const containerSx = ({ container: name, flow }: BoxBaseProps) =>
   name !== undefined && flow !== 'none' && { containerType: 'inline-size', containerName: containerIdent(name) };
 
+/** What `takesNoRoom` writes, on the box or in a `below` entry: nothing when unsaid, or for a box it cannot pull up. */
+type NoRoom = (takes: boolean | undefined) => Record<string, string>;
+
+/**
+ * `takesNoRoom`: a `sticky` box's margin below is less its own height, so what
+ * follows starts where it does. Off, the margin is the box's own again.
+ */
+function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['marginBottom'], theme: Theme): NoRoom {
+  const px = parsePx(height);
+  const pulls = position === 'sticky' && (px !== null || typeof height === 'number');
+  return (takes): Record<string, string> => {
+    if (!pulls || takes === undefined) return {};
+    if (takes) return { marginBottom: `calc(-1 * ${px === null ? rem(theme, Number(height)) : rawPx(px)})` };
+    return { marginBottom: typeof marginBottom === 'number' ? rawPx(marginBottom) : (marginBottom ?? '0px') };
+  };
+}
+
+/** The box's own `takesNoRoom`. */
+const noRoomSx = (takes: boolean | undefined, noRoom: NoRoom): SxProps<Theme>[] => (takes ? [noRoom(true)] : []);
+
 /** What one `below` entry writes, as CSS. `minTapSize` is a floor under every button and link inside. */
-function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids: string | null) {
+function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf, grids: string | null, noRoom: NoRoom) {
   const least = given(entry.minTapSize, (size) => lengthCss(theme, size));
   return {
     ...gridCss(entry, isBoxGrid(entry) && grids, theme, gapsOf),
     flexWrap: given(entry.wrap, (wrap) => (wrap ? 'wrap' : 'nowrap')),
     flexDirection: entry.direction,
-    paddingRight: given(entry.pr, theme.spacing),
+    paddingRight: textOf(theme, 'paddingRight', given(entry.pr, theme.spacing)),
+    ...noRoom(entry.takesNoRoom),
     '& button, & a, & [role="button"]': { minHeight: least, minWidth: least },
   };
 }
@@ -114,8 +143,8 @@ const GONE = { display: 'none' } as const;
  * `hidden` is written after them all: a later entry that makes the box a grid
  * never brings back one that is hidden there.
  */
-const belowSx = (entries: readonly BoxBelow[], theme: Theme, gapsOf: GapsOf, grids: string | null, queryOf: (entry: BoxBelow) => string) => [
-  ...entries.map((entry) => ({ [queryOf(entry)]: belowDeclarations(entry, theme, gapsOf, grids) })),
+const belowSx = (entries: readonly BoxBelow[], theme: Theme, gapsOf: GapsOf, grids: string | null, queryOf: (entry: BoxBelow) => string, noRoom: NoRoom) => [
+  ...entries.map((entry) => ({ [queryOf(entry)]: belowDeclarations(entry, theme, gapsOf, grids, noRoom) })),
   ...entries.map((entry) => entry.hidden && { [queryOf(entry)]: GONE }),
 ];
 
@@ -236,7 +265,7 @@ const themeInside = (theme: Theme, layout: BoxBaseProps, style: React.CSSPropert
   layout.flow === 'none' ? theme : styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, painted);
 
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
-const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+const inTheme = (theme: object, layout: BoxBaseProps, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{wordsInside(layout, children)}</ThemeContext.Provider>;
 
 /** The ink the words inherit, unless the caller names one. */
 const inkSx = (color: BoxProps['color'], theme: Theme, inside: Theme) => (color === undefined ? inheritedInkSx(theme, inside) : []);
@@ -266,6 +295,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const gapsOf = gapsIn(layout, theme, muiTheme);
     const queryOf = (entry: BoxBelow): string => (entry.phoneOrTouch === true ? phoneOrTouchQuery(muiTheme) : belowQuery(muiTheme, entry));
     const boxRef = useKeptEnd(layout.scroll === 'end', ref, layout.revealKey);
+    const noRoom = noRoomOf(layout, boxLayout.marginBottom, muiTheme);
     checkFlow(props);
     const entries = belowList(layout.below);
     const merged = [
@@ -282,7 +312,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ringSx(layout, muiTheme, theme),
-      ...belowSx(entries, muiTheme, gapsOf, gridBelow(layout), queryOf),
+      ...noRoomSx(layout.takesNoRoom, noRoom),
+      ...belowSx(entries, muiTheme, gapsOf, gridBelow(layout), queryOf, noRoom),
       ...groupSx(layout, contents, queryOf),
       showSx(entries, muiTheme),
       // The box sets a `display` of its own, which the `hidden` attribute alone would lose to.
@@ -292,7 +323,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
     return (
       <MuiBox ref={boxRef} sx={merged} data-testid={testId} role={plainRole(layout.plain, props.component)} {...plainReset(layout.plain)} {...(layout.inert && INERT)} {...(layout.focusable && FOCUS_TARGET)} {...emptyMark(layout.hideWhenEmpty)} maxHeight={cssMaxHeight(maxHeight)} {...rest} {...pointer}>
-        {inTheme(inside, children)}
+        {inTheme(inside, layout, children)}
       </MuiBox>
     );
   },

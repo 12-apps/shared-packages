@@ -4,6 +4,7 @@
   "button-extras": "src/button-extras/index.ts",
   "box-extras": "src/box-extras/index.ts",
   "toggle-group-extras": "src/toggle-group-extras/index.ts",
+  "dialog-placement": "src/dialog-placement/index.ts",
   "charts": "src/charts/index.ts",
   "social-login-button": "src/social-login-button/index.ts",
   "user-avatar": "src/user-avatar/index.ts",

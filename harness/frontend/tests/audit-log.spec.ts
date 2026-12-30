@@ -383,6 +383,38 @@ test.describe('The actor over action column, laid out', () => {
     for (const actor of lines) expectRoleWithName(actor);
     expect(lines[0]).toEqual(['contato@restaurantebomsabor.com.br · FINANCIAL']);
     expect(lines[4]).toEqual(['Luiza Wolfeschlegelsteinhausenbergerdorff · FINANCIAL']);
-    await expect(page.locator('[data-audit-released]')).toHaveCount(0);
+    // Every name is held whole: the piece its role rides on is one box, not running text.
+    const held = await page
+      .locator('[data-testid^="audit-log-actor-layout-"]')
+      .evaluateAll((names) => names.map((name) => getComputedStyle(name.lastElementChild ?? name).display));
+    expect(held).toEqual(Array(8).fill('inline-block'));
+  });
+
+  test('a held name is let go as its table narrows, and held again as it widens, on the same element', async ({
+    page,
+  }) => {
+    const wide = await openLayout(page, 1546, 14.3);
+    const name = page.getByTestId('audit-log-actor-layout-4');
+    // The reader has the name selected, and the element is marked to be known again.
+    await name.evaluate((line) => {
+      line.setAttribute('data-seen', 'before');
+      window.getSelection()?.selectAllChildren(line);
+    });
+    const resizeTo = (width: number): Promise<void> =>
+      page.getByTestId('audit-layout-frame').evaluate((frame, px) => {
+        frame.style.width = `${px}px`;
+      }, width);
+
+    await resizeTo(906);
+    await expect.poll(async () => (await actorLines(page))[4]?.length).toBeGreaterThan(1);
+    await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
+    for (const actor of await actorLines(page)) expectRoleWithName(actor);
+
+    await resizeTo(1546);
+    await expect.poll(() => actorLines(page)).toEqual(wide);
+    await expect(name).toHaveAttribute('data-seen', 'before');
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
+      'Luiza Wolfeschlegelsteinhausenbergerdorff · FINANCIAL',
+    );
   });
 });

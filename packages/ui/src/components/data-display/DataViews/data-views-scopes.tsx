@@ -11,6 +11,7 @@ import { rem, sxRem } from "../../../tokens/relative";
 import { bandEndBleed } from "./data-views-band-end-bleed";
 import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 import { activeTabIndex, arrowTarget, tabLabel, type ScopeConfig } from "./data-views-scopes.core";
+import { ownWords } from "../../../platform/words-around";
 
 export {
   assertNoScopePillOverlap,
@@ -213,7 +214,7 @@ export function DataViewsScopeTabs({
   if (scopes.length === 0) return null;
   const activeIndex = activeTabIndex(scopes, value);
 
-  return (
+  return ownWords(
     <Box ref={stripRef} role="tablist" aria-label={copy.filters.scopesLabel} data-testid={`${testIdPrefix}-scopes`} sx={[STRIP_SX, bandEndBleed]}>
       {scopes.map((scope, index) => (
         <ScopeTab

@@ -4,12 +4,13 @@ import { Alert } from "@12-apps/ui/data-display/Alert";
 import { LoadingState } from "@12-apps/ui/data-display/LoadingState";
 import { Button } from "@12-apps/ui/form/Button";
 import { Switch } from "@12-apps/ui/form/Switch";
-import { Box } from "@12-apps/ui/mui/Box";
+import { Box } from "@12-apps/ui/layout/Box";
 import { Heading } from "@12-apps/ui/typography/Heading";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { EmailAuthSettings } from "../../email-credentials/types";
 
+import { Paragraph } from "../paragraph";
 import type { EmailAuthSettingsCopy } from "./copy";
 import type {
   EmailAuthSettingsAudit,
@@ -65,20 +66,9 @@ function ToggleRow({
   onChange,
 }: ToggleRowProps): JSX.Element {
   return (
-    <Box
-      data-testid={testId}
-      sx={{
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 2,
-        p: 2,
-        border: 1,
-        borderColor: "divider",
-        borderRadius: 1,
-      }}
-    >
-      <Box sx={{ flex: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>
-        <Text size="md" style={{ fontWeight: 600 }}>
+    <Box dataTestId={testId} direction="row" align="start" gap={2} p={2} bordered borderColor="divider" radius="1x">
+      <Box flex={1} minWidth={0} direction="column" gap={0.5}>
+        <Text size="md" weight="semibold">
           {label}
         </Text>
         <Text color="secondary" size="sm">
@@ -89,8 +79,10 @@ function ToggleRow({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
+        // A finger's floor. It also keeps the web's unseen input inside the control, so nothing hangs past the row.
+        tapSize={44}
         data-testid={`${testId}-switch`}
-        inputProps={{ "aria-label": label }}
+        aria-label={label}
       />
     </Box>
   );
@@ -112,11 +104,11 @@ function AuditLine({
     .at(-1);
   if (!latest?.updatedAt) return null;
   return (
-    <Text color="secondary" size="xs" as="p" data-testid="auth-settings-audit">
+    <Paragraph color="secondary" size="xs" dataTestId="auth-settings-audit">
       {/* A platform switch that changed silently is a support incident, so the
           screen that flips them also says who flipped them last. */}
       {copy.lastChanged(formatWhen(latest.updatedAt), latest.updatedBy)}
-    </Text>
+    </Paragraph>
   );
 }
 
@@ -142,11 +134,8 @@ function SettingsBody({
   const settings: EmailAuthSettings = state.snapshot.settings;
 
   return (
-    <Box
-      data-testid="page-auth-settings"
-      sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-    >
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+    <Box dataTestId="page-auth-settings" direction="column" gap={2}>
+      <Box direction="column" gap={0.5}>
         <Heading level="h1">{copy.title}</Heading>
         <Text color="secondary" size="sm">
           {copy.intro}
@@ -186,9 +175,9 @@ function SettingsBody({
       />
 
       {!settings.enabled && (
-        <Text color="secondary" size="xs" as="p">
+        <Paragraph color="secondary" size="xs">
           {copy.verificationInertNote}
-        </Text>
+        </Paragraph>
       )}
 
       <AuditLine audit={state.snapshot.audit} copy={copy} formatWhen={formatWhen} />
@@ -241,12 +230,9 @@ function buildSettingsScreen(config: EmailAuthSettingsScreenConfig): () => JSX.E
       // whole story suite down, and takes it down in a file that has nothing to
       // do with this screen. The retry lives beside the alert instead.
       return (
-        <Box
-          data-testid="auth-settings-load-error"
-          sx={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start" }}
-        >
+        <Box dataTestId="auth-settings-load-error" direction="column" gap={1} align="start">
           <Alert variant="danger" title={copy.loadFailedTitle} description={loadError} />
-          <Button variant="outline" onClick={() => void load()} dataTestId="auth-settings-retry">
+          <Button variant="outline" wrapLabel onClick={() => void load()} dataTestId="auth-settings-retry">
             {copy.retry}
           </Button>
         </Box>

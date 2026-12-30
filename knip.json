@@ -88,6 +88,15 @@
         "src/vite/index.ts"
       ]
     },
+    "packages/audit": {
+      "entry": [
+        "src/index.ts",
+        "// The native twin of `src/react/held-roles.ts`, read only by Metro and by",
+        "// the extensions of vitest.native.config.ts.",
+        "src/react/held-roles.native.ts",
+        "vitest.native.config.ts"
+      ]
+    },
     "packages/auth": {
       "entry": [
         "src/index.ts",

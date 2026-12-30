@@ -11,7 +11,10 @@
       "default": "./src/index.ts"
     },
     "./server": "./src/server/index.ts",
-    "./react": "./src/react/index.ts",
+    "./react": {
+      "react-native": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
     "./react/session": {
       "react-native": "./src/react/session.ts",
       "default": "./src/react/session.ts"
@@ -19,7 +22,10 @@
     "./hono": "./src/hono/index.ts",
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
-    "./manifest/web": "./src/manifest/web.tsx",
+    "./manifest/web": {
+      "react-native": "./src/manifest/web.tsx",
+      "default": "./src/manifest/web.tsx"
+    },
     "./notifications": {
       "types": "./src/notifications/index.ts",
       "default": "./src/notifications/index.ts"
@@ -110,7 +116,7 @@
     "scripts"
   ],
   "peerDependencies": {
-    "@12-apps/ui": ">=5.0.0",
+    "@12-apps/ui": ">=6.270.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
     "hono": ">=4.0.0",

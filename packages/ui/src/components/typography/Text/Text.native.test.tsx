@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { Text, textStyle } from './Text.native';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
@@ -36,6 +36,22 @@ function expectQuietInkOnWash(ink: string, text: { primary: string; secondary: s
   const wash = blend(paper, text.primary, 0.08);
   expect(getContrastRatio(blend(wash, ink, alphaOf(ink)), wash)).toBeGreaterThanOrEqual(4.5);
 }
+
+describe('Text (native): the web\'s tag', () => {
+  it('takes `as` from a shared screen and draws the same text', () => {
+    expectTypeOf<React.ComponentProps<typeof Text>['as']>().toEqualTypeOf<string | undefined>();
+    render(
+      <>
+        <Text as="p" testID="tagged">a</Text>
+        <Text testID="plain">a</Text>
+      </>,
+    );
+    const tagged = screen.getByTestId('tagged');
+    const plain = screen.getByTestId('plain');
+    expect(tagged.tagName).toBe(plain.tagName);
+    expect(tagged.className).toBe(plain.className);
+  });
+});
 
 describe('Text (native)', () => {
   it('draws a caption quieter with no opacity, and at full ink with fade={false}', () => {

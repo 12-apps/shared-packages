@@ -1,6 +1,7 @@
 import type { HarnessPage } from './registry';
 
 import { PwaInstallPromptPage } from './pwa-install-prompt';
+import { UiDialogPlacementPage } from './ui-dialog-placement';
 import { UiElementBoxesPage } from './ui-element-boxes';
 import { UiLayoutPiecesPage } from './ui-layout-pieces';
 import { UiQrCameraPage } from './ui-qr-camera';
@@ -40,6 +41,14 @@ export const UI_PAGES: readonly HarnessPage[] = [
     slug: 'ui-element-boxes',
     title: 'Element boxes',
     Component: UiElementBoxesPage,
+  },
+  // `Dialog`'s placement by width (FUT-9457), from its own subpath; the native
+  // harness draws it at `?view=dialog-placement`.
+  {
+    ...UI_PAGE,
+    slug: 'ui-dialog-placement',
+    title: 'Dialog placement',
+    Component: UiDialogPlacementPage,
   },
 ];
 

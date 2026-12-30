@@ -188,6 +188,19 @@ monospace font alone, set `family="mono"` on any variant:
 its own; on native it is the style's `textAlign`, with `start`/`end` as React
 Native's `left`/`right`.
 
+### From the box around
+
+`align`, `color`, `ink`, `noWrap` and `wrapAnywhere` left out come from the `text` of
+the nearest `Box` or `Stack`, when one says them. What the `Text` states wins. See
+"The words inside" in `Box.md`.
+
+```tsx
+<Stack text={{ align: 'center', color: 'secondary' }}>
+  <Text>Centred and secondary</Text>
+  <Text color="danger">Centred, in the danger colour</Text>
+</Stack>
+```
+
 ### Balanced Wrapping
 
 ```tsx

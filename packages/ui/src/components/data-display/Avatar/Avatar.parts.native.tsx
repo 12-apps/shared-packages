@@ -160,6 +160,7 @@ export interface SurfaceArgs {
   variant: AvatarVariant;
   size: AvatarSize;
   color: ColorValue;
+  fill?: string;
   glow: boolean;
   bordered: boolean;
   clickable: boolean;
@@ -196,7 +197,7 @@ function SurfaceInner(a: SurfaceArgs, theme: UiTheme): React.JSX.Element | null 
   if (a.showSpinner) return null;
   return (
     <View testID={a.idFor(a.contentType)}>
-      {renderTextChildren(a.content, avatarTextStyle(theme, a.size, a.color, a.imageError), 1)}
+      {renderTextChildren(a.content, avatarTextStyle(theme, a.size, a), 1)}
     </View>
   );
 }
@@ -219,6 +220,7 @@ export function AvatarSurface(a: SurfaceArgs & { forwardedRef?: React.Ref<View> 
             variant: a.variant,
             size: a.size,
             color: a.color,
+            fill: a.fill,
             glow: a.glow,
             bordered: a.bordered,
             interactive: a.clickable,

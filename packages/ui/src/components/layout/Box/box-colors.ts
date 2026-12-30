@@ -74,7 +74,7 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
 };
 
 /** Grounds that let what lies around show through: the theme's washes, as a `tint` is one of any colour. */
-const WASHES: readonly string[] = ['selected', 'hover'];
+const WASHES: readonly string[] = ['selected', 'hover', 'divider'];
 
 /**
  * Whether an opaque `bg` is no page: the body ink (dark by day, light by night), a role's fill, and the white of a
@@ -109,6 +109,8 @@ export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
 export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
 
+const isOwnGround = (bg: string): bg is 'selected' | 'hover' | 'divider' => bg === 'selected' || bg === 'hover' || bg === 'divider';
+
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
   // White by day and by night, from the tokens: the tile behind a QR code, which a scanner reads dark on light.
@@ -118,7 +120,8 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The same ink flattened onto the paper, so nothing shows through a floating layer.
   if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
-  if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
+  // Or the colour it draws its lines in, as a ground: what a gap shows of it reads as a line.
+  if (isOwnGround(bg)) return bg === 'divider' ? theme.palette.divider : theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
   return step === 'solid' ? solidFill(theme, bg) : theme.palette[bg].main;
 }

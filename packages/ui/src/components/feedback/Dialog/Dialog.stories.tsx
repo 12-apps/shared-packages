@@ -5,6 +5,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
 import { Dialog, DialogActions,DialogContent, DialogHeader } from './Dialog';
+import { placeByWidth } from './Dialog.placement';
+import { DIALOG_COLUMN } from './Dialog.placement.metrics';
 import { SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Dialog> = {
@@ -876,6 +878,63 @@ export const SidePanel: Story = {
           <DialogActions>
             <Button onClick={() => setOpen(false)}>Close</Button>
             <Button variant="contained" onClick={() => setOpen(false)}>Send message</Button>
+          </DialogActions>
+        </Dialog>
+      </>
+    );
+  },
+};
+
+/**
+ * `placement={placeByWidth()}`: the screen under 390px, a sheet at the foot to
+ * 899px, the panel on the end edge from 900px, on the page's ground, with
+ * `topOffset` left free above it. Resize the canvas across 390px and 900px.
+ */
+export const PlacedByWidth: Story = {
+  args: { open: false, children: null, showCloseButton: false },
+  render: (args) => {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button variant="contained" onClick={() => setOpen(true)}>Open placed dialog</Button>
+        <Dialog {...args} open={open} placement={placeByWidth({ topOffset: 40, endWidth: 420 })} onClose={() => setOpen(false)}>
+          <DialogContent>
+            <Typography variant="h6" component="h2">Lemonade</Typography>
+            <Typography color="text.secondary">Pressed to order, with mint.</Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setOpen(false)}>Close</Button>
+            <Button variant="contained" onClick={() => setOpen(false)}>Add</Button>
+          </DialogActions>
+        </Dialog>
+      </>
+    );
+  },
+};
+
+export const PlacedInColumns: Story = {
+  args: { open: false, children: null, showCloseButton: false },
+  render: (args) => {
+    const [open, setOpen] = useState(false);
+    const [looking, setLooking] = useState(false);
+    const placement = placeByWidth({ columns: { media: 340, content: 420, wideMedia: 440 }, footerHidden: looking });
+    return (
+      <>
+        <Button variant="contained" onClick={() => setOpen(true)}>Open dialog in columns</Button>
+        <Dialog {...args} open={open} placement={placement} aria-labelledby="placed-columns-title" onClose={() => setOpen(false)}>
+          <Box {...DIALOG_COLUMN.close}>
+            <Button onClick={() => setOpen(false)}>Close</Button>
+          </Box>
+          <Box {...DIALOG_COLUMN.media} sx={{ overflowY: 'auto', p: 2 }}>
+            <Box sx={{ aspectRatio: '1', bgcolor: 'action.hover' }} />
+          </Box>
+          <Box {...DIALOG_COLUMN.content} sx={{ overflowY: 'auto', px: 2, pt: 7 }}>
+            <Typography variant="h6" component="h2" id="placed-columns-title">Lemonade</Typography>
+            <Typography color="text.secondary">Pressed to order, with mint.</Typography>
+            <Button onClick={() => setLooking((now) => !now)}>{looking ? 'Show the footer' : 'Fold the footer'}</Button>
+          </Box>
+          <DialogActions>
+            <Button variant="contained" onClick={() => setOpen(false)}>Add</Button>
           </DialogActions>
         </Dialog>
       </>

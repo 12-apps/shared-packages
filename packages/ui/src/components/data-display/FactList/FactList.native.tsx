@@ -9,6 +9,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text } from '../../typography/Text/Text.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextRuns } from '../../../platform/text-children';
+import { ownWords } from '../../../platform/words-around';
 
 /**
  * The native `FactList`: Yoga has no grid, so the list measures itself and
@@ -26,7 +27,7 @@ export const FactList: React.FC<FactListProps> = ({ facts, stackBelow = FACT_LIS
     const measured = event.nativeEvent.layout.width;
     setLabels((was) => (was[key] === measured ? was : { ...was, [key]: measured }));
   };
-  return (
+  return ownWords(
     <View
       role="list"
       testID={resolveTestId(testIdProps)}

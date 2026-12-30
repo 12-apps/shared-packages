@@ -7,12 +7,14 @@ import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
+import { AuditTrailView } from './AuditTrailView';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
 import { RbacView } from './RbacView';
 import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
+import { DialogPlacementSection } from './DialogPlacementSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FeatureFlagsSection } from './FeatureFlagsSection';
 import { FormKinds } from './FormKinds';
@@ -26,6 +28,7 @@ import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
 import { ProductResearchView } from './ProductResearchView';
+import { AuthScreensSection } from './AuthScreensSection';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -46,13 +49,16 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'email-previews': () => <EmailPreviewsSection />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
+  'audit-trail': () => <AuditTrailView fontScale={Number(queryParam('fontScale')) || undefined} />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  'dialog-placement': () => <DialogPlacementSection />,
   route: () => <RouteSections />,
   shell: (mode) => <ShellSection mode={mode} />,
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
+  'auth-screens': () => <AuthScreensSection />,
   'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
 };
 
@@ -98,6 +104,7 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=dialog-placement` is a `Dialog` placed by the window's width.
  * `?view=route` is a route that crashes and a list with no address bar
  * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=shell` is the shell of an app (`@12-apps/app-shell/react`), whose
@@ -106,6 +113,7 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=integration-log` renders the diagnostics screen of
  * `@12-apps/integration-log-ui` alone.
+ * `?view=audit-trail` renders the trail of `@12-apps/audit` alone.
  * `?view=product-research` renders the research screens of
  * `@12-apps/product-research-ui`, `&read=fails` a research that cannot be read.
  * `?view=email-previews` renders the mail preview page of
@@ -114,7 +122,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * mounted at the root. `?view=notifications` is the bell, the panel and the
  * preferences screen of `@12-apps/notifications/react`, the same way.
  * `?view=feature-flags` is the management screen of
- * `@12-apps/feature-flags/react`. The toast container and the
+ * `@12-apps/feature-flags/react`. `?view=auth-screens` renders the screens of
+ * `@12-apps/auth/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */
