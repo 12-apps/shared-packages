@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Dimensions, ScrollView, Text, View } from 'react-native';
+import { Dimensions, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -386,5 +386,82 @@ describe.each([
     for (const footerHidden of [false, true, false, undefined]) view.rerender(toggled(footerHidden));
     expect(mounts.sort()).toEqual([...ids].sort());
     expect(ids.map((id) => screen.getByTestId(id).textContent)).toEqual(ids.map(() => '1'));
+  });
+});
+
+describe('Dialog placement switched on and off (native)', () => {
+  const mounts: string[] = [];
+  const Kept = ({ id }: { id: string }) => {
+    const [presses, setPresses] = React.useState(0);
+    React.useEffect(() => {
+      mounts.push(id);
+    }, [id]);
+    return (
+      <Text testID={id} onPress={() => setPresses(presses + 1)}>
+        {presses}
+      </Text>
+    );
+  };
+  const ids = ['in-view', 'in-content', 'bare'];
+  const body = [
+    <View key="view">
+      <Kept id="in-view" />
+    </View>,
+    <DialogContent key="content">
+      <Kept id="in-content" />
+    </DialogContent>,
+    <Kept key="bare" id="bare" />,
+  ];
+  const UnderPhone = () => {
+    const { width } = useWindowDimensions();
+    return (
+      <Dialog open showCloseButton={false} placement={width >= 900 ? undefined : placeByWidth()}>
+        {body}
+      </Dialog>
+    );
+  };
+
+  it('keeps what each child holds when the window takes the placement off and on', () => {
+    mounts.length = 0;
+    setWindow(1280, 800);
+    render(<UnderPhone />);
+    for (const id of ids) fireEvent.click(screen.getByTestId(id));
+    setWindow(390, 800);
+    setWindow(1280, 800);
+    expect(mounts.sort()).toEqual([...ids].sort());
+    expect(ids.map((id) => screen.getByTestId(id).textContent)).toEqual(ids.map(() => '1'));
+  });
+
+  it('leaves the children of a dialog with no placement as written, so a footer fold arriving remounts them', () => {
+    mounts.length = 0;
+    setWindow(390, 800);
+    const drawn = (placement: ReturnType<typeof placeByWidth> | undefined) => (
+      <Dialog open showCloseButton={false} placement={placement}>
+        {body}
+      </Dialog>
+    );
+    const view = render(drawn(undefined));
+    view.rerender(drawn(placeByWidth({ footerHidden: false })));
+    expect(mounts.filter((id) => id === 'bare')).toHaveLength(2);
+  });
+
+  it('opens a fragment: its footer folds and a row in its View stays', () => {
+    setWindow(390, 800);
+    render(
+      <Dialog open showCloseButton={false} placement={placeByWidth({ footerHidden: true })}>
+        <>
+          <View>
+            <Text>row words</Text>
+            <DialogActions testID="in-box">
+              <View />
+            </DialogActions>
+          </View>
+          <DialogActions testID="grouped">
+            <View />
+          </DialogActions>
+        </>
+      </Dialog>,
+    );
+    expect([styleOf('in-box').display, styleOf('grouped').display]).toEqual(['flex', 'none']);
   });
 });

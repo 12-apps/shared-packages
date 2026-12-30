@@ -74,13 +74,12 @@ function columnsPaper(
   return { width: endWidth ?? mediaWidth + content + right, paddingRight: content + right };
 }
 
-/** What `columns` and `footerHidden` ask of the panel at this width. */
+/** What `columns` asks of the panel at this width. */
 function arranged(
-  { columns, footerHidden, endWidth }: DialogPlacementOptions,
+  { columns, endWidth }: DialogPlacementOptions,
   { width, end, right, bottom = 0 }: { width: number; end: boolean; right: number; bottom: number | undefined },
 ) {
   return {
-    footerHidden: footerHidden && !end,
     columns: columns && aroundColumns(columns.content, end, right, bottom),
     paper: end && columns ? columnsPaper(columns, width, right, endWidth) : null,
   };
@@ -99,7 +98,8 @@ export function placeByWidth(options: DialogPlacementOptions = {}): DialogPlacem
     const radius = foot ? look.radius : 0;
     const split = arranged(options, { width, end, right, bottom: safeBottom });
     return {
-      footerHidden: split.footerHidden,
+      // There only when the options name it, at any value: `Dialog` then tells each box's own row from its footer.
+      ...('footerHidden' in options && { footerHidden: options.footerHidden && !end }),
       columns: split.columns,
       radius,
       squareFoot: true,

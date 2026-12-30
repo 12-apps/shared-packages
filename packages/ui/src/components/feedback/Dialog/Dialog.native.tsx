@@ -17,7 +17,6 @@ import {
   DIALOG_PULSE,
   DIALOG_SIDE_PANEL_FROM_PX,
 } from './Dialog.metrics';
-import type { DialogPlacement } from './Dialog.placement.native';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -144,11 +143,11 @@ function columnsOf(theme: UiTheme, children: React.ReactNode, columns: NonNullab
 function bodyUnder(
   theme: UiTheme,
   children: React.ReactNode,
-  { look, placement, hug, hasTitle }: { look: DialogLook; placement: DialogPlacement | undefined; hug: boolean; hasTitle: boolean },
+  { look, hug, hasTitle }: { look: DialogLook; hug: boolean; hasTitle: boolean },
 ): React.JSX.Element {
   const folded = Boolean(look.footerHidden);
-  // Asked of the prop, not of the look: nothing the window or an option changes may remount a child.
-  const kept = placement ? keepingRows(children, folded) : children;
+  // Asked of the key, not of its value: neither the window nor `footerHidden` changing may remount a child.
+  const kept = 'footerHidden' in look ? keepingRows(children, folded) : children;
   const body = look.columns ? columnsOf(theme, children, look.columns, folded) : bodyOf(theme, kept, { hasTitle, hug });
   return (
     <PaperHugsContext.Provider value={hug}>
@@ -244,7 +243,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
                   dataTestId={testID}
                 />
               ) : null}
-              {bodyUnder(theme, children, { look: { ...look, columns }, placement, hug, hasTitle: Boolean(title) })}
+              {bodyUnder(theme, children, { look: { ...look, columns }, hug, hasTitle: Boolean(title) })}
             </DialogTitledContext.Provider>
           </View>
         );
