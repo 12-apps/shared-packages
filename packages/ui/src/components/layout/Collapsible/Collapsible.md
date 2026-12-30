@@ -67,6 +67,26 @@ function MyCollapsible() {
 | expanded | boolean | false | Current expanded state |
 | className | string | - | CSS class name |
 
+### CollapsibleChevron Props
+
+The chevron of a toggle the caller draws (a row, a `Button`): it points down, and
+turns to point up while `open`. It turns in 150 ms, or at once for a person who
+asked for less motion. It is hidden from a screen reader: the state is the
+toggle's own `aria-expanded`.
+
+```tsx
+<Button variant="text" aria-expanded={open} onClick={toggle} iconPosition="right" icon={<CollapsibleChevron open={open} />}>
+  Order total
+</Button>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| open | boolean | required | Whether what it stands beside is open |
+| size | `Icon`'s `size` | `'sm'` (20px) | The glyph's size |
+| color | `Icon`'s `color` | `'neutral'` | The theme's secondary text ink; `inherit` takes the label's |
+| ink | `Icon`'s `ink` | - | The step of a house `color` that is drawn |
+
 ### CollapsibleContent Props
 
 | Prop | Type | Default | Description |
