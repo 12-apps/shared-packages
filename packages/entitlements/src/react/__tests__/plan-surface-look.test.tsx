@@ -130,7 +130,7 @@ it('parts the detail of a line from its label', async () => {
 it('says on the toggle what a press shows', async () => {
   await mountPlan();
   const toggle = screen.getByTestId('plan-status-toggle');
-  expect(toggle.textContent).toBe(EN_US_ENTITLEMENTS_WEB_COPY.page.statusShowAll({ count: 1 }));
+  expect(toggle.textContent).toBe(EN_US_ENTITLEMENTS_WEB_COPY.planPage.statusShowAll({ count: 1 }));
   fireEvent.click(toggle);
-  expect(toggle.textContent).toBe(EN_US_ENTITLEMENTS_WEB_COPY.page.statusShowBlocked);
+  expect(toggle.textContent).toBe(EN_US_ENTITLEMENTS_WEB_COPY.planPage.statusShowBlocked);
 });
