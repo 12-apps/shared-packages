@@ -77,7 +77,7 @@ function town(kind: StoreKind, knowsKinds = true) {
     return Infinity;
   };
   const untoldDue = async () => (await base.store.due(base.now(), 10_000)).filter((row) => row.settledAt !== null).length;
-  return { later: base.later, now: base.now, retrier, recorded, broken, down, reading, sent, told, statements, pay, minute, owe, waited, untoldDue };
+  return { later: base.later, now: base.now, store: base.store, retrier, recorded, broken, down, reading, sent, told, statements, pay, minute, owe, waited, untoldDue };
 }
 
 describe.each(KINDS)('the sweep with paid refunds waiting to be told (%s store)', (kind) => {
@@ -187,6 +187,25 @@ describe.each(KINDS)('the sweep with paid refunds waiting to be told (%s store)'
     sim.statements.length = 0;
     await sim.retrier.runDue();
     expect(sim.statements.filter((name) => name === 'due')).toHaveLength(3);
+  });
+
+  it('the store reads one kind apart: the owed oldest first, the paid ones, adopted or not, newest first', async () => {
+    const sim = town(kind);
+    for (const name of ['sent', 'adopted']) {
+      await sim.pay(name, true);
+      sim.later(SEC);
+    }
+    const row = await sim.store.find(WHOLE.provider, 'adopted', WHOLE.subject);
+    expect(await sim.store.saveIf({ ...row!, settledHow: 'ADOPTED' }, row!.version)).toBeTruthy();
+    for (const name of ['older', 'newer']) {
+      await sim.owe(name);
+      sim.later(SEC);
+    }
+    sim.later(3 * MIN);
+    const names = async (only?: 'OWED' | 'UNTOLD') => (await sim.store.due(sim.now(), 10, only)).map((due) => due.providerChargeId);
+    expect(await names('OWED')).toEqual(['older', 'newer']);
+    expect(await names('UNTOLD')).toEqual(['adopted', 'sent']);
+    expect((await names()).sort()).toEqual(['adopted', 'newer', 'older', 'sent']);
   });
 
   it('a store that knows no kinds: no row is run beyond its limit, none twice, and all are told in the end', async () => {
