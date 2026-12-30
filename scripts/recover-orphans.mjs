@@ -66,14 +66,14 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-import { newestPublished, publishDirs, releaseState } from "./lib/release-state.mjs";
+import { ageMinutes, newestPublished, orphanMinAge, publishDirs, releaseState } from "./lib/release-state.mjs";
 
 const DIRS = publishDirs();
 const ENABLED = process.env.RELEASE_AUTO_RECOVER !== "false";
-// An override that is not a whole number of minutes falls back to 30: a NaN
-// floor would compare false against every age and switch the guard off.
-const MIN_AGE_RAW = Number.parseInt(process.env.RELEASE_ORPHAN_MIN_AGE_MIN ?? "", 10);
-const MIN_AGE_MIN = Number.isFinite(MIN_AGE_RAW) && MIN_AGE_RAW >= 0 ? MIN_AGE_RAW : 30;
+// The floor and the age it is compared against live in lib/release-state.mjs,
+// shared with release-heal.mjs, which starts the CD this runs in: one guard for
+// one deletion, not two that could drift apart.
+const MIN_AGE_MIN = orphanMinAge();
 const REPO = process.env.GITHUB_REPOSITORY ?? "";
 const TOKEN = process.env.GITHUB_TOKEN ?? "";
 
@@ -125,20 +125,6 @@ async function findRelease(tag) {
 async function deleteRelease({ id }) {
   const gone = await api(`/releases/${id}`, { method: "DELETE" });
   return gone.ok ? "deleted the GitHub Release" : `could not delete the GitHub Release (HTTP ${gone.status})`;
-}
-
-/**
- * Minutes since a GitHub Release's `published_at`, or null when there is
- * nothing to measure from — no Release, or one somehow missing the field.
- *
- * `published_at` and not `created_at` — see the file header for why the two
- * are not interchangeable here.
- */
-function ageMinutes(release) {
-  if (!release?.published_at) return null;
-  const publishedAt = Date.parse(release.published_at);
-  if (Number.isNaN(publishedAt)) return null;
-  return (Date.now() - publishedAt) / 60_000;
 }
 
 /**

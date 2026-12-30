@@ -153,6 +153,7 @@ async function alert({ plan, issues = [], env = {}, createStatus = 201 }) {
         PUBLISH_WEDGED: "",
         PUBLISH_INCOMPLETE: "",
         PUBLISH_ACCEPTED: "",
+        HEAL_EXHAUSTED: "",
         RELEASE_JOB_STATUS: "",
         ...env,
       },
@@ -205,6 +206,23 @@ check(
   "the issue carries the marker that lets the next run find it",
   (opened.creations[0]?.body ?? "").includes(MARKER),
   "without the marker every later run files a NEW issue for the same outage",
+);
+
+// ── The hourly heal spent its 3 attempts: say so, with the run, in the headline ─
+const HEAL_RUN = "https://github.com/12-apps/shared-packages/actions/runs/52800000001";
+const healSpent = await alert({ plan: STUCK, env: { HEAL_EXHAUSTED: `auth-v1.22.0=${HEAL_RUN}` } });
+// The whole line of the issue body, compared exactly: the tag and the run URL,
+// each in its place (`creations[].body` is the raw JSON request).
+const HEAL_LINE = `- \`auth-v1.22.0\` — last heal run: ${HEAL_RUN}`;
+check(
+  "a tag whose hourly heal failed is named with the failed run's URL",
+  `${JSON.parse(healSpent.creations[0]?.body ?? "{}").body ?? ""}`.split("\n").some((line) => line === HEAL_LINE),
+  `release-heal.mjs alerts through this script; the reader needs the run that failed. Body:\n    ${healSpent.creations[0]?.body}`,
+);
+check(
+  "and the alert says the next merge's CD will still re-cut it",
+  /next merge/i.test(healSpent.creations[0]?.body ?? "") && /next merge/i.test(healSpent.output),
+  `the headline is what Slack and the commit status carry. Output:\n    ${healSpent.output}`,
 );
 
 // ── The same package, still stuck, with the alert already open ──────────────
