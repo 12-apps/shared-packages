@@ -4,6 +4,8 @@
  * writes, the refusals told in their own row and the test ids are a
  * browser's; a value is copied by the device's clipboard.
  */
+import { Box } from '@12-apps/ui/layout/Box';
+import { UiProvider } from '@12-apps/ui/provider';
 import { copyText } from '@12-apps/ui/utility/copyText';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +19,7 @@ import {
   type TenantDomainsCopy,
 } from '../domains/react';
 import { titled } from '../domains/react/platform';
+import { statusContrast } from './status-chip-contrast';
 import { unhandledDuring } from './unhandled-during';
 
 vi.mock('@12-apps/ui/utility/copyText', () => ({ copyText: vi.fn(async () => true) }));
@@ -168,4 +171,29 @@ describe('the domains card on a device', () => {
   it('gives a device no title: it has no pointer to show one', () => {
     expect(titled('words')).toEqual({});
   });
+});
+
+describe('the status pill on a device', () => {
+  const LIVE = item('live', { status: 'ACTIVE', dnsPointsHere: true });
+  const PILLS = [['waiting', NEW], ['active', LIVE]] as const;
+
+  for (const mode of ['light', 'dark'] as const)
+    for (const [word, domain] of PILLS)
+      it(`reads at 4.5:1 while ${word}, in ${mode}`, () => {
+        render(
+          <UiProvider theme={{ mode }}>
+            <Box bg="paper" dataTestId="paper">
+              <DomainsCard
+                domains={[domain]}
+                removed={[]}
+                dnsTargets={[]}
+                disabled={false}
+                copy={PACK}
+                writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run: vi.fn(), remove: async () => undefined }}
+              />
+            </Box>
+          </UiProvider>,
+        );
+        expect(statusContrast('paper')).toBeGreaterThanOrEqual(4.5);
+      });
 });

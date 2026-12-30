@@ -198,6 +198,12 @@ const READY: TenantOverviewRead = {
   values: { harbour: { visits: 1200, open: 1 }, pier: { visits: 80, open: 1 }, beach: { visits: 340, open: 0 }, hill: { visits: 95, open: 1 } },
   notices: NOTICES,
 };
+/** Every place under a name of several lines, and a unit with a seven-digit figure. */
+const LONG_NAMES: TenantOverviewRead = {
+  ...READY,
+  places: PLACES.map((each) => ({ ...each, name: `${each.name}: Northern workshop and members lounge, second floor` })),
+  values: { ...READY.values, harbour: { visits: 1200000, open: 1 } },
+};
 
 const { NetworkOverview } = createWebTenantOverview({
   isEnabled: () => true,
@@ -209,12 +215,12 @@ const { NetworkOverview } = createWebTenantOverview({
   urgency: ['late', 'closed'],
 });
 
-/** `state` is `empty` (a group with no workspace), `loading`, `failed`, or a network with everything in it. */
+/** `state` is `empty` (a group with no workspace), `loading`, `failed`, `long` (long names, a long figure), or a network with everything in it. */
 function Overview({ state, say }: { state: string; say: (text: string) => void }): React.JSX.Element {
   const [placeId, setPlaceId] = React.useState<string | null>(state === 'empty' ? 'spare' : null);
   const [failed, setFailed] = React.useState(state === 'failed');
   const read: TenantOverviewRead =
-    state === 'loading' ? { state } : failed ? { state: 'failed', onRetry: () => setFailed(false) } : READY;
+    state === 'loading' ? { state } : failed ? { state: 'failed', onRetry: () => setFailed(false) } : state === 'long' ? LONG_NAMES : READY;
   return (
     <NetworkOverview
       read={read}

@@ -115,17 +115,25 @@ const cutTexts = (page: Page): Promise<string[]> =>
   page.locator('[dir="auto"]:not(input, textarea):visible').evaluateAll((all) =>
     all
       .filter((text) => {
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        const drawn = range.getBoundingClientRect();
+        // Word by word: the space a line breaks at hangs past its end, and nothing is drawn there.
+        const words: DOMRect[] = [];
+        const nodes = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+        while (nodes.nextNode()) {
+          for (const word of (nodes.currentNode.textContent ?? '').matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(nodes.currentNode, word.index);
+            range.setEnd(nodes.currentNode, word.index + word[0].length);
+            words.push(...Array.from(range.getClientRects()));
+          }
+        }
         const around = (box: Element | null): Element[] => (box === null || box === document.body ? [] : [box, ...around(box.parentElement)]);
         const boxes = around(text);
         const scroller = boxes.findIndex((box) => ['auto', 'scroll'].includes(getComputedStyle(box).overflowY));
         return boxes.some((box, at) => {
           const { overflowX, overflowY } = getComputedStyle(box);
           const edge = box.getBoundingClientRect();
-          const sideways = drawn.left < edge.left - 1 || drawn.right > edge.right + 1;
-          const upOrDown = drawn.top < edge.top - 1 || drawn.bottom > edge.bottom + 1;
+          const sideways = words.some((drawn) => drawn.left < edge.left - 1 || drawn.right > edge.right + 1);
+          const upOrDown = words.some((drawn) => drawn.top < edge.top - 1 || drawn.bottom > edge.bottom + 1);
           const beforeScroller = scroller === -1 || at < scroller;
           return (overflowX !== 'visible' && sideways) || (beforeScroller && overflowY !== 'visible' && upOrDown);
         });
@@ -166,3 +174,74 @@ test('keeps every word and every button with the text doubled at 320 px', async 
   await holdsDoubled(page, ['tenant-overview-see-n1', 'tenant-overview-toggle-coast', 'tenant-overview-open-coast']);
   await shot('doubled-network');
 });
+
+/** The table's names and figures whose words leave the card's inner edge, and the figures drawn on more than one line. */
+const strayCells = (page: Page): Promise<string[]> =>
+  page.getByTestId('tenant-overview-table').evaluate((card) => {
+    const edge = card.querySelector('[data-testid="tenant-overview-rows"]')!.getBoundingClientRect();
+    // Word by word: the space a line breaks at hangs past its end, and nothing is drawn there.
+    const words = (text: Element): DOMRect[] => {
+      const node = text.firstChild!;
+      return Array.from((node.textContent ?? '').matchAll(/\S+/g)).flatMap((word) => {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        return Array.from(range.getClientRects());
+      });
+    };
+    const all = Array.from(card.querySelectorAll('[data-testid^="tenant-overview-name-"], [data-testid^="tenant-overview-cell-"]'));
+    return all.flatMap((text) => {
+      const boxes = words(text);
+      const name = text.getAttribute('data-testid') ?? '';
+      const leaves = boxes.length === 0 || boxes.some((box) => box.left < edge.left - 1 || box.right > edge.right + 1);
+      const splits = name.includes('-cell-') && new Set(boxes.map((box) => Math.round(box.top))).size > 1;
+      return [...(leaves ? [`${name} leaves the card`] : []), ...(splits ? [`${name} splits`] : [])];
+    });
+  });
+
+/** How far each figure's right edge is from its column header's. */
+const offHeader = (page: Page, header: string, figure: string): Promise<number[]> =>
+  page.getByTestId('tenant-overview-table').evaluate(
+    (card, [title, key]) => {
+      const head = Array.from(card.querySelectorAll('[dir="auto"]')).find((one) => one.textContent === title);
+      const right = head?.getBoundingClientRect().right ?? Number.NaN;
+      return Array.from(card.querySelectorAll(`[data-testid$="-${key}"][data-testid^="tenant-overview-cell-"]`)).map((one) =>
+        Math.abs(one.getBoundingClientRect().right - right),
+      );
+    },
+    [header, figure] as const,
+  );
+
+for (const width of [320, 390]) {
+  for (const state of ['all', 'long']) {
+    test(`keeps each name and each whole figure in the card at ${String(width)} px, ${state}`, async ({ page }, testInfo) => {
+      const shot = async (name: string): Promise<void> => testInfo.attach(name, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+      await open(page, width, `&screen=network&state=${state}`);
+      await page.getByTestId('tenant-overview-toggle-inland').click();
+      await expect(page.getByTestId('tenant-overview-name-hill')).toBeVisible();
+      await shot('normal');
+      expect(await strayCells(page)).toEqual([]);
+      for (const [header, figure] of [['Visits', 'visits'], ['Open', 'open']] as const) {
+        const offsets = await offHeader(page, header, figure);
+        expect(offsets.length).toBeGreaterThan(0);
+        for (const offset of offsets) expect(offset).toBeLessThanOrEqual(1);
+      }
+
+      await doubleText(page);
+      await shot('doubled');
+      expect(await strayCells(page)).toEqual([]);
+      expect(await cutTexts(page)).toEqual([]);
+      expect(await rightEdge(page)).toBeLessThanOrEqual(width);
+      await page.getByTestId('tenant-overview-open-hill').click({ trial: true });
+
+      // The open place: its path, its title and its own table, their texts doubled as they come.
+      await page.getByTestId('tenant-overview-open-coast').click();
+      await expect(page.getByTestId('tenant-overview-path-all')).toBeVisible();
+      await doubleText(page);
+      await shot('doubled-place');
+      expect(await strayCells(page)).toEqual([]);
+      expect(await cutTexts(page)).toEqual([]);
+      expect(await rightEdge(page)).toBeLessThanOrEqual(width);
+    });
+  }
+}

@@ -157,10 +157,9 @@ function AnswersLine({ domain }: { domain: TenantDomainItem }): JSX.Element | nu
 
 /**
  * The status pill: amber while it waits or does not answer here yet, green
- * once it serves. OUTLINED, not `soft`: the soft chip inks its label with the
- * colour's dark step, which sinks on a night ground; the outline inks it with
- * the colour's main, measured for text on both grounds. A long label takes a
- * second line rather than lose its end; its title carries the words whole too.
+ * once it serves. `soft` holds its words at 4.5:1 on its own ground, by day
+ * and by night. A long label takes a second line rather than lose its end; its
+ * title carries the words whole too.
  */
 function StatusChip({ domain }: { domain: TenantDomainItem }): JSX.Element {
   const { copy } = useDomainsScreen();
@@ -168,7 +167,7 @@ function StatusChip({ domain }: { domain: TenantDomainItem }): JSX.Element {
   const label = statusLabelFor(domain, copy.records);
   return (
     <Box component="span" direction="row" maxWidth="100%" {...titled(label)}>
-      <Chip wrapLabel label={label} size="sm" variant="outlined" color={serving ? 'success' : 'warning'} dataTestId="domain-status" />
+      <Chip wrapLabel label={label} size="sm" variant="soft" color={serving ? 'success' : 'warning'} dataTestId="domain-status" />
     </Box>
   );
 }

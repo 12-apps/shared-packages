@@ -69,4 +69,15 @@ describe('the network overview on a device', () => {
     overview(READY, 'hollow');
     expect(screen.getByTestId('tenant-overview-empty').textContent).toContain(COPY.emptyBody);
   });
+
+  it('lets a long name wrap and keeps a figure whole, under its column', () => {
+    overview();
+    const name = screen.getByTestId('tenant-overview-open-u4');
+    expect(getComputedStyle(name).flexShrink).toBe('1');
+    expect(getComputedStyle(name.parentElement!).flexShrink).toBe('1');
+    const cell = getComputedStyle(screen.getByTestId('tenant-overview-cell-u4-sales').parentElement!);
+    // The column's width is the cell's floor, not its size: a text the reader made larger takes the room it needs.
+    expect(cell.minWidth).toBe('80px');
+    expect(cell.width).not.toBe('80px');
+  });
 });
