@@ -3,7 +3,7 @@
  * brand's red. Light mode takes the darker step, night the lighter one, as the rail's active row does.
  */
 import { alpha, createTheme, ThemeProvider } from '@mui/material/styles';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { SettingsSectionChips } from '../SettingsSectionChips';
@@ -84,7 +84,10 @@ describe('the down chip word (FUT-9525)', () => {
     const chipCss = styleTextOf(screen.getByTestId('settings-chip-domains'));
     expect(chipCss).toContain(`background-color:${norm(errorFill)}`);
     expect(chipCss).toContain(`border:1pxsolid${norm(alpha(theme.palette.error.main, 0.5))}`);
-    // A chip with no word draws no word element at all.
-    expect(screen.queryByTestId('settings-chip-status-text-branding')).toBeNull();
+    // A chip with no word draws no word element at all: the branding chip is there, with its marker, and no word.
+    const branding = screen.getByTestId('settings-chip-branding');
+    expect(branding).toBeInTheDocument();
+    expect(within(branding).getByTestId('settings-chip-status-branding')).toBeInTheDocument();
+    expect(within(branding).queryAllByTestId('settings-chip-status-text-branding')).toHaveLength(0);
   });
 });

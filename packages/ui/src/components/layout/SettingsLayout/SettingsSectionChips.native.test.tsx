@@ -9,7 +9,7 @@ import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import type { SettingsNavItem } from './SettingsLayout.base';
-import { chipTextStyle } from './SettingsLayout.look.native';
+import { chipTextStyle, statusWordStyle } from './SettingsLayout.look.native';
 import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -180,7 +180,12 @@ describe('SettingsSectionChips (native)', () => {
     expect(screen.getByTestId('s-chip-status-domains')).toHaveAttribute('data-status', 'down');
     const mark = getComputedStyle(screen.getByTestId('s-chip-status-domains').firstElementChild!);
     expect([mark.width, mark.backgroundColor]).toEqual(['10px', css(palette.danger.main)]);
-    expect(screen.getByTestId('s-chip-status-text-domains')).toHaveTextContent(/^Parou$/);
+    const word = screen.getByTestId('s-chip-status-text-domains');
+    expect(word).toHaveTextContent(/^Parou$/);
+    const theme = createUiTheme({ mode });
+    const red = css(String(statusWordStyle(theme, 'error').color));
+    expect(red).not.toBe(css(String(statusWordStyle(theme, 'warning').color)));
+    expect(getComputedStyle(word).color).toBe(red);
   });
 
   it('washes a chip while it is pressed', () => {
