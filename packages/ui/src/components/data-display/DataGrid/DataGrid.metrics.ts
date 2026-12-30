@@ -8,7 +8,7 @@
 export const GRID_ROW_HEIGHT = 52;
 /** The header row's height, unless `headerHeight` says. */
 export const GRID_HEADER_HEIGHT = 56;
-/** The loading, error and empty placeholders' height. */
+/** The loading, error and empty placeholders' least height: taller content grows them. */
 export const GRID_PLACEHOLDER_HEIGHT = 200;
 
 /** `compact` scales a row by this, never below {@link GRID_COMPACT_MIN_ROW}. */
