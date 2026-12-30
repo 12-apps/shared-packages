@@ -92,8 +92,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
         closeLabel={closeLabel}
         showSkeleton={showSkeleton}
         loadingText={loadingText}
-        titleId={titleId}
-        descId={descId}
+        titleId={titleId} descId={descId}
         navigationTitle={navigationTitle}
         hideClose={hideClose}
         hideHeader={Boolean(hideHeader) && isRoot}
@@ -104,8 +103,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
         content={content}
         modalActions={modalActions}
         hasMobileActions={hasMobileActions}
-        gutter={gutter}
-        fillContent={fillContent}
+        gutter={gutter} fillContent={fillContent}
         rtl={rtl}
         dataTestId={dataTestId}
       />

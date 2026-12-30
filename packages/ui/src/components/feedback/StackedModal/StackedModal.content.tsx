@@ -22,7 +22,7 @@ export const testId = (base: string | undefined, suffix: string): string | undef
 export const StackedModalActions: FC<{ children?: ReactNode }> = ({ children }) => <>{children}</>;
 
 /** `StackedModalContent`'s inset in spacing steps, when the panel names no `gutter`. */
-const CONTENT_GUTTER = 3;
+const CONTENT_STEPS = 3;
 
 /** How a panel wants the content inside it to stand. */
 export type PanelFrame = Pick<StackedModalProps, 'gutter' | 'fillContent'>;
@@ -30,10 +30,10 @@ export type PanelFrame = Pick<StackedModalProps, 'gutter' | 'fillContent'>;
 /** Each panel sets its own, so one opened from inside another starts from the default. */
 export const PanelFrameContext = createContext<PanelFrame>({});
 
-/** The content's inset in spacing steps: all round, and at the bottom. */
-export const contentInset = ({ gutter = CONTENT_GUTTER, fillContent }: PanelFrame): { all: number; bottom: number } => ({
+/** The content's inset in spacing steps: all round, and at the foot. */
+export const contentInset = ({ gutter = CONTENT_STEPS, fillContent }: PanelFrame): { all: number; foot: number } => ({
   all: gutter,
-  bottom: fillContent ? 0 : gutter,
+  foot: fillContent ? 0 : gutter,
 });
 
 /** Separates the `StackedModalActions` subtree from the rest of the content. */

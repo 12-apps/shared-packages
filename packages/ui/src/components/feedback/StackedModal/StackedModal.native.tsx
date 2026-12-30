@@ -45,6 +45,7 @@ import {
   STACKED_MODAL_SPINNER_PX,
   stackedPanelWidthPx,
 } from './StackedModal.metrics';
+import { ContentSkeleton } from './StackedModal.skeleton.native';
 import { useCloseHandlers, useModalRole, usePanelPlace, useSkeleton } from './StackedModal.stack';
 import type { StackedModalProps } from './StackedModal.types';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
@@ -210,21 +211,6 @@ function LoadingOverlay({ loadingText, dataTestId }: { loadingText?: string; dat
   );
 }
 
-/** The skeleton under the loading veil: the web's title bar, two lines and a block. */
-function ContentSkeleton(): React.JSX.Element {
-  const theme = useUiTheme();
-  const tint = { backgroundColor: theme.palette.action.hover, borderRadius: theme.spacing(0.5) };
-  const { all } = contentInset(React.useContext(PanelFrameContext));
-  return (
-    <View style={{ padding: theme.spacing(all), gap: theme.spacing(1) }}>
-      <View style={[tint, { width: '60%', height: 32 }]} />
-      <View style={[tint, { height: 16 }]} />
-      <View style={[tint, { height: 16 }]} />
-      <View style={[tint, { height: 200, marginTop: theme.spacing(1) }]} />
-    </View>
-  );
-}
-
 type ResolvedProps = StackedModalNativeProps & { modalId: string };
 
 function usePanel(props: ResolvedProps) {
@@ -372,8 +358,8 @@ export interface StackedModalContentProps extends Omit<ViewProps, 'style'> {
 export function StackedModalContent({ children, style, ...rest }: StackedModalContentProps): React.JSX.Element {
   const theme = useUiTheme();
   const frame = React.useContext(PanelFrameContext);
-  const { all, bottom } = contentInset(frame);
-  const inset = { padding: theme.spacing(all), paddingBottom: theme.spacing(bottom) };
+  const { all, foot } = contentInset(frame);
+  const inset = { padding: theme.spacing(all), paddingBottom: theme.spacing(foot) };
   return (
     <View style={[inset, frame.fillContent ? styles.filled : null, style]} {...rest}>
       {renderTextChildren(children, muiTypeStyle(theme, 'body1'))}
