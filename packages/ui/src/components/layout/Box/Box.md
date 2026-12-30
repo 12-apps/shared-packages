@@ -307,6 +307,11 @@ on the mix of its paper and the fill.
 A see-through wash a part of the package lays on the fill (a `section` `Card`, a
 `Banner`, a chosen card of a `RadioGroup`) is counted with it.
 
+A `Box` that states no ground adds nothing to the tree for one. Where the ground
+comes and goes, write the prop with a value that may be `undefined`,
+`bg={on ? 'primary' : undefined}`, not a spread that leaves it out: a fill that arrives
+by a prop the `Box` did not have mounts the content again, and its state starts over.
+
 **A paper you paint yourself inside a filled `Box` keeps the fill's ink.** No one
 knows of a ground drawn with `sx`, a `style`, a raw `Paper` or a raw `View`: plain
 words and `Text` on it take the ink of the fill, and so do a label and a helper, so

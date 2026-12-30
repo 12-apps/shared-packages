@@ -16,6 +16,11 @@ export function useInside(contents: Theme, muiTheme: Theme): object {
   }, [outer, contents, muiTheme]);
 }
 
+/** Content that reads `contents`, handed by a surface whose own theme is `muiTheme` ({@link useInside}). */
+export function Inside({ contents, muiTheme, children }: { contents: Theme; muiTheme: Theme; children: React.ReactNode }): React.JSX.Element {
+  return <ThemeContext.Provider value={useInside(contents, muiTheme)}>{children}</ThemeContext.Provider>;
+}
+
 /**
  * What a dialog or a menu opens in: its paper is the page's, whatever fill it was opened from. A part that paints no such
  * paper says what it does paint: `off`, `veil` or `fill` ({@link PartPaint}).

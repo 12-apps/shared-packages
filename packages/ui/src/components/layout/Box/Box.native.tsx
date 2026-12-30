@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { contentTheme } from './box-colors';
+import { useCarriesGround } from './box-ground';
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
 import { useFrameWidth, useViewWidth } from './box-arranged-width.native';
@@ -313,7 +314,9 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, queryWidth);
   const corner = cornerStyle(layout.radius, theme);
-  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents: styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, base.backgroundColor), layoutHandler, frameLayout, arrangedLayout, probe };
+  const contents = styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, base.backgroundColor);
+  const carries = useCarriesGround(style === undefined ? props : { ...props, style }, contents !== theme);
+  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents, carries, layoutHandler, frameLayout, arrangedLayout, probe };
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
@@ -325,7 +328,7 @@ function checkFlow(use: FlowUse): void {
 
 /** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
 const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, ref) => {
-  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
+  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents, carries, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   checkFlow({ ...props, component, onLayout });
@@ -334,11 +337,10 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const raised = elevationOf(layout.androidElevation);
   // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
   const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
+  const items = grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align);
   const inner = (
     <ContainerScope name={layout.container} width={queryWidth}>
-      <UiThemeContext.Provider value={contents}>
-        {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
-      </UiThemeContext.Provider>
+      {carries ? <UiThemeContext.Provider value={contents}>{items}</UiThemeContext.Provider> : items}
     </ContainerScope>
   );
   if (layout.flow === 'none') {

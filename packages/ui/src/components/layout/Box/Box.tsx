@@ -1,4 +1,3 @@
-import { ThemeContext } from '@emotion/react';
 import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
 import { alpha, keyframes, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
@@ -9,6 +8,7 @@ import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
+import { useCarriesGround } from './box-ground';
 import { flowSx, gridBelow, plainReset, plainRole } from './box-flow';
 import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
@@ -22,7 +22,7 @@ import type { BoxBaseProps } from './Box.base';
 import type { BoxBelow } from './box-below-entry';
 import { BOX_DONE_RING } from './Box.metrics';
 import type { BoxComponent, BoxProps } from './Box.types';
-import { useInside } from '../../../platform/on-page';
+import { Inside } from '../../../platform/on-page';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
@@ -264,7 +264,7 @@ const themeInside = (theme: Theme, layout: BoxBaseProps, style: React.CSSPropert
   layout.flow === 'none' ? theme : styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, painted);
 
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
-const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+const isEmpty = (children: React.ReactNode): boolean => children === undefined || children === null;
 
 /** The ink the words inherit, unless the caller names one. */
 const inkSx = (color: BoxProps['color'], theme: Theme, inside: Theme) => (color === undefined ? inheritedInkSx(theme, inside) : []);
@@ -287,9 +287,9 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     // The rem gap first: written after `rowGap`, the `gap` shorthand would reset it.
     const resolved = { ...remGapSx(layout.gap, muiTheme), ...layoutToSx(boxLayout, muiTheme) } as SxProps<Theme>;
     const testId = resolveTestId(layout);
-    // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
     const contents = themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor);
-    const inside = useInside(contents, muiTheme);
+    // Mounted while a stated ground changes: a box that turns `inverse` keeps its content's state.
+    const carries = useCarriesGround(props, contents !== muiTheme);
     const gapsOf = gapsIn(layout, theme, muiTheme);
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     checkFlow(props);
@@ -318,7 +318,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
     return (
       <MuiBox ref={boxRef} sx={merged} data-testid={testId} role={plainRole(layout.plain, props.component)} {...plainReset(layout.plain)} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
-        {inTheme(inside, children)}
+        {carries && !isEmpty(children) ? <Inside contents={contents} muiTheme={muiTheme}>{children}</Inside> : children}
       </MuiBox>
     );
   },
