@@ -8,7 +8,7 @@ import React from 'react';
 import { webData } from '../../../platform/web-data';
 import { Box } from '../../layout/Box/Box.native';
 import { TABLE_INK } from '../Table/Table.ink';
-import { callerContent } from '../Table/TableParts.native';
+import { callerContent } from '../Table/TableHeld.native';
 
 import { DataCell, RowControls, type GridDrawn } from './DataGrid.parts.native';
 import { PinnedAccent, PinnedLabel, pinnedRowWash } from './DataGrid.pinned.native';

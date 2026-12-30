@@ -17,6 +17,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - An open card's border and shadow, and the arrow of "learn more", change with no transition.
 - On a device an opened card moves the screen reader to its title, not to the first control: there is no way to ask for that control. A field the form focuses itself as it mounts keeps it. A field with `autoFocus` takes the keyboard on its own, later than the card can see, so the reader is still sent to the title. In a browser the focus goes where the web puts it.
 - On a device Back cancels the open card, the last one opened first, wherever the focus is. While it saves, Back does nothing and leaves the screen where it is.
+- `saveErrorClearKey` drops a rejected save's line as on the web: both renderers read it through the same state hook, so nothing differs.
 - In a browser Escape cancels as the key comes up; the web answers as it goes down.
 - While Save waits, a device says "busy" and not "dimmed"; a browser gets `aria-disabled` as on the web.
 - `SettingGrid` counts its columns from its own measured width, so in a browser a resize shows the old columns for one frame. `SETTING_GRID_CONTAINER` is web only: there is no container query to name.

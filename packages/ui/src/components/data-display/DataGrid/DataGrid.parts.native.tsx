@@ -2,7 +2,7 @@
  * The native grid's header and rows. Native has no `<table>`, so every cell is
  * drawn at its column's one width (`layoutGridColumns`), and the header and the
  * rows line up. Bare text goes in a `Text` (React Native throws on a loose
- * string in a View), through the native Table's own `callerContent`.
+ * string in a View), through the native Table's own `callerCell`.
  */
 import React from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
@@ -22,7 +22,7 @@ import type { TableDensity } from '../Table/Table.base';
 import { TABLE_INK } from '../Table/Table.ink';
 import { TABLE_DENSITY_METRICS } from '../Table/Table.metrics';
 import { CELL_CLIP, cellName, cellNameProps, keepsWhole } from '../Table/TableCell.native';
-import { callerContent } from '../Table/TableParts.native';
+import { callerCell } from '../Table/TableHeld.native';
 
 import {
   GRID_CELL_PADDING,
@@ -104,7 +104,7 @@ const SortIcon: React.FC<{ dir: GridSort['dir'] | undefined; testID: string }> =
 const headerContent = <T extends Record<string, unknown>>(drawn: GridDrawn<T>, column: GridColumn<T>) => {
   const content = column.headerCell ? column.headerCell(column) : column.header;
   const text = plainText(content);
-  if (text === null) return callerContent(content, drawn.theme, drawn.type);
+  if (text === null) return callerCell(content, drawn.theme, drawn.type);
   return (
     <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[drawn.type].fontSize}>
       {text}
@@ -261,7 +261,7 @@ const cellContent = <T extends Record<string, unknown>>(
   const content = gridCellContent(column, value, row, index);
   const cap = drawn.fixed ? gridScaleCap(drawn.theme, drawn.type, drawn.rowHeight) : undefined;
   const text = plainText(content);
-  if (text === null) return callerContent(content, drawn.theme, drawn.type, undefined, cap);
+  if (text === null) return callerCell(content, drawn.theme, drawn.type, undefined, cap);
   // A number or an amount is never clamped: cutting one would show a different value, so it wraps.
   const lines =
     drawn.fixed && !keepsWhole(column, value)
