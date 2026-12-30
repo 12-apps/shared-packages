@@ -56,6 +56,18 @@ describe('Box (web)', () => {
     });
   });
 
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+    ['between', 'space-between'],
+    ['around', 'space-around'],
+    ['evenly', 'space-evenly'],
+  ] as const)('justify="%s" is %s', (justify, drawn) => {
+    render(<Box justify={justify} dataTestId="flex" />);
+    expect(getComputedStyle(screen.getByTestId('flex')).justifyContent).toBe(drawn);
+  });
+
   it('draws the top edge alone for bordered="top"', () => {
     render(<Box bordered="top" dataTestId="row" />);
     expect(screen.getByTestId('row')).toHaveStyle({

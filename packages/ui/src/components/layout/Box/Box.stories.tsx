@@ -4,6 +4,7 @@ import React from 'react';
 import { Box } from './Box';
 import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
+import { Heading } from '../../typography/Heading/Heading';
 import { Text } from '../../typography/Text/Text';
 import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
@@ -961,6 +962,28 @@ export const PxSizes: Story = {
       <Box direction="row" align="center" gap={1}>
         <Box width={24} height={24} shrink={0} radius="full" bg="success" dataTestId="design-size" />
         <Text>Etapa conferida</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `text`: the look of the words inside, said once. A `Text` that states its own keeps it, and the nearer box wins. */
+export const WordsInside: Story = {
+  render: () => (
+    <Box direction="row" gap={2} wrap align="start">
+      <Box text={{ align: 'center', color: 'secondary' }} bordered radius="md" p={2} gap={1} width={240} dataTestId="words-secondary">
+        <Heading level="h4">Pedido enviado</Heading>
+        <Text>Acompanhe a entrega por aqui.</Text>
+        <Text color="success">Pago</Text>
+        <Box text={{ align: 'end' }}><Text>Chega hoje</Text></Box>
+        <Button>Ver o pedido</Button>
+      </Box>
+      <Box bg="soft-success" text={{ color: 'success', ink: 'onTint' }} radius="md" p={2} gap={1} width={240} dataTestId="words-soft">
+        <Text weight="bold">Mesa livre</Text>
+        <Text size="sm">Pronta para o próximo cliente.</Text>
+      </Box>
+      <Box bg="primary" text={{ color: 'primary', ink: 'onFill', noWrap: true }} radius="md" p={2} gap={1} dataTestId="words-fill">
+        <Text>Uma linha só, sem quebrar</Text>
       </Box>
     </Box>
   ),

@@ -15,7 +15,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 | prop | type | notes |
 |---|---|---|
-| `color` | `Text`'s | left out: the colour around, on the web also while it changes (a link's hover) |
+| `color` | `Text`'s | left out: the colour around, on the web also while it changes (a link's hover); standing straight in a `Box` with a `text`, the colour that says |
 | `size` | `Text`'s | left out: the size, the line height and the letter spacing around; given, it brings its own size and line height |
 | `weight` | `Text`'s | left out: the weight around |
 | `dataTestId` | `string` | on the element it draws |

@@ -7,6 +7,7 @@ import {
 } from "./data-views-grid.core";
 import { GridShell } from "./data-views-grid-parts.native";
 import { useDataViewsStateCore } from "./use-data-views-state.core";
+import { ownWords } from "../../../platform/words-around";
 
 export type { DataViewsGridProps } from "./data-views-grid.core";
 
@@ -26,7 +27,7 @@ export function DataViewsGrid<T extends Record<string, unknown>>(
     useNativeColumnBuilders(),
   );
   useVisibleRowsNotifier(controller.matched, props.onVisibleRowsChange);
-  return (
+  return ownWords(
     <GridShell
       {...props}
       c={controller}

@@ -427,10 +427,18 @@ const layOut = (views: Iterable<Element> = document.querySelectorAll('*')): void
   }
 };
 
+/** Lets the platform say what moved, and the frame that follows come. */
+const told = async (): Promise<void> => {
+  await act(async () => {
+    layOut();
+    await new Promise(requestAnimationFrame);
+  });
+};
+
 /** Turns a child by its own state, and lets the platform say so. */
 const turn = async (id: string, on: boolean): Promise<void> => {
   await act(async () => switches.get(id)?.(on));
-  if (Platform.OS !== 'web') act(() => layOut());
+  if (Platform.OS !== 'web') await told();
 };
 /** Whether the box takes no room: not laid out, or out of the flow and unseen. */
 const takesNoRoom = (id: string): boolean => styleOf(id).display === 'none' || (styleOf(id).position === 'absolute' && styleOf(id).opacity === '0');
@@ -488,6 +496,32 @@ describe.each([{ where: 'in a browser', platform: (): void => undefined }, { whe
     }
     expect(drawn).toEqual(['a | c', 'a | inner | c', 'a | c']);
   });
+
+  /** An empty box that goes on hiding or not, or is not there, by the state of what draws it. */
+  const Inner = (): React.JSX.Element | null => {
+    const [now, setNow] = React.useState<'hides' | 'stays' | 'none'>('hides');
+    becomes.set('inner', setNow);
+    return now === 'none' ? null : <Box hideWhenEmpty={now === 'hides'} dataTestId="inner"><Nothing /></Box>;
+  };
+  const becomes = new Map<string, (now: 'hides' | 'stays' | 'none') => void>();
+
+  it('divided: a box that no longer hides when empty gets its rule, though the parent does not render', () => {
+    platform();
+    render(<Box divided dataTestId="box"><Item id="a" /><Inner /><Item id="c" /></Box>);
+    const drawn = [inFlow()];
+    for (const now of ['stays', 'hides'] as const) {
+      act(() => becomes.get('inner')?.(now));
+      drawn.push(inFlow());
+    }
+    expect(drawn).toEqual(['a | c', 'a | inner | c', 'a | c']);
+  });
+
+  it('divided: an emptied box that is taken away leaves no rule behind', () => {
+    platform();
+    render(<Box divided dataTestId="box"><Item id="a" /><Inner /><Item id="c" /></Box>);
+    act(() => becomes.get('inner')?.('none'));
+    expect(inFlow()).toBe('a | c');
+  });
 });
 
 describe('Box (native): what listens to the children is let go', () => {
@@ -529,6 +563,55 @@ describe('Box (native): what listens to the children is let go', () => {
     for (let time = 0; time < 5; time += 1) rerender(list());
     looked.mockClear();
     expect([once > 0, await looks()]).toEqual([true, once]);
+  });
+});
+
+describe('Box (native), on a device: what a long divided list costs', () => {
+  const list = (count: number): React.JSX.Element => <Box divided dataTestId="box"><Own id="first" on />{Array.from({ length: count }, (_, at) => <Item key={at} id={`i${at}`} />)}</Box>;
+  /** Times a view was asked what stands before it, while the first of `count` children goes. */
+  const reads = async (count: number): Promise<number> => {
+    const { unmount } = render(list(count));
+    await told();
+    const asked = vi.spyOn(Element.prototype, 'previousElementSibling', 'get');
+    await turn('first', false);
+    const times = asked.mock.calls.length;
+    asked.mockRestore();
+    expect(inFlow().startsWith('i0 | i1 |')).toBe(true);
+    unmount();
+    return times;
+  };
+
+  it('the views it reads grow with the children, not with their square', async () => {
+    asDevice();
+    const [short, long] = [await reads(200), await reads(400)];
+    expect(short).toBeGreaterThan(0);
+    expect(long).toBeLessThan(short * 2.5);
+    expect(long).toBeLessThan(400 * 10);
+  });
+
+  it('what moves later in the same frame is still heard', async () => {
+    asDevice();
+    render(<Box divided dataTestId="box"><Own id="a" on /><Own id="b" on /><Item id="c" /></Box>);
+    await act(async () => {
+      switches.get('a')?.(false);
+      await Promise.resolve();
+    });
+    act(() => layOut());
+    act(() => switches.get('b')?.(false));
+    await told();
+    expect(inFlow()).toBe('c');
+  });
+
+  it('a list taken away before the frame comes leaves none waiting', () => {
+    asDevice();
+    const waiting = new Set<number>();
+    vi.stubGlobal('requestAnimationFrame', () => waiting.add(waiting.size + 1).size);
+    vi.stubGlobal('cancelAnimationFrame', (frame: number) => waiting.delete(frame));
+    const { unmount } = render(list(2));
+    act(() => layOut());
+    const before = waiting.size;
+    unmount();
+    expect([before, waiting.size]).toEqual([1, 0]);
   });
 });
 

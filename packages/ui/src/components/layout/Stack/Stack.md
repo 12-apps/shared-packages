@@ -14,7 +14,8 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 
 `direction` defaults to `column` and `gap` to `0`, as MUI's does. Every other
 prop is `Box`'s (see `layout/Box`), `component`, the `radius` corners,
-`position="sticky"`, `below`, `controlsScrollMargin` and `maxHeight` included. `divider` is cloned between each adjacent
+`position="sticky"`, `below`, `controlsScrollMargin`, `maxHeight` and `text` (the look of the words inside)
+included. `divider` is cloned between each adjacent
 pair of children and never outside them.
 
 `@12-apps/ui/mui/Stack` remains raw MUI and web-only.

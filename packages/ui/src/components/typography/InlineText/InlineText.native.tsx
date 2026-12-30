@@ -6,7 +6,8 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { LinkSizeContext, TextSizeContext, useTextDrawnSize, type TextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { Text, textStyle } from '../Text/Text.native';
+import { textStyle } from '../Text/Text.native';
+import { Text } from './InlineText.text.native';
 import type { InlineTextProps } from './InlineText.types.native';
 
 /** Only what is given is written: React Native nests the colour and the font of the text around by itself. */
