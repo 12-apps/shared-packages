@@ -392,6 +392,28 @@ describe('MediaSlot youtube', () => {
     expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
   });
 
+  it.each(['mine.jpg', ''])("keeps the frame on screen when the host takes its poster '%s' away", async (poster) => {
+    measured(1920, 1080);
+    const view = mount(youtube({ poster }));
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
+    changeSlot(view, youtube());
+    if (view.coming !== null) answer(view.coming, 720, 1280);
+    expect([view.frameHost.style.visibility, frameOf(view)]).toEqual(['visible', ['1920px', '1080px']]);
+    expect(FakePlayer.instances).toHaveLength(1);
+  });
+
+  it("does not take the thumbnail's own load for the still", async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    answer(view.poster, 320, 180);
+    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+    answer(view.coming, 720, 1280);
+    expect(frameOf(view)).toEqual(['607px', '1080px']);
+  });
+
   it('takes the still in the shape of the video when the thumbnail fails', async () => {
     const view = mount(youtube());
     await settle();

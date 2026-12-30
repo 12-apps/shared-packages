@@ -150,7 +150,8 @@ function useOwnStill(props: MediaSlotProps): OwnStill {
   const [still, setStill] = useState(COMING);
   const drop = useCallback(() => setStill((now) => (now.is === 'coming' ? ABSENT : now)), []);
   const id = props.kind === 'youtube' && props.poster === undefined && isYouTubeVideoId(props.videoId) ? props.videoId : null;
-  if (id === null) return { poster: props.poster, shape: undefined, read: ignore, drop: ignore, settle: ignore };
+  // The first clean frame counts under a host's poster too: taking that poster away never changes a frame that was on screen.
+  if (id === null) return { poster: props.poster, shape: undefined, read: ignore, drop: ignore, settle: drop };
   const read = (own: StageShape | null): void => {
     const none = own?.width === NO_STILL.width && own.height === NO_STILL.height;
     if (none) drop();
