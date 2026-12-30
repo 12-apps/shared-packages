@@ -87,8 +87,8 @@ export const CHECKBOX_SPINNER = { size: 20, offset: -10 } as const;
 
 /**
  * `glow` and `pulse` are keyed to MUI's DEFAULT blue rather than the theme's
- * primary. Web reads it from the theme, `uiInk(theme).effectGlow.muiBlue`
- * (`tokens/ink`, FUT-4215), so a host can re-tint it; native, which has no
+ * primary. Web reads it from the theme, `theme.uiInk.effectGlow.muiBlue`
+ * (FUT-4215), so a host can re-tint it; native, which has no
  * theme to read, keeps `EFFECT_GLOW.muiBlue` (`tokens/effect-glow.core`).
  */
 export const CHECKBOX_GLOW = { blur: { from: 5, to: 20 }, alpha: { from: 0.5, to: 0.8 }, ms: 2000 } as const;
@@ -96,7 +96,7 @@ export const CHECKBOX_PULSE = { spread: 10, alpha: 0.7, ms: 2000 } as const;
 
 /**
  * The glow's hue at an alpha, as the web's keyframes spell it. `glow` is the
- * host's `uiInk(theme).effectGlow.muiBlue` on the web; native keeps MUI's blue.
+ * host's `theme.uiInk.effectGlow.muiBlue` on the web; native keeps MUI's blue.
  */
 export const effectInk = (alphaValue: number, glow: string = EFFECT_GLOW.muiBlue): string =>
   alpha(glow, alphaValue);

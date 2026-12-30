@@ -127,6 +127,10 @@ const theme = createUiTheme({ brandPalette });
   move where that makes both stand out; every word, mark, line and status is
   solved on them. The entry has no renderer behind it (a server or a service
   worker can call it), and a page that passes no brand colours does not load it.
+- `solveBrandColors`, from the same entry, gives the same colours without
+  `belowDeclared`, the list of the pairs that read under their number: call it on
+  a page that only paints them, which then loads neither the list nor what
+  measures it. Where the colours are chosen or saved, use `solveBrandPalette`.
 - The colour as a WORD is `ink`, as an icon or a line `mark`, on a selected row
   `selectedText` and `selectedMark`. `main` is only a fill. Where a fill does not
   stand out, `outline` is the edge to draw round it, else `null`; on another
