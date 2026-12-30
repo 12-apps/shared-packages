@@ -273,16 +273,17 @@ describe('a live domain: Verificar and its answers', () => {
 
   it('the not-found answer keeps the focus in the row, and its close hands it back to Verificar', async () => {
     const { rerender } = render(<Card />);
-    const verify = screen.getByTestId('domain-verify');
-    verify.focus();
-    fireEvent.click(verify);
+    fireEvent.click(screen.getByTestId('domain-verify'));
     rerender(<Card busy />);
+    // The answer moves no focus: it stays on the Verificar the person tapped, in the row.
+    const moved = vi.spyOn(HTMLElement.prototype, 'focus');
     rerender(<Card />);
-    expect(screen.getByTestId('domain-row').contains(document.activeElement)).toBe(true);
+    expect(screen.getByTestId('domain-verify-notfound')).toBeTruthy();
+    expect(moved).not.toHaveBeenCalled();
+    moved.mockRestore();
     const close = screen.getByTestId('domain-verify-notfound-close');
     expect(close.tagName).toBe('BUTTON');
     expect(close.getAttribute('aria-label')).toBe('«close»');
-    close.focus();
     fireEvent.click(close);
     await waitFor(() => expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));

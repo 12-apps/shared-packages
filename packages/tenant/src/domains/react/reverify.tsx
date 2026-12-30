@@ -244,6 +244,26 @@ export function ReVerifyAnswer({
   );
 }
 
+/** A tap on Verificar: the last-seen time then, and whether its write has gone busy since. */
+interface Asked {
+  at: string | null;
+  ran: boolean;
+}
+
+/** What a settled re-verify answered, from the time it left. */
+function verifyAnswer(asked: Asked | null, verifiedAt: string | null, busy: boolean, refused: boolean) {
+  if (asked === null || busy) return { found: false, notFound: false };
+  const found = verifiedAt !== null && verifiedAt !== asked.at;
+  return { found, notFound: asked.ran && !refused && verifiedAt === asked.at };
+}
+
+/** The time a not-found verify left; the TXT is missing while `verifiedAt` still reads it. */
+function useTxtMissing(asked: Asked | null, notFound: boolean, verifiedAt: string | null): boolean {
+  const [missedAt, setMissedAt] = useState<{ at: string | null } | null>(null);
+  if (notFound && asked !== null && missedAt?.at !== asked.at) setMissedAt({ at: asked.at });
+  return missedAt !== null && verifiedAt === missedAt.at;
+}
+
 /**
  * Did the re-verify this row asked for find the TXT record? Only a successful
  * verify writes `verifiedAt`, so a time newer than the one at the tap says so;
@@ -256,16 +276,11 @@ export function ReVerifyAnswer({
  * `verifiedAt` is still the time that verify left, until a later one moves it.
  */
 export function useReVerifyFound(domain: TenantDomainItem, busy: boolean, refused: boolean) {
-  const [asked, setAsked] = useState<{ at: string | null; ran: boolean } | null>(null);
-  const [missedAt, setMissedAt] = useState<{ at: string | null } | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
   const focusBack = useRef(false);
   if (asked !== null && busy && !asked.ran) setAsked({ ...asked, ran: true });
-  const settled = asked !== null && !busy;
-  const found = settled && domain.verifiedAt !== null && domain.verifiedAt !== asked.at;
-  const notFound = settled && asked.ran && !refused && domain.verifiedAt === asked.at;
-  if (notFound && missedAt?.at !== asked.at) setMissedAt({ at: asked.at });
-  if (found && missedAt !== null) setMissedAt(null);
-  const missing = missedAt !== null && domain.verifiedAt === missedAt.at;
+  const { found, notFound } = verifyAnswer(asked, domain.verifiedAt, busy, refused);
+  const missing = useTxtMissing(asked, notFound, domain.verifiedAt);
   return {
     found,
     notFound,
