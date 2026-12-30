@@ -58,14 +58,28 @@ export const avatarFor = (
   return undefined;
 };
 
+/** What an avatar can state its own look with; `sx`, `style` and `className` cannot be read, so they count. */
+const OWN_LOOK = ['color', 'src', 'srcSet', 'sx', 'style', 'className'];
+
+/**
+ * Whether the chip dresses this avatar's disc: a plain element, or an Avatar, that states no look. A picture, and a
+ * component of the caller's, which may paint itself, are left alone.
+ */
+export const bareDisc = (face?: ReactElement): boolean => {
+  if (!face) return false;
+  const { type, props } = face as ReactElement<Record<string, unknown>>;
+  const known = typeof type === 'string' ? type !== 'img' : type === Avatar || (type as { displayName?: string }).displayName === 'Avatar';
+  return known && OWN_LOOK.every((prop) => props[prop] === undefined);
+};
+
 interface ChipStyleArgs {
   variant: ChipProps['variant'];
   color?: ChipProps['color'];
   selected?: boolean;
   clickable?: boolean;
   disabled?: boolean;
-  /** It draws an avatar, whose disc takes its own colours. */
-  avatar?: boolean;
+  /** It draws an avatar that states no look, so the chip dresses its disc ({@link bareDisc}). */
+  dressesDisc?: boolean;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
@@ -207,7 +221,7 @@ const inlineSx = (variant: ChipProps['variant']): SxProps<Theme> => ({
 /** What the props add over the chip's look, in order: the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const extras: [unknown, () => unknown][] = [
-    [args.avatar, () => discSx(args)],
+    [args.dressesDisc, () => discSx(args)],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],

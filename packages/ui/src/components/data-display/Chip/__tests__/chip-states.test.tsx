@@ -1,9 +1,12 @@
 /** Every state a web Chip can take is painted from the shared table (FUT-8232): jsdom hovers nothing, so the emitted rules are read. */
+import MuiAvatar from '@mui/material/Avatar/index.js';
+import MuiChip from '@mui/material/Chip/index.js';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { COLOURS, groundsOf, lowest, SETTINGS, themeAt, within } from './chip-outlined-ink.cases';
 import { expectSeenStep, solvedAt, STEP_CASES, STEP_LOOKS } from './chip-press-step.cases';
+import { Avatar } from '../../Avatar/Avatar';
 import { Chip } from '../Chip';
 import { type ChipLook, chipColours } from '../Chip.paint';
 import { inkOn } from '../../../../tokens/hold-contrast';
@@ -35,7 +38,21 @@ const same = (seen: string | undefined, told: string | undefined, what: string):
 };
 
 const LOOKS: readonly Omit<ChipLook, 'color'>[] = [{ variant: 'filled' }, { variant: 'soft' }, { variant: 'outlined' }, { variant: 'outlined', selected: true }];
+const VARIANTS = ['filled', 'soft', 'outlined'] as const;
 const nothing = (): void => undefined;
+
+const Portrait = ({ className }: { className?: string }) => <b className={className} style={{ backgroundColor: 'rgb(9, 8, 7)' }}>A</b>;
+/** Avatars that state their own look, or that the chip cannot read. */
+const OWN_DISCS = {
+  'an Avatar with a color': <Avatar color="danger" fallback="A" />,
+  'an Avatar with a picture': <Avatar src="a.png" />,
+  'an Avatar with an sx': <MuiAvatar sx={{ backgroundColor: 'rgb(1, 2, 3)' }}>A</MuiAvatar>,
+  'an element with a style': <span style={{ backgroundColor: 'rgb(4, 5, 6)' }}>A</span>,
+  'an img': <img src="a.png" alt="" />,
+  "a component of the caller's": <Portrait />,
+};
+/** What the chip under the house one is given for a colour. */
+const muiColour = (color: ChipLook['color']) => (color === 'danger' ? 'error' : color === 'neutral' ? 'default' : color);
 
 describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s', (mode, text, nonText) => {
   const theme = themeAt(mode, [text, nonText]);
@@ -63,8 +80,36 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
     }
   });
 
+  // jsdom ranks no selector over another, so what the chip lays on the disc is read from its rules.
+  const laidOnDisc = (chip: React.JSX.Element): (string | undefined)[] => {
+    const { container, unmount } = render(<UiProvider theme={theme}>{chip}</UiProvider>);
+    const laid = ['color', 'background-color'].map((property) => emitted(container.querySelector('.MuiChip-root') as HTMLElement, ' .MuiChip-avatar', property));
+    unmount();
+    return laid;
+  };
+
+  it.each(COLOURS)('leaves the disc of an avatar that states its own look alone in %s', (color) => {
+    for (const [what, avatar] of Object.entries(OWN_DISCS)) {
+      const untouched = laidOnDisc(<MuiChip label="a" color={muiColour(color)} avatar={avatar} />);
+      for (const variant of VARIANTS) {
+        expect(laidOnDisc(<Chip label="a" color={color} variant={variant} avatar={avatar} />), `${variant}, ${what}`).toEqual(untouched);
+      }
+    }
+  });
+
+  it.each(COLOURS)('dresses the disc of an Avatar that states no look in %s', (color) => {
+    const { words, ground } = chipColours(theme, { variant: 'filled', color }, 'pressed');
+    for (const avatar of [<Avatar key="ours" fallback="A" />, <MuiAvatar key="mui">A</MuiAvatar>]) {
+      for (const variant of VARIANTS) {
+        const [ink, disc] = laidOnDisc(<Chip label="a" color={color} variant={variant} avatar={avatar} />);
+        same(ink, words, `${variant} initials`);
+        same(disc, ground, `${variant} disc`);
+      }
+    }
+  });
+
   it.each(COLOURS)("draws an avatar's disc in %s with an ink that reads on it", (color) => {
-    for (const variant of ['filled', 'soft', 'outlined'] as const) {
+    for (const variant of VARIANTS) {
       const { unmount } = render(
         <UiProvider theme={theme}>
           <Chip label="a" color={color} variant={variant} avatar={<span>A</span>} dataTestId="chip" />
