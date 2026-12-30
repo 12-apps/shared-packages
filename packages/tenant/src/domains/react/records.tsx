@@ -152,16 +152,25 @@ function DnsRecord({
 }
 
 /** The TXT record to publish before a domain can serve. A pair's one record, at the root, proves both names. */
-export function VerificationRecord({ domain }: { domain: TenantDomainItem }): JSX.Element {
+export function VerificationRecord({
+  domain,
+  step: numbered = true,
+}: {
+  domain: TenantDomainItem;
+  /** Step 1 of a pending domain; an ACTIVE one's record, shown on demand, is no step (FUT-6499). */
+  step?: boolean;
+}): JSX.Element {
   const { copy: pack } = useDomainsScreen();
   const copy = pack.records;
   const phone = usePhoneCopy();
   const step = domain.wwwHostname === null ? copy.txtStep : phone ? pack.pair.txtStepPairPhone : pack.pair.txtStepPair;
   return (
     <Stack spacing={1}>
-      <Text variant="caption" size="xs">
-        {step}
-      </Text>
+      {numbered ? (
+        <Text variant="caption" size="xs">
+          {step}
+        </Text>
+      ) : null}
       <DnsRecord
         copy={copy}
         type="TXT"

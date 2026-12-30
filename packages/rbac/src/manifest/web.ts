@@ -41,24 +41,10 @@ import type { AnyWebManifest } from '@12-apps/wiring';
 
 import { createWebRbac } from '../react/create-web-rbac';
 
+import { rbacAreas } from './areas';
+
 export const rbacWebManifest = {
   name: '@12-apps/rbac',
   surface: { create: createWebRbac },
-  areas: [
-    {
-      area: 'admin',
-      routes: [
-        { path: 'team', screen: 'TeamScreen', permission: 'team:read' },
-        // The per-member profile the roster's rows open. NOT in `nav`: it is
-        // reachable only from a row, and a nav entry to a route needing a
-        // `:userId` it cannot supply is a link to nothing.
-        { path: 'team/:userId', screen: 'MemberScreen', permission: 'team:read' },
-        { path: 'roles', screen: 'RolesScreen', permission: 'roles:manage' },
-      ],
-      nav: [
-        { testId: 'rbac-team', path: 'team', permission: 'team:read' },
-        { testId: 'rbac-roles', path: 'roles', permission: 'roles:manage' },
-      ],
-    },
-  ],
+  areas: rbacAreas,
 } as const satisfies AnyWebManifest;

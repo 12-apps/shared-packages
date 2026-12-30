@@ -9,7 +9,7 @@ import { MultiSelectDropdown } from "../../../layout/ContentToolbar/index.native
 import { memoryStorage } from "../../../utility/Storage/Storage.base";
 import { StorageProvider } from "../../../utility/Storage/Storage.native";
 import { useDataViewsStateCore, type DataViewsColumnBuilders } from "../data-views-core.native";
-import type { DataViewColumn, DataViewQuery, FilterFieldConfig } from "../data-views-types";
+import type { DataViewColumn, DataViewQuery, FilterFieldConfig, RangeFieldConfig } from "../data-views-types";
 import { DataViewsCopyProvider, DataViewsScopeTabs, DataViewsTableBase, type ScopeConfig } from "../index.native";
 
 /** FUT-8568 on the native renderer: the bound pill and the strip with no tab lit. */
@@ -36,6 +36,16 @@ const SITUACAO: FilterFieldConfig<Row> = {
   ],
 };
 
+const PAGAMENTO: FilterFieldConfig<Row> = {
+  id: "pagamento",
+  label: "Pagamento",
+  options: [
+    { value: "pago", label: "Pago" },
+    { value: "aberto", label: "Em aberto" },
+  ],
+};
+const VALOR: RangeFieldConfig<Row> = { id: "total", label: "Valor", accessor: () => 1, unit: "R$" };
+
 let layout: LaidOut;
 afterEach(() => layout.undo());
 
@@ -49,7 +59,16 @@ function Providers({ children }: { children: React.ReactNode }): React.JSX.Eleme
   );
 }
 
-function table(onQueryChange: (query: DataViewQuery) => void, scopes?: string[]): React.JSX.Element {
+interface Drawn {
+  fields?: FilterFieldConfig<Row>[];
+  pills?: Record<string, string[]>;
+}
+
+function table(
+  onQueryChange: (query: DataViewQuery) => void,
+  scopes?: string[],
+  { fields = [SITUACAO], pills = {} }: Drawn = {},
+): React.JSX.Element {
   return (
     <Providers>
       <DataViewsTableBase<Row>
@@ -61,10 +80,11 @@ function table(onQueryChange: (query: DataViewQuery) => void, scopes?: string[])
         router={{ syncViewParam: vi.fn(), refresh: vi.fn() }}
         rows={ROWS}
         columns={COLUMNS}
-        fields={[SITUACAO]}
+        fields={fields}
+        rangeFields={[VALOR]}
         getRowId={(row) => row.id}
         views={[]}
-        initialState={{ search: "", pills: {}, ranges: {}, sortBy: [], visibleColumns: ["pedido"], scopes }}
+        initialState={{ search: "", pills, ranges: {}, sortBy: [], visibleColumns: ["pedido"], scopes }}
         dataTestId="pedidos"
         testIdPrefix="pedidos"
         inlineFilters
@@ -157,6 +177,77 @@ describe("a pill that names its selection (native)", () => {
     expect(screen.getByTestId("pill")).toHaveAttribute("aria-label", "Situação: A, B, C");
     rerender(pill(["A", "B"]));
     expect(screen.getByTestId("pill")).not.toHaveAttribute("aria-label");
+  });
+});
+
+describe("a bound pill while its menu is open (native)", () => {
+  beforeEach(() => {
+    layout = layOut({ width: 1280, height: 800 }, { width: 1280, height: 600 });
+  });
+
+  it("keeps the text it opened with, says the picks at once, and draws them on close", async () => {
+    render(table(vi.fn()));
+    const pill = (): HTMLElement => screen.getByTestId("pedidos-filter-situacao");
+    fireEvent.click(pill());
+    fireEvent.click(await screen.findByText("Aguardando"));
+    expect(pill()).toHaveTextContent(/^Situação$/);
+    expect(pill()).toHaveAttribute("aria-label", "Situação: Aguardando");
+    // The cross would widen it too.
+    const cross = PT_BR_DATA_VIEWS_COPY.filters.clearRange("Situação");
+    await waitFor(() => expect(screen.queryByLabelText(cross)).toBeNull());
+    fireEvent.click(screen.getByText("Preparando"));
+    expect(pill()).toHaveTextContent(/^Situação$/);
+    fireEvent.click(screen.getByTestId("pedidos-filter-situacao-backdrop"));
+    await waitFor(() => expect(pill()).toHaveTextContent("Situação: Aguardando, Preparando"));
+    expect(pill()).not.toHaveAttribute("aria-label");
+    expect(screen.getByLabelText(cross)).toBeInTheDocument();
+  });
+});
+
+describe("the other controls of a bar with a bound pill (native)", () => {
+  beforeEach(() => {
+    layout = layOut({ width: 1280, height: 800 }, { width: 1280, height: 600 });
+  });
+  const paid = (): HTMLElement => screen.getByTestId("pedidos-filter-pagamento");
+  const valor = (): HTMLElement => screen.getByTestId("pedidos-range-total");
+  const cross = PT_BR_DATA_VIEWS_COPY.filters.clearRange;
+
+  it("keeps the count and the cross a counting pill opened with, and says the new count", async () => {
+    render(table(vi.fn(), [], { fields: [SITUACAO, PAGAMENTO], pills: { pagamento: ["pago", "aberto"] } }));
+    fireEvent.click(paid());
+    fireEvent.click(await screen.findByText("Pago"));
+    expect(paid()).toHaveTextContent("Pagamento (2)");
+    expect(paid()).toHaveAttribute("aria-label", "Pagamento (1)");
+    fireEvent.click(screen.getByText("Em aberto"));
+    expect(paid()).toHaveTextContent("Pagamento (2)");
+    expect(screen.getByLabelText(cross("Pagamento"))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("pedidos-filter-pagamento-backdrop"));
+    await waitFor(() => expect(paid()).toHaveTextContent(/^Pagamento$/));
+    expect(paid()).not.toHaveAttribute("aria-label");
+  });
+
+  it("keeps a range pill's text while its panel is open, and draws the window on close", async () => {
+    render(table(vi.fn()));
+    fireEvent.click(valor());
+    fireEvent.change(screen.getByTestId("pedidos-range-total-min"), { target: { value: "10" } });
+    await waitFor(() => expect(valor()).toHaveAttribute("aria-label", "Valor: ≥ R$ 10"));
+    expect(valor()).toHaveTextContent(/^Valor$/);
+    await waitFor(() => expect(screen.queryByTestId("pedidos-range-total-clear-inline")).toBeNull());
+    // An outside tap: the panel wants the whole press, not its click alone.
+    const outside = screen.getByTestId("pedidos-range-total-popover-backdrop");
+    fireEvent.mouseDown(outside);
+    fireEvent.mouseUp(outside);
+    fireEvent.click(outside);
+    await waitFor(() => expect(valor()).toHaveTextContent("Valor: ≥ R$ 10"));
+    expect(valor()).not.toHaveAttribute("aria-label");
+  });
+
+  it("changes nothing on a bar with no bound pill", async () => {
+    render(table(vi.fn(), [], { fields: [PAGAMENTO] }));
+    fireEvent.click(paid());
+    fireEvent.click(await screen.findByText("Pago"));
+    expect(paid()).toHaveTextContent("Pagamento (1)");
+    expect(paid()).not.toHaveAttribute("aria-label");
   });
 });
 

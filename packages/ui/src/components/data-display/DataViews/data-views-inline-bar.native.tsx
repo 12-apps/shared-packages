@@ -21,6 +21,7 @@ import type { InlineFilterControlsBaseProps } from "./data-views-filter-panel.ty
 import { MoreFilters } from "./data-views-more-filters.native";
 import type { OverflowField, OverflowSplit } from "./data-views-overflow.native";
 import { isQuickActive } from "./data-views-overflow.native";
+import { hasBoundPill } from "./data-views-overflow.base";
 import { QuickChip } from "./data-views-quick-chip.native";
 import { RangePill } from "./data-views-range-pill.native";
 import { InlineKeyword } from "./data-views-search.native";
@@ -92,11 +93,13 @@ function InlineControl<T extends Record<string, unknown>>({
   onClearField,
   onToggleQuick,
   onOpenChange,
+  holdsStill,
   testIdPrefix,
 }: {
   field: OverflowField<T>;
   onToggleQuick?: (quick: QuickFilterConfig) => void;
   onOpenChange?: (open: boolean) => void;
+  holdsStill: boolean;
   pills: Record<string, string[]>;
   ranges: Record<string, RangeValue>;
   onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
@@ -124,6 +127,7 @@ function InlineControl<T extends Record<string, unknown>>({
         onTogglePill={onTogglePill}
         onClearField={onClearField}
         onOpenChange={onOpenChange}
+        holdsStill={holdsStill}
         testIdPrefix={testIdPrefix}
       />
     );
@@ -135,6 +139,7 @@ function InlineControl<T extends Record<string, unknown>>({
         value={ranges[field.id] ?? {}}
         onChange={(range) => onChangeRange(field.id, range)}
         onOpenChange={onOpenChange}
+        holdsStill={holdsStill}
         testIdPrefix={testIdPrefix}
       />
     );
@@ -207,12 +212,14 @@ function FilterSlots<T extends Record<string, unknown>>({
   clearKey,
 }: FilterSlotsProps<T>): React.JSX.Element {
   const clear = useBarFrozen(onControlOpenChange);
+  const holdsStill = hasBoundPill(...inline, ...overflow);
   return (
     <>
       {inline.map((field) => (
         <InlineControl
           key={field.id}
           field={field}
+          holdsStill={holdsStill}
           onOpenChange={clear.onOpenChange}
           pills={pills}
           ranges={ranges}

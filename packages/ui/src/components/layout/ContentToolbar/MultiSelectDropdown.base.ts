@@ -68,6 +68,13 @@ export interface MultiSelectDropdownProps<TValue extends string = string> {
    * @default false
    */
   namesSelection?: boolean;
+  /**
+   * A `pill` that keeps, while its menu is open, the text, the count and the
+   * clear cross it opened with, and draws the new ones on close; its accessible
+   * name follows each pick. For a row that is not measured while a menu is open.
+   * @default `namesSelection`
+   */
+  holdsStill?: boolean;
   'data-testid'?: string;
   /**
    * Notified when the menu opens and closes.
@@ -148,6 +155,30 @@ export function triggerText<TValue extends string>({
     return { triggerLabel: buildTriggerLabel(selected, options, allLabel), names: undefined };
   }
   return { triggerLabel: selectionNames(selected, options), names: pillNames(label, selected, options) };
+}
+
+/** What a pill draws of its selection: how many, and their names when it names them. */
+export interface PillFace {
+  selectedCount: number;
+  names: PillNames | undefined;
+}
+
+/** What a pill reads: its names, or its label and how many are on. */
+const faceText = (label: string, { selectedCount, names }: PillFace): string =>
+  names?.text ?? (selectedCount > 0 ? `${label} (${selectedCount})` : label);
+
+/**
+ * The face of a pill that holds still while its menu is open: the one it
+ * `opened` with. Its names, or its count and its cross, grow with a pick, and the
+ * row around it is not measured again until the menu closes, so a pill that
+ * followed would push its neighbours out of the row (FUT-8412). The accessible name takes no room, so it
+ * says the picks at once.
+ */
+export function heldPillFace(label: string, opened: PillFace | null, now: PillFace): PillFace {
+  if (opened === null) return now;
+  const text = faceText(label, opened);
+  const spoken = now.names?.fullName ?? faceText(label, now);
+  return { selectedCount: opened.selectedCount, names: { text, fullName: spoken === text ? undefined : spoken } };
 }
 
 /** The options a search query leaves: its label contains it, in any case. */

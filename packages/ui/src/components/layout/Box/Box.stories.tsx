@@ -569,6 +569,21 @@ function FadedDemo() {
 /** `grayscale="faded"` with `transition="filter"`: a part out of reach until an earlier one is done. */
 export const GrayscaleFaded: Story = { render: () => <FadedDemo /> };
 
+function HiddenDemo(): React.JSX.Element {
+  const [away, setAway] = React.useState(true);
+  return (
+    <Box gap={2} p={2} align="start">
+      <Box hidden={away} bg="paper" bordered radius="md" p={2} dataTestId="hidden">
+        <Text>Convite por link</Text>
+      </Box>
+      <Button onClick={() => setAway(!away)}>{away ? 'Mostrar' : 'Esconder'}</Button>
+    </Box>
+  );
+}
+
+/** `hidden`: not drawn and out of reach, and still mounted, so what it holds keeps its state. */
+export const Hidden: Story = { render: () => <HiddenDemo /> };
+
 /** `shadow`: every step, and a box with none. */
 export const Shadows: Story = {
   render: () => (

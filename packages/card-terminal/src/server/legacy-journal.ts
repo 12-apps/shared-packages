@@ -29,7 +29,7 @@ export function awaitsItsReport(row: TerminalCaptureRecord): boolean {
  * may flag it again.
  */
 export async function fillLegacyTrace(
-  store: TerminalCaptureStore,
+  store: Pick<TerminalCaptureStore, 'find' | 'writeIfUnchanged'>,
   input: RecordCaptureInput,
   now: Date,
 ): Promise<TerminalCaptureRecord> {
@@ -45,8 +45,8 @@ export async function fillLegacyTrace(
   throw new CaptureError('CONTENDED', input.transactionCode, REFUSALS.CONTENDED);
 }
 
-/** A row already filled: the same report is answered, another one refused. */
-function judgedAsRepeat(current: TerminalCaptureRecord, input: RecordCaptureInput): TerminalCaptureRecord {
+/** A row already on record: the same report is answered, another one refused. */
+export function judgedAsRepeat(current: TerminalCaptureRecord, input: RecordCaptureInput): TerminalCaptureRecord {
   if (current.amountCents !== input.amountCents || current.kind !== input.kind) {
     throw new CaptureError('CONFLICT', input.transactionCode, 'This transaction code was already recorded with another amount or kind.');
   }

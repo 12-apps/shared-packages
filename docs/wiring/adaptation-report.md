@@ -359,6 +359,16 @@ User-Agent, the address re-spelling and the GTIN reader are injected. **No
 manifest**, argued in `.wiring-conformance.json`. Adoption is an import; the
 host keeps its routes, permissions and rate limits.
 
+### consent
+
+`db` (the `marketing_consents` partial and its replay-safe baseline) and `http`
+(the buyer's list and switch, the sign-up tick, the unsubscribe link), both on
+the manifest. **No `web`**: a host places three screens inside its own forms and
+pages, each from its own static subpath, with its styled shells passed in as
+slots. No permissions: a buyer acts on their own consent, or holds a signed
+token. The secrets, their labels, the wording ids, the copy and the audit log
+stay in the host. See `packages/consent/ADOPTING.md`.
+
 ### device-copy
 
 A leaf client library: no routes, no screens, no models, no env; the read, the

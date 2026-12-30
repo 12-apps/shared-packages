@@ -43,7 +43,7 @@ function trail(props: Partial<BreadcrumbsProps> & { items: BreadcrumbItem[] }, b
   );
 }
 
-const plain = (count: number): BreadcrumbItem[] => Array.from({ length: count }, (_, i) => ({ label: `N${i}` }));
+const plain = (count: number): BreadcrumbItem[] => Array.from({ length: count }, (_, i) => ({ label: `N${i}`, onClick: () => undefined }));
 const labels = (): (string | null)[] => screen.getAllByRole('listitem').map((el) => el.textContent);
 
 beforeEach(() => setWidth(1024));
@@ -58,6 +58,18 @@ describe('Breadcrumbs (native)', () => {
     expect(labels()).toEqual(['N0', 'N1', 'N2']);
     expect(screen.getAllByRole('link')).toHaveLength(2);
     expect(screen.getByTestId('breadcrumbs-item-2')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('draws a crumb that goes nowhere as text, and keeps it dead in the menu', async () => {
+    const items = [{ label: 'Loja' }, { label: 'Um' }, { label: 'Dois', onClick: vi.fn() }, { label: 'Fim' }];
+    const whole = trail({ items });
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Dois']);
+    expect(screen.getByTestId('breadcrumbs-link-0')).toHaveTextContent('Loja');
+    whole.unmount();
+    trail({ items, maxItems: 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais' }));
+    const off = (await screen.findAllByRole('menuitem')).map((row) => row.getAttribute('aria-disabled') === 'true');
+    expect(off).toEqual([true, false]);
   });
 
   it('spells every id from the trail, and an item keeps its own', () => {

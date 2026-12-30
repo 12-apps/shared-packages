@@ -17,17 +17,20 @@ import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
 import { ringOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
-import { boxStates, HIDDEN } from './box-states.native';
+import { boxStates, HIDDEN, hiddenA11y } from './box-states.native';
+import type { BoxBaseProps } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { groupChildren, useEmpty } from './box-group.native';
 import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
 import { useKeptEnd } from './use-kept-end.native';
+import { useReveal } from './use-reveal.native';
+import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { wordsInside } from '../../../platform/words-around';
-import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { FieldScrollView, useRevealField } from '../../../platform/scroll-scope.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { onOwnFill } from '../../../tokens/page-around';
@@ -57,12 +60,12 @@ function gridStyle(layout: NativeBoxLayout, cells: BoxGridCell[] | null): ViewSt
 }
 
 /**
- * Whether `below` hides this grid item, read with the widths its own `Box`
+ * Whether `below`, or its own `hidden`, hides this grid item, read with the widths its own `Box`
  * will read, so a hidden item leaves the grid as a `display: none` item does on
  * the web: no cell, no gap, no share of the columns.
  */
 const hiddenItem = (child: React.ReactNode, widths: ContainerWidths): boolean =>
-  React.isValidElement<BoxProps>(child) && child.type === Box && child.props.below !== undefined
+  React.isValidElement<BoxProps>(child) && child.type === Box && (child.props.below !== undefined || child.props.hidden === true)
     && applyBelow(child.props, widths).hidden;
 
 /** A size a grid item sets for itself, which CSS grid's stretch leaves alone (an aspect ratio too). */
@@ -320,6 +323,13 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   return { layout, rest: { ...rest, ...pointer }, grid, cells, resolved, corner, hidden, queryWidth, inside, contents: styledFill(style) ? onOwnFill(theme) : contentTheme(theme, layout, base.backgroundColor), layoutHandler, frameLayout, arrangedLayout, probe };
 }
 
+/** `revealKey`: the scrollers a refused form moves for its fields, moved for the box. */
+function useRevealed({ revealKey, scrollMarginTop }: BoxBaseProps, ref: React.ForwardedRef<View>): React.Ref<View> {
+  const { spacing } = useUiTheme();
+  const reveal = useRevealField();
+  return useReveal(revealKey, ref, (node) => reveal(node, null, scrollMarginTop === undefined ? undefined : spacing(scrollMarginTop)));
+}
+
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
 /** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
@@ -328,11 +338,12 @@ function checkFlow(use: FlowUse): void {
 }
 
 /** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
-const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, ref) => {
+const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, forwarded) => {
   const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   checkFlow({ ...props, component, onLayout });
+  const ref = useRevealed(layout, forwarded);
   // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
   const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
   const flow = flowOf(resolved, direction, grid !== null);
@@ -361,7 +372,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {
     return (
-      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...heading} {...a11y} {...rest}>
+      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
         {inner}{ring}
       </View>
     );
@@ -372,7 +383,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const [arranging, padded] = yieldingContent(content, padding);
   const direct = arrangedLayout === undefined;
   return (
-    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...heading} {...a11y} {...rest}>
+    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
       {emptyMark}
       <QueryProbe probe={probe} padding={[padded, padding]} />
       <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}

@@ -1,0 +1,40 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// OWNED BY @12-apps/consent: the host's multi-file schema folder holds a COPY of
+// this file, written by `pnpm --filter @12-apps/consent prisma:sync`.
+//
+// COPIED, never symlinked (the entity-lifecycle doctrine): `npm pack` silently
+// drops symlinked entries, `turbo prune` dangles a link whose owner is not a
+// declared dependency, and Prisma silently SKIPS a symlinked migration
+// directory, a green deploy that applied no schema.
+//
+// Deliberately self-contained (the @12-apps/auth doctrine): the buyer and the
+// store are String columns with NO relation, so the model works in a repo whose
+// tables are called anything. The host adds its own foreign keys in its own
+// migration. `channel`, `source` and `revoked_source` are Strings + DB CHECK
+// (the house style), never a Prisma enum.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A buyer's marketing consent at ONE store, per channel. One row per (buyer,
+/// store, channel): a re-consent clears `revoked_at` on the same row, and the
+/// history is the host's audit log.
+model MarketingConsent {
+  id             String    @id @default(uuid())
+  /// The host's user id, opaque. See the header: no FK.
+  userId         String    @map("user_id")
+  /// The host's store id, opaque. See the header: no FK.
+  clientId       String    @map("client_id")
+  /// 'EMAIL' (CHECK).
+  channel        String
+  grantedAt      DateTime  @map("granted_at")
+  /// 'SIGNUP' | 'CHECKOUT' | 'ACCOUNT' (CHECK): where the last grant came from.
+  source         String
+  /// The host's id of the sentence the buyer ticked.
+  wordingVersion String    @map("wording_version")
+  revokedAt      DateTime? @map("revoked_at")
+  /// 'ACCOUNT' | 'UNSUBSCRIBE_LINK' | 'LIST_UNSUBSCRIBE' (CHECK); null while active.
+  revokedSource  String?   @map("revoked_source")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([userId, clientId, channel])
+  @@map("marketing_consents")
+}
