@@ -38,6 +38,7 @@ const STOPS = PLACES.map((place) => ({ ...place, icon: <span>Icon</span> }));
 const SECTIONS = [{ id: 'g', label: 'Group', items: PLACES }];
 const TABS = [{ id: 'a', label: 'First', content: 'One' }, { id: 'b', label: 'Second', content: 'Two' }];
 const ROWS = [{ id: 'a', name: 'First' }];
+const Anchor = (props: React.ComponentProps<'a'>): React.JSX.Element => <a {...props} />;
 const press = (name: RegExp) => async (): Promise<void> => {
   await act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0] as Element); });
 };
@@ -55,12 +56,12 @@ export const OWN_PAPERS: Readonly<Record<string, OwnGround>> = {
   SettingGroup: { part: <SettingGroup copy={EN_US_SETTING_CARD_COPY} title="Title" inactiveHint="Hint" checked onChange={noop}>{WORDS}</SettingGroup> },
   SettingToggle: { part: <SettingToggle copy={EN_US_SETTING_CARD_COPY} title="Title" summary={<span>Summary</span>} titleAction={<span>Help</span>} checked onChange={noop} /> },
   'the card rail of a SettingsLayout': { part: <SettingsLayout title="Settings" groups={SECTIONS} activeItemId="a" railVariant="card">{WORDS}</SettingsLayout> },
-  'the section header of a SettingsLayout': { part: <SettingsLayout title="Settings" groups={SECTIONS} activeItemId="a" variant="drilldown" indexHref="#" sectionTitle="First" sectionDescription="About it">{WORDS}</SettingsLayout> },
+  'the section header of a SettingsLayout': { part: <SettingsLayout title="Settings" groups={SECTIONS} activeItemId="a" navVariant="drilldown" indexHref="#" linkComponent={Anchor} sectionTitle="First" sectionDescription="About it">{WORDS}</SettingsLayout> },
   'the further filters of a Dashboard': { part: <Dashboard><Dashboard.MoreFilters>{WORDS}</Dashboard.MoreFilters></Dashboard>, open: press(/filter/iu) },
   ScheduleGrid: { part: <ScheduleGrid aria-label="Week" corner={WORDS} columns={[{ label: 'Mon' }]} groups={[{ title: 'Group', rows: [{ id: 'a', label: 'Row' }] }]} cell={() => ({ blocks: [] })} /> },
   'the pinned toolbar of a DataViewsGrid': { part: <DataViewsCopyProvider copy={EN_US_DATA_VIEWS_COPY}><DataViewsGrid stickyToolbar rows={ROWS} columns={[{ id: 'name', header: 'Name', accessor: 'name' }]} fields={[]} getRowId={(row) => row.id} testIdPrefix="grid" /></DataViewsCopyProvider> },
   'an open CategorySelect': { part: <CategorySelect mode="single" copy={EN_US_CATEGORY_SELECT_COPY} options={[{ id: 'a', name: 'First' }]} value={null} onChange={noop} />, open: press(/./u) },
-  'a DateRangePicker with its fields beside': { part: <DateRangePicker value={{ from: null, to: null }} onChange={noop} locale="en-US" quickRanges={[]} numberOfMonths={1} layout="beside" renderFields={() => WORDS} /> },
+  'a DateRangePicker with its fields beside': { part: <DateRangePicker value={{ from: null, to: null }} onChange={noop} locale="en-US" quickRanges={[]} numberOfMonths={1} fieldsPlacement="beside" renderFields={() => WORDS} /> },
   'the toolbar of a RichTextEditor': { part: <RichTextEditor value="" maxLength={10} toolbar={{ customItems: [{ id: 'own', label: 'Own', icon: <span>Own</span>, action: noop }] }} /> },
   CodeEditor: { part: <CodeEditor language="json" copy={EN_US_CODE_EDITOR_COPY} value="" /> },
   AppHeader: { part: <AppHeader position="static" meta="Meta" actions={<span>Act</span>}>{WORDS}</AppHeader> },

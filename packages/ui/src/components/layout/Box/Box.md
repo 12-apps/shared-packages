@@ -307,11 +307,23 @@ on the mix of its paper and the fill.
 A see-through wash a part of the package lays on the fill (a `section` `Card`, a
 `Banner`, a chosen card of a `RadioGroup`) is counted with it.
 
-**Do not paint a paper yourself inside a filled `Box`.** No one knows of a ground
-drawn with `sx`, a `style`, a raw `Paper` or a raw `View`. A `Text`, a label or a
-helper on it is still written for the fill, and on the web so is a word of yours that
-states no `color` (a raw `Paper` states one): they may be unreadable, white on a white
-paper. Use `Card` or `Box bg="paper"`, which put their words back on the page.
+**A paper you paint yourself inside a filled `Box` keeps the fill's ink.** No one
+knows of a ground drawn with `sx`, a `style`, a raw `Paper` or a raw `View`: plain
+words and `Text` on it take the ink of the fill, and so do a label and a helper, so
+they can become unreadable, white on a white paper (on native a bare word is never
+drawn in a `View`, so there it is `Text`, a label or a helper). Put a `Box` with `bg="paper"`
+directly inside it, and its words have the page's inks again:
+
+```tsx
+<Box bg="danger">
+  <div style={{ backgroundColor: 'white' }}>
+    <Box bg="paper">Plain words and <Text>Text</Text> read as on the page</Box>
+  </div>
+</Box>
+```
+
+The `Box` paints the theme's paper over yours; with nothing else on that ground, use
+the `Box`, or a `Card`, in its place.
 
 A host theme inside the `Box` keeps the fill.
 A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and

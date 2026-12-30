@@ -69,6 +69,7 @@ describe('what the native entry reaches', () => {
       '@12-apps/ui/navigation/Link',
       '@12-apps/ui/provider',
       '@12-apps/ui/tokens',
+      '@12-apps/ui/tokens/color',
       '@12-apps/ui/typography/Text',
       '@12-apps/ui/utility/Storage',
       '@tanstack/react-query',

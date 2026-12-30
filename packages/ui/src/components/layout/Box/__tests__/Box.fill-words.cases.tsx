@@ -87,9 +87,9 @@ const inksOf = (words: readonly Word[]): string[] => words.map(({ text, ink }) =
 const BRANDS = [undefined, '#d8337b', '#e1276d', '#6465f1', ...FEW_SEEDS] as const;
 const THEMES = (['light', 'dark'] as const).flatMap((mode) => [4.5, 3.5].flatMap((brand) => BRANDS.map((primary) => [mode, brand, primary ?? 'default', primary] as const)));
 
-/** The brand's fill, at either step of it. */
+/** The brand's fill, at either step of it, or the danger's. */
 interface Fill {
-  bg: 'primary';
+  bg: 'primary' | 'danger';
   bgStep?: 'main' | 'solid';
 }
 
@@ -103,10 +103,12 @@ interface Renderer {
   words: number;
   /** The parts that paint the page's paper under their words. */
   papers: Readonly<Record<string, React.ReactElement>>;
+  /** Papers a host paints itself, in `color`, each with a `Box bg="paper"` inside: a plain word (web), a `Text` and a quiet `Text`. */
+  foreign: Readonly<Record<string, (color: string) => React.ReactElement>>;
 }
 
 /** A word inside a filled `Box` reads at the theme's number, and a part that paints its own paper in there keeps its own words (FUT-8028). */
-export function fillWordsCases({ name, boxed, labels, words, papers }: Renderer): void {
+export function fillWordsCases({ name, boxed, labels, words, papers, foreign }: Renderer): void {
   const drawnFor = (theme: UiTheme, children: React.ReactNode, fill?: Fill): Word[] => {
     const words = wordsIn(render(boxed(theme, children, fill)).getByTestId('box'));
     cleanup();
@@ -131,6 +133,18 @@ export function fillWordsCases({ name, boxed, labels, words, papers }: Renderer)
         expect(onFill.length).toBeGreaterThan(0);
         expect(inksOf(onFill), `${mode}, ${primary}`).toEqual(inksOf(drawnFor(theme, papers[part])));
       }
+    });
+
+    it.each(Object.keys(foreign).flatMap((part) => (['light', 'dark'] as const).map((mode) => [part, mode] as const)))('a Box bg="paper" inside %s of the host\'s gives its words the inks of the page: %s', (part, mode) => {
+      const theme = createUiTheme({ mode });
+      const paper = foreign[part]?.(theme.palette.background.paper);
+      const onFill = drawnFor(theme, paper, { bg: 'danger' });
+      // React Native draws no bare word in a `View`.
+      expect(onFill.map(({ text }) => text)).toEqual([...(name === 'web' ? ['Plain'] : []), 'Said', 'Quiet']);
+      expect(faultsIn(onFill, 4.5)).toEqual([]);
+      // The page's body ink, which MUI's baseline gives the document.
+      const onPage = drawnFor(theme, <div style={{ color: theme.palette.text.primary }}>{paper}</div>);
+      expect(onFill.map(({ ink }) => decomposeColor(ink))).toEqual(onPage.map(({ ink }) => decomposeColor(ink)));
     });
   });
 }

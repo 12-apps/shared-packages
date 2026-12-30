@@ -28,7 +28,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { paneOf } from '../../../tokens/glass';
-import { fillAround } from '../../../tokens/page-around';
+import { fillAround, type SurfaceKeys } from '../../../tokens/page-around';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { heldOnFill } from '../../../tokens/words-on-fill';
 import { Button } from '../../form/Button/Button.native';
@@ -113,7 +113,8 @@ type TextProps = Pick<BannerProps, 'title' | 'description' | 'children'> & { ink
 
 /** The sentence: the title, the description, and any child content. */
 function BannerText({ title, description, children, ink, testId }: TextProps): React.JSX.Element {
-  const message = messageStyle(ink, fillAround(useUiTheme()) !== undefined);
+  const theme: UiTheme & SurfaceKeys = useUiTheme();
+  const message = messageStyle(ink, fillAround(theme) !== undefined);
   return (
     <View style={styles.content}>
       {title ? (
