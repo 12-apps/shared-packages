@@ -30,6 +30,8 @@ const theme = createTheme();
 class Watcher { observe(): void {} unobserve(): void {} disconnect(): void {} takeRecords(): [] { return []; } }
 vi.stubGlobal('ResizeObserver', Watcher);
 vi.stubGlobal('IntersectionObserver', Watcher);
+/** jsdom measures no range, and a day's ruler asks for one while it draws. */
+Object.assign(Range.prototype, { getBoundingClientRect: () => new DOMRect() });
 
 /** The styles are read in the class names, which are made of them. jsdom would read every rule again for each story, and take minutes. */
 const Unwritten = withEmotionCache<React.PropsWithChildren, never>(({ children }, cache) => {
@@ -45,5 +47,6 @@ everyPartKeepsItsWords({
   elsewhere: {},
   wordless: ['AppleIcon', 'FacebookIcon', 'GoogleIcon', 'GlyphIcon', 'BoxImage', 'Image', 'LazyImage', 'Drawing', 'DropIndicator', 'MenubarSeparator', 'CommandSeparator', 'SheetOverlay', 'QRCode', 'HeaderActions', 'CardKebab', 'CarouselArrows', 'CarouselIndicators', 'CarouselThumbnails', 'MediaStage', 'StageImage', 'StageVideo', 'StageEmbed', 'VideoEmbed', 'HtmlFrame', 'QrCamera', 'Dashboard.Spacer', 'RichTextEditor', 'ChartLegend', 'ChartTooltip', 'ChartContainer', 'ColumnsMenu'],
   notDrawn: {},
+  failing: {},
   letsThrough: ['AccordionActions', 'AccordionDetails', 'AccordionSummary', 'AnimatedIcon', 'AppFrame', 'AppFrame.Column', 'AppFrame.Main', 'AppFrame.Row', 'AspectRatio', 'AsyncStateContainer', 'AvatarGroup', 'Badge', 'Box', 'BoxButton', 'BoxForm', 'BoxLink', 'CardActions', 'CardActionsProvider', 'CardContent', 'CardGrid', 'ChartContainer', 'ChoiceRow', 'Code', 'Collapsible', 'CollapsibleContent', 'CollapsibleTrigger', 'Columns', 'Container', 'ContextMenu', 'CornerSeal', 'Dashboard', 'Dashboard.Action', 'Dashboard.Body', 'Dashboard.Filters', 'Dashboard.Header', 'DataViewsCopyProvider', 'DragContainerProvider', 'DrawerContent', 'DrawerHeader', 'Form', 'FormContainer', 'FormControl', 'FormField', 'FormHoldProvider', 'FormLabel', 'FormMessage', 'Heading', 'HoverCard', 'InfiniteScroll', 'InlineText', 'InteractiveTooltip', 'KeepTogether', 'Label', 'Link', 'List', 'List.Cell', 'List.Item', 'ListCardGroup', 'MediaStage', 'ModalStackProvider', 'NavigationProvider', 'Paragraph', 'PortalHost', 'PullRefresh', 'Resizable', 'RowButton', 'Screen', 'ScrollArea', 'SectionOnboarding', 'Separator', 'SettingGrid', 'SettingsLayout', 'SheetContent', 'SheetFooter', 'SidebarContent', 'SidebarFooter', 'SidebarHeader', 'SonnerProvider', 'Stack', 'StorageProvider', 'TableFilter', 'TableFilter.Layout', 'TableFilter.Main', 'TableFilter.Section', 'Text', 'ThemeScope', 'ToastFrame', 'ToastLane', 'ToastLayer', 'ToastProvider', 'Tooltip', 'Transition', 'UiProvider', 'VisuallyHidden'],
 });

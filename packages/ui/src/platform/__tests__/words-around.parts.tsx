@@ -88,12 +88,14 @@ type PartsOptions = {
   wordless: readonly string[];
   /** A part no story can draw here, and why. */
   notDrawn: Record<string, string>;
+  /** The stories that throw here (`Dashboard.stories.tsx FullComposition`), and why. Any other one that throws is red. */
+  failing: Record<string, string>;
   /** The parts whose children are the caller's own words, so a `Text` there takes what the container says. */
   letsThrough: readonly string[];
 };
 
 /** Every exported part, alone and inside a container that says everything: it draws the same. */
-export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhere, wordless, notDrawn, letsThrough }: PartsOptions): void {
+export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhere, wordless, notDrawn, failing, letsThrough }: PartsOptions): void {
   const names = new Map<unknown, string>(parts.map(({ component, name }) => [component, name]));
   const through = new Set(letsThrough);
   const now = { said: false, drawn: new Map<string, React.ReactElement<{ children?: React.ReactNode }>>(), probed: undefined as string | undefined };
@@ -178,12 +180,16 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
       const passed: string[] = [];
       const unread = new Set(wanted);
       const inside: string[] = [];
+      const failed: string[] = [];
       // Every story of the folder, not the first that draws each part: a label, an end or an error is often in one story only.
       for await (const [name, Drawn] of storiesIn([...own, ...samples])) {
         if (wanted.size === 0 && !own.some((file) => name.startsWith(file))) break;
         now.drawn = new Map();
         const alone = drawnAs(Drawn, false, pageNow);
-        if (alone.html.includes('data-failed')) continue;
+        if (alone.html.includes('data-failed')) {
+          failed.push(name.replace(/^.*\//, ''));
+          continue;
+        }
         const drawn = [...now.drawn].filter(([part]) => unread.has(part) || wanted.has(part));
         const within = drawnAs(Drawn, true, pageNow).html;
         const steady = within === alone.html || drawnAs(Drawn, false, pageNow).html === alone.html ? String : unhashed;
@@ -201,6 +207,7 @@ export function everyPartKeepsItsWords({ written, parts, stories, frame, elsewhe
           if (without !== within) passed.push(part);
         }
       }
+      expect(failed, 'these stories throw').toEqual(Object.keys(failing).filter((name) => own.some((file) => file.endsWith(`/${name.split(' ')[0]}`))));
       expect([...wanted], 'no story draws these with words').toEqual([]);
       expect(passed).toEqual(inside.filter((part) => through.has(part)));
     }, 60_000);
