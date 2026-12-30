@@ -181,7 +181,7 @@ describe('the save button of a dialog on a device', () => {
 });
 
 describe('the access panel of the network team on a device', () => {
-  it.each(['save', 'resend', 'cancel-invite'])('holds the focus again on "%s" once it is refused', async (button) => {
+  async function openPanel() {
     const waiting: ((result: NetworkTeamWriteResult) => void)[] = [];
     const write = vi.fn(() => new Promise<NetworkTeamWriteResult>((resolve) => waiting.push(resolve)));
     const port = { ...createMemoryNetworkTeamPort(networkTeamSeed()), saveInvite: write, resendInvite: write, cancelInvite: write };
@@ -189,15 +189,34 @@ describe('the access panel of the network team on a device', () => {
     fireEvent.click(await screen.findByTestId('network-team-invite-i-4-edit'));
     await screen.findByTestId('network-team-panel');
     fireEvent.click(screen.getByTestId(/^network-team-access-0-.+-manager$/));
+    const refuse = () => act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
+    return { write, refuse };
+  }
 
+  it.each(['save', 'resend', 'cancel-invite'])('holds the focus again on "%s" once it is refused', async (button) => {
+    const { write, refuse } = await openPanel();
     for (const times of [1, 2]) {
       await pressFocused(screen.getByTestId(`network-team-panel-${button}`));
       expect(write).toHaveBeenCalledTimes(times);
       await loseFocus(screen.getByTestId(`network-team-panel-${button}`));
-      await act(async () => waiting.shift()?.({ ok: false, message: REFUSED.error }));
+      await refuse();
       expect(await screen.findByText(REFUSED.error)).toBeTruthy();
       await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId(`network-team-panel-${button}`)));
     }
+  });
+
+  it('leaves the focus with a reader who went on to "add access" while the save waited', async () => {
+    const { refuse } = await openPanel();
+    await pressFocused(screen.getByTestId('network-team-panel-save'));
+    const add = screen.getByTestId('network-team-panel-add');
+    await act(async () => {
+      // eslint-disable-next-line test-flakiness/no-focus-check -- jsdom has no Tab; the result is awaited below.
+      add.focus();
+    });
+    await waitFor(() => expect(document.activeElement).toBe(add));
+    await refuse();
+    expect(await screen.findByText(REFUSED.error)).toBeTruthy();
+    expect(document.activeElement).toBe(add);
   });
 });
 

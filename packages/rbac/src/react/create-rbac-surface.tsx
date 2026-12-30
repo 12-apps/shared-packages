@@ -292,7 +292,8 @@ function RbacAdminTabs({ parts }: { parts: SurfaceParts }): JSX.Element {
   const { kept } = parts.device;
   // Back from a member on a device: the tab the lists were left on.
   const [tab, setTab] = useState<TabKey>(() => (tabToOpen(kept) === 'team' ? 'team' : 'roles'));
-  const show = holdWhileAway(kept, setTab);
+  // The switch always takes the other list off screen, however slow the device.
+  const show = holdWhileAway(kept, setTab, Infinity);
   // From what is on screen, not from a press: the first tab opens with none.
   useEffect(() => {
     if (kept) kept.tab = tab;

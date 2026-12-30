@@ -121,6 +121,21 @@ describe('the lists on a device', () => {
     expect((await searchBox()).value).toBe('');
   });
 
+  it('keeps the search across the tabs on a device that takes seconds to switch', async () => {
+    const { host, App } = appOver('page');
+    mount(<App />);
+    fireEvent.click(await screen.findByTestId('rbac-tab-team'));
+    await searchFor('ana', host);
+    // Seconds go by between the press and the list leaving the screen.
+    let now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 5_000));
+    fireEvent.click(screen.getByTestId('rbac-tab-roles'));
+    clock.mockRestore();
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('rbac-tab-team'));
+    expect((await searchBox()).value).toBe('ana');
+  });
+
   it('starts afresh on both tabs when the app left from the other one', async () => {
     const { host, App } = appOver('page');
     mount(<App />);

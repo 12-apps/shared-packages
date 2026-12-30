@@ -43,9 +43,22 @@ export function RefusalAlert({
 }
 
 /**
- * The save button, focused again when the save it sent is refused. It is
- * disabled while the save runs, and on a device that drops the focus, so a
- * keyboard would start over from the top of the dialog.
+ * Whether nobody holds the focus any more: nothing on the page, or only what
+ * the button sits in (the body, the dialog that caught the lost focus) or the
+ * button itself. A reader who moved on to another field holds it. A device has
+ * no document to ask, and its button takes no focus from a field.
+ */
+function focusWasDropped(button: unknown): boolean {
+  if (typeof document === 'undefined') return true;
+  const holder = document.activeElement;
+  return !holder || (button instanceof Node && holder.contains(button));
+}
+
+/**
+ * The save button, focused again when the save it sent is refused and the focus
+ * was dropped meanwhile. It is disabled while the save runs, and that can drop
+ * the focus, so a keyboard would start over from the top of the dialog. The
+ * fields stay usable during the save: a reader who went to one is left there.
  */
 export function useFocusAfterRefusal(
   busy: boolean,
@@ -56,7 +69,7 @@ export function useFocusAfterRefusal(
   useEffect(() => {
     if (busy || !waiting.current) return;
     waiting.current = false;
-    if (refused) button.current?.focus();
+    if (refused && focusWasDropped(button.current)) button.current?.focus();
   }, [busy, refused]);
   return {
     button,
