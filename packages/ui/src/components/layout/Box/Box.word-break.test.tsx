@@ -68,6 +68,15 @@ describe('Box text.wrapAnywhere (web)', () => {
     expect([breakOf('in-text'), breakOf('in-part')]).toEqual(['normal', 'normal']);
   });
 
+  it('is stopped by a Text in a box between them that says other words', () => {
+    render(
+      <Box text={{ wrapAnywhere: true }}>
+        <Box text={{ align: 'end' }}><Text wrapAnywhere={false} testID="between">loja</Text></Box>
+      </Box>,
+    );
+    expect(breakOf('between')).toBe('normal');
+  });
+
   it.each(WORDS)('a %s that says no writes nothing where no box breaks the words', (_name, words) => {
     render(
       <>
