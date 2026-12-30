@@ -185,7 +185,7 @@ function DrawerDialog({
 export const Dialog: React.FC<DialogProps> = (rawProps) => {
   const {
     children, variant, size, title, description, showCloseButton, closeLabel, backdrop, persistent,
-    glass, gradient, glow, pulse, borderRadius, onClose, open, ...others
+    glass, gradient, glow, pulse, borderRadius, onClose, open, placement, ...others
   } = withDialogDefaults(rawProps);
   const theme = useTheme();
   // Every spelling of the test id the shared contract allows, mapped to the one
@@ -195,8 +195,9 @@ export const Dialog: React.FC<DialogProps> = (rawProps) => {
   const testId = resolveTestId(others, 'dialog');
   const props = withoutTestIdProps(others);
   const { shape, isDrawer, rootStyle } = useDialogShape(variant, open, props.style);
+  const look = variantStylesOf(theme, { variant: shape, size, borderRadius, glass, gradient, glow, pulse });
   const looks: DialogLooks = {
-    paperSx: variantStylesOf(theme, { variant: shape, size, borderRadius, glass, gradient, glow, pulse }),
+    paperSx: isDrawer || !placement ? look : placement(theme, look as Record<string, unknown>),
     backdropSx: backdropSxOf(theme, glass),
     testId,
   };
@@ -354,8 +355,8 @@ export const DialogContent: React.FC<DialogContentProps> = ({
         padding: dense ? DIALOG_CONTENT_PADDING_UNITS.dense : DIALOG_CONTENT_PADDING_UNITS.normal,
         [TITLED_BODY_SELECTOR]: { paddingTop: TITLED_BODY_PADDING_TOP },
         '&.MuiDialogContent-dividers': {
-          borderTop: dividers ? '1px solid' : 'none',
-          borderBottom: dividers ? '1px solid' : 'none',
+          borderTop: '1px solid',
+          borderBottom: '1px solid',
           borderColor: 'divider',
         },
       }}
@@ -365,27 +366,24 @@ export const DialogContent: React.FC<DialogContentProps> = ({
     </MuiDialogContent>
   );
 
+const ACTIONS_JUSTIFY = {
+  left: 'flex-start',
+  center: 'center',
+  right: 'flex-end',
+  'space-between': 'space-between',
+} as const;
+
 export const DialogActions: React.FC<DialogActionsProps> = ({
   children,
   alignment = 'right',
   spacing = DIALOG_ACTIONS.defaultSpacingUnits,
   ...others
 }) => {
-  const getJustifyContent = () => {
-    switch (alignment) {
-      case 'left': return 'flex-start';
-      case 'center': return 'center';
-      case 'right': return 'flex-end';
-      case 'space-between': return 'space-between';
-      default: return 'flex-end';
-    }
-  };
-
   return (
     <MuiDialogActions
       data-testid={slotTestId(others, 'actions', 'dialog')}
       sx={{
-        justifyContent: getJustifyContent(),
+        justifyContent: ACTIONS_JUSTIFY[alignment] ?? 'flex-end',
         gap: spacing,
         p: DIALOG_ACTIONS.paddingUnits,
       }}
