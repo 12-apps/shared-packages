@@ -56,7 +56,6 @@
     "@12-apps/wiring": "workspace:*",
     "@testing-library/react": "^16.1.0",
     "@types/react": "19.2.2",
-    "@types/react-dom": "19.2.2",
     "eslint": "^9.39.1",
     "eslint-plugin-test-flakiness": "^1.4.0",
     "hono": "^4.6.0",
@@ -98,6 +97,7 @@
   ],
   "dependencies": {
     "@12-apps/ui": "workspace:*",
+    "@types/react-dom": "^19.2.2",
     "zod": "^4.3.5"
   },
   "wiring": {
