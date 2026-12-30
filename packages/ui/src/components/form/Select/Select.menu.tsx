@@ -112,7 +112,8 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
         data-testid={dataTestId}
       >
         {label && (
-          <FieldLabel id={labelId} htmlFor={selectId}>
+          // An empty field shows its placeholder where a label left down would lie.
+          <FieldLabel id={labelId} htmlFor={selectId} shrink={placeholder ? true : undefined}>
             {label}
           </FieldLabel>
         )}
