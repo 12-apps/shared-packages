@@ -1,11 +1,13 @@
 import { ACCENT_ALPHA } from './CategorySelect.metrics';
-import { isTranslucent } from '../../../tokens/hold-contrast';
-import { inkFor, type InkTheme } from '../../../tokens/ink-for';
+import type { InkTheme } from '../../../tokens/ink-for';
 import { backOnPage, fillAround, isAsTyped } from '../../../tokens/page-around';
-import { maybeOver, type PaintedRole, roleBannerWash, roleWash, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
+import { edgeOnPaint, inkOnPaint } from '../../../tokens/painted-ground';
+import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleMark, roleWash, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the selected trigger, its clear × and the pinned chips read of a theme, on either renderer. */
-type AccentTheme = InkTheme & { palette: { primary: PaintedRole; action: { hover: string } } };
+type AccentTheme = InkTheme & {
+  palette: { mode: 'light' | 'dark'; primary: PaintedRole & { light: string; dark: string }; action: { hover: string }; background: { paper: string } };
+};
 
 /** The tint of the selected trigger and of a pinned chip. */
 export const accentWash = ({ palette }: AccentTheme): string => roleWash(palette.primary, ACCENT_ALPHA.soft);
@@ -20,9 +22,24 @@ const hovered = ({ palette }: AccentTheme) => maybeOver(palette.action.hover);
 export const accentInk = (theme: AccentTheme): string =>
   roleWordOver(backOnPage(theme), { main: roleWashWord(theme.palette.primary) }, maybeOver(accentTray(theme)), accentWash(theme), hovered(theme));
 
-/** The same on the selected trigger, which has no paper of its own: a see-through tint is judged on the fill of the `Box` around, which shows through it. */
+/** The line round a pinned chip, on the paper of the panel. */
+export const accentChipEdge = (theme: AccentTheme): string => roleEdge(theme, theme.palette.primary, ACCENT_ALPHA.edge);
+
+/** The same words on the selected trigger, which has no paper of its own: inside a filled `Box` its tint is judged over the fill. */
 export const triggerAccentInk = (theme: AccentTheme): string => {
-  const wash = accentWash(theme);
-  const fill = isAsTyped(theme) && isTranslucent(wash) && fillAround(theme);
-  return fill ? inkFor(theme, { ink: roleWashWord(theme.palette.primary), on: [fill, wash, hovered(theme)], as: theme.paintedOn?.as }) : accentInk(theme);
+  if (!isAsTyped(theme) || !fillAround(theme)) return accentInk(theme);
+  const { mode, primary } = theme.palette;
+  return inkOnPaint(theme, {
+    ink: roleWashWord(primary),
+    paints: [accentWash(theme), hovered(theme)],
+    typed: mode === 'dark' ? primary.light : primary.dark,
+  });
 };
+
+/** `shade` as the edge of the trigger, which has its tint or its paper on the inner side. */
+export const triggerEdgeHeld = (theme: AccentTheme, selected: boolean, shade: string, typed: string): string =>
+  edgeOnPaint(theme, shade, [selected ? accentWash(theme) : theme.palette.background.paper], typed);
+
+/** The edge of the open, selected or focused trigger. */
+export const triggerAccentEdge = (theme: AccentTheme, selected: boolean): string =>
+  triggerEdgeHeld(theme, selected, roleMark(theme, theme.palette.primary), theme.palette.primary.main);

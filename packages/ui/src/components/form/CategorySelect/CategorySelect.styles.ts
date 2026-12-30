@@ -6,7 +6,7 @@ import { fieldHeight } from '../../../tokens/field-height';
 import { glassOf } from '../../../tokens/glass';
 import { uiInk } from '../../../tokens/ui-ink';
 import { rem, rems } from '../../../tokens/relative';
-import { roleBannerLine, roleBannerWash, roleHalo, roleMark, roleSelectedMark, roleSelectedWord, roleWordOver } from '../../../tokens/role-paint';
+import { roleBannerWash, roleHalo, roleMark, roleSelectedMark, roleSelectedWord, roleWordOver } from '../../../tokens/role-paint';
 import {
   ACCENT_ALPHA,
   CHECK_MARK,
@@ -29,22 +29,22 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
-import { accentInk, accentTray, accentWash, triggerAccentInk } from './accent-ink';
+import { accentChipEdge, accentInk, accentTray, accentWash, triggerAccentEdge, triggerAccentInk } from './accent-ink';
 import { ownPaper } from '../../../tokens/own-paper';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
 /** Accent family, derived so a white-labelled palette carries through. */
 const accent = (theme: Theme) => ({
-  mark: roleMark(theme, theme.palette.primary),
   soft: accentWash(theme),
-  edge: roleBannerLine(theme.palette.primary, ACCENT_ALPHA.edge),
+  edge: accentChipEdge(theme),
   ring: roleHalo(theme.palette.primary, ACCENT_ALPHA.ring),
 });
 
 /** The closed control. `selected` swaps it to the accent-tinted "has filter" skin. */
 export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSObject => {
   const brand = accent(theme);
+  const edge = triggerAccentEdge(theme, selected);
   return {
     display: 'flex',
     alignItems: 'center',
@@ -52,7 +52,7 @@ export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSOb
     height: fieldHeight(theme),
     padding: rems(theme, 0, TRIGGER.paddingEnd, 0, TRIGGER.paddingStart),
     borderRadius: fieldRadiusPx(theme),
-    border: `1px solid ${open || selected ? brand.mark : fieldEdge(theme)}`,
+    border: `1px solid ${open || selected ? edge : fieldEdge(theme)}`,
     background: selected ? brand.soft : theme.palette.background.paper,
     color: selected ? triggerAccentInk(theme) : theme.palette.text.primary,
     font: 'inherit',
@@ -61,10 +61,10 @@ export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSOb
     maxWidth: '100%',
     transition: 'border-color .12s, box-shadow .12s',
     boxShadow: open ? `0 0 0 ${rem(theme, TRIGGER.ringWidth)} ${brand.ring}` : 'none',
-    '&:hover': { borderColor: open || selected ? brand.mark : theme.palette.text.disabled },
+    '&:hover': { borderColor: open || selected ? edge : theme.palette.text.disabled },
     '&:focus-visible': {
       outline: 'none',
-      borderColor: brand.mark,
+      borderColor: edge,
       boxShadow: `0 0 0 ${rem(theme, TRIGGER.ringWidth)} ${roleHalo(theme.palette.primary, ACCENT_ALPHA.focusRing)}`,
     },
     '&:disabled': { opacity: TRIGGER.disabledOpacity, cursor: 'default', '& > svg': { opacity: TRIGGER_CHEVRON.disabledOpacity } },

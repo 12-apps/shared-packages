@@ -1,13 +1,13 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TOUCH, type PressState, capsStyle, focusOutline, px, reachPast, ring, type } from './CategorySelect.look.native';
-import { accentInk, accentTray, accentWash } from './accent-ink';
+import { accentChipEdge, accentInk, accentTray, accentWash } from './accent-ink';
 import { ACCENT_ALPHA, CHIP, EMPTY, FOOTER, METRICS, PANEL_HEAD, PANEL_SHADOW, PINNED, SHEET } from './CategorySelect.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { glassOf } from '../../../tokens/glass';
 import { PANEL_SHADOW_INK } from '../../../tokens/ink.core';
-import { roleBannerLine, roleMark, roleWord } from '../../../tokens/role-paint';
+import { roleMark, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { dialogLook } from '../../feedback/Dialog/Dialog.look.native';
 
@@ -248,7 +248,7 @@ export const chipStyle = (theme: UiTheme): ViewStyle => ({
   paddingRight: px(theme, CHIP.paddingEnd),
   borderWidth: 1,
   borderStyle: 'solid',
-  borderColor: roleBannerLine(theme.palette.primary, ACCENT_ALPHA.edge),
+  borderColor: accentChipEdge(theme),
   borderRadius: px(theme, CHIP.radius),
   backgroundColor: accentWash(theme),
 });

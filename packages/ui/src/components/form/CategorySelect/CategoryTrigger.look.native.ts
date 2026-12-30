@@ -1,11 +1,11 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TOUCH, type PressState, focusOutline, px, reachPast, ring, tightLine, type } from './CategorySelect.look.native';
-import { accentWash, triggerAccentInk } from './accent-ink';
+import { accentWash, triggerAccentEdge, triggerAccentInk, triggerEdgeHeld } from './accent-ink';
 import { ACCENT_ALPHA, TRIGGER, TRIGGER_CHEVRON, TRIGGER_CLEAR, TRIGGER_COUNT } from './CategorySelect.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
-import { roleLine, roleMark } from '../../../tokens/role-paint';
+import { roleLine } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -31,10 +31,10 @@ export const triggerInk = (theme: UiTheme, selected: boolean): string =>
   selected ? triggerAccentInk(theme) : theme.palette.text.primary;
 
 function triggerEdge(theme: UiTheme, { error, selected, open, focused, pressed }: TriggerState): string {
-  const { primary, text, divider, background, danger } = theme.palette;
+  const { text, divider, background, danger } = theme.palette;
   // The colour says the error, as on `Input`; the focus still has its ring.
-  if (error) return roleLine(theme, danger);
-  if (focused || open || selected) return roleMark(theme, primary);
+  if (error) return triggerEdgeHeld(theme, selected, roleLine(theme, danger), danger.main);
+  if (focused || open || selected) return triggerAccentEdge(theme, selected);
   return pressed ? text.disabled : resolveFieldEdge(divider, background.paper);
 }
 

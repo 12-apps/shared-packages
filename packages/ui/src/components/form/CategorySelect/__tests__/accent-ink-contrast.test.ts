@@ -86,6 +86,28 @@ describe.each(MODES.flatMap((mode) => SEEDS.map((seed) => [mode, seed] as const)
     expect(ink).toBe(triggerAccentInk(inBox));
     expect(worst(ink)).toBeGreaterThanOrEqual(Math.min(4.5, Math.max(worst('#000'), worst('#fff'))));
   });
+
+  it('draws no edge that reads under the number and under the brand itself, on the fill or on what the trigger paints', () => {
+    for (const painted of [palette.text.primary, palette.success.main, palette.primary.main]) {
+      const inBox = wordsAsTyped(theme, painted);
+      const [fill = ''] = paintedOver([painted], [palette.background.paper]);
+      for (const [selected, open] of [[true, false], [false, true]] as const) {
+        const trigger = triggerSx(inBox, selected, open);
+        const edge = String(trigger.border).split('solid ')[1] ?? '';
+        for (const side of [fill, ...paintedOver([String(trigger.background)], [fill])]) {
+          expect(exactSeen(edge, side)).toBeGreaterThanOrEqual(Math.min(3, exactSeen(palette.primary.main, side)) - 0.005);
+        }
+      }
+    }
+  });
+});
+
+it.each(MODES)('writes the selected trigger of the default theme at the number inside a Box filled with the brand, %s', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+  const fill = theme.palette.primary.main;
+  const { color, background } = triggerSx(wordsAsTyped(theme, fill), true, false);
+  const rest = paintedOver([String(background)], [fill]);
+  for (const ground of [...rest, ...paintedOver([theme.palette.action.hover], rest)]) expect(exactSeen(String(color), ground)).toBeGreaterThanOrEqual(4.49);
 });
 
 // FUT-9251: the selected trigger wrote its label and × in `primary.dark` in both modes, which on the
