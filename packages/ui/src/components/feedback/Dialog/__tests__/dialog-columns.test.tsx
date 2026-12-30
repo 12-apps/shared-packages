@@ -10,7 +10,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { DIALOG_COLUMN, placeByWidth, type DialogPlacementOptions } from '../../../../dialog-placement';
+import { DIALOG_COLUMN, placeByWidth, type DialogPlacement, type DialogPlacementOptions } from '../../../../dialog-placement';
 import { Dialog, DialogActions, DialogContent } from '../index';
 
 afterEach(cleanup);
@@ -72,6 +72,13 @@ const at = (element: Element, width: number, ...properties: string[]) => propert
 const area = (id: string, width = 1280) => at(screen.getByTestId(id), width, 'grid-column', 'grid-row');
 
 describe('Dialog columns (web)', () => {
+  it('refuses, as a type, a function of the caller around the placement', () => {
+    const placed = placeByWidth({ columns: COLUMNS });
+    // @ts-expect-error the wrapper carries neither of the marks `Dialog` reads.
+    const wrapped: DialogPlacement = (theme, look) => placed(theme, look);
+    expect(wrapped).not.toHaveProperty('hasColumns');
+  });
+
   it('is a grid of the two columns from 900px, in rem, and the paper does not scroll', () => {
     draw(dialog({ columns: COLUMNS }));
     expect(at(paper(), 900, 'display', 'grid-template-columns', 'grid-template-rows', 'overflow', 'width')).toEqual([

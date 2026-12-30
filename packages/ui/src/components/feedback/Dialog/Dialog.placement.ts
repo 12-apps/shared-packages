@@ -21,19 +21,23 @@ export interface DialogPlacementOptions {
    * the `content` column beside it, each written as `topOffset` is;
    * `wideMedia` is the media column's width from 1536px. Name the children with
    * `DIALOG_COLUMN`, and leave `endWidth` out: the panel is as wide as the two.
+   * The paper takes no row gap with `columns`: put space inside the columns.
    */
   columns?: { media: number | string; content: number | string; wideMedia?: number | string };
   /** Under 900px, the footer (`DialogActions`) is folded away: still mounted, out of reach. */
   footerHidden?: boolean;
 }
 
-/** The value of `Dialog`'s `placement`: the paper's look, placed by the window's width. */
+/**
+ * The value of `Dialog`'s `placement`: the paper's look, placed by the window's width.
+ * Pass what `placeByWidth` returns as it is: a function around it drops the two marks.
+ */
 export interface DialogPlacement {
   (theme: Theme, look: Record<string, unknown>): SxProps<Theme>;
   /** With `columns`, the children stay the paper's own: `Dialog` adds no padded body around them. */
-  hasColumns?: boolean;
+  hasColumns: boolean | undefined;
   /** With `footerHidden`, `Dialog` marks its padded body, so the fold tells it from a caller's box. */
-  foldsFooter?: boolean;
+  foldsFooter: boolean | undefined;
 }
 
 /** The footer, also one a component renders: the dialog's own body then sits between, with no box. */
@@ -99,7 +103,7 @@ function wideColumns(theme: Theme, { media, content, wideMedia = media }: NonNul
  * (`background.default`). Media queries, so the first paint is already placed.
  */
 export function placeByWidth({ topOffset = '0px', endWidth = 'auto', columns, footerHidden }: DialogPlacementOptions = {}): DialogPlacement {
-  const placement: DialogPlacement = (theme, look) => {
+  const placement = (theme: Theme, look: Record<string, unknown>): SxProps<Theme> => {
     const length = (value: number | string) => {
       if (typeof value === 'number') return rem(theme, value);
       // `calc()` takes no unitless zero.

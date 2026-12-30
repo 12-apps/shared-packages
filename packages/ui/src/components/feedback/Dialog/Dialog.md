@@ -708,6 +708,8 @@ import { placeByWidth } from '@12-apps/ui/dialog-placement';
 - Its sizes, margins, corners and ground are media rules on the paper: a
   caller's own `PaperProps.sx` still wins, but a plain (unqueried) key there
   does not beat a key a range sets, so override inside a media query.
+- Pass what `placeByWidth` returns as it is. A function of your own around it
+  drops what `Dialog` reads from it, and on the web is a type error.
 - It comes from its own entry, so a `Dialog` that does not ask carries none of it.
 
 ### Two columns, and a footer that folds
@@ -737,6 +739,8 @@ import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
   pads itself. A component may render the named columns, on the web only: native
   reads the names from the elements you write (fragments included).
 - The paper does not scroll, so give each column its own scroller.
+- The paper takes no row gap with `columns` (`gap` or `rowGap` on
+  `PaperProps.sx`): put space inside the columns.
 - Leave `endWidth` out: the panel is as wide as the two columns.
 - Such a dialog has no `title`: put the heading in a column, and name the dialog
   with `aria-labelledby` pointing at that heading's `id`. `aria-label` does not
@@ -746,5 +750,7 @@ import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
   no focus and no screen reader. From 900px it is always shown.
 - The footer is the dialog's own `DialogActions`: a direct child, or one a
   component renders. A row nested in a column, in `DialogContent` or in your own
-  box stays shown. On native a box a component renders cannot be read, so a row
-  inside it folds with the footer: write that row as your own element.
+  box stays shown. On native the boxes known are `View`, `ScrollView`, this
+  library's `Box` and `Stack`, `DialogHeader` and `DialogContent`: a row inside
+  any other component, one that draws a box of its own included, folds with the
+  footer. Put that row in one of those.
