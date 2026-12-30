@@ -139,20 +139,6 @@ const best = (grounds: string[]): number => Math.max(...['#000', '#fff'].map((in
 /** MUI's own `filled` grey over an opaque ground, as MUI writes it. */
 const greyOn = (ground: string, mode: 'light' | 'dark'): string => (mode === 'light' ? blend(ground, '#000000', 0.06) : blend(ground, '#ffffff', 0.09));
 
-describe.each<[string, ReactElement, boolean?]>([
-  ...Object.entries(FIELDS).filter(([name]) => !FROSTED.includes(name)),
-  ['PhoneInput filled', <PhoneInput key="phone" variant="filled" copy={{ ...PHONE_COPY, label: 'Street' }} />, true],
-  ['address field, filled', <AddressTextField key="address" addressVariant="filled" label="Street" />, true],
-])('the focused label of %s inside a filled Box', (_name, field, grey = false) => {
-  it.each(casesOf(['#6366F1']))('reads at $text on what lies under it by $mode', ({ mode, text, primary }) => {
-    const { ui, mui } = themeAt({ mode, text, primary });
-    const fill = ui.palette.primary.main;
-    const grounds = grey ? [fill, greyOn(fill, mode)] : [fill];
-    const ink = labelInk(<Box bg="primary">{field}</Box>, mui);
-    grounds.forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(Math.min(text, best(grounds))));
-  });
-});
-
 /** `top` as it shows over an opaque `under`. */
 const shown = (top: string, under: string): string => {
   const [over, base] = [decomposeColor(top).values, decomposeColor(under).values];
@@ -169,6 +155,24 @@ const drawnUnder = (field: ReactElement, theme: Theme): string[] => {
   unmount();
   return `${background} ${backgroundImage} ${backgroundColor}`.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi) ?? [];
 };
+
+describe.each<[string, ReactElement, boolean?]>([
+  ...Object.entries(FIELDS).filter(([name]) => !FROSTED.includes(name)),
+  ['PhoneInput filled', <PhoneInput key="phone" variant="filled" copy={{ ...PHONE_COPY, label: 'Street' }} />, true],
+  ['address field, filled', <AddressTextField key="address" addressVariant="filled" label="Street" />, true],
+])('the focused label of %s inside a filled Box', (_name, field, grey = false) => {
+  it.each(casesOf(['#6366F1']))('reads at $text on what lies under it by $mode', ({ mode, text, primary }) => {
+    const { ui, mui } = themeAt({ mode, text, primary });
+    const fill = ui.palette.primary.main;
+    const boxed = <Box bg="primary">{field}</Box>;
+    const grounds = [fill, ...(grey ? drawnUnder(boxed, mui).map((paint) => shown(paint, fill)) : [])];
+    expect(new Set(grounds).size).toBe(grey ? 2 : 1);
+    // The grey gives way on the fill, never to one that leaves the label less than MUI's own would.
+    expect(best(grounds)).toBeGreaterThanOrEqual(grey ? best([fill, greyOn(fill, mode)]) : 0);
+    const ink = labelInk(boxed, mui);
+    grounds.forEach((ground) => expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(Math.min(text, best(grounds))));
+  });
+});
 
 // The label straddles the edge of its field, so a filled Box is under one half of it and the field's own paint under the
 // other. Where no ink reads on both, neither half may lose what `primary.main`, the label of a plain MUI field, reads there.
