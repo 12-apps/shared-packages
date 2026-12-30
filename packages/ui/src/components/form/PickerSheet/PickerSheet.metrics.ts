@@ -51,9 +51,8 @@ export const SHEET_MAX_HEIGHT = '88%';
 /** The panel's shadow: `0 16px 48px` of the panel ink. */
 export const PANEL_SHADOW = { offsetYPx: 16, blurPx: 48, alpha: 0.28 } as const;
 
-/** How strongly each tint is laid: the first two over the hairline, the rest over the accent. */
+/** How strongly each tint is laid: the first over the hairline, the rest over the accent. */
 export const TINT_ALPHA = {
-  headRule: 0.66,
   hoverWash: 0.5,
   selectedRow: 0.1,
   focusRing: 0.15,

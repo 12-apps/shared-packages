@@ -9,7 +9,7 @@ import { rem, rems } from '../../../tokens/relative';
 import { roleBannerWash, roleHalo, roleMark, roleSelectedMark, roleSelectedWord } from '../../../tokens/role-paint';
 import { surfaces } from '../../../tokens/surfaces';
 import { FONT_PX, METRICS, PANEL_SHADOW, SHEET_MAX_HEIGHT, TINT_ALPHA, rowIndentPx } from './PickerSheet.metrics';
-import { faded } from './PickerSheet.tint';
+import { quietWash, sheetLine } from './PickerSheet.tint';
 
 /*
  * Each px of `PickerSheet.metrics` is drawn through `rem()` where it is read, so
@@ -18,11 +18,8 @@ import { faded } from './PickerSheet.tint';
  * carry through).
  */
 
-/**
- * A quiet control's hover: the hairline at half strength, a green-grey step
- * (#E9EDE7 on one adopter's raised surface) rather than MUI's black wash.
- */
-const hoverWash = (theme: Theme): string => faded(theme.palette.divider, TINT_ALPHA.hoverWash);
+/** The rule under the header and the close button's edge, on the sheet's own paper. */
+const line = (theme: Theme): string => sheetLine(theme, surfaces(theme).raised);
 
 /** The panel's shadow: `0 16px 48px` of ink at 0.28. */
 const panelShadow = (theme: Theme): string =>
@@ -64,8 +61,7 @@ export const headSx = (theme: Theme): CSSObject => ({
   alignItems: 'center',
   gap: rem(theme, METRICS.headGapPx),
   padding: rems(theme, METRICS.headPaddingYPx, METRICS.headPaddingXPx),
-  // A shade under the controls' own border: the rule separates, it does not frame.
-  borderBottom: `1px solid ${faded(theme.palette.divider, TINT_ALPHA.headRule)}`,
+  borderBottom: `1px solid ${line(theme)}`,
   flex: '0 0 auto',
 });
 
@@ -90,13 +86,13 @@ export const closeButtonSx = (theme: Theme): CSSObject => ({
   display: 'grid',
   placeItems: 'center',
   padding: 0,
-  border: `1px solid ${theme.palette.divider}`,
+  border: `1px solid ${line(theme)}`,
   borderRadius: rem(theme, METRICS.controlRadiusPx),
   background: 'transparent',
   color: theme.palette.text.primary,
   cursor: 'pointer',
   '& svg': { width: rem(theme, METRICS.closeGlyphPx), height: rem(theme, METRICS.closeGlyphPx) },
-  '&:hover': { background: hoverWash(theme) },
+  '&:hover': { background: quietWash(theme) },
   // The browser's own ring, as on every control the design draws.
   '&:focus-visible': { outlineStyle: 'auto', outlineWidth: '1px' },
 });
@@ -177,7 +173,7 @@ export const rowPaddingLeft = (theme: Theme, depth: number): string =>
 /** Background of a row: selected wins over the keyboard cursor, which wins over rest. */
 function rowBackground(theme: Theme, selected: boolean, active: boolean): string {
   if (selected) return roleBannerWash(theme.palette.primary, TINT_ALPHA.selectedRow);
-  return active ? hoverWash(theme) : 'transparent';
+  return active ? quietWash(theme) : 'transparent';
 }
 
 /** `.pitem` — a row. `active` is the keyboard cursor, drawn as a ring so it reads apart from `selected`. */
@@ -198,7 +194,7 @@ export const rowSx = (theme: Theme, selected: boolean, active: boolean): CSSObje
   color: theme.palette.text.primary,
   background: rowBackground(theme, selected, active),
   boxShadow: active ? `inset 0 0 0 ${rem(theme, 1)} ${roleSelectedMark(theme, theme.palette.primary)}` : 'none',
-  '&:hover': { background: selected ? roleBannerWash(theme.palette.primary, TINT_ALPHA.selectedRow) : hoverWash(theme) },
+  '&:hover': { background: selected ? roleBannerWash(theme.palette.primary, TINT_ALPHA.selectedRow) : quietWash(theme) },
 });
 
 export const rowTextSx: CSSObject = { flex: '1 1 auto', minWidth: 0 };

@@ -1,7 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { FONT_PX, METRICS, PANEL_SHADOW, SHEET_MAX_HEIGHT, TINT_ALPHA, rowIndentPx } from './PickerSheet.metrics';
-import { faded } from './PickerSheet.tint';
+import { quietWash, sheetLine } from './PickerSheet.tint';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { fieldWell } from '../../../tokens/field-paint.native';
@@ -16,8 +16,8 @@ import { dialogKeyboardLift, dialogLook } from '../../feedback/Dialog/Dialog.loo
 /** One of the design's px at the theme's density, as the web's `rem()` scales it. */
 const px = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
-/** A pressed control, and the row under the keyboard cursor: the hairline at half its strength. */
-const quietWash = (theme: UiTheme): string => faded(theme.palette.divider, TINT_ALPHA.hoverWash);
+/** The rule under the header and the close button's edge, on the sheet's own paper. */
+const line = (theme: UiTheme): string => sheetLine(theme, theme.palette.background.paper);
 
 const type = (theme: UiTheme, size: number): TextStyle => ({
   fontFamily: theme.typography.fontFamily,
@@ -92,7 +92,7 @@ export const headStyle = (theme: UiTheme): ViewStyle => ({
   paddingHorizontal: px(theme, METRICS.headPaddingXPx),
   borderBottomWidth: 1,
   borderStyle: 'solid',
-  borderBottomColor: faded(theme.palette.divider, TINT_ALPHA.headRule),
+  borderBottomColor: line(theme),
 });
 
 export const fillStyle: ViewStyle = { flex: 1, minWidth: 0 };
@@ -114,7 +114,7 @@ export const closeButtonStyle = (theme: UiTheme, state: { pressed: boolean; focu
   justifyContent: 'center',
   borderWidth: 1,
   borderStyle: 'solid',
-  borderColor: theme.palette.divider,
+  borderColor: line(theme),
   borderRadius: px(theme, METRICS.controlRadiusPx),
   backgroundColor: state.pressed ? quietWash(theme) : 'transparent',
   outlineStyle: 'solid',
