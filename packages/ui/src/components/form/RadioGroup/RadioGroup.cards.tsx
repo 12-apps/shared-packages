@@ -1,9 +1,10 @@
 import Box from '@mui/material/Box/index.js';
 import Card from '@mui/material/Card/index.js';
-import { styled } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { useRef } from 'react';
 
 import { OnPage } from '../../../platform/on-page';
+import { radioCardPaint } from './RadioGroup.card-ground';
 import { isCompactCard, radioCardSx } from './RadioGroup.styles';
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption } from './RadioGroup.types';
@@ -45,7 +46,11 @@ function target(options: readonly RadioOption[], from: number, key: string): num
   return null;
 }
 
-/** An unchosen card paints the paper; the chosen one a tint, and glass lets what lies around through. */
+/** The theme for the words of a card: an unchosen one paints the paper, the chosen one a tint, and glass lets what lies around through. */
+const CardGround: React.FC<React.PropsWithChildren<SurfaceFlags>> = ({ children, ...flags }) => (
+  <OnPage {...radioCardPaint(useTheme(), flags)}>{children}</OnPage>
+);
+
 export const CardRadios: React.FC<VariantProps> = ({
   options, value, color, size, direction, showDescriptions, glass, gradient, glow, dataTestId, onSelect,
   label, rest, indicator, columns,
@@ -91,7 +96,7 @@ export const CardRadios: React.FC<VariantProps> = ({
       {options.map((option, index) => {
         const isSelected = value === option.value;
         return (
-          <OnPage key={option.value} veil={isSelected || (glass && !compact)}>
+          <CardGround key={option.value} selected={isSelected} customColor={color} glass={glass} gradient={gradient} customSize={size}>
             <StyledRadioCard
               role="radio"
               aria-checked={isSelected}
@@ -120,7 +125,7 @@ export const CardRadios: React.FC<VariantProps> = ({
                 compact={compact}
               />
             </StyledRadioCard>
-          </OnPage>
+          </CardGround>
         );
       })}
     </Box>

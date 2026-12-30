@@ -11,7 +11,7 @@ import { contrastText, createUiTheme, type UiTheme } from '../../../../tokens/th
 const FILLS = (['primary', 'secondary', 'danger', 'info'] as const).flatMap((bg) => (['main', 'solid'] as const).map((bgStep) => ({ bg, bgStep })));
 type Fill = (typeof FILLS)[number];
 
-interface OwnGround {
+export interface OwnGround {
   part: React.ReactElement;
   /** Opens what the part keeps shut. */
   open?: () => void | Promise<void>;
@@ -85,11 +85,15 @@ export function ownGroundCases({ name, boxed, parts, onTheFill }: Renderer): voi
         const shade = fill.bgStep === 'solid' ? solidLook({ main, contrastText: contrastText(main) }).ground : main;
         const before = await drawnFor(theme, { part: <div style={{ backgroundColor: shade }}>{words}</div> });
         const drawn = await drawnFor(theme, { part: <div>{words}</div> }, fill);
+        const onPage = await drawnFor(theme, { part: <div>{words}</div> });
         expect(drawn.length).toBeGreaterThan(0);
         expect(drawn.map(({ text }) => text)).toEqual(before.map(({ text }) => text));
         drawn.forEach(({ text, ink, ground }, at) => {
           const [reads, read] = [exactSeen(ink, ground), exactSeen(before[at]?.ink ?? ink, before[at]?.ground ?? shade)];
-          if (reads < Math.min(ASKED, read) - ROUNDED) worse.push(`${fill.bg} ${fill.bgStep}, "${text}": ${ink} on ${ground} reads ${reads.toFixed(3)}, and ${read.toFixed(3)} on ${shade}`);
+          // On a paper of the part's own the fill is no excuse: the words read as they do on the page.
+          const home = onPage[at];
+          const least = home?.ground === ground ? exactSeen(home.ink, home.ground) : Math.min(ASKED, read);
+          if (reads < least - ROUNDED) worse.push(`${fill.bg} ${fill.bgStep}, "${text}": ${ink} on ${ground} reads ${reads.toFixed(3)}, ${least.toFixed(3)} asked, and ${read.toFixed(3)} on ${shade}`);
         });
       }
       expect(worse).toEqual([]);

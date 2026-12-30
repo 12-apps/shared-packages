@@ -1,10 +1,12 @@
 import {
   darken,
   decomposeColor,
+  exactLuminance,
   getContrastRatio,
   getLuminance,
   hslToRgb,
   lighten,
+  ratioOf,
   recomposeColor,
 } from './color';
 
@@ -91,15 +93,7 @@ const FINE_STEP = 0.01;
 const FINE_STEPS = 100;
 
 /** WCAG relative luminance with no rounding (`getLuminance` rounds to three places, as MUI's does). */
-function exactLuminance(colour: string): number {
-  const [r, g, b] = channels(colour)
-    .slice(0, 3)
-    .map((value) => {
-      const c = value / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
-}
+const lightOf = (colour: string): number => exactLuminance(channels(colour));
 
 /**
  * The lowest contrast `colour` has against any of `grounds`, measured without
@@ -107,13 +101,8 @@ function exactLuminance(colour: string): number {
  * screen (`#777777` on `#5e1113`), and a reviewer measures the screen.
  */
 const weakestContrast = (colour: string, grounds: readonly string[]): number => {
-  const lum = exactLuminance(colour);
-  return Math.min(
-    ...grounds.map((ground) => {
-      const other = exactLuminance(ground);
-      return (Math.max(lum, other) + 0.05) / (Math.min(lum, other) + 0.05);
-    }),
-  );
+  const light = lightOf(colour);
+  return Math.min(...grounds.map((ground) => ratioOf(light, lightOf(ground))));
 };
 
 /**
@@ -167,7 +156,7 @@ export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [strin
   // moved a 3.000 tone on a page that IS the paper (`#2e2e2e` on `#457f86`).
   // Once another ground counts, every ground is read off the screen, the paper
   // included, so a tone at 2.996 on the paper walks on.
-  const others = grounds.filter((ground) => exactLuminance(ground) !== exactLuminance(first));
+  const others = grounds.filter((ground) => lightOf(ground) !== lightOf(first));
   if (others.length === 0 || weakestContrast(own, grounds) >= MIN_UI_CONTRAST) return own;
 
   const seed = flatten(divider, first);
@@ -175,8 +164,8 @@ export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [strin
   // on a mid-tone paper darkens rather than crossing the paper to a light tone;
   // then the other side, for a page no tone on the seed's side can clear
   // (`#2e2e2e` on `#808080` over a `#000000` page).
-  const seedLum = exactLuminance(seed);
-  const firstLum = exactLuminance(first);
+  const seedLum = lightOf(seed);
+  const firstLum = lightOf(first);
   const darker = seedLum === firstLum ? getLuminance(first) > 0.5 : seedLum < firstLum;
   const [nearSide, farSide] = darker ? [darken, lighten] : [lighten, darken];
   return walkToClear(seed, nearSide, grounds) ?? walkToClear(seed, farSide, grounds) ?? own;

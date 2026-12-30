@@ -21,6 +21,7 @@ import { STICKY_BAR_ATTR } from "./data-views-sticky-head";
 import { bandEndBleed } from "./data-views-band-end-bleed";
 import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 import { OnPage } from '../../../platform/on-page';
+import { ownPaper } from "../../../tokens/own-paper";
 
 export interface GridToolbarProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
@@ -161,7 +162,7 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
         ref={props.barRef}
         {...(props.sticky ? { [STICKY_BAR_ATTR]: "" } : {})}
         sx={(theme) => ({
-          ...(props.sticky && { position: "sticky", top: 0, zIndex: 3, bgcolor: "background.default" }),
+          ...(props.sticky && { position: "sticky", top: 0, zIndex: 3, ...ownPaper(theme, theme.palette.background.default) }),
           borderTop: 1,
           borderBottom: 1,
           borderColor: "divider",

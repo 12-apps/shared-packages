@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { View } from 'react-native';
 
 import { fillWordsCases } from './__tests__/Box.fill-words.cases';
 import { Box } from './Box.native';
@@ -23,6 +24,9 @@ import { Text } from '../../typography/Text/Text.native';
 import { Card } from '../Card/Card.native';
 
 const OPTIONS = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }];
+
+/** A host's words back on the page: the one line `Box.md` gives for a paper the host paints itself. */
+const ON_PAPER = <Box bg="paper"><Text>Said</Text><Text color="secondary">Quiet</Text></Box>;
 
 fillWordsCases({
   name: 'native',
@@ -54,5 +58,8 @@ fillWordsCases({
     Textarea: <Textarea value="Typed" onChange={() => undefined} />,
     Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'By phone', timestamp: '10:00' }]} />,
     ToggleGroup: <ToggleGroup look="framed" options={OPTIONS} value="a" />,
+  },
+  foreign: {
+    'a View': (color) => <View style={{ backgroundColor: color }}>{ON_PAPER}</View>,
   },
 });

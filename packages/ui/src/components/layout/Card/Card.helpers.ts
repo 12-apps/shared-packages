@@ -1,5 +1,6 @@
 import type { CardBaseProps } from './Card.base';
-import { CARD_GLASS } from './Card.metrics';
+import { CARD_GLASS, CARD_SECTION_BACKGROUND } from './Card.metrics';
+import type { PartPaint } from '../../../tokens/page-around';
 
 type CardDefaultedKeys =
   | 'variant'
@@ -42,9 +43,10 @@ const isNoPaper = ({ variant, accent, surface }: Pick<CardBaseProps, 'variant' |
 
 const GLASS_SHARES = Object.values(CARD_GLASS.backgroundAlpha);
 
-/** What a card paints under its words, for `OnPage`: its paper, a see-through one, or a gradient it does not describe. */
-export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>): { veil: boolean; paper?: readonly number[]; fill: boolean } => ({
+/** What a card paints under its words, for `OnPage`: its paper, a see-through one, a section's wash, or a gradient it does not describe. */
+export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>, mode: 'light' | 'dark'): PartPaint => ({
   veil: isNoPaper(card),
   paper: card.variant === 'glass' && !card.accent ? GLASS_SHARES : undefined,
+  layers: card.variant === 'section' && !card.accent ? [Object.values(CARD_SECTION_BACKGROUND[mode])] : undefined,
   fill: card.variant === 'gradient' && !card.accent,
 });

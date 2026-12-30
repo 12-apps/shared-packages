@@ -210,7 +210,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const resolved = resolveCardProps(rawProps);
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
   const theme = useUiTheme();
-  const ground = cardGround(resolved);
+  const ground = cardGround(resolved, theme.mode);
   // Words with no ink of their own take the card's: the page's on its paper.
   const look = cardLook(paintedBy(theme, ground), resolved);
 

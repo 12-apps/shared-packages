@@ -1,8 +1,10 @@
+import MuiBox from '@mui/material/Box/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { fillWordsCases } from './__tests__/Box.fill-words.cases';
+import { fillWordsCases, inkOf } from './__tests__/Box.fill-words.cases';
+import { clearStyles, FreshStyles } from './__tests__/FreshStyles';
 import { Box } from './Box';
 import { ThemeProvider, createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
@@ -29,12 +31,19 @@ import { Card } from '../Card/Card';
 
 const OPTIONS = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }];
 
+/** A host's words back on the page: the one line `Box.md` gives for a paper the host paints itself. */
+const ON_PAPER = <Box bg="paper"><p>Plain</p><Text>Said</Text><Text color="secondary">Quiet</Text></Box>;
+
+afterEach(clearStyles);
+
 fillWordsCases({
   name: 'web',
   boxed: (theme, children, fill) => (
-    <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
-      <Box {...fill} dataTestId="box">{children}</Box>
-    </ThemeProvider>
+    <FreshStyles>
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+        <Box {...fill} dataTestId="box">{children}</Box>
+      </ThemeProvider>
+    </FreshStyles>
   ),
   labels: (
     <>
@@ -60,6 +69,10 @@ fillWordsCases({
     Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'By phone', timestamp: '10:00' }]} />,
     ToggleGroup: <ToggleGroup look="framed" options={OPTIONS} value="a" />,
   },
+  foreign: {
+    'a div': (color) => <div style={{ backgroundColor: color }}>{ON_PAPER}</div>,
+    'a Box of MUI': (color) => <MuiBox sx={{ bgcolor: color }}>{ON_PAPER}</MuiBox>,
+  },
 });
 
 describe("a slider's bubble that paints nothing, inside a filled Box, web (FUT-8028)", () => {
@@ -73,7 +86,7 @@ describe("a slider's bubble that paints nothing, inside a filled Box, web (FUT-8
       );
       const bubble = container.querySelector('.MuiSlider-valueLabel') as Element;
       const fill = getComputedStyle(screen.getByTestId('box')).backgroundColor;
-      expect(exactSeen(getComputedStyle(bubble).color, fill), primary).toBeGreaterThanOrEqual(4.5);
+      expect(exactSeen(inkOf(bubble), fill), primary).toBeGreaterThanOrEqual(4.5);
       unmount();
     }
   });

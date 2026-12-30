@@ -11,6 +11,7 @@ import { slideIn } from './NavigationMenu.styles';
 import { OnPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { paperInk } from '../../../tokens/own-paper';
 
 const megaMenuSlide = (theme: Theme) => keyframes`
   from {
@@ -37,6 +38,7 @@ const NavigationContainer = styled(Box, {
     alignItems: 'center',
     width: '100%',
     ...(!minimal && {
+      ...paperInk(theme),
       background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.95)} 0%, ${alpha(theme.palette.background.paper, 0.98)} 100%)`,
       backdropFilter: `blur(${rem(theme, 10)})`,
       borderRadius: theme.spacing(2),
@@ -49,6 +51,7 @@ const NavigationContainer = styled(Box, {
     transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
     height: '100%',
     ...(!minimal && {
+      ...paperInk(theme),
       background: `linear-gradient(180deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
       backdropFilter: `blur(${rem(theme, 12)})`,
       borderRadius: theme.spacing(2),
@@ -69,6 +72,7 @@ const NavigationContainer = styled(Box, {
     flexDirection: 'column',
     width: '100%',
     ...(!minimal && {
+      ...paperInk(theme),
       background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.default, 0.95)} 100%)`,
       backdropFilter: `blur(${rem(theme, 15)})`,
       borderRadius: theme.spacing(3),
@@ -147,6 +151,7 @@ const CollapseButton = styled(ListItemButton)(({ theme }) => ({
 const MegaMenuSection = styled(Box)(({ theme }) => ({
   padding: theme.spacing(3),
   borderRadius: theme.spacing(2),
+  ...paperInk(theme),
   background: `linear-gradient(145deg, ${theme.palette.background.paper} 0%, ${alpha(theme.palette.background.default, 0.9)} 100%)`,
   boxShadow: `0 ${rems(theme, 10, 30)} ${shadowInk(theme, 0.08)}`,
   border: `1px solid ${alpha(theme.palette.divider, 0.08)}`,

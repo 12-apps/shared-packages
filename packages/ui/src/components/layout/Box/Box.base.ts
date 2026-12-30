@@ -2,6 +2,7 @@ import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
 import type { BoxLengthExpression } from './box-expression';
+import type { BoxHalo } from './box-halo';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
 import type { BoxColumns, BoxTrack } from './box-track';
@@ -120,7 +121,11 @@ export interface BoxSpacingProps {
   px?: number;
   py?: number;
   pt?: number;
-  pr?: number;
+  /**
+   * Spacing units, or a CSS length expression ({@link BoxLengthExpression}):
+   * `pr="var(--edge-room, 0px)"`. Native draws none: `px` or `p` gives that side there.
+   */
+  pr?: number | BoxLengthExpression;
   pb?: number;
   pl?: number;
   m?: BoxMargin;
@@ -174,8 +179,13 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    */
   grow?: number;
   shrink?: number;
-  /** px, a percentage, or `auto` (the box's own size). */
-  basis?: BoxDimension;
+  /**
+   * px, a percentage, `auto` (the box's own size) or `min-content`: the box
+   * starts at its longest word and then grows. In a row that wraps, a name with
+   * `basis="min-content"`, `grow={1}`, `shrink={1}` and `minWidth={0}` folds beside
+   * a value, which goes below only when that word no longer fits. Web only: native starts at 0.
+   */
+  basis?: BoxDimension | 'min-content';
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
   minHeight?: BoxSize;
   /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content, `min-content` stops it at its longest word (web only: `BoxMinWidth`). */
@@ -269,6 +279,13 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * who asked for less motion sees no ring.
    */
   doneRing?: boolean;
+  /**
+   * A ring that stays around the box for as long as it is given: something on
+   * it waits for a person. Its value comes from `@12-apps/ui/box-extras`
+   * (`halo={breathingHalo('danger')}`), so an app that draws none ships none.
+   * It takes no room and replaces a `doneRing`. With less motion it stands still.
+   */
+  halo?: BoxHalo;
   /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
   focusRing?: BoxRing;
   /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default); it wins over `inert`'s dim. */
@@ -375,7 +392,7 @@ export const BOX_BASE_KEYS = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'shadow', 'bgFade', 'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 

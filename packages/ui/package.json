@@ -32,6 +32,22 @@
       "types": "./dist/types/button-extras/index.d.ts",
       "default": "./dist/button-extras.js"
     },
+    "./box-extras": {
+      "react-native": {
+        "types": "./dist/types-native/box-extras/index.native.d.ts",
+        "default": "./dist/native/box-extras.js"
+      },
+      "types": "./dist/types/box-extras/index.d.ts",
+      "default": "./dist/box-extras.js"
+    },
+    "./toggle-group-extras": {
+      "react-native": {
+        "types": "./dist/types-native/toggle-group-extras/index.native.d.ts",
+        "default": "./dist/native/toggle-group-extras.js"
+      },
+      "types": "./dist/types/toggle-group-extras/index.d.ts",
+      "default": "./dist/toggle-group-extras.js"
+    },
     "./charts": {
       "react-native": {
         "types": "./dist/types-native/charts/index.native.d.ts",
@@ -71,6 +87,14 @@
       },
       "types": "./dist/types/tokens/scales.d.ts",
       "default": "./dist/tokens.js"
+    },
+    "./tokens/color": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/color.entry.native.d.ts",
+        "default": "./dist/native/tokens/color.js"
+      },
+      "types": "./dist/types/tokens/color.entry.d.ts",
+      "default": "./dist/tokens/color.js"
     },
     "./tokens/layers": {
       "react-native": {
