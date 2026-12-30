@@ -7,6 +7,7 @@ import { Box } from './Box.native';
 import { ContainerScope } from './box-container.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { Text as Words } from '../../typography/Text/Text.native';
 import { Stack } from '../Stack/Stack.native';
 
 /** `hover`, `divided`, `share` and `hideWhenEmpty`, native half. The web half is `Box.group.test.tsx`. */
@@ -31,7 +32,7 @@ const point = (type: 'pointerover' | 'pointerout', pointerType: string): void =>
 };
 
 describe('Box (native): hover', () => {
-  const Word = ({ id }: { id: string }): React.JSX.Element => <Text testID={id} color="primary" ink="onFill">{id}</Text>;
+  const Word = ({ id }: { id: string }): React.JSX.Element => <Words testID={id} color="primary" ink="onFill">{id}</Words>;
   const box = <Box bg="paper" bordered borderColor="divider" hover={{ bg: 'primary', borderColor: 'primary' }} dataTestId="box"><Word id="a" /></Box>;
 
   it('is drawn while a mouse is over the box, and no longer', () => {

@@ -440,11 +440,13 @@ a `container`: a `below` inside measures the one around it.
 ```
 
 `hover` takes the values `bg` and `borderColor` take, and holds while a mouse or
-a pen is over the box. Over a palette ground, name the words' ink as on any
-[fill](#words-on-a-fill): `onFill` reads on the page at rest and on the fill
-under the pointer.
+a pen is over the box. Over any ground, plain words keep to the contrast the
+theme declares: under the pointer they take the ink a still box of that ground
+gives them. Name `ink="onFill"` for words that are the brand at rest and the
+fill's own ink under the pointer.
 
 ```tsx
+<Box bg="paper" hover={{ bg: 'primary' }}><Text>…</Text></Box>
 <Box bg="paper" hover={{ bg: 'primary' }}><Text color="primary" ink="onFill">…</Text></Box>
 ```
 
