@@ -280,6 +280,15 @@ describe("SocialLoginButton's label contrast", () => {
   });
 });
 
+describe("SocialLoginButton's brand colours", () => {
+  it("are the host's when its theme replaces the set", () => {
+    const facebook = { ...SOCIAL_BRAND.facebook, background: "rgb(1, 2, 3)" };
+    const theme = createTheme({ uiInk: { socialBrand: { ...SOCIAL_BRAND, facebook } as unknown as typeof SOCIAL_BRAND } });
+    render(<ThemeProvider theme={theme}><SocialLoginButton provider="facebook" /></ThemeProvider>);
+    expect(screen.getByRole("button")).toHaveStyle({ backgroundColor: "rgb(1, 2, 3)" });
+  });
+});
+
 describe("SocialLoginButton's Google button while it cannot be pressed", () => {
   /** The ink as the eye sees it: a translucent ink composited on the fill first. */
   const seen = (ink: string, fill: string): number => {

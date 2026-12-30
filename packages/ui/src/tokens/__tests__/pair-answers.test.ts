@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { decomposeColor, getLuminance } from '../color';
 import { type Absolutes, holdContrast, inkOverWash, type MovedGrounds, softOnGrounds } from '../hold-contrast';
-import { ABSOLUTE_INK } from '../ink.core';
+import { ABSOLUTE_INK } from '../absolute-ink.core';
 import { allShades } from '../lightness';
 import { heldSolid, type HeldStops, heldStops, solidOver, stopsOver, type TypedRole } from '../pair';
 import { onGrounds, paletteRole } from '../palette-role';

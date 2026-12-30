@@ -1,6 +1,6 @@
 import type { DialogBorderRadius, DialogSize } from './Dialog.base';
 import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import type { UiShadow } from '../../../tokens/shadow';
 
 /**

@@ -163,3 +163,6 @@ export interface BrandPalette extends PaletteExtras, Record<PaletteStatus, Statu
   /** Every pair that no colour could bring to its number. Empty for most brands. */
   belowDeclared: BelowDeclared[];
 }
+
+/** A {@link BrandPalette} that was not checked: it carries every colour, and no list of what reads under its number. */
+export type SolvedBrandColors = Omit<BrandPalette, 'belowDeclared'>;

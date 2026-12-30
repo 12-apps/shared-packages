@@ -1,4 +1,4 @@
-import { NEUTRAL_RAMP } from './ink.core';
+import { NEUTRAL_RAMP } from './absolute-ink.core';
 import type { RendererPalette } from './renderer-theme';
 
 /**
