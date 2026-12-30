@@ -2,8 +2,8 @@
  * `@12-apps/entitlements/react/plan-compare`: opening the plan comparison from
  * a screen that runs on every device (FUT-6996).
  *
- * `openPlanCompare` sits in `@12-apps/entitlements/react` beside the compare
- * dialog, which draws with MUI and reaches the DOM, so a React Native bundle
+ * `openPlanCompare` sits in `@12-apps/entitlements/react` beside the plan
+ * pages, which draw with MUI and reach the DOM, so a React Native bundle
  * could not import the opener. The opener itself draws nothing: it raises a
  * prompt on the upsell channel, and the host's prompt (the web `UpsellHost`,
  * or a native host's own, subscribed with `subscribeToUpsell`) opens the

@@ -12,17 +12,23 @@
  * single press.
  *
  * The matrix itself is `ComparisonMatrix`, shared with the per-screen
- * `PlanCompareDialog`; this module is only the disclosure around it.
+ * `PlanCompareDialog`; this module is only the disclosure around it. With large
+ * text on a narrow screen the rows stack, as that dialog's do
+ * (`fullMatrixLayoutFor`).
  */
 import { useState, type JSX } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useMeasure } from '@12-apps/ui/layout/WidthQuery';
 
 import type { ComparisonTier } from '../plan-wire';
-import { ComparisonMatrix } from './comparison-matrix';
+import { ComparisonMatrix, NO_BADGES } from './comparison-matrix';
 import { buildMatrix } from './comparison-rows';
 import type { ComparisonTableCopy } from './copy';
+import { fullMatrixLayoutFor, knownWidth, StackedFrame } from './plan-compare-layout';
+import { StackedMatrix } from './stacked-matrix';
+import { useTextScale } from './text-scale';
 
 export function ComparisonTable({
   tiers,
@@ -32,27 +38,49 @@ export function ComparisonTable({
   copy: ComparisonTableCopy;
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
+  const { measureProps, width } = useMeasure();
+  const { scale, ruler } = useTextScale();
   if (tiers.length === 0) return null;
   const sections = buildMatrix(tiers);
   if (sections.length === 0) return null;
 
+  const stacked = fullMatrixLayoutFor(knownWidth(width), scale) === 'stacked';
+
   return (
-    <Box>
-      <Button
-        variant="text"
-        size="sm"
-        onClick={() => setOpen((was) => !was)}
-        aria-expanded={open}
-        data-testid="plan-compare-toggle"
-      >
-        {open ? copy.close : copy.open}
-      </Button>
+    <Box {...measureProps} position="relative">
+      {ruler}
+      {/* A row, so a device draws the button as wide as its words. */}
+      <Box direction="row">
+        <Button
+          variant="text"
+          size="sm"
+          onClick={() => setOpen((was) => !was)}
+          aria-expanded={open}
+          data-testid="plan-compare-toggle"
+        >
+          {open ? copy.close : copy.open}
+        </Button>
+      </Box>
       {/* Unmounted rather than hidden while closed: ~30 rows × 5 columns is
           real DOM, and nothing below depends on it existing. */}
-      {open ? (
-        <Box
-          sx={{ mt: 1, overflowX: 'auto', border: 1, borderColor: 'divider', borderRadius: 2 }}
-        >
+      {open && stacked ? (
+        <Box mt={1} bg="paper" radius="lg">
+          <StackedFrame label={copy.open}>
+            {(visibleWidth) => (
+              <StackedMatrix
+                tiers={tiers}
+                sections={sections}
+                copy={copy}
+                badges={NO_BADGES}
+                sectionTitles
+                visibleWidth={visibleWidth}
+              />
+            )}
+          </StackedFrame>
+        </Box>
+      ) : null}
+      {open && !stacked ? (
+        <Box mt={1} bg="paper" bordered radius="lg" overflow="hidden">
           <ComparisonMatrix
             tiers={tiers}
             sections={sections}
