@@ -219,7 +219,6 @@ describe('a live domain: Verificar and its answers', () => {
     rerender(<Card domain={item({ verifiedAt: '2026-12-29T10:00:00.000Z' })} />);
     const close = screen.getByTestId('domain-verify-found-close');
     expect(close.tagName).toBe('BUTTON');
-    close.focus();
     fireEvent.click(close);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));
   });
@@ -243,13 +242,12 @@ describe('a live domain: Verificar and its answers', () => {
     await waitFor(() => expect(dismiss).toHaveBeenCalledWith('d1'));
   });
 
-  it('too many tries: the warning takes the focus Verificar held, and gives it back once closed', () => {
+  it('too many tries: the warning takes the focus, and gives it to Verificar once closed', async () => {
     const { rerender } = render(<Card />);
-    screen.getByTestId('domain-verify').focus();
     rerender(<Card errors={[refusal('rate')]} />);
-    expect(document.activeElement).toBe(screen.getByTestId('domains-error'));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domains-error')));
     rerender(<Card />);
-    expect(document.activeElement).toBe(screen.getByTestId('domain-verify'));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify')));
   });
 
   it('too many tries: the close is a tap-sized button of its own', () => {
@@ -271,12 +269,11 @@ describe('a live domain: Verificar and its answers', () => {
     expect(screen.getByTestId('domain-remove')).toBeTruthy();
   });
 
-  it('not in the plan: the line is announced, and the focus lands on the locked chip', () => {
+  it('not in the plan: the line is announced, and the focus lands on the locked chip', async () => {
     const { rerender } = render(<Card />);
-    screen.getByTestId('domain-verify').focus();
     rerender(<Card errors={[refusal('plan')]} onShowPlans={vi.fn()} />);
     expect(screen.getByTestId('domains-error').getAttribute('role')).toBe('status');
-    expect(document.activeElement).toBe(screen.getByTestId('domain-verify-plan'));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('domain-verify-plan')));
   });
 
   it('a refusal with no reason is told by its own message', () => {
