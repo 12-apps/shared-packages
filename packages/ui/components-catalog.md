@@ -43,7 +43,7 @@ Components for displaying data, visualizations, and information to users.
 ### Avatar
 **Purpose**: Display user profile pictures or initials
 **Use Cases**: User profiles, comment sections, team member lists
-**Features**: Multiple sizes, fallback to initials, image loading, status indicators
+**Features**: Multiple sizes, fallback to initials, image loading, status indicators; `fill` paints an exact background, for a store's own colour, under initials held at 4.5:1, on web and native
 **Location**: `src/components/data-display/Avatar`
 **Docs**: `src/components/data-display/Avatar/Avatar.md`
 
@@ -1211,7 +1211,7 @@ Components for text formatting and display.
 ### Paragraph
 **Purpose**: Body text paragraphs (web AND React Native)
 **Use Cases**: Content text, descriptions, articles
-**Features**: Size variants, leading control, text alignment
+**Features**: Size variants, leading control, text alignment; `wrapAnywhere` breaks a word wider than the column (an e-mail address) instead of widening the page, as native always does
 **Location**: `src/components/typography/Paragraph`
 **Docs**: `src/components/typography/Paragraph/Paragraph.md`
 **Native**: yes — `@12-apps/ui/typography/Paragraph` resolves to `Paragraph.native.tsx` under Metro, on the same metrics.

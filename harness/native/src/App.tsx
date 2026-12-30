@@ -28,6 +28,7 @@ import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
 import { TutorialOverlaySection } from './TutorialOverlaySection';
 import { ProductResearchView } from './ProductResearchView';
+import { AuthScreensSection } from './AuthScreensSection';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -57,6 +58,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'toast-host': () => <ToastHostSection />,
   notifications: () => <NotificationsSection />,
   'choice-edge': () => <EdgePairs />,
+  'auth-screens': () => <AuthScreensSection />,
   'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
 };
 
@@ -120,7 +122,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * mounted at the root. `?view=notifications` is the bell, the panel and the
  * preferences screen of `@12-apps/notifications/react`, the same way.
  * `?view=feature-flags` is the management screen of
- * `@12-apps/feature-flags/react`. The toast container and the
+ * `@12-apps/feature-flags/react`. `?view=auth-screens` renders the screens of
+ * `@12-apps/auth/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */

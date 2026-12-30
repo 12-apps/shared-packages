@@ -49,6 +49,21 @@ describe("a button's label on a narrow device", () => {
     expect(drawn(PT_BR.forgotPassword.backToLogin)).toBe("pre-wrap");
   });
 
+  it("is whole on the button that signs in", () => {
+    onADevice(<EmailPasswordForm callbackUrl="/" onSignedIn={nothing} onForgotPassword={nothing} />);
+    expect(drawn(PT_BR.signIn.submit)).toBe("pre-wrap");
+  });
+
+  it("is whole on the button that creates the account", () => {
+    onADevice(<EmailSignupForm callbackUrl="/" onBeforeSubmit={async () => {}} onSignedIn={nothing} />);
+    expect(drawn(PT_BR.signUp.submit)).toBe("pre-wrap");
+  });
+
+  it("is whole on the button that asks for the link", () => {
+    onADevice(<ForgotPasswordScreen onBackToLogin={nothing} />);
+    expect(drawn(PT_BR.forgotPassword.submit)).toBe("pre-wrap");
+  });
+
   it("is whole on the button that saves the new password", () => {
     onADevice(<ResetPasswordScreen token="t1" onDone={nothing} onRequestNewLink={nothing} />);
     expect(drawn(PT_BR.resetPassword.submit)).toBe("pre-wrap");

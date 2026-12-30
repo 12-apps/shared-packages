@@ -56,6 +56,7 @@ download its own. The design it exercises is in `packages/ui/NATIVE.md`.
 
 `harness/native` also draws the research screens of `@12-apps/product-research-ui`
 (`?view=product-research`), with the `@12-apps/product-research` they read.
+It also draws the screens of `@12-apps/auth/react` (`?view=auth-screens`).
 
 ## Adding a page
 

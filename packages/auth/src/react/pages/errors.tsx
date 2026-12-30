@@ -1,6 +1,7 @@
 import { useState, type JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
+import { Box } from "@12-apps/ui/layout/Box";
 
 import type { AuthErrorCode, AuthErrorCopy } from "./copy";
 
@@ -53,7 +54,7 @@ export function FailureNotice({
    * the Alert keeps its own defaults and the id goes outside it.
    */
   return (
-    <div data-testid="login-error">
+    <Box dataTestId="login-error">
       <Alert
         variant={ADVISORY_CODES.has(failure) ? "warning" : "danger"}
         {...(title === undefined ? {} : { title })}
@@ -62,7 +63,7 @@ export function FailureNotice({
         closeLabel={errors.dismiss}
         onClose={() => setDismissed(failure)}
       />
-    </div>
+    </Box>
   );
 }
 

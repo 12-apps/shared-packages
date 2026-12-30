@@ -47,6 +47,8 @@ const MUST_CONTAIN = [
   ['the trail of @12-apps/audit/react', 'audit-log-actor-action-'],
   // What a sign-in that did not finish rejects with: the session was bundled (FUT-7308).
   ['@12-apps/auth/react/session', 'The sign-in did not complete'],
+  // The last screen of the entry was bundled with the rest (FUT-9320).
+  ['the screens of @12-apps/auth/react', 'delete-account-view'],
   // One sentence of the English packs, and the key a parked order is kept under:
   // the two native-safe entries of payments-frontend were bundled (FUT-7155).
   ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
