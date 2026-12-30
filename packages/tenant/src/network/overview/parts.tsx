@@ -144,16 +144,18 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
     <Box direction="row" align="center" gap={1} grow={1} minWidth={0}>
       {!opens && hasGroups ? <Box width={TOGGLE_CELL} shrink={0} /> : null}
       {!opens ? null : (
-        <Button
-          variant="ghost"
-          color="neutral"
-          size="sm"
-          aria-label={copy.toggle(place.name)}
-          aria-expanded={open}
-          onClick={onToggle}
-          icon={<Icon name={open ? 'ExpandMore' : 'ChevronRight'} />}
-          dataTestId={`tenant-overview-toggle-${place.id}`}
-        />
+        <Box direction="column">
+          <Button
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            aria-label={copy.toggle(place.name)}
+            aria-expanded={open}
+            onClick={onToggle}
+            icon={<Icon name={open ? 'ExpandMore' : 'ChevronRight'} />}
+            dataTestId={`tenant-overview-toggle-${place.id}`}
+          />
+        </Box>
       )}
       <Box direction="row" align="baseline" gap={1} wrap minWidth={0}>
         {/* A text Button writes a neutral label in a lightened grey that reads 3.9:1 on a dark row (FUT-8365 U1-1):
@@ -313,15 +315,18 @@ function NoticeGroup({ copy, group, onSeeNotice, focusPlace }: NoticeGroupProps)
                 </Text>
               ) : null}
             </Stack>
-            <Button
-              ref={index === 0 ? focusPlace?.attach : undefined}
-              variant="text"
-              aria-label={copy.seeLabel(notice.title, unit.name)}
-              onClick={() => onSeeNotice(notice)}
-              dataTestId={`tenant-overview-see-${notice.id}`}
-            >
-              {copy.see}
-            </Button>
+            {/* A device keeps a button at the top of its row; its own box takes the row's alignment. */}
+            <Box direction="column">
+              <Button
+                ref={index === 0 ? focusPlace?.attach : undefined}
+                variant="text"
+                aria-label={copy.seeLabel(notice.title, unit.name)}
+                onClick={() => onSeeNotice(notice)}
+                dataTestId={`tenant-overview-see-${notice.id}`}
+              >
+                {copy.see}
+              </Button>
+            </Box>
           </Box>
         ))}
       </Stack>

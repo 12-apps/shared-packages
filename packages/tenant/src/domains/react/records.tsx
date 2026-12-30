@@ -106,16 +106,19 @@ function RecordValue({
           data-testid={testId}
         />
       </Box>
-      <Button
-        variant="outline"
-        color="primary"
-        size="sm"
-        onClick={() => void copyValue()}
-        aria-label={copy.copyValueLabel(value)}
-        dataTestId="domain-record-copy"
-      >
-        {copied ? copy.copiedValue : copy.copyValue}
-      </Button>
+      {/* A device keeps a button at the top of its row; its own box takes the row's alignment. */}
+      <Box direction="column">
+        <Button
+          variant="outline"
+          color="primary"
+          size="sm"
+          onClick={() => void copyValue()}
+          aria-label={copy.copyValueLabel(value)}
+          dataTestId="domain-record-copy"
+        >
+          {copied ? copy.copiedValue : copy.copyValue}
+        </Button>
+      </Box>
     </Box>
   );
 }

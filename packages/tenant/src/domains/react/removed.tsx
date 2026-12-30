@@ -65,9 +65,12 @@ function RemovedRow({
       </Stack>
       {/* Told here, under the name and above the button tapped. */}
       {refusal !== null ? <RowRefusal message={refusal} testId="domain-restore-error" onDismiss={onDismissRefusal} /> : null}
-      <Button variant="outline" color="primary" size="sm" disabled={busy} onClick={onRestore} dataTestId="domain-restore">
-        {pair.restore}
-      </Button>
+      {/* A device keeps a button at the top of its row; its own box takes the row's alignment. */}
+      <Box direction="column">
+        <Button variant="outline" color="primary" size="sm" disabled={busy} onClick={onRestore} dataTestId="domain-restore">
+          {pair.restore}
+        </Button>
+      </Box>
     </Box>
   );
 }
