@@ -58,14 +58,18 @@ function factValue(fact: ChangeFact) {
   );
 }
 
-function TermsAlert({ alert }: { alert: ChangeAlert }) {
+function TermsAlert({ alert, onClose }: { alert: ChangeAlert; onClose(): void }) {
   const { action } = alert;
+  const run = (): void => {
+    if (action?.leaves) onClose();
+    action?.onAction();
+  };
   return (
     <Alert variant="warning" dataTestId="billing-change-alert">
       <Stack gap={1} align="start">
         <Text size="sm">{alert.text}</Text>
         {action ? (
-          <Button variant="text" size="sm" onClick={action.onAction} dataTestId="billing-change-alert-action">
+          <Button variant="text" size="sm" onClick={run} dataTestId="billing-change-alert-action">
             {action.label}
           </Button>
         ) : null}
@@ -90,7 +94,7 @@ function TermsFacts({ terms }: { terms: ChangeTerms }) {
   );
 }
 
-function Terms({ target, words }: { target: PlanTarget | null; words: PlanBillingWords["dialog"] }) {
+function Terms({ target, words, onClose }: { target: PlanTarget | null; words: PlanBillingWords["dialog"]; onClose(): void }) {
   if (!target) return <Text>{words.alreadyCurrent}</Text>;
   const terms = words.terms(target);
   return (
@@ -101,7 +105,7 @@ function Terms({ target, words }: { target: PlanTarget | null; words: PlanBillin
           {line}
         </Text>
       ))}
-      {terms.alert ? <TermsAlert alert={terms.alert} /> : null}
+      {terms.alert ? <TermsAlert alert={terms.alert} onClose={onClose} /> : null}
       <TermsFacts terms={terms} />
       {terms.note && !terms.loading ? (
         <Text size="sm" color="secondary" dataTestId="billing-change-note">
@@ -176,7 +180,7 @@ export function ChangeDialog(props: ChangeDialogProps) {
           />
           {option ? (
             <Box bordered="top" borderColor="divider" pt={2}>
-              <Terms target={target} words={words} />
+              <Terms target={target} words={words} onClose={onClose} />
             </Box>
           ) : null}
         </Stack>

@@ -56,6 +56,22 @@ describe("the change's terms", () => {
     expect(held()).toBe(true);
   });
 
+  it("closes the dialog before an action that leaves it", () => {
+    const onAction = vi.fn();
+    openWith({ alert: { text: "An upgrade waits for its payment.", action: { label: "See the charge", onAction, leaves: true } }, confirmDisabled: true });
+    fireEvent.click(screen.getByTestId("billing-change-alert-action"));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(screen.queryAllByTestId("billing-change-dialog")).toHaveLength(0);
+  });
+
+  it("keeps the dialog open for an action that stays in it", () => {
+    const onAction = vi.fn();
+    openWith({ alert: { text: "The price has not opened yet.", action: { label: "Try again", onAction } } });
+    fireEvent.click(screen.getByTestId("billing-change-alert-action"));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("billing-change-dialog")).toBeDefined();
+  });
+
   it("draws a warning with no action when the host gives none", () => {
     openWith({ alert: { text: "Today is the period's last day." } });
     expect(screen.getByTestId("billing-change-alert")).toBeDefined();

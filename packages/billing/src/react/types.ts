@@ -72,7 +72,12 @@ export interface ChangeFact {
 /** A warning over a change's terms, with the one way out the host offers, if any. */
 export interface ChangeAlert {
   text: string;
-  action?: { label: string; onAction(): void };
+  /**
+   * The one way out of the refusal. `leaves`: it takes the user away from the
+   * dialog (to pay what is open), so the dialog closes before it runs; without
+   * it the dialog stays, as for asking the same change again.
+   */
+  action?: { label: string; onAction(): void; leaves?: boolean };
 }
 
 export interface ChangeTerms {
