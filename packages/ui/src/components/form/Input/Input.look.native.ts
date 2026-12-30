@@ -18,6 +18,7 @@ import {
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { fieldLabelInk } from '../../../tokens/field-label';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -272,7 +273,7 @@ export function fieldLook(
 
 /**
  * The label's ink. MUI's `FormLabel` is `text.secondary`, the focus colour is
- * the palette's `main`, and error and disabled are declared after it and win.
+ * the palette's `main` held as a word, and error and disabled are declared after it and win.
  */
 export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValue, state: FieldState): TextStyle {
   const ink = state.disabled
@@ -282,7 +283,7 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
       : state.warning
         ? theme.palette.warning.main
         : state.focused
-          ? theme.palette.primary.main
+          ? fieldLabelInk(theme)
           : theme.palette.text.secondary;
 
   return {

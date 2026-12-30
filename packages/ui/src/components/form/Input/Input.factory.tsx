@@ -24,6 +24,7 @@ import {
   type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
+import { focusedLabelStyles } from '../focused-label';
 import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
@@ -68,7 +69,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
-    ...(warning ? warningStyles(theme) : {}),
+    ...(warning ? warningStyles(theme) : focusedLabelStyles(theme, variant)),
     ...valueTypeStyles(valueType),
   }));
 }

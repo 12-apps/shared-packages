@@ -655,7 +655,7 @@
   "packages/ui/src/components/form/PhoneInput/PhoneInput.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/PhoneInput/PhoneInput.tsx — colour-mix ×11": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/PhoneInput/PhoneInput.tsx — ground-not-token ×5": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/PhoneInput/PhoneInput.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
+  "packages/ui/src/components/form/PhoneInput/PhoneInput.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/PickerSheet/PickerSheet.look.native.ts — colour-mix ×5": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/PickerSheet/PickerSheet.look.native.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/PickerSheet/PickerSheet.look.native.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
