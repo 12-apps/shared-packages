@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, type Renderer } from './family-ink.cases';
 import { FormHoldProvider, useFormHold } from '../../form/FormHold/FormHold';
 import { holdContrast, solidLook } from '../../form/Button/Button.hover';
-import { CARD_GLASS } from '../../layout/Card/Card.metrics';
+import { CARD_GLASS, CARD_SECTION_ALPHA } from '../../layout/Card/Card.metrics';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { PT_BR_CAROUSEL_COPY, PT_BR_SETTING_CARD_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR';
 import { type InkRole, washGrounds } from '../Text/Text.ink';
@@ -100,7 +100,6 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['outlined HeaderButton', (words) => <HeaderButton variant="outlined" text="go" icon={words} />],
     ['text HeaderButton', (words) => <HeaderButton variant="text" text="go" icon={words} />],
     ['disabled HeaderButton', (words) => <HeaderButton disabled text="go" icon={words} />],
-    ['section Card', (words) => <Card variant="section">{words}</Card>],
     ['transparent Card with an accent', (words) => <Card accent="error" surface="transparent">{words}</Card>],
     ['Accordion, see-through under a pointer', (words) => <Accordion defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
     ['disabled Accordion', (words) => <Accordion variant="bordered" disabled defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
@@ -335,12 +334,14 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
       },
     );
 
-    it.each(MODES)('calculates every ink of a fill in a glass Card inside a filled Box on its glass over that fill (FUT-8028): %s', (mode) => {
+    it.each((['glass', 'section'] as const).flatMap((variant) => MODES.map((mode) => [variant, mode] as const)))('calculates every ink of a fill in a %s Card inside a filled Box on what it lays over that fill (FUT-8028): %s', (variant, mode) => {
       const { wrap } = themed(mode, { contrast: { text: 7 } }, mode === 'light' ? PALE : DARK);
       const words = (at: string) => <>{ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink} ${at}`}</Text>))}</>;
-      render(wrap(<>{words('outside')}<Card variant="glass">{words('bare')}</Card><Box bg="inverse"><Card variant="glass">{words('own')}<Box bg="paper">{words('paper')}</Box></Card></Box></>));
+      render(wrap(<>{words('outside')}<Card variant={variant}>{words('bare')}</Card><Box bg="inverse"><Card variant={variant}>{words('own')}<Box bg="paper">{words('paper')}</Box></Card></Box></>));
       const { paper, body } = SCHEMES[mode];
-      const under = Object.values(CARD_GLASS.backgroundAlpha).map((share) => over(share, paper, body));
+      const under = variant === 'glass'
+        ? Object.values(CARD_GLASS.backgroundAlpha).map((share) => over(share, paper, body))
+        : Object.values(CARD_SECTION_ALPHA[mode]).map((share) => over(share, hexOf(ABSOLUTE_INK.black), body));
       for (const role of ROLES) for (const ink of NAMED) {
         expect(lowest(inkOfText(`${role} ${ink} own`), under), `${role} ${ink}`).toBeGreaterThanOrEqual(7);
         for (const at of ['bare', 'paper']) expect(inkOfText(`${role} ${ink} ${at}`), at).toBe(inkOfText(`${role} ${ink} outside`));
