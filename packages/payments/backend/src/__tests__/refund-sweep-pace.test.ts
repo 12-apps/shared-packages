@@ -59,9 +59,9 @@ function town(kind: StoreKind, knowsKinds = true) {
   };
   /** One minute with `rate` paid refunds spread over it, then the sweep's tick. */
   const minute = async (rate: number, name: string, lost = false) => {
-    for (let paid = 0; paid < rate; paid += 1) {
+    for (let nth = 0; nth < rate; nth += 1) {
       base.later(MIN / rate);
-      await pay(`${name}-${paid}`, lost);
+      await pay(`${name}-${nth}`, lost);
     }
     if (rate === 0) base.later(MIN);
     return retrier.runDue().catch((error: Error) => error);
