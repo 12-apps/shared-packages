@@ -18,7 +18,7 @@ import {
   buttonEmphasisStyles,
   buttonVariantStyles,
   getColorFromTheme,
-  disabledLabel,
+  offStyles,
   iconAlignmentStyles,
   buttonInk,
   buttonSize,
@@ -45,7 +45,7 @@ interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 
 }
 
 /** Only a button that is off, disabled or loading, has that label calculated. */
-const labelWhenOff = (off: boolean, ...of: Parameters<typeof disabledLabel>): CSSObject => (off ? { '&.Mui-disabled': { color: disabledLabel(...of) } } : {});
+const labelWhenOff = (off: boolean, ...of: Parameters<typeof offStyles>): CSSObject => (off ? { '&.Mui-disabled': offStyles(...of) } : {});
 
 const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ButtonLook }>(({
   theme,

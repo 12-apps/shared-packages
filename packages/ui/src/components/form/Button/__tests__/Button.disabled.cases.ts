@@ -1,3 +1,5 @@
+import { CARD_SECTION_BACKGROUND } from '../../../layout/Card/Card.metrics';
+import { alpha } from '../../../../tokens/color';
 import { inkOn, paintedOver, worstRatio } from '../../../../tokens/hold-contrast';
 import { raisedEdgeColor } from '../../../../tokens/raised-paper.core';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
@@ -62,6 +64,39 @@ export const isOverAllowed = (mode: Mode, isOnFill: boolean, on: string, min: nu
 export const FAINT_ENABLED: Record<Mode, string[]> = {
   light: ['ghost primary of #ffe45c', 'ghost secondary of #767676', 'text primary of #ffe45c', 'text secondary of #767676'],
   dark: ['ghost secondary of #ffe45c', 'text secondary of #ffe45c'],
+};
+
+/** Two stops one ink reads on: those of the first of {@link BRANDS} lie too far apart for a word at 4.5. */
+export const NEAR_STOPS = { primary: '#24507a', secondary: '#5a2a6b' };
+
+/** The variants that stand on what lies around them, enabled: the others paint a fill of their own. */
+export const UNFILLED = ['glass', 'outline', 'ghost', 'text'] as const;
+export const NOT_GRADIENT = ['solid', ...UNFILLED] as const;
+
+/** What a button is laid in, by name; each renderer's test draws it with its own components. */
+export const FILLED_PARTS = ['primary Box', 'inverse Box'] as const;
+export const WASHED_PARTS = ['selected Box', 'hover Box', 'section Card in a primary Box', 'Banner'] as const;
+export type Part = (typeof FILLED_PARTS)[number] | (typeof WASHED_PARTS)[number] | 'gradient Card';
+
+/** Every colour `part` paints under a button, on each surface it may be laid on. `stops` is what the renderer draws a gradient in. */
+export const groundsOfPart = (part: Part, mode: Mode, { palette }: UiTheme, stops: readonly string[]): readonly string[] => {
+  const surfaces = Object.values(surfacesOf(mode));
+  const painted: Record<Part, () => readonly string[]> = {
+    'primary Box': () => [palette.primary.main],
+    'inverse Box': () => paintedOver([palette.text.primary], surfaces),
+    'gradient Card': () => stops,
+    'selected Box': () => paintedOver([palette.action.selected], surfaces),
+    'hover Box': () => paintedOver([palette.action.hover], surfaces),
+    'section Card in a primary Box': () => paintedOver(Object.values(CARD_SECTION_BACKGROUND[mode]), [palette.primary.main]),
+    Banner: () => paintedOver([alpha(palette.info.main, 0.1)], surfaces),
+  };
+  return painted[part]();
+};
+
+/** The lowest and the highest a label reads at over `fills`, on every one of `grounds`. */
+export const readingsAcross = (ink: string, fills: readonly string[], grounds: readonly string[]): { low: number; high: number } => {
+  const each = grounds.map((ground) => readingsOn(ink, fills, ground));
+  return { low: Math.min(...each.map(({ low }) => low)), high: Math.max(...each.map(({ high }) => high)) };
 };
 
 /** What a label reads at over `fills` laid on `surface`: the lowest, and the highest. */

@@ -19,6 +19,7 @@ import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { pageGrounds } from '../../../tokens/page-grounds';
 import { rem } from '../../../tokens/relative';
 import { inkOver } from '../../../tokens/theme';
+import { labelHere } from '../../../tokens/words-on-fill';
 import { RAISED_EDGE_VAR } from '../../../utils/raised-paper';
 
 export interface ColorPalette extends FillRole {
@@ -104,13 +105,15 @@ const outlineInk = (theme: Theme, palette: ColorPalette): string =>
   holdContrast(palette.main, pageGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
 
 /** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
-const quietWashInk = (theme: Theme, palette: ColorPalette): string =>
-  inkOverWash(quietInk(theme, palette), palette.main, paper(theme), WASH, absoluteInk(theme));
+const quietWashInk = (theme: Theme, palette: ColorPalette): string => {
+  const ink = quietInk(theme, palette);
+  return labelHere(theme, ink, alpha(palette.main, WASH), inkOverWash(ink, palette.main, paper(theme), WASH, absoluteInk(theme)));
+};
 
 /** What `ghost` and `text` share: a label on the bare ground, and a wash of the button's colour under the pointer. */
 const quiet = (theme: Theme, palette: ColorPalette): CSSObject => ({
   backgroundColor: 'transparent',
-  color: quietInk(theme, palette),
+  color: labelHere(theme, quietInk(theme, palette)),
   '&:hover': { backgroundColor: alpha(palette.main, WASH), color: quietWashInk(theme, palette) },
 });
 
@@ -148,12 +151,12 @@ const VARIANT_STYLES: Record<
     const ink = color === 'neutral' ? theme.palette.text.primary : outlineInk(theme, palette);
     return {
       backgroundColor: 'transparent',
-      color: ink,
+      color: labelHere(theme, ink),
       border: color === 'neutral' ? fieldBorder(theme) : `1px solid ${palette.main}`,
       '&:hover': {
         backgroundColor: alpha(ink, WASH),
         // Label and border are held at AA / 3:1 over the wash (FUT-6356).
-        color: inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme)),
+        color: labelHere(theme, ink, alpha(ink, WASH), inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme))),
         borderColor: edgeOnSurfaces(
           color === 'neutral' ? theme.palette.text.secondary : palette.dark,
           [paper(theme), blend(paper(theme), ink, WASH)],
@@ -171,7 +174,7 @@ const VARIANT_STYLES: Record<
   text: (theme, palette) => ({
     ...quiet(theme, palette),
     border: `none`,
-    '&.active': { backgroundColor: alpha(palette.main, WASH), color: quietInk(theme, palette) },
+    '&.active': { backgroundColor: alpha(palette.main, WASH), color: labelHere(theme, quietInk(theme, palette), alpha(palette.main, WASH)) },
   }),
   // The label is read through a thin paper on the ground, so it is held as a
   // coloured outline's is (FUT-4894: `main` read 3.11:1 on light paper).
@@ -179,10 +182,10 @@ const VARIANT_STYLES: Record<
     backgroundColor: alpha(paper(theme), 0.1),
     backdropFilter: `blur(${rem(theme, 20)})`,
     border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    color: outlineInk(theme, palette),
+    color: labelHere(theme, outlineInk(theme, palette), alpha(paper(theme), 0.1)),
     '&:hover': {
       backgroundColor: alpha(paper(theme), 0.2),
-      color: inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme)),
+      color: labelHere(theme, outlineInk(theme, palette), alpha(paper(theme), 0.2), inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme))),
       transform: `translateY(${rem(theme, -2)})`,
     },
   }),
@@ -202,10 +205,16 @@ const VARIANT_STYLES: Record<
  * stands on: the disabled fill MUI's `contained` takes, the bare page, or, for a gradient, its two stops, which stay
  * painted. On a soft `ground` that is what lies around it.
  */
-export const disabledLabel = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground?: string): string =>
+const disabledLabel = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground?: string): string =>
   disabledInk(theme, variant === 'gradient'
     ? { on: heldStops(theme, color, palette), from: gradientInk(theme, color, palette) }
     : { filled: variant !== 'outline' && variant !== 'text', on: ground === undefined ? undefined : [ground] });
+
+/**
+ * What a button that is off writes over its variant: its label, and no blur behind a glass one. A blur inside a glass
+ * Card lays the Card's own paper under the label a second time, a ground the label was not calculated on.
+ */
+export const offStyles = (...of: Parameters<typeof disabledLabel>): CSSObject => ({ color: disabledLabel(...of), ...(of[1] === 'glass' ? { backdropFilter: 'none' } : {}) });
 
 /** The styles a variant paints with: none for a name it does not know. */
 export const variantStyles = (

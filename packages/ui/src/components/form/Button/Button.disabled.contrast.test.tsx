@@ -9,9 +9,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { softGround } from '../../../button-extras';
 import { createTheme, ThemeProvider, type Theme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { disabledInk } from '../../../tokens/disabled-ink';
+import { rgbaValues } from '../../../tokens/hold-contrast';
+import { Banner } from '../../data-display/Banner';
+import { Box } from '../../layout/Box';
+import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
-import { BRANDS, COLORS, FAINT_ENABLED, isOverAllowed, MODES, RANGES, readingsOn, solvedThemeFor, surfacesOf, themeFor, VARIANTS } from './__tests__/Button.disabled.cases';
+import { BRANDS, COLORS, FAINT_ENABLED, FILLED_PARTS, groundsOfPart, isOverAllowed, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { groundColor } from './Button.ground.styles';
 import type { ButtonProps } from './Button.types';
 
@@ -28,22 +33,35 @@ const written = (css: string, property: string, applies: (selector: string) => b
 
 const isOff = (selector: string): boolean => /^\.css-[\w-]+\.Mui-disabled$/u.test(selector);
 const isBare = (selector: string): boolean => /^\.css-[\w-]+$/u.test(selector);
+const isHovered = (selector: string): boolean => /^\.css-[\w-]+:hover$/u.test(selector);
+
+/** Each part a button is laid in, as this renderer draws it. */
+const PARTS: Record<Part, (button: React.ReactElement) => React.ReactElement> = {
+  'primary Box': (button) => <Box bg="primary">{button}</Box>,
+  'inverse Box': (button) => <Box bg="inverse">{button}</Box>,
+  'gradient Card': (button) => <Card variant="gradient">{button}</Card>,
+  'selected Box': (button) => <Box bg="selected">{button}</Box>,
+  'hover Box': (button) => <Box bg="hover">{button}</Box>,
+  'section Card in a primary Box': (button) => <Box bg="primary"><Card variant="section">{button}</Card></Box>,
+  Banner: (button) => <Banner variant="info">{button}</Banner>,
+};
 
 interface Look {
   ink: string;
   fills: string[];
 }
 
-function lookOf(theme: Theme, props: Partial<ButtonProps>): Look {
+/** What the button writes inside what `within` draws around it: off, or in the state `isLit` picks, over its rest. */
+function lookOf(theme: Theme, props: Partial<ButtonProps>, within = (button: React.ReactElement) => button, isLit = isOff): Look {
   render(
     <ThemeProvider theme={theme}>
-      <Button {...props} dataTestId="b">Salvar</Button>
+      {within(<Button {...props} dataTestId="b">Salvar</Button>)}
     </ThemeProvider>,
   );
   const css = emittedCss(screen.getByTestId('b'));
   cleanup();
-  const off = Boolean(props.disabled || props.loading);
-  const read = (property: string): string | undefined => (off ? written(css, property, isOff) : undefined) ?? written(css, property, isBare);
+  const lit = Boolean(props.disabled || props.loading) || isLit === isHovered;
+  const read = (property: string): string | undefined => (lit ? written(css, property, isLit) : undefined) ?? written(css, property, isBare);
   const image = written(css, 'background', isBare)?.match(COLOUR);
   const fill = read('background-color');
   return { ink: read('color') ?? '', fills: image ? [...image] : fill && fill !== 'transparent' ? [fill] : [] };
@@ -100,8 +118,61 @@ describe('a web Button that is off', () => {
     expect(outside).toEqual([]);
   });
 
+  it.each(MODES)('has the very ink of the soft ground it is told, not the page\'s, %s', (mode) => {
+    const theme = createTheme(muiThemeOptionsFrom(themeFor(mode, BRANDS[0]!)));
+    const looks = (['soft-success', 'soft-warning', 'soft-danger'] as const).flatMap((name) => NOT_GRADIENT.map((variant) => {
+      const { ink, fills } = lookOf(theme, { variant, disabled: true, ground: softGround(name) });
+      const filled = fills.length > 0;
+      return { ink: rgbaValues(ink), told: rgbaValues(disabledInk(theme, { filled, on: [groundColor(theme, name)] })), page: rgbaValues(disabledInk(theme, { filled })) };
+    }));
+    expect(looks.map(({ ink }) => ink)).toEqual(looks.map(({ told }) => told));
+    expect(looks.map(({ ink }) => ink)).not.toEqual(looks.map(({ page }) => page));
+  });
+
+  it('has no blur behind a glass one, on the page and on a soft ground', () => {
+    for (const ground of [undefined, softGround('soft-success')]) {
+      render(<ThemeProvider theme={createTheme()}><Button variant="glass" disabled ground={ground} dataTestId="b">Salvar</Button></ThemeProvider>);
+      expect(written(emittedCss(screen.getByTestId('b')), 'backdrop-filter', isOff)).toBe('none');
+      cleanup();
+    }
+  });
+
   it('is the only one that has a label calculated for it', () => {
     render(<ThemeProvider theme={createTheme()}><Button dataTestId="b">Salvar</Button></ThemeProvider>);
     expect(written(emittedCss(screen.getByTestId('b')), 'color', isOff)).toBe(createTheme().palette.action.disabled);
+  });
+});
+
+describe('a web Button on a ground that is not the page', () => {
+  const cases = MODES.flatMap((mode) => [...FILLED_PARTS, 'gradient Card' as const, ...WASHED_PARTS].map((part) => ({ mode, part })));
+
+  it.each(cases)('has its label calculated on that ground while it is off: $part, $mode', ({ mode, part }) => {
+    const outside = [BRANDS[0]!, NEAR_STOPS].flatMap((brand) => {
+      const ui = themeFor(mode, brand);
+      const theme = createTheme(muiThemeOptionsFrom(ui));
+      const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main, ui.palette.secondary.main]);
+      return NOT_GRADIENT.flatMap((variant) => {
+        const { ink, fills } = lookOf(theme, { variant, disabled: true }, PARTS[part]);
+        const { low, high } = readingsAcross(ink, fills, grounds);
+        // One colour is all a primary Box paints, so there the label is held under the maximum too.
+        const isOver = part === 'primary Box' && high > 3.2;
+        return low >= 2.8 && !isOver ? [] : [`${variant} of ${brand.secondary}: ${low.toFixed(2)} to ${high.toFixed(2)}`];
+      });
+    });
+    expect(outside).toEqual([]);
+  });
+
+  it.each(cases.filter(({ part }) => !WASHED_PARTS.some((washed) => washed === part)))('reads as text while it is on, louder than while it is off: $part, $mode', ({ mode, part }) => {
+    const ui = themeFor(mode, NEAR_STOPS);
+    const theme = createTheme(muiThemeOptionsFrom(ui));
+    const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main, ui.palette.secondary.main]);
+    const faint = UNFILLED.flatMap((variant) => (['primary', 'danger'] as const).flatMap((color) => {
+      const [on, off] = [lookOf(theme, { variant, color }, PARTS[part]), lookOf(theme, { variant, color, disabled: true }, PARTS[part])];
+      const hovered = lookOf(theme, { variant, color }, PARTS[part], isHovered);
+      const reads = [readingsAcross(on.ink, on.fills, grounds).low, readingsAcross(hovered.ink, hovered.fills, grounds).low];
+      const isLouder = reads[0]! > readingsAcross(off.ink, off.fills, grounds).low;
+      return reads.every((read) => read >= 4.5) && isLouder ? [] : [`${variant} ${color}: ${reads.map((read) => read.toFixed(2)).join(' and ')}`];
+    }));
+    expect(faint).toEqual([]);
   });
 });

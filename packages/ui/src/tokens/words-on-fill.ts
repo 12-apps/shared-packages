@@ -2,8 +2,8 @@ import type { FillRole } from './brand-fill';
 import type { ContrastLevel } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
-import { inkFor, type InkTheme } from './ink-for';
-import { fillAround, isAsTyped, paintedBy, type PartPaint } from './page-around';
+import { inkFor, type InkLayer, type InkTheme } from './ink-for';
+import { controlFill, fillAround, isAsTyped, paintedBy, type PartPaint } from './page-around';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
 export const numberOn = (palette: InkTheme['palette'], painted: string): ContrastLevel => {
@@ -18,6 +18,15 @@ type WordInk = 'primary' | 'secondary';
 export const heldOnFill = (theme: InkTheme, ink: string, wash?: string | Glass): string => {
   const fill = isAsTyped(theme) && fillAround(theme);
   return fill ? inkFor(theme, { ink, on: wash === undefined ? [fill] : [fill, typeof wash === 'string' ? wash : glassOf(wash)], as: theme.paintedOn?.as }) : ink;
+};
+
+/**
+ * `ink` for the label of a control that paints nothing under it, or a see-through `wash`, on a filled `Box` or a gradient
+ * Card: itself where it makes the theme's number for text there, else the nearest one that does. Anywhere else, `onPage`.
+ */
+export const labelHere = (theme: InkTheme, ink: string, wash?: InkLayer, onPage = ink): string => {
+  const fill = isAsTyped(theme) && controlFill(theme);
+  return fill ? inkFor(theme, { ink, on: [fill, ...(theme.washes ?? []), ...(wash === undefined ? [] : [wash])] }) : onPage;
 };
 
 /**

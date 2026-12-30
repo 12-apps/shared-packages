@@ -48,6 +48,7 @@ import { alpha, blend } from '../../../tokens/color';
 import { disabledInk } from '../../../tokens/disabled-ink';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
+import { labelHere } from '../../../tokens/words-on-fill';
 
 interface Paint {
   container: ViewStyle;
@@ -164,6 +165,13 @@ export function paintFor(
   }
 }
 
+/** `paint` on a filled `Box` or a gradient Card: the label of a variant with no fill of its own reads there, at rest and pressed, as on the web. */
+function heldHere(theme: UiTheme, variant: ButtonVariant, paint: Paint): Paint {
+  if (variant === 'solid' || variant === 'gradient') return paint;
+  const [ink, rest, lit] = [paint.label.color, paint.container.backgroundColor, paint.pressed.backgroundColor] as [string, string, string];
+  return { ...paint, label: { color: labelHere(theme, ink, [rest === 'transparent' ? alpha(lit, 0) : rest, lit]) } };
+}
+
 /**
  * MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. Its label is in the
  * range the theme declares, on the fill or the bare page under it; on a soft ground, `on` is that ground.
@@ -264,7 +272,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
   // `ground` (FUT-7256): the live paint held on the soft ground it is told, and the greyed label calculated on it.
-  const own = paintFor(theme, variant, color, palette, active);
+  const own = heldHere(theme, variant, paintFor(theme, variant, color, palette, active));
   const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
   const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
