@@ -9,9 +9,9 @@ import type React from 'react';
 import type { DragHandlers } from './UploadButton.hooks';
 import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonCopy } from '../../../copy';
+import { roleWordOnPaint } from '../../../tokens/painted-ground';
 import { rem, sxRem } from '../../../tokens/relative';
-import { roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
-import { heldOnFill } from '../../../tokens/words-on-fill';
+import { roleMark, roleWash } from '../../../tokens/role-paint';
 import { Button } from '../Button/Button';
 
 /** Shared shape for the two trigger variants. */
@@ -202,7 +202,7 @@ export function UploadFeedback({
         <Typography
           id={errorId}
           variant="caption"
-          sx={{ color: heldOnFill(theme, roleWord(theme.palette.error)), display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
+          sx={{ color: roleWordOnPaint(theme, theme.palette.error), display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
           role="alert"
         >
           {error}

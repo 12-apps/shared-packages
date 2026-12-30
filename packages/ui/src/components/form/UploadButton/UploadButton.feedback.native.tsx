@@ -8,7 +8,7 @@ import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { roleWord } from '../../../tokens/role-paint';
+import { roleWordOnPaint } from '../../../tokens/painted-ground';
 import { Progress } from '../../data-display/Progress/Progress.native';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
@@ -39,7 +39,7 @@ export function UploadFeedback({ copy, derived, helperText }: UploadFeedbackProp
         </RNText>
       ) : null}
       {error ? (
-        <RNText nativeID={errorId} role="alert" style={[line, { color: roleWord(theme.palette.danger) }]}>
+        <RNText nativeID={errorId} role="alert" style={[line, { color: roleWordOnPaint(theme, theme.palette.danger) }]}>
           {error}
         </RNText>
       ) : null}

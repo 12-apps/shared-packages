@@ -13,9 +13,10 @@ import {
 import { labelEdge, labelGlass, labelMark, type LabelPaint, labelStops, labelTint, labelWord } from './Label.paint';
 import { glassOf } from '../../../tokens/glass';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { type PaintedRole, roleHalo, roleWord } from '../../../tokens/role-paint';
+import { roleWordOnPaint } from '../../../tokens/painted-ground';
+import { type PaintedRole, roleHalo } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 export type LabelLook = Required<
   Pick<LabelBaseProps, 'variant' | 'size' | 'color' | 'weight' | 'transform' | 'align' | 'error' | 'disabled' | 'glow' | 'pulse'>
@@ -107,7 +108,7 @@ export function labelTextStyle(theme: UiTheme, look: LabelLook): LabelTextStyle 
 export function labelHelperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
     ...muiTypeStyle(theme, 'caption', LABEL_HELPER.fontSize),
-    color: error ? heldOnFill(theme, roleWord(theme.palette.danger)) : wordHere(theme, 'secondary'),
+    color: error ? roleWordOnPaint(theme, theme.palette.danger) : wordHere(theme, 'secondary'),
     marginTop: theme.spacing(LABEL_HELPER.marginTopUnits),
   };
 }

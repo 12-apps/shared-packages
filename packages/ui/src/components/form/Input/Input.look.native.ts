@@ -20,12 +20,12 @@ import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-e
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { glassOf } from '../../../tokens/glass';
 import { paintedOver } from '../../../tokens/hold-contrast';
-import { edgeOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
-import { roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
+import { roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Input` PAINTS, AS ARITHMETIC.
@@ -312,9 +312,9 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
   const ink = state.disabled
     ? theme.palette.text.disabled
     : state.error
-      ? heldOnFill(theme, roleWord(theme.palette.danger))
+      ? roleWordOnPaint(theme, theme.palette.danger)
       : state.warning
-        ? heldOnFill(theme, roleWord(theme.palette.warning))
+        ? roleWordOnPaint(theme, theme.palette.warning)
         : state.focused
           ? fieldLabelInk(theme)
           : wordHere(theme, 'secondary');
@@ -346,9 +346,9 @@ export function helperStyle(
     color: state.disabled
       ? theme.palette.text.disabled
       : state.error
-        ? heldOnFill(theme, roleWord(theme.palette.danger))
+        ? roleWordOnPaint(theme, theme.palette.danger)
         : state.warning
-          ? heldOnFill(theme, roleWord(theme.palette.warning))
+          ? roleWordOnPaint(theme, theme.palette.warning)
           : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,

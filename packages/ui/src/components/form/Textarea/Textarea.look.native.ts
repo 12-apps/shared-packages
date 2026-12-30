@@ -10,10 +10,11 @@ import {
 import { fadedInk, HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { controlNeutral } from '../../../tokens/field-paint.native';
-import { type PaintedRole, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
+import { roleWordOnPaint } from '../../../tokens/painted-ground';
+import { type PaintedRole, roleHalo, roleLine, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** WHAT A NATIVE `Textarea` PAINTS, AND HOW TALL IT IS, AS ARITHMETIC. */
 export interface TextareaState {
@@ -138,7 +139,7 @@ export function textareaPlaceholderInk(theme: UiTheme, disabled: boolean): strin
 /** The web's static label: body type at a medium weight, in the text's own ink. */
 export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? heldOnFill(theme, roleWord(theme.palette.danger)) : wordHere(theme, 'primary'),
+    color: error ? roleWordOnPaint(theme, theme.palette.danger) : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE,
     fontWeight: TEXTAREA_LABEL.fontWeight,
@@ -150,7 +151,7 @@ export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
 /** The web's `FormHelperText` outside a `FormControl`: caption type, no inset. */
 export function textareaHelperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? heldOnFill(theme, roleWord(theme.palette.danger)) : wordHere(theme, 'secondary'),
+    color: error ? roleWordOnPaint(theme, theme.palette.danger) : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,
     lineHeight: HELPER_TEXT.fontSize * HELPER_TEXT.lineHeight,

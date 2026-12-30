@@ -11,9 +11,9 @@ import { LabelBody } from './Label.parts';
 import { labelStyles, markColor, sizeStyles, SR_ONLY_SX, textColor } from './Label.styles';
 import type { LabelStyleFlags } from './Label.styles';
 import type { LabelProps } from './Label.types';
+import { roleWordOnPaint } from '../../../tokens/painted-ground';
 import { rem } from '../../../tokens/relative';
-import { roleWord } from '../../../tokens/role-paint';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const DEFAULTS = { ...LABEL_DEFAULTS, ripple: false } satisfies Partial<LabelProps>;
 
@@ -22,7 +22,7 @@ type ResolvedProps = LabelProps & Required<Pick<LabelProps, keyof typeof DEFAULT
 /** The line under the label, in the error's ink when the label is in error. */
 const helperSx = (theme: Theme, error: boolean | undefined): CSSObject => ({
   display: 'block',
-  color: error ? heldOnFill(theme, roleWord(theme.palette.error)) : wordHere(theme, 'secondary'),
+  color: error ? roleWordOnPaint(theme, theme.palette.error) : wordHere(theme, 'secondary'),
   marginTop: theme.spacing(LABEL_HELPER.marginTopUnits),
   fontSize: rem(theme, LABEL_HELPER.fontSize),
 });
