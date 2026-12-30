@@ -50,7 +50,7 @@ const CLOSE_PAGE = {
   dataTitle: '2. Take your data',
   dataTitlePlain: 'Take your data',
   dataNote: 'A file with everything, sent by email.',
-  dataAction: 'Ask for the data',
+  dataAction: 'Ask for all the workspace data',
   dataPreparing: 'We are preparing it. The link comes by email.',
   dataOffline: 'You seem to be offline. Try again.',
   closeTitle: '3. Close the workspace',
@@ -108,7 +108,7 @@ const PLATFORM = {
     after: ` by ${facts.actor ?? 'the owner'}: ${facts.reason}`,
   }),
   platformPurgeFact: (day: string) => ({ before: 'The data is deleted on ', bold: day, after: '.' }),
-  platformRestore: 'Restore',
+  platformRestore: 'Restore the whole workspace',
   platformArchivedToast: (name: string) => `${name} was archived`,
   platformStatusSub: (day: string) => `Deleted on ${day}`,
 };

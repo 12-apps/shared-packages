@@ -74,10 +74,10 @@ for (const width of [320, 390]) {
   });
 }
 
-/** Doubles every text drawn so far, once each, as a phone does whose font size is at its largest. */
+/** Doubles every text drawn so far, the bold part of a sentence too, once each, as a phone does whose font size is at its largest. */
 const doubleText = (page: Page): Promise<void> =>
   page.evaluate(() => {
-    const fresh = Array.from(document.querySelectorAll<HTMLElement>('[dir="auto"], input, textarea')).filter((one) => !one.dataset.doubled);
+    const fresh = Array.from(document.querySelectorAll<HTMLElement>('[dir="auto"], [dir="auto"] span, input, textarea')).filter((one) => !one.dataset.doubled);
     const sizes = fresh.map((one) => {
       const { fontSize, lineHeight } = getComputedStyle(one);
       return { font: Number.parseFloat(fontSize) * 2, line: Number.parseFloat(lineHeight) * 2 };
@@ -153,5 +153,13 @@ test('keeps every word and every button with the text doubled at 320 px', async 
   await expect(page.getByTestId('archive-error')).toBeVisible();
   await holdsDoubled(page, ['archive-close', 'archive-back', 'archive-confirm']);
   await shot('doubled-refused');
+
+  await open(page, 320, '&screen=platform');
+  await page.getByTestId('archive-open').click();
+  await page.getByLabel('Why').fill('Asked by phone');
+  await page.getByTestId('archive-confirm').click();
+  await expect(page.getByTestId('archive-restore')).toBeVisible();
+  await holdsDoubled(page, ['archive-restore']);
+  await shot('doubled-archived');
   // The gone screen is left out: ui's native `EmptyState` keeps its action on one line, with no prop to wrap it.
 });
