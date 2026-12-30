@@ -53,6 +53,7 @@ for (const width of [320, 390]) {
     for (const offset of offsets) expect(offset).toBeLessThanOrEqual(1);
 
     await oneRecord(page).getByTestId('domain-record-copy').click();
+    await expect(oneRecord(page).getByTestId('domain-record-copy')).toHaveText('Copied');
     await row(page, 'example.org + www').getByTestId('domain-verify').click();
     await expect(note(page)).toHaveText('verify new');
     await expect(row(page, 'example.org + www').getByTestId('domain-status')).toHaveText('Active');
