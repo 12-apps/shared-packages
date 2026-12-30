@@ -5,6 +5,7 @@ import { expect, within } from 'storybook/test';
 import { InlineText } from './index';
 import { PT_BR_DATA_STATE_COPY } from '../../../pt-BR';
 import { Table } from '../../data-display/Table';
+import { Box } from '../../layout/Box';
 
 const meta: Meta<typeof InlineText> = {
   title: 'Typography/InlineText/Tests',
@@ -35,7 +36,8 @@ export const TakesTheTypeOfItsCell: Story = {
           emptyText={PT_BR_DATA_STATE_COPY.empty}
           columns={[
             { key: 'name', label: 'Name', render: () => <InlineText dataTestId={density}>Lamp</InlineText> },
-            { key: 'room', label: 'Room' },
+            // Words beside an element: the table draws them in its cell's type.
+            { key: 'room', label: 'Room', render: () => <>{`Kitchen ${density}`}<Box /></> },
           ]}
           data={[{ name: 'Lamp', room: 'Kitchen' }]}
         />
@@ -46,9 +48,8 @@ export const TakesTheTypeOfItsCell: Story = {
     const sizes: string[] = [];
     for (const density of DENSITIES) {
       const words = within(canvasElement).getByTestId(density);
-      const cell = words.closest('td');
-      if (!cell) throw new Error('The words are not in a cell');
-      await expect(lookOf(words)).toEqual(lookOf(cell));
+      const cellWords = within(canvasElement).getByText(`Kitchen ${density}`);
+      await expect(lookOf(words)).toEqual(lookOf(cellWords));
       sizes.push(lookOf(words)[0] ?? '');
     }
     // Two sizes: the cell decides, not a default of the words.
