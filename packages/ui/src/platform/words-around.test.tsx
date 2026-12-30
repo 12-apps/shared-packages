@@ -82,10 +82,21 @@ describe('a text inside a text', () => {
     expect(screen.getByTestId('t')).not.toHaveStyle({ textAlign: 'end' });
   });
 
+  it('does the same in a Heading', () => {
+    draw(<Box text={{ color: 'danger', align: 'end', noWrap: true }}><Heading>De <Text testID="t">Ana</Text></Heading></Box>);
+    expect(look('t')).toMatchObject({ color: stated({ color: 'danger' }).color, display: stated({}).display });
+    expect(screen.getByTestId('t')).not.toHaveStyle({ textAlign: 'end' });
+  });
+
   it('an InlineText takes the colour of the Text it stands in, or of the container when it stands in none', () => {
     draw(<Box text={{ color: 'danger' }}><Text color="primary">De <InlineText testID="inside">Ana</InlineText></Text><InlineText testID="alone">Ana</InlineText></Box>);
     expect(look('inside').color).toBe('inherit');
     expect(look('alone').color).toBe(stated({ color: 'danger' }).color);
+  });
+
+  it('an InlineText goes on taking the colour around it where the container names none', () => {
+    draw(<Box text={{ align: 'end' }}><InlineText testID="t">Ana</InlineText></Box>);
+    expect(look('t').color).toBe('inherit');
   });
 });
 

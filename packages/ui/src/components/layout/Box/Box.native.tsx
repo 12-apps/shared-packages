@@ -9,7 +9,7 @@ import { QueryProbe } from './box-query-probe.native';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
-import { flowSelf, opensInGrid, Unboxed } from './box-flow.native';
+import { flowSelf, gridItems, Unboxed } from './box-flow.native';
 import { warnOfNativeFlow, type FlowUse } from './box-flow.warning';
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
@@ -24,7 +24,6 @@ import { groupChildren, useEmpty } from './box-group.native';
 import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
 import { useKeptEnd } from './use-kept-end.native';
-import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { wordsInside } from '../../../platform/words-around';
@@ -166,12 +165,12 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
   let column = 0;
-  return flatChildren(children, '', opensInGrid).map(({ key, child }) => {
+  return gridItems(children).map(({ key, child, worded }) => {
     const hidden = hiddenItem(child, widths);
     const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % cells.length];
     if (!hidden) column += 1;
     const { stretch, place } = itemPlacement(child, align);
-    return <View key={key} style={hidden || place === undefined ? cell : [cell, place]}>{filling(child, stretch)}</View>;
+    return <View key={key} style={hidden || place === undefined ? cell : [cell, place]}>{worded(filling(child, stretch))}</View>;
   });
 }
 

@@ -4,12 +4,14 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { WordsAround } from './words-around';
+import { AsyncStateContainer } from '../components/data-display/AsyncStateContainer/AsyncStateContainer.native';
 import { Box } from '../components/layout/Box/Box.native';
 import { Card } from '../components/layout/Card/Card.native';
 import { Stack } from '../components/layout/Stack/Stack.native';
 import { Heading } from '../components/typography/Heading/Heading.native';
 import { InlineText } from '../components/typography/InlineText/InlineText.native';
 import { Text } from '../components/typography/Text/Text.native';
+import type { BoxProps } from '../components/layout/Box/Box.types.native';
 import type { TextProps } from '../components/typography/Text/Text.types.native';
 import { Portal } from '../components/utility/Portal/Portal.native';
 import { TopLayer } from '../components/utility/TopLayer/TopLayer.native';
@@ -22,8 +24,8 @@ const look = (id: string) => {
   return { classes: at.className, style: at.getAttribute('style') };
 };
 /** What a `Text` that states these props itself draws like, in the same place. */
-const stated = (props: Partial<TextProps>) => {
-  const { unmount } = draw(<Box><Text {...props} testID="stated">Ana</Text></Box>);
+const stated = (props: Partial<TextProps>, outer: Partial<BoxProps> = {}) => {
+  const { unmount } = draw(<Box {...outer}><Text {...props} testID="stated">Ana</Text></Box>);
   const drawn = look('stated');
   unmount();
   return drawn;
@@ -69,6 +71,23 @@ describe('text on a native Box', () => {
     expect(look('t')).toEqual(stated({ color: 'primary', align: 'end', noWrap: true }));
   });
 
+  it.each([
+    ['alone', {}], ['in a row', { direction: 'row' }], ['in a grid', { columns: 2 }], ['in a divided list', { divided: true }],
+  ] as const)('a box that opens no view of its own says it too, %s', (_name, outer) => {
+    const inside = { flow: 'none', text: { color: 'danger' } } as const;
+    draw(<Box {...outer}><Box {...inside}><Text testID="t">Ana</Text></Box><Text testID="beside">Ana</Text></Box>);
+    expect(look('t')).toEqual(stated({ color: 'danger' }, outer));
+    expect(look('beside')).toEqual(stated({}, outer));
+  });
+
+  it('a grid keeps the words of each box it opens, one inside another, and so does a box that is shut off', () => {
+    draw(<Box columns={2}><Box flow="none" text={{ color: 'danger' }}><Box flow="none" text={{ align: 'center' }}><Text testID="t">Ana</Text></Box></Box></Box>);
+    expect(look('t')).toEqual(stated({ color: 'danger', align: 'center' }, { columns: 2 }));
+    cleanup();
+    draw(<Box flow="none" inert><Box flow="none" text={{ color: 'danger' }}><Text testID="t">Ana</Text></Box></Box>);
+    expect(look('t')).toEqual(stated({ color: 'danger' }));
+  });
+
   it('leaves the lines of a Text that says where they break', () => {
     draw(<Box text={{ noWrap: true }}><Text lines={2} testID="lines">Ana</Text><Text preserveLines testID="kept">Ana</Text></Box>);
     expect(look('lines')).toEqual(stated({ lines: 2 }));
@@ -91,6 +110,20 @@ describe('text on a native Box', () => {
 });
 
 describe('a native text inside a text', () => {
+  it('keeps the colour of the container in a Heading as well', () => {
+    draw(<Box text={{ color: 'danger' }}><Heading>De <Text testID="t">Ana</Text></Heading></Box>);
+    const inside = look('t');
+    cleanup();
+    draw(<Box><Heading>De <Text color="danger" testID="t">Ana</Text></Heading></Box>);
+    expect(inside).toEqual(look('t'));
+    cleanup();
+    draw(<Box text={{ align: 'end', noWrap: true }}><Heading>De <Text testID="t">Ana</Text></Heading></Box>);
+    const placed = look('t');
+    cleanup();
+    draw(<Box><Heading>De <Text testID="t">Ana</Text></Heading></Box>);
+    expect(placed).toEqual(look('t'));
+  });
+
   it('keeps the colour of the container, and not its side or its one line', () => {
     draw(<Box text={{ color: 'danger', align: 'end', noWrap: true }}><Text>De <Text testID="t">Ana</Text></Text></Box>);
     const inside = look('t');
@@ -122,6 +155,18 @@ describe('where the words of a native container stop', () => {
   ])('%s takes nothing from it', (_name, part) => {
     draw(<Box text={{ color: 'danger', align: 'end', noWrap: true }}>{part}</Box>);
     expect(look('t')).toEqual(stated({}));
+  });
+
+  it('a bare string that a part draws keeps the look of the part, and a Text beside it takes the words', () => {
+    const held = (text?: WordsAround) => {
+      cleanup();
+      draw(<Box {...(text && { text })}><AsyncStateContainer dataTestId="held">Ana <Text testID="t">Bia</Text></AsyncStateContainer></Box>);
+      return { string: screen.getByTestId('held').firstElementChild?.outerHTML, text: look('t') };
+    };
+    const [plain, worded] = [held(), held({ color: 'danger' })];
+    expect(worded.string).toContain('Ana');
+    expect(worded.string).toBe(plain.string);
+    expect(worded.text).not.toEqual(plain.text);
   });
 
   it('is said again on the card', () => {
