@@ -385,6 +385,12 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   a `density` therefore changes what an EXISTING `components` entry does, not
   only what density itself draws — read `AppThemeOptions.density`'s own
   docblock before combining the two.
+- **`contrast` states how strongly your app must read.** `createAppTheme('light',
+  { contrast: { text: 7, brand: 3 } })` reaches every `@12-apps/ui` component
+  under the theme: `text` (4.5) for words, `large` (3) for large words, `nonText`
+  (3) for marks and edges, `brand` for a control's label on a primary or
+  secondary fill (unset, it equals `text`). A number outside 1 to 21 is ignored
+  and the default stands.
 - **An explicit `fieldHeight` always wins over `density`.** `theme.fieldHeight`
   and the `MuiOutlinedInput`/`MuiInputLabel` overrides both follow whichever
   height you state, never the one your density level would have picked.

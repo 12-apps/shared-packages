@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blend, decomposeColor, isReadable } from '../color';
+import { blend, decomposeColor, getLuminance, isReadable } from '../color';
 import { type UiContrastOptions } from '../contrast.core';
 import { holdContrast, inkOverWash } from '../hold-contrast';
 import { ABSOLUTE_INK } from '../ink.core';
@@ -9,6 +9,7 @@ import { flatGrounds } from '../page-grounds.core';
 import { heldSolid, heldStops } from '../pair';
 import { paletteRole, solidRole } from '../palette-role';
 import type { UiThemeMode } from '../theme';
+import { ANY_SEED } from './any-seed';
 import { heldTheme } from './held-theme';
 import { exactSeen } from './measure';
 
@@ -21,8 +22,8 @@ const SEEDS = {
 const TEXTS = [1, 2, 3, 4.5, 7, 12, 21, 111];
 const NON_TEXTS = [1, 3, 4.5];
 const AA_ROLE = { text: 4.5, nonText: 3 };
-/** What a declared number asks for: 21 is black on white, and nothing reads higher. */
-const asked = (value: number): number => Math.min(value, 21);
+/** What a declared number asks for: 21 is black on white, and a number over it is no ratio, so the default holds. */
+const asked = (value: number): number => (value > 21 ? AA_ROLE.text : value);
 const near = 0.001;
 
 const typed = (main: string) => ({ main, dark: `rgb(${decomposeColor(main).values.map((value) => Math.trunc(value * 0.7)).join(', ')})`, contrastText: '#fff', inkStated: false });
@@ -151,6 +152,30 @@ describe('an ink held on what is behind it', () => {
       const ground = blend('#808080', wash, 0.1);
       expect(exactSeen(inkOverWash(ink, wash, '#808080', 0.1, ABSOLUTE_INK, 4.5), ground), wash).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe('a hover stays on its side of the page', () => {
+  const page = '#94a3b8';
+  const isDarker = (color: string): boolean => getLuminance(color) < getLuminance(page);
+
+  it('a navy under a stated black does not hover to white', () => {
+    const { main, hover } = paletteRole({ main: '#006699', contrastText: '#000' }, { text: 3, nonText: 2.5 }, page, page, 'host');
+    expect(isDarker(main)).toBe(true);
+    expect(isDarker(hover as string)).toBe(true);
+  });
+
+  it.each(ANY_SEED)('%s', (seed) => {
+    for (const grounds of [[page], [page, '#000000'], ['#ffffff', page]]) {
+      const { main, hover } = heldSolid({ ...typed(seed), dark: seed }, grounds, { text: 3, nonText: 1.5 });
+      expect(isDarker(hover)).toBe(isDarker(main));
+    }
+  });
+
+  it('a fill of the colour of the page has no side to stay on, and still hovers', () => {
+    const { main, hover } = heldSolid({ ...typed(page), dark: page }, [page], { text: 3, nonText: 1 });
+    expect(main).toBe(page);
+    expect(getLuminance(hover)).not.toBe(getLuminance(page));
   });
 });
 

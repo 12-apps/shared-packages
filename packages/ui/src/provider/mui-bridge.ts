@@ -15,7 +15,8 @@ import {
 } from '../tokens/density-overrides';
 import { densityFontSize } from '../tokens/density';
 import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
-import { WEB_FONT_FAMILY, type UiHeadingStep, type UiTheme } from '../tokens/theme';
+import type { UiTheme } from '../tokens/theme';
+import { WEB_FONT_FAMILY, type UiHeadingStep } from '../tokens/type-tables';
 import { HEADING_LEVELS, type HeadingLevel, type HeadingScaleOverrides } from '../tokens/typography';
 
 // The other direction, named here too so the pair reads from one place.
@@ -94,6 +95,9 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
       sliderDensityOverrides(),
     ),
     spacing: ui.spacingUnit,
+    ...(ui.contrast ? { contrast: ui.contrast } : {}),
+    ...(ui.captionFade === undefined ? {} : { captionFade: ui.captionFade }),
+    ...(ui.uiSurfaces ? { uiSurfaces: ui.uiSurfaces } : {}),
     density: ui.density,
     typography: {
       fontFamily: ui.typography.fontFamily ?? WEB_FONT_FAMILY,

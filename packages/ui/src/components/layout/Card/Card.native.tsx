@@ -27,6 +27,7 @@ import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platfor
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { paintedBy } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 
 // The shared stories import all five names from `./Card`, which resolves here
@@ -209,7 +210,9 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const resolved = resolveCardProps(rawProps);
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
   const theme = useUiTheme();
-  const look = cardLook(theme, resolved);
+  const ground = cardGround(resolved, theme.mode);
+  // Words with no ink of their own take the card's: the page's on its paper.
+  const look = cardLook(paintedBy(theme, ground), resolved);
 
   const testID = resolveTestId(others, 'card');
   const idFor = (suffix: string): string => childTestId(others, suffix, 'card');
@@ -242,7 +245,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} ground={cardGround(resolved)} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} ground={ground} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

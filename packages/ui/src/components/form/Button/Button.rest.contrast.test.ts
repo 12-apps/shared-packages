@@ -29,7 +29,7 @@ const HAIR = { main: '#6465f1', contrastText: '#ffffff' };
 const THEMES: Array<[string, UiThemeOptions]> = [
   ['light', { mode: 'light' }],
   ['dark', { mode: 'dark' }],
-  ['host dark (white on a main at 4.49:1)', { mode: 'dark', palette: { primary: HAIR, danger: HAIR } }],
+  ['host dark (white on a main at 4.49:1)', { mode: 'dark', palette: { primary: HAIR.main, danger: HAIR } }],
 ];
 
 type Rule = Record<string, unknown>;

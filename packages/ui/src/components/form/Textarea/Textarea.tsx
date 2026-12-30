@@ -36,6 +36,8 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
+import { helperInkSx } from '../../../tokens/helper-ink';
 
 // Interface for styled component props
 interface StyledTextareaProps {
@@ -56,6 +58,13 @@ const sizeStyles = (theme: Theme, size: string) => {
     padding: rems(theme, step.vertical, step.horizontal),
     fontSize: rem(theme, step.fontSize) };
 };
+
+/** The glass a field and its label are drawn on. */
+const glassPane = (theme: Theme) => ({ color: theme.palette.background.paper, share: 0.1 });
+
+/** What is typed: on glass the ground shows through, on paper it does not. */
+const typedInk = (theme: Theme, glass: boolean | undefined): string =>
+  glass ? wordHere(theme, 'primary', glassPane(theme)) : theme.palette.text.primary;
 
 // Glow animation for enhanced visual effects
 const StyledTextarea = styled(TextareaAutosize, {
@@ -86,7 +95,7 @@ const StyledTextarea = styled(TextareaAutosize, {
     borderRadius: fieldRadius(theme),
     border: error ? `${FIELD_BORDER_WIDTH}px solid ${errorColor.main}` : fieldBorder(theme),
     backgroundColor: theme.palette.background.paper,
-    color: theme.palette.text.primary,
+    color: typedInk(theme, glass),
     transition: 'all 0.3s ease',
     resize: customVariant === 'resizable' ? 'vertical' : 'none',
     outline: 'none',
@@ -117,7 +126,7 @@ const StyledLabel = styled(InputLabel, {
   shouldForwardProp: (prop) => !['glass', 'error'].includes(prop as string) })<{ glass?: boolean; error?: boolean }>(({ theme, glass, error }) => ({
   marginBottom: theme.spacing(1),
   fontWeight: 500,
-  color: error ? theme.palette.error.main : theme.palette.text.primary,
+  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? glassPane(theme) : undefined),
   ...(glass && {
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
     backdropFilter: `blur(${rem(theme, 10)})`,
@@ -185,7 +194,7 @@ const TextareaShell: React.FC<{
     {children}
 
     {helperText && (
-      <FormHelperText error={error} sx={{ mt: 1 }}>
+      <FormHelperText error={error} sx={[{ mt: 1 }, helperInkSx]}>
         {helperText}
       </FormHelperText>
     )}
