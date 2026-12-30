@@ -213,6 +213,10 @@ it on or off per container width:
 Under 360 the bar is in the flow and takes its own row; from 360 it lies over
 the content while `shown`. Web only.
 
+The pull is the bar's own height, so a parent's `gap` stays between its
+neighbours, and a column that may shrink the bar needs that turned off
+(`shrink={0}`), or what follows starts above it.
+
 ## Room at the screen's edge
 
 Something that floats at the right edge can cover what is under it. A page that

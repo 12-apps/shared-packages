@@ -36,6 +36,13 @@ describe('Button pill and dashed (web)', () => {
     expect(edgeOf({ ...props, shape: 'pill', borderStyle: 'dashed' })).toEqual(['dashed', '62.4375rem', expect.anything()]);
   });
 
+  it.each(
+    (['text', 'solid', 'ghost', 'gradient'] as const).flatMap((variant) => (['dashed', 'solid'] as const).map((borderStyle) => [variant, borderStyle] as const)),
+  )('draws no line on %s, which has no border, when asked for %s', (variant, borderStyle) => {
+    render(<Button variant={variant} borderStyle={borderStyle} dataTestId="edge">Another</Button>);
+    expect(getComputedStyle(screen.getByTestId('edge')).borderTopWidth).toBe('0px');
+  });
+
   it('restates the line for hover and the disabled look', () => {
     render(<Button variant="outline" borderStyle="dashed">Another</Button>);
     const css = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('').replace(/\s/gu, '');

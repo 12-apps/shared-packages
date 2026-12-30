@@ -46,6 +46,15 @@ describe('Button pill and dashed (native)', () => {
     },
   );
 
+  it.each(['text', 'solid', 'ghost', 'gradient'] as const)('draws no line on %s, which has no border', (variant) => {
+    render(
+      <UiProvider theme={theme}>
+        <Button variant={variant} borderStyle="dashed" dataTestId="edge">Another</Button>
+      </UiProvider>,
+    );
+    expect(getComputedStyle(screen.getByTestId('edge')).borderTopWidth).toBe('0px');
+  });
+
   it('keeps both props off the pressable', () => {
     render(
       <UiProvider theme={theme}>
