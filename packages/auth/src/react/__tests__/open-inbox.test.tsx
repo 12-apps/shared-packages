@@ -127,13 +127,20 @@ describe("the account-created screen", () => {
     expect(Number.parseFloat(getComputedStyle(ground).bottom)).toBe(0);
   });
 
-  it("holds the button's edge at 3:1 on its white, under the alert's faint border", async () => {
+  it("gives the button an edge that reads on its white, under the alert's faint border", async () => {
     await signUp("ana@gmail.com", "Paladira");
 
-    const ground = screen.getByTestId("signup-open-inbox").parentElement?.previousElementSibling as HTMLElement;
-    const edge = getComputedStyle(ground);
+    const drawn = screen.getByTestId("signup-open-inbox").parentElement?.nextElementSibling as HTMLElement;
+    const edge = getComputedStyle(drawn);
+    expect(drawn.hasAttribute("inert")).toBe(true);
+    expect(edge.opacity).toBe("1");
     expect(edge.borderTopStyle).toBe("solid");
-    expect(1.05 / (luminance(edge.borderTopColor) + 0.05)).toBeGreaterThanOrEqual(3);
+    // The ink is see-through: what it reads as is what it leaves of the white under it.
+    const [, , , ink = 1] = (edge.borderTopColor.match(/[\d.]+/g) ?? []).map(Number);
+    const left = Math.round(255 * (1 - ink));
+    expect(luminance(edge.borderTopColor)).toBe(0);
+    // Over 5 on white is what leaves 3 on the green panel and on the white a press darkens.
+    expect(1.05 / (luminance(`rgb(${left}, ${left}, ${left})`) + 0.05)).toBeGreaterThanOrEqual(5);
   });
 
   it("offers to open Outlook for a Hotmail address", async () => {

@@ -279,25 +279,18 @@ function SubmitButton({ form, gateClosed }: { form: SignupState; gateClosed: boo
 /**
  * White, not the brand's solid: the provider's own colours carry the button,
  * and a multicolour mark on red is unreadable. An outlined button paints no
- * ground of its own, so the ground lies behind it, exactly its size. The edge
- * is the ground's too: an Alert draws its button's border see-through, which
- * alone is too faint to tell the button from the panel.
+ * ground of its own, so the ground lies behind it, exactly its size. An Alert
+ * also draws its button's border see-through, too faint to tell the button from
+ * the panel, so the edge is drawn over it here, in the secondary ink: it still
+ * reads when a press darkens the white. No touch and no screen reader meets it.
  */
 function OnWhite({ children }: { children: ReactNode }): JSX.Element {
+  const place = { position: "absolute", top: INBOX_BUTTON_DROP, right: 0, bottom: 0, left: 0, radius: "field" } as const;
   return (
     <Box position="relative">
-      <Box
-        position="absolute"
-        top={INBOX_BUTTON_DROP}
-        right={0}
-        bottom={0}
-        left={0}
-        bg="paper"
-        radius="field"
-        bordered
-        borderColor="field"
-      />
+      <Box {...place} bg="paper" />
       <Box position="relative">{children}</Box>
+      <Box {...place} inert opacity={1} bordered borderColor="text-secondary" />
     </Box>
   );
 }
@@ -331,6 +324,7 @@ function VerificationSent({ email, host }: { email: string; host: string | null 
             icon={inboxLogo(inbox.provider)}
             iconPosition="left"
             fullWidth
+            wrapLabel
             dataTestId="signup-open-inbox"
             data-provider={inbox.provider}
           >
