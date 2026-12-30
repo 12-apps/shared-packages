@@ -405,6 +405,11 @@ does not choose the ink for you: on a ground that is not the page or a paper, na
 `neutral` reads on every one of them with no `ink`. Measured in the default themes,
 light and dark, on both renderers (`words-around.contrast.cases.tsx`).
 
+The numbers are the default palette's, where `neutral` is safe on every row. A host's own
+brand colour can fall under 4.5:1 even with `ink: 'onTint'`: two other brands went down to
+3.2:1 on the dark `selected`. The `Text` that names the colour itself reads the same there.
+On your own palette measure each pair, or say `neutral`.
+
 ## A soft ground
 
 `bg="soft-success"`, `soft-warning`, `soft-danger` and `soft-info` paint the

@@ -11,6 +11,7 @@ import { Stack } from '../components/layout/Stack/Stack';
 import { Heading } from '../components/typography/Heading/Heading';
 import { InlineText } from '../components/typography/InlineText/InlineText';
 import { Text } from '../components/typography/Text/Text';
+import type { BoxProps } from '../components/layout/Box/Box.types';
 import type { TextProps } from '../components/typography/Text/Text.types';
 import { Portal } from '../components/utility/Portal/Portal';
 import { TopLayer } from '../components/utility/TopLayer/TopLayer';
@@ -164,6 +165,21 @@ describe('the tree', () => {
     expect(screen.getByTestId('field')).toBe(field);
     rerender(<Page on={false} />);
     expect(screen.getByTestId('field')).toBe(field);
+  });
+
+  it('keeps the words and the state while the box hides, shows again and is revealed', () => {
+    const Page = (box: Pick<BoxProps, 'hidden' | 'revealKey'>) => (
+      <ThemeProvider theme={theme}><Box text={{ color: 'danger' }} {...box}><input data-testid="field" /><Text testID="t">Ana</Text></Box></ThemeProvider>
+    );
+    const { rerender } = render(<Page revealKey={1} />);
+    const field = screen.getByTestId('field');
+    const shown = look('t');
+    expect(shown).toEqual(stated({ color: 'danger' }));
+    for (const box of [{ hidden: true, revealKey: 1 }, { hidden: false, revealKey: 1 }, { revealKey: 2 }]) {
+      rerender(<Page {...box} />);
+      expect(look('t')).toEqual(shown);
+      expect(screen.getByTestId('field')).toBe(field);
+    }
   });
 
   it('draws no Text again for a container that draws again with the same words', () => {

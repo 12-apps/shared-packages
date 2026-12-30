@@ -225,4 +225,19 @@ describe('the native tree', () => {
     expect(look('t')).toEqual(off);
     expect(screen.getByTestId('field')).toBe(field);
   });
+
+  it('keeps the words and the state while the box hides, shows again and is revealed', () => {
+    const Page = (box: Pick<BoxProps, 'hidden' | 'revealKey'>) => (
+      <UiProvider><Box text={{ color: 'danger' }} {...box}><input data-testid="field" /><Text testID="t">Ana</Text></Box></UiProvider>
+    );
+    const { rerender } = render(<Page revealKey={1} />);
+    const field = screen.getByTestId('field');
+    const shown = look('t');
+    expect(shown).toEqual(stated({ color: 'danger' }));
+    for (const box of [{ hidden: true, revealKey: 1 }, { hidden: false, revealKey: 1 }, { revealKey: 2 }]) {
+      rerender(<Page {...box} />);
+      expect(look('t')).toEqual(shown);
+      expect(screen.getByTestId('field')).toBe(field);
+    }
+  });
 });
