@@ -56,6 +56,15 @@ describe("UnsubscribePage", () => {
     expect(request.mock.calls).toEqual([["/base/marketing-unsubscribe?token=a%20b%2Fc"]]);
   });
 
+  it("another link names its own store, never the one read before", async () => {
+    const { transport } = transportOf(async (path) => ({ valid: true, storeName: path.endsWith("=t1") ? "Store A" : "Store B" }));
+    const page = (token: string) => <UnsubscribePage token={token} copy={copy} transport={transport} Confirm={Confirm} Exit={Exit} links={{ news: "/my/news", home: "/start" }} />;
+    const { rerender } = withClient(page("t1"));
+    await screen.findByText("Stop news from Store A?");
+    rerender(page("t2"));
+    expect(await screen.findByText("Stop news from Store B?")).toBe(screen.getByTestId("unsubscribe-ask"));
+  });
+
   it("busy, then done: posts the token once, then says so and leads home", async () => {
     const page = open("t1");
     await screen.findByText("Stop news from Store A?");

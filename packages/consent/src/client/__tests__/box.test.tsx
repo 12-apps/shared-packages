@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import type { ComponentProps } from "react";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MarketingConsentBox, OrderMarketingConsent, SignupConsent, type ConsentRowSlot, type StoreAsk } from "../box";
@@ -12,6 +12,8 @@ const Row = ({ testId, children }: ComponentProps<ConsentRowSlot>) => <section d
 const asks: StoreAsk = { name: "Store A", gateOn: true, signedIn: false };
 const row = (granted: boolean, tenantSlug = "store-a") => ({ tenantSlug, storeName: "Store A", granted });
 const checkbox = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "News from Store A?" });
+/** Lets a read the box should not have made reach the host's request. */
+const settled = () => act(async () => {});
 
 afterEach(cleanup);
 
@@ -47,15 +49,17 @@ describe.each(variants)("%s", (_name, testId, Variant) => {
     return { request, useStoreAsk };
   };
 
-  it("is hidden, and reads nothing, where the store does not ask", () => {
-    const { request, useStoreAsk } = draw({ ...asks, gateOn: false, signedIn: true });
+  it.each([false, true])("is hidden, and reads nothing, where the store does not ask (signed in: %s)", async (signedIn) => {
+    const { request, useStoreAsk } = draw({ ...asks, gateOn: false, signedIn });
+    await settled();
     expect(screen.queryAllByTestId(testId)).toHaveLength(0);
     expect(request).not.toHaveBeenCalled();
     expect(useStoreAsk).toHaveBeenCalledWith("store-a");
   });
 
-  it.each([false, true])("shows the form's state (%s) to a visitor, and reads no list", (ticked) => {
+  it.each([false, true])("shows the form's state (%s) to a visitor, and reads no list", async (ticked) => {
     const { request } = draw(asks, undefined, ticked);
+    await settled();
     expect(screen.getByTestId(testId).contains(checkbox())).toBe(true);
     expect(checkbox().checked).toBe(ticked);
     expect(request).not.toHaveBeenCalled();
