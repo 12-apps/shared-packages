@@ -119,6 +119,18 @@ describe('the frame that measures a table and lets its held lines go', () => {
     expect(observed.has(screen.getByRole('table'))).toBe(true);
   });
 
+  it('stops watching when it leaves the page', () => {
+    const { unmount } = render(<Frame>{table(<Line key="a" name="line" />)}</Frame>);
+    nextFrame();
+    expect(observed.size).toBe(2);
+    // A size told just before leaving: the frame it asks for must not run after.
+    observed.get(screen.getByRole('table'))?.();
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(observed.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('forgets a line that left the table', () => {
     const tellLines = vi.fn<(lines: Lines) => void>();
     const { rerender } = render(<Frame tellLines={tellLines}>{table(<Line key="a" name="a" />, <Line key="b" name="b" />)}</Frame>);

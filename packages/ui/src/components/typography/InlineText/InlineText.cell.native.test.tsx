@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,11 @@ import { InlineText } from './index.native';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { DataGrid } from '../../data-display/DataGrid/index.native';
 import { Table } from '../../data-display/Table/index.native';
+import { Modal } from '../../feedback/Modal/index.native';
+import { ContextMenu } from '../../navigation/ContextMenu/index.native';
+import { FixedLayer } from '../../utility/FixedLayer/index.native';
 import { Text } from '../Text/index.native';
+import { layOut } from '../../../platform/__tests__/laid-out';
 
 const LOOK = ['color', 'fontSize', 'lineHeight', 'fontWeight', 'letterSpacing', 'fontFamily'] as const;
 /** What the element writes itself: a cell is a box, so a device has nothing to nest these from. */
@@ -62,6 +66,30 @@ describe('InlineText in a cell (native)', () => {
   it('takes the look of a text in the cell before the cell own', () => {
     drawTable('compact', <Text size="lg">Out <InlineText dataTestId="text">in</InlineText></Text>);
     expect(writtenOn(screen.getByTestId('text'))).toEqual(['', '', '', '', '', '']);
+  });
+
+  it.each([
+    ['a modal', (words: React.ReactNode) => <Modal open onClose={() => undefined}>{words}</Modal>],
+    ['a layer over the page', (words: React.ReactNode) => <FixedLayer>{words}</FixedLayer>],
+  ])('takes nothing from the cell in %s opened there', (_name, open) => {
+    drawTable('compact', open(<InlineText dataTestId="text">Lamp</InlineText>));
+    render(<InlineText dataTestId="own">Lamp</InlineText>);
+    expect(writtenOn(screen.getByTestId('text'))).toEqual(writtenOn(screen.getByTestId('own')));
+  });
+
+  it("takes nothing from the cell in a context menu's row", () => {
+    const layout = layOut({ width: 320, height: 500 }, { width: 200, height: 160 });
+    const items = [{ id: 'edit', label: 'Edit', icon: <InlineText dataTestId="text">E</InlineText> }];
+    drawTable('compact', <ContextMenu items={items}><Text dataTestId="row">Row</Text></ContextMenu>);
+    fireEvent.contextMenu(screen.getByTestId('row'), { clientX: 40, clientY: 100 });
+    render(<InlineText dataTestId="own">E</InlineText>);
+    layout.undo();
+    expect(screen.getByTestId('text').style.fontSize).toBe(screen.getByTestId('own').style.fontSize);
+  });
+
+  it('keeps the type of the cell in a layer that is drawn in the page', () => {
+    drawTable('compact', <FixedLayer disablePortal><InlineText dataTestId="text">Lamp</InlineText></FixedLayer>);
+    expect(writtenOn(screen.getByTestId('text'))).toEqual(writtenOn(screen.getByText('plain words')));
   });
 
   it("takes the type of a grid's cell", () => {

@@ -18,7 +18,7 @@ for (const width of [320, 390]) {
       names.map((name) => {
         const words = document.createRange();
         words.selectNodeContents(name);
-        const cell = name.closest('[role="cell"], [role="rowheader"]');
+        const cell = name.closest('[role="gridcell"]');
         if (!cell) throw new Error('a name outside a cell');
         return Math.round(words.getBoundingClientRect().right - cell.getBoundingClientRect().right);
       }),
