@@ -203,24 +203,30 @@ interface AccessToken {
  */
 type MintFailureMode = 'typed' | 'raw';
 
-export async function itauSession(credentials: ResolvedCredentials, mode: MintFailureMode = 'raw'): Promise<ItauCall> {
+/** `signal` bounds the token mint and every call of the session: a refund's attempt has a deadline (FUT-8466). */
+export async function itauSession(
+  credentials: ResolvedCredentials,
+  mode: MintFailureMode = 'raw',
+  signal?: AbortSignal,
+): Promise<ItauCall> {
   const setup = itauSetupProblem(credentials);
   if (setup) throw new ItauSetupError(setup);
   const identity = identityOf(credentials);
   const transport: ProviderTransport | undefined = identity ? mtlsTransport(identity) : undefined;
   const hosts = itauHosts(credentials.environment);
-  const token = await mintToken(credentials, hosts.token, transport).catch((error: unknown) => {
+  const token = await mintToken(credentials, hosts.token, transport, signal).catch((error: unknown) => {
     throw mode === 'raw' && error instanceof ItauTokenError ? rawMintFailure(error) : error;
   });
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
+  const limit = signal ? { signal } : {};
   return <T>(label: string, path: string, init: Omit<ProviderHttpInit, 'headers'> & { json?: unknown }) =>
     providerFetch<T>(
       NAME,
       label,
       `${hosts.api}${path}`,
       init.json === undefined
-        ? { method: init.method, headers }
-        : { method: init.method, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(init.json) },
+        ? { method: init.method, headers, ...limit }
+        : { method: init.method, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(init.json), ...limit },
       transport,
     );
 }
@@ -229,7 +235,12 @@ function rawMintFailure(error: ItauTokenError): unknown {
   return error.detail.cause ?? new ProviderRequestError(NAME, error.message, { retriable: true });
 }
 
-async function mintToken(credentials: ResolvedCredentials, url: string, transport: ProviderTransport | undefined): Promise<string> {
+async function mintToken(
+  credentials: ResolvedCredentials,
+  url: string,
+  transport: ProviderTransport | undefined,
+  signal: AbortSignal | undefined,
+): Promise<string> {
   const form = new URLSearchParams({
     grant_type: 'client_credentials',
     client_id: credentials.fields['clientId'] ?? '',
@@ -241,7 +252,7 @@ async function mintToken(credentials: ResolvedCredentials, url: string, transpor
       NAME,
       'oauth/token',
       url,
-      { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form.toString() },
+      { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form.toString(), ...(signal ? { signal } : {}) },
       transport,
     );
   } catch (cause) {

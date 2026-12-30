@@ -104,6 +104,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 /** The app in front or behind, and the news of it. */
@@ -184,6 +185,32 @@ describe("StageImage on a device", () => {
     const empty = vi.fn();
     render(<StageImage src="" fit="contain" onFail={empty} />);
     expect(empty.mock.calls).toEqual([["error"]]);
+  });
+
+  it("tells the size of the picture it drew, and null when the engine sends none", async () => {
+    const loading: { onload?: (event: object) => void }[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        onload?: (event: object) => void;
+        constructor() {
+          loading.push(this);
+        }
+      },
+    );
+    const onLoad = vi.fn();
+    for (const event of [{ source: { width: 720, height: 1280 } }, {}]) {
+      const { unmount } = render(
+        <StageImage src="https://a.test/v.jpg" fit="contain" onLoad={onLoad} />,
+      );
+      loading.at(-1)?.onload?.(event);
+      await pass(1);
+      unmount();
+    }
+    expect(onLoad.mock.calls).toEqual([
+      [{ width: 720, height: 1280 }],
+      [null],
+    ]);
   });
 
   it("counts nothing while the app is in the background", async () => {
@@ -453,9 +480,30 @@ describe("StageVideo on a device, over time", () => {
   });
 });
 
+/** The fake timers' time. */
+const clock = (): number => vi.getMockedSystemTime()?.getTime() ?? 0;
+
 /** The API's player inside the page, driven by hand. */
 function openPlayer() {
-  const state = { time: 0, state: -1, calls: [] as string[] };
+  const from = { time: 0, at: clock() };
+  const state = {
+    /** The playhead: from where a test put it, it moves with the clock while the player plays. */
+    get time(): number {
+      const since = this.state === 1 && !this.stopped ? (clock() - from.at) / 1000 : 0;
+      return from.time + since;
+    },
+    set time(seconds: number) {
+      Object.assign(from, { time: seconds, at: clock() });
+    },
+    state: -1,
+    stopped: false,
+    calls: [] as string[],
+  };
+  /** The playhead stays where it is, though the player says that it plays. */
+  const stop = (): void => {
+    const { time } = state;
+    Object.assign(state, { time, stopped: true });
+  };
   const setup: {
     videoId?: string;
     events?: Record<string, (event: unknown) => void>;
@@ -482,10 +530,33 @@ function openPlayer() {
   (opened.onYouTubeIframeAPIReady as () => void)();
   const emit = (name: string, data = 0): void =>
     setup.events?.[name]?.({ target: face, data });
-  return { player: state, setup, emit, page: opened };
+  return { player: state, setup, emit, stop, page: opened };
 }
 
 describe("StageEmbed on a device", () => {
+  it("takes the shape of the video when it is told, in the same page", () => {
+    const embed = (shape?: { width: number; height: number }) => (
+      <StageEmbed
+        provider="youtube"
+        videoId="dQw4w9WgXcQ"
+        fit="contain"
+        stallSeconds={60}
+        shape={shape}
+      />
+    );
+    const { rerender } = render(embed());
+    const frame = screen.getByTestId("stage-embed");
+    const { __reactLayoutHandler: tell } =
+      frame.parentElement as unknown as {
+        __reactLayoutHandler: (event: object) => void;
+      };
+    act(() => tell({ nativeEvent: { layout: { width: 1920, height: 1080 } } }));
+    expect(frame).toHaveStyle({ width: "1920px", height: "1080px" });
+    rerender(embed({ width: 720, height: 1280 }));
+    expect(frame).toHaveStyle({ width: "607px", height: "1080px" });
+    expect(device.mounted).toBe(1);
+  });
+
   it("builds the player on the privacy origin, mutes and starts it, and shows it once its picture is clean", async () => {
     const onShown = vi.fn();
     render(
@@ -583,7 +654,7 @@ describe("StageEmbed on a device", () => {
         onFail={onFail}
       />,
     );
-    const { player, emit, page } = openPlayer();
+    const { player, emit, stop, page } = openPlayer();
     await pass(0);
     emit("onReady");
     player.state = 1;
@@ -593,6 +664,7 @@ describe("StageEmbed on a device", () => {
       await pass(1000);
     }
     expect(onFail).not.toHaveBeenCalled();
+    stop();
     await pass(6000);
     expect(onFail.mock.calls).toEqual([["stall"]]);
     page.close();
@@ -814,6 +886,7 @@ describe("a stage on a screen that starts hidden", () => {
     await playOn(players.at(-1));
     expect(onFail).not.toHaveBeenCalled();
     // The playhead stops: that is the one verdict, whatever is hidden and shown after it.
+    players.at(-1)?.stop();
     await pass(10_000);
     await hide();
     await show();

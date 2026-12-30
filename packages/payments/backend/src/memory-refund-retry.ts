@@ -42,10 +42,12 @@ export function createMemoryRefundRetryStore(): MemoryRefundRetryStore {
       rows.set(key, stored);
       return copy(stored);
     },
-    async due(now, limit) {
+    async due(now, limit, only) {
+      const newestFirst = only === 'UNTOLD' ? -1 : 1;
       return [...rows.values()]
-        .filter((row) => row.settledAt === null && !row.exhausted && row.nextAt !== null && Date.parse(row.nextAt) <= now.getTime())
-        .sort((a, b) => Date.parse(a.nextAt!) - Date.parse(b.nextAt!))
+        .filter((row) => !row.exhausted && row.nextAt !== null && Date.parse(row.nextAt) <= now.getTime())
+        .filter((row) => only === undefined || (only === 'UNTOLD') === (row.settledAt !== null))
+        .sort((a, b) => newestFirst * (Date.parse(a.nextAt!) - Date.parse(b.nextAt!)))
         .slice(0, limit)
         .map(copy);
     },

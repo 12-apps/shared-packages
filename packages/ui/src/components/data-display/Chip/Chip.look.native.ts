@@ -10,6 +10,7 @@ import {
   CHIP_FONT_SIZE,
   CHIP_RADIUS,
   CHIP_SIZES,
+  CHIP_WRAP_PADDING_Y,
   DELETE_ICON_ALPHA,
   DELETE_ICON_ON_COLOR_ALPHA,
   OUTLINED_BORDER_ALPHA,
@@ -229,17 +230,31 @@ export function chipLabelType(weight: ChipWeight | undefined, labelSize: number 
 }
 
 /**
+ * `wrapLabel` on native: the pill grows with its label, from its own height up,
+ * and gives way to a row that has no room for it, as the web's does. An
+ * `inline` pill is as tall as its label already.
+ */
+export function chipWrapStyle(metrics: ChipSizeMetrics, inline: boolean): { container: ViewStyle; label: TextStyle } {
+  return {
+    container: { height: 'auto', flexShrink: 1, ...(inline ? {} : { minHeight: metrics.height }) },
+    // `minWidth`: react-native-web never shrinks words under their longest one by itself.
+    label: { minWidth: 0, paddingTop: CHIP_WRAP_PADDING_Y, paddingBottom: CHIP_WRAP_PADDING_Y },
+  };
+}
+
+/**
  * `inline` on native: the pill as tall as its label, the gap before it, the
  * raise as a shift up (Yoga has no baseline to raise off), the side padding on
  * the pill, and an outlined one's 2px ring in the label's ink. Placed in a
  * row of `Text`, or nested in a `Text`, where React Native sets a view inline.
+ * One that `wraps` keeps the chip's own corners, clear of its first and last lines.
  */
-export function chipInlineStyle(theme: UiTheme, variant: ChipVariant, color: ChipColor): { container: ViewStyle; label: TextStyle } {
+export function chipInlineStyle(theme: UiTheme, variant: ChipVariant, color: ChipColor, wraps: boolean): { container: ViewStyle; label: TextStyle } {
   const container: ViewStyle = {
     height: 'auto',
     marginLeft: CHIP_INLINE.gap,
     transform: [{ translateY: -CHIP_INLINE.raise }],
-    borderRadius: CHIP_INLINE.radius,
+    borderRadius: wraps ? CHIP_RADIUS : CHIP_INLINE.radius,
     paddingLeft: CHIP_INLINE.paddingX,
     paddingRight: CHIP_INLINE.paddingX,
     ...(variant === 'outlined'

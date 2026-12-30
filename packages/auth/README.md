@@ -130,6 +130,23 @@ Full wiring, endpoint list and the decisions that are not obvious:
 [ADOPTING.md](./ADOPTING.md). Journeys and harness notes: [E2E.md](./E2E.md).
 
 
+### Replacing a claim of a live session
+
+`signInClaims` are stamped once, at sign-in. When one of them may be a few
+minutes old but not older, keep its timestamp beside it and replace both with
+`reissueSessionCookie` from `@12-apps/auth/server`:
+
+```ts
+const lines = await reissueSessionCookie({ secret, baseUrl }, request, { reach, reachAt });
+for (const line of lines) response.headers.append("set-cookie", line);
+```
+
+It copies the identity, the login nonce and the expiry of the cookie the request
+sent, so it never extends a login and never signs anyone in. A request with no
+readable session cookie gets no lines. Check that the session still stands before
+calling it. A bearer has no cookie: a verifier passes its token's claims as
+`claims` on the identity it returns, and they arrive as `session.claims`.
+
 ### Stable login-session binding
 
 A verified session exposes optional `loginSessionId`, a random per-login nonce.

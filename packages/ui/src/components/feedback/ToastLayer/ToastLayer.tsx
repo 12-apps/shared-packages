@@ -14,7 +14,7 @@ import type {
   ToastSlotContentProps,
   ToastSlotProps,
 } from './ToastLayer.types';
-import { ownWords } from '../../../platform/words-around';
+import { outsideWords } from '../../../platform/words-around';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -145,7 +145,7 @@ export function ToastSlot({ onReady, testId }: ToastSlotProps): React.JSX.Elemen
 
 /** Draws `children` in a slot from anywhere in the tree; they stay live where they are written. */
 export function ToastSlotContent({ into, children }: ToastSlotContentProps): React.ReactPortal {
-  return createPortal(ownWords(children), into);
+  return createPortal(outsideWords(children), into);
 }
 
 /**
