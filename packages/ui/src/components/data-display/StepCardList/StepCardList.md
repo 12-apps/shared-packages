@@ -53,11 +53,17 @@ The scroll is also exported for any caller that opens content in place:
 
 ```ts
 revealDelta(box, view, gap = 12): number          // pure: 0 | end `gap` above the view's end | top `gap` under its top
-revealBlock(el, { topInset?, bottomInset?, gap? }) // scroll the nearest scroller just enough
+revealBlock(el, { topInset?, bottomInset?, gap?, align? }) // scroll the nearest scroller just enough
 followBlock(el, { ...insets, settleMs?, watch? }) => stop // reveal now and again while it grows or a watched bar resizes
 ```
 
 Insets are px, or a function read at every reveal (a bar that publishes its height). `watch` takes the bars the insets measure. A block taller than the view puts its top under the top inset; a block already whole in view does not move the page. Smooth unless `prefers-reduced-motion: reduce`.
+
+`align: 'start'` lands the block's top `gap` under the top inset instead, also when it is already in view (`gap: 0` puts it flush). `topInset` may be a function of where the reveal lands: `(blockTop) => px`, with `blockTop` the block's top from the start of the scroller's content, that is, the scroll position with nothing covered. A caller whose bar shows only past some scroll position answers from it; the library measures no header:
+
+```ts
+revealBlock(section, { align: 'start', gap: 0, topInset: (blockTop) => (blockTop - bar > hero ? bar : 0) });
+```
 
 ## Usage
 
