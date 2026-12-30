@@ -2,6 +2,8 @@ import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import {
+  disabledGround,
+  fadedInk,
   filledTint,
   type FILLED_WASH,
   FLOATING_LABEL,
@@ -11,10 +13,12 @@ import {
   INPUT_GLOW,
   INPUT_GRADIENT,
   INPUT_PULSE,
+  PLACEHOLDER_OPACITY,
 } from './Input.metrics';
 import type { InputProps } from './Input.types';
 import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 
+import { type DisabledGround, disabledInk, disabledTints } from '../../../tokens/disabled-ink';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -101,9 +105,30 @@ export const inputRadiusStyles = (theme: Theme, variant?: InputVariant): CSSObje
 };
 
 /** The tint of a disabled field, where the one of its other states gave way. Written after them. */
-export const disabledTint = (theme: Theme, tint: typeof glassTint = glassTint): CSSObject => {
-  const own = tint(theme, 'disabled');
-  return own === tint(theme, 'rest') ? {} : { '&.Mui-disabled': { backgroundColor: own } };
+export const disabledTint = (theme: Theme, variant: InputVariant): CSSObject => {
+  const ground = disabledGround(theme, variant);
+  return ground.own[0] === ground.given[0] ? {} : { '&.Mui-disabled': { backgroundColor: disabledTints(theme, ground)[0] } };
+};
+
+/** The words, the marks and the edge of a disabled field on a tint that gave way: each reads there what MUI's own ink read on the tint of the theme. Nothing anywhere else. */
+export const disabledWordStyles = (theme: Theme, ground: DisabledGround, floating?: boolean): CSSObject => {
+  const tints = disabledTints(theme, ground);
+  if (tints === ground.own || tints.join() === ground.own.join()) return {};
+  const { text, action, mode } = theme.palette;
+  const held = (ink: string, word?: Parameters<typeof disabledInk>[3]): string => disabledInk(theme, ink, ground, word);
+  return {
+    '& .MuiInputBase-root.Mui-disabled': { color: held(text.disabled) },
+    '& .MuiInputBase-input.Mui-disabled': {
+      WebkitTextFillColor: held(text.disabled),
+      '&::placeholder': { WebkitTextFillColor: held(fadedInk(text.disabled, PLACEHOLDER_OPACITY[mode])), opacity: 1 },
+    },
+    '& .MuiInputLabel-root.Mui-disabled': { color: held(text.disabled, { straddles: true }) },
+    ...(floating ? { '& .MuiInputLabel-shrink.Mui-disabled': { color: text.disabled } } : {}),
+    '& .Mui-disabled > .MuiInputAdornment-root': { color: held(action.active) },
+    '& .Mui-disabled > .MuiInputAdornment-root > .MuiTypography-root, & .Mui-disabled > .MuiInputAdornment-root .MuiTypography-body2': { color: held(text.secondary) },
+    '& .MuiSelect-icon.Mui-disabled, & .MuiAutocomplete-popupIndicator.Mui-disabled, & .MuiIconButton-root.Mui-disabled': { color: held(action.disabled, { as: 'nonText' }) },
+    '& .MuiOutlinedInput-root.Mui-disabled fieldset': { borderColor: held(action.disabled, { as: 'nonText', straddles: true }) },
+  };
 };
 
 /** The glass focus ring: `role`'s halo round the notched outline, which marks the focus itself ({@link outlinedStyles}). */
@@ -131,7 +156,7 @@ const glassStyles = (theme: Theme, warning?: boolean): CSSObject => ({
     '& fieldset': glassRing(theme, warning ? theme.palette.warning : theme.palette.primary),
   },
   '&.Mui-focused.Mui-error fieldset': glassRing(theme, theme.palette.error),
-  ...disabledTint(theme),
+  ...disabledTint(theme, 'glass'),
 });
 
 /** The edge of a field under the pointer or focused, on what it paints then. */
@@ -224,6 +249,9 @@ export const browserControlSchemeStyles = (theme: Theme): CSSObject => ({
 });
 
 /** The notched outline, inside a filled `Box` on the fill outside it and on what the field of `variant` paints inside. */
+/** The edge of a field in error: a tone of the role that stands out on what the field `paints` and on what lies around. */
+export const errorEdge = (theme: Theme, paints: Paints): string => edgeOnPaint(theme, roleLine(theme, theme.palette.error), paints, theme.palette.error.main);
+
 export const outlinedStyles = (theme: Theme, variant?: InputVariant): CSSObject => ({
   '& fieldset': {
     borderColor: edgeOnPaint(theme, fieldEdge(theme), [fieldTints(theme, variant, 'rest')]),
@@ -236,7 +264,7 @@ export const outlinedStyles = (theme: Theme, variant?: InputVariant): CSSObject 
     borderWidth: rem(theme, INPUT_BORDER.focused),
   },
   '&.Mui-error fieldset': {
-    borderColor: edgeOnPaint(theme, roleLine(theme, theme.palette.error), fieldPaints(theme, variant), theme.palette.error.main),
+    borderColor: errorEdge(theme, fieldPaints(theme, variant)),
   },
 });
 
@@ -352,5 +380,5 @@ export const filledStyles = (theme: Theme): CSSObject => ({
   '&.Mui-focused': {
     backgroundColor: filledTint(theme, 'focused'),
   },
-  ...disabledTint(theme, filledTint),
+  ...disabledTint(theme, 'filled'),
 });

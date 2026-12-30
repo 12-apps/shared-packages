@@ -21,7 +21,8 @@ import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleGradient, roleHalo } from '../../../tokens/role-paint';
-import { activeEdge, disabledGradient, disabledTint, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
+import { disabledGround } from '../Input/Input.metrics';
+import { activeEdge, disabledGradient, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -91,7 +92,7 @@ const glassVariant = (theme: Theme): CSSObject => ({
     borderColor: activeEdge(theme, [fieldTints(theme, 'glass', 'focused')]),
     boxShadow: `0 0 0 ${rem(theme, SELECT_GLASS.focusRing.width)} ${roleHalo(theme.palette.primary, SELECT_GLASS.focusRing.alpha)}`,
   },
-  ...disabledTint(theme),
+  ...disabledTint(theme, 'glass'),
 });
 
 /** `gradient` variant: gradient fill with a masked gradient border. */
@@ -162,6 +163,7 @@ const StyledFormControl = styled(FormControl, {
   ...placeholderStyles(theme, paintsOf(theme, customVariant)),
   ...errorWordStyles(theme, paintsOf(theme, customVariant)),
   ...arrowStyles(theme, paintsOf(theme, customVariant)),
+  ...disabledWordStyles(theme, disabledGround(theme, customVariant === 'default' ? undefined : customVariant)),
   ...(glow ? glowStyles(theme) : {}),
   ...(pulse ? pulseStyles(theme, fieldSize) : {}),
   '& .MuiOutlinedInput-root': {

@@ -43,7 +43,7 @@ const CountrySelector = styled(Box, { shouldForwardProp: (prop) => prop !== 'fie
   transition: theme.transitions.create(['background-color']),
   ...countryWords(theme, field),
   '&:hover': {
-    backgroundColor: countryWash(theme) } }));
+    backgroundColor: countryWash(theme, field) } }));
 
 const CountryMenu = styled(Menu)(({ theme }) => ({
   '& .MuiPaper-root': {
@@ -120,7 +120,7 @@ const PhoneField: React.FC<{
               onOpenViaKeyboard={onCountryOpenViaKeyboard}
             />
           ),
-          endAdornment: <ValidityAdornment icon={icon} isValid={isValid} field={paintedAs(variant)} /> }}
+          endAdornment: <ValidityAdornment icon={icon} isValid={isValid} disabled={disabled} field={paintedAs(variant)} /> }}
         sx={{
           '& input': {
             letterSpacing: sxRem(PHONE_INPUT_TEXT.letterSpacing) } }}
@@ -167,10 +167,11 @@ const CountryAdornment: React.FC<{
 );
 
 // The trailing icon turns green once the number validates.
-const ValidityAdornment: React.FC<{ icon?: React.ReactNode; isValid: boolean; field: string }> = ({
+const ValidityAdornment: React.FC<{ icon?: React.ReactNode; isValid: boolean; disabled: boolean; field: string }> = ({
   field,
   icon,
-  isValid }) => {
+  isValid,
+  disabled }) => {
   const theme = useTheme();
 
   if (!icon) return null;
@@ -179,7 +180,7 @@ const ValidityAdornment: React.FC<{ icon?: React.ReactNode; isValid: boolean; fi
     <InputAdornment position="end" data-testid="phone-input-end-adornment">
       <Box
         sx={{
-          color: validityInk(theme, field, isValid),
+          color: validityInk(theme, field, { isValid, disabled }),
           transition: 'color 0.3s ease' }}
         data-testid="phone-input-icon"
       >

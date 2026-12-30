@@ -11,7 +11,7 @@ import {
 } from './Select.metrics';
 import type { SelectVariant } from './Select.base';
 import { INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
-import { fieldLook, fieldPaints, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
+import { disabledMark, fieldLook, fieldPaints, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
 import { iconOnPaint } from '../../../tokens/painted-ground';
 import { roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
@@ -62,7 +62,7 @@ export function selectLook(
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
     },
-    icon: state.disabled ? theme.palette.action.disabled : iconOnPaint(theme, theme.palette.action.active, fieldPaints(theme, inputVariant)),
+    icon: state.disabled ? disabledMark(theme, inputVariant, theme.palette.action.disabled) : iconOnPaint(theme, theme.palette.action.active, fieldPaints(theme, inputVariant)),
     iconGap: SELECT_ICON_GAP,
   };
 }

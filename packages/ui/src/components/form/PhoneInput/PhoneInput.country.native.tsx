@@ -8,11 +8,11 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { wordOnPaint } from '../../../tokens/painted-ground';
+import { iconOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { maybeOver, roleWash } from '../../../tokens/role-paint';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.types.native';
-import { fieldPaints } from '../Input/Input.look.native';
+import { disabledMark, disabledWord, fieldPaints } from '../Input/Input.look.native';
 import { selectedWashAlpha } from '../Select/Select.metrics';
 
 /**
@@ -117,7 +117,7 @@ export function CountrySelector({
               fontFamily: typography.fontFamily,
               fontSize: SELECTOR.dialSize,
               marginRight: gap,
-              color: disabled ? palette.text.disabled : wordOnPaint(theme, palette.text.secondary, paints),
+              color: disabled ? disabledWord(theme, variant, palette.text.disabled) : wordOnPaint(theme, palette.text.secondary, paints),
             }}
           >
             {country?.dial}
@@ -125,7 +125,7 @@ export function CountrySelector({
           <Icon
             name="ArrowDropDown"
             size={SELECTOR.arrowSize}
-            color={disabled ? palette.action.disabled : palette.action.active}
+            color={disabled ? disabledMark(theme, variant, palette.action.disabled) : iconOnPaint(theme, palette.action.active, paints)}
             testID="country-dropdown-icon"
           />
         </Pressable>

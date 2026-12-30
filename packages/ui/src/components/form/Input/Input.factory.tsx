@@ -4,7 +4,7 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import useForkRef from '@mui/material/utils/useForkRef.js';
 import React from 'react';
 
-import { INPUT_LOADING } from './Input.metrics';
+import { disabledGround, INPUT_LOADING } from './Input.metrics';
 import type { TextFieldSlimComponent } from './text-field-slim.factory';
 import { submitOnEnter } from './Input.submit';
 
@@ -12,6 +12,7 @@ import {
   browserControlSchemeStyles,
   filledStyles,
   floatingLabelStyles,
+  disabledWordStyles,
   errorWordStyles,
   fieldPaints,
   glowStyles,
@@ -75,6 +76,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     '& .MuiFilledInput-root': filledStyles(theme),
     ...placeholderStyles(theme, fieldPaints(theme, variant), floating),
     ...errorWordStyles(theme, fieldPaints(theme, variant), floating),
+    ...disabledWordStyles(theme, disabledGround(theme, variant), floating),
     ...(warning ? warningStyles(theme, fieldPaints(theme, variant), floating) : {}),
     ...valueTypeStyles(valueType),
   }));

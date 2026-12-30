@@ -87,13 +87,13 @@ describe('a part with a wash of its own in a filled Box', () => {
     for (const variant of ['outlined', 'filled', 'glass'] as const) {
       const field = paintedAs(variant);
       const rest = paintsOf(theme, field).reduce<readonly string[]>((under, layer) => paintedOver([layer].flat(), under), around);
-      const washedOver = paintedOver([countryWash(theme)], rest);
+      const washedOver = paintedOver([countryWash(theme, field)], rest);
       const words = countryWords(theme, field)['.MuiInputBase-root:not(.Mui-disabled) &'];
       const { primary, secondary } = theme.palette.text;
       keeps(colourAt(words, 'color'), primary, [...rest, ...washedOver], 4.5);
       keeps(colourAt(words, '& .MuiTypography-body2', 'color'), secondary, [...rest, ...washedOver], 4.5);
-      keeps(validityInk(theme, field, true), palette.success.main, rest, 3);
-      keeps(validityInk(theme, field, false), secondary, rest, 4.5);
+      keeps(validityInk(theme, field, { isValid: true }), palette.success.main, rest, 3);
+      keeps(validityInk(theme, field, { isValid: false }), secondary, rest, 4.5);
     }
   });
 

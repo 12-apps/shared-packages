@@ -1,5 +1,6 @@
 import type { InputVariant } from './Input.base';
 import { decomposeColor, recomposeColor } from '../../../tokens/color';
+import type { DisabledGround } from '../../../tokens/disabled-ink';
 import { tintGiving } from '../../../tokens/field-tint';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -241,7 +242,7 @@ type TintedTheme = Parameters<typeof tintGiving>[0] & { palette: { background: {
 
 type TintState = 'rest' | 'hover' | 'focused' | 'disabled';
 
-/** `colour` as the tint of one state. A disabled field keeps the colour of the theme, which its disabled inks were read on. */
+/** `colour` as the tint of one state; `disabled` is the colour of the theme at rest, which its disabled inks were read on ({@link disabledGround}). */
 const tintOf = (theme: TintedTheme, colour: string, shares: Record<Exclude<TintState, 'disabled'>, number>, state: TintState): string =>
   state === 'disabled' ? glassOf({ color: colour, share: shares.rest }) : glassOf({ color: tintGiving(theme, colour, Object.values(shares)), share: shares[state] });
 
@@ -267,6 +268,13 @@ export const FILLED_WASH = { rest: 0.04, hover: 0.08, focused: 0.12 } as const;
 
 /** The grey a `filled` field paints in one state, on either renderer. */
 export const filledTint = (theme: TintedTheme, state: TintState): string => tintOf(theme, theme.palette.action.hover, FILLED_WASH, state);
+
+/** What a disabled field of `variant` lies on: the tint of the theme, and the one its other states gave way to. */
+export const disabledGround = (theme: TintedTheme, variant?: InputVariant): DisabledGround => {
+  if (variant !== 'glass' && variant !== 'filled') return { own: [], given: [] };
+  const tint = variant === 'glass' ? glassTint : filledTint;
+  return { own: [tint(theme, 'disabled')], given: [tint(theme, 'rest')] };
+};
 
 /**
  * The props the web spreads onto the `TextField` for a size: MUI's density, and

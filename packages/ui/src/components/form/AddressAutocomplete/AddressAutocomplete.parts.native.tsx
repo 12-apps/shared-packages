@@ -32,7 +32,7 @@ import { tapReach } from '../../../platform/tap-reach';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Alert } from '../../data-display/Alert/Alert.native';
-import { helperStyle } from '../Input/Input.look.native';
+import { adornmentInk, disabledMark, helperStyle } from '../Input/Input.look.native';
 import { Input, Line, Spinner } from '../Input/Input.native';
 
 type KeyPress = NativeSyntheticEvent<TextInputKeyPressEventData>;
@@ -55,14 +55,17 @@ export function Suggestion({ prediction }: { prediction: AddressPrediction }): R
   );
 }
 
-/** The caller's icon in the field's secondary ink. */
-function StartIcon({ icon }: { icon: React.ReactNode }): React.JSX.Element {
-  const ink = useUiTheme().palette.text.secondary;
+type FieldVariant = NonNullable<FieldProps['variant']>;
+
+/** The caller's icon in the ink the field gives the words beside its value. */
+function StartIcon({ icon, variant, disabled }: { icon: React.ReactNode; variant: FieldVariant; disabled: boolean }): React.JSX.Element {
+  const ink = adornmentInk(useUiTheme(), variant, disabled);
   return <>{renderTextChildren(inkedIcon(icon, ink), { color: ink })}</>;
 }
 
 interface LocateButtonProps {
   label: string;
+  variant: FieldVariant;
   disabled: boolean;
   onPress: () => void;
   focusField: () => void;
@@ -73,8 +76,9 @@ interface LocateButtonProps {
  * first, as on the web, or it would fall to the page. A touch gives the button
  * no focus, so it moves none and brings no keyboard up.
  */
-function LocateButton({ label, disabled, onPress, focusField }: LocateButtonProps): React.JSX.Element {
-  const { action, text } = useUiTheme().palette;
+function LocateButton({ label, variant, disabled, onPress, focusField }: LocateButtonProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const ink = disabled ? disabledMark(theme, variant, theme.palette.action.disabled) : adornmentInk(theme, variant, false);
   const focused = React.useRef(false);
   return (
     <Pressable
@@ -92,7 +96,7 @@ function LocateButton({ label, disabled, onPress, focusField }: LocateButtonProp
       testID="address-current-location-button"
       {...webKeepsFocus()}
     >
-      <Icon glyph={MyLocation} size={LOCATE_SIZE} color={disabled ? action.disabled : text.secondary} />
+      <Icon glyph={MyLocation} size={LOCATE_SIZE} color={ink} />
     </Pressable>
   );
 }
@@ -114,6 +118,7 @@ function EndMark({ props, state, loadingLabel, focusField }: EndMarkProps): Reac
   return (
     <LocateButton
       label={props.copy.useCurrentLocation}
+      variant={props.variant ?? 'outlined'}
       disabled={props.disabled}
       onPress={state.locate}
       focusField={focusField}
@@ -151,7 +156,7 @@ export function sharedFieldProps(props: FieldProps): Partial<React.ComponentProp
     placeholder,
     required,
     fullWidth,
-    startAdornment: icon ? <StartIcon icon={icon} /> : undefined,
+    startAdornment: icon ? <StartIcon icon={icon} variant={variant ?? 'outlined'} disabled={props.disabled} /> : undefined,
   };
 }
 

@@ -2,13 +2,13 @@
  * The tint of a field gives way inside a filled `Box` only where no ink reads on both halves of its label (FUT-8240).
  * The web reads the tint through `Input.styles` and native through `Input.look.native`: both are asked here.
  */
-import { type CSSObject, type Theme, createTheme } from '@mui/material/styles/index.js';
+import { type Theme, createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { exactSeen } from './measure';
 import { fieldLook } from '../../components/form/Input/Input.look.native';
 import { FILLED_WASH, INPUT_GLASS } from '../../components/form/Input/Input.metrics';
-import { fieldPaints, fieldTints, filledStyles, inputBaseStyles } from '../../components/form/Input/Input.styles';
+import { fieldPaints, fieldTints } from '../../components/form/Input/Input.styles';
 import { selectLook } from '../../components/form/Select/Select.look.native';
 import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
@@ -81,15 +81,6 @@ describe.each(CASES)('the tint of a $variant field inside a filled Box, by $mode
       const value = wordOnPaint(mui, mui.palette.text.primary, fieldPaints(mui, variant));
       drawn({ mui }).forEach((tint, state) =>
         expect(least(value, paintedOver([tint], [fill])), name).toBeGreaterThanOrEqual(Math.min(at.text, least(typed, typedOn[state] ?? [])) - 0.005));
-    }
-  });
-
-  it('keeps the tint of the theme under a disabled field, on the web and on native', () => {
-    for (const one of cases) {
-      const web: CSSObject = variant === 'glass' ? inputBaseStyles(one.mui, 'glass') : filledStyles(one.mui);
-      const moved = drawn(one)[0] !== one.own[0];
-      expect(web['&.Mui-disabled'], one.name).toEqual(moved ? { backgroundColor: one.own[0] } : undefined);
-      expect(fieldLook(one.ui, variant, 'md', { focused: false, error: false, disabled: true }).box.backgroundColor, one.name).toBe(one.own[0]);
     }
   });
 

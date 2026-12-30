@@ -2,6 +2,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { InputBaseProps, InputVariant } from './Input.base';
 import {
+  disabledGround,
   filledTint,
   HELPER_TEXT,
   INPUT_MUI_SIZE,
@@ -16,6 +17,7 @@ import {
   placeholderInk,
 } from './Input.metrics';
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
+import { disabledInk, disabledTints } from '../../../tokens/disabled-ink';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { glassOf } from '../../../tokens/glass';
@@ -133,9 +135,16 @@ function typedEdge(theme: UiTheme, variant: InputVariant, state: FieldState): st
   return state.focused && SHADES_ON_FOCUS.has(variant) && (variant === 'gradient' || role !== theme.palette.primary) ? role.dark : role.main;
 }
 
+/** `ink` of a word on the tint of a disabled field. */
+export const disabledWord = (theme: UiTheme, variant: InputVariant, ink: string): string => disabledInk(theme, ink, disabledGround(theme, variant));
+
+/** `ink` of a mark on the tint of a disabled field, or of its edge, which `straddles`. */
+export const disabledMark = (theme: UiTheme, variant: InputVariant, ink: string, straddles?: boolean): string =>
+  disabledInk(theme, ink, disabledGround(theme, variant), { as: 'nonText', straddles });
+
 /** {@link pageEdge}, held inside a filled `Box` on the fill outside the field and on what the field paints inside. */
 function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
-  if (state.disabled) return theme.palette.action.disabled;
+  if (state.disabled) return disabledMark(theme, variant, theme.palette.action.disabled, true);
   const inside = backgroundFor(theme, variant, state);
   return edgeOnPaint(theme, pageEdge(theme, variant, state), inside ? [inside] : [], typedEdge(theme, variant, state));
 }
@@ -168,12 +177,12 @@ function focusedShadedEdge(theme: UiTheme, variant: InputVariant, shade: string)
 
 /** The fill behind the value. `outlined` and `underline` have none. */
 function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState): string | undefined {
-  const tinted = state.disabled ? 'disabled' : state.focused ? 'focused' : 'rest';
+  const tinted = state.focused ? 'focused' : 'rest';
   switch (variant) {
     case 'filled':
-      return filledTint(theme, tinted);
+      return state.disabled ? disabledTints(theme, disabledGround(theme, variant))[0] : filledTint(theme, tinted);
     case 'glass':
-      return glassTint(theme, tinted);
+      return state.disabled ? disabledTints(theme, disabledGround(theme, variant))[0] : glassTint(theme, tinted);
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient. A disabled field keeps the see-through
       // tint its disabled inks were read on: a solved tint is opaque, and they fade into it.
@@ -286,19 +295,22 @@ export function fieldLook(
       fontFamily: theme.typography.fontFamily,
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
-      color: state.disabled ? theme.palette.text.disabled : wordOnPaint(theme, theme.palette.text.primary, paints),
+      color: state.disabled ? disabledWord(theme, variant, theme.palette.text.disabled) : wordOnPaint(theme, theme.palette.text.primary, paints),
       paddingTop: padding.top - (sides === 'all' ? inset : 0),
       paddingBottom: padding.bottom - inset,
       paddingHorizontal: 0,
       ...NO_BROWSER_OUTLINE,
     },
-    placeholder: placeholderInk(theme, state.disabled, paints),
+    placeholder: state.disabled ? disabledWord(theme, variant, placeholderInk(theme, true)) : placeholderInk(theme, false, paints),
   };
 }
 
-/** The words beside the value, in the quiet ink. A disabled field keeps the ink they had. */
+/** The quiet ink of what stands beside the value. On a disabled field it reads what the ink of the theme did. */
+export const adornmentInk = (theme: UiTheme, variant: InputVariant, disabled: boolean): string =>
+  disabled ? disabledWord(theme, variant, theme.palette.text.secondary) : wordOnPaint(theme, theme.palette.text.secondary, fieldPaints(theme, variant));
+
 export const adornmentStyle = (theme: UiTheme, variant: InputVariant, disabled: boolean): TextStyle => ({
-  color: disabled ? theme.palette.text.secondary : wordOnPaint(theme, theme.palette.text.secondary, fieldPaints(theme, variant)),
+  color: adornmentInk(theme, variant, disabled),
   fontFamily: theme.typography.fontFamily,
 });
 
