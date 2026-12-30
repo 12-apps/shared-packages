@@ -4,6 +4,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box';
+import { BOX_BASE_KEYS } from './Box.base';
 
 const scrollIntoView = vi.fn();
 
@@ -42,6 +43,7 @@ describe('Box scrollMarginBottom', () => {
     const box = screen.getByTestId('box');
     expect(getComputedStyle(box).scrollMarginBottom).toBe('56px');
     expect(box).not.toHaveAttribute('scrollmarginbottom');
+    expect(BOX_BASE_KEYS).toContain('scrollMarginBottom');
   });
 
   it('writes nothing unset', () => {
