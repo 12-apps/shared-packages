@@ -29,7 +29,10 @@ import { rem, sxRem } from '../../../tokens/relative';
 
 // Styled components
 /** The plain variant: MUI's own field, on the theme's field radius. */
-const FieldTextField = styled(TextField)(({ theme }) => ({ ...fieldTextFieldStyles(theme), ...focusedLabelStyles(theme) }));
+const FieldTextField = styled(TextField)(({ theme, variant }) => ({
+  ...fieldTextFieldStyles(theme),
+  ...focusedLabelStyles(theme, variant === 'filled' ? 'mui-filled' : undefined),
+}));
 
 const GlassTextField = styled(TextField)(({ theme }) => ({
   ...fieldControlStyles(theme),
