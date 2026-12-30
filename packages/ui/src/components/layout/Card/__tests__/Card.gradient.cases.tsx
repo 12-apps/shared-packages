@@ -139,7 +139,7 @@ export function gradientCardCases({ name, boxed, stopsOf, words, wordCount, icon
       }, BRANDS.slice(0, 4))).toEqual([]);
     });
 
-    const grounds = { ...papers, 'glass BaseListCard': ROW };
+    const grounds: Record<string, React.ReactElement> = { ...papers, 'glass BaseListCard': ROW };
     it.each(Object.keys(grounds))('%s, never told about the Card, keeps the inks it has on the page', (part) => {
       for (const [mode, primary] of [['dark', '#d8337b'], ['light', '#1b2a4a']] as const) {
         const theme = createUiTheme({ mode, palette: { primary } });
