@@ -1,4 +1,4 @@
-import { alpha, isReadable, linearRgb } from './color';
+import { alpha, getLuminance, isReadable, linearRgb } from './color';
 import type { UiContrast } from './contrast.core';
 import { type MovedGrounds, rgbaValues, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
@@ -74,6 +74,18 @@ const nearestIn = (shades: readonly string[], from: string): string | undefined 
 };
 
 type Holds = (shade: string) => boolean;
+
+const both = (one: Holds, other: Holds): Holds => (shade) => one(shade) && other(shade);
+
+/**
+ * Whether a shade lies on the side of every ground that `rest` lies on: a change of state never crosses the page.
+ * On a mid-tone page a dark fill has shades that hold at the other end too, and a hover there went from navy to white.
+ */
+const besideOf = (rest: string, grounds: readonly string[]): Holds => {
+  const from = getLuminance(rest);
+  const levels = grounds.filter(isReadable).map((ground) => getLuminance(ground));
+  return (shade) => levels.every((level) => (from - level) * (getLuminance(shade) - level) >= 0);
+};
 
 /** `typed` where it holds, else the nearest shade of it that does. */
 const nearestShade = (typed: string, holds: Holds): string | undefined => allShades(typed).find(holds);
@@ -200,12 +212,14 @@ export interface HeldSolid {
   readonly main: string;
   readonly contrastText: string;
   readonly hover: string;
+  /** Of a solved role alone: the edge its fill has to draw to be seen on the grounds asked for, `null` where it needs none. */
+  readonly outline?: string | null;
 }
 
 const solid = (role: TypedRole, grounds: readonly string[], ratios: PairContrast, ends?: Ends): HeldSolid => {
   /**
    * The hovered fill: the one stated, else `dark`, else the nearest shade to it, else the nearest to `rest`;
-   * each holds both numbers and shows. Under a rest that moved, `dark` is taken as typed or not at all, and a step
+   * each holds both numbers and shows, and a calculated one stays on the rest's side of the page. Under a rest that moved, `dark` is taken as typed or not at all, and a step
    * of the rest is its own hover. Where nothing shows, the farthest one.
    */
   const hoverOf = (ink: string, rest: string): string => {
@@ -213,9 +227,10 @@ const solid = (role: TypedRole, grounds: readonly string[], ratios: PairContrast
     const fits: Holds = (shade) => holds(shade) && shows(rest, shade);
     const asTyped = [role.hover, role.dark].find((shade) => shade !== undefined && isReadable(shade) && fits(shade));
     if (asTyped) return asTyped;
-    const darker = rest === role.main && isReadable(role.dark) ? nearestShade(role.dark, fits) : undefined;
+    const beside = besideOf(rest, grounds);
+    const darker = rest === role.main && isReadable(role.dark) ? nearestShade(role.dark, both(fits, beside)) : undefined;
     if (darker) return darker;
-    const room = allShades(role.main).filter(holds);
+    const room = allShades(role.main).filter(both(holds, beside));
     return nearestIn(room.filter((shade) => shows(rest, shade)), rest) ?? room.reduce((a, b) => (distance(b, rest) > distance(a, rest) ? b : a), rest);
   };
   const chosen = pairOf([role.main], role, grounds, ratios, ends);
@@ -261,7 +276,7 @@ export const solidOver = (role: TypedRole, held: HeldSolid, moved: MovedGrounds,
       nearestOf(inks.flatMap((ink) => {
         const rest = nearestShade(role.main, (shade) => readsAt(ink, shade, text) && !restSinks(shade));
         const fits: Holds = (shade) => rest !== undefined && readsAt(ink, shade, text) && !hoverSinks(shade) && shows(rest, shade);
-        const hover = fits(held.hover) ? held.hover : nearestShade(role.dark, fits);
+        const hover = fits(held.hover) ? held.hover : rest && nearestShade(role.dark, both(fits, besideOf(rest, moved.grounds)));
         return rest && hover ? [{ ink, shades: [rest, hover] }] : [];
       }), typed));
     const [rest, hover] = near?.shades ?? [];

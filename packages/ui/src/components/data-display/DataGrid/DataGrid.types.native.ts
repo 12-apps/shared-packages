@@ -7,6 +7,7 @@ export type {
   EditMode,
   FilterMode,
   GridColumn,
+  GridColumnWidthFrom,
   GridDensity,
   GridFilter,
   GridFiltering,

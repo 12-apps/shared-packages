@@ -15,23 +15,28 @@
  * A breakpoint answered the wrong question: at 600 px the dialog was no
  * longer "phone", rendered the roomy table, and cut the offered tier's column
  * off a 490 px frame. The table is drawn only where its floors fit the frame
- * the dialog actually has; anywhere narrower, every row stacks. The table's
+ * the dialog actually has; anywhere narrower, every row stacks. The floors grow
+ * with the reader's text, so large text on a narrow screen stacks too. The table's
  * frame still scrolls sideways as a safety net — nothing is ever clipped.
  */
-import { useLayoutEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import type { JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
+import { ScrollArea } from '@12-apps/ui/layout/ScrollArea';
+import { useMeasure } from '@12-apps/ui/layout/WidthQuery';
 
 import type { ComparisonLine, ComparisonTier } from '../plan-wire';
 import {
   COMPACT_LABEL_MIN_PX,
   COMPACT_TIER_MIN_PX,
   ComparisonMatrix,
+  FULL_LABEL_MIN_PX,
   type TierBadges,
 } from './comparison-matrix';
 import type { MatrixSection } from './comparison-rows';
 import type { ComparisonTableCopy } from './copy';
 import { StackedMatrix } from './stacked-matrix';
+import { useTextScale } from './text-scale';
 
 function linesOf(tier: ComparisonTier): ComparisonLine[] {
   return tier.sections.flatMap((section) => section.lines);
@@ -118,31 +123,75 @@ type CompareLayout = 'table' | 'stacked';
  * no layout pass yet, or no layout engine at all) reads as the table — a
  * browser measures before the first paint, so only a test ever sees it.
  */
-export function matrixLayoutFor(width: number | null, tierCount: number): CompareLayout {
+export function matrixLayoutFor(
+  width: number | null,
+  tierCount: number,
+  textScale = 1,
+): CompareLayout {
   if (width === null) return 'table';
+  const floors = (COMPACT_LABEL_MIN_PX + tierCount * COMPACT_TIER_MIN_PX) * textScale;
   // +2 for the frame's border.
-  return width >= COMPACT_LABEL_MIN_PX + tierCount * COMPACT_TIER_MIN_PX + 2 ? 'table' : 'stacked';
+  return width >= floors + 2 ? 'table' : 'stacked';
 }
 
-/** The content width of an element, kept current; null until measured. */
-export function useMeasuredWidth(): [RefObject<HTMLDivElement | null>, number | null] {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return undefined;
-    const read = (): void => {
-      const measured = element.getBoundingClientRect().width;
-      // A zero width is "no layout engine" (a test DOM), not a real frame.
-      setWidth(measured > 0 ? measured : null);
-    };
-    read();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(read);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width];
+/** The most of its frame the `Table` lets a held column take. */
+const HELD_SHARE = 1 / 2;
+
+/**
+ * The plan page's table scrolls sideways, so at normal text it is a table at
+ * any width. With large text it stacks where the held label column would be
+ * narrower than its floor, and so would break the feature names inside words.
+ */
+export function fullMatrixLayoutFor(width: number | null, textScale: number): CompareLayout {
+  if (width === null || textScale <= 1) return 'table';
+  return width * HELD_SHARE >= FULL_LABEL_MIN_PX * textScale ? 'table' : 'stacked';
+}
+
+/** A zero width is "no layout engine" (a test DOM), not a real frame. */
+export function knownWidth(width: number | null): number | null {
+  return width !== null && width > 0 ? width : null;
+}
+
+/** Sub-pixel rounding between two measures of the same line is not a scroll. */
+const ROUNDING_PX = 1;
+
+/**
+ * The stacked rows' frame. Its content is as wide as the frame, or as its
+ * longest tier names need: only then does it scroll sideways, as a named
+ * region a keyboard reaches. A frame that holds everything is no tab stop.
+ * The rows are told the frame's width, to keep their lines of words in view.
+ */
+export function StackedFrame({
+  label,
+  children,
+}: {
+  label: string;
+  children: (visibleWidth: number | null) => ReactNode;
+}): JSX.Element {
+  const frame = useMeasure();
+  const content = useMeasure();
+  const frameWidth = knownWidth(frame.width);
+  const contentWidth = knownWidth(content.width);
+  const scrolls =
+    frameWidth !== null && contentWidth !== null && contentWidth > frameWidth + ROUNDING_PX;
+  const rows = (
+    <Box {...content.measureProps} minWidth="min-content">
+      {children(frameWidth)}
+    </Box>
+  );
+  return (
+    <Box bordered radius="lg" overflow="hidden">
+      <Box {...frame.measureProps}>
+        {scrolls ? (
+          <ScrollArea regionLabel={label} orientation="horizontal">
+            {rows}
+          </ScrollArea>
+        ) : (
+          rows
+        )}
+      </Box>
+    </Box>
+  );
 }
 
 /** The compared rows, laid out for the width the dialog has. */
@@ -152,40 +201,48 @@ export function CompareMatrixView({
   copy,
   badges,
   width,
+  label = copy.featureColumn,
 }: {
   tiers: ComparisonTier[];
   sections: MatrixSection[];
   copy: ComparisonTableCopy;
   badges: TierBadges;
   width: number | null;
+  /** What the frame is called where it scrolls sideways: the dialog's title. */
+  label?: string;
 }): JSX.Element {
   const sectionTitles = sections.length > 1;
+  const { scale, ruler } = useTextScale();
   // Never clipped: whichever layout, a frame that cannot hold its content scrolls.
-  const frame = { border: 1, borderColor: 'divider', borderRadius: 2, overflowX: 'auto' };
-  if (matrixLayoutFor(width, tiers.length) === 'stacked') {
-    return (
-      <Box sx={frame}>
-        <StackedMatrix
-          tiers={tiers}
-          sections={sections}
-          copy={copy}
-          badges={badges}
-          sectionTitles={sectionTitles}
-        />
-      </Box>
-    );
-  }
   return (
-    <Box sx={frame}>
-      <ComparisonMatrix
-        tiers={tiers}
-        sections={sections}
-        copy={copy}
-        density="compact"
-        badges={badges}
-        sectionTitles={sectionTitles}
-        dataTestId="plan-compare-table"
-      />
+    <Box position="relative">
+      {ruler}
+      {matrixLayoutFor(width, tiers.length, scale) === 'stacked' ? (
+        <StackedFrame label={label}>
+          {(visibleWidth) => (
+            <StackedMatrix
+              tiers={tiers}
+              sections={sections}
+              copy={copy}
+              badges={badges}
+              sectionTitles={sectionTitles}
+              visibleWidth={visibleWidth}
+            />
+          )}
+        </StackedFrame>
+      ) : (
+        <Box bordered radius="lg" overflow="hidden">
+          <ComparisonMatrix
+            tiers={tiers}
+            sections={sections}
+            copy={copy}
+            density="compact"
+            badges={badges}
+            sectionTitles={sectionTitles}
+            dataTestId="plan-compare-table"
+          />
+        </Box>
+      )}
     </Box>
   );
 }

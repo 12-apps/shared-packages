@@ -12,6 +12,7 @@ import {
   solidAtRest,
   stopsUnderInk,
 } from './Button.hover';
+import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { pageGrounds } from '../../../tokens/page-grounds';
@@ -19,11 +20,9 @@ import { rem } from '../../../tokens/relative';
 import { inkOver } from '../../../tokens/theme';
 import { RAISED_EDGE_VAR } from '../../../utils/raised-paper';
 
-export interface ColorPalette {
-  main: string;
+export interface ColorPalette extends FillRole {
   dark: string;
   light: string;
-  contrastText: string;
 }
 
 // Gradients run between two related hues: the two brand colours into each other,
@@ -114,17 +113,24 @@ const quiet = (theme: Theme, palette: ColorPalette): CSSObject => ({
   '&:hover': { backgroundColor: alpha(palette.main, WASH), color: quietWashInk(theme, palette) },
 });
 
+/** A brand's solid is its colour as typed ({@link controlPaint}); a signal's fill moves until its label reads. */
+const solidPaint = (theme: Theme, palette: ColorPalette, color: string): SolidPaint =>
+  controlPaint(theme, color, palette, () => {
+    const { ink, fill } = solidAtRest(palette.main, palette.contrastText, absoluteInk(theme), inkPair(theme));
+    return { ink, fill, hover: fillUnderInk(palette.dark, ink, absoluteInk(theme)) };
+  });
+
 const VARIANT_STYLES: Record<
   string,
   (theme: Theme, palette: ColorPalette, color: string) => CSSObject
 > = {
-  solid: (theme, palette) => {
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText, absoluteInk(theme), inkPair(theme));
+  solid: (theme, palette, color) => {
+    const { ink, fill, hover } = solidPaint(theme, palette, color);
     return {
       backgroundColor: fill,
       color: ink,
       '&:hover': {
-        backgroundColor: fillUnderInk(palette.dark, ink, absoluteInk(theme)),
+        backgroundColor: hover,
         transform: `translateY(${rem(theme, -2)})`,
         boxShadow: theme.shadows[8],
       },

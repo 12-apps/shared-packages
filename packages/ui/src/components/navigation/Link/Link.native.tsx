@@ -11,7 +11,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { LinkSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
@@ -20,7 +20,7 @@ import { Button } from '../../form/Button/Button.native';
 export function linkTextStyle(theme: UiTheme, disabled: boolean): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body1'),
-    color: disabled ? theme.palette.text.disabled : inkFor(theme, { ink: theme.palette.primary.main }),
+    color: disabled ? theme.palette.text.disabled : inkFor(theme, wordOf(theme.palette.primary)),
     textDecorationLine: 'none',
   };
 }
@@ -86,6 +86,7 @@ export function Link({
   icon,
   iconPosition,
   weight,
+  wrapLabel,
   minTapHeight,
   fullWidth,
   disabled = false,
@@ -114,6 +115,7 @@ export function Link({
         weight={weight}
         minTapHeight={minTapHeight}
         fullWidth={fullWidth}
+        wrapLabel={wrapLabel}
         disabled={disabled}
         role="link"
         accessibilityHint={hint}

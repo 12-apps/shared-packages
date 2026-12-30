@@ -112,6 +112,14 @@
       "types": "./dist/types/tokens/layers.d.ts",
       "default": "./dist/tokens/layers.js"
     },
+    "./tokens/brand-palette": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/brand-palette.native.d.ts",
+        "default": "./dist/native/tokens/brand-palette.js"
+      },
+      "types": "./dist/types/tokens/brand-palette.d.ts",
+      "default": "./dist/tokens/brand-palette.js"
+    },
     "./provider": {
       "react-native": {
         "types": "./dist/types-native/provider/index.native.d.ts",
@@ -1551,6 +1559,14 @@
       },
       "types": "./dist/types/components/typography/InlineText/index.d.ts",
       "default": "./dist/typography/InlineText.js"
+    },
+    "./typography/KeepTogether": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/KeepTogether/index.native.d.ts",
+        "default": "./dist/native/typography/KeepTogether.js"
+      },
+      "types": "./dist/types/components/typography/KeepTogether/index.d.ts",
+      "default": "./dist/typography/KeepTogether.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",

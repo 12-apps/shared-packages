@@ -21,6 +21,7 @@ import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
 import { webAria } from '../../../platform/aria';
+import { asPage } from '../../../platform/as-page.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
@@ -64,7 +65,7 @@ function BackControl({ href, backLabel, testIdPrefix, parts, square }: BackProps
 }
 
 /** Where you are, and the way back beside it. */
-function SectionHeader({ title, description, ...back }: BackProps & { title: string; description?: string }): React.JSX.Element {
+const SectionHeader = asPage(function SectionHeader({ title, description, ...back }: BackProps & { title: string; description?: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID={`${back.testIdPrefix}-section-header`} style={sectionHeaderStyle(theme)}>
@@ -81,7 +82,7 @@ function SectionHeader({ title, description, ...back }: BackProps & { title: str
       </View>
     </View>
   );
-}
+});
 
 interface SectionNavProps {
   indexHref?: string;

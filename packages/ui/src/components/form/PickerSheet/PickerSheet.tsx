@@ -12,6 +12,7 @@ import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { PickerSheetHead, PickerSheetList, PickerSheetSearch } from './PickerSheet.parts';
 import { bodySx, dialogPaperSx, footSx, sheetPaperSx } from './PickerSheet.styles';
 import type { PickerSheetProps } from './PickerSheet.types';
+import { asPage } from '../../../platform/as-page';
 import { usePickerSheet } from './usePickerSheet';
 
 /**
@@ -39,7 +40,7 @@ interface SurfaceProps {
  * Where the sheet lives. Both surfaces are modal, which gives Esc, the
  * tap-outside dismissal and focus containment for free.
  */
-function PickerSheetSurface({
+const PickerSheetSurface = asPage(function PickerSheetSurface({
   open,
   sheet,
   onClose,
@@ -71,7 +72,7 @@ function PickerSheetSurface({
       {children}
     </Dialog>
   );
-}
+});
 
 /**
  * A searchable pick-or-create sheet: a title, a search box, a list of rows

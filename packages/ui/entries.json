@@ -12,6 +12,7 @@
   "tokens": "src/tokens/scales.ts",
   "tokens/color": "src/tokens/color.entry.ts",
   "tokens/layers": "src/tokens/layers.ts",
+  "tokens/brand-palette": "src/tokens/brand-palette.ts",
   "provider": "src/provider/index.ts",
   "icons": "src/icons/index.ts",
   "icons/GlyphIcon": "src/icons/GlyphIcon.tsx",
@@ -202,5 +203,6 @@
   "media/HtmlFrame": "src/components/media/HtmlFrame/index.ts",
   "form/NativeSelect": "src/components/form/NativeSelect/index.ts",
   "typography/BreakAfter": "src/components/typography/BreakAfter/index.ts",
-  "typography/InlineText": "src/components/typography/InlineText/index.ts"
+  "typography/InlineText": "src/components/typography/InlineText/index.ts",
+  "typography/KeepTogether": "src/components/typography/KeepTogether/index.ts"
 }

@@ -6,6 +6,7 @@ import { layoutBounds, trackCount } from './schedule-grid-layout';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import { blockToneStyles, breakHatch } from './schedule-tones';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
+import { ownPaper } from '../../../tokens/own-paper';
 
 /**
  * The grid's root: the container the column widths answer to (container
@@ -70,7 +71,7 @@ export function frameSx(dayCount: number, hasTotal: boolean): SxProps<Theme> {
           position: 'sticky',
           left: 0,
           zIndex: 2,
-          backgroundColor: theme.palette.background.default,
+          ...ownPaper(theme, theme.palette.background.default),
           // Covers the gap after it too, so nothing scrolling shows between the name and the days.
           boxShadow: `${rem(theme, M.gap)} 0 0 ${theme.palette.background.default}`,
         },
@@ -126,7 +127,7 @@ export function headerSx(stickyTop: number): SxPart {
     position: 'sticky',
     top: rem(theme, stickyTop),
     zIndex: 3,
-    backgroundColor: theme.palette.background.default,
+    ...ownPaper(theme, theme.palette.background.default),
   });
 }
 

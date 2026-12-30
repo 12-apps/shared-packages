@@ -23,6 +23,7 @@ import {
   SOURCE_FONT_SIZE,
 } from './Blockquote.metrics';
 import type { BlockquoteProps, BlockquoteVariant } from './Blockquote.types.native';
+import { asPage } from '../../../platform/as-page.native';
 import FormatQuote from '../../../icons/glyphs/FormatQuote';
 import { Icon } from '../../../icons/Icon.native';
 import { webRole } from '../../../platform/aria';
@@ -144,7 +145,7 @@ function GradientRing({ hue, radius }: { hue: BlockquoteHue; radius: number }): 
   );
 }
 
-export const Blockquote = React.forwardRef<View, BlockquoteProps>(
+const Quote = React.forwardRef<View, BlockquoteProps>(
   ({ variant = 'default', author, source, color = 'neutral', children, style, ...others }, ref) => {
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
@@ -218,6 +219,9 @@ const styles = StyleSheet.create({
   },
 });
 
-Blockquote.displayName = 'Blockquote';
+Quote.displayName = 'Blockquote';
 // A `<blockquote>` on the web: a block, on a line of its own.
-(Blockquote as InlineLevel).inlineLevel = false;
+(Quote as InlineLevel).inlineLevel = false;
+
+/** A `citation` is a card of the page's paper; the others stand on what lies around. */
+export const Blockquote = asPage(Quote, ({ variant }) => ({ off: variant !== 'citation' }));

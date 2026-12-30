@@ -43,5 +43,7 @@ export {
 } from './density.core';
 // The named colour sets a *.metrics.ts table reads (FUT-2593); no MUI behind them.
 export * from './ink.core';
+// The contrast a theme declares (FUT-8028).
+export { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 // The ink of a word or an icon, held at the contrast the theme declares (FUT-8230).
 export * from './ink-for';

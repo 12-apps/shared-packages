@@ -40,7 +40,7 @@ const colorOf = (theme: UiTheme, a: TextStyleArgs): string => {
   const role = a.color === 'neutral' || a.color === 'secondary' ? undefined : theme.palette[a.color];
   return inkOf(a.color, a.ink ?? 'main', {
     mode, text, paper: background.paper, page: background.default, role, washes: [action.hover, action.selected], theme,
-    quiet: a.variant === 'caption' && a.fade !== false,
+    quiet: a.variant === 'caption' && (a.fade ?? theme.captionFade) !== false,
     under: a.variant === 'code' ? codeGround(theme) : undefined,
   });
 };

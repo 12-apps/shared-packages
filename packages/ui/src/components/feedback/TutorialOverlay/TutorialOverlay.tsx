@@ -5,8 +5,8 @@ import Paper from '@mui/material/Paper/index.js';
 import Portal from '@mui/material/Portal/index.js';
 import { alpha, keyframes, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
-import type { FC} from 'react';
-import React, {  } from 'react';
+import React from 'react';
+import { asPage } from '../../../platform/as-page';
 
 import { scrim, sheen } from '../../../tokens/ink';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
@@ -221,7 +221,7 @@ const TutorialTooltip: React.FC<{
         </Fade>
 );
 
-export const TutorialOverlay: FC<TutorialOverlayProps> = (componentProps) => {
+export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: TutorialOverlayProps) {
   const {
     copy,
     steps,
@@ -278,7 +278,7 @@ export const TutorialOverlay: FC<TutorialOverlayProps> = (componentProps) => {
       </Overlay>
     </Portal>
   );
-};
+});
 
 // Export default
 export default TutorialOverlay;

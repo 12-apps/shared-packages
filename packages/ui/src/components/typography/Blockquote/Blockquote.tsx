@@ -25,6 +25,7 @@ import {
   SOURCE_FONT_SIZE,
 } from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
+import { asPage } from '../../../platform/as-page';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -152,7 +153,7 @@ const SourceName = styled(Typography, lookOptions)<QuoteLook>(({ theme, ...look 
   color: inksOf(theme, look).source,
 }));
 
-export const Blockquote = React.forwardRef<globalThis.HTMLQuoteElement, BlockquoteProps>(
+const Quote = React.forwardRef<globalThis.HTMLQuoteElement, BlockquoteProps>(
   ({ variant = 'default', author, source, color = 'neutral', children, ...others }, ref) => {
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
@@ -189,4 +190,7 @@ export const Blockquote = React.forwardRef<globalThis.HTMLQuoteElement, Blockquo
   },
 );
 
-Blockquote.displayName = 'Blockquote';
+Quote.displayName = 'Blockquote';
+
+/** The `citation` is a near-opaque paper of its own: what the host writes in it reads the page's inks. The others are a wash. */
+export const Blockquote = asPage(Quote, ({ variant }) => ({ off: variant !== 'citation' }));

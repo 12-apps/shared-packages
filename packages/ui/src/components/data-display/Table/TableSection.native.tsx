@@ -10,7 +10,7 @@ import { isRightToLeft, keepBeside, type BrowserScroller } from './Table.beside'
 import { TABLE_INK } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import type { TableDensity } from './Table.types.native';
-import { callerContent } from './TableParts.native';
+import { callerContent } from './TableHeld.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 

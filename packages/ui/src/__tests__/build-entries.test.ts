@@ -139,8 +139,10 @@ describe("the build emits one module per component", () => {
     // 200 → 201 adds `toggle-group-extras`, what a ToggleGroup takes as a value, for the same reason (FUT-7262).
     // 201 → 202 adds `tokens/color`, the contrast formula with no framework behind it, web and native (FUT-8227).
     // 202 → 203 adds `media/MediaStage`, the pieces of a display nobody touches (FUT-9438).
-    // 203 → 204 adds `dialog-placement`, `Dialog`'s opt-in placement by window width, web and native (FUT-9457).
-    expect(Object.keys(entries).length - internal.length).toBe(204);
+    // 203 → 204 adds `typography/KeepTogether`, a few words held on one line (FUT-7309).
+    // 204 → 205 adds `tokens/brand-palette`, the solver of a brand's colours, web and native.
+    // 205 → 206 adds `dialog-placement`, `Dialog`'s opt-in placement by window width, web and native (FUT-9457).
+    expect(Object.keys(entries).length - internal.length).toBe(206);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

@@ -1,5 +1,5 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
-import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
 import type { CardBorderRadius, CardVariant } from './Card.base';
 import {
@@ -16,6 +16,7 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
+import { inkAcross } from '../../../tokens/brand-ramp';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';
@@ -140,7 +141,7 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   gradient: (theme, lifted) => ({
     surface: {
       background: cardGradient(theme, false),
-      color: theme.palette.primary.contrastText,
+      color: inkAcross(theme.palette.primary, theme.palette.secondary),
       boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha)}`,
     },
     hover: { background: cardGradient(theme, lifted) },
@@ -164,10 +165,13 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   }),
 };
 
-const cardGradient = (theme: Theme, dark: boolean): string =>
-  dark
-    ? `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
-    : `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`;
+const cardGradient = (theme: Theme, lifted: boolean): string => {
+  const ink = inkAcross(theme.palette.primary, theme.palette.secondary);
+  // A stop's hover was chosen under its own ink: under the other stop's it stays at rest.
+  const stopOf = ({ main, dark, hover = dark, contrastText, declared }: PaletteColor): string =>
+    !lifted || (declared?.exact && contrastText !== ink) ? main : hover;
+  return `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${stopOf(theme.palette.primary)}, ${stopOf(theme.palette.secondary)})`;
+};
 
 // An unrecognised variant gets the shared base only — no interactive, glow or
 // pulse decoration, as before.
@@ -183,13 +187,16 @@ interface CardStyleArgs {
   glow: boolean;
   pulse: boolean;
   borderRadius: BorderRadius;
+  /** The ink of its words, under the variant's own. */
+  ink?: string;
 }
 
 export const cardStyles = (
   theme: Theme,
-  { variant, interactive, glow, pulse, borderRadius }: CardStyleArgs,
+  { variant, interactive, glow, pulse, borderRadius, ink }: CardStyleArgs,
 ): CSSObject => {
   const base: CSSObject = {
+    ...(ink && { color: ink }),
     borderRadius: borderRadiusFor(theme, borderRadius),
     transition: theme.transitions.create(
       ['box-shadow', 'transform', 'border-color', 'background-color'],

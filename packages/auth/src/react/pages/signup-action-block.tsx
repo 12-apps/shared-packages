@@ -1,5 +1,7 @@
 import { useState, type JSX, type ReactNode } from "react";
 
+import { Box } from "@12-apps/ui/layout/Box";
+
 import type { AuthPagesCopy, SignupPageProps } from "./index";
 import { PT_BR_OTHER_WAYS } from "./pt-BR";
 import { ProviderBlock } from "./card";
@@ -79,7 +81,7 @@ export const TERMS_GATE_TEST_ID = "signup-terms-gate";
  */
 export function TermsGateBlock({ gate }: { gate: ReactNode }): JSX.Element | null {
   if (!present(gate)) return null;
-  return <div data-testid={TERMS_GATE_TEST_ID}>{gate}</div>;
+  return <Box dataTestId={TERMS_GATE_TEST_ID}>{gate}</Box>;
 }
 
 /** Whether a host slot has anything in it to render. */

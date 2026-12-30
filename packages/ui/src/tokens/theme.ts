@@ -7,8 +7,9 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
   — a caller should not have to learn that.
 */
 export { contrastText, inkOver };
+import type { BrandPalette, PaletteExtras, PaletteGreyAccent, UiSolvedColor } from './brand-palette.types';
+import { brandRole } from './brand-role';
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
-import { cssLengthToPx, cssTrackingToEm } from './css-units';
 import {
   densityFieldHeight,
   densitySpacingUnit,
@@ -17,15 +18,21 @@ import {
   type ResolvedDensity,
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
-import type { StatedContrast } from './contrast.core';
-import type { DeclaredRole } from './declared-role';
+import { resolveContrast, type StatedContrast, type UiContrastOptions } from './contrast.core';
+import { type DeclaredRole, inkOfSeed } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
-import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
+import { inkFor } from './ink-for';
+import type { HeadingLevel } from './heading-scale';
+import { HEADING_STEPS } from './heading-steps';
+import { FONT_WEIGHTS, TYPE_SIZES, type UiFontWeight, type UiHeadingStep, type UiTypeStep } from './type-tables';
 import type { SizeValue } from './vocabulary';
 
 // Re-exported so a caller of `@12-apps/ui/tokens` (or `./theme` directly) gets
 // the density types alongside `UiThemeOptions.density` without a second import.
 export type { DensityLevel, ResolvedDensity };
+// Tables in a module of their own: a component that reads one does not load the theme builder.
+export { FONT_WEIGHTS, TYPE_SIZES, WEB_FONT_FAMILY, WEB_MONOSPACE_FONT_FAMILY } from './type-tables';
+export type { UiFontWeight, UiHeadingStep, UiTypeStep } from './type-tables';
 
 /**
  * THE THEME BOTH RENDERERS READ.
@@ -57,20 +64,23 @@ export type { DensityLevel, ResolvedDensity };
 
 export type UiThemeMode = 'light' | 'dark';
 
-export interface UiPaletteColor {
+export interface UiPaletteColor extends UiSolvedColor {
   main: string;
   light: string;
   dark: string;
   contrastText: string;
-  /** The fill of a hovered or pressed solid under `contrastText`; calculated by `./palette-role`. */
+  /** The fill of a hovered or pressed solid under `contrastText`; calculated by `./brand-fill` and `./palette-role`. */
   hover?: string;
-  /** The role as it was typed, where `./palette-role` calculated it from the theme's contrast. */
+  /** This colour as a WORD or an icon on the theme's plain surfaces: `main` where it reads there, else its nearest shade that does. A theme read from a bare MUI one has none: `inkFor` calculates it, once per theme. */
+  ink?: string;
+  /** The role as it was typed, where the theme's contrast calculated a colour of it. */
   declared?: DeclaredRole;
 }
 
 export type UiGreyStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
 
-export interface UiPalette {
+/** A solved palette states {@link PaletteExtras} too; any other leaves them out. */
+export interface UiPalette extends Partial<PaletteExtras> {
   mode: UiThemeMode;
   primary: UiPaletteColor;
   secondary: UiPaletteColor;
@@ -92,21 +102,7 @@ export interface UiPalette {
     disabledBackground: string;
     focus: string;
   };
-  grey: Record<UiGreyStep, string>;
-}
-
-/** One step of the body scale: `fontSize` in px, `lineHeight` as a ratio. */
-export interface UiTypeStep {
-  fontSize: number;
-  lineHeight: number;
-}
-
-export type UiFontWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
-
-export interface UiHeadingStep extends UiTypeStep {
-  /** In em, so it scales with the step. `undefined` is "normal". */
-  letterSpacing?: number;
-  normalWeight: number;
+  grey: Record<UiGreyStep, string> & Partial<Record<PaletteGreyAccent, string>>;
 }
 
 export interface UiTypography {
@@ -154,10 +150,16 @@ export interface UiTheme extends StatedContrast {
 }
 
 /** A seed for one palette slot: a hex `main`, or any subset of the four shades. */
-export type UiPaletteSeed = string | Partial<UiPaletteColor>;
+export type UiPaletteSeed = string | Partial<Omit<UiPaletteColor, keyof UiSolvedColor>>;
 
 export interface UiThemeOptions {
   mode?: UiThemeMode;
+  /**
+   * Every colour, solved from two brand colours by `solveBrandPalette` of `@12-apps/ui/tokens/brand-palette`, and copied
+   * as it is. The mode and the contrast are the palette's. A role stated in `palette` wins over the solved one.
+   * A `RangeError` where another `mode` or `contrast`, or a `palette.background`, is stated beside it.
+   */
+  brandPalette?: BrandPalette;
   palette?: Partial<{
     primary: UiPaletteSeed;
     secondary: UiPaletteSeed;
@@ -167,6 +169,10 @@ export interface UiThemeOptions {
     danger: UiPaletteSeed;
     background: Partial<UiPalette['background']>;
   }>;
+  /** The contrast the theme's colours are read at (`./contrast.core`); WCAG AA where left out, `brand` as `text`. */
+  contrast?: UiContrastOptions;
+  /** Whether a `caption` Text is drawn quieter (as unset); `false` keeps its full ink. A Text's own `fade` wins. */
+  captionFade?: boolean;
   typography?: Partial<Pick<UiTypography, 'fontFamily' | 'monospaceFontFamily'>>;
   /**
    * `spacingUnit` and `fieldHeight` below still win over EVERYTHING, including
@@ -197,10 +203,8 @@ export interface UiThemeOptions {
   breakpoints?: Partial<Record<UiBreakpoint, number>>;
 }
 
-const ROOT_FONT_PX = 16;
-
 /** The px value as the rem string the web components write. */
-export const px = (value: number): string => `${value / ROOT_FONT_PX}rem`;
+export const px = (value: number): string => `${value / 16}rem`;
 
 /** MUI's `createPalette` default tonal offset, exactly. */
 const TONAL_OFFSET = 0.2;
@@ -298,6 +302,18 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
   };
 }
 
+/** A brand's role: its `main` as typed, and the ink the seed left out calculated for the theme ({@link brandRole}). */
+const brandOf = (theme: Parameters<typeof brandRole>[0], seed: UiPaletteSeed): UiPaletteColor => {
+  const role = augmentColor(seed);
+  const { hover, declared, contrastText: ink = undefined } = typeof seed === 'string' ? {} : seed;
+  return brandRole(theme, {
+    ...role,
+    contrastText: inkOfSeed(ink, declared, role.contrastText),
+    ...(hover ? { hover } : {}),
+    declared: declared ?? { main: role.main, contrastText: role.contrastText, inkStated: ink != null },
+  });
+};
+
 const semantic = (
   mode: UiThemeMode,
   key: 'success' | 'warning' | 'info' | 'danger',
@@ -312,71 +328,55 @@ export const NEUTRAL: UiPaletteColor = {
   contrastText: '#fff',
 };
 
-/** The body scale `Text` renders, in px. `Text.tsx`'s rem map is this, divided by 16. */
-export const TYPE_SIZES: Record<SizeValue, UiTypeStep> = {
-  xs: { fontSize: 12, lineHeight: 1.2 },
-  sm: { fontSize: 14, lineHeight: 1.3 },
-  md: { fontSize: 16, lineHeight: 1.5 },
-  lg: { fontSize: 18, lineHeight: 1.4 },
-  xl: { fontSize: 20, lineHeight: 1.3 },
-};
+/** The mode and the contrast of a theme: a solved palette brings its own, and its inks read on no other. */
+function basisOf({ brandPalette: solved, palette, ...options }: UiThemeOptions): Pick<UiTheme, 'mode' | 'contrast'> {
+  const from: Partial<BrandPalette> = solved ?? {};
+  const mode = options.mode ?? from.mode ?? 'light';
+  const contrast = resolveContrast(options.contrast ?? from.contrast);
+  if (solved && (palette?.background || mode !== solved.mode || String(Object.values(contrast)) !== String(Object.values(solved.contrast)))) {
+    throw new RangeError('@12-apps/ui: `brandPalette` was solved for another mode, contrast or background.');
+  }
+  return { mode, contrast };
+}
 
-export const FONT_WEIGHTS: Record<UiFontWeight, number> = {
-  light: 300,
-  normal: 400,
-  medium: 500,
-  semibold: 600,
-  bold: 700,
-};
+/** Each role as the host stated it, else as it was solved, else the package's own. */
+function paletteOf({ brandPalette: solved, palette: seeds = {} }: UiThemeOptions, { mode, contrast }: Pick<UiTheme, 'mode' | 'contrast'>): UiPalette {
+  const brand = DEFAULT_BRAND[mode];
+  const defaults = MODE_DEFAULTS[mode];
+  const ground = { palette: { background: { ...defaults.background, ...solved?.background, ...seeds.background } }, contrast };
+  /** The role with its colour as a word beside it: what every text of this theme reads. */
+  const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main }) });
+  const role = (key: Exclude<UiPaletteKey, 'neutral'>, own: (seed?: UiPaletteSeed) => UiPaletteColor): UiPaletteColor =>
+    (seeds[key] === undefined && solved?.uiPalette[key]) || inked(own(seeds[key]));
 
-// `HEADING_SCALE` speaks CSS, this theme speaks numbers; `./css-units` is the
-// one place that conversion is written.
-const HEADING_STEPS = Object.fromEntries(
-  Object.entries(HEADING_SCALE).map(([level, metrics]) => [
-    level,
-    {
-      fontSize: cssLengthToPx(metrics.fontSize, ROOT_FONT_PX),
-      lineHeight: metrics.lineHeight,
-      letterSpacing: cssTrackingToEm(metrics.letterSpacing),
-      normalWeight: metrics.normalWeight,
-    },
-  ]),
-) as Record<HeadingLevel, UiHeadingStep>;
+  return {
+    ...(solved?.uiPalette ?? { ...defaults, neutral: inked(NEUTRAL), grey: GREY }),
+    mode,
+    background: ground.palette.background,
+    primary: role('primary', (seed = brand.primary) => brandOf(ground, seed)),
+    secondary: role('secondary', (seed = brand.secondary) => brandOf(ground, seed)),
+    success: role('success', (seed) => semantic(mode, 'success', seed)),
+    warning: role('warning', (seed) => semantic(mode, 'warning', seed)),
+    info: role('info', (seed) => semantic(mode, 'info', seed)),
+    danger: role('danger', (seed) => semantic(mode, 'danger', seed)),
+  };
+}
 
-export const WEB_FONT_FAMILY = '"Roboto", "Helvetica", "Arial", sans-serif';
-export const WEB_MONOSPACE_FONT_FAMILY = 'Monaco, Menlo, "Ubuntu Mono", "Courier New", monospace';
+const statedFade = ({ captionFade }: UiThemeOptions) => (captionFade === undefined ? {} : { captionFade });
 
 /**
  * Build the theme. Every field is derived here so a host that changes one
  * seed gets every dependent shade recomputed, on both renderers, identically.
  */
 export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
-  const mode = options.mode ?? 'light';
-  const seeds = options.palette ?? {};
-  const brand = DEFAULT_BRAND[mode];
-  const defaults = MODE_DEFAULTS[mode];
+  const basis = basisOf(options);
   const density = resolveDensityFactor(options.density, options.densityFactors);
   const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
-  const palette: UiPalette = {
-    mode,
-    primary: augmentColor(seeds.primary ?? brand.primary),
-    secondary: augmentColor(seeds.secondary ?? brand.secondary),
-    success: semantic(mode, 'success', seeds.success),
-    warning: semantic(mode, 'warning', seeds.warning),
-    info: semantic(mode, 'info', seeds.info),
-    danger: semantic(mode, 'danger', seeds.danger),
-    neutral: NEUTRAL,
-    text: defaults.text,
-    background: { ...defaults.background, ...seeds.background },
-    divider: defaults.divider,
-    action: defaults.action,
-    grey: GREY,
-  };
-
   return {
-    mode,
-    palette,
+    ...basis,
+    palette: paletteOf(options, basis),
+    ...statedFade(options),
     spacing: (units: number) => units * spacingUnit,
     spacingUnit,
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },
@@ -397,4 +397,4 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
 /** The palette slot a house colour name resolves to. */
 export type UiPaletteKey = 'primary' | 'secondary' | 'success' | 'warning' | 'info' | 'danger' | 'neutral';
 
-export const DEFAULT_UI_THEME: UiTheme = createUiTheme();
+export const DEFAULT_UI_THEME: UiTheme = /* @__PURE__ */ createUiTheme();

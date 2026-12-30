@@ -2,8 +2,6 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
-import { BreakAfter } from '@12-apps/ui/typography/BreakAfter';
-import { InlineText } from '@12-apps/ui/typography/InlineText';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -82,6 +80,7 @@ import {
 } from './StateSections';
 import { TableSection } from './TableSection';
 import { TableFilterSection } from './TableFilterSection';
+import { TextSection } from './TextSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import {
   BlockquoteSection,
@@ -96,42 +95,6 @@ import { VirtualListSection } from './VirtualListSection';
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
 const VARIANTS = ['solid', 'outline', 'ghost', 'text', 'glass', 'gradient'] as const;
-
-function TextSection(): React.JSX.Element {
-  return (
-    <Section title="Text" testID="section-text">
-      <Text testID="text-body">Corpo do texto, tamanho md.</Text>
-      <Text testID="text-break-after">
-        <BreakAfter text="webhook.charge.refunded" after="." />
-      </Text>
-      <Text color="danger" size="lg" testID="text-around">
-        Fora <InlineText weight="semibold" testID="text-inline">dentro</InlineText>
-      </Text>
-      {SIZES.map((size) => (
-        <Text key={size} size={size} testID={`text-size-${size}`}>
-          Tamanho {size}
-        </Text>
-      ))}
-      <Text variant="heading" testID="text-heading">
-        Um título
-      </Text>
-      <Text variant="caption" testID="text-caption">
-        Uma legenda
-      </Text>
-      <Text variant="code" testID="text-code">
-        const x = 1;
-      </Text>
-      {COLORS.map((color) => (
-        <Text key={color} color={color} testID={`text-color-${color}`}>
-          Cor {color}
-        </Text>
-      ))}
-      <Text italic underline strikethrough testID="text-decorated">
-        Itálico, sublinhado e riscado
-      </Text>
-    </Section>
-  );
-}
 
 function ButtonSection({ onCount, presses }: { onCount: () => void; presses: number }): React.JSX.Element {
   return (

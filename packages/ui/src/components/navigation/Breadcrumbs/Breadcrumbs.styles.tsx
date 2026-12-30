@@ -1,8 +1,10 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { paneOf } from '../../../tokens/glass';
 import { modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 import {
   ACTIVE_CRUMB,
   BAR_GLASS,
@@ -18,6 +20,7 @@ import {
   SEPARATOR_ALPHA,
   separatorGap,
 } from './Breadcrumbs.metrics';
+import { ownPaper } from '../../../tokens/own-paper';
 
 export const slideIn = (theme: Theme) => keyframes`
   from {
@@ -57,7 +60,7 @@ const BAR_VARIANTS: Record<string, (theme: Theme, elevation: number) => CSSObjec
           ? `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.dark)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.dark)}`
           : `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.light)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.light)}` }),
   elevated: (theme, elevation) => ({
-      background: theme.palette.background.paper,
+      ...ownPaper(theme),
       boxShadow: theme.shadows[elevation] || theme.shadows[1],
       borderRadius: theme.spacing(BAR_RADIUS.elevated) }),
   outlined: (theme, _elevation) => ({
@@ -151,10 +154,17 @@ const linkGlassIdleStyles = (theme: Theme): CSSObject => ({
           transition: 'opacity 0.3s ease',
           borderRadius: 'inherit' } });
 
+/** A bar with a ground of its own: its words are not on what lies around it. */
+const paintsBar = (visualStyle?: string): boolean => visualStyle === 'glass' || visualStyle === 'elevated';
+
+/** The ink of the crumb the page is on. */
+export const activeInk = (theme: Theme, visualStyle?: string): string =>
+  paintsBar(visualStyle) ? theme.palette.primary.main : heldOnFill(theme, theme.palette.primary.main);
+
 const linkActiveStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
       pointerEvents: 'none',
       cursor: 'default',
-      color: theme.palette.primary.main,
+      color: activeInk(theme, visualStyle),
       fontWeight: ACTIVE_CRUMB.weight,
 
       ...(visualStyle === 'glass' && {
@@ -165,7 +175,7 @@ const linkActiveStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
 // reads against the translucent bar.
 const linkHoverStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
   '&:hover, &[data-hover="true"]': {
-      color: theme.palette.primary.main,
+      color: paintsBar(visualStyle) ? theme.palette.primary.main : heldOnFill(theme, theme.palette.primary.main, paneOf(theme.palette.primary.main, 0.08)),
       backgroundColor: alpha(theme.palette.primary.main, visualStyle === 'glass' ? 0.1 : 0.08),
       transform: `translateY(${rem(theme, -1)})`,
 
@@ -193,7 +203,7 @@ export const breadcrumbLinkStyles = ({
     textDecoration: 'none',
     fontSize: rem(theme, crumbFontSize(size, false)),
     fontWeight: active ? ACTIVE_CRUMB.weight : 400,
-    color: active ? theme.palette.text.primary : theme.palette.text.secondary,
+    color: paintsBar(visualStyle) ? theme.palette.text[active ? 'primary' : 'secondary'] : wordHere(theme, active ? 'primary' : 'secondary'),
     padding: theme.spacing(CRUMB_BOX.wide.y, CRUMB_BOX.wide.x),
     borderRadius: theme.spacing(CRUMB_BOX.radius),
     position: 'relative',

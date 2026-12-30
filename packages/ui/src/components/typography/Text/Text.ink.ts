@@ -3,14 +3,16 @@ import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { solidLook } from '../../form/Button/Button.hover';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 import { WHITE } from '../../../tokens/absolutes';
+import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import { isReadable, mix } from '../../../tokens/color';
 import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
-import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter } from '../../../tokens/ink-for';
+import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter, wordOf } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
 import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /**
  * THE INK A `Text` DRAWS, for both renderers.
@@ -40,11 +42,12 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * `onFill` is the role's `contrastText`: text on a `Box` filled with the
  * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
  * dark where `inverse` would draw it near-white (FUT-7441). `onSolid` is the
- * same ink on what `Box`'s `bgStep="solid"` paints, a fill stepped to hold it
- * (FUT-9036). Inside a filled `Box` both are calculated on the fill it really
- * paints, whichever of the two is named. Where `contrastText` does not read
- * there, the other of the product's two inks takes its place. With no filled
- * `Box` around, both are calculated on the page like any other ink.
+ * ink on what `Box`'s `bgStep="solid"` paints: a brand's colour as typed, or a
+ * signal's stepped to hold that same ink (FUT-9036). Inside a filled `Box`
+ * both are calculated on the fill it really paints, whichever of the two is
+ * named. Where `contrastText` does not read there, the other of the product's
+ * two inks takes its place. With no filled `Box` around, both are calculated on
+ * the page like any other ink.
  *
  * `onPage` is a role's `main` on the plain surfaces, by the name that says so.
  *
@@ -64,11 +67,11 @@ import type { ColorValue } from '../../../tokens/vocabulary';
 export const QUIET_INK_SHARE = 0.3;
 
 /** A palette role's three steps and the ink on its fill, as both renderers' palettes name them. */
-export interface InkRole {
-  main: string;
+export interface InkRole extends FillRole {
   light: string;
   dark: string;
-  contrastText: string;
+  /** `main` as a word on the page, as the theme calculated it. */
+  ink?: string;
 }
 
 export interface InkSource {
@@ -112,10 +115,9 @@ export const washGrounds = (source: InkSource): string[] => washed(source, plain
  * further from the typed colour than the page and the paper ask, at the default number, where a step more would only
  * read lower on the fill.
  */
-function heldForPage(ink: string, source: InkSource, { onWash, isRole, as = 'text' }: { onWash: boolean; isRole: boolean; as?: keyof UiContrast }): string {
+function heldForPage(ink: string, source: InkSource, { onWash, isRole, known, as = 'text' }: { onWash: boolean; isRole: boolean; known?: string; as?: keyof UiContrast }): string {
   const theme = themeOf(source);
-  const under = source.under ?? [];
-  const held = inkFor(backOnPage(theme), { ink, on: [onWash ? washGrounds(source) : [], under], as, quiet: source.quiet });
+  const held = inkFor(backOnPage(theme), { ink, known, on: [onWash ? washGrounds(source) : [], source.under ?? []].filter((layer) => layer.length > 0), as, quiet: source.quiet });
   const fill = fillAround(theme);
   if (!fill || !isReadable(ink)) return held;
   const flat: InkTheme = { palette: { background: { default: source.page, paper: source.paper } } };
@@ -132,6 +134,8 @@ export const holdOnWash = (main: string, source: InkSource, as: keyof UiContrast
 /** The ink a text starts from, and what lies under it over the plain surfaces. */
 interface InkPlan {
   ink: string;
+  /** The theme's own answer for `ink` on the page. */
+  known?: string;
   on?: readonly InkLayer[];
 }
 
@@ -140,10 +144,11 @@ interface InkPlan {
  * around paints, or, with no fill around, on the page, as any other ink. On a fill no one describes it is not calculated:
  * the ink on the role's `main`, or on its solid fill (`onSolid`).
  */
-function onFillPlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
+function onFillPlan(role: InkRole, [color, ink]: readonly [ColorValue, TextInk], source: InkSource): InkPlan {
   const { contrastText } = role;
   const theme = themeOf(source);
-  if (isOnOwnFill(theme)) return { ink: ink === 'onSolid' ? solidLook(role).ink : contrastText };
+  // The brand's own fill never moves, so its ink is the brand's answer; a signal's fill moves under its ink.
+  if (isOnOwnFill(theme)) return { ink: ink === 'onSolid' ? controlPaint(theme, color, role, () => solidLook(role), 'text').ink : contrastText };
   const around = fillAround(theme);
   const on = around && [around];
   const reads = (shade: string): boolean => inkFor(theme, { ink: shade, on }) === shade;
@@ -158,36 +163,45 @@ const TINT_ALPHAS = [SOFT_SIGNAL_OPACITY, 0.18];
 const tintUnder = (color: string, source: InkSource): InkLayer =>
   plainSurfaces(themeOf(source)).flatMap((ground) => TINT_ALPHAS.map((share) => laidOver(ground, color, share)));
 
-function rolePlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
+function rolePlan(role: InkRole, named: readonly [ColorValue, TextInk], source: InkSource): InkPlan {
+  const [, ink] = named;
   switch (ink) {
     case 'onFill':
     case 'onSolid':
-      return onFillPlan(role, ink, source);
+      return onFillPlan(role, named, source);
     case 'onTint':
       return { ink: source.mode === 'dark' ? role.light : role.dark, on: [tintUnder(role.main, source)] };
     case 'light':
     case 'dark':
       return { ink: role[ink] };
     default:
-      return { ink: role.main };
+      return wordOf(role);
   }
 }
 
-function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
-  const { text, role } = source;
-  // On an ink ground every colour reads as the surface it is cut from.
-  if (ink === 'inverse') return { ink: source.paper, on: [text.primary] };
-  if (ink === 'inverseDefault') return { ink: source.page, on: [text.primary] };
-  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, ink, source);
-  const own = color === 'secondary' ? text.secondary : text.primary;
+/** The body ink, or the muted one. */
+function neutralPlan(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
+  const { text } = source;
+  const typed = color === 'secondary' ? text.secondary : text.primary;
+  // `onPage` and `onWash` are named for a paper opened from the fill, which reads the same theme.
+  const own = ink === 'onPage' || ink === 'onWash' ? typed : heldOnFill(themeOf(source), typed);
   if (ink !== 'onTint') return { ink: own };
   // The muted ink moves toward the body ink on a tint; the body ink moves nowhere.
   return { ink: color === 'secondary' ? mix(own, text.primary, QUIET_INK_SHARE) : own, on: [tintUnder(text.primary, source)] };
 }
 
+function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
+  const { role } = source;
+  // On an ink ground every colour reads as the surface it is cut from.
+  if (ink === 'inverse') return { ink: source.paper, on: [source.text.primary] };
+  if (ink === 'inverseDefault') return { ink: source.page, on: [source.text.primary] };
+  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, [color, ink], source);
+  return neutralPlan(color, ink, source);
+}
+
 /** The ink for `color` at the step `ink` names, held at the theme's contrast. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  const { ink: start, on = [] } = planOf(color, ink, source);
-  if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main });
-  return inkFor(themeOf(source), { ink: start, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
+  const { ink: start, known, on = [] } = planOf(color, ink, source);
+  if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });
+  return inkFor(themeOf(source), { ink: start, known, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
 }
