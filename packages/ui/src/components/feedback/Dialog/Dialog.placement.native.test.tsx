@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context';
 
 import { Dialog } from './Dialog.native';
@@ -8,7 +8,7 @@ import { placeByWidth, type DialogPlacementOptions } from './Dialog.placement.na
 import type { DialogProps } from './Dialog.types.native';
 import { DialogContent } from './DialogParts.native';
 import { pressWithMouse } from '../../../__tests__/press.native';
-import { phone, type Phone } from '../../../__tests__/soft-keyboard';
+import { phone } from '../../../__tests__/soft-keyboard';
 import { UiProvider } from '../../../provider/UiProvider.native';
 
 /** react-native-web reads the window from `documentElement`, which jsdom leaves at 0. */
@@ -173,25 +173,17 @@ describe('Dialog placeByWidth (native)', () => {
     expect(drawn.overlay.paddingTop).not.toBe('40px');
   });
 
-  describe('with the keyboard up', () => {
-    let device: Phone;
-    beforeEach(() => {
-      device = phone();
-    });
-    afterEach(() => {
-      device.undo();
-    });
-
-    it('lifts the paper with no margin of its own, under the top inset and with no foot inset twice', async () => {
-      render(dialog({ insets: PORTRAIT }));
-      const box = overlay();
-      expect(paper()).toHaveStyle({ paddingBottom: '34px' });
-      await device.layOut(box, { height: 844 });
-      device.showKeyboard();
-      await waitFor(() => expect(box).toHaveStyle({ paddingBottom: '340px' }));
-      expect(box).toHaveStyle({ paddingTop: '47px' });
-      expect(getComputedStyle(paper()).paddingBottom).toBe('0px');
-      expect(getComputedStyle(paper()).flexShrink).toBe('1');
-    });
+  it('with the keyboard up, lifts the paper with no margin of its own, under the top inset and with no foot inset twice', async () => {
+    const device = phone();
+    onTestFinished(() => device.undo());
+    render(dialog({ insets: PORTRAIT }));
+    const box = overlay();
+    expect(paper()).toHaveStyle({ paddingBottom: '34px' });
+    await device.layOut(box, { height: 844 });
+    device.showKeyboard();
+    await waitFor(() => expect(box).toHaveStyle({ paddingBottom: '340px' }));
+    expect(box).toHaveStyle({ paddingTop: '47px' });
+    expect(getComputedStyle(paper()).paddingBottom).toBe('0px');
+    expect(getComputedStyle(paper()).flexShrink).toBe('1');
   });
 });
