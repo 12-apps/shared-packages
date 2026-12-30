@@ -2,7 +2,8 @@ import type { ProviderFailureReporter } from './provider-failure';
 import type { RefundRefusal } from './refund-retry';
 import type { SeriesContext } from './refund-series-attempt';
 import { firstAttempt, firstFailedAnswer } from './refund-series-first';
-import { endSeries, findLive, openDueSeries, pressSeries, reopenByHand, runDue, runOneSeries, seriesView, settleSeriesByHand } from './refund-series-steps';
+import { endSeries, findLive, openDueSeries, pressSeries, reopenByHand, runOneSeries, seriesView, settleSeriesByHand } from './refund-series-steps';
+import { runDue } from './refund-series-sweep';
 import type { RefundSeriesKey, RefundSeriesRow, RefundRetryStore } from './refund-series-store';
 import type { RefundInput } from './refund-input';
 import type { ChargeSnapshot, MerchantRef, RefundSnapshot } from './types';
@@ -126,7 +127,7 @@ export interface RefundRetrier {
    * hand-written retrier keeps type-checking; `createRefundRetrier` has it.
    */
   failedAnswer?(key: RefundSeriesKey): Promise<FirstAttemptResult>;
-  /** The sweep: run the attempts that are due. Answers how many were looked at. */
+  /** The sweep: run at most `limit` attempts that are due and tell the hosts that may not know of a paid refund. Answers how many rows were looked at. */
   runDue(limit?: number): Promise<number>;
   /**
    * Run the ONE series of `key` now, with the claim, the read-back and the compare-and-set of `runDue` (FUT-8466):

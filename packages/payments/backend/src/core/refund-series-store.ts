@@ -87,6 +87,8 @@ export interface RefundRetryStore {
   /**
    * Not exhausted rows whose `nextAt` came, oldest first: the live ones, and those settled as money back whose host
    * may not have been told (a settled row has a `nextAt` for no other reason). One indexed query.
+   * `only` asks for one kind (FUT-9549): the `OWED`, oldest first, or the `UNTOLD`, newest first. The sweep
+   * drops what it did not ask for, so a store that ignores it still works, with the two kinds in one queue.
    */
-  due(now: Date, limit: number): Promise<RefundSeriesRow[]>;
+  due(now: Date, limit: number, only?: 'OWED' | 'UNTOLD'): Promise<RefundSeriesRow[]>;
 }
