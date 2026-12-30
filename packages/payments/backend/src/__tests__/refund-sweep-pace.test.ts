@@ -81,7 +81,7 @@ function town(kind: StoreKind, knowsKinds = true) {
 }
 
 describe.each(KINDS)('the sweep with paid refunds waiting to be told (%s store)', (kind) => {
-  it.each([2, 3, 5, 10])('an hour of %i paid refunds a minute: a due retry is taken at the next tick', async (rate) => {
+  for (const rate of [2, 3, 5, 10]) it(`an hour of ${rate} paid refunds a minute: a due retry is taken at the next tick`, async () => {
     const sim = town(kind);
     for (let at = 0; at < 60; at += 1) await sim.minute(rate, `paid-${at}`);
     await sim.owe('owed');
@@ -126,7 +126,7 @@ describe.each(KINDS)('the sweep with paid refunds waiting to be told (%s store)'
     expect([sim.sent.length - before, sim.told.length]).toEqual([2, 10]);
   });
 
-  it.each([1, 20, 21, 22, 60])('the host throws at each tick for %i refunds: retries and other hosts are not held back', async (many) => {
+  for (const many of [1, 20, 21, 22, 60]) it(`the host throws at each tick for ${many} refunds: retries and other hosts are not held back`, async () => {
     const sim = town(kind);
     for (let bad = 0; bad < many; bad += 1) {
       sim.broken.add(`bad-${bad}`);
