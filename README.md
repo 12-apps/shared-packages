@@ -105,6 +105,19 @@ seven published while it was private are still restricted on npm; their next
 release flips them, and a package's access covers every version it has, so the
 versions already up there become readable too.
 
+A publish that fails leaves an orphaned tag (the tag exists, npm does not have
+the version), and `scripts/recover-orphans.mjs` heals it at the start of the next
+CD run. So that nobody waits for the next merge, the release watchdog runs every
+hour at :17 and, through `scripts/release-heal.mjs`, starts `cd.yml` for an
+orphan whose GitHub Release is at least 30 minutes old when no CD is running.
+Each tag gets up to 3 attempts, one per hourly run: once 3 `CD heal <tag>` runs
+have finished and the tag is still orphaned, the watchdog does not start
+another, alerts once (Slack and the `release/delivery` commit status) with the
+last run's URL, and leaves the tag to the next merge's CD. The
+watchdog itself deletes nothing. `RELEASE_AUTO_RECOVER=false` (a repository
+variable) turns healing off; dispatching the watchdog with `dry_run: true` prints
+what it would start and starts nothing.
+
 ### Which packages a merge releases
 
 Only the ones whose own directory changed. Each package in `PUBLISH_DIRS` is a

@@ -1,4 +1,5 @@
 import type { StageFailReason } from './MediaStage.base';
+import { createReveal, type Reveal } from './reveal';
 import { createStallClock, type ScreenSight } from './stall-clock';
 
 /**
@@ -80,15 +81,6 @@ const PROGRESS_MS = 500;
 const END_LEAD_S = 1;
 /** A poster raised for a wrap that has not come this long after it went up comes down again: a live stream has a duration and no wrap. */
 const WRAP_GRACE_MS = 5000;
-/**
- * After a start the player draws its own title bar, channel, "more videos" and
- * share buttons over the picture, even with `controls: 0`, and takes them away by
- * itself. Measured on a real video (Chromium, 2026-12): they stayed for 3 to 4 s
- * after the first PLAYING state. The poster stays over the player for this long
- * after each start, so the viewer never sees them.
- */
-const OVERLAY_SETTLE_MS = 4500;
-
 /** `onError`'s codes: 2 invalid id, 5 HTML5 player error, 100 removed or private, 101 and 150 embedding not allowed. */
 function reasonOfCode(code: number): StageFailReason {
   if (code === 2) return 'invalid';
@@ -130,35 +122,6 @@ function attempt(action: () => void): void {
   }
 }
 
-/**
- * What the slot shows is not what the player says: the two differ for OVERLAY_SETTLE_MS after every start,
- * the first and each pass of the loop (YouTube draws its title bar and a pause button for 3 to 4 s each time).
- */
-function createReveal(onPlaying: ((playing: boolean) => void) | undefined, isDone: () => boolean) {
-  let playing = false;
-  let revealed = false;
-  let settleTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const reveal = (next: boolean): void => {
-    if (isDone() || revealed === next) return;
-    revealed = next;
-    onPlaying?.(next);
-  };
-
-  return {
-    setPlaying(next: boolean): void {
-      if (isDone() || playing === next) return;
-      playing = next;
-      clearTimeout(settleTimer);
-      if (!next) reveal(false);
-      else settleTimer = setTimeout(() => reveal(true), OVERLAY_SETTLE_MS);
-    },
-    dispose(): void {
-      clearTimeout(settleTimer);
-    },
-  };
-}
-
 /** One more pass from the start, so the loop never shows YouTube's end screen. */
 function restart(target: YouTubePlayer): void {
   target.seekTo(0, true);
@@ -193,6 +156,8 @@ const setupOf = (videoId: string, origin: string): YouTubePlayerSetup => ({
 
 interface PlayheadHooks {
   onProgress: () => void;
+  /** One read of the playhead: whether it moved since the last one. */
+  onRead: (moved: boolean) => void;
   /** The poster goes up (`true`) before a wrap, or comes down (`false`) because no wrap is coming. */
   onEarly: (up: boolean) => void;
   onWrap: () => void;
@@ -260,6 +225,7 @@ function createPlayhead(hooks: PlayheadHooks, current: () => YouTubePlayer | nul
           if (wrapped) early.wrapped();
           // The real player loops with no ENDED and the poster must be up before its black frame and spinner: so it goes up just before the end.
           attempt(() => early.read(time, target.getDuration?.() ?? 0, playing, Date.now()));
+          hooks.onRead(time !== lastTime);
           if (time === lastTime) return;
           // A playhead that jumped back while playing is a loop that sent no state the guard heard.
           if (wrapped && playing) hooks.onWrap();
@@ -273,6 +239,13 @@ function createPlayhead(hooks: PlayheadHooks, current: () => YouTubePlayer | nul
     },
   };
 }
+
+const hooksOf = (view: Reveal, onProgress: () => void): PlayheadHooks => ({
+  onProgress,
+  onRead: (moved) => (moved ? view.moved() : view.still()),
+  onEarly: (up) => view.setPlaying(!up),
+  onWrap: () => view.setPlaying(true),
+});
 
 /**
  * Plays a YouTube video muted and looping in `place`, and reports the first
@@ -288,8 +261,7 @@ export function guardPlayer(place: PlayerPlace, videoId: string, options: Player
   let ready = false;
   let player: YouTubePlayer | null = null;
   const view = createReveal(options.onPlaying, () => done);
-  const hooks = { onProgress: () => stall.arm(), onEarly: (up: boolean) => view.setPlaying(!up), onWrap: () => view.setPlaying(true) };
-  const playhead = createPlayhead(hooks, () => player);
+  const playhead = createPlayhead(hooksOf(view, () => stall.arm()), () => player);
 
   const finish = (reason: StageFailReason | null): void => {
     if (done) return;
@@ -333,7 +305,7 @@ export function guardPlayer(place: PlayerPlace, videoId: string, options: Player
       playhead.mark(target);
       return;
     }
-    if (event.data === PLAYER_STATE.buffering) return;
+    if (event.data === PLAYER_STATE.buffering) return view.still();
     // Anything else (the end of a pass, a pause, a cue) hides the player at once, so its end screen never shows.
     view.setPlaying(false);
     if (event.data === PLAYER_STATE.ended) {

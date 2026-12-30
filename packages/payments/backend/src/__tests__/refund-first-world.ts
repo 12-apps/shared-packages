@@ -14,7 +14,7 @@ import { createPrismaRefundRetryStore, type RefundRetryDelegate } from '../prism
  */
 
 export const SEC = 1_000;
-const MIN = 60 * SEC;
+export const MIN = 60 * SEC;
 const T0 = Date.parse('2026-12-23T15:00:00.000Z');
 export const CAPTURE = 7_100;
 
@@ -124,16 +124,18 @@ function fakeTable() {
         const wanted = uniqueOf(args.where.provider_providerChargeId_subject);
         return visible().find((row) => uniqueOf(row) === wanted) ?? null;
       },
-      async findMany({ where, take }: { where: Record<string, unknown>; take?: number }) {
+      async findMany({ where, orderBy, take }: { where: Record<string, unknown>; orderBy?: { nextAt: 'asc' | 'desc' }; take?: number }) {
         alive();
+        const how = where.settledHow as null | { in: unknown[] } | undefined;
         const due = where.nextAt as { lte: Date } | undefined;
         return visible()
           .filter((row) =>
             due
-              ? row.settledAt === null && row.exhausted === false && row.nextAt !== null && (row.nextAt as Date) <= due.lte
+              ? row.settledAt === null && row.exhausted === false && row.nextAt !== null && (row.nextAt as Date) <= due.lte &&
+                (how === undefined || (how === null ? row.settledHow === null : how.in.includes(row.settledHow)))
               : row.merchantId === where.merchantId && row.reference === where.reference,
           )
-          .sort((a, b) => Number(a.nextAt) - Number(b.nextAt))
+          .sort((a, b) => (orderBy?.nextAt === 'desc' ? -1 : 1) * (Number(a.nextAt) - Number(b.nextAt)))
           .slice(0, take);
       },
       async create({ data }: { data: Record<string, unknown> }) {

@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { Image, View } from 'react-native';
+import { Image, View, type ImageLoadEvent } from 'react-native';
 
-import { BACKDROP_BLEED, BACKDROP_BLUR, BACKDROP_BRIGHTNESS, BACKDROP_DOWNSCALE, STAGE_IMAGE_TEST_ID } from './MediaStage.metrics';
+import type { StageShape } from './MediaStage.base';
+import { BACKDROP_BLEED, BACKDROP_BLUR, BACKDROP_BRIGHTNESS, BACKDROP_DOWNSCALE, shapeOf, STAGE_IMAGE_TEST_ID } from './MediaStage.metrics';
 import type { StageImageProps } from './MediaStage.types.native';
 import { appSight } from './screen-sight.native';
 import { FILL, sightStyle, spokenAs } from './stage-view.native';
@@ -38,9 +39,11 @@ function useImageLoad({ src, stallSeconds, onLoad, onFail }: StageImageProps) {
     clock.arm();
     return clock.dispose;
   }, [waiting, src, fail, latest]);
-  const succeed = (): void => {
+  const succeed = ({ nativeEvent }: ImageLoadEvent): void => {
     setLoaded(true);
-    latest.current.onLoad?.();
+    // React Native Web, which draws the native stories, sends the browser's event: no source in it.
+    const source: Partial<StageShape> | undefined = nativeEvent.source;
+    latest.current.onLoad?.(shapeOf(source?.width ?? 0, source?.height ?? 0));
   };
   return { over, fail, succeed };
 }

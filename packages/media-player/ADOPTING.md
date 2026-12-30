@@ -19,6 +19,8 @@ Adopting it is an import and a sized parent.
 3. **Give the slot a size.** It fills its parent; a parent with no height shows
    nothing. Never size it with viewport or container units on an old TV box.
 4. **Always pass a poster.** It is a video's blur source, an image's loading picture and both's failure picture.
+   YouTube is the exception: with no poster the slot draws the video's own thumbnail and learns
+   the video's shape from it, so a vertical video has no black bars. With yours the frame is 16:9.
 5. **Pick `stallSeconds` for your network.** There is no default.
 6. **Say what the picture is.** `alt` is yours and in your language; empty is decorative.
 7. **Serve a format the box decodes.** A source the engine cannot decode is an `error`.

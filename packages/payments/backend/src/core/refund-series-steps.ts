@@ -1,7 +1,7 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, type RefundRetryState } from './refund-retry';
 import type { RefundSeriesView, RunOneResult } from './refund-series';
 import { adopt, attempt, claimExpiry, consult, deadline, markedClaim, report, settle, withState, type SeriesContext } from './refund-series-attempt';
-import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
+import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf, unclaimedRefusal } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 import { dueToTell, pressClosed, runUntold, untold } from './refund-series-told';
 
@@ -9,13 +9,6 @@ import { dueToTell, pressClosed, runUntold, untold } from './refund-series-told'
  * The store refund retrier's steps (FUT-4740), one function each over the
  * retrier's context; `refund-series.ts` holds the contract and binds them.
  */
-
-/**
- * Attempts per sweep tick. Each is bounded by ONE deadline (90 s) shared by its
- * consult and its cancel, so two fit inside the sweep's 5-minute lease with
- * room to spare (FUT-4740 review B1); the next tick takes the rest.
- */
-const SWEEP_BATCH = 2;
 
 /** The fields of a fresh series on `key`. */
 function rowFields(key: RefundSeriesKey) {
@@ -58,7 +51,7 @@ export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: Refu
 
 /** The series is out of attempts, for a person; a part no attempt of which got to its send keeps saying so, and a press may send it. */
 async function giveUp(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
-  const refusal = claimed.refusal ?? (isPart(claimed) ? null : 'UNKNOWN');
+  const refusal = unclaimedRefusal(claimed);
   const saved = await ctx.store.saveIf(
     { ...claimed, refusal, exhausted: true, nextAt: null, claimedAt: null, reported: true },
     claimed.version,
@@ -87,7 +80,7 @@ function dueOn(row: RefundSeriesRow, now: Date, byKey: boolean): ReturnType<type
 }
 
 /** Claim `row` and run what is due on it; false when nothing was, a sibling goes first, or another writer won the claim. */
-async function runRow(ctx: SeriesContext, row: RefundSeriesRow, byKey = false): Promise<boolean> {
+export async function runRow(ctx: SeriesContext, row: RefundSeriesRow, byKey = false): Promise<boolean> {
   if (untold(row)) return runUntold(ctx, row);
   const now = ctx.clock();
   const due = dueOn(row, now, byKey);
@@ -106,13 +99,6 @@ async function runRow(ctx: SeriesContext, row: RefundSeriesRow, byKey = false): 
   if (!claimed) return false;
   await (due === 'CLOSE' ? close(ctx, claimed) : attempt(ctx, claimed, { siblings, before: row, stored: row }));
   return true;
-}
-
-/** The sweep: run the attempts that are due. Answers how many were looked at. */
-export async function runDue(ctx: SeriesContext, limit = SWEEP_BATCH): Promise<number> {
-  const rows = await ctx.store.due(ctx.clock(), limit);
-  for (const row of rows) await runRow(ctx, row);
-  return rows.length;
 }
 
 /** Run the ONE series of `key` now, as the sweep would (FUT-8466); the row is read again, for the host to see how it ended. */
