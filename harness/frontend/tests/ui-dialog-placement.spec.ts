@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 /** FUT-9457: `placeByWidth()` through the PUBLISHED web build, measured in a browser. */
 for (const { at, window, box } of [
@@ -50,3 +50,53 @@ for (const [width, height] of [[360, 740], [768, 900], [1280, 800]] as const) {
     });
   }
 }
+
+/** FUT-9458: the two named columns and the footer that folds. */
+test('from 900px the columns stand side by side, with the close button in the content column', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#/ui-dialog-placement?body=columns&own=1');
+  await page.getByTestId('placement-open').click();
+  const paper = page.getByRole('dialog');
+  const boxOf = async (at: Locator) => (await at.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  await expect(paper.getByRole('button', { name: 'Add' })).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const [media, content, close, add] = await Promise.all(
+        [paper.getByTestId('placement-media'), paper.getByTestId('placement-content'), paper.getByRole('button', { name: 'Close' }), paper.getByRole('button', { name: 'Add' })].map(boxOf),
+      );
+      return {
+        sideBySide: media.x + media.width === content.x && media.y === content.y,
+        footerUnderMedia: add.y >= media.y + media.height && add.x + add.width <= content.x,
+        closeOverContent: close.x >= content.x && close.y < content.y + 40 && close.x + close.width <= content.x + content.width,
+      };
+    })
+    .toEqual({ sideBySide: true, footerUnderMedia: true, closeOverContent: true });
+});
+
+test('under 900px a folded footer is out of reach and still mounted', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto('/#/ui-dialog-placement?body=columns&fold=1');
+  await page.getByTestId('placement-open').click();
+  const paper = page.getByRole('dialog');
+  const add = paper.getByRole('button', { name: 'Add', includeHidden: true });
+  await expect(add).toBeAttached();
+  await expect(add).toBeHidden();
+  await page.setViewportSize({ width: 900, height: 900 });
+  await expect(add).toBeVisible();
+});
+
+test('under 900px the columns stack and scroll from end to end', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/#/ui-dialog-placement?body=columns');
+  await page.getByTestId('placement-open').click();
+  const paper = page.getByRole('dialog');
+  const first = paper.getByText('Line 1:');
+  const last = paper.getByText('Line 60:');
+  await expect(first).toBeAttached();
+  await paper.hover();
+  await page.mouse.wheel(0, 20000);
+  await expect(last).toBeInViewport();
+  await expect(paper.getByRole('button', { name: 'Add' })).toBeInViewport({ ratio: 1 });
+  await page.mouse.wheel(0, -20000);
+  await expect(first).toBeInViewport();
+});
