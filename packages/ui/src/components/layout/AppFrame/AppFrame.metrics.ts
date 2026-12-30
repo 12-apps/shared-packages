@@ -55,3 +55,15 @@ export function appFrameEndBleed(gutter: string): { mr: string; pr: string } {
   const beyond = `max(0px, ${gutter} - var(${APP_FRAME_END_ROOM_VAR}, 0px))`;
   return { mr: `calc(-1 * ${beyond})`, pr: beyond };
 }
+
+/**
+ * The end-side bleed of a band that runs to Main's very edge, under its end
+ * room too: `mr` pulls the band out by the larger of `gutter` (a CSS length)
+ * and the room, and `pr` puts that much back, so the band's ground reaches the
+ * edge while its content stays clear of the room. With no room it is the plain
+ * gutter. `Box`'s `bleed="end"` and the DataViews bands write it.
+ */
+export function appFrameEndBleedUnder(gutter: string): { mr: string; pr: string } {
+  const end = `max(${gutter}, var(${APP_FRAME_END_ROOM_VAR}, 0px))`;
+  return { mr: `calc(-1 * ${end})`, pr: end };
+}

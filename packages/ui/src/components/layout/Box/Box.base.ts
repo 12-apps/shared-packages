@@ -327,6 +327,16 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * there it keeps its room (see NATIVE-NOTES). A `below` entry takes it too.
    */
   takesNoRoom?: boolean;
+  /**
+   * `'end'`: the box runs out through the END gutter of the `AppFrame.Main` it
+   * sits in, to Main's very edge, under Main's `endRoom` too (a ground, a map or
+   * a bar drawn edge to edge, under a tab the host floats there), and pads its
+   * content back by that much, so nothing in it rests under the room. The
+   * amount is the larger of the page gutter (`APP_FRAME_GUTTER`, per
+   * breakpoint) and Main's end room. It wins over `mr` and `pr`. With no room
+   * it is the plain gutter; native draws it inside a `Main` only.
+   */
+  bleed?: 'end';
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
@@ -393,7 +403,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'bleed', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

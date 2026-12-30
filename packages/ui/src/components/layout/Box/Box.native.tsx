@@ -36,6 +36,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { onOwnFill } from '../../../tokens/page-around';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
+import { AppFrameEndGutter } from '../AppFrame/app-frame-end-gutter.native';
 
 // The scroller fills the box, and its content is at least the box's height, as
 // the web's single scrolling element lays its children out against its own. Its
@@ -302,6 +303,12 @@ function scrollerWidth(insets: HorizontalInsets | null, outer: number | null, ar
 /** A ground the caller's own `style` paints: `Box` does not know what it is. */
 const styledFill = (style: BoxProps['style']): boolean => ![undefined, 'transparent'].includes(StyleSheet.flatten(style)?.backgroundColor as string | undefined);
 
+/** `bleed="end"`: out through the `AppFrame.Main` end gutter around it, and padded back; nothing outside a Main. */
+function useEndBleed(bleed: BoxBaseProps['bleed']): NativeBoxLayout {
+  const gutter = React.useContext(AppFrameEndGutter);
+  return bleed === 'end' && gutter !== null ? { marginRight: -gutter, paddingRight: gutter } : {};
+}
+
 /** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
@@ -312,7 +319,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout) };
+  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useEndBleed(layout.bleed) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);
