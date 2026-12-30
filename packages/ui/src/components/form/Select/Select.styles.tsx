@@ -19,7 +19,7 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { edgeOnPaint, type Paints } from '../../../tokens/painted-ground';
+import { edgeOnPaint, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleGradient, roleHalo } from '../../../tokens/role-paint';
 import { activeEdge, disabledGradient, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
 
@@ -139,6 +139,13 @@ const variantStyles = (theme: Theme, variant: SelectProps['variant']): CSSObject
 /** What the field paints under its words; the `default` one paints nothing. */
 const paintsOf = (theme: Theme, variant: SelectProps['variant']): Paints => (variant === 'default' ? [] : fieldPaints(theme, variant));
 
+/** The arrow, on what the field paints inside a filled `Box`. Anywhere else, and disabled, it keeps MUI's ink. */
+const arrowStyles = (theme: Theme, paints: Paints): CSSObject => {
+  const { active } = theme.palette.action;
+  const color = iconOnPaint(theme, active, paints);
+  return color === active ? {} : { '& .MuiSelect-icon:not(.Mui-disabled), & .MuiAutocomplete-popupIndicator:not(.Mui-disabled)': { color } };
+};
+
 const StyledFormControl = styled(FormControl, {
   shouldForwardProp: (prop) =>
     prop !== 'customVariant' && prop !== 'fieldSize' && prop !== 'glow' && prop !== 'pulse',
@@ -153,6 +160,7 @@ const StyledFormControl = styled(FormControl, {
   ...fieldControlStyles(theme, fieldSize),
   ...placeholderStyles(theme, paintsOf(theme, customVariant)),
   ...errorWordStyles(theme, paintsOf(theme, customVariant)),
+  ...arrowStyles(theme, paintsOf(theme, customVariant)),
   ...(glow ? glowStyles(theme) : {}),
   ...(pulse ? pulseStyles(theme, fieldSize) : {}),
   '& .MuiOutlinedInput-root': {

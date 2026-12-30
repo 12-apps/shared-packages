@@ -1,5 +1,6 @@
 import type { InputVariant } from './Input.base';
 import { decomposeColor, recomposeColor } from '../../../tokens/color';
+import { glassPaper } from '../../../tokens/field-glass';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
@@ -234,6 +235,10 @@ export const INPUT_GLASS = {
   hoverBorderAlpha: 0.3,
   focusRing: { width: 2, alpha: 0.1 },
 } as const;
+
+/** What a `glass` field paints in one state, on either renderer. */
+export const glassTint = (theme: Parameters<typeof glassPaper>[0], state: keyof typeof INPUT_GLASS.background): string =>
+  glassOf({ color: glassPaper(theme, Object.values(INPUT_GLASS.background)), share: INPUT_GLASS.background[state] });
 
 /** `gradient`: a 135° fill between the two brand hues, inside a 2px masked ring. */
 export const INPUT_GRADIENT = {

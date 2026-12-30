@@ -1,0 +1,103 @@
+/**
+ * The glass of a field gives way inside a filled `Box` only where no ink reads on both halves of its label (FUT-8240).
+ * The web reads the tint through `Input.styles` and native through `Input.look.native`: both are asked here.
+ */
+import { createTheme } from '@mui/material/styles/index.js';
+import { describe, expect, it } from 'vitest';
+
+import { exactSeen } from './measure';
+import { fieldLook } from '../../components/form/Input/Input.look.native';
+import { INPUT_GLASS } from '../../components/form/Input/Input.metrics';
+import { fieldPaints, fieldTints } from '../../components/form/Input/Input.styles';
+import { selectLook } from '../../components/form/Select/Select.look.native';
+import { wordsAsTyped } from '../../components/layout/Box/box-colors';
+import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
+import { ABSOLUTE_INK } from '../absolute-ink.core';
+import { fieldLabelInk } from '../field-label';
+import { glassOf } from '../glass';
+import { paintedOver } from '../hold-contrast';
+import { iconOnPaint, wordOnPaint } from '../painted-ground';
+import { createUiTheme } from '../theme';
+
+const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818CF8', '#0F766E', '#B91C1C', '#F59E0B', '#7C3AED', '#0284C7', '#4B5563', '#EA580C', '#111827', '#84CC16'];
+const STATES = ['rest', 'hover', 'focused'] as const;
+const CASES = (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].map((text) => ({ mode, text })));
+
+/** Every fill a `Box` lays under a field in one mode, with the theme it hands on, on the web and on native. */
+const filled = ({ mode, text }: (typeof CASES)[number]) =>
+  PRIMARIES.flatMap((primary) => {
+    const page = { ...createUiTheme({ mode, palette: { primary } }), contrast: { text } };
+    const web = Object.assign(createTheme(muiThemeOptionsFrom(page)), { contrast: { text } });
+    const { palette } = page;
+    return [palette.primary.main, palette.success.main, palette.text.primary].map((typed) => {
+      const fill = paintedOver([typed], [palette.background.paper])[0] ?? typed;
+      return { name: `${primary} on ${fill}`, fill, paper: palette.background.paper, ui: wordsAsTyped(page, fill), mui: wordsAsTyped(web, fill) };
+    });
+  });
+
+type Filled = ReturnType<typeof filled>[number];
+
+const tintsOf = (color: string): string[] => STATES.map((state) => glassOf({ color, share: INPUT_GLASS.background[state] }));
+/** The most one ink reads on the fill and on every one of `tints` over it. */
+const most = (fill: string, tints: readonly string[]): number =>
+  Math.max(...Object.values(ABSOLUTE_INK).map((ink) => Math.min(...[fill, ...paintedOver(tints, [fill])].map((ground) => exactSeen(ink, ground)))));
+const drawn = ({ mui }: Pick<Filled, 'mui'>): string[] => STATES.flatMap((state) => fieldTints(mui, 'glass', state));
+
+describe.each(CASES)('the glass of a field inside a filled Box, by $mode at $text', (at) => {
+  const cases = filled(at);
+
+  it('is the paper of the theme wherever an ink reads on both halves, and gives way nowhere else', () => {
+    const moved = cases.filter(({ fill, paper }) => most(fill, tintsOf(paper)) < at.text);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.length).toBeLessThan(cases.length);
+    for (const one of cases) {
+      const own = tintsOf(one.paper);
+      if (moved.includes(one)) expect(most(one.fill, drawn(one)), one.name).toBeGreaterThanOrEqual(most(one.fill, own));
+      else expect(drawn(one), one.name).toEqual(own);
+    }
+  });
+
+  it('leaves the focused label an ink that reads on both halves, or no lower than the paper of the theme does where none can', () => {
+    for (const { name, fill, paper, mui } of cases) {
+      const tint = fieldTints(mui, 'glass', 'focused');
+      const ink = fieldLabelInk(mui, tint);
+      const least = most(fill, []) < at.text ? most(fill, tintsOf(paper)) : at.text;
+      for (const half of [fill, ...paintedOver(tint, [fill])]) expect(exactSeen(ink, half), name).toBeGreaterThanOrEqual(least - 0.005);
+    }
+  });
+
+  it('never takes the value on the glass under the number and lower than the paper of the theme does', () => {
+    const least = (ink: string, grounds: readonly string[]): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
+    for (const { name, fill, paper, mui } of cases) {
+      const own = tintsOf(paper).map((tint) => paintedOver([tint], [fill]));
+      const { white, black } = ABSOLUTE_INK;
+      const typed = least(white, own.flat()) > least(black, own.flat()) ? white : black;
+      const value = wordOnPaint(mui, mui.palette.text.primary, fieldPaints(mui, 'glass'));
+      drawn({ mui }).forEach((tint, state) =>
+        expect(least(value, paintedOver([tint], [fill])), name).toBeGreaterThanOrEqual(Math.min(at.text, least(typed, own[state] ?? [])) - 0.005));
+    }
+  });
+
+  it.each(['glass', 'gradient', undefined] as const)('draws the arrow of a %s Select so it stands out on what the field paints, on the web and on native', (variant) => {
+    for (const { name, fill, ui, mui } of cases) {
+      const icon = iconOnPaint(mui, mui.palette.action.active, fieldPaints(mui, variant));
+      const tints = fieldPaints(mui, variant).flat();
+      for (const ground of tints.length > 0 ? paintedOver(tints, [fill]) : [fill]) expect(exactSeen(icon, ground), name).toBeGreaterThanOrEqual(2.995);
+      const native = selectLook(ui, variant ?? 'default', 'md', { focused: false, error: false, disabled: false });
+      const under = [native.box.backgroundColor].flatMap((tint) => (typeof tint === 'string' && tint !== 'transparent' ? paintedOver([tint], [fill]) : [fill]));
+      for (const ground of under) expect(exactSeen(native.icon, ground), name).toBeGreaterThanOrEqual(2.995);
+    }
+  });
+
+  it('is one tint on the web and on native', () => {
+    for (const one of cases) {
+      const native = [false, true].map((focused) => fieldLook(one.ui, 'glass', 'md', { focused, error: false, disabled: false }).box.backgroundColor);
+      expect(native, one.name).toEqual([drawn(one)[0], drawn(one)[2]]);
+    }
+  });
+});
+
+it.each(['light', 'dark'] as const)('is the paper of the theme on the page, by %s', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, palette: { primary: '#6366F1' } })));
+  expect(STATES.flatMap((state) => fieldTints(theme, 'glass', state))).toEqual(tintsOf(theme.palette.background.paper));
+});

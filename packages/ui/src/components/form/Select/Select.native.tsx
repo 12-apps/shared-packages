@@ -114,7 +114,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
       <Icon
         name="ArrowDropDown"
         size={SELECT_ICON.size}
-        color={disabled ? theme.palette.action.disabled : theme.palette.action.active}
+        color={look.icon}
         testID={`${testID}-icon`}
         style={[
           { marginLeft: look.iconGap },

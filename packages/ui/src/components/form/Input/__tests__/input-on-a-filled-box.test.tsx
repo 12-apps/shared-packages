@@ -18,7 +18,7 @@ import { Box } from '../../../layout/Box/Box';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Select } from '../../Select/Select';
 import { Input } from '../Input';
-import { fieldTints } from '../Input.styles';
+import { fieldPaints, fieldTints } from '../Input.styles';
 
 /** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
 afterEach(() => new Promise((done) => setTimeout(done)));
@@ -37,6 +37,12 @@ const themeOf = (mode: 'light' | 'dark', text: number) =>
 /** The most any ink reaches on `ground`: a brand's fill stays as typed, and a middle one leaves no room for 7. */
 const best = (ground: string): number => Math.max(exactSeen('#000', ground), exactSeen('#fff', ground));
 
+/** The theme a part finds inside the filled `Box`. */
+const onFill = (theme: Theme): Theme =>
+  renderHook(() => useTheme(), {
+    wrapper: ({ children }) => <ThemeProvider theme={theme}><Box bg="primary">{children}</Box></ThemeProvider>,
+  }).result.current;
+
 describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as const)('in %s at %s', (mode, text) => {
   const theme = themeOf(mode, text);
   const fill = theme.palette.primary.main;
@@ -48,7 +54,7 @@ describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as cons
 
   it.each(VARIANTS)('reads the value, prefix, label and hint of the %s field', (variant) => {
     inBox(<Input variant={variant} label="Street" helperText="Hint" defaultValue="Elm" startAdornment="No." />);
-    const painted = (['rest', 'hover', 'focused'] as const).flatMap((state) => fieldTints(theme, variant, state)).map((tint) => laid(tint, fill));
+    const painted = (['rest', 'hover', 'focused'] as const).flatMap((state) => fieldTints(onFill(theme), variant, state)).map((tint) => laid(tint, fill));
     const { primary, secondary } = theme.palette.text;
     for (const ground of painted.length > 0 ? painted : [fill]) {
       keeps(screen.getByLabelText('Street'), primary, ground);
@@ -64,13 +70,16 @@ describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as cons
     holds(screen.getByText('Street', { selector: 'label' }), fill);
     holds(screen.getByText('Hint'), fill);
   });
-});
 
-/** The theme a part finds inside the filled `Box`. */
-const onFill = (theme: Theme): Theme =>
-  renderHook(() => useTheme(), {
-    wrapper: ({ children }) => <ThemeProvider theme={theme}><Box bg="primary">{children}</Box></ThemeProvider>,
-  }).result.current;
+  it.each(['default', 'glass', 'gradient'] as const)('draws the arrow of a %s Select, a menu or a search box, so it stands out', (variant) => {
+    const options = [{ value: 'a', label: 'Elm' }];
+    const { container } = inBox(<><Select variant={variant} label="Menu" options={options} /><Select searchable variant={variant} label="Search" options={options} /></>);
+    const tints = fieldPaints(onFill(theme), variant === 'default' ? undefined : variant).flat().map((tint) => laid(tint, fill));
+    const arrows = [...container.querySelectorAll<HTMLElement>('.MuiSelect-icon, .MuiAutocomplete-popupIndicator')];
+    expect(arrows).toHaveLength(2);
+    for (const arrow of arrows) for (const ground of tints.length > 0 ? tints : [fill]) expect(exactSeen(drawnColor(arrow), ground)).toBeGreaterThanOrEqual(2.995);
+  });
+});
 
 it('leaves a disabled field to MUI, and lets the tones win', () => {
   const theme = themeOf('dark', 4.5);

@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import {
   FILLED_WASH,
   FLOATING_LABEL,
+  glassTint,
   INPUT_BORDER,
   INPUT_GLASS,
   INPUT_GLOW,
@@ -97,9 +98,6 @@ export const inputRadiusStyles = (theme: Theme, variant?: InputVariant): CSSObje
   if (variant === 'filled') return { borderTopLeftRadius: radius, borderTopRightRadius: radius };
   return { borderRadius: radius };
 };
-
-/** The paper a `glass` field lets through in one state. */
-const glassTint = (theme: Theme, state: FieldTint): string => glassOf({ color: theme.palette.background.paper, share: INPUT_GLASS.background[state] });
 
 /** The grey a `filled` field paints in one state. */
 const filledTint = (theme: Theme, state: FieldTint): string => glassOf({ color: theme.palette.action.hover, share: FILLED_WASH[state] });

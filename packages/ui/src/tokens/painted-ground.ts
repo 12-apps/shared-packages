@@ -18,7 +18,7 @@ import { type PaintedRole, roleMark, roleWord } from './role-paint';
 export type Paints = readonly InkLayer[];
 
 /** The fill of the `Box` around, or nothing where the page lies around. */
-const fillOf = (theme: InkTheme): readonly string[] | undefined => (isAsTyped(theme) ? fillAround(theme) : undefined);
+export const fillOf = (theme: InkTheme): readonly string[] | undefined => (isAsTyped(theme) ? fillAround(theme) : undefined);
 
 /** `paints` as they are seen over `around`. A colour no ratio can be read from is left out. */
 const laidOn = (around: readonly string[], paints: Paints): readonly string[] =>
@@ -29,6 +29,10 @@ const laidOn = (around: readonly string[], paints: Paints): readonly string[] =>
 
 /** Every colour seen under an ink: `paints` at their own alpha over the fill of the `Box` around, or over the theme's plain surfaces. */
 export const groundPainted = (theme: InkTheme, paints: Paints = []): readonly string[] => laidOn(fillOf(theme) ?? plainSurfaces(theme), paints);
+
+/** The number an ink on `paints` is held at. Under an opaque paint nothing of the brand around is left, and its words are a text's. */
+export const numberPainted = (theme: InkTheme, paints: Paints): keyof UiContrast =>
+  (fillOf(theme) && paints.flat().every(isTranslucent) ? theme.paintedOn?.as : undefined) ?? 'text';
 
 export interface PaintedInk {
   /** The ink wanted, as the theme gives it. */
@@ -48,8 +52,7 @@ const answers = remember<string>(500);
 
 const calculated = (theme: InkTheme, { ink, paints = [], typed = ink, as, straddles, fades = 1 }: PaintedInk): string => {
   const around = groundPainted(theme);
-  // Under an opaque paint nothing of the brand around is left, and its words are a text's.
-  const number = as ?? (fillOf(theme) && paints.flat().every(isTranslucent) ? theme.paintedOn?.as : undefined) ?? 'text';
+  const number = as ?? numberPainted(theme, paints);
   const min = resolveContrast(theme.contrast)[number];
   const seen = around.flatMap((bare) => [...(straddles ? [bare] : []), ...laidOn([bare], paints)].map((ground) => ({ bare, ground })));
   const reads = (shade: string, { bare, ground }: { bare: string; ground: string }, share = fades): number => {
@@ -98,6 +101,10 @@ export const markOnPaint = (theme: InkTheme, role: PaintedRole, paints: Paints =
   const mark = roleMark(theme, role);
   return fillOf(theme) ? inkOnPaint(theme, { ink: mark, paints, typed: role.main, as: 'nonText' }) : mark;
 };
+
+/** `ink` for a plain mark with no role (the arrow of a select) on what a part paints inside a filled `Box`. On the page it is returned as it is. */
+export const iconOnPaint = (theme: InkTheme, ink: string, paints: Paints): string =>
+  fillOf(theme) ? inkOnPaint(theme, { ink, paints, as: 'nonText' }) : ink;
 
 /** `role` as the line round a part inside a filled `Box`, which lies between the fill and what the part `paints`. */
 export const markedEdge = (theme: InkTheme, role: PaintedRole, paints: Paints = []): string => edgeOnPaint(theme, roleMark(theme, role), paints, role.main);

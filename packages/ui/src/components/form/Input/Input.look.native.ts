@@ -7,11 +7,11 @@ import {
   INPUT_MUI_SIZE,
   INPUT_BORDER,
   INPUT_FONT_SIZE,
-  INPUT_GLASS,
   INPUT_GRADIENT,
   INPUT_LABEL,
   INPUT_LINE_HEIGHT,
   UNDERLINE_COLOR,
+  glassTint,
   inputPadding,
   placeholderInk,
 } from './Input.metrics';
@@ -172,10 +172,7 @@ function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState)
     case 'filled':
       return glassOf({ color: theme.palette.action.hover, share: state.focused ? FILLED_WASH.focused : FILLED_WASH.rest });
     case 'glass':
-      return glassOf({
-        color: theme.palette.background.paper,
-        share: state.focused ? INPUT_GLASS.background.focused : INPUT_GLASS.background.rest,
-      });
+      return glassTint(theme, state.focused ? 'focused' : 'rest');
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient. A disabled field keeps the see-through
       // tint its disabled inks were read on: a solved tint is opaque, and they fade into it.
