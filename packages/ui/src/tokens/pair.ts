@@ -1,7 +1,7 @@
 import { alpha, getLuminance, isReadable, linearRgb } from './color';
 import type { UiContrast } from './contrast.core';
 import { type MovedGrounds, rgbaValues, worstRatio } from './hold-contrast';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 import { LIGHT_TEXT_PRIMARY } from './ink-over';
 import { allShades, firstAnswer } from './lightness';
 import { remember } from './remember';
@@ -212,6 +212,8 @@ export interface HeldSolid {
   readonly main: string;
   readonly contrastText: string;
   readonly hover: string;
+  /** Of a solved role alone: the edge its fill has to draw to be seen on the grounds asked for, `null` where it needs none. */
+  readonly outline?: string | null;
 }
 
 const solid = (role: TypedRole, grounds: readonly string[], ratios: PairContrast, ends?: Ends): HeldSolid => {

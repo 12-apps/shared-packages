@@ -11,7 +11,7 @@ import { headerInk } from './Chart.words';
 import { ChartContainer } from './ChartComposables';
 import { getSizeStyles, getVariantStyles } from './chart-internals';
 import { renderChartByType } from './chart-renderers';
-import { uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
 import { muiColor, rem } from '../../../tokens/scales';
 
 /**

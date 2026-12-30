@@ -1,5 +1,5 @@
 import type { SkeletonIntensity, SkeletonVariant } from './Skeleton.base';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 
 /**
  * THE NUMBERS BOTH `Skeleton` RENDERERS DRAW WITH.

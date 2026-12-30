@@ -2,7 +2,7 @@ import { alpha, darken, getContrastRatio, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { type DeclaredRole, declaredPair, hoverOf, statesInk, tintStep } from './declared-role';
 import { paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK } from './absolute-ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { remember } from './remember';
 

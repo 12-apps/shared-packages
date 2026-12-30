@@ -15,6 +15,7 @@ import { FISCAL_ISSUE } from "../manifest/permissions";
 import type { LookedUpDocument } from "../sidecar/types";
 import { FISCAL_CONTINGENCY_DEADLINE, FiscalContext, assertConfig, assertDraftFits, assertReason, issuerOf, totalsOf, xmlKeys } from "./context";
 import { FiscalDocumentError } from "./errors";
+import { giveUpContingency } from "./give-up";
 import { canTransition } from "./machine";
 import { type Deps, type FiscalDocumentsServiceConfig, createIssuingPoint, issuingProfile, requireDocument, saveProfile, uploadCertificate } from "./service-profile";
 import { settleNumber, settleWithXml, storeNfeProc } from "./settle";
@@ -352,6 +353,7 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
     issueOffline: issueOffline.bind(null, deps),
     takeOffline: takeOffline.bind(null, deps),
     resendContingency: resendContingency.bind(null, deps),
+    giveUpContingency: giveUpContingency.bind(null, deps),
     /** Cancel an authorised document. A refusal (late, say) answers the issuer's failure and changes nothing. */
     cancel: cancel.bind(null, deps),
     /**
@@ -394,6 +396,5 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
     },
   };
 }
-
 
 export type FiscalDocuments = ReturnType<typeof createFiscalDocuments>;

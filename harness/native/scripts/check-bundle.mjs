@@ -57,6 +57,8 @@ const MUST_CONTAIN = [
   // The mail preview page was bundled. It is one page for both platforms, so
   // the MUI and emotion lines below are what say it drew the native pieces.
   ['the @12-apps/notifications/email/previews/react page', 'email-preview-filter'],
+  // The feature flags page, one for both platforms too.
+  ['the @12-apps/feature-flags/react page', 'ff-flag-list'],
   // The column a toast stands in when no host is mounted. The host is one source
   // for both platforms, so the lines below say it drew the native pieces (FUT-7304).
   ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],

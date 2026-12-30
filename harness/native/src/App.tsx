@@ -14,6 +14,7 @@ import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
+import { FeatureFlagsSection } from './FeatureFlagsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { IntegrationLogView } from './IntegrationLogView';
@@ -42,6 +43,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'creatable-select': () => <CreatableSelectSections />,
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
+  'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
   'audit-trail': () => <AuditTrailView />,
   tutorial: () => <TutorialOverlaySection />,
@@ -105,7 +107,9 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
  * mounted at the root. `?view=notifications` is the bell, the panel and the
  * preferences screen of `@12-apps/notifications/react`, the same way, and `?view=rbac`
- * the roles, the roster and one member of `@12-apps/rbac/react`. The toast container and the
+ * the roles, the roster and one member of `@12-apps/rbac/react`.
+ * `?view=feature-flags` is the management screen of
+ * `@12-apps/feature-flags/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */

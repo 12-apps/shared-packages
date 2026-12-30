@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { DEFAULT_FRAME_HEIGHT, FRAME_HEIGHTS } from './Carousel.metrics';
 import type { CarouselProps } from './Carousel.types';
+import type { PartPaint } from '../../../tokens/page-around';
 import { accentFor, rem, sxRem } from '../../../tokens/scales';
 
 type Variant = NonNullable<CarouselProps['variant']>;
@@ -52,6 +53,25 @@ interface ContainerStyleInput {
   gradient: boolean;
 }
 
+/** How much of the paper a glass frame paints. */
+const glassShare = (glass: boolean): number => (glass ? 0.1 : 0.9);
+
+/** The two ends of a gradient frame's wash. */
+const washEnds = (theme: Theme, color: Color): readonly [string, string] => {
+  const { light, dark } = accentFor(theme, color);
+  return [alpha(light, 0.1), alpha(dark, 0.1)];
+};
+
+/** What the frame, and the card of a `cards` slide, paint under a slide's words. */
+export const slideGround = (
+  theme: Theme,
+  { variant, color, glass, gradient }: Pick<ContainerStyleInput, 'variant' | 'color' | 'glass' | 'gradient'>,
+): PartPaint => {
+  if (variant === 'glass') return { veil: true, paper: [glassShare(glass)] };
+  if (variant === 'gradient' && gradient) return { veil: true, layers: [washEnds(theme, color)] };
+  return { off: variant !== 'cards' };
+};
+
 /**
  * Each variant's own additions to the shared frame. The old switch re-spread the
  * same base, glow and pulse objects in all six arms before adding these; only
@@ -59,14 +79,14 @@ interface ContainerStyleInput {
  */
 const SURFACES: Record<Variant, (input: ContainerStyleInput) => CSSObject> = {
   glass: ({ theme, color, glass }) => ({
-    backgroundColor: alpha(theme.palette.background.paper, glass ? 0.1 : 0.9),
+    backgroundColor: alpha(theme.palette.background.paper, glassShare(glass)),
     backdropFilter: `blur(${rem(theme, 20)})`,
     border: `1px solid ${alpha(accentFor(theme, color).main, 0.2)}`,
   }),
 
   gradient: ({ theme, color, gradient }) => ({
     background: gradient
-      ? `linear-gradient(135deg, ${alpha(accentFor(theme, color).light, 0.1)}, ${alpha(accentFor(theme, color).dark, 0.1)})`
+      ? `linear-gradient(135deg, ${washEnds(theme, color).join(', ')})`
       : 'transparent',
   }),
 

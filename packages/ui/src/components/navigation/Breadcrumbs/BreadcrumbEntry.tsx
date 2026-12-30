@@ -14,7 +14,8 @@ import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX, CRUMB_GLASS } from './Breadcrum
 import { activeInk, breadcrumbLinkStyles } from './Breadcrumbs.styles';
 import type { BreadcrumbItem } from './Breadcrumbs.types';
 import type { BreadcrumbCopy } from '../../../copy';
-import { sheen, uiInk } from '../../../tokens/ink';
+import { uiInk } from '../../../tokens/ui-ink';
+import { sheen } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const BreadcrumbLink = styled(Link, {

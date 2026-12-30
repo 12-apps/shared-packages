@@ -42,6 +42,7 @@ export {
   resolveDensityFactor,
 } from './density.core';
 // The named colour sets a *.metrics.ts table reads (FUT-2593); no MUI behind them.
+export * from './absolute-ink.core';
 export * from './ink.core';
 // The contrast a theme declares (FUT-8028).
 export { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
