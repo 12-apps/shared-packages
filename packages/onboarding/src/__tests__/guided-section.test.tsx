@@ -40,13 +40,12 @@ describe("GuidedSection", () => {
 
   it("hands the start to a landing of the host's own, and hides the reset unless asked", async () => {
     const { flow, Provider, Section } = flowOnWeb();
-    render(
+    const { container } = render(
       <Provider initialState={null}>
         <Section {...flow} devReset={false} renderLanding={(start) => <button onClick={start}>Go</button>} />
       </Provider>,
     );
-    expect(screen.queryByText("Receive payments")).toBeNull();
-    expect(screen.queryByTestId("guided-dev-reset")).toBeNull();
+    expect(container.textContent).toBe("Go");
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(await screen.findByTestId("guided-step-connect")).toBeTruthy();
   });

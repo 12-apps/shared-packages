@@ -15,13 +15,13 @@ export const FRESH: OnboardingStateSnapshot = {
 
 /** A store that answers with what it was given, as the endpoints do. */
 export function memoryStore() {
-  let kept = FRESH;
-  const save = vi.fn<OnboardingStore["save"]>(async (patch) => {
-    kept = { ...kept, status: patch.status, step: patch.step ?? kept.step, data: { ...kept.data, ...patch.data } };
-    return kept;
-  });
-  const dismiss = vi.fn<OnboardingStore["dismiss"]>(async () => (kept = { ...kept, status: "dismissed" }));
-  const reset = vi.fn<OnboardingStore["reset"]>(async () => (kept = FRESH));
+  const kept: OnboardingStateSnapshot = { ...FRESH };
+  const keep = (next: Partial<OnboardingStateSnapshot>) => ({ ...Object.assign(kept, next) });
+  const save = vi.fn<OnboardingStore["save"]>(async (patch) =>
+    keep({ status: patch.status, step: patch.step ?? kept.step, data: { ...kept.data, ...patch.data } }),
+  );
+  const dismiss = vi.fn<OnboardingStore["dismiss"]>(async () => keep({ status: "dismissed" }));
+  const reset = vi.fn<OnboardingStore["reset"]>(async () => keep(FRESH));
   return { save, dismiss, reset };
 }
 
