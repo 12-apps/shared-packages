@@ -11,6 +11,7 @@
  *     ├──REPLACE──▶ REPLACED
  *     └──SIGN_OFFLINE──▶ CONTINGENCY ──AUTHORIZE | DENY | REJECT | RETRY──▶ …
  *                          ▲ REJECTED (contingency) ──RESIGN──┘
+ *                                   └──GIVE_UP──▶ ABANDONED
  * ```
  *
  * A document is one number, so going offline is a SECOND document on the
@@ -19,7 +20,9 @@
  * {@link FiscalDocumentError} `TRANSITION_REFUSED` and changes nothing:
  * `CANCELLED` is entered only from `AUTHORIZED`, and `AUTHORIZED` never from a
  * final state. A rejected contingency NFC-e is the one way back: the store
- * corrects it and it is signed again under the same number (`RESIGN`).
+ * corrects it and it is signed again under the same number (`RESIGN`) — or
+ * gives it up (`GIVE_UP`, FUT-9466): `ABANDONED` is final, no longer the
+ * subject's live document, and its number is never voided.
  *
  * `LINK_PAYMENT` records an event 110300 SEFAZ registered on an authorised
  * document (a payment transaction linked after the fact); it changes nothing.
@@ -56,10 +59,14 @@ export const DOCUMENT_TRANSITIONS: Readonly<Record<DocumentEventKind, readonly F
   RELEASE: ANY,
   WARN: ["CONTINGENCY"],
   LINK_PAYMENT: ["AUTHORIZED"],
+  GIVE_UP: ["REJECTED"],
 };
 
-/** The states nothing but a lookup, a cancel or an inutilization of the number may follow. */
-export const FINAL_STATUSES: readonly FiscalDocumentStatus[] = ["REJECTED", "DENIED", "CANCELLED", "REPLACED"];
+/**
+ * The states nothing but a lookup, a cancel or an inutilization of the number may follow.
+ * `ABANDONED` (a given-up contingency NFC-e) is followed by nothing at all: it is not in `ANY`.
+ */
+export const FINAL_STATUSES: readonly FiscalDocumentStatus[] = ["REJECTED", "DENIED", "CANCELLED", "REPLACED", "ABANDONED"];
 
 export interface Transition {
   readonly document: FiscalDocument;
