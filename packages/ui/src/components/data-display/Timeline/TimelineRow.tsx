@@ -19,6 +19,7 @@ import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import type { TimelineItem } from './Timeline.types';
 import { onMedia, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { OnPage } from '../../../platform/on-page';
 
 const slideInAnimation = (theme: Theme) =>
   keyframes`from { opacity: 0; transform: translateX(${rem(theme, M.slide.fromX)}); } to { opacity: 1; transform: translateX(0); }`;
@@ -258,38 +259,40 @@ const TimelineRowCard: React.FC<{
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
 }> = ({ item, variant, isClickable, isExpanded, reduced, onItemClick, onExpandClick, labels }) => (
-  <TimelineCard
-    timelineVariant={variant}
-    isClickable={isClickable}
-    onClick={onItemClick ? () => onItemClick(item) : undefined}
-    sx={reduced ? { transition: 'none' } : undefined}
-    role="article"
-    aria-label={labels.item(item.title)}
-    data-testid="timeline-card"
-  >
-    <CardContent>
-      <Stack spacing={1}>
-        <TimelineCardHeader
-          item={item}
-          variant={variant}
-          isExpanded={isExpanded}
-          reduced={reduced}
-          onExpandClick={onExpandClick}
-          labels={labels}
-        />
+  <OnPage>
+    <TimelineCard
+      timelineVariant={variant}
+      isClickable={isClickable}
+      onClick={onItemClick ? () => onItemClick(item) : undefined}
+      sx={reduced ? { transition: 'none' } : undefined}
+      role="article"
+      aria-label={labels.item(item.title)}
+      data-testid="timeline-card"
+    >
+      <CardContent>
+        <Stack spacing={1}>
+          <TimelineCardHeader
+            item={item}
+            variant={variant}
+            isExpanded={isExpanded}
+            reduced={reduced}
+            onExpandClick={onExpandClick}
+            labels={labels}
+          />
 
-        {variant === 'compact' && item.description && (
-          <Typography variant="caption" color="text.secondary">
-            {item.description}
-          </Typography>
-        )}
+          {variant === 'compact' && item.description && (
+            <Typography variant="caption" color="text.secondary">
+              {item.description}
+            </Typography>
+          )}
 
-        {variant !== 'compact' && (
-          <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} reduced={reduced} />
-        )}
-      </Stack>
-    </CardContent>
-  </TimelineCard>
+          {variant !== 'compact' && (
+            <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} reduced={reduced} />
+          )}
+        </Stack>
+      </CardContent>
+    </TimelineCard>
+  </OnPage>
 );
 
 // One entry: the dot and connector on the rail, and the card beside it.

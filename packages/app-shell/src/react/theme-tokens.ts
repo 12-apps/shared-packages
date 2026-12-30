@@ -1,4 +1,4 @@
-import type { DensityLevel } from '@12-apps/ui/tokens';
+import type { DensityLevel, UiContrastOptions } from '@12-apps/ui/tokens';
 
 /**
  * What a host states about its colours and sizes, in words neither renderer
@@ -38,6 +38,16 @@ export interface PaletteOverride {
   secondary?: string | null;
 }
 
+/**
+ * One palette role: the tone every reader of `main` gets, and beside it the hex as
+ * the tenant typed it, in the shape `@12-apps/ui` keeps a declared role in.
+ */
+export interface BrandRole {
+  main: string;
+  light?: string;
+  declared?: { main: string; inkStated: boolean; to: { main: string } };
+}
+
 /** The four meanings, as a host may state them. Any subset. */
 export type SemanticTokens = Partial<Record<'success' | 'warning' | 'error' | 'info', string>>;
 
@@ -51,6 +61,13 @@ export interface ModeSurfaces {
 
 /** The theme options both renderers take, beyond the mode. */
 export interface SharedThemeOptions {
+  /**
+   * The contrast the theme's colours are read at: `text`, `large`, `nonText`, and `brand`, the least a
+   * control's label reads at on a primary or secondary fill (`text` where left out). WCAG AA by default.
+   */
+  contrast?: UiContrastOptions;
+  /** Whether a `caption` Text is drawn quieter (as unset); `false` keeps its full ink. A Text's own `fade` wins. */
+  captionFade?: boolean;
   /** A tenant's white-label seed. Corrected for legibility before it is painted. */
   override?: PaletteOverride | null;
   /** The host's own platform tokens. Defaults to {@link DEFAULT_THEME_TOKENS}. */

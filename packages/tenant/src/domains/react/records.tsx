@@ -336,16 +336,19 @@ export function PointingRecord({
 /**
  * The advisory that closes the loop: ownership is proven, the address is not
  * pointed here. Deliberately NOT an error: the domain is legitimately verified
- * and ACTIVE, with one step left in somebody else's control panel.
+ * and ACTIVE, with one step left in somebody else's control panel. Its words
+ * say "verified", so it shows on an ACTIVE domain only: a host records the
+ * pointing answer on a failed or pending check too, and under "verification
+ * failed" the same warning would contradict the status (FUT-6501).
  */
 export function PointingWarning({
   domain,
   copy,
 }: {
-  domain: Pick<TenantDomainItem, 'dnsPointsHere'>;
+  domain: Pick<TenantDomainItem, 'status' | 'dnsPointsHere'>;
   copy: TenantDomainRecordsCopy;
 }): JSX.Element | null {
-  if (domain.dnsPointsHere !== false) return null;
+  if (domain.status !== 'ACTIVE' || domain.dnsPointsHere !== false) return null;
   return (
     <Alert variant="warning" data-testid="domain-not-pointed">
       {copy.notPointedWarning}

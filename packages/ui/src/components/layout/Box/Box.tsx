@@ -14,6 +14,7 @@ import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { roleSx, shadowCssOf } from './box-roles';
 import { parsePx } from './box-px';
+import { inheritedInkSx } from './box-words';
 import { writePx } from './box-px-write';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -256,6 +257,9 @@ const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => c
 /** The box sets a `display` of its own, which the `hidden` attribute alone would lose to. */
 const hiddenSx = (hidden: boolean | undefined): SxProps<Theme>[] => (hidden ? [{ display: 'none' }] : []);
 
+/** The ink the words inherit, unless the caller names one. */
+const inkSx = (color: BoxProps['color'], theme: Theme, inside: Theme) => (color === undefined ? inheritedInkSx(theme, inside) : []);
+
 /** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
 function checkFlow(use: FlowUse): void {
   if (process.env.NODE_ENV !== 'production') warnOfFlow(use);
@@ -274,13 +278,15 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
-    const inside = useInside(themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor), muiTheme);
+    const contents = themeInside(muiTheme, layout, props.style, boxLayout.backgroundColor);
+    const inside = useInside(contents, muiTheme);
     const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref, layout.revealKey);
     checkFlow(props);
     const merged: SxProps<Theme> = [
       layout.plain && { listStyle: 'none' },
       resolved,
+      ...inkSx(props.color, muiTheme, contents),
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme, gapsOf),
       flowSx(layout),

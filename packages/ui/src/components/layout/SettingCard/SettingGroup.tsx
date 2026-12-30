@@ -4,6 +4,8 @@ import { forwardRef, useId, useMemo } from 'react';
 
 import { Icon } from '../../../icons';
 
+import { onPage } from '../../../platform/on-page';
+
 import { useAsyncSwitch } from './SettingCard.hooks';
 import { partTestId } from './SettingCard.parts';
 import { dependentsStyles, hintStyles, surfaceStyles, withCallerSx } from './SettingCard.styles';
@@ -37,7 +39,7 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
   const active = checked && state.shown && !disabled;
   const context = useMemo(() => ({ inactive: !active }), [active]);
 
-  return (
+  return onPage(
     <Box
       component="section"
       ref={ref}
@@ -66,7 +68,7 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
       >
         <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
       </Box>
-    </Box>
+    </Box>,
   );
 });
 

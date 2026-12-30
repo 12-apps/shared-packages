@@ -143,7 +143,7 @@ function restGround(theme: UiTheme, variant: PaginationVariant, pressed: boolean
 function selectedPaint(theme: UiTheme, variant: PaginationVariant, pressed: boolean): ViewStyle {
   const { primary } = theme.palette;
   if (variant === 'minimal') return { backgroundColor: pressed ? alpha(primary.main, POINTER_WASH.minimal) : 'transparent' };
-  const backgroundColor = pressed ? primary.dark : primary.main;
+  const backgroundColor = pressed ? (primary.hover ?? primary.dark) : primary.main;
   if (variant === 'dots') return { backgroundColor, transform: [{ scale: DOT_SELECTED_SCALE }] };
   const lift = SELECTED_LIFT[variant];
   return {

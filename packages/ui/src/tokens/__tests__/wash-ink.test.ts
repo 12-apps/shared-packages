@@ -72,4 +72,10 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
     expect(held(real)).toMatch(/, 0\.75\)$/);
     expect(exactSeen(held(real), ground)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('keeps the typed washes where the ink it ends on is a colour nobody can read', () => {
+    const theme = { ...themeOn({ default: '#112233', paper: '#112233' }), heldOn: ['#112233'] };
+    const { washes } = softOnGrounds('#6366F1', '#6366F1', [0.12, 0.2], theme, 4.5, { white: '#fff', black: 'var(--b)' });
+    expect(washes.map(({ share }) => share)).toEqual([0.12, 0.2]);
+  });
 });

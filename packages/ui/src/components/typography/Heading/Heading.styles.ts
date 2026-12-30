@@ -1,4 +1,4 @@
-import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
 import {
   HEADING_DEFAULT_COLOR,
@@ -8,9 +8,10 @@ import {
   stepOf,
 } from './Heading.metrics';
 import { neutralTones } from '../../../tokens/ink';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { headingMetrics } from '../../../tokens/typography';
 import type { ColorValue } from '../../../tokens/scales';
+import { wordHere } from '../../../tokens/words-on-fill';
 import type { HeadingAlign } from './Heading.base';
 
 // Exhaustive over ColorValue, and deliberately without a fallback. The map
@@ -21,19 +22,19 @@ import type { HeadingAlign } from './Heading.base';
 // tightened the same way and this one was missed.
 const getColorFromTheme = (theme: Theme, color: ColorValue): string => {
   if (color === 'neutral') {
-    return inkFor(theme, { ink: theme.palette.text.primary });
+    return inkFor(theme, { ink: wordHere(theme, 'primary') });
   }
 
-  const colorMap: Record<Exclude<ColorValue, 'neutral'>, string> = {
-    primary: theme.palette.primary.main,
-    secondary: theme.palette.secondary.main,
-    success: theme.palette.success.main,
-    warning: theme.palette.warning.main,
-    info: theme.palette.info.main,
-    danger: theme.palette.error.main,
+  const colorMap: Record<Exclude<ColorValue, 'neutral'>, PaletteColor> = {
+    primary: theme.palette.primary,
+    secondary: theme.palette.secondary,
+    success: theme.palette.success,
+    warning: theme.palette.warning,
+    info: theme.palette.info,
+    danger: theme.palette.error,
   };
 
-  return inkFor(theme, { ink: colorMap[color] });
+  return inkFor(theme, wordOf(colorMap[color]));
 };
 
 /** The two-stop gradient each colour paints its glyphs with. */

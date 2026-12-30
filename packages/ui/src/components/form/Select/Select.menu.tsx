@@ -11,6 +11,7 @@ import type { MenuSelectProps, SelectListProps, SelectProps } from './Select.typ
 
 import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
+import { helperInkSx } from '../../../tokens/helper-ink';
 
 /**
  * `wrapOptions` on a menu row. MUI gives the menu the field's width as its
@@ -134,7 +135,7 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps
           {renderMenuItems(options, placeholder, dataTestId, wrapOptions)}
         </MuiSelect>
         {helperText && (
-          <FormHelperText id={helperTextId} error={error}>
+          <FormHelperText id={helperTextId} error={error} sx={helperInkSx}>
             {helperText}
           </FormHelperText>
         )}

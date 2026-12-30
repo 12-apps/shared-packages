@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { background, borderColorOf, contentTheme, wordsAsTyped } from './box-colors';
-import { alpha, blend } from '../../../tokens/color';
+import { background, borderColorOf, contentTheme, tintOf, wordsAsTyped } from './box-colors';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { laidOver } from '../../../tokens/hold-contrast';
 import { carryFill, isAsTyped, surfaceAround, type SurfaceKeys } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { createUiTheme } from '../../../tokens/theme';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The colours FUT-9157 adds to the one resolver both renderers draw from, per scheme. */
 describe.each(['light', 'dark'] as const)('box-colors: soft grounds and edge roles (%s)', (mode) => {
@@ -71,7 +72,7 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     expect(wordsAsTyped(typed, '#102030')).toBe(inner);
     expect(inner).toEqual(wordsAsTyped(page, '#102030'));
     expect(contentTheme(page, { bg: 'primary' }, '#102030')).toBe(wordsAsTyped(page, '#102030'));
-    expect(wordsAsTyped(page, '#102030')).toHaveProperty('paintedOn', { grounds: [], typedOn: [], fill: ['#102030'] });
+    expect(wordsAsTyped(page, '#102030')).toHaveProperty('paintedOn', { grounds: [], typedOn: [], fill: ['#102030'], as: 'text' });
     expect(surfaceAround(typed)).toBeUndefined();
     expect([isAsTyped(typed), isAsTyped({ ...typed, grounds: ['#ffffff'] })]).toEqual([true, false]);
   });
@@ -102,5 +103,52 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     expect(contentTheme(carryFill(host, typed), { bg: 'paper' })).toEqual({ ...host, paintedOn: undefined });
     expect(carryFill(typed, wordsAsTyped(page, '#102030'))).toBe(typed);
     for (const outer of [null, page, { ...typed, grounds: ['#ffffff'] }]) expect(carryFill(host, outer)).toBe(host);
+  });
+});
+
+describe('the inks of a word straight on a filled Box (FUT-8028)', () => {
+  /** An invented fill the white a dark theme types falls just short of 4.5 on. */
+  const FILL = '#777777';
+  const themeOf = (primary: string, brand = 4.5) => createUiTheme({ mode: 'dark', palette: { primary }, contrast: { brand } });
+
+  it('is the one the theme typed, byte for byte, where that reads at the number for a brand', () => {
+    for (const theme of [themeOf('#204060'), themeOf(FILL, 3.5)]) {
+      expect(wordHere(wordsAsTyped(theme, theme.palette.primary.main), 'primary')).toBe(theme.palette.text.primary);
+    }
+  });
+
+  it('is the nearest that reads where the typed one does not, on a brand and on any other fill', () => {
+    const theme = themeOf(FILL);
+    for (const fill of [theme.palette.primary.main, '#7a7a7a']) {
+      const inside = wordsAsTyped(theme, fill);
+      expect(inside.palette.text).toEqual(theme.palette.text);
+      expect(getContrastRatio(theme.palette.text.secondary, fill)).toBeLessThan(4.5);
+      for (const ink of [wordHere(inside, 'primary'), wordHere(inside, 'secondary')]) expect(getContrastRatio(laidOver(fill, alpha(ink, 1), decomposeColor(ink).values[3] ?? 1), fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('holds a fill that is no brand at the number for text, whatever the one for a brand is', () => {
+    const word = wordHere(wordsAsTyped(themeOf('#204060', 3), '#7a7a7a'), 'primary');
+    expect(getContrastRatio(laidOver('#7a7a7a', alpha(word, 1), decomposeColor(word).values[3] ?? 1), '#7a7a7a')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('moves no ground, no wash and no edge a Box paints inside the fill', () => {
+    const theme = themeOf(FILL);
+    const inside = wordsAsTyped(theme, theme.palette.primary.main);
+    for (const bg of ['inverse', 'inverse-opaque', 'paper', 'soft-info'] as const) expect(background(inside, bg)).toBe(background(theme, bg));
+    for (const color of ['text', 'secondary'] as const) {
+      expect(tintOf(inside, { color, alpha: 0.2 })).toBe(tintOf(theme, { color, alpha: 0.2 }));
+      expect(borderColorOf(inside, color)).toBe(borderColorOf(theme, color));
+    }
+  });
+});
+
+describe('box-colors: the solid step of a signal whose typed colour does not hold its ink (FUT-8028)', () => {
+  it('paints the moved ground at `solid` and the typed colour at `main`', () => {
+    const theme = createUiTheme({ mode: 'light', palette: { warning: { main: '#7a7a7a', contrastText: '#111111' } } });
+    const solid = background(theme, 'warning', 'solid');
+    expect(background(theme, 'warning', 'main')).toBe(theme.palette.warning.main);
+    expect(solid).not.toBe(theme.palette.warning.main);
+    expect(getContrastRatio('#111111', solid)).toBeGreaterThan(getContrastRatio('#111111', theme.palette.warning.main));
   });
 });

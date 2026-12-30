@@ -29,6 +29,7 @@ import type {
 } from './Progress.types';
 import { useFillPlace } from './use-fill-place';
 import { rem, rems } from '../../../tokens/relative';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const StyledLinearProgress = styled(LinearProgress, {
   shouldForwardProp: (prop) =>
@@ -192,8 +193,7 @@ const DialCentre: React.FC<
       {centerContent ?? <Typography
         variant="caption"
         component="div"
-        color="text.secondary"
-        sx={{ fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
+        sx={{ color: (theme) => wordHere(theme, 'secondary'), fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
         data-testid={`${dataTestId}-label`}
       >
         {displayLabel}

@@ -14,14 +14,15 @@ import {
 import type { ParagraphProps, ParagraphVariant } from './Paragraph.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
 const colorOf = (theme: UiTheme, color: ColorValue): string =>
-  inkFor(theme, { ink: color === 'neutral' ? theme.palette.text.primary : theme.palette[color].main });
+  inkFor(theme, color === 'neutral' ? { ink: wordHere(theme, 'primary') } : wordOf(theme.palette[color]));
 
 /** `lead` and `small` step up or down relative to the scale, but only at the default size. */
 const sizeOverride = (size: SizeValue, atDefault: number): number =>
@@ -65,12 +66,12 @@ export function paragraphStyle(theme: UiTheme, a: ParagraphStyleArgs): TextStyle
       return {
         ...metrics(step.fontSize, step.lineHeight),
         // The secondary ink, quieter as far as the theme's contrast allows.
-        color: inkFor(theme, { ink: theme.palette.text.secondary, quiet: true }),
+        color: inkFor(theme, { ink: wordHere(theme, 'secondary'), quiet: true }),
       };
     case 'small':
       return {
         ...metrics(sizeOverride(a.size, SMALL_FONT_SIZE), SMALL_LINE_HEIGHT),
-        color: inkFor(theme, { ink: theme.palette.text.secondary }),
+        color: inkFor(theme, { ink: wordHere(theme, 'secondary') }),
       };
     default:
       return { ...metrics(step.fontSize, step.lineHeight), color: colorOf(theme, a.color) };
