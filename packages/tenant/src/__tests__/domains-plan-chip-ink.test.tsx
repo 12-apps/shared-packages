@@ -11,6 +11,7 @@
 import { UiProvider } from '@12-apps/ui/provider';
 import { useTheme } from '@12-apps/ui/mui/styles';
 import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -96,9 +97,8 @@ function planRefusal(domain: TenantDomainItem): TenantDomainRefusal<TenantDomain
 }
 
 /** The card's ground, as the theme hands it to the host that lays the panel on it. */
-function CardGround({ onGround }: { onGround: (paper: string) => void }): null {
-  onGround(useTheme().palette.background.paper);
-  return null;
+function CardGround(): ReactElement {
+  return <span data-testid="card-ground" data-paper={useTheme().palette.background.paper} />;
 }
 
 /** `rgb()` / `rgba()`, or a hex `#rgb` / `#rrggbb` as a theme states its grounds. */
@@ -160,10 +160,9 @@ function chipContrast(brand: Brand, mode: Mode, state: State): number {
     copy: { locales: { 'pt-BR': copy }, defaultLocale: 'pt-BR' },
     components: { ConfirmButton: () => null, Segmented: () => null },
   });
-  let paper = '';
   render(
     <UiProvider theme={{ mode, ...THEMES[brand](mode) }}>
-      <CardGround onGround={(ground) => (paper = ground)} />
+      <CardGround />
       <DomainsCard
         domains={[domain]}
         removed={[]}
@@ -186,7 +185,7 @@ function chipContrast(brand: Brand, mode: Mode, state: State): number {
   // appears); its rule repaints the chip. At rest and on hover it is not focused.
   chip.classList.toggle('Mui-focusVisible', state === 'focus');
   const painted = state === 'hover' ? hoverGround(chip) : getComputedStyle(chip).backgroundColor;
-  const ground = over(parse(painted || 'rgba(0, 0, 0, 0)'), parse(paper));
+  const ground = over(parse(painted || 'rgba(0, 0, 0, 0)'), parse(screen.getByTestId('card-ground').dataset.paper ?? ''));
   // A translucent ink is laid over the ground it sits on.
   return contrast(over(parse(getComputedStyle(label).color), ground), ground);
 }
