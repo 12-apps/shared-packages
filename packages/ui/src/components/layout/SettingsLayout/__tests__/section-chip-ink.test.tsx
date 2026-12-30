@@ -2,12 +2,12 @@
  * The open chip's ink keeps AA on its 12% wash (FUT-6400): `primary.main` there measured 3.87:1 at 13px on a
  * brand's red. Light mode takes the darker step, night the lighter one, as the rail's active row does.
  */
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { alpha, createTheme, ThemeProvider } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { SettingsSectionChips } from '../SettingsSectionChips';
-import { statusWordColor } from '../SettingsStatusMarker';
+import { statusWordColor, statusWordSurfaces } from '../SettingsStatusMarker';
 import type { SettingsNavItem } from '../SettingsLayout.types';
 
 const ITEMS: SettingsNavItem[] = [
@@ -75,5 +75,16 @@ describe('the down chip word (FUT-9525)', () => {
     expect(red).not.toBe(amber);
     expect(styleTextOf(word)).toContain(`color:${red}`);
     expect(styleTextOf(word)).not.toContain(`color:${amber}`);
+    // The word follows the label after a middle dot, drawn before it, so "Domínios · Parou" reads as one chip.
+    expect(styleTextOf(word)).toMatch(/::before\{content:"·"/u);
+    // The chip sits on the soft error fill, the surface the red ink was stepped against, with a half-strength red border.
+    const norm = (value: string) => value.toLowerCase().replace(/\s+/gu, '');
+    const errorFill = statusWordSurfaces(theme, 'error')[1] ?? '';
+    expect(errorFill).not.toBe(statusWordSurfaces(theme, 'warning')[1]);
+    const chipCss = styleTextOf(screen.getByTestId('settings-chip-domains'));
+    expect(chipCss).toContain(`background-color:${norm(errorFill)}`);
+    expect(chipCss).toContain(`border:1pxsolid${norm(alpha(theme.palette.error.main, 0.5))}`);
+    // A chip with no word draws no word element at all.
+    expect(screen.queryByTestId('settings-chip-status-text-branding')).toBeNull();
   });
 });
