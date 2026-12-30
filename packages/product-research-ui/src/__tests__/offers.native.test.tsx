@@ -58,6 +58,20 @@ describe('the native offers', () => {
     expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('R$ 42,90 ÷ 12 un = R$ 3,58');
   });
 
+  it('gives each column that may hold a caveat the room of its longest chip', () => {
+    const caveated = offer({ outsideDeliveryArea: true, suspectUnitPrice: true, shippingCents: null });
+    render(
+      <NativeScreen>
+        <OffersTable offers={[caveated]} messages={PT_BR_RESEARCH_MESSAGES} />
+      </NativeScreen>,
+    );
+    for (const chip of ['offer-outside-area-offer-1', 'offer-suspect-unit-offer-1', 'offer-shipping-unknown-offer-1']) {
+      const cell = screen.getAllByRole('gridcell').filter((one) => one.contains(screen.getByTestId(chip)));
+      expect(cell).toHaveLength(1);
+      expect(Number.parseFloat(cell[0]?.style.width ?? '')).toBeGreaterThanOrEqual(240);
+    }
+  });
+
   it('says there is nothing to list', () => {
     render(<OffersTable offers={[]} messages={PT_BR_RESEARCH_MESSAGES} />);
     expect(screen.getByTestId('offers-empty').textContent).toContain(PT_BR_RESEARCH_MESSAGES.offersEmptyTitle);
@@ -69,10 +83,10 @@ describe('the native offers', () => {
         <CaveatChip label="outra região" hint="A loja não entrega neste CEP" dataTestId="caveat" />
       </NativeScreen>,
     );
-    const chip = screen.getByTestId('caveat');
+    // A finger lands on the word, and the chip takes the touch over itself.
+    const chip = screen.getByText('outra região');
     // The trigger's hint says the caveat: the words beside the label would say it twice.
-    expect(chip.textContent).toBe('outra região');
-    expect(chip.matches('[tabindex]')).toBe(false);
+    expect(screen.getByTestId('caveat').textContent).toBe('outra região');
     expect(screen.queryAllByRole('tooltip', { hidden: true })).toHaveLength(0);
     fireEvent.click(chip);
     expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('A loja não entrega neste CEP');

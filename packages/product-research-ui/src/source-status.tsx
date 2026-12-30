@@ -205,7 +205,7 @@ function SourceStatusRowView({
   // reason up to the ceiling, the row line truncates that further to fit.
   const reason = recorded === null ? null : truncateForRow(recorded, REASON_HINT_MAX);
   return (
-    <Stack gap={0.25} dataTestId={`source-status-${row.key}`}>
+    <Stack gap={0.25} maxWidth="100%" dataTestId={`source-status-${row.key}`}>
       <Stack direction="row" gap={0.75} align="center" wrap>
         <Text variant="body" {...drawnAs('span')} size="sm">
           {row.name}

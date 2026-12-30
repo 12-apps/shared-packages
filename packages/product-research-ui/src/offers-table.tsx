@@ -24,7 +24,7 @@ import { OutsideAreaBadge } from './outside-area-badge';
 import { ShippingUnknownBadge } from './shipping-unknown-badge';
 import { SuspectUnitPriceBadge } from './suspect-unit-price-badge';
 import type { OfferOutput } from './types';
-import { drawnAs } from './platform';
+import { COLUMN_ROOM, drawnAs } from './platform';
 
 export interface OffersTableProps {
   offers: OfferOutput[];
@@ -96,7 +96,7 @@ function CaveatCell({
   badge: JSX.Element | null;
 }): JSX.Element {
   return (
-    <Box direction="row" rowGap={0} columnGap={0.75} align="center" wrap>
+    <Box direction="row" rowGap={0} columnGap={0.75} align="center" wrap maxWidth="100%">
       {value}
       {badge}
     </Box>
@@ -182,7 +182,8 @@ function TotalCell({ row, t }: CellProps): JSX.Element {
 function LinkCell({ row, t }: CellProps): JSX.Element {
   if (row.url === null) {
     return (
-      <Text variant="caption" {...drawnAs('span')} color="secondary">
+      // The cell's only content, so it is read like text: the body ink.
+      <Text variant="caption" {...drawnAs('span')}>
         —
       </Text>
     );
@@ -202,21 +203,28 @@ function buildColumns(t: ResearchMessages): DataViewColumn<OfferRow>[] {
       header: t.columnSupplier,
       accessor: 'supplierName',
       searchable: true,
+      ...COLUMN_ROOM.caveat,
       cell: ({ row }) => <SupplierCell row={row} t={t} />,
     },
     {
       id: 'source',
       header: t.columnSource,
       accessor: 'sourceType',
-      cell: ({ row }) => <Chip label={row.sourceType} size="sm" variant="outlined" />,
+      ...COLUMN_ROOM.chip,
+      cell: ({ row }) => (
+        <Box direction="row" align="center">
+          <Chip label={row.sourceType} size="sm" variant="outlined" />
+        </Box>
+      ),
     },
-    { id: 'title', header: t.columnProduct, accessor: 'title', searchable: true },
+    { id: 'title', header: t.columnProduct, accessor: 'title', searchable: true, ...COLUMN_ROOM.title },
     { id: 'pack', header: t.columnPack, accessor: 'packLabel', enableSort: false },
     {
       id: 'unit',
       header: t.columnUnitPrice,
       accessor: 'unitLabel',
       enableSort: false,
+      ...COLUMN_ROOM.caveat,
       cell: ({ row }) => <UnitPriceCell row={row} t={t} />,
     },
     {
@@ -224,6 +232,7 @@ function buildColumns(t: ResearchMessages): DataViewColumn<OfferRow>[] {
       header: t.columnTotal,
       accessor: 'totalLabel',
       enableSort: false,
+      ...COLUMN_ROOM.caveat,
       cell: ({ row }) => <TotalCell row={row} t={t} />,
     },
     { id: 'availability', header: t.columnAvailability, accessor: 'availability', enableSort: false },

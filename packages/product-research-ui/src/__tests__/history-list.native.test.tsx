@@ -41,4 +41,16 @@ describe('the native history', () => {
     expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe(PT_BR_RESEARCH_MESSAGES.historyRepeatRunningHint);
     expect(onRepeat).not.toHaveBeenCalled();
   });
+
+  it('says a history could not be read, with a button that reads it again', () => {
+    const onRetry = vi.fn();
+    render(
+      <NativeScreen>
+        <ResearchHistoryList requests={[]} onOpen={vi.fn()} onRetry={onRetry} messages={PT_BR_RESEARCH_MESSAGES} />
+      </NativeScreen>,
+    );
+    expect(screen.getByTestId('research-history-error').textContent).toContain(PT_BR_RESEARCH_MESSAGES.historyLoadFailed);
+    fireEvent.click(screen.getByTestId('research-history-retry'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });

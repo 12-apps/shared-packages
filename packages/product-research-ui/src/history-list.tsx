@@ -39,6 +39,11 @@ export interface ResearchHistoryListProps {
   onRepeat?: (request: ResearchRequestView) => void;
   /** Leave the bounded block for the host's full history page. */
   onViewAll?: () => void;
+  /**
+   * The recent researches could not be read: this reads them again. The list
+   * then says the read failed, never that there is no research yet.
+   */
+  onRetry?: () => void;
   /** Every string this screen renders — the HOST's words (see `./messages`). */
   messages: ResearchMessages;
 }
@@ -87,7 +92,9 @@ function HistoryRow({
       <Text variant="caption" {...drawnAs('span')} color="secondary">
         {t.historyQuantity(request.quantity)} · {formatStamp(request.createdAt)}
       </Text>
-      {statusChip(request, t)}
+      <Box flow="inline" align="center" alignSelf="center">
+        {statusChip(request, t)}
+      </Box>
       <Button
         variant="text"
         size="sm"
@@ -113,11 +120,47 @@ function HistoryRow({
   );
 }
 
+/** Nothing is listed because the read failed: says so, with a button that reads again. */
+function HistoryFailed({ onRetry, t }: { onRetry: () => void; t: ResearchMessages }): JSX.Element {
+  const retry = t.historyRetry ?? t.runRetry;
+  return (
+    <Box
+      direction="row"
+      rowGap={0}
+      columnGap={1.5}
+      align="center"
+      wrap
+      role="alert"
+      dataTestId="research-history-error"
+    >
+      <Text variant="body" {...drawnAs('p')}>
+        {t.historyLoadFailed ?? t.runLoadFailed}
+      </Text>
+      {retry !== undefined && (
+        <Button variant="text" size="sm" onClick={onRetry} dataTestId="research-history-retry">
+          {retry}
+        </Button>
+      )}
+    </Box>
+  );
+}
+
+/** What stands where the rows would be. */
+function NoRows({ onRetry, t }: { onRetry?: () => void; t: ResearchMessages }): JSX.Element {
+  if (onRetry) return <HistoryFailed onRetry={onRetry} t={t} />;
+  return (
+    <Text variant="body" {...drawnAs('p')} color="secondary" dataTestId="research-history-empty">
+      {t.historyEmpty}
+    </Text>
+  );
+}
+
 export function ResearchHistoryList({
   requests,
   onOpen,
   onRepeat,
   onViewAll,
+  onRetry,
   messages,
 }: ResearchHistoryListProps): JSX.Element {
   const t = resolveMessages(messages);
@@ -139,11 +182,7 @@ export function ResearchHistoryList({
           </Button>
         )}
       </Stack>
-      {requests.length === 0 && (
-        <Text variant="body" {...drawnAs('p')} color="secondary" dataTestId="research-history-empty">
-          {t.historyEmpty}
-        </Text>
-      )}
+      {requests.length === 0 && <NoRows onRetry={onRetry} t={t} />}
       {requests.map((request) => (
         <HistoryRow
           key={request.id}

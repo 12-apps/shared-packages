@@ -26,6 +26,11 @@ and `EN_US_RESEARCH_MESSAGES` ship, and a host may pass its own.
 neither pack holds it. With it, the error banner holds that button. Without it,
 a click anywhere on the banner reads again, which only a browser offers.
 
+`historyLoadFailed` and `historyRetry` say that the recent researches could not
+be read, and name the button that reads them again. Both packs hold them; a host
+with its own pack may leave them out, and the list then says `runLoadFailed` and
+names the button with `runRetry`, or draws none.
+
 ## On a phone
 
 `.` and `./manifest/web` carry a `react-native` condition, so Metro resolves the

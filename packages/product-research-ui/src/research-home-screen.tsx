@@ -47,14 +47,17 @@ export function ResearchHomeScreen({
   messages,
 }: ResearchHomeScreenProps): JSX.Element {
   const [requests, setRequests] = useState<ResearchRequestView[]>([]);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
     client
       .listRequests({ page: 1, pageSize: historyPageSize })
-      .then((result) => setRequests(result.data))
-      .catch(() => {
-        // History is a convenience; the form works without it.
-      });
+      .then((result) => {
+        setRequests(result.data);
+        setFailed(false);
+      })
+      // The form works without the history: only the list says it was not read.
+      .catch(() => setFailed(true));
   }, [client, historyPageSize]);
 
   useEffect(() => {
@@ -76,6 +79,7 @@ export function ResearchHomeScreen({
         onOpen={onOpenRequest}
         onRepeat={onRepeatRequest}
         onViewAll={onViewAllRequests}
+        onRetry={failed ? load : undefined}
         messages={messages}
       />
     </Stack>

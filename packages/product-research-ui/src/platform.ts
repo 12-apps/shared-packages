@@ -4,11 +4,17 @@
  * handlers only, never a drawing.
  */
 
-/** A chip that carries an explanation is a Tab stop, so its tooltip opens with no mouse. */
-export const CAVEAT_STOP: { tabIndex?: 0 } = { tabIndex: 0 };
+/**
+ * A chip that carries an explanation sits in a wrapper that is a Tab stop, so
+ * its tooltip opens with no mouse, and that holds the caveat as words in the
+ * page, read with the chip while the tooltip is closed.
+ */
+export const CAVEAT_WRAPPED: boolean = true;
 
-/** The caveat is also words in the page, read with the chip while its tooltip is closed. */
-export const HINT_AS_TEXT: boolean = true;
+type ColumnRoom = Record<'caveat' | 'chip' | 'title', { minWidth?: number }>;
+
+/** A browser shares the table's width out by content: no column asks for any. */
+export const COLUMN_ROOM: ColumnRoom = { caveat: {}, chip: {}, title: {} };
 
 /**
  * A button that is off hears no pointer, so a bubble could never open over it:

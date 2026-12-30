@@ -130,6 +130,10 @@ export interface ResearchMessages {
 
   historyTitle: string;
   historyEmpty: string;
+  /** The recent researches could not be read. Without it the list says `runLoadFailed`. */
+  historyLoadFailed?: string;
+  /** The button that reads the recent researches again. Without it, `runRetry` names it. */
+  historyRetry?: string;
   historyOpen: string;
   /** Re-runs a past research from its stored query (FUT-494). */
   historyRepeat: string;
