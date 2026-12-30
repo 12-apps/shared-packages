@@ -3,10 +3,10 @@ import type {
   PaymentsGateway,
   ProviderFailureReporter,
   RefundRefusal,
-  RefundRetrierDeps,
   RefundRetryStore,
   WebhookEventHandler,
 } from "@12-apps/payments-backend";
+import type { SubscriptionRefundStorePort } from "./refund-store-failure";
 
 /**
  * The subscription refund's ports and outcomes (FUT-4864) — what a host binds
@@ -363,7 +363,7 @@ export interface SubscriptionRefund {
   markNotReturned(paymentId: string, byHand: NotReturnedBy): Promise<NotReturnedResult>;
 }
 
-export interface SubscriptionRefundDeps extends Pick<RefundRetrierDeps, "onStoreFailure"> {
+export interface SubscriptionRefundDeps extends SubscriptionRefundStorePort {
   /**
    * The host's payments gateway, resolved per call — narrowed to the two
    * methods the retrier uses: refund, and the charge read it consults.
