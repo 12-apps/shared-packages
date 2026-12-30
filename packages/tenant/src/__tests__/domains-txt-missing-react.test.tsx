@@ -250,7 +250,7 @@ describe('the count of days, on a fixed clock', () => {
 });
 
 describe('Fora do ar: taken down for the missing record', () => {
-  it('a red check: when it went down, why, which names, and where the store still answers', () => {
+  it('a red check: when it went down, why, which names, and where the tenant still answers', () => {
     atNow();
     render(<Card domain={down()} />);
     const txt = check('txt');
@@ -426,7 +426,7 @@ describe('Verificar answers in the row with what the verify saw', () => {
     expect(answerShown()?.textContent).toContain(`«verifyStillMissing ${iso(NOW - 2 * DAY + 7 * DAY)}»`);
   });
 
-  it('absent on a domain taken down: still down, and where the store still answers', () => {
+  it('absent on a domain taken down: still down, and where the tenant still answers', () => {
     atNow();
     const host = settlingHost({ txt: 'absent' });
     render(<Card run={host.run} domain={down()} />);

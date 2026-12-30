@@ -149,7 +149,7 @@ export interface TenantDomainActiveCopy {
   /** The TXT check's title once the domain was taken down, from when. */
   takenDownTitle?(takenDownAt: string): string;
   /**
-   * Why it went down, which names did, and where the store still answers (null:
+   * Why it went down, which names did, and where the tenant still answers (null:
    * the host gave no address). The row sets each name and the address in bold.
    */
   takenDownBody?(hostnames: readonly string[], platformAddress: string | null): string;
@@ -159,7 +159,7 @@ export interface TenantDomainActiveCopy {
   readonly verifyFirstMiss?: string;
   /** A verify that still did not find it: the date stays the same. */
   verifyStillMissing?(until: string): string;
-  /** A verify of a domain taken down that still did not find it: where the store still answers. */
+  /** A verify of a domain taken down that still did not find it: where the tenant still answers. */
   verifyStillDown?(platformAddress: string | null): string;
   /** A verify that could not ask the provider: try again later. */
   readonly verifyUnknown?: string;

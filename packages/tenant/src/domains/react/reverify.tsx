@@ -193,7 +193,7 @@ const TXT_ANSWER_VARIANT = {
 /**
  * A re-verify that did not find the TXT record (FUT-9526), or could not ask:
  * the count starts now, the date stays the same, the domain stays down and
- * where the store still answers, or try again. Told politely: the focus stays
+ * where the tenant still answers, or try again. Told politely: the focus stays
  * on Verificar.
  */
 function TxtAnswerAlert({
