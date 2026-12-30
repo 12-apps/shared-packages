@@ -64,6 +64,12 @@ export interface StaleHeldCursor {
   id: string;
 }
 
+/** A capture as the table holds it after a write, and whether that write inserted it. */
+export interface StoredCapture {
+  capture: TerminalCaptureRecord;
+  created: boolean;
+}
+
 /** A refund flag as it is written: the time and why. */
 export interface RefundFlag {
   at: Date;
@@ -79,6 +85,17 @@ export interface RefundFlag {
 export interface TerminalCaptureStore {
   /** Insert unless `(clientId, transactionCode)` exists — never a caught unique violation. True when inserted. */
   insertIfAbsent(row: NewTerminalCapture): Promise<boolean>;
+  /**
+   * {@link insertIfAbsent} for several rows of one tenant (never empty, each
+   * code once), and the captures now under those codes, in ONE statement:
+   * inserted by it (`created`), or already there and left as they are. One that
+   * another transaction commits while the insert waits on it may be absent.
+   *
+   * Optional, so a store written before it still type-checks: without it the
+   * engine inserts one row at a time and reads them. Both stores this package
+   * ships answer it.
+   */
+  insertOrReadMany?(rows: readonly NewTerminalCapture[]): Promise<readonly StoredCapture[]>;
   find(clientId: string, transactionCode: string): Promise<TerminalCaptureRecord | null>;
   /** The tenant's captures under these codes, in no particular order. */
   findMany(clientId: string, transactionCodes: readonly string[]): Promise<TerminalCaptureRecord[]>;
@@ -89,6 +106,12 @@ export interface TerminalCaptureStore {
    * when `unboundOnly`, only while it is UNBOUND. The clear is reset. True when written.
    */
   flagIfNotLive(clientId: string, transactionCode: string, flag: RefundFlag, unboundOnly: boolean): Promise<boolean>;
+  /**
+   * {@link flagIfNotLive} for several codes of one tenant (never empty, each
+   * once) in ONE statement. The codes that were flagged. Optional, as
+   * {@link insertOrReadMany}: without it the engine flags one at a time.
+   */
+  flagManyIfNotLive?(clientId: string, transactionCodes: readonly string[], flag: RefundFlag, unboundOnly: boolean): Promise<readonly string[]>;
   /** Flag every capture the sale holds whose flag is not live. How many were flagged. */
   flagHeldBy(clientId: string, orderId: string, flag: RefundFlag): Promise<number>;
   /**

@@ -58,6 +58,7 @@ export {
   type SaleDirectory,
   type SaleRef,
   type StaleHeldCursor,
+  type StoredCapture,
   type Savepoint,
   type TerminalCaptureStore,
   type TerminalCaptureStoreFor,
@@ -71,6 +72,8 @@ export {
   type TerminalCaptureLedger,
   type TerminalCaptureLedgerConfig,
 } from './ledger';
+export { type Recorded } from './recorded';
+export { type CaptureOutcome, type RecordOneOfMany } from './several';
 export { type TerminalCaptureHolds } from './holds';
 export {
   createTerminalLegs,
@@ -79,6 +82,7 @@ export {
   type HeldCaptures,
   type HeldForSale,
   type LegWire,
+  type StationRecorded,
   type TerminalLegs,
   type TerminalLegsConfig,
 } from './legs';
