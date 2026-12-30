@@ -25,6 +25,19 @@ describe("a history row's badge and action", () => {
     expect(screen.getAllByTestId("billing-history-badge")).toHaveLength(1);
   });
 
+  it("draws each chip in its row's tone: neutral never in the error colour", () => {
+    const history: HistoryRow[] = [
+      { ...OPEN, id: "open", badge: { label: "awaiting payment", tone: "info" } },
+      { ...OPEN, id: "lapsed", status: "failed", badge: { label: "expired", tone: "neutral" } },
+    ];
+    renderScreen({ view: ready({ history }) });
+    const [open, lapsed] = screen.getAllByTestId("billing-history-badge");
+    expect(open!.className).toContain("colorInfo");
+    expect(lapsed!.className).toContain("colorDefault");
+    expect(lapsed!.className).not.toContain("colorError");
+    expect(lapsed!.className).not.toContain("colorInfo");
+  });
+
   it("calls the row's action on its button", () => {
     const onAction = vi.fn();
     renderScreen({ view: ready({ history: [{ ...OPEN, action: { label: "Pay with Pix", onAction } }] }) });

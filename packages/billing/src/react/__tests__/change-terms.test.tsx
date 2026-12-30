@@ -49,6 +49,7 @@ describe("the change's terms", () => {
     const onAction = vi.fn();
     openWith({ alert: { text: "Pay the open charge first.", action: { label: "Pay it", onAction } }, confirmDisabled: true });
     const alert = screen.getByTestId("billing-change-alert");
+    expect(alert.className).toContain("MuiAlert-colorWarning");
     expect(within(alert).getByText("Pay the open charge first.")).toBeDefined();
     fireEvent.click(screen.getByTestId("billing-change-alert-action"));
     expect(onAction).toHaveBeenCalledTimes(1);
