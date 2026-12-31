@@ -27,7 +27,8 @@ import {
   type TenantOverviewNoticeGroup,
   type TenantOverviewValues,
 } from './model';
-import { DEPTH_STEP, FIGURE_CELL, FIGURES_LINE, figureCell, rowLine, TOGGLE_CELL } from './row-line';
+import { columnCell, DEPTH_STEP, depthIndent, FIGURE_CELL, FIGURE_ONE_LINE, figureCell, rowLine, TOGGLE_CELL } from './row-line';
+import { TableLine } from './table-line';
 
 /** One number the frame shows, defined by the host. */
 export interface TenantOverviewFigure {
@@ -138,13 +139,14 @@ interface RowProps {
   readonly onOpen: () => void;
 }
 
-function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omit<RowProps, 'depth' | 'columns' | 'values'>): JSX.Element {
+function RowName({ copy, node, depth, open, hasGroups, compact, onToggle, onOpen }: Omit<RowProps, 'columns' | 'values'>): JSX.Element {
   const { place } = node;
   const unit = !isContainer(node);
   const count = rowUnitCount(node);
   const opens = opensRow(node);
   return (
-    <Box direction="row" align="center" gap={1} grow={1} minWidth={0}>
+    // The depth's step is the name's alone: the figures keep the header's columns however deep the row is.
+    <Box direction="row" align="center" gap={1} grow={1} minWidth={0} pl={depth * DEPTH_STEP[compact ? 'compact' : 'wide']}>
       {!opens && hasGroups ? <Box width={TOGGLE_CELL} shrink={0} /> : null}
       {!opens ? null : (
         <Box direction="column">
@@ -191,35 +193,26 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
 
 function Row(props: RowProps): JSX.Element {
   const { copy, node, depth, compact, columns, values, hasGroups } = props;
-  const size = compact ? 'compact' : 'wide';
-  const line = rowLine(hasGroups || opensRow(node), columns.length, FIGURE_CELL[size]);
+  const indent = depthIndent(depth, compact ? 'compact' : 'wide');
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-overview-row-${node.place.id}`}>
       {/* A table line (FUT-9280): the name beside its figures and level with them, a long one wrapping between words
           in its own cell, and the figures in fixed cells under the header's columns, for a group and a unit alike.
           Only where the row is too narrow to leave the name NAME_CELL_MIN does the line wrap: a name that fits on one
           line stays beside its figures, and a longer one takes the row, the figures under it at their columns. */}
-      <Box container="overview-row" pl={depth * DEPTH_STEP[size]}>
-        <Box
-          direction="row"
-          align="center"
-          gap={1}
-          wrap={false}
-          below={{ width: line, container: 'overview-row', wrap: true }}
-          dataTestId={`tenant-overview-line-${node.place.id}`}
-        >
-          <RowName {...props} />
-          <Box direction="row" gap={1} shrink={0} ml="auto" {...FIGURES_LINE}>
-            {columns.map((figure) => (
-              <Box key={figure.key} {...figureCell(FIGURE_CELL[size])} shrink={0}>
-                <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
-                  {cellText(node, values, figure, copy.noFigure)}
-                </Text>
-              </Box>
-            ))}
+      <TableLine
+        wrapsUnder={rowLine(hasGroups || opensRow(node), columns.length, FIGURE_CELL, indent)}
+        dataTestId={`tenant-overview-line-${node.place.id}`}
+        lead={<RowName {...props} />}
+        cells={columns.map((figure) => (
+          <Box key={figure.key} {...figureCell(FIGURE_CELL)}>
+            {/* A figure is never cut: one line where its cell holds it, whole on two where the reader's font outgrows it. */}
+            <Text align="end" tabularNums noWrap={FIGURE_ONE_LINE} dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
+              {cellText(node, values, figure, copy.noFigure)}
+            </Text>
           </Box>
-        </Box>
-      </Box>
+        ))}
+      />
     </List.Item>
   );
 }
@@ -270,19 +263,26 @@ export function OverviewTable(props: TableProps): JSX.Element {
   return (
     <Card variant="outlined" dataTestId="tenant-overview-table">
       <CardContent>
-        <Box direction="row" align="center" gap={1} pb={1} bordered="bottom">
-          <Box grow={1} minWidth={0}>
-            <Text color="secondary" size="sm" weight="medium" wrapAnywhere dataTestId="tenant-overview-places-column">
-              {root || !node ? copy.placesColumn : node.place.name}
-            </Text>
-          </Box>
-          {columns.map((figure) => (
-            <Box key={figure.key} width={FIGURE_CELL[compact ? 'compact' : 'wide']} shrink={0}>
-              <Text color="secondary" size="sm" weight="medium" align="end">
-                {figure.column}
-              </Text>
-            </Box>
-          ))}
+        <Box pb={1} bordered="bottom">
+          {/* The header is a line as a row is: an open group's name, too long to sit beside the columns, takes the
+              line above them (FUT-9635 R1-U1: it had 60 px at 390 and broke into five lines). */}
+          <TableLine
+            wrapsUnder={rowLine(false, columns.length, FIGURE_CELL)}
+            lead={
+              <Box grow={1} minWidth={0}>
+                <Text color="secondary" size="sm" weight="medium" wrapAnywhere dataTestId="tenant-overview-places-column">
+                  {root || !node ? copy.placesColumn : node.place.name}
+                </Text>
+              </Box>
+            }
+            cells={columns.map((figure) => (
+              <Box key={figure.key} {...columnCell(FIGURE_CELL)}>
+                <Text color="secondary" size="sm" weight="medium" align="end">
+                  {figure.column}
+                </Text>
+              </Box>
+            ))}
+          />
         </Box>
         <List dataTestId="tenant-overview-rows">{rows(props.rows, 0)}</List>
       </CardContent>

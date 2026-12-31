@@ -247,3 +247,34 @@ for (const width of [320, 390]) {
     });
   }
 }
+
+for (const [state, figure] of [['reais', 'R$ 9.999.999'], ['cents', 'R$ 9.999.999,00']] as const) {
+  test(`keeps a currency figure of seven digits on one line under its header at 390 px, ${state}`, async ({ page }, testInfo) => {
+    await open(page, 390, `&screen=network&state=${state}`);
+    // The workspace's own figure, and the sum of the group it is in.
+    for (const row of ['harbour', 'coast']) await expect(page.getByTestId(`tenant-overview-cell-${row}-visits`)).toHaveText(figure);
+    await testInfo.attach('normal', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    expect(await strayCells(page)).toEqual([]);
+    for (const [header, key] of [['Visits', 'visits'], ['Open', 'open']] as const) {
+      const offsets = await offHeader(page, header, key);
+      expect(offsets.length).toBeGreaterThan(0);
+      for (const offset of offsets) expect(offset).toBeLessThanOrEqual(1);
+    }
+    expect(await rightEdge(page)).toBeLessThanOrEqual(390);
+  });
+}
+
+test('keeps the two figure columns side by side at 320 px, in the header and in each row', async ({ page }) => {
+  await open(page, 320, '&screen=network&state=all');
+  // FUT-9635 R2: two cells of 124 and their gap were 2 px wider than the card's line, so each row stacked its figures.
+  const tops = await page.getByTestId('tenant-overview-table').evaluate((card) => {
+    const top = (one: Element | undefined): number => Math.round(one?.getBoundingClientRect().top ?? Number.NaN);
+    const head = (title: string): number => top(Array.from(card.querySelectorAll('[dir="auto"]')).find((one) => one.textContent === title));
+    const cells = (key: string): number[] => Array.from(card.querySelectorAll(`[data-testid$="-${key}"][data-testid^="tenant-overview-cell-"]`)).map(top);
+    return { header: [head('Visits'), head('Open')], visits: cells('visits'), open: cells('open') };
+  });
+  expect(tops.visits.length).toBeGreaterThan(0);
+  expect(tops.header[0]).toBe(tops.header[1]);
+  expect(tops.visits).toEqual(tops.open);
+  expect(await strayCells(page)).toEqual([]);
+});
