@@ -72,7 +72,7 @@ export type RowAnswer = 'found' | 'plan' | 'rate' | null;
  * focus where it is.
  * (The warning itself takes the focus while it is shown: `RateAnswer`.)
  */
-function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
+function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>, told: TxtAnswer['kind'] | null) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const chipRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -82,6 +82,11 @@ function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
       buttonRef.current?.focus();
     }
   }, [answer, focusBack]);
+  // The host's answer comes with its re-read, which may redraw the row taller above
+  // the button: the answer, right above it, and Verificar stay in view (FUT-9526 UI-1).
+  useEffect(() => {
+    if (told !== null) buttonRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [told]);
   return { buttonRef, chipRef };
 }
 
@@ -101,6 +106,7 @@ export function VerifyControl({
   disabled,
   answer,
   focusBack,
+  told = null,
   onShowPlans,
   onVerify,
 }: {
@@ -111,11 +117,13 @@ export function VerifyControl({
   answer: RowAnswer;
   /** Set when the person closed the answer: the button takes the focus back. */
   focusBack: RefObject<boolean>;
+  /** What the host said the verify saw, once in: the button is kept in view under its answer. */
+  told?: TxtAnswer['kind'] | null;
   onShowPlans?: () => void;
   onVerify: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const { buttonRef, chipRef } = useAnswerFocus(answer, focusBack);
+  const { buttonRef, chipRef } = useAnswerFocus(answer, focusBack, told);
   const live = copy.active;
   const reVerify = !pending && live !== undefined;
   if (reVerify && answer === 'plan') {

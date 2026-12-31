@@ -541,3 +541,50 @@ describe('Verificar answers in the row with what the verify saw', () => {
     expect(answerShown()).toBeNull();
   });
 });
+
+/** Records each `scrollIntoView` call (jsdom has none): on which element, and with what. */
+function watchScroll() {
+  const calls: { target: Element; options: unknown }[] = [];
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    writable: true,
+    value(this: Element, options?: unknown) {
+      calls.push({ target: this, options });
+    },
+  });
+  const stop = () => {
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  };
+  return { calls, stop };
+}
+
+describe('the answer and Verificar stay in view when the re-read redraws the row (UI-1)', () => {
+  it('a first miss told by the host keeps Verificar, under its answer, in view', () => {
+    const scroll = watchScroll();
+    try {
+      const { run, settle } = settlingHost({ txt: 'absent' });
+      render(<Card run={run} />);
+      const button = screen.getByTestId('domain-verify');
+      fireEvent.click(button);
+      expect(scroll.calls).toEqual([]);
+      settle();
+      expect(answerShown()?.dataset.answer).toBe('firstMiss');
+      expect(scroll.calls).toEqual([{ target: button, options: { block: 'nearest' } }]);
+    } finally {
+      scroll.stop();
+    }
+  });
+
+  it('a host that tells nothing moves nothing', () => {
+    const scroll = watchScroll();
+    try {
+      const { run, settle } = settlingHost(null);
+      render(<Card run={run} />);
+      fireEvent.click(screen.getByTestId('domain-verify'));
+      settle();
+      expect(scroll.calls).toEqual([]);
+    } finally {
+      scroll.stop();
+    }
+  });
+});
