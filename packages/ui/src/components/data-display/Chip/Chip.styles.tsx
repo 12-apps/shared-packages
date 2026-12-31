@@ -144,7 +144,7 @@ const focusRing = (theme: Theme, edge?: string): object => ({
   boxShadow: shadows(edge, `0 0 0 ${rem(theme, CHIP_FOCUS_HALO_PX)} ${theme.palette.background.paper}`),
 });
 
-const shadows = (...layers: (string | undefined)[]): string | undefined => layers.filter(Boolean).join(', ') || undefined;
+const shadows = (...layers: (string | undefined)[]): string => layers.filter(Boolean).join(', ');
 
 /** The line inside a ground that what lies around swallows: a shadow, so it takes no width. */
 const edgeShadow = (theme: Theme, look: ChipLook, state: 'rest' | 'pressed' = 'rest'): string | undefined => {
