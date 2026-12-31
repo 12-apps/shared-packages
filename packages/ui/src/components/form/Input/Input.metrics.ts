@@ -250,12 +250,6 @@ const tintOf = (theme: TintedTheme, colour: string, shares: Record<Exclude<TintS
 /** What a `glass` field paints in one state, on either renderer. */
 export const glassTint = (theme: TintedTheme, state: TintState): string => tintOf(theme, theme.palette.background.paper, INPUT_GLASS.background, state);
 
-/**
- * A field on a `Paper` (a dialog, a popover, a card), for a selector of the web. The paper is painted over what a field lays
- * behind itself. A drawer's is not: it is a stacking context of its own.
- */
-export const ON_PAPER = '.MuiPaper-root:not(.MuiDrawer-paper) &';
-
 /** `gradient`: a 135° fill between the two brand hues, inside a 2px masked ring. */
 export const INPUT_GRADIENT = {
   angleDeg: 135,

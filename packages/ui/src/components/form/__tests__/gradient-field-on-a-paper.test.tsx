@@ -28,8 +28,8 @@ const themeOf = (mode: 'light' | 'dark', text = 4.5): Theme => {
 };
 
 const FIELDS = {
-  Input: (disabled = false) => <Input variant="gradient" label="Name" defaultValue="Typed" disabled={disabled} />,
-  Select: (disabled = false) => <Select variant="gradient" label="Name" options={[{ value: 'a', label: 'A' }]} value="a" onChange={() => undefined} disabled={disabled} />,
+  Input: (state = {}) => <Input variant="gradient" label="Name" defaultValue="Typed" {...state} />,
+  Select: (state = {}) => <Select variant="gradient" label="Name" options={[{ value: 'a', label: 'A' }]} value="a" onChange={() => undefined} {...state} />,
 };
 const NAMES = ['Input', 'Select'] as const;
 const PAPERS = {
@@ -67,6 +67,12 @@ describe.each(NAMES)('a gradient %s on a paper', (field) => {
     expect(labelReads(theme, 'focused'), 'focused').toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(cases)('keeps its label readable in error: $paper, $mode, $text', ({ paper, mode, text }) => {
+    const theme = themeOf(mode, text);
+    render(<ThemeProvider theme={theme}>{PAPERS[paper](FIELDS[field]({ error: true }))}</ThemeProvider>);
+    expect(Math.min(labelReads(theme, 'rest'), labelReads(theme, 'focused'))).toBeGreaterThanOrEqual(text - 0.005);
+  });
+
   it.each(['dialog', 'card'] as const)('is edged by its outline, since the ring is unseen: %s', (paper) => {
     render(<ThemeProvider theme={themeOf('dark')}>{PAPERS[paper](FIELDS[field]())}</ThemeProvider>);
     expect(outline()).toBe('solid');
@@ -85,6 +91,6 @@ describe.each(NAMES)('a gradient %s on a paper', (field) => {
 });
 
 it('a disabled gradient Select on a paper keeps no outline', () => {
-  render(<ThemeProvider theme={themeOf('light')}>{PAPERS.dialog(FIELDS.Select(true))}</ThemeProvider>);
+  render(<ThemeProvider theme={themeOf('light')}>{PAPERS.dialog(FIELDS.Select({ disabled: true }))}</ThemeProvider>);
   expect(outline()).toBe('none');
 });

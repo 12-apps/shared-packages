@@ -15,10 +15,10 @@ import {
   INPUT_GLOW,
   INPUT_GRADIENT,
   INPUT_PULSE,
-  ON_PAPER,
   PLACEHOLDER_OPACITY,
 } from './Input.metrics';
 import type { InputProps } from './Input.types';
+import { ON_PAPER } from './gradient-on-paper';
 import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 
 import { type DisabledGround, disabledFieldInk, disabledFieldTints } from '../../../tokens/disabled-field';
