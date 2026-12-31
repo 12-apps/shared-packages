@@ -8,6 +8,7 @@ import { expect, fireEvent, fn,userEvent, waitFor, within } from 'storybook/test
 
 import { Label } from './Label';
 import { COLOR_VALUES } from '../../../tokens/scales';
+import { Box as UiBox } from '../../layout/Box/Box';
 
 const meta: Meta<typeof Label> = {
   title: 'Form/Label/Tests',
@@ -467,12 +468,12 @@ export const ThemeVariations: Story = {
   name: '🎨 Theme Variations Test',
   render: () => (
     <Stack spacing={2}>
-      <Box sx={{ p: 2, backgroundColor: '#ffffff' }}>
-        <Label color="primary">Light Theme Primary</Label>
-      </Box>
-      <Box sx={{ p: 2, backgroundColor: '#1a1a1a' }}>
-        <Label color="primary">Dark Theme Primary</Label>
-      </Box>
+      <UiBox bg="paper" p={2}>
+        <Label color="primary">Page Theme Primary</Label>
+      </UiBox>
+      <UiBox bg="inverse" p={2}>
+        <Label color="primary">Inverse Theme Primary</Label>
+      </UiBox>
       <Label variant="glass" glow>
         Glass with Glow
       </Label>
