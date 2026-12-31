@@ -5,7 +5,7 @@
  * a held action of an info Banner read 4.01:1 where the theme asks 4.5. This reads the rules each action
  * emits and lays what a press paints over the notice, from rest (a touch) and from the hover (a mouse).
  */
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -103,6 +103,9 @@ const themeOf = (mode: 'light' | 'dark', text: number, main: string | undefined)
 
 const noop = () => undefined;
 
+/** Through the prototype, as in Tabs' tests: the flakiness lint crashes on `act(() => x.focus())`. */
+const focusOn = (el: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(el));
+
 describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
   describe.each([4.5, 7])('text at %s', (text) => {
     it.each(VARIANTS)('on a %s Banner: the filled one and the brand\'s outline', (variant) => {
@@ -174,9 +177,9 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
     );
     for (const label of ['Fechar alerta', 'Fechar faixa', 'Cheia', 'Marca', 'Agir', 'Cancelar', 'Desfazer']) {
       const focused = control(label);
-      await act(async () => focused.focus());
-      expect(focused, label).toHaveClass('Mui-focusVisible');
-      expect(focused.querySelector('.MuiTouchRipple-ripplePulsate'), label).toBeNull();
+      focusOn(focused);
+      await waitFor(() => expect(focused, label).toHaveClass('Mui-focusVisible'));
+      await waitFor(() => expect(focused.querySelector('.MuiTouchRipple-ripplePulsate'), label).toBeNull());
     }
   });
 
@@ -192,7 +195,8 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
       .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.includes(':focus-visible') && /solid/u.test(rule.cssText));
     for (const label of ['Fechar alerta', 'Fechar faixa']) {
       const focused = control(label);
-      await act(async () => focused.focus());
+      focusOn(focused);
+      await waitFor(() => expect(focused, label).toHaveFocus());
       expect(rings.filter((rule) => focused.matches(rule.selectorText)), label).not.toEqual([]);
     }
   });
