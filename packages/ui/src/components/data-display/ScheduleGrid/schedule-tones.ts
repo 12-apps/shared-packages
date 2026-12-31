@@ -2,6 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import type { CSSObject } from '@mui/material/styles/index.js';
 
 import { fieldEdge } from '../../../tokens/field-edge';
+import { markOnPage } from '../../../tokens/mark-on-page';
 import { absoluteInk } from '../../../tokens/ink';
 import { softSignal, surfaces } from '../../../tokens/surfaces';
 import { blockTonePaint, type ScheduleToneGrounds } from './schedule-tones.base';
@@ -34,12 +35,12 @@ export function blockToneStyles(theme: Theme, tone: ScheduleBlockTone, dashedPla
 
 /**
  * A break inside a block (a meal break): the page's own ground with diagonal
- * stripes of the disabled action colour, opaque, so the block reads as CUT there in any
+ * stripes of the quiet mark that lies on it (`markOnPage`), opaque, so the block reads as CUT there in any
  * tone, light or dark. `stripe` / `period` are CSS lengths (a stripe and the
  * stripe plus its gap).
  */
 export function breakHatch(theme: Theme, stripe: string, period: string): string {
-  const ink = theme.palette.action.disabled;
+  const ink = markOnPage(theme);
   const ground = theme.palette.background.default;
   return `repeating-linear-gradient(135deg, ${ink} 0, ${ink} ${stripe}, ${ground} ${stripe}, ${ground} ${period}), ${ground}`;
 }
