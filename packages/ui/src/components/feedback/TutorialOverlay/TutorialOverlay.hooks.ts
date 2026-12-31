@@ -14,9 +14,11 @@ import { useTutorialSteps } from './useTutorialSteps';
 const useTargetBounds = ({
   active,
   target,
+  onTargetLost,
 }: {
   active: boolean;
   target?: string;
+  onTargetLost?: () => void;
 }) => {
   const [targetBounds, setTargetBounds] = useState<globalThis.DOMRect | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -31,15 +33,23 @@ const useTargetBounds = ({
     };
 
     updateBounds();
+    const observer = onTargetLost && new MutationObserver((_, subscription) => {
+      if (document.querySelector(target)) return;
+      subscription.disconnect();
+      onTargetLost();
+    });
+    if (document.querySelector(target)) observer?.observe(document.body, { childList: true, subtree: true });
+    else onTargetLost?.();
 
     window.addEventListener('resize', updateBounds);
     window.addEventListener('scroll', updateBounds, true);
 
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', updateBounds);
       window.removeEventListener('scroll', updateBounds, true);
     };
-  }, [active, target]);
+  }, [active, target, onTargetLost]);
 
   return { targetBounds, isVisible };
 };
@@ -119,6 +129,7 @@ export const useTutorialOverlay = ({
   onSkip,
   onStepComplete,
   onNavigate,
+  onTargetLost,
 }: {
   steps: TutorialOverlayProps['steps'];
   initialStep: number;
@@ -126,6 +137,7 @@ export const useTutorialOverlay = ({
   allowKeyboardNavigation: boolean;
   onComplete?: () => void;
   onSkip?: () => void;
+  onTargetLost?: () => void;
   onNavigate?: (index: number) => void;
   onStepComplete?: (stepId: string) => void;
 }) => {
@@ -135,6 +147,7 @@ export const useTutorialOverlay = ({
   const { targetBounds, isVisible } = useTargetBounds({
     active,
     target: currentStepData?.target,
+    onTargetLost,
   });
 
   const { tooltipRef, tooltipPosition, actualPlacement } = useTooltipPlacement({

@@ -47,6 +47,15 @@ interface DeleteManyArgs {
 /** The minimal Prisma surface the repository needs. */
 export interface OnboardingPrisma {
   onboardingState: {
+    /** Required only for journey writes. A stale operation must never overwrite a newer checkpoint. */
+    createMany?(args: {
+      data: Record<string, unknown> & DeleteManyArgs["where"];
+      skipDuplicates: true;
+    }): Promise<{ count: number }>;
+    updateMany?(args: {
+      where: DeleteManyArgs["where"] & { status: string; step: string | null; data: { equals: unknown } };
+      data: Record<string, unknown>;
+    }): Promise<{ count: number }>;
     findUnique(args: WhereByKey): Promise<OnboardingRow | null>;
     upsert(args: UpsertArgs): Promise<OnboardingRow>;
     findMany(args: FindManyArgs): Promise<OnboardingProgressRowRaw[]>;

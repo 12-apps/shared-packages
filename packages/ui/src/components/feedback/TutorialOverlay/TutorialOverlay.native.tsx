@@ -160,6 +160,8 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
           variant={variant}
           animated={animated}
           onPlaced={focus.onPlaced}
+          onShown={props.onShown}
+          onTargetLost={props.onTargetLost}
         >
           <TutorialStepBody
             copy={copy}

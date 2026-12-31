@@ -1,12 +1,12 @@
 import {
   journeyPath, journeyPrefix, type JourneyDefinition, type JourneyProgress,
 } from '../journey';
-import type { OnboardingRepository } from '../repository';
+import type { OnboardingPrisma, OnboardingRepository } from '../repository';
 import type { OnboardingStateSnapshot } from '../types';
 
 import {
   foldApiError, messagesOf, ok, OnboardingApiError,
-  type OnboardingRequest, type OnboardingRoute, type OnboardingServerConfig,
+  type OnboardingActor, type OnboardingRequest, type OnboardingRoute, type OnboardingServerConfig,
 } from './context';
 
 const validId = (value: string) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}$/.test(value);
@@ -26,7 +26,7 @@ function catalog(definitions: readonly JourneyDefinition[]) {
   return entries;
 }
 
-function progress(definition: JourneyDefinition, row: OnboardingStateSnapshot | null): JourneyProgress {
+function progress(definition: JourneyDefinition, row: Checkpoint | null): JourneyProgress {
   const current = definition.steps.findIndex(s => s.id === row?.step);
   if (!row || current < 0) return { ...definition, current: 0, status: 'not_started', visitedPages: [] };
   const pages = row.data.visitedPages;
@@ -56,15 +56,18 @@ function activeDestination(current: number, last: number, op: unknown) {
 }
 
 function operation(body: unknown, error: string) {
-  if (!body || typeof body !== 'object' || Object.keys(body).length !== 3 ||
+  if (!body || typeof body !== 'object' ||
       !('op' in body && 'version' in body && 'step' in body)) {
     throw new OnboardingApiError(400, error);
   }
-  return body;
+  const expectedPages = 'expectedPages' in body ? body.expectedPages : undefined;
+  if (Object.keys(body).length !== (expectedPages === undefined ? 3 : 4)) {
+    throw new OnboardingApiError(400, error);
+  }
+  return { op: body.op, version: body.version, step: body.step, expectedPages };
 }
 
-function transition(state: JourneyProgress, input: unknown, error: string) {
-  const body = operation(input, error);
+function transition(state: JourneyProgress, body: ReturnType<typeof operation>, error: string) {
   if (body.version !== state.version || body.step !== state.steps[state.current]?.id) {
     throw new OnboardingApiError(409, error);
   }
@@ -81,6 +84,34 @@ function transition(state: JourneyProgress, input: unknown, error: string) {
   };
 }
 
+type Checkpoint = Pick<OnboardingStateSnapshot, 'step' | 'status' | 'data'>;
+
+// The client may echo the last page list for 'seen'. The entire stored JSON
+// must match this precondition before the server can append the current page.
+function expectedSnapshot(definition: JourneyDefinition, input: ReturnType<typeof operation>, error: string): Checkpoint {
+  const pages = input.expectedPages;
+  if (input.op !== 'seen' || !Array.isArray(pages) || pages.length > definition.steps.length ||
+      pages.some(page => typeof page !== 'string') || typeof input.step !== 'string') {
+    throw new OnboardingApiError(400, error);
+  }
+  return { status: 'in_progress', step: input.step, data: { paused: false, visitedPages: pages } };
+}
+
+async function persist(
+  delegate: OnboardingPrisma['onboardingState'], identity: OnboardingActor & { featureKey: string },
+  prior: Checkpoint | null, patch: ReturnType<typeof transition>, error: string,
+) {
+  if (!delegate.createMany || !delegate.updateMany) throw new Error('Journey persistence requires createMany and updateMany');
+  const data = { ...patch, completedAt: patch.status === 'completed' ? new Date() : null };
+  const result = prior
+    ? await delegate.updateMany({
+        where: { ...identity, step: prior.step, status: prior.status, data: { equals: prior.data } },
+        data,
+      })
+    : await delegate.createMany({ data: { ...identity, ...data, startedAt: new Date() }, skipDuplicates: true });
+  if (result.count !== 1) throw new OnboardingApiError(409, error);
+}
+
 export function journeyRoutes(config: OnboardingServerConfig, repository: OnboardingRepository): OnboardingRoute[] {
   if (!config.journeys?.length) return [];
   const entries = catalog(config.journeys);
@@ -91,11 +122,16 @@ export function journeyRoutes(config: OnboardingServerConfig, repository: Onboar
       const messages = messagesOf(config, locale);
       if (!definition) throw new OnboardingApiError(404, messages.unknownFeature);
       const key = journeyPrefix + definition.id + ':' + definition.version;
-      const identity = [actor.userId, actor.clientId, key] as const;
-      const state = progress(definition, await repository.getOnboardingState(...identity));
-      if (!write) return ok(state);
-      const patch = transition(state, body, messages.invalidOperation);
-      return ok(progress(definition, await repository.upsertOnboardingState(...identity, patch)));
+      const read = () => repository.getOnboardingState(actor.userId, actor.clientId, key);
+      if (!write) return ok(progress(definition, await read()));
+      const input = operation(body, messages.invalidOperation);
+      const prior = input.expectedPages === undefined
+        ? await read()
+        : expectedSnapshot(definition, input, messages.invalidOperation);
+      const patch = transition(progress(definition, prior), input, messages.invalidOperation);
+      const identity = { userId: actor.userId, clientId: actor.clientId, featureKey: key };
+      await persist((await config.db()).onboardingState, identity, prior, patch, messages.invalidOperation);
+      return ok(progress(definition, patch));
     } catch (error) {
       return foldApiError(error);
     }

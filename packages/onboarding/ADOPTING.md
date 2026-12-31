@@ -218,10 +218,10 @@ catalog and localized steps derived from the same stable IDs.
     { id: 'preferences', target: '#preferences', title: t.settings, content: t.help },
   ]}
   copy={{ ...tutorialCopy, start: t.start, resume: t.resume, retry: t.retry, skip: t.pause }}
+  onError={reportError}
   prepare={async ({ page, id }) => {
     await navigateAndWaitForTarget(page, id);
   }}
-  onError={reportError}
 />
 ```
 
@@ -230,6 +230,7 @@ The button defaults to the bound featureKey. A single binding can also launch
 other registered journeys via the id prop. The optional prepare
 callback may open a panel or navigate and must resolve when the target is ready.
 Reject it on failure. On the web a missing selector also offers retry.
+The required onError callback receives read, navigation, preparation and acknowledgement errors, even after unmount.
 The overlay uses its skip control and Escape to pause. Closing the app leaves
 an active checkpoint. Either state offers resume. Completion hides the launcher.
 No tutorial runs automatically. A one-step journey works for a feature announcement.
@@ -241,14 +242,17 @@ When journeys are registered, mount two additional descriptors at
 
 - GET returns `{ data: JourneyProgress }` with ordered step and page IDs,
   zero-based current index, status, version and distinct visitedPages.
-- PATCH accepts exactly `{ op, version, step }`. Send the current step ID
-  from GET. Operations are start, resume, seen, pause, previous, next, restart
+- PATCH accepts `{ op, version, step }`. Send the current step ID
+  from GET. For seen, the client can also echo expectedPages. The database
+  must match the entire prior list, active status and step before the update.
+  Operations are start, resume, seen, pause, previous, next, restart
   and complete. The response has the same shape as GET. The client saves the
-  destination before opening it and acknowledges seen after target preparation.
+  destination before opening it and acknowledges seen when the card is displayed.
   Restart moves an active tour to its first step and retains page history.
 - Unknown IDs return 404, malformed or illegal transitions 400 and stale
   step/version pairs 409. Reload on conflict. Use one active controller per
-  journey. Concurrent writes from separate devices are not serialized.
+  journey. A stale conditional write returns 409. The journey delegate requires
+  Prisma createMany with skipDuplicates and updateMany with JSON equality.
 
 Each version uses the package-owned OnboardingState under
 `journey:<id>:<version>`, isolated by user and tenant. Reserve that prefix.

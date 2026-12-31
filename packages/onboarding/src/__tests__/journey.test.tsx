@@ -1,6 +1,6 @@
 import { Box } from '@12-apps/ui/layout/Box';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { onboardingRouter } from '../hono';
 import { createJourneyClient } from '../journey-client';
@@ -25,7 +25,60 @@ function mount(db = fakeOnboardingDb(), who = actor, version = 1) {
   return { client: createJourneyClient({ apiBase: 'http://test.local', fetchImpl }), router, db, fetchImpl };
 }
 
+function latch() {
+  const gate = { resolve: () => {} };
+  const promise = new Promise<void>(done => { gate.resolve = done; });
+  return { promise, resolve: gate.resolve };
+}
+
+function buttonProps() {
+  return {
+      scope: 'a', id: 'intro', onError: vi.fn(),
+      steps: definition.steps.map(({ id }) => ({ id, title: id, content: 'Body ' + id, target: '[data-testid="anchor"]' })),
+      copy: { start: 'Start', resume: 'Resume', retry: 'Retry', skip: 'Pause', previous: 'Back',
+        next: 'Next', restart: 'Restart', complete: 'Done', finish: 'Finish', requiresAction: 'Act' },
+    };
+}
+
 describe('tutorial journeys', () => {
+  it('rejects a delayed pause after completion without losing the page history', async () => {
+    const { client, db } = mount();
+    const first = await client.apply(await client.read('intro'), 'start');
+    const last = await client.apply(first, 'next');
+    const update = db.onboardingState.updateMany;
+    const entered = latch();
+    const release = latch();
+    vi.spyOn(db.onboardingState, 'updateMany').mockImplementationOnce(async args => {
+      entered.resolve();
+      await release.promise;
+      return update(args);
+    });
+    const delayed = client.apply(last, 'pause');
+    await entered.promise;
+    await client.apply(last, 'seen');
+    await client.apply(last, 'complete');
+    release.resolve();
+    await expect(delayed).rejects.toThrow('409');
+    await expect(client.apply(last, 'seen')).rejects.toThrow('409');
+    expect(await client.read('intro')).toMatchObject({ status: 'completed', visitedPages: ['detail'] });
+    expect(db.rows()[0]?.completedAt).toBeInstanceOf(Date);
+  });
+
+  it('uses three delegate calls including the seen guard and rejects a forged page list', async () => {
+    const { client, db } = mount();
+    const initial = await client.read('intro');
+    const read = vi.spyOn(db.onboardingState, 'findUnique');
+    const create = vi.spyOn(db.onboardingState, 'createMany');
+    const update = vi.spyOn(db.onboardingState, 'updateMany');
+    const active = await client.apply(initial, 'start');
+    const seen = await client.apply(active, 'seen');
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(1);
+    await expect(client.apply({ ...seen, visitedPages: ['forged'] }, 'seen')).rejects.toThrow('409');
+    expect((await client.read('intro')).visitedPages).toEqual(['home']);
+  });
+
   it('adds routes only for a registered catalog and rejects ambiguous steps', () => {
     const config = { db: async () => fakeOnboardingDb(), messages: EN_US_ONBOARDING_MESSAGES };
     const create = onboardingServerManifest.http.create;
@@ -68,27 +121,63 @@ describe('tutorial journeys', () => {
     expect(db.rows()).toHaveLength(0);
   });
 
+  it('recovers when a visible target disappears during acknowledgement', async () => {
+    const { client } = mount();
+    const props = buttonProps();
+    const release = latch();
+    const apply = client.apply;
+    vi.spyOn(client, 'apply').mockImplementation(async (state, op) => {
+      if (op === 'seen') await release.promise;
+      return apply(state, op);
+    });
+    const button = <TutorialJourney {...props} client={client} />;
+    const page = render(<Box>{button}<Box dataTestId="anchor" /></Box>);
+    fireEvent.click(await screen.findByText('Start'));
+    await screen.findByText('Next');
+    await waitFor(() => expect(client.apply).toHaveBeenCalledWith(expect.anything(), 'seen'));
+    page.rerender(<Box>{button}</Box>);
+    await screen.findByText('Retry');
+    release.resolve();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(props.onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a rejected write even if the launcher unmounts', async () => {
+    const { client } = mount();
+    const props = buttonProps();
+    const release = latch();
+    vi.spyOn(client, 'apply').mockImplementation(async () => {
+      await release.promise;
+      throw new Error('offline');
+    });
+    const page = render(<TutorialJourney {...props} client={client} />);
+    fireEvent.click(await screen.findByText('Start'));
+    await waitFor(() => expect(client.apply).toHaveBeenCalledTimes(1));
+    page.unmount();
+    release.resolve();
+    await waitFor(() => expect(props.onError).toHaveBeenCalledTimes(1));
+  });
+
   it('resumes the acknowledged step after unmount and after explicit pause', async () => {
     const { fetchImpl, client } = mount();
     const { JourneyButton } = onboardingWebManifest.surface.create({
       apiBase: 'http://test.local', featureKey: 'intro', fetchImpl,
     });
-    const props = {
-      scope: 'a', id: 'intro',
-      steps: definition.steps.map(({ id }) => ({ id, title: id, content: 'Body ' + id, target: '[data-testid="anchor"]' })),
-      copy: { start: 'Start', resume: 'Resume', retry: 'Retry', skip: 'Pause', previous: 'Back',
-        next: 'Next', restart: 'Restart', complete: 'Done', finish: 'Finish', requiresAction: 'Act' },
-    };
+    const props = buttonProps();
     const prepared: string[] = [];
     const prepare = async ({ page }: { page: string }) => { prepared.push(page); };
     const page = render(<Box><JourneyButton {...props} prepare={prepare} /></Box>);
     fireEvent.click(await screen.findByText('Start'));
     expect(await screen.findByText('Retry')).toBeTruthy();
+    expect(props.onError).toHaveBeenCalledTimes(1);
     expect((await client.read('intro')).visitedPages).toEqual([]);
     page.rerender(<Box dataTestId="anchor"><JourneyButton {...props} prepare={prepare} /></Box>);
     fireEvent.click(await screen.findByText('Retry'));
-    fireEvent.click(await screen.findByText('Resume'));
-    fireEvent.click(await screen.findByText('Next'));
+    const trigger = await screen.findByText('Resume');
+    fireEvent.click(trigger);
+    await screen.findByText('Next');
+    await waitFor(() => expect(screen.getByTestId('tutorial-overlay').contains(document.activeElement)).toBe(true));
+    fireEvent.click(screen.getByText('Next'));
     expect(await screen.findByText('Body two')).toBeTruthy();
     expect(prepared).toEqual(['home', 'home', 'detail']);
     page.unmount();

@@ -2,6 +2,7 @@ import Box from '@mui/material/Box/index.js';
 import Fade from '@mui/material/Fade/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Paper from '@mui/material/Paper/index.js';
+import FocusTrap from '@mui/material/Unstable_TrapFocus/index.js';
 import Portal from '@mui/material/Portal/index.js';
 import { alpha, keyframes, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
@@ -91,9 +92,7 @@ const TooltipContainer = styled(Paper, {
   // clear on each side (`calculateTooltipPosition`).
   maxWidth: `min(${rem(theme, M.cardMaxWidth)}, calc(100vw - ${rem(theme, M.edge * 2)}))`,
   boxSizing: 'border-box',
-  [theme.breakpoints.down('sm')]: {
-    '& .MuiButtonBase-root': { minHeight: rem(theme, 40), minWidth: rem(theme, 40) },
-  },
+  '& .MuiButtonBase-root': { minHeight: rem(theme, M.controlMin), minWidth: rem(theme, M.controlMin) },
   padding: theme.spacing(3),
   background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
   backdropFilter: `blur(${rem(theme, 20)})`,
@@ -250,8 +249,14 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
     onComplete,
     onSkip,
     onNavigate,
+    onTargetLost: componentProps.onTargetLost,
     onStepComplete });
   const { currentStepData, isLastStep, isVisible, targetBounds, progress } = tutorial;
+
+  const onShown = componentProps.onShown;
+  React.useEffect(() => {
+    if (active && isVisible) onShown?.();
+  }, [active, isVisible, onShown]);
 
   const requiresActionBeforeNext = Boolean(currentStepData?.requiresAction) && !isLastStep;
 
@@ -262,7 +267,8 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
 
   return (
     <Portal>
-      <Overlay allowClickThrough={allowClickThrough} data-testid="tutorial-overlay">
+      <FocusTrap open={isVisible && !allowClickThrough}>
+      <Overlay tabIndex={-1} allowClickThrough={allowClickThrough} data-testid="tutorial-overlay">
         {showProgress && <ProgressBar variant="determinate" value={progress} />}
 
         <TutorialLayers
@@ -282,6 +288,7 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
           requiresActionBeforeNext={requiresActionBeforeNext}
         />
       </Overlay>
+      </FocusTrap>
     </Portal>
   );
 });

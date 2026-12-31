@@ -23,6 +23,7 @@ export function createJourneyClient({
   return {
     read: id => request(id),
     apply: (state, op) => request(state.id, {
+      ...(op === 'seen' ? { expectedPages: state.visitedPages } : {}),
       op, version: state.version, step: state.steps[state.current]?.id,
     }),
   };

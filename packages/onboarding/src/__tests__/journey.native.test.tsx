@@ -14,7 +14,7 @@ it('resumes the bound journey at a registered native target', async () => {
   };
   const read = vi.fn(async () => state);
   const apply = vi.fn(async (previous: JourneyProgress, op: string): Promise<JourneyProgress> => ({
-    ...previous, status: op === 'pause' ? 'paused' : 'active',
+    ...previous, current: op === 'restart' ? 0 : 1, status: op === 'pause' ? 'paused' : 'active',
   }));
   const { JourneyButton } = onboardingWebManifest.surface.create({
     featureKey: state.id, apiBase: '/api', journeyClient: { read, apply },
@@ -26,12 +26,18 @@ it('resumes the bound journey at a registered native target', async () => {
   const steps = state.steps.map(({ id }) => ({ id, target: id, title: id, content: 'Body ' + id }));
   render(
     <UiProvider>
+      <TutorialTarget target="first"><Button>Home</Button></TutorialTarget>
       <TutorialTarget target="second"><Button>Details</Button></TutorialTarget>
-      <JourneyButton scope="tenant-user" steps={steps} copy={copy} />
+      <JourneyButton onError={vi.fn()} scope="tenant-user" steps={steps} copy={copy} />
     </UiProvider>,
   );
   fireEvent.click(await screen.findByRole('button', { name: 'Resume' }));
   expect(await screen.findByText('Body second')).toBeTruthy();
   expect(read).toHaveBeenCalledWith('intro');
-  expect(apply.mock.calls.map(([, op]) => op)).toEqual(['resume', 'seen']);
+  fireEvent.click(await screen.findByText('Back'));
+  expect(await screen.findByText('Body first')).toBeTruthy();
+  fireEvent.click(await screen.findByText('Next'));
+  expect(await screen.findByText('Body second')).toBeTruthy();
+  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ current: 0 }), 'next');
+  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ current: 1 }), 'restart');
 });
