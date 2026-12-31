@@ -24,6 +24,8 @@ interface PaintedGrounds {
   as?: 'brand' | 'text';
   /** What a fill whose words stay as typed is painted in (a gradient's stops): only a control's label is calculated on it. */
   under?: readonly string[];
+  /** The part that painted {@link fill} knows every colour of it: each word there is calculated on it, not only one named for a fill. */
+  known?: boolean;
 }
 
 export interface Surfaced {
@@ -179,9 +181,9 @@ const mixedOver = (theme: Glazed, ground: readonly string[], layers: Layers): re
 const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: Layers): T =>
   underGlass(layers.map((layer) => layer.join()).join('|'), () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: mixedOver(theme, fill, layers), as: theme.paintedOn?.as } }), theme) as T;
 
-/** `theme` for what stands on the `own` colours of a part: the inks as typed, and those colours to calculate on. */
+/** `theme` for what stands on the `own` colours of a part: every ink is calculated on those colours. */
 const onOwnGround = <T extends Glazed>(theme: T, own: readonly string[]): T =>
-  ownFills(`own ${own.join('|')}`, () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: own } }), theme) as T;
+  ownFills(`own ${own.join('|')}`, () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: own, known: true } }), theme) as T;
 
 /** What a part lets a fill through: the layers it states, or its see-through paper. */
 const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
@@ -227,6 +229,6 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
   return theme.paintedOn?.grounds.length ? theme.paintedOn : undefined;
 };
 
-/** What a word is held on: the surface around, or the paper of a part back on the page inside one; nothing at all where it stays as typed. */
+/** What a word is held on: the surface around, the paper of a part back on the page inside one, or the colours a part knows it paints; nothing at all where it stays as typed. */
 export const wordGrounds = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): readonly string[] | undefined =>
-  isAsTyped(theme) ? [] : ((pageAround(theme) && (theme.grounds ?? theme.paintedOn?.grounds)) ?? theme.backOn);
+  isAsTyped(theme) ? ((theme.paintedOn?.known && theme.paintedOn.fill) || []) : ((pageAround(theme) && (theme.grounds ?? theme.paintedOn?.grounds)) ?? theme.backOn);
