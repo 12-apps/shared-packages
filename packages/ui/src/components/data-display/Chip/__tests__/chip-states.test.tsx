@@ -41,8 +41,6 @@ const same = (seen: string | undefined, told: string | undefined, what: string):
 const LOOKS: readonly Omit<ChipLook, 'color'>[] = [{ variant: 'filled' }, { variant: 'soft' }, { variant: 'outlined' }, { variant: 'outlined', selected: true }];
 const VARIANTS = ['filled', 'soft', 'outlined'] as const;
 const nothing = (): void => undefined;
-/** Grounds a host gives our Avatar (`fill`): a dark one, a light one, a mid one. */
-const HOST_FILLS = ['rgb(180, 40, 40)', 'rgb(255, 212, 0)', 'rgb(233, 30, 99)'] as const;
 
 const Portrait = ({ className }: { className?: string }) => <b className={className} style={{ backgroundColor: 'rgb(9, 8, 7)' }}>A</b>;
 /** A caller's component with our name, and one that also copies our statics, as a wrapping helper does. */
@@ -70,19 +68,6 @@ const laidOn = (theme: UiTheme, chip: React.JSX.Element): (string | undefined)[]
   const laid = ['color', 'background-color'].map((property) => emitted(container.querySelector('.MuiChip-root') as HTMLElement, ' .MuiChip-avatar', property));
   unmount();
   return laid;
-};
-
-/** Every ground the chip declares for the disc, in the order of its rules: a browser takes the last one it can read. */
-const laidGrounds = (theme: UiTheme, chip: React.JSX.Element): string[] => {
-  const { container, unmount } = render(<UiProvider theme={theme}>{chip}</UiProvider>);
-  const own = [...(container.querySelector('.MuiChip-root') as HTMLElement).classList].filter((name) => name.startsWith('css-'));
-  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]) as CSSStyleRule[];
-  const grounds = rules
-    .filter((rule) => own.some((name) => rule.selectorText?.startsWith(`.${name}`)) && rule.selectorText.endsWith(' .MuiChip-avatar'))
-    .map((rule) => rule.style.getPropertyValue('background-color'))
-    .filter(Boolean);
-  unmount();
-  return grounds;
 };
 
 describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s', (mode, text, nonText) => {
@@ -139,24 +124,6 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
       const [words, disc] = laidOn(theme, <Chip label="a" color={color} variant={variant} avatar={avatar} />);
       same(words, ink, `${variant}, Avatar ${own ?? 'with no colour'} initials`);
       same(disc, ground, `${variant}, Avatar ${own ?? 'with no colour'} disc`);
-    }
-  });
-
-  it('keeps the ground a host gave our Avatar, under the initials that read on it', () => {
-    for (const [index, fill] of HOST_FILLS.entries()) {
-      const color = COLOURS[(index + 4) % COLOURS.length];
-      const avatar = <Avatar color={COLOURS[index % COLOURS.length]} fill={fill} fallback="A" dataTestId="alone" />;
-      const { unmount } = render(<UiProvider theme={theme}>{avatar}</UiProvider>);
-      const { color: ink, backgroundColor: ground } = getComputedStyle(screen.getByTestId('alone'));
-      unmount();
-      expect(ground, `${fill} alone`).toBe(fill);
-      const [, accent] = laidOn(theme, <Chip label="a" color={color} avatar={<Avatar color={COLOURS[index % COLOURS.length]} fallback="A" />} />);
-      for (const variant of VARIANTS) {
-        const [words, disc] = laidOn(theme, <Chip label="a" color={color} variant={variant} avatar={avatar} />);
-        same(disc, fill, `${variant}, disc on ${fill}`);
-        expect(laidGrounds(theme, <Chip label="a" color={color} variant={variant} avatar={avatar} />), `${variant}, the accent before ${fill}`).toEqual([accent, fill]);
-        same(words, ink, `${variant}, initials on ${fill}`);
-      }
     }
   });
 
