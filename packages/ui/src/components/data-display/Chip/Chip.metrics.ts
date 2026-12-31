@@ -41,6 +41,9 @@ export interface ChipSizeMetrics {
   deleteMarginRightOutlined: number;
 }
 
+/** The medium avatar's box, which an `avatarSrc` is drawn in on the web at either size: apart, so the web loads no table. */
+export const CHIP_AVATAR_PX = 24;
+
 export const CHIP_SIZES: Record<ChipMuiSize, ChipSizeMetrics> = {
   medium: {
     height: 32,
@@ -50,7 +53,7 @@ export const CHIP_SIZES: Record<ChipMuiSize, ChipSizeMetrics> = {
     iconMarginLeft: 5,
     iconMarginLeftOutlined: 4,
     iconMarginRight: -6,
-    avatarSize: 24,
+    avatarSize: CHIP_AVATAR_PX,
     avatarFontSize: 12,
     avatarMarginLeft: 5,
     avatarMarginLeftOutlined: 4,
@@ -93,23 +96,24 @@ export const CHIP_LABEL_WEIGHTS = { bold: 700, extrabold: 800 } as const;
  * none of its own), an outlined inline chip's border, and a radius any height
  * rounds to a pill.
  */
-export const CHIP_INLINE = { gap: 10, raise: 4, paddingX: 12, borderWidth: 2, radius: 999 } as const;
+export const CHIP_INLINE_GAP_PX = 10;
+export const CHIP_INLINE_RAISE_PX = 4;
+export const CHIP_INLINE_PADDING_PX = 12;
+export const CHIP_INLINE_BORDER_PX = 2;
+export const CHIP_INLINE_RADIUS_PX = 999;
 /** MUI's `palette.action.disabledOpacity`. */
 export const CHIP_DISABLED_OPACITY = 0.38;
-/** An outlined chip's hairline: the hue at 0.7, or the grey ramp for `neutral`. */
-export const OUTLINED_BORDER_ALPHA = 0.7;
-/** The delete glyph over an unaccented chip, and over a coloured one. */
-export const DELETE_ICON_ALPHA = 0.26;
-export const DELETE_ICON_ON_COLOR_ALPHA = 0.7;
-/** MUI's `action.hoverOpacity`, the wash a clickable outlined chip takes. */
-export const OUTLINED_HOVER_ALPHA = 0.04;
+/** The line inside a fill the page swallows, in design px. */
+export const CHIP_EDGE_PX = 1;
 
 /* ── What this package adds on top of MUI's chip ──────────────────────────── */
 
 /** The lift a clickable chip takes on hover, and the shadow under it. */
 export const HOVER_LIFT_PX = 1;
-export const HOVER_SHADOW = { offsetY: 4, blur: 12, alphaLight: 0.15, alphaDark: 0.3 } as const;
-export const CHIP_TRANSITION_MS = 200;
+export const HOVER_SHADOW_Y_PX = 4;
+export const HOVER_SHADOW_BLUR_PX = 12;
+export const HOVER_SHADOW_ALPHA = { light: 0.15, dark: 0.3 } as const;
+export const CHIP_TRANSITION_S = 0.2;
 export const CHIP_TRANSITION_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 /**
  * What the transition animates: the state grounds and inks, and the hover lift.
@@ -122,14 +126,6 @@ export const CHIP_TRANSITION_PROPERTIES = ['background-color', 'border-color', '
 export const SOFT_GROUND_ALPHA = 0.14;
 /** A soft chip's hover ground. */
 export const SOFT_HOVER_ALPHA = 0.22;
-/**
- * How much a light-mode soft WARNING ink darkens its `dark` step (FUT-4464). With
- * the default theme, `warning.dark` (#e65100) on its 14% tint is 3.25:1; darkened
- * by 0.2 it is 4.77:1. The other five colours clear 4.5:1 on `dark` as it is.
- */
-export const SOFT_WARNING_LIGHT_DARKEN = 0.2;
-/** A soft chip's keyboard-focus ring, in design px (read through `rem`). */
-export const SOFT_FOCUS_RING = { width: 2, offset: 2 } as const;
 
 /**
  * The delete control's hit area, in px: the 40px touch-target floor the rest of
@@ -143,15 +139,14 @@ export { TAP_FLOOR_PX as CHIP_TAP_FLOOR_PX } from '../../../platform/tap-reach';
 
 /**
  * The two-tone keyboard-focus ring, in design px: an ink (`text.primary`) outline
- * `width` wide, `offset` off the box, inside a page-surface (`background.paper`)
- * halo reaching `halo` out, the Carousel's ring. The ink sits on the halo, so it
+ * {@link CHIP_FOCUS_RING_PX} wide and as far off the box, inside a page-surface (`background.paper`)
+ * halo reaching {@link CHIP_FOCUS_HALO_PX} out, the Carousel's ring. The ink sits on the halo, so it
  * clears 3:1 on any ground, light or dark. A clickable chip draws it round its
- * pill (FUT-9291), the delete control round its glyph (FUT-6468).
+ * pill (FUT-9291), the delete control round its glyph (FUT-6468); an accented soft
+ * chip draws the outline alone, in its ink (FUT-4461).
  */
-export const CHIP_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
-
-/** The ring `:focus-visible` draws round the delete control, a tab stop of its own. */
-export const CHIP_DELETE_FOCUS_RING = CHIP_FOCUS_RING;
+export const CHIP_FOCUS_RING_PX = 2;
+export const CHIP_FOCUS_HALO_PX = 6;
 
 /** Over and under a `wrapLabel` label, so its first and last lines stay off the pill's edge. */
 export const CHIP_WRAP_PADDING_Y = 2;

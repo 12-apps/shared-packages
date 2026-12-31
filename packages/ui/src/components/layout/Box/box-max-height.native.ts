@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import type { BoxDimension, BoxMaxHeight, BoxSize } from './Box.base';
+import type { BoxBaseProps, BoxMaxHeight } from './Box.base';
 import type { NativeBoxLayout } from './box-layout';
 import { pxAsDp } from './box-px';
 import { listenToNothing, listenToWindow, windowHeight } from './box-window.native';
@@ -20,14 +20,14 @@ function capOf(maxHeight: BoxMaxHeight, viewport: number): number | `${number}%`
 }
 
 /** CSS lets `minHeight` win over `maxHeight`; Yoga is given the raised cap, which two lengths can be compared for. */
-const raisedTo = (cap: number | `${number}%` | undefined, floor: BoxDimension | undefined) =>
+const raisedTo = (cap: number | `${number}%` | undefined, floor: BoxBaseProps['minHeight']) =>
   typeof cap === 'number' && typeof floor === 'number' ? Math.max(cap, floor) : cap;
 
 /**
  * `maxHeight` as a `View` draws it. Only a box with a `viewportMinus` listens
  * to the window, so a rotation redraws those boxes and no other.
  */
-export function useMaxHeight(maxHeight: BoxMaxHeight | undefined, minHeight: BoxSize | undefined): Pick<NativeBoxLayout, 'maxHeight'> {
+export function useMaxHeight(maxHeight: BoxMaxHeight | undefined, minHeight: BoxBaseProps['minHeight']): Pick<NativeBoxLayout, 'maxHeight'> {
   const follows = typeof maxHeight === 'object';
   const height = follows ? windowHeight : noHeight;
   const viewport = React.useSyncExternalStore(follows ? listenToWindow : listenToNothing, height, height);

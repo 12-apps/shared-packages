@@ -6,7 +6,6 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { pulseAnimation, rotateAnimation, scaleInAnimation, shimmerAnimation } from './Avatar.animations';
-import { fillInk } from './Avatar.ink';
 import {
   AVATAR_SIZES,
   AVATAR_TRANSITION_EASING,
@@ -26,39 +25,13 @@ import {
   SPINNER,
   STATUS_DOT,
   avatarErrorPaint,
-  brandAccent,
 } from './Avatar.metrics';
+import { avatarPaint, avatarRest } from './Avatar.paint';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
-import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import { neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 export type { ContentType };
-
-
-interface PaletteLike {
-  main: string;
-  contrastText?: string;
-  light?: string;
-  dark?: string;
-}
-
-const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
-  const neutral = controlNeutral(theme);
-  const colorMap: Record<string, PaletteLike> = {
-    primary: brandAccent(theme, 'primary', theme.palette.primary),
-    secondary: brandAccent(theme, 'secondary', theme.palette.secondary),
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    // `danger`, not `error`. This map was keyed on MUI's word while the prop
-    // took the house one, so `danger` matched nothing and fell through to
-    // primary — a red avatar rendering blue, silently.
-    danger: theme.palette.error,
-    neutral: { main: neutral.main, contrastText: neutral.contrastText },
-  };
-
-  return colorMap[color] || brandAccent(theme, 'primary', theme.palette.primary);
-};
 
 // Read from the shared metrics, not restated: the native `Avatar` reads the
 // same table, so the two renderers cannot disagree on a box. Design px; every
@@ -168,15 +141,6 @@ const glowPulseStyles = (
   return styles;
 };
 
-/**
- * The ground and its ink. The accent is declared before the host's `fill`: a browser drops a colour it cannot read,
- * and the accent then stays, as it does under an inline style.
- */
-const restPaint = (theme: Theme, { main, contrastText }: PaletteLike, fill: string | undefined): CSSObject => ({
-  backgroundColor: fill ? [main, fill] : main,
-  color: fillInk(theme, contrastText ?? absoluteInk(theme).white, fill),
-});
-
 /** A failed portrait's, whatever the host chose. */
 const failedPaint = (theme: Theme): CSSObject => {
   const { fill, ink } = errorPaint(theme);
@@ -186,7 +150,7 @@ const failedPaint = (theme: Theme): CSSObject => {
 // The view's own props, in one prop: one name to keep off the element.
 const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: AvatarViewProps }>(
   ({ theme, look: { variant, size, color, fill, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
-    const palette = getColorFromTheme(theme, color);
+    const { ground, words } = avatarPaint(theme, color);
     return {
       ...boxStyles(theme, size),
       fontSize: rem(theme, glyphPx(size)),
@@ -195,14 +159,14 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
-      ...(imageError ? failedPaint(theme) : restPaint(theme, palette, fill)),
-      ...interactiveStyles(theme, clickable, palette.main),
-      ...loadingStyles(showSpinner, palette.main),
+      ...(imageError ? failedPaint(theme) : avatarRest(theme, { ground, words }, fill)),
+      ...interactiveStyles(theme, clickable, ground),
+      ...loadingStyles(showSpinner, ground),
       ...variantRadius(variant, theme),
       ...borderedStyles(bordered, theme),
-      ...glowPulseStyles(theme, glow, pulse, palette.main),
+      ...glowPulseStyles(theme, glow, pulse, ground),
       '&:focus-visible': {
-        outline: `${rem(theme, FOCUS_RING.width)} solid ${alpha(palette.main, FOCUS_RING.alpha)}`,
+        outline: `${rem(theme, FOCUS_RING.width)} solid ${alpha(ground, FOCUS_RING.alpha)}`,
         outlineOffset: rem(theme, FOCUS_RING.offset),
       },
     };

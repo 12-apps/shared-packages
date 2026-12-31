@@ -3,6 +3,7 @@ import Star from '@mui/icons-material/Star';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Chip } from './Chip';
+import { Box } from '../../layout/Box/Box';
 import { Text } from '../../typography/Text/Text';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
@@ -246,26 +247,15 @@ export const LongContent: Story = {
   },
 };
 
+/** Chips on a filled `Box`: they read the fill through the theme and hold their words and borders on it. */
 export const GlassEffect: Story = {
   render: () => (
-    <div
-      style={{
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        padding: '40px',
-        borderRadius: '12px',
-      }}
-    >
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-        <Chip label="Glass Filled" variant="filled" />
-        <Chip label="Glass Outlined" variant="outlined" />
-        <Chip
-          label="Glass Avatar"
-          variant="outlined"
-          avatarSrc="https://mui.com/static/images/avatar/1.jpg"
-        />
-        <Chip label="Glass Deletable" variant="outlined" deletable onDelete={() => {}} />
-      </div>
-    </div>
+    <Box bg="primary" p={5} radius={12} direction="row" wrap gap={1}>
+      <Chip label="Glass Filled" variant="filled" />
+      <Chip label="Glass Outlined" variant="outlined" />
+      <Chip label="Glass Avatar" variant="outlined" avatarSrc="https://mui.com/static/images/avatar/1.jpg" />
+      <Chip label="Glass Deletable" variant="outlined" deletable onDelete={() => {}} />
+    </Box>
   ),
 };
 
