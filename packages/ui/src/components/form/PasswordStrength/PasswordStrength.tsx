@@ -36,6 +36,7 @@ import {
 } from './PasswordStrength.scoring';
 import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStrength.types';
 import type { PasswordStrengthCopy } from '../../../copy';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { glassOf } from '../../../tokens/glass';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import { roleDial, roleGradient } from '../../../tokens/role-paint';
@@ -119,6 +120,8 @@ const RequirementItem = styled(Box, {
 const StrengthLabel = styled(Chip, {
   shouldForwardProp: (prop) => prop !== 'strength' && prop !== 'animated' })<{ strength: number; animated?: boolean }>(({ theme, strength, animated }) => {
   const paint = pillPaint(theme, theme.palette[strengthTone(strength)]);
+  // Both layers reach the outside of the border.
+  const inset = `-${FIELD_BORDER_WIDTH}px`;
 
   return {
     // The tint is a layer of its own under the word, so the pulse fades it and leaves the word as it is.
@@ -131,14 +134,14 @@ const StrengthLabel = styled(Chip, {
     '&::before': {
       content: '""',
       position: 'absolute',
-      inset: '-1px',
+      inset,
       zIndex: -1,
       borderRadius: 'inherit',
       background: paint.wash,
       animation: animated ? `${pulseAnimation} ${MOTION.pulseMs / 1000}s ease infinite` : 'none',
     },
     // The line lies over the tint: the border of the pill itself would be under it.
-    '&::after': { content: '""', position: 'absolute', inset: '-1px', borderRadius: 'inherit', border: `1px solid ${paint.line}`, pointerEvents: 'none' },
+    '&::after': { content: '""', position: 'absolute', inset, borderRadius: 'inherit', border: `1px solid ${paint.line}`, pointerEvents: 'none' },
     '& .MuiChip-icon': { color: paint.icon },
   };
 });
