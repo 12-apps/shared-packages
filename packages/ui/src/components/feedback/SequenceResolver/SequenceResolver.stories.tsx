@@ -8,6 +8,7 @@ import { sxRem } from '../../../tokens/relative';
 import { Button } from '../../form/Button';
 import { SequenceResolver } from './SequenceResolver';
 import type {
+  SequenceAction,
   SequenceIntro,
   SequenceItem,
   SequenceResolverLabels,
@@ -156,6 +157,22 @@ function stepOf(item: Problem, api: SequenceStepApi<string>): SequenceStep {
   return { content, primary: answer, footer: item.kind === 'limits' ? 'split' : 'end' };
 }
 
+/**
+ * A host whose answer can be refused (FUT-9600): the first press fails, and the
+ * host offers the way out as the new primary with `autoFocus`, so Enter takes it.
+ */
+function refusable(item: Problem, api: SequenceStepApi<string>, wasRefused: boolean, refuse: () => void): SequenceAction {
+  if (wasRefused) return { label: 'Desistir deste e seguir', onClick: api.skip, autoFocus: true };
+  return {
+    label: VERB[item.kind === 'loss' ? 'purchase' : item.kind],
+    onClick: () => {
+      refuse();
+      api.resolve(Promise.reject(new Error('O fornecedor recusou o pedido. Desista deste para seguir.')));
+    },
+    disabled: api.busy,
+  };
+}
+
 interface DemoProps {
   withIntro?: boolean;
   queue?: Problem[];
@@ -168,6 +185,8 @@ interface DemoProps {
   primaryLabel?: string;
   /** `done: null` (FUT-3833): no end screen — the run's end closes the resolver, and the host says what happened. */
   closeAtEnd?: boolean;
+  /** FUT-9600: each primary's first answer is refused, and the host swaps in another primary with `autoFocus`. */
+  refuseFirst?: boolean;
 }
 
 /** The host's stand-in for its "N resolvidos · Desfazer" toast: what `onClose` reported, nothing when nothing was answered. */
@@ -179,8 +198,9 @@ function closedLine(summary: SequenceSummary | null): string | null {
 }
 
 /** A host: the intro's picks set the queue; Back calls the host's (fake) inverse. */
-function Demo({ withIntro = false, queue: initial = PROBLEMS, onBack, writeMs = 0, extraLines = 0, primaryLabel, closeAtEnd = false }: DemoProps) {
+function Demo({ withIntro = false, queue: initial = PROBLEMS, onBack, writeMs = 0, extraLines = 0, primaryLabel, closeAtEnd = false, refuseFirst = false }: DemoProps) {
   const [open, setOpen] = useState(true);
+  const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const [closed, setClosed] = useState<SequenceSummary | null>(null);
   const line = closedLine(closed);
   const [showIntro, setShowIntro] = useState(withIntro);
@@ -214,6 +234,7 @@ function Demo({ withIntro = false, queue: initial = PROBLEMS, onBack, writeMs = 
       });
     const step = writeMs === 0 ? stepOf(item, api) : stepOf(item, { ...api, resolve: (result) => api.resolve(slow(String(result))) });
     if (primaryLabel && step.primary) step.primary = { ...step.primary, label: primaryLabel };
+    if (refuseFirst && step.primary) step.primary = refusable(item, api, refused.has(item.key), () => setRefused((keys) => new Set(keys).add(item.key)));
     if (extraLines === 0) return step;
     const form = Array.from({ length: extraLines }, (_, line) => (
       <Typography key={line} variant="body2" sx={{ py: 1, borderBottom: 1, borderColor: 'divider' }}>
@@ -333,6 +354,18 @@ export const BackFailed: Story = {
     await userEvent.click(await body.findByTestId('resolver-primary'));
     await userEvent.click(await body.findByTestId('resolver-back'));
     await waitFor(() => expect(body.getByTestId('resolver-error')).toBeInTheDocument());
+  },
+};
+
+/** The host swapped the refused answer for its way out (FUT-9600): the new primary takes the focus, so Enter takes it. */
+export const RefusedThenWayOut: Story = {
+  globals: DESKTOP,
+  args: { queue: PROBLEMS.slice(2, 3), refuseFirst: true },
+  play: async ({ canvasElement }) => {
+    const body = resolverIn(canvasElement);
+    await userEvent.click(await body.findByTestId('resolver-primary'));
+    await waitFor(() => expect(body.getByTestId('resolver-primary')).toHaveTextContent('Desistir deste e seguir'));
+    await waitFor(() => expect(body.getByTestId('resolver-primary')).toHaveFocus());
   },
 };
 

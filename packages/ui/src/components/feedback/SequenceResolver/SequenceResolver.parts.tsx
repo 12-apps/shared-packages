@@ -30,6 +30,7 @@ import type {
   SequenceIntro,
   SequenceStep,
 } from './SequenceResolver.types';
+import { useFocusOnRise } from './useFocusOnRise';
 
 /**
  * Moves focus to `target` (else `fallback`) whenever `screenKey` changes — and
@@ -164,13 +165,17 @@ function ActionButton({
   variant: 'solid' | 'outline' | 'text';
   testId: string;
 }): React.JSX.Element {
+  const ref = useRef<HTMLButtonElement | null>(null);
+  const disabled = busy || action.disabled === true;
+  useFocusOnRise(action.autoFocus, disabled, () => ref.current?.focus());
   return (
     <Button
+      ref={ref}
       variant={variant}
       color={variant === 'outline' ? 'neutral' : 'primary'}
       size="md"
       onClick={action.onClick}
-      disabled={busy || action.disabled}
+      disabled={disabled}
       dataTestId={testId}
       sx={variant === 'text' ? tertiarySx(touch) : actionSx(touch)}
     >
