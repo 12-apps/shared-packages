@@ -2,7 +2,7 @@
  * `@12-apps/onboarding/manifest/web` — the web capabilities.
  *
  * `surface.create` IS `createWebOnboarding`: the provider, the guided section
- * and the bound store, assembled once per adoption with the `featureKey`
+ * the reusable journey button and the bound store, assembled once per adoption with the `featureKey`
  * closed over so the store and the provider cannot disagree about it.
  *
  * ## Why this manifest exists now

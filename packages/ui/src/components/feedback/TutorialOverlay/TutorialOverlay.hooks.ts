@@ -118,6 +118,7 @@ export const useTutorialOverlay = ({
   onComplete,
   onSkip,
   onStepComplete,
+  onNavigate,
 }: {
   steps: TutorialOverlayProps['steps'];
   initialStep: number;
@@ -125,10 +126,11 @@ export const useTutorialOverlay = ({
   allowKeyboardNavigation: boolean;
   onComplete?: () => void;
   onSkip?: () => void;
+  onNavigate?: (index: number) => void;
   onStepComplete?: (stepId: string) => void;
 }) => {
   const { currentStep, currentStepData, isLastStep, progress, handleNext, handlePrev, handleSkip, handleRestart } =
-    useTutorialSteps({ steps, initialStep, onComplete, onSkip, onStepComplete });
+    useTutorialSteps({ steps, initialStep, onComplete, onSkip, onStepComplete, onNavigate });
 
   const { targetBounds, isVisible } = useTargetBounds({
     active,

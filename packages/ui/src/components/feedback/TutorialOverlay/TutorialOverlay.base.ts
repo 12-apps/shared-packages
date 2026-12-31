@@ -33,6 +33,8 @@ export interface TutorialOverlayBaseProps {
   onComplete?: () => void;
   onSkip?: () => void;
   onStepComplete?: (stepId: string) => void;
+  /** Delegate navigation to the owner. Remount with the acknowledged initialStep. */
+  onNavigate?: (index: number) => void;
   initialStep?: number;
   active?: boolean;
   showProgress?: boolean;

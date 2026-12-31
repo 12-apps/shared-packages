@@ -129,6 +129,8 @@ export interface OnboardingServerConfig {
    * accept ANY key (the origin host's original behaviour).
    */
   featureKeys?: readonly string[];
+  /** Optional server-owned catalog. Enables the journey routes. */
+  journeys?: readonly import("../journey").JourneyDefinition[];
   /**
    * Whether the DEV-only `reset` operation is allowed. Default:
    * `process.env.NODE_ENV !== 'production'` — the same refusal the origin host's

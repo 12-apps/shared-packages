@@ -228,6 +228,7 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
     onComplete,
     onSkip,
     onStepComplete,
+    onNavigate,
     initialStep,
     active,
     showProgress,
@@ -244,6 +245,7 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
     allowKeyboardNavigation,
     onComplete,
     onSkip,
+    onNavigate,
     onStepComplete });
   const { currentStepData, isLastStep, isVisible, targetBounds, progress } = tutorial;
 

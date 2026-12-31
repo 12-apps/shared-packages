@@ -182,3 +182,76 @@ module, the repository binding, and `apps/admin/src/shared/onboarding-store.ts`
 - **Server actions.** The origin host had both an action pair and these routes; only
   the REST surface moved, because an action is a framework's calling convention
   rather than part of this contract.
+
+## Resumable tutorial journeys
+
+Use the existing Wiring bindings. Supply the catalog to the server manifest's
+`http.create` config (or to `onboardingRouter`). The host resolves the actor
+and gates access. Register only journeys available to that audience.
+
+```ts
+const journeys = [{
+  id: 'workspace-intro',
+  version: 1,
+  steps: [
+    { id: 'overview', page: 'home' },
+    { id: 'preferences', page: 'settings' },
+  ],
+}];
+const api = onboardingServerManifest.http.create({ db, messages, journeys });
+const surface = onboardingWebManifest.surface.create({
+  apiBase, featureKey: 'workspace-intro', fetchImpl,
+});
+```
+
+The web binding exposes a JourneyButton component alongside Provider and Section.
+Create the surface once per authenticated scope. Mount it above page transitions.
+The host supplies localized copy, target identifiers and navigation. Keep the
+catalog and localized steps derived from the same stable IDs.
+
+```tsx
+<surface.JourneyButton
+  id="workspace-intro"
+  scope={JSON.stringify([tenantId, userId])}
+  steps={[
+    { id: 'overview', target: '#overview', title: t.overview, content: t.summary },
+    { id: 'preferences', target: '#preferences', title: t.settings, content: t.help },
+  ]}
+  copy={{ ...tutorialCopy, start: t.start, resume: t.resume, retry: t.retry, skip: t.pause }}
+  prepare={async ({ page, id }) => {
+    await navigateAndWaitForTarget(page, id);
+  }}
+  onError={reportError}
+/>
+```
+
+Use the UI release with TutorialOverlay.onNavigate and hasTutorialTarget.
+The button defaults to the bound featureKey. A single binding can also launch
+other registered journeys via the id prop. The optional prepare
+callback may open a panel or navigate and must resolve when the target is ready.
+Reject it on failure. On the web a missing selector also offers retry.
+The overlay uses its skip control and Escape to pause. Closing the app leaves
+an active checkpoint. Either state offers resume. Completion hides the launcher.
+No tutorial runs automatically. A one-step journey works for a feature announcement.
+
+### HTTP contract
+
+When journeys are registered, mount two additional descriptors at
+`/onboarding/journeys/:journeyId`. The Hono adapter mounts both automatically.
+
+- GET returns `{ data: JourneyProgress }` with ordered step and page IDs,
+  zero-based current index, status, version and distinct visitedPages.
+- PATCH accepts exactly `{ op, version, step }`. Send the current step ID
+  from GET. Operations are start, resume, seen, pause, previous, next, restart
+  and complete. The response has the same shape as GET. The client saves the
+  destination before opening it and acknowledges seen after target preparation.
+  Restart moves an active tour to its first step and retains page history.
+- Unknown IDs return 404, malformed or illegal transitions 400 and stale
+  step/version pairs 409. Reload on conflict. Use one active controller per
+  journey. Concurrent writes from separate devices are not serialized.
+
+Each version uses the package-owned OnboardingState under
+`journey:<id>:<version>`, isolated by user and tenant. Reserve that prefix.
+No additional migration is required for hosts already using this model.
+Increment version for changed step semantics or a new announcement. Prior
+versions remain stored. Hosts without journeys retain their original routes.
