@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { drawnColor } from './drawn-color';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { EN_US_PHONE_INPUT_COPY } from '../../../en-US';
-import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY, PT_BR_UPLOAD_BUTTON_COPY } from '../../../pt-BR';
+import { PT_BR_UPLOAD_BUTTON_COPY } from '../../../pt-BR';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
@@ -18,11 +18,11 @@ import { paintedOver } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
-import { AddressAutocomplete } from '../AddressAutocomplete';
+import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
 import { muiFilledTint } from '../focused-label';
 import { Label } from '../Label';
 import { PhoneInput } from '../PhoneInput';
-import { Select } from '../Select';
+import { MenuSelect } from '../Select/Select.menu';
 import { UploadButton } from '../UploadButton';
 
 const CASES = (['light', 'dark'] as const).flatMap((mode) =>
@@ -58,7 +58,7 @@ const colours = (value: string): string[] => value.match(/rgba?\([^)]*\)|#[0-9a-
 describe.each(CASES)('in a Box filled with $bg, $mode, $primary', (at) => {
   it.each([
     ['PhoneInput glass', <PhoneInput copy={EN_US_PHONE_INPUT_COPY} variant="glass" />, /^\.[\w-]+ \.MuiOutlinedInput-root$/],
-    ['AddressAutocomplete glass', <AddressAutocomplete googleMapsApiKey="" copy={PT_BR_ADDRESS_AUTOCOMPLETE_COPY} variant="glass" onSelect={() => undefined} />, /^\.[\w-]+ \.MuiOutlinedInput-root$/],
+    ['AddressTextField glass', <AddressTextField addressVariant="glass" placeholder="Hint" />, /^\.[\w-]+ \.MuiOutlinedInput-root$/],
   ] as const)('the placeholder of a %s reads on what the field paints', (_name, field, root) => {
     const { container, reads } = draw(at, field);
     const input = container.querySelector('input[placeholder]');
@@ -76,7 +76,7 @@ describe.each(CASES)('in a Box filled with $bg, $mode, $primary', (at) => {
   });
 
   it('the value of a glass Select reads on the glass it paints', () => {
-    const { container, reads } = draw(at, <Select variant="glass" value="a" onChange={() => undefined} options={[{ value: 'a', label: 'One' }]} />);
+    const { container, reads } = draw(at, <MenuSelect variant="glass" value="a" onChange={() => undefined} options={[{ value: 'a', label: 'One' }]} />);
     const value = screen.getByText('One');
     const root = container.querySelector('.MuiOutlinedInput-root');
     if (!root) throw new Error('the Select drew no field');
