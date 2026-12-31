@@ -134,6 +134,9 @@ describe.each([
     expect(getComputedStyle(head).borderBottomStyle).toBe('solid');
     expect(px(getComputedStyle(head).paddingBottom)).toBe(8);
     expect(getComputedStyle(line).borderBottomStyle).not.toBe('solid');
+    // A row of its own around the line would size the line to its content: the line is as wide as the card.
+    expect(getComputedStyle(head).flexDirection).not.toBe('row');
+    expect(getComputedStyle(head).alignItems).not.toBe('center');
     // FUT-9635 R1-U1: beside two cells of 124 a group's name had 60 px at 390, "Belo Horizonte" on three lines.
     const wraps = containerRules(line.className.split(' ').find((name) => name.startsWith('css-'))!);
     expect(wraps).toHaveLength(1);
