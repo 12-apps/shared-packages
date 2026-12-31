@@ -1,6 +1,7 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { CSSObject } from '@mui/material/styles/index.js';
 
+import { markOnPage } from '../../../tokens/mark-on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 import { layoutBounds, trackCount } from './schedule-grid-layout';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
@@ -340,7 +341,7 @@ export function breakSx(span: { start: number; end: number }): SxProps<Theme> {
     bottom: 0,
     left: `${span.start * 100}%`,
     width: `${(span.end - span.start) * 100}%`,
-    background: breakHatch(theme, rem(theme, M.breakStripe.ink), rem(theme, M.breakStripe.ink + M.breakStripe.gap)),
+    background: breakHatch(theme, rem(theme, M.breakStripe.ink), rem(theme, M.breakStripe.ink + M.breakStripe.gap), markOnPage(theme)),
     pointerEvents: 'none',
   });
 }

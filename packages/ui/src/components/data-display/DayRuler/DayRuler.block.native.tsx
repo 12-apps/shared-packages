@@ -20,7 +20,6 @@ import { breakShare, PREVIEW_ID, shortcutsOf, type DrawnBar } from './day-ruler-
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
 import { webKeyDownCapture } from '../../../platform/web-keys';
-import { markOnPage } from '../../../tokens/mark-on-page';
 import { nativeBlockPaint } from '../ScheduleGrid/block-paint.native';
 import { focusRingStyle } from '../ScheduleGrid/ScheduleGrid.styles.native';
 import { ScheduleHatch } from '../ScheduleGrid/ScheduleHatch.native';
@@ -35,7 +34,7 @@ const PRESSED_OPACITY = 0.7;
 function BreakBand({ bar, look, testId }: { bar: DrawnBar; look: RulerLook; testId: string }): React.JSX.Element | null {
   const gap = breakShare(bar.block, bar.start, bar.end);
   if (!gap) return null;
-  const { background } = look.theme.palette;
+  const { action, background } = look.theme.palette;
   const { ink, gap: between } = M.breakStripe;
   return (
     <View aria-hidden style={breakClipStyle(look)}>
@@ -43,7 +42,7 @@ function BreakBand({ bar, look, testId }: { bar: DrawnBar; look: RulerLook; test
         <ScheduleHatch
           ground={background.default}
           stripes={[
-            { color: markOnPage(look.theme), width: look.scale(ink) },
+            { color: action.disabled, width: look.scale(ink) },
             { color: background.default, width: look.scale(between) },
           ]}
         />

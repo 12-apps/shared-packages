@@ -1,4 +1,4 @@
-/** The quiet mark on a device: a break's stripes in the grid and on the ruler, and a slider's rail, read the function the web reads (FUT-8238). */
+/** The quiet mark on a device: a break's stripes in the grid and a slider's rail read the function the web reads, and the ruler's stripes stay the palette's (FUT-8238). */
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -31,7 +31,7 @@ describe('the quiet mark, on a device', () => {
     }
   });
 
-  it('hatches a break of the day ruler with it', () => {
+  it("leaves the day ruler's hatch the palette's mark", () => {
     for (const theme of THEMES) {
       render(
         <UiProvider theme={theme}>
@@ -43,7 +43,7 @@ describe('the quiet mark, on a device', () => {
           />
         </UiProvider>,
       );
-      expect(stripesOf(screen.getByTestId('dr-break-p1'))).toEqual([markOnPage(theme), theme.palette.background.default]);
+      expect(stripesOf(screen.getByTestId('dr-break-p1'))).toEqual([theme.palette.action.disabled, theme.palette.background.default]);
       cleanup();
     }
   });

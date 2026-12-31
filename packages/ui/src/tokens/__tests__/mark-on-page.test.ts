@@ -5,9 +5,12 @@
  * the page it is louder than it has to be: the hours of a block read under 4.5:1 on its stripes, and a slider's fill
  * under 3:1 against its rail. `markOnPage` is that mark, as quiet on the page as the palette's is on its worst surface.
  */
-import { createTheme } from '@mui/material/styles/index.js';
+import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { breakSx as rulerBreakSx } from '../../components/data-display/DayRuler/DayRuler.styles';
+import { SCHEDULE_GRID_METRICS as M } from '../../components/data-display/ScheduleGrid/ScheduleGrid.metrics';
+import { breakSx as gridBreakSx } from '../../components/data-display/ScheduleGrid/ScheduleGrid.styles';
 import { breakHatch } from '../../components/data-display/ScheduleGrid/schedule-tones';
 import { sliderSx } from '../../components/form/Slider/Slider.styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
@@ -17,6 +20,7 @@ import { resolveContrast } from '../contrast.core';
 import { inkOn, laidOver, worstRatio } from '../hold-contrast';
 import { cardSurfaces } from '../ink-for';
 import { markOnPage, markUnder } from '../mark-on-page';
+import { rem } from '../relative';
 import { createUiTheme, type UiTheme } from '../theme';
 import { FEW_SEEDS } from './any-seed';
 
@@ -104,11 +108,22 @@ describe('markUnder', () => {
 describe('what the web draws with it', () => {
   const web = themes('dark').map((ui) => createTheme(muiThemeOptionsFrom(ui)));
 
-  it('hatches a break with the quiet mark, in the grid and on the ruler', () => {
+  it('hatches a break of the grid with the quiet mark, which the hours are written on', () => {
     for (const theme of web) {
       const mark = markOnPage(theme);
       expect(mark).not.toBe(theme.palette.action.disabled);
-      expect(breakHatch(theme, '2px', '6px')).toContain(`${mark} 0, ${mark} 2px`);
+      const { background } = (gridBreakSx({ start: 0.25, end: 0.5 }) as (theme: Theme) => { background: string })(theme);
+      expect(background).toBe(breakHatch(theme, rem(theme, M.breakStripe.ink), rem(theme, M.breakStripe.ink + M.breakStripe.gap), mark));
+      expect(background).toContain(`${mark} 0, ${mark} `);
+    }
+  });
+
+  it("leaves the ruler's hatch the palette's mark, which its block's words are read on", () => {
+    for (const theme of web) {
+      const typed = theme.palette.action.disabled;
+      const { background } = (rulerBreakSx({ at: 25, share: 10 }) as (theme: Theme) => { background: string })(theme);
+      expect(background).toContain(`${typed} 0, ${typed} `);
+      expect(breakHatch(theme, '2px', '6px')).toContain(`${typed} 0, ${typed} 2px`);
     }
   });
 
