@@ -7,39 +7,10 @@ import type { UiTheme } from '../../../tokens/theme';
 
 /**
  * What the native `framed` look draws differently when asked (FUT-9158): the
- * inverse choice, the icon above the label and the parts that never shrink
+ * icon above the label and the parts that never shrink
  * under their label. `frame="raised"` draws as the paper frame does: native
  * has no host surface key, and Box's `raised` is the paper there too.
  */
-interface FramedPaint {
-  part: (chosen: boolean, disabled: boolean, first: boolean, previousChosen: boolean) => ViewStyle;
-  label: (chosen: boolean, disabled: boolean) => TextStyle;
-}
-
-/**
- * The inverse choice over a framed paint: the body ink as the chosen part's
- * ground and the page ground as its ink. A disabled part keeps the greyed pair.
- */
-export function withInverseChoice<P extends FramedPaint>(
-  paint: P,
-  theme: UiTheme,
-  selection: unknown,
-): P {
-  if (selection !== 'inverse') return paint;
-  const inverts = (chosen: boolean, disabled: boolean): boolean => chosen && !disabled;
-  return {
-    ...paint,
-    part: (chosen, disabled, first, previousChosen) => ({
-      ...paint.part(chosen, disabled, first, previousChosen),
-      ...(inverts(chosen, disabled) ? { backgroundColor: theme.palette.text.primary } : {}),
-    }),
-    label: (chosen, disabled) => ({
-      ...paint.label(chosen, disabled),
-      ...(inverts(chosen, disabled) ? { color: theme.palette.background.default } : {}),
-    }),
-  };
-}
-
 /** The label row with its icon above the label, and that label held to its part's width so one line still cuts it. */
 export const FRAMED_STACK: { row: ViewStyle; label: TextStyle } = {
   row: { flexDirection: 'column', gap: FRAMED_STACK_GAP },

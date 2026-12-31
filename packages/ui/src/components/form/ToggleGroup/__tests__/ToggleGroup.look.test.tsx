@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ToggleGroup } from '../ToggleGroup';
 import type { ToggleGroupProps } from '../ToggleGroup.types';
-import { fieldDisabledOf, fieldLineOf, mixOpaque } from '../ToggleGroup.tones';
-import { decomposeColor, getContrastRatio } from '../../../../tokens/color';
+import { contrastRange } from './off-pairs';
+import { decomposeColor } from '../../../../tokens/color';
+import { fieldLineOf, greyedOf, mixOpaque } from '../../../../tokens/toggle-group-paint';
 
 const theme = createTheme();
 const options = [
@@ -69,20 +70,15 @@ describe('ToggleGroup look (segmented, fit)', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it('greys a disabled field-tone group, its ink at 4.5:1 or better, with no brand fill (sp#1277 B1)', () => {
+  it('greys a disabled field-tone group, in the disabled ink, with no brand fill (sp#1277 B1)', () => {
     draw({ look: 'segmented', tone: 'field', disabled: true });
-    const greyed = fieldDisabledOf(theme.palette);
+    const greyed = greyedOf(theme.palette, 'field');
     const unit = getComputedStyle(screen.getByTestId('sells-by-item-unit'));
     expect(unit.backgroundColor).toBe(greyed.ground);
-    expect(unit.color).toBe(greyed.ink);
+    contrastRange(unit.color, unit.backgroundColor, greyed.ground);
     const kg = getComputedStyle(screen.getByTestId('sells-by-item-kg'));
     expect(kg.backgroundColor).toBe(greyed.chosenGround);
-    expect(kg.color).toBe(greyed.chosenInk);
-    for (const mode of ['light', 'dark'] as const) {
-      const pair = fieldDisabledOf(createTheme({ palette: { mode } }).palette);
-      expect(getContrastRatio(pair.ink, pair.ground)).toBeGreaterThanOrEqual(4.5);
-      expect(getContrastRatio(pair.chosenInk, pair.chosenGround)).toBeGreaterThanOrEqual(4.5);
-    }
+    contrastRange(kg.color, kg.backgroundColor, greyed.ground);
   });
 
   it('draws the field line translucent on MUI\'s translucent palette, unchanged on an opaque one (FUT-6981)', () => {

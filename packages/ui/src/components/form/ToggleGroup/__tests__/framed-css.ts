@@ -3,11 +3,11 @@ const HOVERS = /^\(hover:\s*hover\)$/;
 
 /**
  * The declarations the page's style rules give an element in a state jsdom does
- * not compute (`:hover`, a pseudo-element): the rules whose selector matches it
+ * not compute (`:hover`, `:active`, a pseudo-element): the rules whose selector matches it
  * once that state is taken out, cascaded by specificity then order. A mouse is
  * assumed, so `@media (hover: hover)` rules count; `touch` leaves them out.
  */
-export function ruleStyle(element: Element, state: '' | ':hover' | '::before' | '::after' = '', touch = false): Record<string, string> {
+export function ruleStyle(element: Element, state: '' | ':hover' | ':active' | '::before' | '::after' = '', touch = false): Record<string, string> {
   const found: { weight: number; style: CSSStyleDeclaration }[] = [];
   for (const sheet of Array.from(document.styleSheets)) {
     const rules = Array.from(sheet.cssRules).flatMap((rule) =>
@@ -18,7 +18,8 @@ export function ruleStyle(element: Element, state: '' | ':hover' | '::before' | 
       for (const selector of rule.selectorText.split(',')) {
         const isPseudo = selector.includes('::');
         if (state.startsWith('::') ? !selector.includes(state) : isPseudo) continue;
-        const bare = state === ':hover' ? selector.replace(/::(before|after)/g, '').replace(/:hover/g, '') : selector.replace(/::(before|after)/g, '');
+        const whole = selector.replace(/::(before|after)/g, '');
+        const bare = state.startsWith('::') || !state ? whole : whole.replaceAll(state, '');
         if (!bare.trim() || !element.matches(bare)) continue;
         found.push({ weight: (selector.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g) ?? []).length, style: rule.style });
       }

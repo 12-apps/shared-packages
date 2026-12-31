@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ToggleGroup } from '../ToggleGroup';
 import type { ToggleGroupProps } from '../ToggleGroup.types';
 import { ruleStyle } from './framed-css';
+import { contrastRange } from './off-pairs';
 
 const theme = createTheme({
   palette: {
@@ -123,8 +124,8 @@ describe('ToggleGroup look="framed": inks and pointer', () => {
   it('keeps the gradient steady under the pointer', () => {
     const windows = draw({ gradient: true }).part('windows');
     const resting = 'linear-gradient(135deg, #b4552e, #941e15)';
-    expect(ruleStyle(windows).background).toBe(resting);
-    expect(ruleStyle(windows, ':hover').background).toBe(resting);
+    expect(ruleStyle(windows)['background-image']).toBe(resting);
+    expect(ruleStyle(windows, ':hover')['background-image']).toBe(resting);
   });
 
   it('leaves the quiet choice its own look', () => {
@@ -146,7 +147,8 @@ describe('ToggleGroup look="framed": inks and pointer', () => {
 describe('ToggleGroup look="framed": disabled and busy', () => {
   it('reads a disabled part disabled, on paper', () => {
     const style = getComputedStyle(draw().part('android'));
-    expect([style.backgroundColor, style.color]).toEqual([PAPER, 'rgb(160, 168, 160)']);
+    expect(style.backgroundColor).toBe(PAPER);
+    contrastRange(style.color, PAPER, PAPER);
     expect(ruleStyle(screen.getByTestId('os-item-android')).border).toBe('0px solid');
   });
 
@@ -154,8 +156,8 @@ describe('ToggleGroup look="framed": disabled and busy', () => {
     for (const gradient of [false, true]) {
       const windows = draw({ disabled: true, gradient }).part('windows');
       const style = getComputedStyle(windows);
-      expect([style.backgroundColor, style.color]).toEqual(['rgb(224, 224, 224)', INK]);
-      expect(ruleStyle(windows).background).toBe('#e0e0e0');
+      expect([style.backgroundColor, style.backgroundImage]).toEqual(['rgb(224, 224, 224)', 'none']);
+      contrastRange(style.color, style.backgroundColor, PAPER);
       expect(windows).toHaveAttribute('aria-pressed', 'true');
       cleanup();
     }

@@ -1,13 +1,14 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import type { ToggleGroupTone } from './ToggleGroup.base';
+import { paintSx } from './ToggleGroup.chosen';
 import { framedFrameSx } from './ToggleGroup.framed';
 import { framedFrameVariantSx } from './ToggleGroup.framed-variants';
 import { leastWidthPx, SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
 import type { ToggleGroupProps } from './ToggleGroup.types';
-import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
+import { fieldLineOf, type GroupColours } from '../../../tokens/toggle-group-paint';
 
 /**
  * Each part, at a weight past every rule the group and its buttons carry:
@@ -21,34 +22,21 @@ import { rem } from '../../../tokens/relative';
 const PART = '& .MuiToggleButtonGroup-grouped.MuiToggleButtonGroup-grouped.MuiToggleButtonGroup-grouped';
 const NEXT = '.MuiToggleButtonGroup-grouped';
 
-interface Fill {
-  main: string;
-  contrastText: string;
-}
-
-function tonePaint(theme: Theme, tone: ToggleGroupTone): { line: string; ground: string; hover: string } {
-  if (tone === 'field') {
-    const ground = fieldGroundOf(theme.palette);
-    return { line: fieldLineOf(theme.palette), ground, hover: ground };
-  }
-  return { line: theme.palette.divider, ground: theme.palette.background.paper, hover: theme.palette.action.hover };
-}
-
 /** The group's `sx` for a `segmented` or `fit` look. */
 export function segmentedSx(
   theme: Theme,
   look: 'segmented' | 'fit',
   tone: ToggleGroupTone,
   part: SegmentPart,
-  fill: Fill,
+  colours: GroupColours,
   fullWidth: boolean,
 ): Record<string, unknown> {
-  const paint = tonePaint(theme, tone);
+  const line = tone === 'field' ? fieldLineOf(theme.palette) : theme.palette.divider;
   const fit = look === 'fit';
   return {
-    ...frameSx(theme, fit, fullWidth, paint.line),
-    [PART]: partSx(theme, fit, part, paint.ground),
-    ...seamSx(theme, tone, part, fill, paint),
+    ...frameSx(theme, fit, fullWidth, line),
+    [PART]: partSx(theme, fit, part, colours),
+    ...seamSx(theme, tone, part, colours, line),
   };
 }
 
@@ -67,7 +55,7 @@ function frameSx(theme: Theme, fit: boolean, fullWidth: boolean, line: string): 
 }
 
 /** One part: no frame of its own, the look's size, the tone's ground. */
-function partSx(theme: Theme, fit: boolean, part: SegmentPart, ground: string): Record<string, unknown> {
+function partSx(theme: Theme, fit: boolean, part: SegmentPart, { rest }: GroupColours): Record<string, unknown> {
   const wrapSx = part.nowrap ? { whiteSpace: 'nowrap' } : {};
   const lineSx = part.lineHeight === undefined ? {} : { lineHeight: part.lineHeight, textAlign: 'center', textTransform: 'none' };
   // Spacing units: MUI's `px`/`py` read them on the theme's spacing scale.
@@ -84,44 +72,40 @@ function partSx(theme: Theme, fit: boolean, part: SegmentPart, ground: string): 
     borderRadius: '0 !important',
     ...lineSx,
     ...typeSx,
-    backgroundColor: ground,
-    color: theme.palette.text.primary,
+    backgroundColor: rest.ground,
+    color: rest.ink,
   };
 }
 
 /** Disabled reads disabled (FUT-3830): the part rules outrank MUI's own `.Mui-disabled`; the chosen part keeps its place. */
-function disabledSx(theme: Theme, tone: ToggleGroupTone, line: string): Record<string, unknown> {
-  const field = tone === 'field';
-  const greyed = (field ? fieldDisabledOf : surfaceDisabledOf)(theme.palette);
+function disabledSx(tone: ToggleGroupTone, { off, chosenOff }: GroupColours, line: string): Record<string, unknown> {
   return {
-    [`${PART}.Mui-disabled`]: { backgroundColor: greyed.ground, color: greyed.ink },
-    [`${PART}.Mui-selected.Mui-disabled`]: { backgroundColor: greyed.chosenGround, color: greyed.chosenInk },
+    [`${PART}.Mui-disabled`]: { backgroundColor: off.ground, color: off.ink },
+    [`${PART}.Mui-selected.Mui-disabled`]: paintSx(chosenOff),
     // No brand seam beside a greyed chosen part.
-    ...(field ? { [`${PART} + ${NEXT}.Mui-selected.Mui-disabled`]: { borderLeft: `${lineOf(line)} !important` } } : {}),
+    ...(tone === 'field' ? { [`${PART} + ${NEXT}.Mui-selected.Mui-disabled`]: { borderLeft: `${lineOf(line)} !important` } } : {}),
   };
 }
 
-/** The pointer, the line between parts and the chosen part. */
-function seamSx(
-  theme: Theme,
-  tone: ToggleGroupTone,
-  part: SegmentPart,
-  fill: Fill,
-  paint: { line: string; hover: string },
-): Record<string, unknown> {
+/** The pointer, the keyboard, the line between parts and the chosen part. */
+function seamSx(theme: Theme, tone: ToggleGroupTone, part: SegmentPart, colours: GroupColours, line: string): Record<string, unknown> {
+  const { hover, chosen } = colours;
   const field = tone === 'field';
+  const width = rem(theme, FIELD_BORDER_WIDTH * 2);
   return {
-    [`${PART}:hover`]: { backgroundColor: paint.hover },
+    [`${PART}:hover`]: { backgroundColor: hover.ground, color: hover.ink },
+    // The frame cuts what is drawn past a part: the ring is inside it, in the part's own ink.
+    [`${PART}.Mui-focusVisible`]: { outline: `${width} solid currentColor`, outlineOffset: `-${rem(theme, FIELD_BORDER_WIDTH * 4)}` },
     // The one line between two parts.
-    [`${PART} + ${NEXT}`]: { borderLeft: `${lineOf(paint.line)} !important` },
+    [`${PART} + ${NEXT}`]: { borderLeft: `${lineOf(line)} !important` },
     // Among fields, the line beside the chosen part takes its fill: a hairline across a fill reads as a crack.
-    ...(field ? { [`${PART} + ${NEXT}.Mui-selected`]: { borderLeft: `${lineOf(fill.main)} !important` } } : {}),
+    ...(field ? { [`${PART} + ${NEXT}.Mui-selected`]: { borderLeft: `${lineOf(chosen.ground)} !important` } } : {}),
     [`${PART}.Mui-selected, ${PART}.Mui-selected:hover`]: {
-      backgroundColor: fill.main,
-      color: fill.contrastText,
+      backgroundColor: chosen.ground,
+      color: chosen.ink,
       fontWeight: part.chosenWeight,
     },
-    ...disabledSx(theme, tone, paint.line),
+    ...disabledSx(tone, colours, line),
   };
 }
 
@@ -158,7 +142,7 @@ function groupedHeightSx(theme: Theme, height: number | undefined): Record<strin
  */
 export function splitLook<P extends Pick<ToggleGroupProps, LookKeys>>(
   theme: Theme,
-  fill: Fill,
+  colours: GroupColours,
   onChange: ToggleGroupProps['onChange'],
   props: P,
 ): { group: Record<string, unknown>; rest: Omit<P, LookKeys> } {
@@ -172,7 +156,7 @@ export function splitLook<P extends Pick<ToggleGroupProps, LookKeys>>(
       ? groupedHeightSx(theme, groupHeight)
       : look === 'framed'
         ? [{ ...framedFrameSx(theme, fullWidth ?? true), ...framedFrameVariantSx(theme, frame, partMinWidth) }]
-        : [segmentedSx(theme, look, tone, segmentPart(look, tone, leastWidthPx(partMinWidth), partMinHeight, partPaddingX), fill, fullWidth ?? true)];
+        : [segmentedSx(theme, look, tone, segmentPart(look, tone, leastWidthPx(partMinWidth), partMinHeight, partPaddingX), colours, fullWidth ?? true)];
   const group = {
     ...busyProps(busy === true, onChange),
     'data-look': grouped ? undefined : look,

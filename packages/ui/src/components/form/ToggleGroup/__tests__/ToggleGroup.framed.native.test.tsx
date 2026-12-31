@@ -6,12 +6,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ThemeScope } from '../../../../provider/ThemeScope.native';
 import { createUiTheme } from '../../../../tokens/theme';
+import { greyedOf } from '../../../../tokens/toggle-group-paint';
 import { ToggleGroup } from '../ToggleGroup.native';
-import { surfaceDisabledOf } from '../ToggleGroup.tones';
 import type { ToggleGroupProps } from '../ToggleGroup.types.native';
+import { contrastRange } from './off-pairs';
 
 const { palette } = createUiTheme();
-const greyed = surfaceDisabledOf(palette);
+const greyed = greyedOf(palette, 'surface');
 
 /** A theme colour as the DOM spells it back. */
 function css(colour: string): string {
@@ -163,11 +164,11 @@ describe('ToggleGroup look="framed" (native)', () => {
   it('reads a disabled part disabled, the chosen one included', () => {
     const { part } = draw();
     expect(getComputedStyle(part('android')).backgroundColor).toBe(css(greyed.ground));
-    expect(ink('Android')).toBe(css(greyed.ink));
+    contrastRange(ink('Android'), greyed.ground, greyed.ground);
     cleanup();
     const off = draw({ disabled: true });
     expect(getComputedStyle(off.part('windows')).backgroundColor).toBe(css(greyed.chosenGround));
-    expect(ink('Windows')).toBe(css(greyed.chosenInk));
+    contrastRange(ink('Windows'), greyed.chosenGround, greyed.ground);
   });
 
   it('leaves the quiet choice the grouped look\'s own, the parts still equal', () => {

@@ -1,4 +1,4 @@
-import { chosenSx } from './ToggleGroup.chosen';
+import { chosenSx, paintSx } from './ToggleGroup.chosen';
 import { framedRestSx } from './ToggleGroup.framed';
 import type { ToggleGroupTint } from './ToggleGroup.types';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
@@ -14,14 +14,12 @@ import { tintOf } from '../../../tokens/tint';
  */
 export const tinted: ToggleGroupTint = (theme, palette) => {
   const { main } = palette;
-  const tint = tintOf(theme, palette);
+  const colours = tintOf(theme, palette);
   return {
-    ...framedRestSx(theme),
+    ...framedRestSx(colours),
     border: `${FIELD_BORDER_WIDTH}px solid ${theme.palette.divider} !important`,
-    ...chosenSx(theme, main, {
-      backgroundColor: tint.ground,
-      borderColor: `${main} !important`,
-      color: tint.ink,
-    }),
+    ...chosenSx(theme, colours.ring, { ...paintSx(colours.chosen), borderColor: `${main} !important` }),
+    '&.Mui-disabled': { color: colours.off.ink },
+    '&.Mui-selected.Mui-disabled': paintSx(colours.chosenOff),
   };
 };

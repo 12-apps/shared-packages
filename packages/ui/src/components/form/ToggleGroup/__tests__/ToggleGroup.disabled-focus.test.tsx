@@ -5,14 +5,15 @@ import { describe, expect, it } from 'vitest';
 
 import { ToggleGroup } from '../ToggleGroup';
 import type { ToggleOption } from '../ToggleGroup.base';
+import { coloursOf } from '../ToggleGroup.colours';
 import { segmentPart } from '../ToggleGroup.metrics';
 import { segmentedSx } from '../ToggleGroup.segmented';
-import { surfaceDisabledOf } from '../ToggleGroup.tones';
+import { contrastRange } from './off-pairs';
 
 const PART = '& .MuiToggleButtonGroup-grouped.MuiToggleButtonGroup-grouped.MuiToggleButtonGroup-grouped';
 
 /**
- * A disabled part reads at AA, and the focus is never dropped to the page when
+ * A disabled part keeps a legible disabled ink, and the focus is never dropped to the page when
  * the part the person picked comes back disabled (FUT-6799).
  */
 
@@ -81,13 +82,15 @@ async function focusOn(element: HTMLElement): Promise<void> {
 }
 
 describe('ToggleGroup, a disabled part', () => {
-  it('greys a surface part with text.disabled, and keeps the chosen one at the primary ink on the disabled grey', () => {
+  it('greys a surface part, and keeps the chosen one on the disabled grey, both in the disabled ink', () => {
     // The look's rules, as the group's sx carries them (jsdom does not rank selectors, so it is read here, not computed).
-    const sx = segmentedSx(theme, 'segmented', 'surface', segmentPart('segmented', 'surface', undefined, undefined, undefined), theme.palette.primary, true);
+    const sx = segmentedSx(theme, 'segmented', 'surface', segmentPart('segmented', 'surface', undefined, undefined, undefined), coloursOf(theme, { look: 'segmented' }), true);
     const rule = (suffix: string) => sx[`${PART}${suffix}`] as Record<string, string>;
-    expect(rule('.Mui-disabled')).toEqual({ backgroundColor: theme.palette.background.paper, color: theme.palette.text.disabled });
-    expect(rule('.Mui-selected.Mui-disabled')).toEqual({ backgroundColor: theme.palette.action.disabledBackground, color: theme.palette.text.primary });
-    expect(surfaceDisabledOf(theme.palette).ink).not.toBe(theme.palette.action.disabled);
+    for (const [suffix, ground] of [['.Mui-disabled', theme.palette.background.paper], ['.Mui-selected.Mui-disabled', theme.palette.action.disabledBackground]] as const) {
+      const { backgroundColor, color } = rule(suffix);
+      expect(backgroundColor).toBe(ground);
+      contrastRange(color!, ground, theme.palette.background.paper);
+    }
   });
 
   it('hands the focus to the chosen part when the picked one comes back disabled', async () => {

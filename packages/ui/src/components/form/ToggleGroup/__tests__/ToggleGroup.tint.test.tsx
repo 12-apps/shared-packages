@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { css, drawnContrast } from './off-pairs';
+import { contrastRange, css, drawnContrast } from './off-pairs';
 import { tinted } from '../../../../toggle-group-extras';
 import { ToggleGroup } from '../ToggleGroup';
 import type { ToggleGroupProps } from '../ToggleGroup.types';
@@ -15,7 +15,7 @@ const options = [
   { value: 'other', label: 'Outro' },
 ];
 
-function draw(mode: 'light' | 'dark', props: Pick<ToggleGroupProps, 'color' | 'gradient' | 'look' | 'selection'> = {}) {
+function draw(mode: 'light' | 'dark', props: Pick<ToggleGroupProps, 'color' | 'disabled' | 'gradient' | 'look' | 'selection'> = {}) {
   const theme = createTheme({ palette: { mode, primary: { main: '#c0392b' } } });
   render(
     <ThemeProvider theme={theme}>
@@ -61,6 +61,11 @@ describe.each(['light', 'dark'] as const)('ToggleGroup selection={tinted}, %s th
 it('takes the wash, the line and the ink from `color`', () => {
   const { palette, part } = draw('light', { color: 'success' });
   expect([part('wrong').backgroundColor, part('wrong').borderTopColor]).toEqual([css(alpha(palette.success.main, 0.1)), css(palette.success.main)]);
+});
+
+it('draws an option that is off, chosen or not, in the disabled ink', () => {
+  const { palette, part } = draw('light', { disabled: true });
+  for (const value of ['wrong', 'late']) contrastRange(part(value).color, part(value).backgroundColor, palette.background.default);
 });
 
 it('draws no gradient over the wash', () => {

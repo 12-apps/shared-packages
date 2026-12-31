@@ -3,9 +3,9 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ToggleGroup } from './ToggleGroup.native';
-import { fieldDisabledOf, fieldLineOf } from './ToggleGroup.tones';
-import { getContrastRatio } from '../../../tokens/color';
+import { contrastRange } from './__tests__/off-pairs';
 import { createUiTheme } from '../../../tokens/theme';
+import { fieldLineOf, greyedOf } from '../../../tokens/toggle-group-paint';
 
 const theme = createUiTheme();
 const OPTIONS = [
@@ -71,18 +71,13 @@ describe('ToggleGroup (native)', () => {
     expect(screen.getByTestId('toggle-group-item-kg')).toHaveStyle({ minWidth: '40px', minHeight: '40px', flexGrow: '0' });
   });
 
-  it('greys a disabled field-tone group, its ink at 4.5:1 or better, with no brand fill or seam (sp#1277 B1)', () => {
+  it('greys a disabled field-tone group, in the disabled ink, with no brand fill or seam (sp#1277 B1)', () => {
     render(<ToggleGroup disabled look="segmented" tone="field" value="kg" options={OPTIONS} />);
-    const greyed = fieldDisabledOf(theme.palette);
+    const greyed = greyedOf(theme.palette, 'field');
     expect(screen.getByTestId('toggle-group-item-unit')).toHaveStyle({ backgroundColor: greyed.ground });
-    expect(screen.getByText('Por unidade')).toHaveStyle({ color: greyed.ink });
+    contrastRange(screen.getByText('Por unidade').style.color, greyed.ground, greyed.ground);
     expect(screen.getByTestId('toggle-group-item-kg')).toHaveStyle({ backgroundColor: greyed.chosenGround, borderLeftColor: fieldLineOf(theme.palette) });
-    expect(screen.getByText('Por kg')).toHaveStyle({ color: greyed.chosenInk });
-    for (const mode of ['light', 'dark'] as const) {
-      const pair = fieldDisabledOf(createUiTheme({ mode }).palette);
-      expect(getContrastRatio(pair.ink, pair.ground)).toBeGreaterThanOrEqual(4.5);
-      expect(getContrastRatio(pair.chosenInk, pair.chosenGround)).toBeGreaterThanOrEqual(4.5);
-    }
+    contrastRange(screen.getByText('Por kg').style.color, greyed.chosenGround, greyed.ground);
   });
 
   it('says its error state and its description on the group alone, as on the web', () => {

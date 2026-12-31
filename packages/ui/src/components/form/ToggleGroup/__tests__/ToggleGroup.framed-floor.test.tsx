@@ -1,6 +1,6 @@
 /** The `framed` look's floor-filter variants on the web (FUT-9158): top icons, the inverse choice, the raised frame, a regular label, content-wide parts. */
 import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -8,6 +8,7 @@ import { ToggleGroup } from '../ToggleGroup';
 import type { ToggleGroupProps } from '../ToggleGroup.types';
 import { contrastOf } from './framed-floor-contrast';
 import { ruleStyle } from './framed-css';
+import { contrastRange } from './off-pairs';
 
 const SURFACES = {
   light: { raised: '#f6f3ec', borderOnSunken: '#c9c2b4' },
@@ -29,13 +30,6 @@ const options = [
   { value: 'busy', label: 'Ocupadas' },
   { value: 'free', label: 'Livres', disabled: true },
 ];
-
-/** MUI mounts its ripple on the first press: a stand-in with its class, for the rule that hides it. */
-function rippleIn(part: HTMLElement): HTMLElement {
-  const ripple = document.createElement('span');
-  ripple.className = 'MuiTouchRipple-root';
-  return part.appendChild(ripple);
-}
 
 function draw(props: Partial<Omit<ToggleGroupProps, 'ref'>> = {}, theme: Theme = light) {
   const view = render(
@@ -83,7 +77,7 @@ describe('ToggleGroup look="framed": selection="inverse"', () => {
     const all = draw({ selection: 'inverse', gradient: true }).part('all');
     const hover = ruleStyle(all, ':hover');
     expect([css(hover['background-color']!), css(hover.color!)]).toEqual([css(light.palette.text.primary), css(light.palette.background.default)]);
-    expect(ruleStyle(all).background ?? '').not.toContain('gradient');
+    expect(getComputedStyle(all).backgroundImage).not.toContain('gradient');
   });
 
   it('inverse outlines a focused part in text.primary at the 2px offset', () => {
@@ -97,12 +91,11 @@ describe('ToggleGroup look="framed": selection="inverse"', () => {
     expect([chosen.backgroundColor, chosen.color]).toEqual([css(light.palette.text.primary), css(light.palette.background.default)]);
   });
 
-  it('inverse hides the focus ripple', () => {
-    const { part } = draw({ selection: 'inverse' });
-    const ripple = rippleIn(part('busy'));
-    expect(getComputedStyle(ripple).display).not.toBe('none');
-    part('busy').classList.add('Mui-focusVisible');
-    expect(getComputedStyle(ripple).display).toBe('none');
+  it('draws no ripple over a label, pressed or focused, and marks the press inside the part', () => {
+    const busy = draw({ selection: 'inverse' }).part('busy');
+    fireEvent.mouseDown(busy);
+    expect(busy.querySelectorAll('.MuiTouchRipple-root')).toHaveLength(0);
+    expect(ruleStyle(busy, ':active')['box-shadow']).toContain('inset');
   });
 
   it('fill and quiet keep their outline', () => {
@@ -111,7 +104,6 @@ describe('ToggleGroup look="framed": selection="inverse"', () => {
       shown.part('busy').classList.add('Mui-focusVisible');
       const style = getComputedStyle(shown.part('busy'));
       expect([style.outline, style.outlineOffset]).toEqual([`0.125rem solid ${colour}`, '0.125rem']);
-      expect(getComputedStyle(rippleIn(shown.part('busy'))).display).not.toBe('none');
       shown.unmount();
     }
   });
@@ -119,7 +111,8 @@ describe('ToggleGroup look="framed": selection="inverse"', () => {
   it('a disabled chosen part still greys under inverse', () => {
     const all = draw({ selection: 'inverse', disabled: true }).part('all');
     const style = getComputedStyle(all);
-    expect([style.backgroundColor, style.color]).toEqual([css(light.palette.action.disabledBackground), css(light.palette.text.primary)]);
+    expect(style.backgroundColor).toBe(css(light.palette.action.disabledBackground));
+    contrastRange(style.color, style.backgroundColor, light.palette.background.paper);
   });
 
   it('draws inverse as fill under another look', () => {

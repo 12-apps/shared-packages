@@ -1,14 +1,8 @@
-import { alpha } from './color';
-import { inkFor, type InkTheme } from './ink-for';
-
-/** How much of a colour its tint keeps. */
-export const TINT_SHARE = 0.1;
+import { type GroupColours, toggleGroupColours } from './toggle-group-paint';
 
 /**
- * A colour as the tint under a chosen option, on either renderer: a tenth of its `main`, and its
- * dark step held at the theme's text contrast on that tint.
+ * The colours of outlined options with a tinted choice, on either renderer: each on the paper, the chosen one on a tenth
+ * of the colour's `main` with its dark step as the ink, every ink held at the theme's number on what lies under it.
  */
-export function tintOf(theme: InkTheme, { main, dark }: { main: string; dark: string }): { ground: string; ink: string } {
-  const ground = alpha(main, TINT_SHARE);
-  return { ground, ink: inkFor(theme, { ink: dark, on: [ground] }) };
-}
+export const tintOf = (theme: Parameters<typeof toggleGroupColours>[0], { main, dark }: { main: string; dark: string }): GroupColours =>
+  toggleGroupColours(theme, { look: 'grouped', selection: 'outlined', color: main, role: { main, dark, light: main, contrastText: dark } });

@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { css, drawnContrast } from './off-pairs';
+import { contrastRange, css, drawnContrast } from './off-pairs';
 import { UiProvider } from '../../../../provider/UiProvider.native';
 import { tinted } from '../../../../toggle-group-extras/index.native';
 import { alpha } from '../../../../tokens/color';
@@ -78,9 +78,10 @@ it('holds the ink of the choice at the contrast the theme declares', () => {
   expect(drawnContrast(ink, screen.getByTestId('why-item-wrong').style.backgroundColor, theme.palette.background.paper)).toBeGreaterThanOrEqual(7);
 });
 
-it('keeps the ink of a chosen option that is off, and greys an unchosen one', () => {
-  const { palette, label } = draw('light', { disabled: true });
-  expect([label('Veio errado').style.color, label('Demorou').style.color]).toEqual([css(palette.primary.dark), css(palette.text.disabled)]);
+it('draws an option that is off, chosen or not, in the disabled ink', () => {
+  const { palette, part, label } = draw('light', { disabled: true });
+  contrastRange(label('Veio errado').style.color, part('wrong').backgroundColor, palette.background.default);
+  contrastRange(label('Demorou').style.color, part('late').backgroundColor, palette.background.default);
 });
 
 it.each(['framed', 'segmented'] as const)('is drawn filled by the %s look', (look) => {

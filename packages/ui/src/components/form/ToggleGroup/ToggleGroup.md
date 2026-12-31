@@ -86,7 +86,7 @@ each keeps it. `segmented` and `fit` take their type and frame from the look
 - The row fills its container; `fullWidth={false}` hugs the parts. The parts are equal either way, each as wide as the widest when hugged.
 - Each label is one line. A narrow part gives the label its side padding before it cuts it; a label that still does not fit ends in an ellipsis inside its part.
 - An unchosen part is paper with `text.primary` ink and takes the theme's `action.hover` wash under the pointer, only where a pointer hovers (`@media (hover: hover)`), so a tap leaves no shade; the chosen one keeps its `color` fill there, `gradient` included. `selection="quiet"` keeps its own chosen look.
-- A disabled part, the chosen one included, takes the disabled ground and ink (`surfaceDisabledOf`).
+- A disabled part takes the paper, the chosen one `action.disabledBackground`, both in the theme's disabled ink.
 - `labelWeight`, `labelSize`, `partMinHeight`, `partPaddingX`, `busy` and the focus ring work as on the grouped look. `tone`, `groupHeight` and `glass` do not apply.
 
 ```tsx
@@ -98,7 +98,7 @@ Four props change the framed look only; another look ignores them, and each one 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `iconPosition` | `'left' \| 'top'` | `'left'` | `'top'` stacks each option's `icon` over its label, centred, 1px apart. The label is still one line and still ends in an ellipsis when its part is too narrow. |
-| `selection` | `'inverse'` | `'fill'` | The chosen part takes `text.primary` as its ground and `background.default` as its ink, under the pointer too, with no brand colour (`color` and `gradient` are ignored). A focused part is outlined in `text.primary`, 2px wide and 2px off, and draws no focus ripple. A disabled part keeps the disabled pair. |
+| `selection` | `'inverse'` | `'fill'` | The chosen part takes `text.primary` as its ground and `background.default` as its ink, under the pointer too, with no brand colour (`color` and `gradient` are ignored). A focused part is outlined in `text.primary`, 2px wide and 2px off. A disabled part keeps the disabled pair. |
 | `frame` | `'paper' \| 'raised'` | `'paper'` | `'raised'` draws the frame and its unchosen parts on the host's raised surface (`surfaces(theme).raised`) inside a border in `surfaces(theme).borderOnSunken`, for a control that sits on a sunken page. A host with no `uiSurfaces` draws paper and `divider`. |
 | `partMinWidth` | `'content'` | - | No part is narrower than its own label, and the frame is at least its content wide. In a box too narrow for it the frame overflows, so put it in a box that scrolls sideways. The parts are equal while there is room for the widest in each. A number is the `segmented` and `fit` looks' and is ignored here. |
 

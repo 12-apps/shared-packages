@@ -1,13 +1,9 @@
+import { expect } from 'vitest';
+
 import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
 import type { UiPalette } from '../../../../tokens/theme';
+import { greyedOf } from '../../../../tokens/toggle-group-paint';
 import type { ToggleGroupLook, ToggleGroupTone } from '../ToggleGroup.base';
-import { fieldDisabledOf, surfaceDisabledOf } from '../ToggleGroup.tones';
-
-/** The ink of a chosen part that is off, and its ground; no `ground` where the look washes the page. */
-interface OffPair {
-  ink: string;
-  ground?: string;
-}
 
 interface OffLook {
   look?: ToggleGroupLook;
@@ -15,26 +11,23 @@ interface OffLook {
   selection?: 'fill' | 'quiet';
 }
 
-const greyed = ({ chosenGround, chosenInk }: { chosenGround: string; chosenInk: string }): OffPair => ({
-  ink: chosenInk,
-  ground: chosenGround,
-});
+const surface = (palette: UiPalette): string => greyedOf(palette, 'surface').chosenGround;
 
 /**
- * WHAT A CHOSEN PART IS DRAWN WITH WHILE IT IS OFF, BOTH RENDERERS' (FUT-7809).
+ * THE GROUND OF A CHOSEN PART WHILE IT IS OFF, BOTH RENDERERS' (FUT-7809); none where the look washes the page.
  *
  * The web's test and the native one read their own drawn part against this one
- * table, so neither can move without the other. A grouped choice keeps the look
- * it has while on, its ink included; the framed and joined looks grey both.
+ * table, so neither can move without the other. A grouped choice keeps the
+ * ground it has while on; the framed and joined looks grey it.
  */
-export const OFF_LOOKS: [string, OffLook, (palette: UiPalette) => OffPair][] = [
-  ['plain', {}, ({ primary }) => ({ ink: primary.contrastText, ground: primary.main })],
-  ['quiet', { selection: 'quiet' }, ({ text }) => ({ ink: text.primary })],
-  ['framed', { look: 'framed' }, (palette) => greyed(surfaceDisabledOf(palette))],
-  ['framed and quiet', { look: 'framed', selection: 'quiet' }, (palette) => greyed(surfaceDisabledOf(palette))],
-  ['segmented', { look: 'segmented' }, (palette) => greyed(surfaceDisabledOf(palette))],
-  ['segmented, field tone', { look: 'segmented', tone: 'field' }, (palette) => greyed(fieldDisabledOf(palette))],
-  ['fit', { look: 'fit' }, (palette) => greyed(surfaceDisabledOf(palette))],
+export const OFF_LOOKS: [string, OffLook, (palette: UiPalette) => string | undefined][] = [
+  ['plain', {}, ({ primary }) => primary.main],
+  ['quiet', { selection: 'quiet' }, () => undefined],
+  ['framed', { look: 'framed' }, surface],
+  ['framed and quiet', { look: 'framed', selection: 'quiet' }, surface],
+  ['segmented', { look: 'segmented' }, surface],
+  ['segmented, field tone', { look: 'segmented', tone: 'field' }, (palette) => greyedOf(palette, 'field').chosenGround],
+  ['fit', { look: 'fit' }, surface],
 ];
 
 /** The chosen part alone off, then the whole group. */
@@ -53,11 +46,15 @@ export function css(colour: string): string {
 /** One colour laid over an opaque one, its alpha included. */
 const over = (under: string, colour: string): string => blend(under, colour, decomposeColor(colour).values[3] ?? 1);
 
-/** The least a chosen label may clear. The default indigo under white is 4.47:1, a theme colour of FUT-8028. */
-export const READABLE = 4.4;
-
 /** How far the drawn ink clears the drawn ground, each laid over what is under it. */
 export function drawnContrast(ink: string, ground: string, page: string): number {
   const under = over(page, ground);
   return getContrastRatio(over(under, ink), under);
+}
+
+/** A disabled ink is dim and still legible (FUT-9516): 2.8 to 3.2, and the rounding of a colour's channels. */
+export function contrastRange(ink: string, ground: string, page: string): void {
+  const drawn = drawnContrast(ink, ground, page);
+  expect(drawn).toBeGreaterThanOrEqual(2.75);
+  expect(drawn).toBeLessThanOrEqual(3.3);
 }

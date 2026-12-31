@@ -11,17 +11,18 @@ import {
 
 import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
 import { FramedContent, LabelRuler, useWidestLabel } from './ToggleGroup.framed-label.native';
-import { contentWidths, holdsContent, withInverseChoice } from './ToggleGroup.framed-variants.native';
+import { contentWidths, holdsContent } from './ToggleGroup.framed-variants.native';
 import { FRAMED_FRAME, groupedSizing, leastWidthPx, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
-import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
-import type { TintablePaint, ToggleGroupProps } from './ToggleGroup.types.native';
+import type { TintablePaint, ToggleGroupProps, ToggleGroupTint } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
 import { controlHandle } from '../../../platform/control-handle.native';
+import { OnPage } from '../../../platform/on-page.native';
 import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { fieldLineOf, type GroupColours, partOf, standsOf, toggleGroupColours } from '../../../tokens/toggle-group-paint';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
@@ -69,13 +70,13 @@ function groupedFrame(fullWidth: boolean, groupHeight: number | undefined): View
   };
 }
 
-function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, { quiet, fullWidth, sizing }: GroupedArgs): Paint {
+function groupedPaint(theme: UiTheme, colours: GroupColours, size: SizeValue, { quiet, fullWidth, sizing }: GroupedArgs): Paint {
   const px = sizing.px === undefined ? SIZE[size].px : theme.spacing(sizing.px);
   const fontSize = sizing.fontSize ?? SIZE[size].fontSize;
   const margin = theme.spacing(0.5);
   return {
     frame: groupedFrame(fullWidth, sizing.groupHeight),
-    part: (chosen) => ({
+    part: (chosen, disabled) => ({
       ...(fullWidth ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}),
       marginHorizontal: margin,
       marginVertical: sizing.groupHeight === undefined ? margin : 0,
@@ -84,33 +85,15 @@ function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, { q
       borderRadius: theme.radius.field,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: chosen ? (quiet ? theme.palette.action.selected : fill.main) : 'transparent',
-      ...(chosen && quiet ? { borderWidth: 1, borderColor: theme.palette.text.secondary } : {}),
+      backgroundColor: partOf(colours, chosen, disabled).ground,
+      ...(chosen && quiet ? { borderWidth: 1, borderColor: colours.mark } : {}),
     }),
     label: (chosen, disabled) => ({
       fontSize,
       fontWeight: String(sizing.fontWeight) as TextStyle['fontWeight'],
       fontFamily: theme.typography.fontFamily,
-      // A chosen part keeps its own ink while it is off, as on the web: the disabled ink cannot be read on the fill.
-      color: chosen ? (quiet ? theme.palette.text.primary : fill.contrastText) : disabled ? theme.palette.text.disabled : theme.palette.text.primary,
+      color: partOf(colours, chosen, disabled).ink,
     }),
-  };
-}
-
-/** A part's ground and ink: the fill or the ground, or the tone's disabled pair (FUT-3830) — the web's `disabledSx`. */
-function segmentColours(
-  theme: UiTheme,
-  fill: UiPaletteColor,
-  tone: ToggleGroupTone,
-  ground: string,
-): (chosen: boolean, disabled: boolean) => { ground: string; ink: string } {
-  const greyed =
-    tone === 'field'
-      ? fieldDisabledOf(theme.palette)
-      : surfaceDisabledOf(theme.palette);
-  return (chosen, disabled) => {
-    if (disabled) return chosen ? { ground: greyed.chosenGround, ink: greyed.chosenInk } : { ground: greyed.ground, ink: greyed.ink };
-    return chosen ? { ground: fill.main, ink: fill.contrastText } : { ground, ink: theme.palette.text.primary };
   };
 }
 
@@ -118,10 +101,8 @@ function segmentColours(
  * The `framed` look: the grouped parts, equal and on the paper ground, in one
  * frame. A disabled part reads disabled, the chosen one included (FUT-3830).
  */
-function framedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, args: GroupedArgs): Paint {
-  const grouped = groupedPaint(theme, fill, size, { ...args, fullWidth: true });
-  const paper = theme.palette.background.paper;
-  const greyed = surfaceDisabledOf(theme.palette);
+function framedPaint(theme: UiTheme, colours: GroupColours, size: SizeValue, args: GroupedArgs): Paint {
+  const grouped = groupedPaint(theme, colours, size, { ...args, fullWidth: true });
   return {
     frame: {
       flexDirection: 'row',
@@ -131,7 +112,7 @@ function framedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, args
       borderWidth: FIELD_BORDER_WIDTH,
       borderColor: theme.palette.divider,
       borderRadius: FRAMED_FRAME.radius,
-      backgroundColor: paper,
+      backgroundColor: colours.rest.ground,
     },
     part: (chosen, disabled, first, previousChosen) => ({
       ...grouped.part(chosen, disabled, first, previousChosen),
@@ -142,22 +123,17 @@ function framedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, args
       minWidth: 0,
       paddingHorizontal: 0,
       flexDirection: 'row',
-      ...(chosen ? {} : { backgroundColor: paper }),
       // A quiet choice is ringed by a border: every part keeps its room, so they stay equal.
-      ...(args.quiet ? { borderWidth: FIELD_BORDER_WIDTH, borderColor: chosen ? theme.palette.text.secondary : 'transparent' } : {}),
-      ...(disabled ? { backgroundColor: chosen ? greyed.chosenGround : greyed.ground } : {}),
+      ...(args.quiet ? { borderWidth: FIELD_BORDER_WIDTH, borderColor: chosen ? colours.mark : 'transparent' } : {}),
     }),
-    label: (chosen, disabled) => ({
-      ...grouped.label(chosen, disabled),
-      ...(disabled ? { color: chosen ? greyed.chosenInk : greyed.ink } : {}),
-    }),
+    label: grouped.label,
     sidePadding: args.sizing.px === undefined ? SIZE[size].px : theme.spacing(args.sizing.px),
   };
 }
 
 function segmentedPaint(
   theme: UiTheme,
-  fill: UiPaletteColor,
+  colours: GroupColours,
   size: SizeValue,
   look: Exclude<ToggleGroupLook, 'grouped' | 'framed'>,
   tone: ToggleGroupTone,
@@ -165,10 +141,8 @@ function segmentedPaint(
   fullWidth: boolean,
 ): Paint {
   const line = tone === 'field' ? fieldLineOf(theme.palette) : theme.palette.divider;
-  const ground = tone === 'field' ? fieldGroundOf(theme.palette) : theme.palette.background.paper;
   const fit = look === 'fit';
   const fontSize = part.fontSize ?? SIZE[size].fontSize;
-  const colours = segmentColours(theme, fill, tone, ground);
   return {
     frame: {
       flexDirection: 'row',
@@ -187,12 +161,12 @@ function segmentedPaint(
       paddingVertical: theme.spacing(part.py),
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colours(chosen, disabled).ground,
+      backgroundColor: partOf(colours, chosen, disabled).ground,
       ...(first
         ? {}
         : {
             borderLeftWidth: FIELD_BORDER_WIDTH,
-            borderLeftColor: tone === 'field' && chosen && !previousChosen && !disabled ? fill.main : line,
+            borderLeftColor: tone === 'field' && chosen && !previousChosen && !disabled ? colours.chosen.ground : line,
           }),
     }),
     label: (chosen, disabled) => ({
@@ -201,7 +175,7 @@ function segmentedPaint(
       textAlign: 'center',
       fontWeight: String(chosen ? part.chosenWeight : 500) as TextStyle['fontWeight'],
       fontFamily: theme.typography.fontFamily,
-      color: colours(chosen, disabled).ink,
+      color: partOf(colours, chosen, disabled).ink,
     }),
   };
 }
@@ -218,24 +192,37 @@ const styles = StyleSheet.create({
 });
 
 /** The palette entry `color` names; `primary` for one the theme has none of. */
-const fillOf = (theme: UiTheme, color: string) => theme.palette[color as ColorValue] ?? theme.palette.primary;
+const fillOf = (theme: UiTheme, color = 'primary'): { color: string; role: UiPaletteColor } => {
+  const role = theme.palette[color as ColorValue];
+  return role ? { color, role } : { color: 'primary', role: theme.palette.primary };
+};
 
-/** The grouped paint under the caller's `selection`: a tint rewrites it. */
-const groupedChoice = (paint: Paint, theme: UiTheme, fill: UiPaletteColor, selection: ToggleGroupProps['selection']): Paint =>
-  typeof selection === 'function' ? selection(paint, theme, fill) : paint;
+const isTint = (selection: ToggleGroupProps['selection'], look: ToggleGroupLook): selection is ToggleGroupTint => typeof selection === 'function' && look === 'grouped';
 
-/** The paint for the props' look. */
-function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
-  const { color = 'primary', size = 'md', look = 'grouped', tone = 'surface', fullWidth } = props;
-  const fill = fillOf(theme, color);
-  if (look === 'grouped' || look === 'framed') {
-    const args = { quiet: props.selection === 'quiet', sizing: groupedSizing(props) };
-    return look === 'framed'
-      ? withInverseChoice(framedPaint(theme, fill, size, { ...args, fullWidth: fullWidth ?? true }), theme, props.selection)
-      : groupedChoice(groupedPaint(theme, fill, size, { ...args, fullWidth: fullWidth === true }), theme, fill, props.selection);
+/** Every colour of the group on what lies around it, as the web's. */
+function coloursFor(theme: UiTheme, { color, look = 'grouped', tone, selection }: ToggleGroupProps): GroupColours {
+  const drawn = typeof selection === 'function' ? 'fill' : selection;
+  return toggleGroupColours(theme, {
+    ...fillOf(theme, color),
+    look,
+    tone,
+    selection: isTint(selection, look) ? 'outlined' : drawn,
+    quietWash: theme.palette.action.selected,
+  });
+}
+
+/** The paint for the props' look; a tint rewrites the grouped one. */
+function paintFor(theme: UiTheme, props: ToggleGroupProps, colours: GroupColours): Paint {
+  const { size = 'md', look = 'grouped', fullWidth, selection } = props;
+  if (look === 'segmented' || look === 'fit') {
+    const { tone = 'surface' } = props;
+    const part = segmentPart(look, tone, leastWidthPx(props.partMinWidth), props.partMinHeight, props.partPaddingX);
+    return segmentedPaint(theme, colours, size, look, tone, part, fullWidth ?? true);
   }
-  const part = segmentPart(look, tone, leastWidthPx(props.partMinWidth), props.partMinHeight, props.partPaddingX);
-  return segmentedPaint(theme, fill, size, look, tone, part, fullWidth ?? true);
+  const args = { quiet: selection === 'quiet', sizing: groupedSizing(props) };
+  if (look === 'framed') return framedPaint(theme, colours, size, { ...args, fullWidth: fullWidth ?? true });
+  const paint = groupedPaint(theme, colours, size, { ...args, fullWidth: fullWidth === true });
+  return isTint(selection, look) ? selection(paint, theme, fillOf(theme, props.color).role) : paint;
 }
 
 /** What `inputRef` hands out, and the ref each option's view is kept by. */
@@ -260,7 +247,8 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const { variant, options, value, onChange, disabled = false, busy = false, dataTestId = 'toggle-group', style } = props;
   const theme = useUiTheme();
   const multiple = variant === 'multiple';
-  const paint = paintFor(theme, props);
+  const colours = coloursFor(theme, props);
+  const paint = paintFor(theme, props, colours);
   const labels = useWidestLabel(options);
   const keepOption = useOptionFocus(props);
   const hugs = props.look === 'framed' && props.fullWidth === false;
@@ -305,20 +293,22 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             onLongPress={onLongPress}
             style={[paint.part(chosen, off, index === 0, previousChosen), least.part]}
           >
-            {paint.sidePadding === undefined ? (
-              <View style={[styles.content, paint.content]}>
-                {renderTextChildren(option.icon, { color: paint.label(chosen, off).color })}
-                <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
-              </View>
-            ) : (
-              <FramedContent
-                option={option}
-                sidePadding={paint.sidePadding}
-                labelStyle={paint.label(chosen, off)}
-                width={hugs ? labels.widest : 0}
-                stacked={stacked}
-              />
-            )}
+            <OnPage own={standsOf(colours, chosen, off)}>
+              {paint.sidePadding === undefined ? (
+                <View style={[styles.content, paint.content]}>
+                  {renderTextChildren(option.icon, { color: paint.label(chosen, off).color })}
+                  <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
+                </View>
+              ) : (
+                <FramedContent
+                  option={option}
+                  sidePadding={paint.sidePadding}
+                  labelStyle={paint.label(chosen, off)}
+                  width={hugs ? labels.widest : 0}
+                  stacked={stacked}
+                />
+              )}
+            </OnPage>
           </Pressable>
         );
       })}

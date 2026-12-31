@@ -1,9 +1,10 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { paintSx } from './ToggleGroup.chosen';
 import { FRAMED_FRAME } from './ToggleGroup.metrics';
-import { surfaceDisabledOf } from './ToggleGroup.tones';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
+import type { GroupColours } from '../../../tokens/toggle-group-paint';
 
 /**
  * The `framed` look (FUT-8176): the grouped parts inside one hairline frame.
@@ -61,29 +62,24 @@ export const FRAMED_CONTENT_SX = {
 export const FRAMED_LABEL_SX = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
 /**
- * An unchosen part: the paper ground and the text ink, washed in the theme's
+ * An unchosen part: the frame's ground and the text ink, washed in the theme's
  * `action.hover` under a pointer that hovers. A tap leaves `:hover` on, so on
- * a touch screen it repeats the resting paint. The wash is translucent over
- * the frame, so it follows the raised ground too.
+ * a touch screen it repeats the resting paint.
  */
-export function framedRestSx(theme: Theme): Record<string, unknown> {
-  const rest = { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary };
+export function framedRestSx({ rest, hover }: GroupColours): Record<string, unknown> {
+  const resting = { backgroundColor: rest.ground, color: rest.ink };
   return {
-    ...rest,
-    '&:hover': rest,
-    '@media (hover: hover)': { '&:hover': { backgroundColor: theme.palette.action.hover } },
+    ...resting,
+    '&:hover': resting,
+    '@media (hover: hover)': { '&:hover': { backgroundColor: hover.ground, color: hover.ink } },
   };
 }
 
-/**
- * A disabled part reads disabled, the chosen one included, as in `segmented`
- * (FUT-3830). `background`, so a `gradient` fill goes with it.
- */
-export function framedDisabledSx(theme: Theme): Record<string, unknown> {
-  const greyed = surfaceDisabledOf(theme.palette);
+/** A disabled part reads disabled, the chosen one included, as in `segmented` (FUT-3830). */
+export function framedDisabledSx({ off, chosenOff }: GroupColours): Record<string, unknown> {
   return {
     // No border: MUI rings a disabled button, which no other part of this frame has.
-    '&.Mui-disabled': { border: 0, background: greyed.ground, color: greyed.ink },
-    '&.Mui-selected.Mui-disabled': { background: greyed.chosenGround, color: greyed.chosenInk },
+    '&.Mui-disabled': { border: 0, ...paintSx(off) },
+    '&.Mui-selected.Mui-disabled': paintSx(chosenOff),
   };
 }
