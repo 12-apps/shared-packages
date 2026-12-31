@@ -2,6 +2,7 @@ import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
 import type { BoxCorners } from './box-corners';
+import type { BoxDeviceProps } from './box-device';
 import type { BoxLengthExpression } from './box-expression';
 import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
@@ -126,7 +127,7 @@ export interface BoxRing {
   offset?: number;
 }
 
-export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps, BoxDeviceProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
@@ -332,19 +333,6 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   bottom?: BoxOffset;
   left?: BoxOffset;
   zIndex?: BoxLayer;
-  /**
-   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it orders the box above lower
-   * elevations and draws the platform's shadow under a painted box. Unset (the default), nothing is written,
-   * so a `zIndex` box draws as it always has. Ignored on the web and on iOS.
-   */
-  androidElevation?: number;
-  /**
-   * An empty box that widens the room a press takes: placed `absolute` inside a control, past its edges,
-   * so a press beside the words lands on the control. A device hands a touch only to a view it really
-   * draws, and draws none for a box that only lays out, so native keeps this one (`collapsable={false}`).
-   * The web writes nothing: an empty element takes a click as it is.
-   */
-  pressLayer?: boolean;
   /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled opacity (MUI's
    * `action.disabledOpacity`, 0.38), its text not selectable, nothing inside pressable or focusable, and

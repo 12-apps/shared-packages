@@ -18,7 +18,7 @@ import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
 import { ringOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
-import { boxStates, HIDDEN, hiddenA11y } from './box-states.native';
+import { boxStates, HIDDEN, hiddenA11y, keptView } from './box-states.native';
 import type { BoxBaseProps } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
@@ -332,13 +332,6 @@ function useRevealed({ revealKey, scrollMarginTop, scrollMarginBottom }: BoxBase
   const dp = (units: number | undefined): number | undefined => (units === undefined ? undefined : spacing(units));
   return useReveal(key, ref, (node) => reveal(node, null, { over: dp(scrollMarginTop), under: dp(scrollMarginBottom), toStart: align === 'start' }));
 }
-
-/**
- * `pressLayer`: a view of its own on a device, which draws none for a box that only lays out and lands
- * a touch on no other. react-native-web keeps every box, and takes no such prop.
- */
-export const keptView = (pressLayer: boolean | undefined): { collapsable?: false } =>
-  pressLayer === true && Platform.OS !== 'web' ? { collapsable: false } : {};
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
