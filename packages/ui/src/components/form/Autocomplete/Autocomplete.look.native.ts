@@ -23,7 +23,6 @@ export function ghostTextStyle(theme: UiTheme): TextStyle {
     fontSize: INPUT_FONT_SIZE,
     lineHeight: INPUT_LINE_HEIGHT,
     color: theme.palette.text.secondary,
-    opacity: GHOST_TEXT.opacity,
     includeFontPadding: false,
   };
 }

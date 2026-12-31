@@ -4,9 +4,14 @@ import { AccessibilityInfo, Platform, Pressable, Text as RNText, TextInput, type
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Label, type LabelProps } from './index.native';
+import { LABEL_ALPHA } from './Label.metrics';
+import { labelInk, type LabelLook } from './Label.styles.native';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
+import { paintedOver } from '../../../tokens/hold-contrast';
+import { roleWash } from '../../../tokens/role-paint';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
 import { Chip } from '../../data-display/Chip/index.native';
 import { Tooltip } from '../../data-display/Tooltip/index.native';
@@ -68,6 +73,12 @@ async function layOut(element: Element, width: number, height = 24): Promise<voi
 const theme = createUiTheme();
 const dark = createUiTheme({ mode: 'dark' });
 const LONG = 'Nome completo do responsável pelo recebimento da encomenda no endereço de entrega';
+
+/** The ink a role states: a role without one is a broken fixture, not a colour to compare. */
+function inkOf({ ink }: { ink?: string }): string {
+  if (!ink) throw new Error('the role states no ink');
+  return ink;
+}
 
 /** `rgb(...)` as the DOM writes the colour. */
 function drawn(color: string): string {
@@ -366,9 +377,9 @@ describe('Label (native): how it is drawn', () => {
     },
   );
 
-  it.each(['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const)('writes %s in its main ink', (color) => {
+  it.each(['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const)('writes %s in its ink', (color) => {
     draw({ color });
-    expect(words().style.color).toBe(drawn(theme.palette[color].main));
+    expect(words().style.color).toBe(drawn(inkOf(theme.palette[color])));
   });
 
   it('takes its inks from the theme it is under', () => {
@@ -378,7 +389,7 @@ describe('Label (native): how it is drawn', () => {
 
   it('writes error over disabled over its colour', () => {
     const { rerender } = render(<Label error disabled color="success">CEP</Label>);
-    expect(words().style.color).toBe(drawn(theme.palette.danger.main));
+    expect(words().style.color).toBe(drawn(inkOf(theme.palette.danger)));
     rerender(<Label disabled color="success">CEP</Label>);
     expect(words().style.color).toBe(drawn(theme.palette.text.disabled));
   });
@@ -400,29 +411,43 @@ describe('Label (native): how it is drawn', () => {
     expect(label()).toHaveStyle({ paddingTop: '0px', paddingLeft: '0px' });
   });
 
+  it.each([4.5, 7])('holds the word of a filled label on its own tint, text at %s', (text) => {
+    const look = { variant: 'filled', size: 'md', weight: 'medium', transform: 'none', align: 'left', error: false, disabled: false, glow: false, pulse: false } as const;
+    for (const mode of ['light', 'dark'] as const) {
+      const held = createUiTheme({ mode, contrast: { text }, palette: { primary: '#6366f1', secondary: '#8b5cf6' } });
+      const { paper, default: page } = held.palette.background;
+      for (const color of ['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const) {
+        const ink = labelInk(held, { ...look, color } satisfies LabelLook);
+        for (const ground of paintedOver([roleWash(held.palette[color], LABEL_ALPHA.filled)], [paper, page])) {
+          expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text);
+        }
+      }
+    }
+  });
+
   it('writes a gradient, its mark too, in its first stop, neutral borrowing primary', () => {
     const { rerender } = render(<Label variant="gradient" required error>CEP</Label>);
-    expect(words().style.color).toBe(drawn(theme.palette.primary.light));
-    expect(words('*').style.color).toBe(drawn(theme.palette.primary.light));
+    expect(words().style.color).toBe(drawn(inkOf(theme.palette.primary)));
+    expect(words('*').style.color).toBe(drawn(inkOf(theme.palette.primary)));
     rerender(<Label variant="gradient" color="success">CEP</Label>);
-    expect(words().style.color).toBe(drawn(theme.palette.success.light));
+    expect(words().style.color).toBe(drawn(inkOf(theme.palette.success)));
   });
 
   it('draws the mark, the icon and the spinner in the web\'s order', () => {
     const { rerender } = draw({ required: true, icon: '#', loading: true });
     expect(label()).toHaveTextContent(/^#CEP\*$/);
     expect(label().lastElementChild).toBe(screen.getByRole('progressbar'));
-    expect(words('*').style.color).toBe(drawn(theme.palette.danger.main));
+    expect(words('*').style.color).toBe(drawn(inkOf(theme.palette.danger)));
     rerender(<Label dataTestId="label" required icon="#" iconPosition="end" asteriskPlacement="start">CEP</Label>);
     expect(label()).toHaveTextContent(/^\*CEP#$/);
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
   });
 
   it.each<[string, LabelProps, string]>([
-    ['its error ink', { error: true }, theme.palette.danger.main],
-    ['its colour', { color: 'success' }, theme.palette.success.main],
+    ['its error ink', { error: true }, inkOf(theme.palette.danger)],
+    ['its colour', { color: 'success' }, inkOf(theme.palette.success)],
     ['its disabled ink', { disabled: true }, theme.palette.text.disabled],
-    ['the first stop of its gradient', { variant: 'gradient', color: 'info' }, theme.palette.info.light],
+    ['the first stop of its gradient', { variant: 'gradient', color: 'info' }, inkOf(theme.palette.info)],
     ['the body ink', {}, theme.palette.text.primary],
   ])('draws its icon in %s, one in a fragment too', (_case, props, ink) => {
     const icon = <><Icon name="Home" testID="home" /><Icon name="Close" color="primary" size={30} testID="own" /></>;
@@ -457,7 +482,7 @@ describe('Label (native): how it is drawn', () => {
     expect(words('Só números').style.color).toBe(drawn(theme.palette.text.secondary));
     expect(label()).not.toHaveTextContent('Só números');
     rerender(<Label error helperText="CEP inválido">CEP</Label>);
-    expect(words('CEP inválido').style.color).toBe(drawn(theme.palette.danger.main));
+    expect(words('CEP inválido').style.color).toBe(drawn(inkOf(theme.palette.danger)));
   });
 
   it('wraps long words, and cuts them at one line with nowrap or truncate', () => {

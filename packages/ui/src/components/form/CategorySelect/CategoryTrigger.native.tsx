@@ -124,7 +124,7 @@ export function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element 
           </View>
         ) : null}
         {clears ? <View style={{ width: triggerClearSize(theme) }} /> : null}
-        <View style={caretStyle(theme, open)}>
+        <View style={caretStyle(theme, state)}>
           <Icon name="KeyboardArrowDown" size={caretGlyphSize(theme)} color={ink} style={{ flexShrink: 0 }} />
         </View>
       </Pressable>

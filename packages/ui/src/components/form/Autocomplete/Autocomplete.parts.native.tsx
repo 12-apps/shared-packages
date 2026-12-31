@@ -28,6 +28,7 @@ import type { AutocompleteRules } from './useAutocompleteRules';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeepsFocus } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { markOnPaint } from '../../../tokens/painted-ground';
 import { Chip } from '../../data-display/Chip/Chip.native';
 import { GhostText } from '../ghost-text.native';
 import { Input } from '../Input/Input.native';
@@ -53,7 +54,7 @@ function LoadingMark(): React.JSX.Element {
     <ActivityIndicator
       // iOS has two sizes and no number between them.
       size={Platform.OS === 'ios' ? 'small' : AUTOCOMPLETE_SPINNER}
-      color={theme.palette.primary.main}
+      color={markOnPaint(theme, theme.palette.primary)}
     />
   );
 }

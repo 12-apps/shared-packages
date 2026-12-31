@@ -18,10 +18,12 @@ import { AUTOCOMPLETE_GAP_UNITS, AUTOCOMPLETE_SPINNER, GHOST_TEXT, MATCH_WEIGHT 
 import type { SuggestionItemState, SuggestionType } from './Autocomplete.types';
 import type { AutocompleteCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
+import { markOnPaint } from '../../../tokens/painted-ground';
 import { rem, sxRem } from '../../../tokens/relative';
 import { onPage } from '../../../platform/on-page';
 import { raisedPaper } from '../../../utils/raised-paper';
 import { FIELD_LIST } from '../field-list/field-list.metrics';
+import { outlineOnFill, placeholderStyles } from '../Input/Input.styles';
 
 /** Inside: the popper around the list clips what the paper draws around itself. */
 const LIST_PAPER_SX = raisedPaper(FIELD_LIST.elevation, { inset: true });
@@ -60,7 +62,6 @@ const UserTextTwin = styled('span')({
 
 const GhostText = styled('span')(({ theme }) => ({
   color: theme.palette.text.secondary,
-  opacity: GHOST_TEXT.opacity,
 }));
 
 const ChipContainer = styled(Box)(({ theme }) => ({
@@ -123,7 +124,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
       <TextField
         ref={props.inputRef}
         fullWidth
-        sx={fieldTextFieldStyles}
+        sx={[fieldTextFieldStyles, placeholderStyles(theme), { '& .MuiOutlinedInput-root': outlineOnFill(theme) }]}
         value={props.inputValue}
         onChange={props.onChange}
         onKeyDown={props.onKeyDown}
@@ -137,7 +138,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
         className={props.inputClassName}
         InputProps={{
           startAdornment: props.startAdornment,
-          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER)} /> : undefined,
+          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER)} sx={{ color: markOnPaint(theme, theme.palette.primary) }} /> : undefined,
         }}
         inputProps={{
           role: 'combobox',
@@ -242,7 +243,7 @@ export function LoadingRow({ label }: { label: string }): React.JSX.Element {
   return (
     <ListItem>
       <Box display="flex" alignItems="center" gap={FIELD_LIST.gapUnits}>
-        <CircularProgress size={rem(theme, FIELD_LIST.spinner)} />
+        <CircularProgress size={rem(theme, FIELD_LIST.spinner)} sx={{ color: markOnPaint(theme, theme.palette.primary) }} />
         <Typography variant="body2" color="text.secondary">
           {label}
         </Typography>

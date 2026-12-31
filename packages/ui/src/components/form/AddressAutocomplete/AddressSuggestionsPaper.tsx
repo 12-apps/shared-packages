@@ -1,11 +1,11 @@
 import type { PaperProps } from '@mui/material/Paper/index.js';
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { Children } from 'react';
 
-import { rem } from '../../../tokens/relative';
+import { frostedMenuStyles } from '../frosted-field';
 
 export interface AddressSuggestionsPaperProps extends PaperProps {
   /**
@@ -33,10 +33,7 @@ export const AddressSuggestionsPaper: FC<AddressSuggestionsPaperProps> = ({
       data-testid="address-suggestions-dropdown"
       sx={{
         mt: 1,
-        background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
-        backdropFilter: `blur(${rem(theme, 20)})`,
-        WebkitBackdropFilter: `blur(${rem(theme, 20)})`,
-        border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
+        ...frostedMenuStyles(theme),
       }}
     >
       {children}

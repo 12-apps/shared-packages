@@ -3,7 +3,7 @@
 import type { CategorySelectCopy } from '../../../copy';
 import Box from '@mui/material/Box/index.js';
 import InputBase from '@mui/material/InputBase/index.js';
-import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme, type Theme } from '@mui/material/styles/index.js';
 
 import { SearchGlyph } from './CategoryIcons';
 import {
@@ -17,6 +17,7 @@ import type { CategorySelectionChip } from './CategorySelect.types';
 import { fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { roleHalo, roleMark } from '../../../tokens/role-paint';
 
 interface PanelHeadProps {
   query: string;
@@ -45,9 +46,9 @@ const searchFieldSx = {
     color: 'text.primary',
     '&:focus': {
       outline: 'none',
-      borderColor: 'primary.main',
+      borderColor: (theme: Theme) => roleMark(theme, theme.palette.primary),
       // 0x26 of 0xFF: the ring's old hex-alpha suffix, kept exact.
-      boxShadow: (theme: Theme) => `0 0 0 ${rem(theme, 3)} ${alpha(theme.palette.primary.main, 0x26 / 0xff)}`,
+      boxShadow: (theme: Theme) => `0 0 0 ${rem(theme, 3)} ${roleHalo(theme.palette.primary, 0x26 / 0xff)}`,
     },
   },
 } as const;
@@ -90,7 +91,7 @@ export function CategoryPanelHead({
             left: rem(theme, 10),
             width: rem(theme, 15),
             height: rem(theme, 15),
-            opacity: 0.55,
+            color: theme.palette.text.secondary,
             pointerEvents: 'none',
           }}
         />

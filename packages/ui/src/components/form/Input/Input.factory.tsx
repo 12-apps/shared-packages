@@ -4,6 +4,7 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import useForkRef from '@mui/material/utils/useForkRef.js';
 import React from 'react';
 
+import { webDisabledGround } from './Input.disabled-ground';
 import { INPUT_LOADING } from './Input.metrics';
 import type { TextFieldSlimComponent } from './text-field-slim.factory';
 import { submitOnEnter } from './Input.submit';
@@ -12,23 +13,30 @@ import {
   browserControlSchemeStyles,
   filledStyles,
   floatingLabelStyles,
+  disabledWordStyles,
+  errorWordStyles,
+  fieldPaints,
+  fieldTints,
   glowStyles,
   inputBaseStyles,
   inputRadiusStyles,
   muiVariantFor,
   outlinedStyles,
+  placeholderStyles,
   pulseStyles,
   SIZE_MAP,
   valueTypeStyles,
   warningStyles,
-  wordsAroundStyles,
   type ValueType,
 } from './Input.styles';
-import type { InputProps } from './Input.types';
-import { focusedLabelStyles } from '../focused-label';
+import { gradientLabelStyles } from './gradient-on-paper';
+import type { InputProps, InputVariant } from './Input.types';
+import { underlineStyles } from './Input.underline';
+import { LabelledFieldContext } from '../FieldLabel';
 import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
+import { markOnPaint } from '../../../tokens/painted-ground';
 import { rem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -68,24 +76,31 @@ function styledField(TextField: TextFieldSlimComponent) {
     },
 
     ...browserControlSchemeStyles(theme),
-    '& .MuiOutlinedInput-root': outlinedStyles(theme),
-    '& .MuiFilledInput-root': filledStyles(theme),
-    // In a filled `Box` the words around are held on that fill: its rules are the more specific ones, so they win.
-    ...(warning ? warningStyles(theme) : { ...focusedLabelStyles(theme, variant), ...wordsAroundStyles(theme, variant, floating) }),
+    '& .MuiOutlinedInput-root': outlinedStyles(theme, variant),
+    '& .MuiFilledInput-root': {
+      ...filledStyles(theme),
+      ...underlineStyles(theme, { tints: (state) => fieldTints(theme, 'filled', state), disabled: webDisabledGround(theme, 'filled') }),
+    },
+    ...placeholderStyles(theme, fieldPaints(theme, variant), floating),
+    ...errorWordStyles(theme, fieldPaints(theme, variant), floating),
+    ...(variant === 'gradient' ? gradientLabelStyles(theme, fieldPaints(theme, variant), floating) : {}),
+    ...disabledWordStyles(theme, webDisabledGround(theme, variant), floating),
+    ...(warning ? warningStyles(theme, fieldPaints(theme, variant), floating) : {}),
     ...valueTypeStyles(valueType),
   }));
 }
 
 /** Only one adornment shows at a time: the spinner replaces the caller's while loading. */
-const EndAdornment: React.FC<{ loading: boolean; endAdornment?: React.ReactNode }> = ({
+const EndAdornment: React.FC<{ loading: boolean; endAdornment?: React.ReactNode; variant?: InputVariant }> = ({
   loading,
   endAdornment,
+  variant,
 }) => {
   const theme = useTheme();
   if (loading) {
     return (
       <InputAdornment position="end">
-        <CircularProgress size={rem(theme, INPUT_LOADING.spinnerSize)} />
+        <CircularProgress size={rem(theme, INPUT_LOADING.spinnerSize)} sx={{ color: markOnPaint(theme, theme.palette.primary, fieldPaints(theme, variant)) }} />
       </InputAdornment>
     );
   }
@@ -242,36 +257,38 @@ function inputRenderer(
     const id = props.id ?? generatedId;
     const fieldRef = useInputRef(ref, inputRef, focusOnMount === true);
     return (
-      <StyledTextField
-        inputRef={fieldRef}
-        variant={muiVariantFor(variant)}
-        look={{
-          variant, size, floating, glow, pulse, loading, warning: isWarning(tone, error), valueType: { align, weight, tabularNums },
-        }}
-        label={label}
-        error={error}
-        helperText={helperText}
-        fullWidth={fullWidth}
-        {...interactionProps(loading, onClick, props.disabled)}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onKeyDown={submitOnEnter(onSubmit, onKeyDown)}
-        inputProps={{
-          'data-testid': dataTestId,
-          ...fieldAttributesOf({ inputMode, readOnly, maxLength, pattern, autoCapitalize }),
-          ...inputProps,
-          ...inputAriaOf({ id, helperText, label: ariaLabel, describedBy: ariaDescribedBy, busy: ariaBusy }),
-        }}
-        InputProps={{
-          startAdornment: startAdornment && (
-            <InputAdornment position="start">{startAdornment}</InputAdornment>
-          ),
-          endAdornment: <EndAdornment loading={loading} endAdornment={endAdornment} />,
-        }}
-        {...SIZE_MAP[size]}
-        {...props}
-        id={id}
-      />
+      <LabelledFieldContext.Provider value={{ variant, floating }}>
+        <StyledTextField
+          inputRef={fieldRef}
+          variant={muiVariantFor(variant)}
+          look={{
+            variant, size, floating, glow, pulse, loading, warning: isWarning(tone, error), valueType: { align, weight, tabularNums },
+          }}
+          label={label}
+          error={error}
+          helperText={helperText}
+          fullWidth={fullWidth}
+          {...interactionProps(loading, onClick, props.disabled)}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={submitOnEnter(onSubmit, onKeyDown)}
+          inputProps={{
+            'data-testid': dataTestId,
+            ...fieldAttributesOf({ inputMode, readOnly, maxLength, pattern, autoCapitalize }),
+            ...inputProps,
+            ...inputAriaOf({ id, helperText, label: ariaLabel, describedBy: ariaDescribedBy, busy: ariaBusy }),
+          }}
+          InputProps={{
+            startAdornment: startAdornment && (
+              <InputAdornment position="start">{startAdornment}</InputAdornment>
+            ),
+            endAdornment: <EndAdornment loading={loading} endAdornment={endAdornment} variant={variant} />,
+          }}
+          {...SIZE_MAP[size]}
+          {...props}
+          id={id}
+        />
+      </LabelledFieldContext.Provider>
     );
   };
 }

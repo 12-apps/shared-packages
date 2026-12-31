@@ -1,11 +1,13 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { FONT_PX, METRICS, PANEL_SHADOW, SHEET_MAX_HEIGHT, TINT_ALPHA, rowIndentPx } from './PickerSheet.metrics';
-import { alpha, decomposeColor } from '../../../tokens/color';
+import { quietWash, sheetLine } from './PickerSheet.tint';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { fieldWell } from '../../../tokens/field-paint.native';
+import { glassOf } from '../../../tokens/glass';
 import { PANEL_SHADOW_INK } from '../../../tokens/ink.core';
-import { WHITE } from '../../../tokens/shadow';
+import { roleBannerWash, roleHalo, roleMark, roleSelectedMark, roleSelectedWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { dialogKeyboardLift, dialogLook } from '../../feedback/Dialog/Dialog.look.native';
 
@@ -14,16 +16,8 @@ import { dialogKeyboardLift, dialogLook } from '../../feedback/Dialog/Dialog.loo
 /** One of the design's px at the theme's density, as the web's `rem()` scales it. */
 const px = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
-/**
- * A `share` of a colour's OWN strength. The hairline is already a translucent
- * ink, so naming an alpha for it (`alpha(divider, 0.5)`) makes it stronger.
- */
-function faded(colour: string, share: number): string {
-  return alpha(colour, (decomposeColor(colour).values[3] ?? 1) * share);
-}
-
-/** A pressed control, and the row under the keyboard cursor: the hairline at half its strength. */
-const quietWash = (theme: UiTheme): string => faded(theme.palette.divider, TINT_ALPHA.hoverWash);
+/** The rule under the header and the close button's edge, on the sheet's own paper. */
+const line = (theme: UiTheme): string => sheetLine(theme, theme.palette.background.paper);
 
 const type = (theme: UiTheme, size: number): TextStyle => ({
   fontFamily: theme.typography.fontFamily,
@@ -54,7 +48,7 @@ export function surfaceLook(theme: UiTheme, sheet: boolean, keyboardOverlap: num
         offsetY: px(theme, PANEL_SHADOW.offsetYPx),
         blurRadius: px(theme, PANEL_SHADOW.blurPx),
         spreadDistance: 0,
-        color: alpha(PANEL_SHADOW_INK, PANEL_SHADOW.alpha),
+        color: glassOf({ color: PANEL_SHADOW_INK, share: PANEL_SHADOW.alpha }),
       },
     ],
   };
@@ -98,7 +92,7 @@ export const headStyle = (theme: UiTheme): ViewStyle => ({
   paddingHorizontal: px(theme, METRICS.headPaddingXPx),
   borderBottomWidth: 1,
   borderStyle: 'solid',
-  borderBottomColor: faded(theme.palette.divider, TINT_ALPHA.headRule),
+  borderBottomColor: line(theme),
 });
 
 export const fillStyle: ViewStyle = { flex: 1, minWidth: 0 };
@@ -120,12 +114,12 @@ export const closeButtonStyle = (theme: UiTheme, state: { pressed: boolean; focu
   justifyContent: 'center',
   borderWidth: 1,
   borderStyle: 'solid',
-  borderColor: theme.palette.divider,
+  borderColor: line(theme),
   borderRadius: px(theme, METRICS.controlRadiusPx),
   backgroundColor: state.pressed ? quietWash(theme) : 'transparent',
   outlineStyle: 'solid',
   outlineWidth: state.focused ? 2 : 0,
-  outlineColor: theme.palette.primary.main,
+  outlineColor: roleMark(theme, theme.palette.primary),
 });
 
 /** The body never scrolls: the search and the foot stay put, and the list between them gives way. */
@@ -160,10 +154,10 @@ export function searchFieldStyle(theme: UiTheme, focused: boolean): TextStyle {
     paddingRight: px(theme, METRICS.searchPaddingRightPx),
     borderWidth: FIELD_BORDER_WIDTH,
     borderStyle: 'solid',
-    borderColor: focused ? primary.main : resolveFieldEdge(divider, background.paper),
+    borderColor: focused ? roleMark(theme, primary) : resolveFieldEdge(divider, background.paper),
     borderRadius: theme.radius.field,
     // White on the light sheet, the sheet's own paper on a dark one.
-    backgroundColor: theme.mode === 'dark' ? background.paper : WHITE,
+    backgroundColor: fieldWell(theme),
     boxShadow: focused
       ? [
           {
@@ -171,7 +165,7 @@ export function searchFieldStyle(theme: UiTheme, focused: boolean): TextStyle {
             offsetY: 0,
             blurRadius: 0,
             spreadDistance: px(theme, METRICS.focusRingPx),
-            color: alpha(primary.main, TINT_ALPHA.focusRing),
+            color: roleHalo(primary, TINT_ALPHA.focusRing),
           },
         ]
       : undefined,
@@ -206,7 +200,7 @@ export interface RowState {
 }
 
 function rowGround(theme: UiTheme, { selected, active, pressed }: RowState): string {
-  if (selected) return alpha(theme.palette.primary.main, TINT_ALPHA.selectedRow);
+  if (selected) return roleBannerWash(theme.palette.primary, TINT_ALPHA.selectedRow);
   return active || pressed ? quietWash(theme) : 'transparent';
 }
 
@@ -226,7 +220,7 @@ export const rowStyle = (theme: UiTheme, state: RowState): ViewStyle => ({
           offsetY: 0,
           blurRadius: 0,
           spreadDistance: 1,
-          color: alpha(theme.palette.primary.main, TINT_ALPHA.cursorRing),
+          color: roleSelectedMark(theme, theme.palette.primary),
           inset: true,
         },
       ]
@@ -239,7 +233,7 @@ export const rowMetaStyle = (theme: UiTheme): TextStyle => quietType(theme, FONT
 
 export const createLabelStyle = (theme: UiTheme): TextStyle => ({
   ...rowLabelStyle(theme),
-  color: theme.palette.primary.main,
+  color: roleSelectedWord(theme.palette.primary),
   fontWeight: '600',
 });
 

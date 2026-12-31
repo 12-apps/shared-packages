@@ -16,6 +16,7 @@ import { asFieldSize } from '../../../tokens/field-height';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/relative';
 import { raisedPaper } from '../../../utils/raised-paper';
+import { FIELD_LABEL_SLOTS } from '../FieldLabel';
 
 /**
  * THE SELECT, PAST FIVE OPTIONS: a search box over a list of bounded height.
@@ -80,6 +81,7 @@ function renderField({ params, field, ariaLabel, ariaDescribedBy, disabled, trig
   return (
     <TextField
       {...params}
+      slots={FIELD_LABEL_SLOTS}
       label={field.label}
       placeholder={field.placeholder}
       helperText={field.helperText}

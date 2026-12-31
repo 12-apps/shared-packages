@@ -131,6 +131,12 @@ A heavy `weight` (`semibold` and up) can make a field with `fullWidth={false}` a
 ```
 
 ### Glass Morphism Style
+
+The label of a glass field reads the page, or the `Box` it stands on: state that ground with `bg`. A ground
+drawn with `sx`, a `style`, a raw `Paper` or a raw `View` is unknown to the field, so its label is held on the page
+and can be unreadable there ([words on a fill](../../layout/Box/Box.md)). Measured in the dark: 2.0:1 to 3.0:1 on a
+light grey panel drawn with a `style`, at least 4.5:1 on a `Box` that states its `bg`.
+
 ```tsx
 <Input
   variant="glass"

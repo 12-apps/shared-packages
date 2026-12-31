@@ -8,10 +8,12 @@ import { boxHeights, boxStyle, rowHeight } from './Textarea.look.native';
 import { TEXTAREA_LINE_HEIGHT, TEXTAREA_SIZES } from './Textarea.metrics';
 import { Textarea } from './Textarea.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { SIZE_VALUES } from '../../../tokens/vocabulary';
+import { Box } from '../../layout/Box/Box.native';
 
 /** The props the field was last handed: react-native-web drops the ones only a device reads. */
 const handed = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
@@ -313,7 +315,19 @@ describe('Textarea (native): its paint', () => {
     expect(box()).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it("reads the provider's theme, with the placeholder faded from its secondary ink", () => {
+  it('keeps the placeholder in the ink of its own paper inside a filled Box', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    render(
+      <UiProvider theme={{ mode: 'dark' }}>
+        <Box bg="primary">
+          <Textarea aria-label="Notes" placeholder="Notes" />
+        </Box>
+      </UiProvider>,
+    );
+    expect(exactSeen(String(handed.props.placeholderTextColor), dark.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("reads the provider's theme, with the placeholder in its secondary ink", () => {
     const dark = createUiTheme({ mode: 'dark' });
     render(
       <UiProvider theme={dark}>
@@ -322,6 +336,6 @@ describe('Textarea (native): its paint', () => {
     );
     expect(box()).toHaveStyle({ backgroundColor: dark.palette.background.paper, color: dark.palette.text.primary });
     // rgba(255, 255, 255, 0.7) at the web's 0.7.
-    expect(handed.props.placeholderTextColor).toMatch(/^rgba\(255, 255, 255, 0\.4\d*\)$/);
+    expect(handed.props.placeholderTextColor).toMatch(/^rgba\(255, 255, 255, 0\.7\)$/);
   });
 });

@@ -12,6 +12,7 @@ import React from 'react';
 import { AddressAutocomplete } from './AddressAutocomplete';
 import type { AddressDetails } from './AddressAutocomplete.types';
 import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY } from '../../../pt-BR';
+import { Box as UiBox } from '../../layout/Box/Box';
 
 const meta: Meta<typeof AddressAutocomplete> = {
   args: { copy: PT_BR_ADDRESS_AUTOCOMPLETE_COPY },
@@ -102,15 +103,9 @@ export const GlassVariant: Story = {
     getCurrentLocation: true,
   },
   render: (args) => (
-    <Box
-      sx={{
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        p: 6,
-        borderRadius: 2,
-      }}
-    >
+    <UiBox bg="primary" p={6} radius="md">
       <AddressAutocomplete {...args} />
-    </Box>
+    </UiBox>
   ),
 };
 
@@ -368,13 +363,7 @@ export const AllVariants: Story = {
         <Typography variant="subtitle2" gutterBottom>
           Glass Variant
         </Typography>
-        <Box
-          sx={{
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            p: 3,
-            borderRadius: 2,
-          }}
-        >
+        <UiBox bg="primary" p={3} radius="md">
           <AddressAutocomplete copy={PT_BR_ADDRESS_AUTOCOMPLETE_COPY}
             variant="glass"
             label="Glass Address"
@@ -382,7 +371,7 @@ export const AllVariants: Story = {
             googleMapsApiKey="demo-key"
             onSelect={handleAddressSelect}
           />
-        </Box>
+        </UiBox>
       </Box>
 
       <Box>

@@ -1,6 +1,6 @@
 import LocationIcon from '@mui/icons-material/LocationOn';
 import Box from '@mui/material/Box/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { FC, HTMLAttributes } from 'react';
 import React from 'react';
 
@@ -8,6 +8,7 @@ import { ADDRESS_OPTION_TEXT, ADDRESS_OPTION_UNITS } from './AddressAutocomplete
 import { addressOptionLines } from './AddressAutocomplete.rules';
 import type { AddressOptionValue } from './AddressAutocomplete.types';
 import { rem } from '../../../tokens/relative';
+import { roleBannerWash } from '../../../tokens/role-paint';
 
 // Module-local: styled() components cannot be exported across a module boundary
 // here without tripping TS2742.
@@ -19,7 +20,7 @@ const SuggestionItem = styled(Box)(({ theme }) => ({
   cursor: 'pointer',
   transition: theme.transitions.create(['background-color']),
   '&:hover': {
-    backgroundColor: alpha(theme.palette.primary.main, 0.08),
+    backgroundColor: roleBannerWash(theme.palette.primary, 0.08),
   },
 }));
 

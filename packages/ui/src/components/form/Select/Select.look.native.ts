@@ -11,8 +11,9 @@ import {
 } from './Select.metrics';
 import type { SelectVariant } from './Select.base';
 import { INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
-import { fieldLook, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
-import { alpha } from '../../../tokens/color';
+import { disabledMark, fieldLook, fieldPaints, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
+import { iconOnPaint } from '../../../tokens/painted-ground';
+import { roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -27,6 +28,8 @@ import type { SizeValue } from '../../../tokens/vocabulary';
 export interface SelectLook {
   box: ViewStyle;
   display: TextStyle;
+  /** The arrow's ink. */
+  icon: string;
   iconGap: number;
 }
 
@@ -59,6 +62,7 @@ export function selectLook(
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
     },
+    icon: state.disabled ? disabledMark(theme, inputVariant, theme.palette.action.disabled) : iconOnPaint(theme, theme.palette.action.active, fieldPaints(theme, inputVariant)),
     iconGap: SELECT_ICON_GAP,
   };
 }
@@ -82,7 +86,7 @@ export function optionStyle(theme: UiTheme, selected: boolean, disabled: boolean
     paddingVertical: SELECT_MENU.itemPaddingVertical,
     paddingHorizontal: SELECT_MENU.itemPaddingHorizontal,
     backgroundColor: selected
-      ? alpha(theme.palette.primary.main, selectedWashAlpha(theme))
+      ? roleWash(theme.palette.primary, selectedWashAlpha(theme))
       : 'transparent',
     opacity: disabled ? SELECT_MENU.disabledOpacity : 1,
   };
