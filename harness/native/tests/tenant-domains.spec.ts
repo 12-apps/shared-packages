@@ -41,7 +41,8 @@ const note = (page: Page) => page.getByTestId('domains-note');
 
 /** The domains card and the network overview on the native build: the writes run, a refusal and a restored row come into view, a place opens. */
 for (const width of [320, 390]) {
-  test(`verifies, copies and restores a domain at ${String(width)} px`, async ({ page }, testInfo) => {
+  test(`verifies, copies and restores a domain at ${String(width)} px`, async ({ page, context }, testInfo) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await open(page, width, '');
     await expect(page.getByTestId('domain-row')).toHaveCount(3);
     await testInfo.attach('domains', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
@@ -54,6 +55,7 @@ for (const width of [320, 390]) {
 
     await oneRecord(page).getByTestId('domain-record-copy').click();
     await expect(oneRecord(page).getByTestId('domain-record-copy')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('203.0.113.10');
     await row(page, 'example.org + www').getByTestId('domain-verify').click();
     await expect(note(page)).toHaveText('verify new');
     await expect(row(page, 'example.org + www').getByTestId('domain-status')).toHaveText('Active');
