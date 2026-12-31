@@ -143,6 +143,7 @@ describe("a day typed in a browser", () => {
       </InForm>,
     );
     expect(screen.getByText("Início")).toBeTruthy();
+    expect(dayBox().placeholder).toBe("DD/MM/AAAA");
 
     fireEvent.change(dayBox(), { target: { value: "2510" } });
     expect(dayBox().value).toBe("25/10");
