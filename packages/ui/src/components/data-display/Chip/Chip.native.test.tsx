@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { chipPaint } from './Chip.look.native';
 import { Chip } from './Chip.native';
-import { CHIP_RADIUS, CHIP_SIZES, SOFT_WARNING_LIGHT_DARKEN } from './Chip.metrics';
+import { CHIP_RADIUS, CHIP_SIZES } from './Chip.metrics';
+import { chipColours } from './Chip.paint';
 import { exactRatio, inkOn } from '../../form/Button/Button.hover';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, darken, hexToRgb, rgbValues } from '../../../tokens/color';
+import { hexToRgb, rgbValues } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -52,20 +53,20 @@ describe('Chip (native)', () => {
     );
   });
 
-  it('outlines with the hue at 0.7 and tightens the label by a pixel', () => {
+  it('outlines in the mark of the role at full strength and tightens the label by a pixel', () => {
     render(<Chip label="Contorno" variant="outlined" dataTestId="o" />);
     const chip = screen.getByTestId('o').style;
     // jsdom normalises `transparent` to its rgba form.
     expect(chip.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(chip.borderTopWidth).toBe('1px');
-    expect(chip.borderTopColor).toBe(alpha(theme.palette.primary.main, 0.7));
+    expect(chip.borderTopColor).toBe(paint(chipColours(theme, { variant: 'outlined', color: 'primary' }, 'rest').mark));
     expect(screen.getByTestId('o-label').style.paddingLeft).toBe(
       `${CHIP_SIZES.medium.labelPaddingOutlined}px`,
     );
-    expect(screen.getByTestId('o-label').style.color).toBe(paint(theme.palette.primary.main));
+    expect(screen.getByTestId('o-label').style.color).toBe(paint(chipColours(theme, { variant: 'outlined', color: 'primary' }, 'rest').words));
   });
 
-  it('paints neutral as MUI\'s unaccented default, ink and all', () => {
+  it('paints neutral in the text inks', () => {
     render(
       <>
         <Chip label="n" color="neutral" dataTestId="n" />
@@ -74,7 +75,7 @@ describe('Chip (native)', () => {
     );
     expect(screen.getByTestId('n').style.backgroundColor).toBe(theme.palette.action.selected);
     expect(screen.getByTestId('n-label').style.color).toBe(theme.palette.text.primary);
-    expect(screen.getByTestId('no').style.borderTopColor).toBe(paint(theme.palette.grey[400]));
+    expect(screen.getByTestId('no').style.borderTopColor).toBe(theme.palette.text.secondary);
     expect(chipPaint(theme, 'filled', 'danger', false).container.backgroundColor).toBe(
       theme.palette.danger.main,
     );
@@ -175,7 +176,7 @@ describe('Chip (native)', () => {
     expect(remove.style.marginRight).toBe(`${CHIP_SIZES.medium.deleteMarginRight}px`);
     const glyph = remove.querySelector('svg');
     expect(glyph?.getAttribute('width')).toBe(`${CHIP_SIZES.medium.deleteSize}`);
-    expect(glyph?.getAttribute('fill')).toBe(alpha(theme.palette.primary.contrastText, 0.7));
+    expect(glyph?.getAttribute('fill')).toBe(theme.palette.primary.contrastText);
     fireEvent.click(remove);
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
@@ -255,32 +256,20 @@ describe('Chip (native)', () => {
         <Chip label="x" color="neutral" variant="outlined" dataTestId="d" />
       </UiProvider>,
     );
-    expect(screen.getByTestId('d').style.borderTopColor).toBe(paint(dark.palette.grey[700]));
+    expect(screen.getByTestId('d').style.borderTopColor).toBe(paint(dark.palette.text.secondary));
     expect(screen.getByTestId('d-label').style.color).toBe(paint(dark.palette.text.primary));
   });
 
-  it('inks a soft chip with the light step in dark mode and the dark step in light (FUT-4442)', () => {
-    const dark = createUiTheme({ mode: 'dark' });
-    render(
-      <UiProvider theme={dark}>
-        <Chip label="x" variant="soft" color="danger" dataTestId="s" />
-      </UiProvider>,
-    );
-    expect(screen.getByTestId('s-label').style.color).toBe(paint(dark.palette.danger.light));
-    expect(chipPaint(dark, 'soft', 'danger', false).label.color).toBe(dark.palette.danger.light);
-    expect(chipPaint(theme, 'soft', 'danger', false).label.color).toBe(theme.palette.danger.dark);
-    // The delete glyph is the full ink in both modes, as on the web.
-    expect(chipPaint(dark, 'soft', 'danger', false).deleteColor).toBe(dark.palette.danger.light);
-    expect(chipPaint(theme, 'soft', 'danger', false).deleteColor).toBe(theme.palette.danger.dark);
-  });
-
-  it('darkens a light-mode soft warning ink as the web does, and nothing else (FUT-4464)', () => {
-    const ink = darken(theme.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN);
-    expect(chipPaint(theme, 'soft', 'warning', false).label.color).toBe(ink);
-    expect(chipPaint(theme, 'soft', 'warning', false).deleteColor).toBe(ink);
-    expect(chipPaint(theme, 'soft', 'success', false).label.color).toBe(theme.palette.success.dark);
-    const dark = createUiTheme({ mode: 'dark' });
-    expect(chipPaint(dark, 'soft', 'warning', false).label.color).toBe(dark.palette.warning.light);
+  it('writes a soft chip and its delete glyph in one ink, held on its tint (FUT-4442, FUT-4464)', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const own = createUiTheme({ mode });
+      for (const color of ['danger', 'warning', 'success'] as const) {
+        const { container, label, deleteColor } = chipPaint(own, 'soft', color, false);
+        const ground = inkOn(String(container.backgroundColor), own.palette.background.paper);
+        expect(exactRatio(rgbValues(String(label.color)), rgbValues(ground))).toBeGreaterThanOrEqual(4.5);
+        expect(deleteColor).toBe(label.color);
+      }
+    }
   });
 });
 

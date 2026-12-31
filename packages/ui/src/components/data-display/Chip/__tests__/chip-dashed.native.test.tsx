@@ -1,6 +1,6 @@
 /**
  * `dashed` on the native Chip: the same dashed border the web draws, in the
- * colour's `main` (a `neutral` chip's `text.secondary`); ignored on `filled`
+ * colour the solid one has (a `neutral` chip's `text.secondary`); ignored on `filled`
  * and `soft`.
  */
 import { render, screen } from '@testing-library/react';
@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Chip } from '../Chip.native';
 import { chipPaint } from '../Chip.look.native';
+import { chipColours } from '../Chip.paint';
 import { createUiTheme } from '../../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -22,10 +23,10 @@ describe('Chip dashed (native)', () => {
     });
   });
 
-  it.each(['primary', 'warning', 'info', 'success', 'danger'] as const)('dashes a %s outlined chip in its main colour', (color) => {
+  it.each(['primary', 'warning', 'info', 'success', 'danger'] as const)('dashes a %s outlined chip in the colour of its solid border', (color) => {
     expect(chipPaint(theme, 'outlined', color, false, true).container).toMatchObject({
       borderStyle: 'dashed',
-      borderColor: theme.palette[color].main,
+      borderColor: chipColours(theme, { variant: 'outlined', color }, 'rest').mark,
     });
   });
 

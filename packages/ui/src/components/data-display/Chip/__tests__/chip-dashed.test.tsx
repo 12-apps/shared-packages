@@ -1,6 +1,6 @@
 /**
- * `dashed` on the web Chip: an outlined chip's border dashed, in the colour's
- * `main` (a `neutral` chip's `text.secondary`); ignored on `filled` and `soft`.
+ * `dashed` on the web Chip: an outlined chip's border dashed, in the colour
+ * the solid one has (a `neutral` chip's `text.secondary`); ignored on `filled` and `soft`.
  * The native half is `chip-dashed.native.test.tsx`.
  */
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
@@ -9,6 +9,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Chip } from '../Chip';
+import { chipColours } from '../Chip.paint';
 
 const theme = createTheme();
 
@@ -36,14 +37,14 @@ describe('Chip dashed (web)', () => {
     expect(border('paper')).toEqual(['1px', 'dashed', rgb(theme.palette.text.secondary)]);
   });
 
-  it.each(['primary', 'warning', 'info', 'success'] as const)('dashes a %s outlined chip in its main colour', (color) => {
+  it.each(['primary', 'warning', 'info', 'success'] as const)('dashes a %s outlined chip in the colour of its solid border', (color) => {
     renderIn(<Chip label="x" variant="outlined" color={color} dashed dataTestId={color} />);
-    expect(border(color)).toEqual(['1px', 'dashed', rgb(theme.palette[color].main)]);
+    expect(border(color)).toEqual(['1px', 'dashed', rgb(chipColours(theme, { variant: 'outlined', color }, 'rest').mark)]);
   });
 
-  it('dashes a danger outlined chip in error.main', () => {
+  it('dashes a danger outlined chip in the colour of its solid border', () => {
     renderIn(<Chip label="x" variant="outlined" color="danger" dashed dataTestId="danger" />);
-    expect(border('danger')).toEqual(['1px', 'dashed', rgb(theme.palette.error.main)]);
+    expect(border('danger')).toEqual(['1px', 'dashed', rgb(chipColours(theme, { variant: 'outlined', color: 'danger' }, 'rest').mark)]);
   });
 
   it('keeps an outlined chip without dashed solid', () => {

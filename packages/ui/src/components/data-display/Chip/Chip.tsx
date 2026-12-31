@@ -7,6 +7,7 @@ import { chipMuiSize } from './Chip.metrics';
 import {
   avatarFor,
   chipStyles,
+  discOf,
   iconWithTestId,
   makeKeyDownHandler,
 } from './Chip.styles';
@@ -102,6 +103,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   const chipId = testID ?? dataTestId;
   const testId = makeTestId(chipId);
   const clickable = isClickable(disabled, onClick, selectable);
+  const face = avatarFor(avatar, avatarSrc);
 
   return (
     <MuiChip
@@ -110,7 +112,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       variant={muiVariantFor(variant)}
       size={chipMuiSize(size)}
       color={muiColorFor(color)}
-      avatar={avatarFor(avatar, avatarSrc)}
+      avatar={face}
       icon={iconWithTestId(icon, testId('icon'))}
       onDelete={deletable ? onDelete : undefined}
       deleteIcon={deletable ? deleteControl(deleteLabel, testId('delete'), onDelete, disabled) : undefined}
@@ -125,7 +127,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
-      sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, labelSize, wrapLabel, muiSize: chipMuiSize(size), inline, dashed, deletes: deletesFromRoot(deletable, onDelete) })}
+      sx={chipStyles({ variant, color, selected, clickable, disc: discOf(face), tapFloor, weight, labelSize, wrapLabel, muiSize: chipMuiSize(size), inline, dashed, deletes: deletesFromRoot(disabled, deletable, onDelete) })}
       {...props}
     />
   );

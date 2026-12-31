@@ -1,10 +1,12 @@
 /** `wrapLabel` on the native Chip: as many lines as the label takes, the pill growing from its own height. */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { themeAt } from './chip-outlined-ink.cases';
 import { Chip } from '../Chip.native';
 import type { ChipProps } from '../Chip.types.native';
+import { UiProvider } from '../../../../provider/UiProvider.native';
 
 const draw = (props: Partial<ChipProps>) => {
   render(<Chip label="Ativo — DNS ainda não aponta para cá" testID="chip" {...props} />);
@@ -33,6 +35,34 @@ describe('Chip wrapLabel (native)', () => {
   it('holds an inline pill to its label', () => {
     const { pill, label } = draw({ wrapLabel: true, inline: true });
     expect([pill.height, pill.minHeight, label.paddingLeft]).toEqual(['auto', '', '0px']);
+  });
+
+  it.each([
+    [{ variant: 'filled' }],
+    [{ variant: 'soft' }],
+    [{ variant: 'outlined' }],
+    [{ variant: 'outlined', selected: true }],
+    [{ variant: 'outlined', dashed: true }],
+  ] as const)('grows in the house theme and keeps the paint of its look, at rest and held down: %o', async (look) => {
+    const seen = () => {
+      const { backgroundColor, borderTopColor, borderTopStyle, height, minHeight } = screen.getByTestId('chip').style;
+      return { paint: { backgroundColor, borderTopColor, borderTopStyle, words: screen.getByTestId('chip-label').style.color }, box: [height, minHeight] };
+    };
+    const house = async (props: Partial<ChipProps>) => {
+      const { unmount } = render(
+        <UiProvider theme={themeAt('light', [4.5, 3])}><Chip label="Ativo" color="success" testID="chip" onPress={() => undefined} {...look} {...props} /></UiProvider>,
+      );
+      const rest = seen();
+      fireEvent.mouseDown(screen.getByTestId('chip'), { button: 0 });
+      await waitFor(() => expect(seen().paint).not.toEqual(rest.paint));
+      const held = seen();
+      unmount();
+      return { rest, held };
+    };
+    const [plain, wrapped] = [await house({}), await house({ wrapLabel: true })];
+    expect([wrapped.rest.box, wrapped.held.box]).toEqual([['auto', '32px'], ['auto', '32px']]);
+    expect([wrapped.rest.paint, wrapped.held.paint]).toEqual([plain.rest.paint, plain.held.paint]);
+    expect(wrapped.rest.paint.words).not.toBe('');
   });
 
   it('leaves a chip without it on one line', () => {

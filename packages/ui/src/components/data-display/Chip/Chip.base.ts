@@ -135,14 +135,14 @@ export interface ChipBaseProps {
    * a pill as tall as its label, 10px from the word before
    * it and raised 4px off the baseline, the label unpadded inside 12px of side
    * padding. An OUTLINED inline chip draws its border 2px wide in the label's
-   * own ink (the colour's `main`, a `neutral` chip's body ink), so the ring
+   * own ink, so the ring
    * reads as the word's frame. A status inside a sentence: "Pizza · Cancelado".
    */
   inline?: boolean;
 
   /**
-   * Draws an OUTLINED chip's border dashed, in the colour's `main` (a `neutral`
-   * chip in `text.secondary`) so it reads at 3:1 on the page: a tag for
+   * Draws an OUTLINED chip's border dashed, in the role's mark (a `neutral`
+   * chip in `text.secondary`), held at the contrast the theme declares for a mark: a tag for
    * something not live (a paper-only station, a draft), whose label says so
    * too: a dashed border reaches no assistive technology. Ignored on `filled`
    * and `soft`, which have no border to dash.
