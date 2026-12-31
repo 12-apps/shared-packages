@@ -6,7 +6,7 @@ import { REVEAL_SETTLE_MS } from "@12-apps/ui/utils";
 
 import { UNMEASURED_AREA, type FormInsets, type FormReveal, type RevealBlockProps, type ScrollArea, type StickyProps } from "./scroll-area.types";
 
-export type { ChipTarget, FormInsets, RevealBlockName, RevealBlockProps, ScrollArea } from "./scroll-area.types";
+export type { ChipTarget, RevealBlockName, RevealBlockProps, ScrollArea } from "./scroll-area.types";
 
 /**
  * A device's half of the step form's scroll service (`scroll-area.types`;
@@ -70,7 +70,7 @@ export function StickyFoot({ revealKey, children }: StickyProps<FrameNode>): JSX
 }
 
 /** A device's step list reveals an opened card by itself: it takes nothing. */
-export type StepListReveal = Record<never, never>;
+type StepListReveal = Record<never, never>;
 
 const NO_LIST_PROPS: StepListReveal = {};
 

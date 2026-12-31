@@ -135,9 +135,9 @@ describe("a new discount on native", () => {
 
     fireEvent.click(screen.getByTestId("discount-issues-button"));
     fireEvent.click(screen.getByTestId("discount-issue-1"));
-    expect(screen.queryByTestId("discount-issues-panel")).toBeNull();
+    expect(screen.queryAllByTestId("discount-issues-panel")).toHaveLength(0);
     await waitFor(() => expect(text("total-form-field-percentOff-message")).toBe(copy.form.invalidPercent));
-    expect(screen.queryByTestId("total-form-field-name")).toBeNull();
+    expect(screen.queryAllByTestId("total-form-field-name")).toHaveLength(0);
   });
 
   it("a long name is typed and kept whole", async () => {

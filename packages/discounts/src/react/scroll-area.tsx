@@ -7,7 +7,7 @@ import { followBlock, revealBlock } from "@12-apps/ui/utils";
 
 import { UNMEASURED_AREA, type ChipTarget, type FormInsets, type FormReveal, type RevealBlockProps, type ScrollArea, type StickyProps } from "./scroll-area.types";
 
-export type { ChipTarget, FormInsets, RevealBlockName, RevealBlockProps, ScrollArea } from "./scroll-area.types";
+export type { ChipTarget, RevealBlockName, RevealBlockProps, ScrollArea } from "./scroll-area.types";
 
 /** The node a bar's holder and the form's root are drawn as. */
 export type FrameNode = HTMLDivElement;
@@ -212,7 +212,7 @@ function chipSelector(target: ChipTarget): string {
 }
 
 /** What the browser's step list takes: the bars' insets, and the bars it re-reveals on a resize of. */
-export interface StepListReveal {
+interface StepListReveal {
   reveal: FormInsets;
   revealWatch: readonly (Element | null)[];
 }

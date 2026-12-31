@@ -36,8 +36,9 @@ afterEach(() => {
 /** No class of the web renderer: the native pieces drew this. */
 const expectNoWebRenderer = (root: HTMLElement): void => expect(root.innerHTML).not.toContain("Mui");
 
+const NAME_ISSUE: Pendencia = { step: 1, key: "name", where: chrome.where.identity, text: "Informe o nome" };
 const ISSUES: Pendencia[] = [
-  { step: 1, key: "name", where: chrome.where.identity, text: "Informe o nome" },
+  NAME_ISSUE,
   { step: 3, key: "percentOff", where: chrome.where.price, text: "Informe o valor" },
 ];
 
@@ -70,7 +71,7 @@ describe("the form's chrome on native", () => {
 
   it("opens the pendências, and pressing one answers with it and closes the list", () => {
     const { container, onIssue } = mountChrome({ issues: ISSUES });
-    expect(screen.queryByTestId("discount-issues-panel")).toBeNull();
+    expect(screen.queryAllByTestId("discount-issues-panel")).toHaveLength(0);
 
     fireEvent.click(screen.getByTestId("discount-issues-button"));
     const panel = screen.getByTestId("discount-issues-panel");
@@ -82,11 +83,11 @@ describe("the form's chrome on native", () => {
     fireEvent.click(screen.getByTestId("discount-issue-1"));
     expect(onIssue).toHaveBeenCalledTimes(1);
     expect(onIssue).toHaveBeenCalledWith(ISSUES[1]);
-    expect(screen.queryByTestId("discount-issues-panel")).toBeNull();
+    expect(screen.queryAllByTestId("discount-issues-panel")).toHaveLength(0);
   });
 
   it("counts the pendências on the button, one and many", () => {
-    const { rerender } = mountChrome({ issues: ISSUES.slice(0, 1) });
+    const { rerender } = mountChrome({ issues: [NAME_ISSUE] });
     expect(screen.getByTestId("discount-issues-button").textContent).toBe(chrome.issuesOne.replace("{count}", "1"));
     rerender(<FormChrome copy={copy} editing={false} dirty={false} issues={ISSUES} strip={[]} seeAll={null} onIssue={vi.fn()} onChip={vi.fn()} />);
     expect(screen.getByTestId("discount-issues-button").textContent).toBe(chrome.issuesOther.replace("{count}", "2"));
@@ -94,7 +95,7 @@ describe("the form's chrome on native", () => {
 
   it("has no pendências button when nothing is pending", () => {
     mountChrome();
-    expect(screen.queryByTestId("discount-issues-button")).toBeNull();
+    expect(screen.queryAllByTestId("discount-issues-button")).toHaveLength(0);
   });
 
   it("an existing discount shows its rules as chips, and pressing one answers with it", () => {
@@ -112,7 +113,7 @@ describe("the form's chrome on native", () => {
   it("a new discount has no strip, and its 'see all' link says where it goes and toggles", () => {
     const onToggle = vi.fn();
     const { rerender } = mountChrome({ seeAll: { all: false, onToggle } });
-    expect(screen.queryByTestId("discount-status-strip")).toBeNull();
+    expect(screen.queryAllByTestId("discount-status-strip")).toHaveLength(0);
     expect(screen.getByTestId("discount-see-all").textContent).toBe(copy.steps.seeAll);
 
     fireEvent.click(screen.getByTestId("discount-see-all"));
@@ -141,7 +142,6 @@ function InForm({ initial, children }: { initial: Record<string, string>; childr
 
 const DAY = { name: "startsAt", label: "Início", placeholder: "DD/MM/AAAA", invalidMessage: "Esse dia não existe", incompleteMessage: "Data incompleta" };
 const dayBox = (): HTMLInputElement => screen.getByTestId("total-form-field-startsAt") as HTMLInputElement;
-const typeDay = (value: string): void => void fireEvent.change(dayBox(), { target: { value } });
 const heldDay = (): string | null => screen.getByTestId("held-startsAt").textContent;
 
 describe("a day typed on native", () => {
@@ -155,14 +155,14 @@ describe("a day typed on native", () => {
     expect(screen.getByText("Início")).toBeTruthy();
     expectNoWebRenderer(container);
 
-    typeDay("2510");
+    fireEvent.change(dayBox(), { target: { value: "2510" } });
     expect(dayBox().value).toBe("25/10");
     expect(heldDay()).toBe("25/10");
 
-    typeDay("25102026");
+    fireEvent.change(dayBox(), { target: { value: "25102026" } });
     expect(dayBox().value).toBe("25/10/2026");
     expect(heldDay()).toBe("2026-10-25");
-    expect(screen.queryByTestId("total-form-field-startsAt-message")).toBeNull();
+    expect(screen.queryAllByTestId("total-form-field-startsAt-message")).toHaveLength(0);
   });
 
   it("shows a stored day day first", () => {
@@ -181,7 +181,7 @@ describe("a day typed on native", () => {
         <Held name="startsAt" />
       </InForm>,
     );
-    typeDay("31022026");
+    fireEvent.change(dayBox(), { target: { value: "31022026" } });
     expect(screen.getByTestId("total-form-field-startsAt-message").textContent).toBe("Esse dia não existe");
     expect(heldDay()).toBe("31/02/2026");
   });
@@ -192,8 +192,8 @@ describe("a day typed on native", () => {
         <DateField {...DAY} />
       </InForm>,
     );
-    typeDay("251");
-    expect(screen.queryByTestId("total-form-field-startsAt-message")).toBeNull();
+    fireEvent.change(dayBox(), { target: { value: "251" } });
+    expect(screen.queryAllByTestId("total-form-field-startsAt-message")).toHaveLength(0);
     fireEvent.blur(dayBox());
     expect(screen.getByTestId("total-form-field-startsAt-message").textContent).toBe("Data incompleta");
   });
@@ -205,7 +205,7 @@ describe("a day typed on native", () => {
         <Held name="startsAt" />
       </InForm>,
     );
-    typeDay("01012027");
+    fireEvent.change(dayBox(), { target: { value: "01012027" } });
     expect(heldDay()).toBe("2026-03-09");
     expect(dayBox().value).toBe("09/03/2026");
   });
@@ -340,12 +340,12 @@ describe("the scroll service on native", () => {
     vi.useFakeTimers();
     const held = frame();
     const { result } = renderHook(() => useFormReveal(held));
-    let stop: (() => void) | undefined;
+    const stops: Array<(() => void) | undefined> = [];
     act(() => {
-      stop = result.current.followChip({ block: "window" }, "discount-step-4");
+      stops.push(result.current.followChip({ block: "window" }, "discount-step-4"));
     });
     expect(result.current.blockProps("window").revealKey).toBeTypeOf("number");
-    act(() => stop?.());
+    act(() => stops.forEach((stop) => stop?.()));
     expect(result.current.blockProps("window")).toEqual({});
   });
 
@@ -383,8 +383,8 @@ describe("the form's body and its side column on native", () => {
     const { container } = mount(false);
     expect(screen.getByTestId("combo-preview-layout")).toBeTruthy();
     expect(screen.getByText("os passos")).toBeTruthy();
-    expect(screen.queryByTestId("discount-form-aside")).toBeNull();
-    expect(screen.queryByText("Resumo")).toBeNull();
+    expect(screen.queryAllByTestId("discount-form-aside")).toHaveLength(0);
+    expect(screen.queryAllByText("Resumo")).toHaveLength(0);
     expectNoWebRenderer(container);
   });
 
