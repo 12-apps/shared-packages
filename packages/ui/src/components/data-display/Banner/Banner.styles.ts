@@ -48,7 +48,7 @@ export const getVariantColor = (theme: Theme, variant: BannerVariant) => {
 const BANNER_PARTS = { mark: '& .banner-icon', close: '& .banner-dismiss' } as const;
 
 /** The dismiss button: an ink and a wash only, no spin. */
-const bannerDismissStyles = (theme: Theme, { inks, controlWash, ring }: Notice): CSSObject => ({
+const bannerDismissStyles = (theme: Theme, { inks, controlWash }: Notice): CSSObject => ({
   marginLeft: theme.spacing(1),
   flexShrink: 0,
 
@@ -65,7 +65,8 @@ const bannerDismissStyles = (theme: Theme, { inks, controlWash, ring }: Notice):
 
   '&.banner-dismiss.banner-dismiss:focus-visible': {
     color: inks.hover.control,
-    outline: `${rem(theme, 2)} solid ${ring}`,
+    // The button's own ink, as the Alert's: `notice.ring` is held on what is AROUND the notice, and this is in it.
+    outline: `${rem(theme, 2)} solid currentColor`,
     outlineOffset: rem(theme, 2),
   },
 });

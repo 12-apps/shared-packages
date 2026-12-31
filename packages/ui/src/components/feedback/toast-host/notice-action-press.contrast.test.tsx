@@ -106,6 +106,32 @@ const noop = () => undefined;
 /** Through the prototype, as in Tabs' tests: the flakiness lint crashes on `act(() => x.focus())`. */
 const focusOn = (el: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(el));
 
+/** The controls of `renderNotices` that take the library Button's ring for MUI's pulsate. */
+const CONTROLS = ['Fechar alerta', 'Fechar faixa', 'Cheia', 'Marca', 'Agir', 'Cancelar', 'Desfazer'];
+
+const renderNotices = (mode: 'light' | 'dark') =>
+  render(
+    <ThemeProvider theme={themeOf(mode, 4.5, undefined)}>
+      <Alert closable closeLabel="Fechar alerta">m</Alert>
+      <Banner title="t" dismissible dismissLabel="Fechar faixa" actions={[{ label: 'Cheia', onClick: noop, variant: 'primary' }, { label: 'Marca', onClick: noop }]} />
+      <SonnerToast id="a" createdAt={0} type="info" title="t" visible dismissLabel="Fechar" persistent closable={false} action={{ label: 'Agir', onClick: noop }} cancel={{ label: 'Cancelar', onClick: noop }} onDismiss={noop} />
+      <Toast id="t" message="m" closeLabel="Fechar" action={{ label: 'Desfazer', onClick: noop }} />
+    </ThemeProvider>,
+  );
+
+/** The rules the page carries for `state`. */
+const rulesAt = (state: string): CSSStyleRule[] =>
+  Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.includes(state));
+
+/** `value` as jsdom writes a colour. */
+const asWritten = (value: string): string => {
+  const probe = document.createElement('i');
+  probe.style.color = value;
+  return probe.style.color;
+};
+
 describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
   describe.each([4.5, 7])('text at %s', (text) => {
     it.each(VARIANTS)('on a %s Banner: the filled one and the brand\'s outline', (variant) => {
@@ -167,15 +193,8 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
   });
 
   it('paints no pulsate of the word\'s ink over a control the keyboard is on', async () => {
-    render(
-      <ThemeProvider theme={themeOf(mode, 4.5, undefined)}>
-        <Alert closable closeLabel="Fechar alerta">m</Alert>
-        <Banner title="t" dismissible dismissLabel="Fechar faixa" actions={[{ label: 'Cheia', onClick: noop, variant: 'primary' }, { label: 'Marca', onClick: noop }]} />
-        <SonnerToast id="a" createdAt={0} type="info" title="t" visible dismissLabel="Fechar" persistent closable={false} action={{ label: 'Agir', onClick: noop }} cancel={{ label: 'Cancelar', onClick: noop }} onDismiss={noop} />
-        <Toast id="t" message="m" closeLabel="Fechar" action={{ label: 'Desfazer', onClick: noop }} />
-      </ThemeProvider>,
-    );
-    for (const label of ['Fechar alerta', 'Fechar faixa', 'Cheia', 'Marca', 'Agir', 'Cancelar', 'Desfazer']) {
+    renderNotices(mode);
+    for (const label of CONTROLS) {
       const focused = control(label);
       focusOn(focused);
       await waitFor(() => expect(focused, label).toHaveClass('Mui-focusVisible'));
@@ -183,21 +202,25 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
     }
   });
 
-  it('rings the X of an Alert and of a Banner under the keyboard, whose pulsate is gone', async () => {
-    render(
-      <ThemeProvider theme={themeOf(mode, 4.5, undefined)}>
-        <Alert closable closeLabel="Fechar alerta">m</Alert>
-        <Banner title="t" dismissible dismissLabel="Fechar faixa" />
-      </ThemeProvider>,
-    );
-    const rings = Array.from(document.styleSheets)
-      .flatMap((sheet) => Array.from(sheet.cssRules))
-      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.includes(':focus-visible') && /solid/u.test(rule.cssText));
-    for (const label of ['Fechar alerta', 'Fechar faixa']) {
+  it('rings under the keyboard every control whose pulsate is gone', async () => {
+    renderNotices(mode);
+    const rings = rulesAt(':focus-visible').filter((rule) => /solid/u.test(rule.cssText));
+    for (const label of CONTROLS) {
       const focused = control(label);
       focusOn(focused);
       await waitFor(() => expect(focused, label).toHaveFocus());
       expect(rings.filter((rule) => focused.matches(rule.selectorText)), label).not.toEqual([]);
     }
+  });
+
+  it.each(VARIANTS)('draws the X of a %s Banner, hovered or focused, in the ink held on its wash, and the ring with it', (variant) => {
+    const theme = themeOf(mode, 4.5, undefined);
+    render(<ThemeProvider theme={theme}><Banner variant={variant} title="t" dismissible dismissLabel="Fechar faixa" /></ThemeProvider>);
+    const { inks, controlWash } = bannerNotice(theme, theme.palette[ROLE[variant]]);
+    const closeRule = (state: string) => rulesAt(state).filter((rule) => rule.selectorText.includes('.banner-dismiss') && control('Fechar faixa').matches(rule.selectorText.replace(state, ''))).pop()?.style;
+    expect(closeRule(':hover')?.color).toBe(asWritten(inks.hover.control));
+    expect(closeRule(':hover')?.getPropertyValue('background-color')).toBe(asWritten(controlWash));
+    expect(closeRule(':focus-visible')?.color).toBe(asWritten(inks.hover.control));
+    expect(closeRule(':focus-visible')?.outline).toMatch(/solid currentcolor/iu);
   });
 });
