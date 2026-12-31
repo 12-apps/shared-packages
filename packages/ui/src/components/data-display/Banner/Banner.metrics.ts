@@ -15,19 +15,14 @@ export const BANNER_GAP_UNITS = 1.5;
 export const BANNER_STACKED_GAP_UNITS = 1;
 export const BANNER_RADIUS_UNITS = 1;
 
-/** The wash and the hairline: the variant's hue at these alphas. */
-export const BANNER_WASH_ALPHA = 0.1;
-export const BANNER_BORDER_ALPHA = 0.2;
 
 /** Type: the title at 16/1.4 semibold, the message at 14/1.5 at 0.9 opacity, an action label at 13 medium. */
 export const BANNER_TITLE = { fontSize: 16, lineHeight: 1.4, fontWeight: 600 } as const;
-export const BANNER_MESSAGE = { fontSize: 14, lineHeight: 1.5, opacity: 0.9 } as const;
+export const BANNER_MESSAGE = { fontSize: 14, lineHeight: 1.5 } as const;
 export const BANNER_ACTION_FONT_SIZE = 13;
 export const BANNER_ICON_SIZE = 20;
 /** The X's glyph: MUI's `fontSize="small"`. */
 export const BANNER_CLOSE_ICON_SIZE = 20;
-/** The X at rest; 1 while pressed or focused. */
-export const BANNER_CLOSE_OPACITY = 0.7;
 
 /** Warnings and criticals interrupt the screen reader; the rest are announced politely when it next pauses. */
 export function bannerAnnouncement(variant: 'info' | 'success' | 'warning' | 'critical'): {

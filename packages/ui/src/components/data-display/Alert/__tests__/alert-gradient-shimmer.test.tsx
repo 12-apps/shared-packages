@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
-import { sheen } from '../../../../tokens/ink';
+import { alertNotice, NOTICE } from '../../../../tokens/notice';
 import { createUiTheme } from '../../../../tokens/theme';
 import { GRADIENT, seconds } from '../Alert.metrics';
 import { alertVariantStyles, getColorFromTheme, shimmerAnimation } from '../Alert.styles';
@@ -25,7 +25,8 @@ const MODES = ['light', 'dark'] as const;
 
 describe.each(MODES)('the gradient alert shimmer in %s mode', (mode) => {
   const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
-  const root = alertVariantStyles(theme, 'gradient', getColorFromTheme(theme, 'info')) as Record<string, unknown>;
+  const notice = alertNotice(theme, { variant: 'gradient', role: getColorFromTheme(theme, 'info') });
+  const root = alertVariantStyles(theme, 'gradient', notice) as Record<string, unknown>;
   const shimmer = root['&::before'] as Record<string, unknown>;
 
   it('is as wide as the alert and starts at its left edge, with no length in its geometry', () => {
@@ -48,9 +49,9 @@ describe.each(MODES)('the gradient alert shimmer in %s mode', (mode) => {
     expect(String(shimmer.animation)).toContain(` ${seconds(GRADIENT.shimmerMs)} infinite`);
     expect(String(shimmer.animation)).toContain(shimmerAnimation().name);
     expect(String(shimmer.background)).toMatch(/^linear-gradient\(90deg, transparent, /u);
-    expect(String(shimmer.background)).toContain(sheen(theme, GRADIENT.shimmerAlpha));
+    expect(String(shimmer.background)).toContain(notice.shimmer);
     expect(String(shimmer.background)).toMatch(/, transparent\)$/u);
-    expect(GRADIENT.shimmerAlpha).toBe(0.2);
+    expect(NOTICE.gradient.shimmerAlpha).toBe(0.2);
     expect(GRADIENT.shimmerMs).toBe(3000);
   });
 

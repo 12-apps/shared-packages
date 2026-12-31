@@ -2,10 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Banner, bannerInk, bannerHue, bannerSurface } from './Banner.native';
+import { Banner, bannerHue, bannerSurface } from './Banner.native';
 import { BANNER_CONTROL_MIN } from './Banner.metrics';
-import { createUiTheme } from '../../../tokens/theme';
 import { alpha } from '../../../tokens/color';
+import { bannerNotice } from '../../../tokens/notice';
+import { createUiTheme } from '../../../tokens/theme';
 
 /**
  * Rendered through react-native-web: `testID` is `data-testid`, styles land
@@ -38,7 +39,7 @@ describe('Banner (native)', () => {
     expect(root).toHaveAttribute('data-testid', 'return');
     expect(root).toHaveAttribute('aria-atomic', 'true');
     expect(root).toHaveAttribute('tabindex', '0');
-    const surface = bannerSurface(theme, 'warning', false);
+    const surface = bannerSurface(theme, bannerNotice(theme, theme.palette.warning), false);
     expect(surface.backgroundColor).toBe(alpha(theme.palette.warning.main, 0.1));
     expect(surface.borderColor).toBe(alpha(theme.palette.warning.main, 0.2));
     expect(screen.getByTestId('return-title')).toHaveTextContent('Você veio de Aparelhos');
@@ -74,15 +75,17 @@ describe('Banner (native)', () => {
   });
 
   it('at 600px and up is one row', () => {
-    expect(bannerSurface(theme, 'info', false).flexDirection).toBe('row');
-    expect(bannerSurface(theme, 'info', true).flexDirection).toBe('column');
+    const info = bannerNotice(theme, theme.palette.info);
+    expect(bannerSurface(theme, info, false).flexDirection).toBe('row');
+    expect(bannerSurface(theme, info, true).flexDirection).toBe('column');
   });
 
   it('announces info politely as a status, with the variant icon and the ink pulled toward the mode', () => {
     render(<Banner title="Oi" dismissLabel="Fechar" />);
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByTestId('banner-icon')).toBeInTheDocument();
-    expect(bannerInk(theme, bannerHue(theme, 'info').main)).not.toBe(theme.palette.info.main);
+    expect(screen.getByText('Oi')).toHaveStyle({ color: bannerNotice(theme, theme.palette.info).inks.rest.word });
+    expect(bannerNotice(theme, theme.palette.info).inks.rest.word).not.toBe(theme.palette.info.main);
     expect(bannerHue(theme, 'critical')).toBe(theme.palette.danger);
   });
 });

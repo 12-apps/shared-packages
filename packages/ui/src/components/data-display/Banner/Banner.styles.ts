@@ -1,12 +1,10 @@
-import { alpha, keyframes } from '@mui/material/styles/index.js';
-import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { BannerVariant } from './Banner.types';
 import { pointerInkStyles } from '../Alert/Alert.ink';
-import { ACTIVE, HOVER, SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
-import { darken, lighten } from '../../../tokens/color';
-import { modeInk } from '../../../tokens/ink';
-import { fillAround } from '../../../tokens/page-around';
+import { ACTIVE } from '../Alert/Alert.metrics';
+import type { Notice } from '../../../tokens/notice';
 import { rem } from '../../../tokens/relative';
 
 // Animations
@@ -46,59 +44,49 @@ export const getVariantColor = (theme: Theme, variant: BannerVariant) => {
   return colorMap[variant];
 };
 
-/**
- * The ink the words are painted in (FUT-4519): the variant's hue pulled toward
- * the mode's absolute by the same amount the Alert's semantic ink is. The hue
- * itself is the ICON's colour; as text it was 2.5:1 to 3.8:1 on its own wash.
- */
-export const bannerInk = (theme: Theme, main: string): string =>
-  theme.palette.mode === 'dark' ? lighten(main, SEMANTIC_SURFACE.ink) : darken(main, SEMANTIC_SURFACE.ink);
+/** The parts that do not simply inherit the root's word ink. */
+const BANNER_PARTS = { mark: '& .banner-icon', close: '& .banner-dismiss' } as const;
 
-/** The class `Banner` wraps its `children` in, at `display: contents`, so they can step with the words. */
-export const BANNER_CHILDREN_CLASS = 'banner-children';
-
-/** What steps under a pointer: the title, the message, the children and the secondary action's label, none nested in another. */
-const BANNER_WORDS = `& .banner-title, & .banner-description, & .${BANNER_CHILDREN_CLASS}, & .banner-actions .MuiButton-outlined`;
-
-/** The dismiss button: opacity and a wash only, no spin. */
-const bannerDismissStyles = (theme: Theme, colorPalette: PaletteColor): CSSObject => ({
-  color: 'inherit',
-  opacity: 0.7,
+/** The dismiss button: an ink and a wash only, no spin. */
+const bannerDismissStyles = (theme: Theme, { inks, controlWash, ring }: Notice): CSSObject => ({
   marginLeft: theme.spacing(1),
   flexShrink: 0,
 
-  // Opacity and a wash only: the dismiss used to spin 90deg, which drew the
+  // An ink and a wash only: the dismiss used to spin 90deg, which drew the
   // eye to the way out rather than to the message. Same fix as `Alert`'s
-  // close button, which is the sibling surface (FUT-1458).
-  '&:hover': {
-    opacity: 1,
-    backgroundColor: alpha(colorPalette.main, 0.1),
+  // close button, which is the sibling surface (FUT-1458). The ink is the one
+  // held on the hovered banner, which a pointer on the button always is.
+  '&&&:hover': {
+    color: inks.hover.control,
+    backgroundColor: controlWash,
   },
 
-  '&:focus-visible': {
-    opacity: 1,
-    outline: `${rem(theme, 2)} solid ${colorPalette.main}`,
+  '&&&:focus-visible': {
+    color: inks.hover.control,
+    outline: `${rem(theme, 2)} solid ${ring}`,
     outlineOffset: rem(theme, 2),
   },
 });
 
-export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSObject => ({
+export const bannerPartStyles = (theme: Theme, notice: Notice): CSSObject => ({
   // Icon container
   '.banner-icon': {
     flexShrink: 0,
     marginTop: theme.spacing(0.25),
-    color: colorPalette.main,
     fontSize: rem(theme, 20),
     display: 'flex',
     alignItems: 'center',
     position: 'relative',
+    // The halo stays UNDER the mark, whose colour is calculated on it.
+    isolation: 'isolate',
 
     '&::before': {
       content: '""',
+      zIndex: -1,
       position: 'absolute',
       inset: rem(theme, -4),
       borderRadius: '50%',
-      background: alpha(colorPalette.main, 0.1),
+      background: notice.controlWash,
       animation: `${pulseAnimation(theme)} 3s infinite`,
     },
   },
@@ -124,8 +112,6 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
     fontSize: rem(theme, 16),
     lineHeight: 1.4,
     marginBottom: theme.spacing(0.5),
-    // The root's ink, not `dark`: the pointer step mixes `currentColor`, and
-    // `dark` was 3.5:1 on dark mode's wash.
     color: 'inherit',
   },
 
@@ -133,14 +119,6 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
   '.banner-description': {
     fontSize: rem(theme, 14),
     lineHeight: 1.5,
-    // No fade on a fill: the ink is held there at the number itself, and faded it would read under it.
-    opacity: fillAround(theme) ? 1 : 0.9,
-    color: 'inherit',
-  },
-
-  // `display: contents`: no box of its own, so the layout is what it was.
-  [`.${BANNER_CHILDREN_CLASS}`]: {
-    display: 'contents',
   },
 
   // Actions area
@@ -155,7 +133,7 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
     },
   },
 
-  '.banner-dismiss': bannerDismissStyles(theme, colorPalette),
+  '.banner-dismiss': bannerDismissStyles(theme, notice),
 });
 
 /**
@@ -171,18 +149,17 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
  * opacity fade the press is built on.
  */
 /** The same flat inset tint `Alert` paints; see `ACTIVE` for why it is a layer. */
-const tint = (theme: Theme, a: number): string =>
-  `inset 0 0 0 100vmax ${alpha(modeInk(theme), a)}`;
+const tint = (layer: string): string => `inset 0 0 0 100vmax ${layer}`;
 
-export const bannerPointerStates = (theme: Theme): CSSObject => {
-  // The tint moves the surface toward the ink's side; the words step the same
-  // way, by the Alert's own table (FUT-4519, as FUT-4506 did for the Alert).
-  const ink = pointerInkStyles(theme, undefined, BANNER_WORDS);
+export const bannerPointerStates = (notice: Notice): CSSObject => {
+  // The tint moves the surface toward the ink's side; each state has the inks
+  // that hold under it (FUT-4519, as FUT-4506 did for the Alert).
+  const ink = pointerInkStyles(notice, BANNER_PARTS);
   return {
     ...ink.rest,
 
     '&:hover': {
-      boxShadow: tint(theme, HOVER.tintAlpha),
+      boxShadow: tint(notice.shade.hover),
       ...ink.hover,
     },
 
@@ -192,7 +169,7 @@ export const bannerPointerStates = (theme: Theme): CSSObject => {
     // wholesale does not work — pressing the TEXT makes that text `:active` too,
     // so the guard matched on every press and the state never fired.
     '&:active:not(:has(button:active, a:active, [role="button"]:active))': {
-      boxShadow: tint(theme, ACTIVE.tintAlpha),
+      boxShadow: tint(notice.shade.press),
       transition: 'none',
       ...ink.press,
     },

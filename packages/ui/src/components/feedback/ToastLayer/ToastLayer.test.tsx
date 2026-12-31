@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { signalOnInverse, ToastCard, ToastSurface } from './ToastCard';
 import * as entry from './index';
 import { inverseTheme } from './toast-inverse';
-import { inverseColors } from './toast-inverse.core';
+import { inverseColors } from '../../../tokens/inverse';
 import { ToastFrame } from './ToastLayer';
 import { rgbValues } from '../../../tokens/color';
 import { densityThemeOptions } from '../../../tokens/density';

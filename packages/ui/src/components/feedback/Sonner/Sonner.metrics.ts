@@ -31,8 +31,6 @@ export const SONNER_ACTIONS = {
 } as const;
 
 export const SONNER_GLASS = {
-  paperAlpha: 0.1,
-  borderAlpha: 0.2,
   blur: 20,
   shadow: { offsetY: 8, blur: 32, alpha: 0.1 },
 } as const;
@@ -50,5 +48,4 @@ export const SONNER_MUI = {
   shadow: ELEVATION_SHADOWS[4],
   buttonShadow: ELEVATION_SHADOWS[2],
   buttonLineHeight: 1.75,
-  buttonOutlineAlpha: 0.5,
 } as const;

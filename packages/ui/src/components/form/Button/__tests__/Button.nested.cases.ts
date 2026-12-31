@@ -1,10 +1,8 @@
 import { FAINT_ENABLED, FAR_PAIRS, type Look, MODES, NEAR_STOPS, ONE_STEP, solvedThemeFor, surfacesOf, UNFILLED } from './Button.disabled.cases';
+import { NOTICE } from '../../../../tokens/notice';
 import type { UiTheme } from '../../../../tokens/theme';
-import { GLASS } from '../../../data-display/Alert/Alert.metrics';
-import { BANNER_WASH_ALPHA } from '../../../data-display/Banner/Banner.metrics';
 import { ACCORDION_ACTIONS, ACCORDION_GLASS } from '../../../layout/Accordion/Accordion.metrics';
 import { CARD_TINT } from '../../RadioGroup/RadioGroup.metrics';
-import { SONNER_GLASS } from '../../../feedback/Sonner/Sonner.metrics';
 import { CARD_GLASS, CARD_SECTION_BACKGROUND } from '../../../layout/Card/Card.metrics';
 import { SIDEBAR_GLASS } from '../../../layout/Sidebar/Sidebar.metrics';
 
@@ -77,8 +75,8 @@ const PAINTS = {
   'selected Box': ({ theme }: Paints) => [theme.palette.action.selected],
   'glass Card': shares(CARD_GLASS.backgroundAlpha),
   'section Card': ({ mode }: Paints) => Object.values(CARD_SECTION_BACKGROUND[mode]),
-  'glass Alert': shares({ rest: GLASS.backgroundAlpha }),
-  Banner: ({ theme }: Paints) => [at(theme.palette.info.main, BANNER_WASH_ALPHA)],
+  'glass Alert': shares({ rest: NOTICE.glass.backgroundAlpha }),
+  Banner: ({ theme }: Paints) => [at(theme.palette.info.main, NOTICE.banner.wash)],
   'glass Sidebar': shares({ rest: SIDEBAR_GLASS.backgroundAlpha }),
   'glass Accordion': shares(ACCORDION_GLASS.background),
   'disabled Accordion': ({ theme }: Paints) => [theme.palette.action.disabledBackground],
@@ -94,7 +92,7 @@ const WEB_PAINTS = {
   'minimal Table': () => ['rgba(0, 0, 0, 0)'],
   'glass radio card': shares({ rest: CARD_TINT.glass }),
   'chosen radio card': ({ theme }: Paints) => [at(theme.palette.primary.main, CARD_TINT.compact)],
-  'glass toast': ({ theme, mode }: Paints) => Object.values(surfacesOf(mode)).map((surface) => onPaper(theme, SONNER_GLASS.paperAlpha, surface)),
+  'glass toast': ({ theme, mode }: Paints) => Object.values(surfacesOf(mode)).map((surface) => onPaper(theme, NOTICE.toastGlass.paper, surface)),
 } satisfies Record<string, (paints: Paints) => readonly string[]>;
 
 export type Layer = keyof typeof PAINTS;
@@ -108,6 +106,8 @@ const WEB_OTHERS = ['glass Table', 'gradient Table', 'minimal Table', 'glass rad
 /** Held to the screen, over the page, wherever it is written; or a paper of its own, which nothing shows through. */
 const PAGE_AGAIN: readonly string[] = ['bare FixedLayer', 'glass toast', 'default Accordion'];
 const NO_PAGE: readonly string[] = ['gradient Card', 'primary Box', 'inverse Box'];
+/** States every colour it paints, a pointer's shade included, and the label inside is calculated on those wherever it lies. */
+const OWN_GROUND: readonly string[] = ['glass Alert', 'Banner'];
 /** Three deep: a second glass, a wash and a fill between a ground that is no page and the button. */
 const DEEP: readonly (readonly Layer[])[] = [
   ['gradient Card', 'glass Card', 'glass Alert'],
@@ -173,9 +173,9 @@ export const DRAWN = [
   ])),
 ] as const;
 
-/** Whether every ground of `nesting` is the page's own, or a see-through one on it. */
+/** Whether every ground of `nesting` is the page's own, or a see-through one on it that leaves the page's inks alone. */
 const isOnPage = (nesting: readonly string[]): boolean =>
-  !nesting.slice(Math.max(...PAGE_AGAIN.map((held) => nesting.lastIndexOf(held))) + 1).some((layer) => NO_PAGE.includes(layer));
+  !nesting.slice(Math.max(...PAGE_AGAIN.map((held) => nesting.lastIndexOf(held))) + 1).some((layer) => NO_PAGE.includes(layer) || OWN_GROUND.includes(layer));
 
 /** What a cell of the table comes to. */
 export interface Found {

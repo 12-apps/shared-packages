@@ -2,45 +2,44 @@ import Close from '@mui/icons-material/Close';
 import MuiAlert from '@mui/material/Alert/index.js';
 import Collapse from '@mui/material/Collapse/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { absoluteInk, modeInk } from '../../../tokens/ink';
+import { alertNotice, type Notice } from '../../../tokens/notice';
+import { backOnPage } from '../../../tokens/page-around';
 
 import { AlertContent } from './Alert.content';
-import { pointerInkStyles } from './Alert.ink';
+import { ALERT_CLOSE_CLASS, pointerInkStyles } from './Alert.ink';
 import { resolveAlertProps, resolveAnnouncement, testIdFor } from './Alert.helpers';
 import { placeIcon } from './Alert.icon';
 import { resolveIconPlacement } from './Alert.placement';
-import { alertPaint, type AlertPalette } from './Alert.metrics';
 import {
   ACTIVE,
-  GLOW,
   ALERT_EASING,
   ALERT_RADIUS_UNITS,
   ALERT_TRANSITION_MS,
-  CLOSE_BUTTON,
   CLOSE_DELAY_MS,
   COLLAPSE_MS,
   FADE_IN,
   FOCUS,
-  HOVER,
   seconds,
 } from './Alert.metrics';
 import {
+  alertCloseStyles,
   alertEmphasisStyles,
   alertLayoutStyles,
   alertVariantStyles,
   fadeInScale,
   getColorFromTheme,
   getVariantIcon,
+  glowShadow,
 } from './Alert.styles';
 import type { AlertColor } from '@mui/material/Alert/index.js';
 import type { AlertProps } from './Alert.types';
 import { OnPage } from '../../../platform/on-page';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { rem, rems } from '../../../tokens/relative';
+import { rem } from '../../../tokens/relative';
 
 const transition = `all ${seconds(ALERT_TRANSITION_MS)} ${ALERT_EASING}`;
 
@@ -53,63 +52,28 @@ const transition = `all ${seconds(ALERT_TRANSITION_MS)} ${ALERT_EASING}`;
  * the content, so it never dims the ink itself — see `ACTIVE` in
  * `Alert.metrics.ts` for why a layer replaced the opacity dip and the
  * brightness multiplier that each preceded it. It does move the surface toward
- * the ink's side, which is the contrast `pointerInkStyles` (`Alert.ink.ts`)
- * wins back by stepping the message's words the same way.
+ * the ink's side, which is what the state's own inks answer (`Alert.ink.ts`).
+ * Its colour is the notice's: the mode's absolute, and BLACK in both modes for
+ * `gradient` (owner decision, FUT-4516), whose white ink by night it moves away from.
  *
  * The glow is COMPOSED rather than replaced, so hovering a glowing alert keeps
  * its glow; `glowStyles` gave up its `!important` for this.
  */
-function pointerShadow(
-  theme: Theme,
-  colorPalette: AlertPalette,
-  glow: boolean,
-  variant: string | undefined,
-): (alpha_: number) => string {
-  // The tint moves the surface TOWARD the mode's absolute — the side the ink
-  // is on — for every variant but one: the contrast cost `pointerInkStyles`
-  // pays back.
-  //
-  // `gradient` is tinted toward BLACK in both modes (owner decision, FUT-4516).
-  // In light mode black is its dark ink's side, as for the others. In dark mode
-  // its ink is white, and a white layer would close on it; a black one moves
-  // the surface away from the ink, so the contrast RISES under the pointer and
-  // the deep sweep holds without being pushed toward black at rest.
-  const ink = variant === 'gradient' ? absoluteInk(theme).black : modeInk(theme);
-  const glowShadow = glow
-    ? `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${alpha(colorPalette.main, GLOW.alpha)}`
-    : null;
-  return (alpha_) =>
-    [`inset 0 0 0 100vmax ${alpha(ink, alpha_)}`, glowShadow].filter(Boolean).join(', ');
-}
-
-/** What a block says about the icon's slot. */
-const slotOf = (block: CSSObject): CSSObject => (block['.MuiAlert-icon'] ?? {}) as CSSObject;
-
-/**
- * The variant's look, to be spread after the layout. Both name the icon's slot:
- * the layout places it, the look colours it. A spread alone would keep only the
- * colour, so the two are added together here.
- */
-function lookOverLayout(theme: Theme, variant: string | undefined, palette: AlertPalette): CSSObject {
-  const look = alertVariantStyles(theme, variant, palette);
-  const layout = alertLayoutStyles(theme, palette);
-  return { ...look, '.MuiAlert-icon': { ...slotOf(layout), ...slotOf(look) } };
-}
+const pointerShadow = (theme: Theme, notice: Notice, glow: boolean, tint: string): string =>
+  [`inset 0 0 0 100vmax ${tint}`, glow ? glowShadow(theme, notice) : null].filter(Boolean).join(', ');
 
 const StyledAlert = styled(MuiAlert, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'customColor', 'glow', 'pulse', 'animate'].includes(prop as string),
+    !['customVariant', 'notice', 'glow', 'pulse', 'animate'].includes(prop as string),
 })<{
   customVariant?: string;
-  customColor?: string;
+  notice: Notice;
   glow?: boolean;
   pulse?: boolean;
   animate?: boolean;
-}>(({ theme, customVariant, customColor, glow, pulse, animate }) => {
-  const colorPalette = getColorFromTheme(theme, customColor || customVariant || 'info');
-
-  const withTint = pointerShadow(theme, colorPalette, Boolean(glow), customVariant);
-  const ink = pointerInkStyles(theme, customVariant);
+}>(({ theme, customVariant, notice, glow, pulse, animate }) => {
+  const withTint = (tint: string): string => pointerShadow(theme, notice, Boolean(glow), tint);
+  const ink = pointerInkStyles(notice);
 
   return {
     borderRadius: theme.spacing(ALERT_RADIUS_UNITS),
@@ -119,15 +83,16 @@ const StyledAlert = styled(MuiAlert, {
     animation: animate ? `${fadeInScale(theme)} ${seconds(FADE_IN.ms)} ease-out` : 'none',
     willChange: 'transform, opacity',
 
-    ...alertLayoutStyles(theme, colorPalette),
+    ...alertLayoutStyles(theme, notice),
     ...ink.rest,
+    ...alertCloseStyles(theme, notice),
 
     // Hover: one tint step, and nothing that moves. An alert is a surface
     // rather than a control, so the pointer only needs telling it is here. The
     // icon keeps its own place for the same reason — it is the variant's
-    // meaning, not an affordance to animate. The message's ink steps too.
+    // meaning, not an affordance to animate. Its inks are the hovered ones.
     '&:hover': {
-      boxShadow: withTint(HOVER.tintAlpha),
+      boxShadow: withTint(notice.shade.hover),
       ...ink.hover,
 
       '&::before': {
@@ -155,7 +120,7 @@ const StyledAlert = styled(MuiAlert, {
     // `:active` too, so the guard matched on every press and the state never
     // fired at all.
     '&:active:not(:has(button:active, a:active, [role="button"]:active))': {
-      boxShadow: withTint(ACTIVE.tintAlpha),
+      boxShadow: withTint(notice.shade.press),
       transition: 'none',
       ...ink.press,
     },
@@ -177,12 +142,12 @@ const StyledAlert = styled(MuiAlert, {
     // every keyboard focus, and it would also outrank the root's opacity
     // transition the way the hover block did.
     '&:focus-visible': {
-      outline: `${rem(theme, FOCUS.ringWidth)} solid ${alpha(colorPalette.main, FOCUS.ringAlpha)}`,
+      outline: `${rem(theme, FOCUS.ringWidth)} solid ${notice.ring}`,
       outlineOffset: rem(theme, FOCUS.offset),
     },
 
-    ...lookOverLayout(theme, customVariant, colorPalette),
-    ...alertEmphasisStyles(theme, colorPalette, Boolean(glow), Boolean(pulse)),
+    ...alertVariantStyles(theme, customVariant, notice),
+    ...alertEmphasisStyles(theme, notice, Boolean(glow), Boolean(pulse)),
   };
 });
 
@@ -203,51 +168,13 @@ const AlertCloseButton: React.FC<{ dataTestId?: string; label: string; onClose: 
   onClose,
 }) => (
   <IconButton
+    className={ALERT_CLOSE_CLASS}
     data-testid={testIdFor(dataTestId, 'close')}
     aria-label={label}
     color="inherit"
     size="small"
     onClick={onClose}
-    sx={(theme) => ({
-      transition,
-      opacity: CLOSE_BUTTON.opacity,
-      // Opacity and a wash only: the button used to spin 90deg and grow 1.1,
-      // which drew the eye to the dismiss rather than to the message.
-      '&:hover': {
-        opacity: 1,
-        backgroundColor: alpha(theme.palette.action.hover, CLOSE_BUTTON.washAlpha),
-      },
-      // A REAL ring, on the keyboard-only selector.
-      //
-      // This used to be `&:focus` setting `outline: 'none'` over a
-      // `rgba(0,0,0,0.1)` wash — 1.25:1 against the info surface, and MUI's
-      // ButtonBase already sets `outline: 0`, so there was no UA fallback
-      // either. It went unnoticed while the ROOT still matched `:focus-within`
-      // and drew a ring around the whole alert; moving the root to
-      // `:focus-visible` took that away and left this button with no visible
-      // focus at all. `Banner`'s dismiss already draws its own outline, so
-      // this is also what keeps the two surfaces telling a keyboard user the
-      // same thing.
-      '&:focus-visible': {
-        opacity: 1,
-        // `currentColor` is the alert's own ink, inherited through
-        // `color="inherit"`, so the ring is drawn in whatever colour was
-        // already chosen to be READ on this surface. Measured 11.2:1 on the
-        // semantic variants; `gradient`'s ink is derived to hold 4.5:1 or more
-        // across its sweep with the shimmer UNDER the words (`Alert.gradient.ts`).
-        //
-        // That is a reasoned choice, not a test-backed one, and the difference
-        // matters: `alert-contrast.test.tsx` covers the ink of the four
-        // semantic variants only — its `glass` case asserts the pane's alpha
-        // rather than its ink, and `gradient` has its own file. A
-        // translucent surface's contrast depends on what sits behind it, which
-        // is why that test stops where it does and why this comment does not
-        // borrow a guarantee it never made.
-        outline: `${rem(theme, FOCUS.ringWidth)} solid currentColor`,
-        outlineOffset: rem(theme, FOCUS.offset),
-        backgroundColor: alpha(theme.palette.action.focus, CLOSE_BUTTON.washAlpha),
-      },
-    })}
+    sx={{ transition }}
   >
     <Close fontSize="inherit" />
   </IconButton>
@@ -302,6 +229,8 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
   // Depends on `variant`, so it cannot live in the static defaults above.
   const announcement = resolveAnnouncement(alertProps, variant);
   const theme = useTheme();
+  // Calculated out here, on what lies AROUND the alert: inside, `OnPage` has already said the ground is the alert's own.
+  const notice = alertNotice(theme, { variant, role: getColorFromTheme(backOnPage(theme), color || variant), glow, pulse });
   const [open, setOpen] = React.useState(true);
   const [isClosing, setIsClosing] = React.useState(false);
 
@@ -325,13 +254,13 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
 
   return (
     <Collapse in={open && !isClosing} timeout={COLLAPSE_MS}>
-      <OnPage {...alertPaint(variant)}>
+      <OnPage own={notice.stands}>
         <StyledAlert
           ref={ref}
           data-testid={dataTestId}
           severity={severity}
           customVariant={variant}
-          customColor={color}
+          notice={notice}
           glow={glow}
           pulse={pulse}
           animate={animate}

@@ -101,7 +101,7 @@ brandInkGroundCases(
   },
   ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
   {
-    ...reads('the signals and the neutral only', ['Alert.metrics.ts', 'Tabs.tsx', 'schedule-tones.base.ts', 'toast-inverse.core.ts']),
+    ...reads('the signals and the neutral only', ['Tabs.tsx', 'schedule-tones.base.ts']),
     ...reads('its own flat colour, never a brand', ['Progress.metrics.ts']),
     ...reads("the brand's flat colour", ['Avatar.view.tsx', 'Button.progress.colors.ts', 'Carousel.parts.tsx', 'CategorySelect.styles.ts', 'Tabs.styles.ts']),
     ...reads('the paint under it, calculated in the file', ['AnimatedIcon.base.ts', 'Button.hover.ts', 'Button.styles.ts', 'Button.variants.ts', 'Calendar.band.ts', 'Card.styles.ts', 'Switch.styles.ts']),
