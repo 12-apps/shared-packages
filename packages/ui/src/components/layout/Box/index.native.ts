@@ -8,6 +8,7 @@ export type {
   BoxBorderWidth,
   BoxComponent,
   BoxCorner,
+  BoxCorners,
   BoxRemGap,
   BoxElement,
   BoxElementProps,

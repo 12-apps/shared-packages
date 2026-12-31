@@ -45,6 +45,8 @@ export {
 export * from './absolute-ink.core';
 export * from './ink.core';
 // The contrast a theme declares (FUT-8028).
-export { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
+export { resolveContrast, type ContrastLevel, type DisabledLabelRange, type UiContrast, type UiContrastOptions } from './contrast.core';
 // The ink of a word or an icon, held at the contrast the theme declares (FUT-8230).
 export * from './ink-for';
+// The label of a control that is off, in the range the theme declares (FUT-9516).
+export { disabledInk, type DisabledRequest, type DisabledRoles, type DisabledTheme } from './disabled-ink';

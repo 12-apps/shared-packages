@@ -6,6 +6,7 @@ import { Button } from './Button.native';
 import { BUTTON_SIZES } from './Button.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { disabledInk } from '../../../tokens/disabled-ink';
 import { createUiTheme } from '../../../tokens/theme';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 
@@ -205,7 +206,7 @@ describe('Button (native)', () => {
       </Button>,
     );
     expect(screen.getByTestId('d')).toHaveStyle({ backgroundColor: theme.palette.action.disabledBackground });
-    expect(labelOf('d')).toHaveStyle({ color: theme.palette.action.disabled });
+    expect(labelOf('d')).toHaveStyle({ color: disabledInk(theme, { filled: true }) });
   });
 
   it('reads the provider theme', () => {

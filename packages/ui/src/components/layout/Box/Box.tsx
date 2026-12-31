@@ -9,12 +9,14 @@ import { belowQuery, outsideQuery } from './box-below-query';
 import { columnsCss, trackCss, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner, parseRem } from './box-corner';
+import { cornersLayout } from './box-corners';
 import { flowSx, gridBelow, plainReset, plainRole } from './box-flow';
 import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { MOTION, roleSx, shadowCssOf, surfaceOf } from './box-roles';
 import { emptyMark, groupSx } from './box-group';
 import { useHover } from './box-hover';
+import { liftSx, ringOverLift } from './box-lift';
 import { lengthCss } from './box-px-css';
 import { inheritedInkSx, wordBreakSx } from './box-words';
 import { parsePx } from './box-px';
@@ -190,11 +192,13 @@ function doneRingSx(theme: Theme, shadow?: string) {
   return { [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } };
 }
 
-/** The ring around the box, over its own `shadow`: its `halo`, which draws itself, or its `doneRing`. */
-function ringSx({ halo, doneRing, shadow }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>) {
-  const under = shadowCssOf(shadow, theme);
-  if (halo?.sx) return halo.sx(uiTheme, (px) => rem(theme, px), under);
-  return doneRing && doneRingSx(theme, under);
+/** The ring around the box, over its own `shadow` or its lift's: its `halo`, which draws itself, or its `doneRing`. */
+function ringSx({ halo, doneRing, shadow, hover }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>, lifted: boolean) {
+  const haloSx = halo?.sx;
+  if (!haloSx && !doneRing) return false;
+  const ring = (under?: string) => (haloSx ? haloSx(uiTheme, (px) => rem(theme, px), under) : doneRingSx(theme, under));
+  const own = shadowCssOf(shadow, theme);
+  return hover?.lift ? ringOverLift(ring, own, lifted, theme) : ring(own);
 }
 
 /** `raised` and `sunken` read the host's named surfaces; a `tint` still wins. */
@@ -292,7 +296,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const theme = useUiTheme();
     const muiTheme = useTheme();
     const { layout: own, rest } = splitBoxProps(props);
-    const [layout, pointer] = useHover(own, props);
+    const [layout, pointer, lifted] = useHover(own, props);
     const boxLayout = resolveBoxLayout(layout, theme);
     // The rem gap first: written after `rowGap`, the `gap` shorthand would reset it.
     const resolved = { ...remGapSx(layout.gap, muiTheme), ...layoutToSx(boxLayout, muiTheme) } as SxProps<Theme>;
@@ -312,6 +316,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...inkSx(props.color, muiTheme, contents),
       ...wordBreakSx(layout.text),
       cornerSx(layout.radius, muiTheme),
+      // Again over a spelled corner, whose `borderRadius` resets all four.
+      parseCorner(layout.radius) !== null && layoutToSx(cornersLayout(layout.corners, theme), muiTheme),
       isBoxGrid(layout) && gridCss({ ...layout, columns: layout.columns ?? 1 }, 'grid', muiTheme, gapsOf),
       flowSx(layout),
       containerSx(layout),
@@ -320,7 +326,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       actsSx(layout, boxLayout.opacity !== undefined || layout.grayscale === 'faded', muiTheme, theme.spacing),
       controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
-      ringSx(layout, muiTheme, theme),
+      liftSx(lifted, Boolean(layout.scroll), boxLayout, muiTheme),
+      ringSx(layout, muiTheme, theme, lifted),
       ...noRoomSx(layout.takesNoRoom, noRoom),
       bleedSx(layout.bleed),
       ...belowSx(entries, muiTheme, gapsOf, gridBelow(layout), queryOf, noRoom),

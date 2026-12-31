@@ -16,6 +16,7 @@ import { EN_US_ALERT_DIALOG_LABELS } from '../../../copy/en-US.alert-dialog';
 
 import { effectiveEmphasis, focusesCancel, inSlotOrder } from './AlertDialog.base';
 import { ALERT_DIALOG_ACTIONS, ALERT_DIALOG_BUTTON_HEIGHT, ALERT_DIALOG_NARROW_BELOW } from './AlertDialog.metrics';
+import { dialogOffInks } from './AlertDialog.look';
 import type { AlertDialogProps } from './AlertDialog.types';
 
 export { ALERT_DIALOG_NARROW_BELOW } from './AlertDialog.metrics';
@@ -57,8 +58,9 @@ export function narrowDialog(theme: Theme): string {
  * of its own. The gaps below replace it, at the same 16px across.
  */
 const StyledDialogActions = styled(DialogActions, {
-  shouldForwardProp: (prop) => prop !== 'fill',
-})<{ fill: boolean }>(({ theme, fill }) => ({
+  shouldForwardProp: (prop) => prop !== 'fill' && prop !== 'variant',
+})<{ fill: boolean; variant: AlertDialogProps['variant'] }>(({ theme, fill, variant }) => ({
+  ...dialogOffInks(theme, variant),
   padding: theme.spacing(
     ALERT_DIALOG_ACTIONS.topUnits,
     ALERT_DIALOG_ACTIONS.sideUnits,
@@ -204,6 +206,7 @@ export function AlertDialogFooter({
     <StyledDialogActions
       disableSpacing
       fill={emphasis === 'cancel'}
+      variant={variant}
       data-testid={`${dataTestId}-actions`}
     >
       {inSlotOrder(emphasis, cancel, confirm)}

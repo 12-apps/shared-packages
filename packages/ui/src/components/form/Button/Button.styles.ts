@@ -15,7 +15,7 @@ import { glowBrightness } from './Button.hover';
 import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
 
-export { buttonInk } from './Button.variants';
+export { buttonInk, offStyles } from './Button.variants';
 
 // The pulse ring, its spread through the theme's type scale.
 const pulseAnimation = (theme: Theme) => keyframes`

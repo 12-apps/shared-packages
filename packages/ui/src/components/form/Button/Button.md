@@ -58,7 +58,7 @@ import { Button } from '@procurement/ui';
 | `size`       | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'`                                        | `'md'`      | Button size                               |
 | `loading`    | `boolean`                                                                     | `false`     | Shows loading spinner over the label, sets `aria-busy` and `aria-disabled`, looks disabled and ignores a press, but is never natively `disabled`: it keeps keyboard focus and draws a focus ring (FUT-5466). Wins over `disabled` while set. On an iOS or Android device a loading button is `disabled` |
 | `loadingLabel` | `string`                                                                    | its own text | React Native only: the busy spinner's accessible name; an icon alone falls back to the English `loading` |
-| `disabled`   | `boolean`                                                                     | `false`     | Disables button interaction               |
+| `disabled`   | `boolean`                                                                     | `false`     | Disables button interaction. The label reads inside the theme's `contrast.disabledLabel` range on the ground it stands on |
 | `progress`   | `{ fraction: number \| null; label: string }`                                | -           | The button becomes the bar of what it waits for: it fills left to right behind `label` (`fraction` 0–1; `null` shows a spinner instead), is `aria-busy` and `aria-disabled` but stays focusable, and a press does nothing — not `onClick`, not a form submit. Never `disabled` in a browser, whatever `disabled` / `loading` say; on an iOS or Android device it is. See [Progress and holds](#progress-and-holds). |
 | `icon`       | `ReactNode`                                                                   | -           | Icon element to display before text       |
 | `glow`       | `boolean`                                                                     | `false`     | Adds glow visual effect                   |
@@ -181,7 +181,9 @@ import { softGround } from '@12-apps/ui/button-extras';
 - The keyboard focus is the 2px ring with a halo of the ground, in place of the
   pulsing ripple, on a `glass` button too.
 - `solid` and `gradient` paint their own ground and ignore the prop. With no
-  `ground` nothing changes. A disabled button keeps the disabled look.
+  `ground` nothing changes. A disabled button keeps
+  its fill and calculates its label for that ground, inside the theme's
+  `contrast.disabledLabel` range (2.8 to 3.2 unless the theme says otherwise).
 - The ground is the theme's (`softSignal`, a host's `uiSoftSignal` included). A
   ground that is not an opaque hex, `rgb()` or `hsl()` colour (a CSS variable,
   `color-mix()`) cannot be measured: the button then keeps the colours it has

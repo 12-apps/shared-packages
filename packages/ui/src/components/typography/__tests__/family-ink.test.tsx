@@ -2,7 +2,7 @@ import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles/ind
 import * as React from 'react';
 
 import { brandInkCases } from './brand-ink.cases';
-import { familyInkCases, SCHEMES, type Brand, type Mode, type Renderer, type Stated } from './family-ink.cases';
+import { familyInkCases, SCHEMES, type Brand, type Mode, type Renderer, type SeenThrough, type Stated } from './family-ink.cases';
 import { inkBandCases } from './ink-band.cases';
 import { onGroundCases } from './on-ground.cases';
 import { ThemeScope } from '../../../provider/ThemeScope';
@@ -43,6 +43,7 @@ import { Code } from '../Code/Code';
 import { Heading } from '../Heading/Heading';
 import { Paragraph } from '../Paragraph/Paragraph';
 import { Text } from '../Text/Text';
+import { alpha } from '../../../tokens/color';
 
 const themeOf = (mode: Mode, stated: Stated, brand?: Brand) => {
   const { page, paper, body, muted, primary } = SCHEMES[mode];
@@ -63,7 +64,12 @@ const renderer: Renderer = {
   },
   overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle, HeaderButton },
   papers: [['Table', (words) => <Table data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />]],
-  veils: ['glass', 'minimal', 'gradient'].map((variant) => [`${variant} Table`, (words) => <Table variant={variant as 'glass'} data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />]),
+  veils: [],
+  glazed: ([
+    ['glass', (mode) => [alpha(SCHEMES[mode].paper, 0.1)]],
+    ['minimal', () => ['rgba(0, 0, 0, 0)']],
+    ['gradient', (_mode, { primary, secondary }) => [alpha(primary.main, 0.05), alpha(secondary.main, 0.05)]],
+  ] satisfies ['glass' | 'minimal' | 'gradient', SeenThrough[2]][]).map(([variant, under]) => [`${variant} Table`, (words) => <Table variant={variant} data={[{ id: 'a' }]} columns={[{ key: 'id', label: 'a', render: () => words }]} emptyText="e" />, under]),
   // Its gradient stays painted over the disabled grey.
   fills: [
     ['disabled gradient Button', (words) => <Button variant="gradient" disabled>{words}</Button>],
