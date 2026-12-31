@@ -115,6 +115,16 @@ raise, so the worst a defaulted logger costs is silence. Pass yours anyway.
 7. **Do not add a presigned-URL path in the host either.** The endpoint is
    deliberately the only way bytes arrive from a browser; the reasons are in the
    README and they apply to a host that reintroduces the hop by hand.
+8. **A React Native host passes `pickFiles` to `createWebStorage`.** The device
+   build of `@12-apps/storage/react` has no picker of its own; `shrinkImage` is
+   optional and the original goes up without it. Both are in the README under
+   "On a device", with the device message packs
+   (`PT_BR_DEVICE_STORAGE_MESSAGES`, `EN_US_DEVICE_STORAGE_MESSAGES`). This
+   package ships source with `.native.ts` twins: Metro takes them by extension
+   on android and ios only. An Expo web export of the same app does not, and
+   runs the browser files unless its Metro config prefers the native platform
+   for this package's relative imports (`harness/native/metro.config.js` does).
+   A host's type check needs no `moduleSuffixes` for them.
 
 ## Why there is no Prisma partial
 

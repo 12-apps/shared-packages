@@ -26,6 +26,7 @@ import { NotificationsSection } from './NotificationsSection';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ShellSection } from './ShellSection';
+import { StorageSection } from './StorageSection';
 import { TenantDomainsView } from './TenantDomainsView';
 import { TenantLifecycleView } from './TenantLifecycleView';
 import { ToastHostSection } from './ToastHostSection';
@@ -69,6 +70,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'tenant-lifecycle': () => <TenantLifecycleView screen={queryParam('screen') ?? 'page'} state={queryParam('state')} />,
   'ai-connect': () => <AiConnectView step={queryParam('step')} host={queryParam('host') ?? 'claude'} />,
   'guided-onboarding': () => <GuidedOnboardingView />,
+  storage: () => <StorageSection />,
 };
 
 // The research's caveats open over the screen, at the root's host too.
@@ -145,7 +147,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * preferences screen of `@12-apps/notifications/react`, the same way.
  * `?view=feature-flags` is the management screen of
  * `@12-apps/feature-flags/react`. `?view=auth-screens` renders the screens of
- * `@12-apps/auth/react`. The toast container and the
+ * `@12-apps/auth/react`. `?view=storage` is the upload page and the image
+ * field of `@12-apps/storage/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
  * as an app writes them.
  */

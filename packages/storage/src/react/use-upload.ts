@@ -8,7 +8,9 @@ import {
   type WebStorageMessageContext,
   type WebStorageMessages,
 } from './failures';
-import { optimizeImage, type ImageProfile } from './optimize-image';
+import type { ImageProfile } from './image-profile';
+import type { DeviceShrink, PickedImage, ReadyImage } from './device';
+import { shrinks, shrunk, unshrunk } from './picked-file';
 import {
   createSendMeter,
   defaultPrepareMs,
@@ -53,7 +55,7 @@ export interface UploadOptions {
 
 export interface UploadState {
   /** Resolves the stored key, or `null` — after a failure (see `error`) or an `abort()`. */
-  upload: (file: File, options?: UploadOptions) => Promise<string | null>;
+  upload: (file: PickedImage, options?: UploadOptions) => Promise<string | null>;
   uploading: boolean;
   /**
    * Which wait the running upload is in, with whatever estimate is honest;
@@ -78,7 +80,7 @@ export interface UploadState {
  */
 export type UploadDriver = Pick<UploadState, 'upload' | 'uploading' | 'error' | 'clearError'>;
 
-export interface UseUploadConfig {
+export interface UseUploadConfig extends DeviceShrink {
   /** Where the router is mounted, e.g. `/api`. */
   apiBase: string;
   /**
@@ -101,7 +103,7 @@ export interface UseUploadConfig {
    * How long the re-encode of `file` will take, in milliseconds. Default: its
    * size over `REENCODE_BYTES_PER_MS` (measured; see `./upload-progress`).
    */
-  estimatePrepareMs?: (file: File) => number;
+  estimatePrepareMs?: (file: PickedImage) => number;
   /**
    * The sending rate to assume, in bytes per second, before any upload in this
    * page session has measured one. Default `null`: with neither,
@@ -166,9 +168,9 @@ function sendingRate(config: UseUploadConfig): number | null {
 }
 
 /** The re-encode, with a ticking estimate, raced against `abort()`. */
-async function prepare(ctx: RunContext, file: File, optimize: boolean): Promise<File | null> {
-  if (!optimize) return file;
+async function prepare(ctx: RunContext, file: PickedImage, optimize: boolean): Promise<ReadyImage | null> {
   const { config, run, show } = ctx;
+  if (!optimize || !shrinks(config)) return unshrunk(file);
   const estimateMs = (config.estimatePrepareMs ?? defaultPrepareMs)(file);
   const sendBytes = estimateSendBytes(file, true, config.profile);
   const startedAt = Date.now();
@@ -178,14 +180,14 @@ async function prepare(ctx: RunContext, file: File, optimize: boolean): Promise<
   const timer = setInterval(tick, PREPARING_TICK_MS);
   run.cancelers.push(() => clearInterval(timer));
   try {
-    return await Promise.race([optimizeImage(file, config.profile), run.whenAborted]);
+    return await Promise.race([shrunk(file, config), run.whenAborted]);
   } finally {
     clearInterval(timer);
   }
 }
 
 /** The request, by whichever transport this config has. */
-function transmit(ctx: RunContext, url: string, file: File): Promise<SendOutcome> {
+function transmit(ctx: RunContext, url: string, file: ReadyImage): Promise<SendOutcome> {
   const { config, run, show } = ctx;
   const xhr = config.fetchImpl ? null : (config.xhrFactory ?? defaultXhr)();
   if (!xhr) {
@@ -221,7 +223,7 @@ async function settle(
 /** The whole upload; `null` with `message` set is a failure, `null` alone an abort. */
 async function runUpload(
   ctx: RunContext,
-  file: File,
+  file: PickedImage,
   options: UploadOptions,
 ): Promise<{ key: string } | { message: string } | null> {
   const { config, run } = ctx;
@@ -267,7 +269,7 @@ export function useUpload(config: UseUploadConfig): UploadState {
   }, []);
 
   const upload = useCallback(
-    async (file: File, options: UploadOptions = {}): Promise<string | null> => {
+    async (file: PickedImage, options: UploadOptions = {}): Promise<string | null> => {
       const current = configRef.current;
       const run = newRun();
       runs.current = [...runs.current, run];

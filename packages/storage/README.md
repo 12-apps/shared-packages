@@ -41,7 +41,7 @@ one.
 | `@12-apps/storage/server` | `createApiStorage(config)`, the driver port (with `download`, an object's bytes back to the server, which both shipped drivers implement: `DownloadableStorageDriver`), `readBodyCapped`, the local-disk driver, the image-pipeline port with both implementations, the reclaim. |
 | `@12-apps/storage/hono` | `storageRouter({ …config, resolveActor })` — a one-call mount. `hono` is an OPTIONAL peer. |
 | `@12-apps/storage/s3` | `createS3Driver(config)` for every S3-compatible vendor. `@aws-sdk/client-s3` is an OPTIONAL peer, resolved only here. |
-| `@12-apps/storage/react` | `createWebStorage({ apiBase })` — the bound picker, the preview, the upload hook, the browser-side re-encode. |
+| `@12-apps/storage/react` | `createWebStorage({ apiBase })` — the bound picker, the preview, the upload hook, the browser-side re-encode. Runs on a device too (`react-native` condition): see "On a device". |
 
 The exports map points at `./src` directly — no build step is required at
 runtime.
@@ -201,6 +201,51 @@ where there is no honest estimate: the caller shows a spinner there.
 `ImageField`'s `label` is REQUIRED and has no default word: it
 names the dropzone and is the preview image's `alt`, with no packaged word
 behind it.
+
+### On a device (React Native)
+
+The same entry, the same names, the same screen: `@12-apps/storage/react`
+resolves under the `react-native` condition to a build with no `File`, no
+canvas and no file input. Two things come from the host, because a device has
+no picker and no canvas of its own:
+
+```ts
+import {
+  createWebStorage,
+  PT_BR_DEVICE_STORAGE_MESSAGES,
+  type DevicePicker,
+  type ShrinkImage,
+} from '@12-apps/storage/react';
+
+const storage = createWebStorage({
+  apiBase: 'https://loja.example/api',
+  // REQUIRED everywhere. The device pack: the browser's sentences, with "tap"
+  // where a browser says "drop or click" and nothing said about a browser.
+  messages: PT_BR_DEVICE_STORAGE_MESSAGES,
+  // REQUIRED on a device: opens the photo library or the camera and answers
+  // with what was picked ({ uri, name, type?, size? }), or null when closed.
+  pickFiles,
+  // OPTIONAL: a smaller file for the profile, at a uri of its own.
+  shrinkImage,
+});
+```
+
+- **`pickFiles`** is the picker of `@12-apps/ui/form/UploadButton`. Closing it
+  without picking changes nothing on screen.
+- **`shrinkImage`** is the device's stand-in for the browser's canvas. With
+  none, when it rejects, or when what it made is not smaller, the photo goes up
+  as it was picked, which is what a
+  browser does when its canvas cannot shrink.
+- The bytes are read from the picked `uri` right before the checks, so the
+  type and size refusals, the request, the progress and the failure messages
+  are the browser's, from the same files.
+- A device reports the bytes sent and never that the body ended, so `sending`
+  becomes `saving` at the last byte reported.
+- **`messages`** on a device is `PT_BR_DEVICE_STORAGE_MESSAGES` or
+  `EN_US_DEVICE_STORAGE_MESSAGES` (`DEVICE_STORAGE_MESSAGES` by tag). The
+  browser packs are unchanged and stay the browser's.
+- On a browser both options do not exist (`DevicePicker` and `DeviceShrink`
+  are empty there).
 
 ## The image pipeline is a port
 

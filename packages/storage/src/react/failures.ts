@@ -173,7 +173,7 @@ function sentenceFor(messages: WebStorageMessages, code: string): string | undef
  * suportado" reads as an accusation about a file the owner knows is a PNG.
  */
 export function rejectFileUpfront(
-  file: File,
+  file: Pick<File, 'size' | 'type'>,
   maxBytes: number,
   factory: (context: WebStorageMessageContext) => WebStorageMessages,
 ): string | null {

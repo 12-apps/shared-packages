@@ -28,3 +28,24 @@ export const NATIVE_RESIZE_MODE: Readonly<Record<ImageFit, 'cover' | 'contain' |
 export function isDecorative(alt: string): boolean {
   return alt.trim() === '';
 }
+
+/** A picture's width and height, in px. */
+export interface PictureSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The size a picture is drawn at under `maxWidth` and `maxHeight`: its own
+ * size scaled DOWN until it fits both limits, its shape kept, and never scaled
+ * up. It is what CSS `max-width` and `max-height` do to an `<img>`, computed
+ * for a renderer that has no such rule.
+ */
+export function fitWithin(natural: PictureSize, maxWidth: number | undefined, maxHeight: number | undefined): PictureSize {
+  const scale = Math.min(
+    1,
+    maxWidth === undefined ? 1 : maxWidth / natural.width,
+    maxHeight === undefined ? 1 : maxHeight / natural.height,
+  );
+  return { width: natural.width * scale, height: natural.height * scale };
+}

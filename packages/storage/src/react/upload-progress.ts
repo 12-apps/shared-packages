@@ -1,4 +1,4 @@
-import { CATALOG_IMAGE_PROFILE, type ImageProfile } from './optimize-image';
+import { CATALOG_IMAGE_PROFILE, type ImageProfile } from './image-profile';
 
 /**
  * What an upload is doing right now, in the three waits a person sits through:
@@ -63,22 +63,28 @@ const TYPICAL_ASPECT = 3 / 4;
 const MEASURE_MIN_MS = 500;
 const MEASURE_MIN_FRACTION = 0.1;
 
+/** A picked image, as far as an estimate reads it: a device may not know the size, and `0` then means no estimate. */
+interface Sized {
+  size?: number;
+}
+
 /** Weight of the newest sample in the smoothed sending rate. */
 const RATE_SMOOTHING = 0.3;
 
-export function defaultPrepareMs(file: File): number {
-  return file.size / REENCODE_BYTES_PER_MS;
+export function defaultPrepareMs(file: Sized): number {
+  return (file.size ?? 0) / REENCODE_BYTES_PER_MS;
 }
 
 /** The bytes the request will carry, guessed before the re-encode has produced them. */
 export function estimateSendBytes(
-  file: File,
+  file: Sized,
   optimize: boolean,
   profile: ImageProfile = CATALOG_IMAGE_PROFILE,
 ): number {
-  if (!optimize) return file.size;
+  const size = file.size ?? 0;
+  if (!optimize) return size;
   const encoded = profile.maxEdge * profile.maxEdge * TYPICAL_ASPECT * ENCODED_BYTES_PER_PIXEL;
-  return Math.min(file.size, Math.round(encoded));
+  return Math.min(size, Math.round(encoded));
 }
 
 /**

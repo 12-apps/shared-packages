@@ -50,3 +50,20 @@ export function PT_BR_WEB_STORAGE_MESSAGES(
     },
   };
 }
+
+/**
+ * The pt-BR pack for a React Native host: the browser's pack with the two
+ * lines that are only true in a browser reworded. A device has no drag and no
+ * click, and nothing there happens "in the browser"; what does happen on the
+ * device, with or without a `shrinkImage`, is the type and size check.
+ */
+export function PT_BR_DEVICE_STORAGE_MESSAGES(
+  context: WebStorageMessageContext,
+): WebStorageMessages {
+  const browser = PT_BR_WEB_STORAGE_MESSAGES(context);
+  return {
+    ...browser,
+    fieldHelper: 'A imagem é verificada no aparelho antes do envio.',
+    field: { ...browser.field, dropzoneHint: 'Toque para escolher a imagem' },
+  };
+}
