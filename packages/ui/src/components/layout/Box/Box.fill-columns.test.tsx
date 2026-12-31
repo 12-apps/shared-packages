@@ -15,6 +15,7 @@ export function typed(): React.ReactElement {
       <Box columns={{ min: '11em', atLeast: 2 }} below={{ width: 300, columns: { min: 120 } }} />
       {/* @ts-expect-error a column needs a width to be counted by */}
       <Box columns={{ atLeast: 2 }} />
+      <Box columns={{ min: '4.25em + 11px', atMost: 3 }} />
       {/* @ts-expect-error a design px or an em, never another CSS length */}
       <Box columns={{ min: '11rem' }} />
     </>
@@ -59,6 +60,26 @@ describe('Box columns={{ min }} (web)', () => {
   it('reads atLeast as a whole number', () => {
     draw({ columns: { min: 120, atLeast: 2.9 } });
     expect(css()).toContain('minmax(min(calc((100% - 0px) / 2), 7.5rem), 1fr)');
+  });
+
+  it('takes a min of so many em and px more, the px as they are', () => {
+    draw({ columns: { min: '4.25em + 11px' } });
+    expect(css()).toContain('grid-template-columns:repeat(auto-fill, minmax(min(100%, calc(4.25em + 11px)), 1fr));');
+  });
+
+  it('never draws more than atMost: a column over the share one more would leave', () => {
+    draw({ columns: { min: '4.25em + 11px', atMost: 3 } });
+    expect(css()).toContain('grid-template-columns:repeat(auto-fill, minmax(min(100%, max(25.01%, calc(4.25em + 11px))), 1fr));');
+  });
+
+  it('atMost holds a px min and an em the same way, and atLeast wins over it', () => {
+    draw({ columns: { min: 120, atLeast: 2, atMost: 1 }, gap: 1 });
+    expect(css()).toContain('minmax(min(calc((100% - 8px) / 2), max(50.01%, 7.5rem)), 1fr)');
+  });
+
+  it.each([0, Number.NaN])('reads atMost %s as one column', (atMost) => {
+    draw({ columns: { min: '11em', atMost } });
+    expect(css()).toContain('minmax(min(100%, max(50.01%, 11em)), 1fr)');
   });
 
   it('works under below, with the box\'s own gap', () => {
