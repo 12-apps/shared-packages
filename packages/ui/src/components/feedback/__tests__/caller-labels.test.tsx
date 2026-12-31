@@ -103,7 +103,11 @@ describe('TutorialOverlay progress', () => {
 
   it('waits for the journey owner to acknowledge navigation', () => {
     const onNavigate = vi.fn();
-    const targets = steps.map(step => ({ ...step, target: '[data-testid="anchor"]' }));
+    const target = '[data-testid="anchor"]';
+    const targets = [
+      { id: 'a', target, title: 'Primeiro', content: 'Um' },
+      { id: 'b', target, title: 'Segundo', content: 'Dois' },
+    ];
     render(
       <Box dataTestId="anchor">
         <TutorialOverlay copy={EN_US_TUTORIAL_COPY} steps={targets} onNavigate={onNavigate} />

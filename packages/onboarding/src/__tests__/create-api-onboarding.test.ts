@@ -311,11 +311,11 @@ describe("one mount, two languages", () => {
 it("protects journey state from ordinary saves and validates the step sequence", async () => {
   const db = fakeOnboardingDb();
   const steps = [{ id: "intro", page: "home" }, { id: "tour", page: "details" }];
-  const { routes } = createApiOnboarding({
-    messages: EN_US_ONBOARDING_MESSAGES,
-    db: async () => db,
-    journeys: [{ id: "guide", version: 2, steps }],
-  });
+  const config = { messages: EN_US_ONBOARDING_MESSAGES, db: async () => db };
+  const guide = { id: "guide", version: 2, steps };
+  expect(() => createApiOnboarding({ ...config, journeys: [guide, guide] })).toThrow();
+  expect(() => createApiOnboarding({ ...config, journeys: [{ ...guide, steps: [] }] })).toThrow();
+  const { routes } = createApiOnboarding({ ...config, journeys: [guide] });
   const actor = { userId: USER, clientId: TENANT_A };
   async function patch(path: string, body: unknown) {
     const route = routes.find(r => r.method === "PATCH" && r.path === path);
@@ -333,4 +333,12 @@ it("protects journey state from ordinary saves and validates the step sequence",
   expect((await act("next")).body).toMatchObject({ data: { current: 1, visitedPages: ["home"] } });
   expect((await act("restart", "tour")).body).toMatchObject({ data: { current: 0 } });
   expect(db.rows()).toMatchObject([{ step: "intro", featureKey: "journey:guide:2", status: "in_progress" }]);
+  expect((await act("pause")).body).toMatchObject({ data: { status: "paused" } });
+  expect((await act("next")).status).toBe(400);
+  expect((await act("resume")).body).toMatchObject({ data: { status: "active" } });
+  expect((await act("unknown")).status).toBe(400);
+  await act("next");
+  expect((await act("previous", "tour")).body).toMatchObject({ data: { current: 0 } });
+  await act("next");
+  expect((await act("complete", "tour")).body).toMatchObject({ data: { status: "completed" } });
 });

@@ -22,8 +22,7 @@ function mount(db = fakeOnboardingDb(), who = actor, version = 1) {
     journeys: [{ ...definition, version }],
   });
   const fetchImpl = (async (url: string, init?: RequestInit) => router.request(url, init)) as typeof fetch;
-  const client = createJourneyClient({ apiBase: 'http://test.local', fetchImpl });
-  return { client, router, db, fetchImpl };
+  return { client: createJourneyClient({ apiBase: 'http://test.local', fetchImpl }), router, db, fetchImpl };
 }
 
 describe('tutorial journeys', () => {
@@ -76,19 +75,22 @@ describe('tutorial journeys', () => {
     });
     const props = {
       scope: 'a', id: 'intro',
-      steps: steps.map(({ id }) => ({ id, title: id, content: 'Body ' + id, target: '[data-testid="anchor"]' })),
+      steps: definition.steps.map(({ id }) => ({ id, title: id, content: 'Body ' + id, target: '[data-testid="anchor"]' })),
       copy: { start: 'Start', resume: 'Resume', retry: 'Retry', skip: 'Pause', previous: 'Back',
         next: 'Next', restart: 'Restart', complete: 'Done', finish: 'Finish', requiresAction: 'Act' },
     };
-    const page = render(<Box><JourneyButton {...props} /></Box>);
+    const prepared: string[] = [];
+    const prepare = async ({ page }: { page: string }) => { prepared.push(page); };
+    const page = render(<Box><JourneyButton {...props} prepare={prepare} /></Box>);
     fireEvent.click(await screen.findByText('Start'));
     expect(await screen.findByText('Retry')).toBeTruthy();
     expect((await client.read('intro')).visitedPages).toEqual([]);
-    page.rerender(<Box dataTestId="anchor"><JourneyButton {...props} /></Box>);
+    page.rerender(<Box dataTestId="anchor"><JourneyButton {...props} prepare={prepare} /></Box>);
     fireEvent.click(await screen.findByText('Retry'));
     fireEvent.click(await screen.findByText('Resume'));
     fireEvent.click(await screen.findByText('Next'));
     expect(await screen.findByText('Body two')).toBeTruthy();
+    expect(prepared).toEqual(['home', 'home', 'detail']);
     page.unmount();
     render(<Box dataTestId="anchor"><TutorialJourney {...props} client={client} /></Box>);
     fireEvent.click(await screen.findByText('Resume'));
