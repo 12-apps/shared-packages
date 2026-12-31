@@ -75,9 +75,12 @@ export interface ChangeAlert {
   /**
    * The one way out of the refusal. `leaves`: it takes the user away from the
    * dialog (to pay what is open), so the dialog closes before it runs; without
-   * it the dialog stays, as for asking the same change again.
+   * it the dialog stays, as for asking the same change again. `cardStep`: the
+   * refusal asks for a card, so the screen's own card step takes the dialog's
+   * place; once the card is saved it marks the change when `thenChange`, and
+   * otherwise only keeps the card.
    */
-  action?: { label: string; onAction(): void; leaves?: boolean };
+  action?: { label: string; onAction(): void; leaves?: boolean } | { label: string; cardStep: { thenChange: boolean } };
 }
 
 export interface ChangeTerms {

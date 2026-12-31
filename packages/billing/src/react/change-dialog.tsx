@@ -28,6 +28,8 @@ interface ChangeDialogProps {
   words: PlanBillingWords["dialog"];
   pending: boolean;
   onConfirm(target: PlanTarget): void;
+  /** A refusal's action asks for a card: the screen opens its card step for the change. */
+  onCardStep(target: PlanTarget, thenChange: boolean): void;
   onClose(): void;
 }
 
@@ -58,11 +60,15 @@ function factValue(fact: ChangeFact) {
   );
 }
 
-function TermsAlert({ alert, onClose }: { alert: ChangeAlert; onClose(): void }) {
+type CardStepOf = ChangeDialogProps["onCardStep"];
+
+function TermsAlert({ alert, target, onClose, onCardStep }: { alert: ChangeAlert; target: PlanTarget; onClose(): void; onCardStep: CardStepOf }) {
   const { action } = alert;
   const run = (): void => {
-    if (action?.leaves) onClose();
-    action?.onAction();
+    if (!action) return;
+    if ("cardStep" in action) return onCardStep(target, action.cardStep.thenChange);
+    if (action.leaves) onClose();
+    action.onAction();
   };
   return (
     <Alert variant="warning" dataTestId="billing-change-alert">
@@ -94,7 +100,17 @@ function TermsFacts({ terms }: { terms: ChangeTerms }) {
   );
 }
 
-function Terms({ target, words, onClose }: { target: PlanTarget | null; words: PlanBillingWords["dialog"]; onClose(): void }) {
+function Terms({
+  target,
+  words,
+  onClose,
+  onCardStep,
+}: {
+  target: PlanTarget | null;
+  words: PlanBillingWords["dialog"];
+  onClose(): void;
+  onCardStep: CardStepOf;
+}) {
   if (!target) return <Text>{words.alreadyCurrent}</Text>;
   const terms = words.terms(target);
   return (
@@ -105,7 +121,7 @@ function Terms({ target, words, onClose }: { target: PlanTarget | null; words: P
           {line}
         </Text>
       ))}
-      {terms.alert ? <TermsAlert alert={terms.alert} onClose={onClose} /> : null}
+      {terms.alert ? <TermsAlert alert={terms.alert} target={target} onClose={onClose} onCardStep={onCardStep} /> : null}
       <TermsFacts terms={terms} />
       {terms.note && !terms.loading ? (
         <Text size="sm" color="secondary" dataTestId="billing-change-note">
@@ -136,7 +152,7 @@ function confirmOf(target: PlanTarget | null, words: ChangeDialogProps["words"])
  * plan is not among the options, nothing is chosen and no terms are drawn.
  */
 export function ChangeDialog(props: ChangeDialogProps) {
-  const { plan, options, words, pending, onConfirm, onClose } = props;
+  const { plan, options, words, pending, onConfirm, onCardStep, onClose } = props;
   const phone = useCompact(PHONE_WIDTH);
   const [interval, setInterval] = useState<BillingInterval>(plan.interval === "MONTH" ? "YEAR" : "MONTH");
   const [chosen, setChosen] = useState(`plan:${plan.id}`);
@@ -180,7 +196,7 @@ export function ChangeDialog(props: ChangeDialogProps) {
           />
           {option ? (
             <Box bordered="top" borderColor="divider" pt={2}>
-              <Terms target={target} words={words} onClose={onClose} />
+              <Terms target={target} words={words} onClose={onClose} onCardStep={onCardStep} />
             </Box>
           ) : null}
         </Stack>

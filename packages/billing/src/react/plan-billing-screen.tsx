@@ -150,6 +150,11 @@ function ReadyView({
             setChanging(false);
             setCardStep({ kind: "before-change", target });
           }}
+          onCardStep={(target, thenChange) => {
+            // A refusal asked for a card: the same card step, in the dialog's place.
+            setChanging(false);
+            setCardStep(thenChange ? { kind: "before-change", target } : { kind: "replace" });
+          }}
         />
       ) : null}
       {cardStep ? (

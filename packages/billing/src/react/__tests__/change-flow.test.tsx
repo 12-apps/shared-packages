@@ -236,3 +236,55 @@ describe("to the month from a month paid by Pix", () => {
     expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "YEAR" });
   });
 });
+
+describe("from a refusal that asks for a card", () => {
+  const target = { kind: "PLAN" as const, plan: "max", interval: "YEAR" as const };
+  const refusedFor = (thenChange: boolean) => ({
+    ...words,
+    dialog: {
+      ...words.dialog,
+      terms: () => ({
+        title: "Move to max YEAR?",
+        body: [],
+        confirm: "Confirm YEAR",
+        confirmDisabled: true,
+        alert: { text: "A card is needed first.", action: { label: "Add a card", cardStep: { thenChange } } },
+      }),
+    },
+  });
+  const askCard = async (): Promise<void> => {
+    open();
+    fireEvent.click(screen.getByTestId("billing-change-alert-action"));
+    // The card panel takes the dialog's place, as for a confirm that needs a card.
+    await gone("billing-change-dialog");
+    expect(screen.getByTestId("billing-card-panel")).toBeDefined();
+  };
+
+  it("opens the card step from the refusal's action and marks the change once the card is saved", async () => {
+    const { props } = renderScreen({ words: refusedFor(true) });
+    await askCard();
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("save card"));
+    await gone("billing-card-panel");
+    expect(props.onScheduleChange).toHaveBeenCalledWith(target);
+  });
+
+  it("says the change was not marked when the host rejects after the card the refusal asked for", async () => {
+    const attempt = deferred();
+    renderScreen({ words: refusedFor(true), onScheduleChange: () => attempt.promise });
+    await askCard();
+    fireEvent.click(screen.getByText("save card"));
+    await gone("billing-card-panel");
+    attempt.reject(new Error("refused"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(words.changeFailed));
+  });
+
+  it("only keeps the card, marking nothing, when the refusal's card step does not go on to the change", async () => {
+    const { props } = renderScreen({ words: refusedFor(false) });
+    await askCard();
+    fireEvent.click(screen.getByText("save card"));
+    await gone("billing-card-panel");
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+    expect(screen.queryByText(words.changeFailed)).toBeNull();
+  });
+});
