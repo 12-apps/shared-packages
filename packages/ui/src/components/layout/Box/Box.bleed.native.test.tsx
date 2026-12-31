@@ -22,6 +22,16 @@ describe('Box bleed="end" (native)', () => {
     expect(screen.getByTestId('gutter')).toHaveStyle({ marginRight: '-24px', paddingRight: '24px' });
   });
 
+  it('a Box that does not ask bleeds nothing inside a Main', () => {
+    render(
+      <AppFrame.Main endRoom={40}>
+        <Box mr={1} dataTestId="plain" />
+      </AppFrame.Main>,
+    );
+    expect(screen.getByTestId('plain')).toHaveStyle({ marginRight: '8px' });
+    expect(screen.getByTestId('plain').style.paddingRight).toBe('');
+  });
+
   it('bleeds nothing outside a Main', () => {
     render(<Box bleed="end" dataTestId="loose" />);
     expect(screen.getByTestId('loose').style.marginRight).toBe('');

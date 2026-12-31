@@ -32,7 +32,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
 import { onOwnFill } from '../../../tokens/page-around';
-import { APP_FRAME_GUTTER, appFrameEndBleedUnder } from '../AppFrame/AppFrame.metrics';
+import { appFrameMainEndBleed } from '../AppFrame/AppFrame.metrics';
 
 /**
  * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
@@ -120,15 +120,10 @@ function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['m
 }
 
 /**
- * `bleed="end"`: out through `AppFrame.Main`'s end gutter, per breakpoint the
- * page gutter sets, to Main's very edge under its end room, and padded back.
+ * `bleed="end"`: out through the end gutter of the `AppFrame.Main` it sits in,
+ * to Main's very edge under its end room, and padded back; nothing outside a Main.
  */
-function bleedSx(bleed: BoxBaseProps['bleed'], theme: Theme) {
-  if (bleed !== 'end') return null;
-  return Object.fromEntries(
-    Object.entries(APP_FRAME_GUTTER).map(([key, units]) => [theme.breakpoints.up(key as 'xs'), appFrameEndBleedUnder(theme.spacing(units))]),
-  );
-}
+const bleedSx = (bleed: BoxBaseProps['bleed']) => (bleed === 'end' ? appFrameMainEndBleed() : null);
 
 /** The box's own `takesNoRoom`. */
 const noRoomSx = (takes: boolean | undefined, noRoom: NoRoom): SxProps<Theme>[] => (takes ? [noRoom(true)] : []);
@@ -327,7 +322,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...focusRingSx(layout, muiTheme, theme),
       ringSx(layout, muiTheme, theme),
       ...noRoomSx(layout.takesNoRoom, noRoom),
-      bleedSx(layout.bleed, muiTheme),
+      bleedSx(layout.bleed),
       ...belowSx(entries, muiTheme, gapsOf, gridBelow(layout), queryOf, noRoom),
       ...groupSx(layout, contents, queryOf),
       showSx(entries, muiTheme),

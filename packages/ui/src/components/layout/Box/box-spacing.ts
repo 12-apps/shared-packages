@@ -41,9 +41,9 @@ export interface BoxSpacingProps {
    * sits in, to Main's very edge, under Main's `endRoom` too (a ground, a map or
    * a bar drawn edge to edge, under a tab the host floats there), and pads its
    * content back by that much, so nothing in it rests under the room. The
-   * amount is the larger of the page gutter (`APP_FRAME_GUTTER`, per
-   * breakpoint) and Main's end room. It wins over `mr` and `pr`. With no room
-   * it is the plain gutter; native draws it inside a `Main` only.
+   * amount is the larger of that Main's own gutter (its `p`, per breakpoint)
+   * and its end room. It wins over `mr` and `pr`. With no room it is the plain
+   * gutter; outside a `Main` it is nothing, web and native.
    */
   bleed?: 'end';
 }

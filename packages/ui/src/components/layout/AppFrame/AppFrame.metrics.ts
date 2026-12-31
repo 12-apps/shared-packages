@@ -67,3 +67,20 @@ export function appFrameEndBleedUnder(gutter: string): { mr: string; pr: string 
   const end = `max(${gutter}, var(${APP_FRAME_END_ROOM_VAR}, 0px))`;
   return { mr: `calc(-1 * ${end})`, pr: end };
 }
+
+/**
+ * The custom property web `AppFrame.Main` sets on itself per breakpoint its
+ * `p` sets: its end gutter, the larger of that gutter and its `endRoom`. Unset
+ * outside a Main. Native passes the same number through `AppFrameEndGutter`.
+ */
+export const APP_FRAME_END_GUTTER_VAR = '--app-frame-end-gutter';
+
+/**
+ * `Box`'s `bleed="end"` on web: out by the end gutter of the Main it sits in
+ * (`APP_FRAME_END_GUTTER_VAR`), to Main's very edge under its end room, and
+ * padded back by as much; nothing outside a Main, where the property is unset.
+ */
+export function appFrameMainEndBleed(): { mr: string; pr: string } {
+  const end = `var(${APP_FRAME_END_GUTTER_VAR}, 0px)`;
+  return { mr: `calc(-1 * ${end})`, pr: end };
+}
