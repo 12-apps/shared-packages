@@ -17,11 +17,14 @@ import { remember } from './remember';
 
 type ToggleTheme = NoticeTheme & DisabledTheme & Parameters<typeof solidOnNotice>[0];
 
-export interface ToggleRequest {
-  variant?: 'default' | 'outline' | 'soft';
-  /** The name of the colour, which says whether it is a brand's, and the role it names. */
+/** The colour a control is asked for, by name (which says whether it is a brand's), and the role it is painted from. */
+export interface ControlRole {
   color: string;
   role: FillRole & { dark: string; light: string };
+}
+
+export interface ToggleRequest extends ControlRole {
+  variant?: 'default' | 'outline' | 'soft';
   glass?: boolean;
   gradient?: boolean;
   glow?: boolean;

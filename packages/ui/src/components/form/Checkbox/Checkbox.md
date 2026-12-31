@@ -52,7 +52,7 @@ import { Checkbox } from '@/components/form/Checkbox';
 | helperText | `string` | - | Helper or error text displayed below |
 | loading | `boolean` | `false` | Shows loading spinner and disables checkbox |
 | loadingLabel | `string` | `loading` | React Native only: the busy spinner's accessible name (`UI_LABELS[locale].common.loading`) |
-| ripple | `boolean` | `true` | Enable/disable ripple effect on click |
+| ripple | `boolean` | `true` | Enable/disable ripple effect on click; the keyboard's focus draws a ring either way |
 | glow | `boolean` | `false` | Enable glow animation |
 | pulse | `boolean` | `false` | Enable pulse animation |
 | disabled | `boolean` | `false` | Disable the checkbox |
@@ -78,6 +78,7 @@ Checkbox with rounded rectangular appearance and scaled size.
 - Screen reader compatible with proper ARIA attributes
 - Focus management with visual focus indicators
 - Support for disabled and indeterminate states
+- The mark, the label and the helper text are held at the contrast the theme declares (`theme.contrast`), on what lies around the checkbox and over its own washes and halos; a disabled one takes the theme's disabled ink
 - Helper text properly associated with checkbox
 
 ## Examples

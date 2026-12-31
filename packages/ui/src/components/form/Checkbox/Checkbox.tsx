@@ -2,62 +2,77 @@ import MuiCheckbox from '@mui/material/Checkbox/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import FormControlLabel from '@mui/material/FormControlLabel/index.js';
 import FormHelperText from '@mui/material/FormHelperText/index.js';
-import { alpha, keyframes, styled, useTheme } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import { keyframes, styled, useTheme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { makeTestId, resolveCheckboxProps } from './Checkbox.helpers';
 import {
+  CHECKBOX_FOCUS_RING,
   CHECKBOX_GLOW,
   CHECKBOX_HELPER,
-  CHECKBOX_HOVER_ALPHA,
   CHECKBOX_LABEL,
   CHECKBOX_PULSE,
   CHECKBOX_SPINNER,
   CHECKBOX_TRANSITION_MS,
   CHECKBOX_VARIANT,
-  effectInk,
   resolveCheckboxSize,
 } from './Checkbox.metrics';
 import type { CheckboxProps } from './Checkbox.types';
 import { splitTestId } from '../../../platform/test-id';
-import { EFFECT_GLOW } from '../../../tokens/effect-glow.core';
-import type { UiInk } from '../../../tokens/ui-ink';
+import { type ChoiceColours, choiceColours, choiceHalo, type ChoiceHalo } from '../../../tokens/choice-paint';
+import { type ControlWord, controlWord } from '../../../tokens/control-word';
 import { rem, sxRem } from '../../../tokens/relative';
-import { wordHere } from '../../../tokens/words-on-fill';
-import { helperInkSx } from '../../../tokens/helper-ink';
 
-/** The hue `glow` and `pulse` draw in: the host's `uiInk.effectGlow`, MUI's blue by default. */
-const glowInk = (theme: Theme): string => {
-  // Read here, not through `uiInk(theme)`: that one loads every named set with a checkbox.
-  const glow: UiInk['effectGlow'] = theme.uiInk?.effectGlow ?? EFFECT_GLOW;
-  return glow.muiBlue;
-};
+const coloursOf = (theme: Theme): ChoiceColours => choiceColours(theme, theme.palette.primary);
 
-const pulse = (theme: Theme) => keyframes`
+/** The two halos, in the host's `uiInk.effectGlow`. Read here, not through `uiInk(theme)`: that one loads every named set with a checkbox. */
+const haloOf = (theme: Theme): ChoiceHalo => choiceHalo(theme, theme.uiInk?.effectGlow?.muiBlue);
+
+const pulse = (theme: Theme, ink: ChoiceHalo['pulse']) => keyframes`
   0% {
-    box-shadow: 0 0 0 0 ${effectInk(CHECKBOX_PULSE.alpha, glowInk(theme))};
+    box-shadow: 0 0 0 0 ${ink.from};
   }
   70% {
-    box-shadow: 0 0 0 ${rem(theme, CHECKBOX_PULSE.spread)} ${effectInk(0, glowInk(theme))};
+    box-shadow: 0 0 0 ${rem(theme, CHECKBOX_PULSE.spread)} ${ink.to};
   }
   100% {
-    box-shadow: 0 0 0 0 ${effectInk(0, glowInk(theme))};
+    box-shadow: 0 0 0 0 ${ink.to};
   }
 `;
 
-const glow = (theme: Theme) => keyframes`
+const glow = (theme: Theme, ink: ChoiceHalo['glow']) => keyframes`
   0%, 100% {
-    box-shadow: 0 0 ${rem(theme, CHECKBOX_GLOW.blur.from)} ${effectInk(CHECKBOX_GLOW.alpha.from, glowInk(theme))};
+    box-shadow: 0 0 ${rem(theme, CHECKBOX_GLOW.blur.from)} ${ink.from};
   }
   50% {
-    box-shadow: 0 0 ${rem(theme, CHECKBOX_GLOW.blur.to)} ${effectInk(CHECKBOX_GLOW.alpha.to, glowInk(theme))};
+    box-shadow: 0 0 ${rem(theme, CHECKBOX_GLOW.blur.to)} ${ink.to};
   }
 `;
 
 /** A variant's corner: a design-px number through the type scale, a percentage as it is. */
 const cornerOf = (theme: Theme, radius: number | string | undefined): string | undefined =>
   typeof radius === 'number' ? rem(theme, radius) : radius;
+
+/** The mark in each state, over every wash: MUI lays its ripple on top, and in the mark's own ink. */
+const markSx = (theme: Theme): CSSObject => {
+  const { on, un, off, hover, ripple, ring } = coloursOf(theme);
+  return {
+    '&&': {
+      color: un.rest,
+      '& .MuiSvgIcon-root': { position: 'relative', zIndex: 1 },
+      '& .MuiTouchRipple-root': { color: ripple },
+      '&:hover': { backgroundColor: hover },
+      '&:hover, &:active, &.Mui-focusVisible': { color: un.touched },
+      '&.Mui-focusVisible': { outline: `${rem(theme, CHECKBOX_FOCUS_RING)} solid ${ring}`, outlineOffset: rem(theme, -CHECKBOX_FOCUS_RING) },
+      '&.Mui-checked, &.MuiCheckbox-indeterminate': {
+        color: on.rest,
+        '&:hover, &:active, &.Mui-focusVisible': { color: on.touched },
+      },
+      '&&.Mui-disabled': { color: off },
+    },
+  };
+};
 
 const StyledCheckbox = styled(MuiCheckbox, {
   shouldForwardProp: (prop) => !['customVariant', 'ripple', 'glow', 'pulse'].includes(prop as string),
@@ -89,42 +104,41 @@ const StyledCheckbox = styled(MuiCheckbox, {
         },
       }),
       ...(glowProp && {
-        animation: `${glow(theme)} ${CHECKBOX_GLOW.ms / 1000}s ease-in-out infinite`,
+        animation: `${glow(theme, haloOf(theme).glow)} ${CHECKBOX_GLOW.ms / 1000}s ease-in-out infinite`,
       }),
       ...(pulseProp && {
-        animation: `${pulse(theme)} ${CHECKBOX_PULSE.ms / 1000}s infinite`,
+        animation: `${pulse(theme, haloOf(theme).pulse)} ${CHECKBOX_PULSE.ms / 1000}s infinite`,
       }),
-      '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, CHECKBOX_HOVER_ALPHA),
-      },
     },
-    
-    '&.Mui-checked': {
-      color: theme.palette.primary.main,
-    },
-    
-    '&.MuiCheckbox-indeterminate': {
-      color: theme.palette.primary.main,
-    },
+    ...markSx(theme),
   })
 );
+
+/** A word round the box: over its halo, where it has one, and held on what that halo makes of the ground. */
+const wordSx = (theme: Theme, word: ControlWord, halo?: boolean): CSSObject => ({
+  color: controlWord(theme, word, halo ? haloOf(theme).beside : undefined),
+  ...(halo && { position: 'relative' }),
+});
 
 const StyledFormControlLabel = styled(FormControlLabel, {
-  shouldForwardProp: (prop) => prop !== 'error',
-})<{ error?: boolean }>(
-  ({ theme, error }) => ({
+  shouldForwardProp: (prop) => !['error', 'halo'].includes(prop as string),
+})<{ error?: boolean; halo?: boolean }>(
+  ({ theme, error, halo }) => ({
     marginLeft: rem(theme, CHECKBOX_LABEL.marginLeft),
     '& .MuiFormControlLabel-label': {
-      color: error ? theme.palette.error.main : wordHere(theme, 'primary'),
+      ...wordSx(theme, error ? 'error' : 'primary', halo),
       fontSize: rem(theme, CHECKBOX_LABEL.fontSize),
+      '&.Mui-disabled': { color: (halo ? haloOf(theme) : coloursOf(theme)).off },
     },
   })
 );
 
-const StyledFormHelperText = styled(FormHelperText)(({ theme }) => ({
+const StyledFormHelperText = styled(FormHelperText, {
+  shouldForwardProp: (prop) => prop !== 'halo',
+})<{ halo?: boolean }>(({ theme, error, halo }) => ({
   marginLeft: theme.spacing(CHECKBOX_HELPER.marginLeftUnits),
   marginTop: theme.spacing(CHECKBOX_HELPER.marginTopUnits),
-  ...helperInkSx(theme),
+  '&, &.Mui-error': wordSx(theme, error ? 'error' : 'secondary', halo),
 }));
 
 export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
@@ -155,6 +169,7 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
           ripple={ripple}
           glow={glow}
           pulse={pulse}
+          disableFocusRipple
           disabled={isDisabled}
           size={resolveCheckboxSize(size)}
           data-testid={dataTestId || 'checkbox'}
@@ -169,7 +184,7 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
               left: '50%',
               marginTop: sxRem(CHECKBOX_SPINNER.offset),
               marginLeft: sxRem(CHECKBOX_SPINNER.offset),
-              color: 'primary.main',
+              color: coloursOf(theme).spinner,
             }}
           />
         )}
@@ -183,11 +198,13 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
             control={checkbox}
             label={label}
             error={error}
+            halo={glow || pulse}
             disabled={isDisabled}
           />
           {helperText && (
             <StyledFormHelperText 
               error={error}
+              halo={glow || pulse}
               data-testid={testId('helper')}
             >
               {helperText}

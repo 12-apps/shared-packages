@@ -1,14 +1,13 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha } from './color';
 import { resolveContrast } from './contrast.core';
-import type { ControlRole } from './control-role';
 import { disabledInk } from './disabled-ink';
 import { paintedOver, rgbaValues, worstRatio } from './hold-contrast';
 import { inkFor } from './ink-for';
 import { surroundings, sweepImage } from './notice';
 import { sweepPoints } from './notice-gradient';
 import { remember } from './remember';
-import { chosenSolid, paleEnd } from './toggle-paint';
+import { chosenSolid, type ControlRole, paleEnd } from './toggle-paint';
 
 /**
  * THE COLOURS OF A SWITCH, FOR BOTH RENDERERS (FUT-8235): the track off and on, the thumb, and the one ink every word and

@@ -2,12 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import type { FillRole } from './brand-fill';
 import { controlNeutral } from './ink';
-
-/** The colour a control is asked for, by name, and the role it is painted from. */
-export interface ControlRole {
-  color: string;
-  role: FillRole & { dark: string; light: string };
-}
+import type { ControlRole } from './toggle-paint';
 
 /** The role `color` names on MUI's theme: `danger` is its `error`, `neutral` the controls' greys, and one it does not know is `primary`. */
 export function controlRole(theme: Theme, color: string = 'primary'): ControlRole {

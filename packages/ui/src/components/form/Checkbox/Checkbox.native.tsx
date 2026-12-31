@@ -20,7 +20,6 @@ import {
   CHECKBOX_PADDING,
   CHECKBOX_SPINNER,
   CHECKBOX_VARIANT,
-  effectInk,
   glyphSize,
   resolveCheckboxSize,
 } from './Checkbox.metrics';
@@ -35,10 +34,10 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { type ChoiceColours, choiceColours, choiceHalo } from '../../../tokens/choice-paint';
+import { type ControlWord, controlWord } from '../../../tokens/control-word';
 import type { UiTheme } from '../../../tokens/theme';
 import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The props that turn the checkbox off. */
 const checkboxTakesNoPress = ({ disabled, loading }: Pick<CheckboxProps, 'disabled' | 'loading'>): boolean =>
@@ -50,26 +49,21 @@ function glyphFor(checked: boolean, indeterminate: boolean): IconName {
   return checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked;
 }
 
-/**
- * The ink the box is drawn in.
- *
- * MUI's own rule paints a checked box in `palette[color].main`, but
- * `Checkbox.tsx` overrides `.Mui-checked` with `primary.main` and wins on
- * source order — so every colour checks blue on the web, and here too.
- */
-function glyphInk(theme: UiTheme, checked: boolean, indeterminate: boolean, disabled: boolean): string {
-  if (disabled) return theme.palette.action.disabled;
-  if (checked || indeterminate) return theme.palette.primary.main;
-  return theme.palette.text.secondary;
+type BoxState = Pick<BoxProps, 'checked' | 'indeterminate' | 'inactive'>;
+
+/** The ink the box is drawn in: a checked one in the primary whatever `color` says, as on the web. */
+function glyphInk({ on, un, off }: ChoiceColours, { checked, indeterminate, inactive }: BoxState, pressed: boolean): string {
+  if (inactive) return off;
+  return (checked || indeterminate ? on : un)[pressed ? 'touched' : 'rest'];
 }
 
 /** `glow` as a shadow; the web breathes it between two blurs, which needs keyframes. */
-function glowStyle(): ViewStyle {
+function glowStyle(theme: UiTheme): ViewStyle {
   return Platform.select<ViewStyle>({
     android: { elevation: CHECKBOX_GLOW.blur.to / 2 },
     default: {
-      shadowColor: effectInk(1),
-      shadowOpacity: CHECKBOX_GLOW.alpha.from,
+      shadowColor: choiceHalo(theme).glow.from,
+      shadowOpacity: 1,
       shadowRadius: CHECKBOX_GLOW.blur.from,
       shadowOffset: { width: 0, height: 0 },
     },
@@ -108,7 +102,7 @@ interface BoxProps {
 function CheckboxBox(props: BoxProps): React.JSX.Element {
   const theme = useUiTheme();
   const { checked, indeterminate, inactive, size, variant } = props;
-  const ink = glyphInk(theme, checked, indeterminate, inactive);
+  const colours = choiceColours(theme, theme.palette.primary);
 
   return (
     <Pressable
@@ -122,34 +116,45 @@ function CheckboxBox(props: BoxProps): React.JSX.Element {
       onPress={props.onToggle}
       android_ripple={
         props.ripple && !inactive
-          ? { color: alpha(theme.palette.primary.main, 0.2), borderless: true }
+          ? { color: colours.pressed, borderless: true }
           : undefined
       }
       {...webKeyDown((event) => {
         if (event.key === ' ' || event.key === 'Spacebar') props.onToggle();
       })}
-      style={[styles.box, props.glow ? glowStyle() : null]}
+      style={[styles.box, props.glow ? glowStyle(theme) : null]}
       {...props.rest}
     >
-      <View style={variantStyle(variant, size)}>
-        <Icon name={glyphFor(checked, indeterminate)} size={size} color={ink} />
-      </View>
-      {props.loading ? (
-        <ActivityIndicator
-          style={styles.spinner}
-          size={CHECKBOX_SPINNER.size}
-          color={theme.palette.primary.main}
-          accessibilityLabel={props.loadingLabel}
-        />
-      ) : null}
+      {({ pressed }) => (
+        <>
+          <View style={variantStyle(variant, size)}>
+            <Icon name={glyphFor(checked, indeterminate)} size={size} color={glyphInk(colours, props, pressed)} />
+          </View>
+          {props.loading ? (
+            <ActivityIndicator
+              style={styles.spinner}
+              size={CHECKBOX_SPINNER.size}
+              color={colours.spinner}
+              accessibilityLabel={props.loadingLabel}
+            />
+          ) : null}
+        </>
+      )}
     </Pressable>
   );
 }
 
-/** MUI's `FormControlLabel` label, in `body2` and the error hue when it errs. */
-function labelStyle(theme: UiTheme, error: boolean): TextStyle {
+type WordState = Record<'error' | 'glow' | 'inactive', boolean>;
+
+/** A word round the box, held on what its halo makes of the ground where it has one. */
+const wordInk = (theme: UiTheme, word: ControlWord, { error, glow }: WordState): string =>
+  controlWord(theme, error ? 'error' : word, glow ? choiceHalo(theme).beside : undefined);
+
+/** MUI's `FormControlLabel` label, in `body2`: the error hue when it errs, the disabled ink while it is off. */
+function labelStyle(theme: UiTheme, state: WordState): TextStyle {
+  const off = (): string => (state.glow ? choiceHalo(theme) : choiceColours(theme, theme.palette.primary)).off;
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
+    color: state.inactive ? off() : wordInk(theme, 'primary', state),
     fontFamily: theme.typography.fontFamily,
     fontSize: CHECKBOX_LABEL.fontSize,
     marginLeft: CHECKBOX_LABEL.marginLeft,
@@ -159,9 +164,9 @@ function labelStyle(theme: UiTheme, error: boolean): TextStyle {
 }
 
 /** `FormHelperText`, four spacing units in and half a unit down. */
-function helperStyle(theme: UiTheme, error: boolean): TextStyle {
+function helperStyle(theme: UiTheme, state: WordState): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
+    color: wordInk(theme, 'secondary', state),
     fontFamily: theme.typography.fontFamily,
     fontSize: CHECKBOX_HELPER.fontSize,
     lineHeight: CHECKBOX_HELPER.fontSize * CHECKBOX_HELPER.lineHeight,
@@ -226,14 +231,16 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
 
   if (label === undefined) return box;
 
+  const words = { error: Boolean(error), glow, inactive };
+
   return (
     <View testID={testId('container')} style={style}>
       <View style={styles.row}>
         {box}
-        <RNText style={labelStyle(theme, Boolean(error))}>{label}</RNText>
+        <RNText style={labelStyle(theme, words)}>{label}</RNText>
       </View>
       {helperText === undefined ? null : (
-        <RNText testID={testId('helper')} style={helperStyle(theme, Boolean(error))}>
+        <RNText testID={testId('helper')} style={helperStyle(theme, words)}>
           {helperText}
         </RNText>
       )}

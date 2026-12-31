@@ -12,6 +12,8 @@ import {
   CHECKBOX_VARIANT,
 } from './Checkbox.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { controlWord } from '../../../tokens/control-word';
+import { disabledInk } from '../../../tokens/disabled-ink';
 import { createUiTheme } from '../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -95,10 +97,7 @@ describe('Checkbox (native)', () => {
       theme.palette.text.secondary,
     );
     expect(glyphOf(CHECKBOX_GLYPH.checked)).toHaveAttribute('fill', theme.palette.primary.main);
-    expect(screen.getAllByTestId(`icon-${CHECKBOX_GLYPH.unchecked}`)[1]).toHaveAttribute(
-      'fill',
-      theme.palette.action.disabled,
-    );
+    expect(screen.getAllByTestId(`icon-${CHECKBOX_GLYPH.unchecked}`)[1]).toHaveAttribute('fill', disabledInk(theme));
   });
 
   it('pads the box the way SwitchBase pads it, and sizes the glyph MUI-style', () => {
@@ -177,6 +176,7 @@ describe('Checkbox (native)', () => {
   });
 
   it('sets the label at MUI body2 and swaps both inks for the error hue', () => {
+    const error = controlWord(theme, 'error');
     const { rerender } = render(<Checkbox dataTestId="c" label="Aceito" helperText="Ajuda" />);
     const label = screen.getByText('Aceito');
     expect(label.style.fontSize).toBe(`${CHECKBOX_LABEL.fontSize}px`);
@@ -186,8 +186,8 @@ describe('Checkbox (native)', () => {
     });
 
     rerender(<Checkbox dataTestId="c" label="Aceito" helperText="Ajuda" error />);
-    expect(screen.getByText('Aceito')).toHaveStyle({ color: theme.palette.danger.main });
-    expect(screen.getByTestId('c-helper')).toHaveStyle({ color: theme.palette.danger.main });
+    expect(screen.getByText('Aceito')).toHaveStyle({ color: error });
+    expect(screen.getByTestId('c-helper')).toHaveStyle({ color: error });
   });
 
   it('reads the provider theme for the ink it checks with', () => {

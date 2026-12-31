@@ -509,12 +509,6 @@
   "packages/ui/src/components/form/CategorySelect/CategorySelect.styles.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/CategorySelect/CategorySelect.styles.ts — text-opacity ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/CepField/CepField.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/Checkbox/Checkbox.metrics.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/Checkbox/Checkbox.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/Checkbox/Checkbox.native.tsx — role-ink ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/Checkbox/Checkbox.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/Checkbox/Checkbox.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/Checkbox/Checkbox.tsx — role-ink ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/CodeEditor/CodeEditor.helpers.ts — raw-font-size ×1": {
     "kind": "exempt",
     "why": "the public fontSize prop is a design-px number (its documented API); buildEditorOptions turns it into a theme-relative size through remPx(theme, fontPx) where Monaco reads it, so the default stays a px number"

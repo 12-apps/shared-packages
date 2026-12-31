@@ -1,5 +1,3 @@
-import { alpha } from '../../../tokens/color';
-import { EFFECT_GLOW } from '../../../tokens/effect-glow.core';
 import { muiSize } from '../../../tokens/vocabulary';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -78,28 +76,18 @@ export const CHECKBOX_VARIANT: Record<CheckboxVariant, { radius?: number | strin
   toggle: { radius: 12, scale: 1.2 },
 };
 
-/** The wash a hovered box takes, and the 0.3s every state change runs over. */
-export const CHECKBOX_HOVER_ALPHA = 0.1;
+/** The 0.3s every state change runs over. */
 export const CHECKBOX_TRANSITION_MS = 300;
 
 /** `loading`: MUI's 20px `CircularProgress`, centred over the box. */
 export const CHECKBOX_SPINNER = { size: 20, offset: -10 } as const;
 
-/**
- * `glow` and `pulse` are keyed to MUI's DEFAULT blue rather than the theme's
- * primary. Web reads it from the theme, `theme.uiInk.effectGlow.muiBlue`
- * (FUT-4215), so a host can re-tint it; native, which has no
- * theme to read, keeps `EFFECT_GLOW.muiBlue` (`tokens/effect-glow.core`).
- */
-export const CHECKBOX_GLOW = { blur: { from: 5, to: 20 }, alpha: { from: 0.5, to: 0.8 }, ms: 2000 } as const;
-export const CHECKBOX_PULSE = { spread: 10, alpha: 0.7, ms: 2000 } as const;
+/** The geometry and the time of `glow` and `pulse`; their colours are `choiceHalo`'s (`tokens/choice-paint`). */
+export const CHECKBOX_GLOW = { blur: { from: 5, to: 20 }, ms: 2000 } as const;
+export const CHECKBOX_PULSE = { spread: 10, ms: 2000 } as const;
 
-/**
- * The glow's hue at an alpha, as the web's keyframes spell it. `glow` is the
- * host's `theme.uiInk.effectGlow.muiBlue` on the web; native keeps MUI's blue.
- */
-export const effectInk = (alphaValue: number, glow: string = EFFECT_GLOW.muiBlue): string =>
-  alpha(glow, alphaValue);
+/** The keyboard's ring, inside the round the box is pressed in. */
+export const CHECKBOX_FOCUS_RING = 2;
 
 /** `FormControlLabel`: flush left, its label at MUI's `body2` size. */
 export const CHECKBOX_LABEL = { marginLeft: 0, fontSize: 14 } as const;

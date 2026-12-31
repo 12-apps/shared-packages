@@ -17,7 +17,7 @@ import {
 } from './Switch.metrics';
 import { tapReach } from '../../../platform/tap-reach';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import type { ControlRole } from '../../../tokens/control-role';
+import type { ControlRole } from '../../../tokens/toggle-paint';
 import { controlWord } from '../../../tokens/control-word';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { type SwitchColours, switchColours } from '../../../tokens/switch-paint';
