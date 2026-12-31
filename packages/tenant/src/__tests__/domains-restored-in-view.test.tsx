@@ -84,3 +84,31 @@ it('brings a restored row to the top and gives it the focus, the second time too
     view.rerender(card(false));
   }
 });
+
+it('brings a restored row into view once: the row coming back later without a restore moves nothing', async () => {
+  const seen: Element[] = [];
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+    seen.push(this);
+  };
+  const run = vi.fn((write: TenantDomainWrite<TenantDomainItem>) => {
+    if (write.kind === 'restore') write.settled?.(null);
+  });
+  const card = (live: boolean) => (
+    <DomainsCard
+      domains={live ? [{ ...GONE, archived: false }] : []}
+      removed={live ? [] : [GONE]}
+      dnsTargets={['203.0.113.10']}
+      disabled={false}
+      copy={PACK}
+      writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run, remove: async () => undefined }}
+    />
+  );
+  const view = render(card(false));
+  fireEvent.click(screen.getByTestId('domain-restore'));
+  view.rerender(card(true));
+  await waitFor(() => expect(seen).toHaveLength(1));
+  view.rerender(card(false));
+  view.rerender(card(true));
+  // `rerender` runs in act(): the row's effects have run by now, so a second reveal would already be seen.
+  expect(seen).toHaveLength(1);
+});
