@@ -83,16 +83,16 @@ function Title({ titleId, navigationTitle, fillTitle, dataTestId }: HeaderProps)
   const theme = useUiTheme();
   if (!navigationTitle) return null;
   const heading = { nativeID: titleId, id: titleId, role: 'heading', 'aria-level': 2, testID: testId(dataTestId, 'title') } as const;
-  const look = [muiTypeStyle(theme, 'h6'), styles.title, fillTitle ? styles.fill : null, { color: theme.palette.text.primary }];
+  const words = { ...muiTypeStyle(theme, 'h6'), color: theme.palette.text.primary };
   if (fillTitle && typeof navigationTitle === 'object') {
     return (
       <View {...heading} style={[styles.title, styles.fill]}>
-        {renderTextChildren(navigationTitle, muiTypeStyle(theme, 'h6'))}
+        {renderTextChildren(navigationTitle, words)}
       </View>
     );
   }
   return (
-    <RNText {...heading} numberOfLines={1} style={look}>
+    <RNText {...heading} numberOfLines={1} style={[words, styles.title, fillTitle ? styles.fill : null]}>
       {navigationTitle}
     </RNText>
   );

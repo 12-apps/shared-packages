@@ -84,4 +84,19 @@ describe('ThemeScope (native)', () => {
     rerender(tree());
     expect(tinted).toHaveBeenCalledTimes(1);
   });
+
+  it('follows the theme around when it changes', () => {
+    const same = (outer: ThemeScopeOuter): ThemeScopeOuter => outer;
+    const tree = (around: typeof page): React.JSX.Element => (
+      <UiProvider theme={around}>
+        <ThemeScope theme={same}>
+          <Probe id="scoped" />
+        </ThemeScope>
+      </UiProvider>
+    );
+    const { rerender } = render(tree(page));
+    expect(screen.getByTestId('scoped')).toHaveTextContent('light:#1565c0');
+    rerender(tree(tv));
+    expect(screen.getByTestId('scoped')).toHaveTextContent('dark:#00897b');
+  });
 });

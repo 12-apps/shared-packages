@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { stackedPanelWidthPx } from './StackedModal.metrics';
 import { ModalStackProvider, StackedModal } from './StackedModal.native';
 import type { StackedModalProps } from './StackedModal.types';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
 
 const panel = (props: Partial<StackedModalProps> = {}): React.JSX.Element => (
   <ModalStackProvider>
@@ -40,6 +42,16 @@ describe('StackedModal fillTitle (native)', () => {
     render(panel({ fillTitle: true, navigationTitle: <View testID="row" /> }));
     expect(css('p-title')).toMatchObject({ display: 'flex', flexGrow: '1' });
     expect(screen.getByRole('heading', { level: 2 })).toContainElement(screen.getByTestId('row'));
+  });
+
+  it('inks the words of a node with the theme, as it does a plain title', () => {
+    render(
+      <UiProvider theme={createUiTheme({ mode: 'dark' })}>
+        {panel({ fillTitle: true, navigationTitle: <>Order {12}</> })}
+      </UiProvider>,
+    );
+    const ink = getComputedStyle(screen.getByText(/Order/)).color;
+    expect(ink).toBe('rgb(255, 255, 255)');
   });
 
   it('leaves the title as wide as its words otherwise', () => {
