@@ -46,33 +46,35 @@ function StrengthPill({ word, strength, animated }: { word: string; strength: nu
   const paint = pillPaint(theme, tonePalette(theme, strengthTone(strength)));
   const chip = CHIP_SIZES.small;
   return (
-    <View testID="strength-pill" style={[styles.pill, { minHeight: chip.height * fontScale, borderRadius: CHIP_RADIUS, borderColor: paint.line }]}>
+    <View style={styles.pillBox}>
       <Animated.View
         testID="strength-pill-tint"
         style={[StyleSheet.absoluteFill, { borderRadius: CHIP_RADIUS, backgroundColor: paint.wash }, breath]}
       />
-      <View style={{ marginLeft: chip.iconMarginLeft, marginRight: chip.iconMarginRight }}>
-        <Icon
-          glyph={PILL_GLYPHS[strengthGlyph(strength)]}
-          size={chip.iconSize * fontScale}
-          color={theme.palette.text.secondary}
-        />
+      <View testID="strength-pill" style={[styles.pill, { minHeight: chip.height * fontScale, borderRadius: CHIP_RADIUS, borderColor: paint.line }]}>
+        <View style={{ marginLeft: chip.iconMarginLeft, marginRight: chip.iconMarginRight }}>
+          <Icon
+            glyph={PILL_GLYPHS[strengthGlyph(strength)]}
+            size={chip.iconSize * fontScale}
+            color={theme.palette.text.secondary}
+          />
+        </View>
+        <Text
+          style={[
+            muiTypeStyle(theme, 'body2'),
+            styles.shrink,
+            {
+              fontSize: CHIP_FONT_SIZE,
+              letterSpacing: 0,
+              paddingHorizontal: chip.labelPadding,
+              fontWeight: `${PILL.fontWeight}`,
+              color: paint.word,
+            },
+          ]}
+        >
+          {word}
+        </Text>
       </View>
-      <Text
-        style={[
-          muiTypeStyle(theme, 'body2'),
-          styles.shrink,
-          {
-            fontSize: CHIP_FONT_SIZE,
-            letterSpacing: 0,
-            paddingHorizontal: chip.labelPadding,
-            fontWeight: `${PILL.fontWeight}`,
-            color: paint.word,
-          },
-        ]}
-      >
-        {word}
-      </Text>
     </View>
   );
 }
@@ -295,6 +297,8 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' },
   status: { maxWidth: '100%' },
   pill: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, maxWidth: '100%' },
+  // The tint is behind the pill, not in it: React Native paints a border under what the box holds.
+  pillBox: { maxWidth: '100%' },
   shrink: { flexShrink: 1 },
   /** Beside words that wrap, react-native-web would shrink the icon. */
   whole: { flexShrink: 0 },

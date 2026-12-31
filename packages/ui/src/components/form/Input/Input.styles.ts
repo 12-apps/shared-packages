@@ -25,7 +25,7 @@ import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { edgeOnPaint, gradientSeen, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, gradientSeen, iconOnPaint, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
 import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -186,9 +186,9 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
   }
 };
 
-/** The tint of a disabled gradient field ({@link disabledGround}). Written after the tint of every other state. */
+/** The tint of a disabled gradient field ({@link disabledGround}). Written after the tint of every other state, and in the same box: the `background` shorthand would paint it under the border too. */
 export const disabledGradient = (theme: Theme): CSSObject => ({
-  '&.Mui-disabled': { background: roleGradient(INPUT_GRADIENT.angleDeg, ...disabledFieldTints(theme, disabledGround(theme, 'gradient'))) },
+  '&.Mui-disabled': { backgroundImage: roleGradient(INPUT_GRADIENT.angleDeg, ...disabledFieldTints(theme, disabledGround(theme, 'gradient'))) },
 });
 
 /** The 135° fill between the two brand hues, in one state. */
@@ -296,17 +296,21 @@ export const fieldPaints = (theme: Theme, variant?: InputVariant): Paints => [
 ];
 
 /**
- * The words of a field with no tone inside a filled `Box`: the value and what sits beside it on what the field `paints`,
+ * The words of a field with no tone inside a filled `Box`: the value and what sits beside it, icons too, on what the field `paints`,
  * the label half on that, and the helper text on the fill. Anywhere else MUI's own inks are the theme's, so nothing is
  * written. A `floating` label brings a paper of its own when it lifts, and keeps MUI's ink there. A disabled field keeps
  * MUI's; the rules of error and warning win over these, and `FieldLabel` holds the focused label.
  */
 const wordsOnFill = (theme: Theme, paints: Paints, floating?: boolean): CSSObject => {
   const { primary, secondary } = theme.palette.text;
+  const { active } = theme.palette.action;
+  const icon = iconOnPaint(theme, active, paints);
   const [value, side, label, helper] = [wordOnPaint(theme, primary, paints), wordOnPaint(theme, secondary, paints), labelOnPaint(theme, secondary, paints), wordHere(theme, 'secondary')];
-  if (value === primary && [side, label, helper].every((ink) => ink === secondary)) return {};
+  if (value === primary && icon === active && [side, label, helper].every((ink) => ink === secondary)) return {};
   return {
     '& .MuiInputBase-root:not(.Mui-disabled)': { color: value },
+    '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root': { color: icon },
+    '& .MuiInputAdornment-root > .MuiIconButton-root:not(.Mui-disabled, [class*="MuiIconButton-color"]), & .MuiAutocomplete-clearIndicator:not(.Mui-disabled)': { color: icon },
     '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: side },
     '& .MuiInputLabel-root:not(.Mui-disabled, .Mui-focused)': { color: label },
     '& .MuiFormHelperText-root:not(.Mui-disabled)': { color: helper },

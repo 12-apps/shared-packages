@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { muiFilledDisabled, muiFilledStyles, muiFilledTint } from './focused-label';
 import { frostedCorners, frostedPaper, paperCorners } from './frosted-paper';
 import { activeEdge, disabledWordStyles, errorEdge, errorWordStyles, placeholderStyles } from './Input/Input.styles';
+import { underlineStyles } from './Input/Input.underline';
 
 import { type DisabledGround, disabledFieldTints } from '../../tokens/disabled-field';
 import { fieldEdge } from '../../tokens/field-edge';
@@ -41,10 +42,16 @@ const errorEdgeStyles = (theme: Theme, field?: string): CSSObject => {
   return { [field === 'frosted' ? root : `${root} fieldset`]: { borderColor: errorEdge(theme, paintsOf(theme, field)) } };
 };
 
+/** The underline of MUI's own `filled` field, on the grey it paints. */
+const muiUnderline = (theme: Theme): CSSObject => {
+  const tints = (state: 'rest' | 'hover' | 'focused'): string[] => [muiFilledTint(theme, state === 'hover' ? 'hover' : 'rest')];
+  return { '& .MuiFilledInput-root': underlineStyles(theme, { tints, disabled: muiFilledDisabled(theme) }) };
+};
+
 /** The words a MUI text field draws itself, held on what it paints (and MUI's own grey, where that gives way): its value and placeholder, and its label and helper text. `field` is its MUI variant, or `frosted`. `FieldLabel` holds the focused label. */
 export const fieldWordStyles = (theme: Theme, field?: string): CSSObject[] => {
   const paints = paintsOf(theme, field);
-  return [...(field === 'filled' ? [muiFilledStyles(theme)] : []), placeholderStyles(theme, paints), errorWordStyles(theme, paints), errorEdgeStyles(theme, field), disabledWordStyles(theme, disabledGroundOf(theme, field))];
+  return [...(field === 'filled' ? [muiFilledStyles(theme), muiUnderline(theme)] : []), placeholderStyles(theme, paints), errorWordStyles(theme, paints), errorEdgeStyles(theme, field), disabledWordStyles(theme, disabledGroundOf(theme, field))];
 };
 
 /** The pane of a disabled field, where the one of its other states gave way. Written after them. */
