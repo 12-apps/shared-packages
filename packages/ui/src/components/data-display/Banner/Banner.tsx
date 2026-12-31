@@ -18,6 +18,7 @@ import type { BannerProps, BannerVariant } from './Banner.types';
 import { bannerNotice, labelOnNotice, type Notice, solidOnNotice } from '../../../tokens/notice';
 import { rem } from '../../../tokens/relative';
 import { OnPage } from '../../../platform/on-page';
+import { plainButtonPress } from '../../form/Button/Button.styles';
 
 
 
@@ -117,15 +118,20 @@ const actionPaint = (theme: Theme, variant: BannerVariant, notice: Notice, actio
     // Colour only. The banner itself moves nothing under a pointer, and an
     // action that lifts inside one that does not is the inconsistency a
     // reader notices without being able to name it (FUT-1458).
-    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover } };
+    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover }, ...plainButtonPress(theme, 'solid', { backgroundColor: fill, color: ink }) };
   }
   if (actionVariant === 'secondary') {
     const edge = notice.inks.hover.mark;
     // The banner's own words, whose ink follows each of its states; under its own wash, the one held there.
-    return { borderColor: edge, color: 'inherit', '&:hover': { color: notice.inks.hover.control, backgroundColor: notice.controlWash, borderColor: edge } };
+    return {
+      borderColor: edge,
+      color: 'inherit',
+      '&:hover': { color: notice.inks.hover.control, backgroundColor: notice.controlWash, borderColor: edge },
+      ...plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' }),
+    };
   }
   const { ink, wash, border } = labelOnNotice(theme, theme.palette.primary.main, notice);
-  return { borderColor: border, color: ink, '&:hover': { backgroundColor: wash } };
+  return { borderColor: border, color: ink, '&:hover': { backgroundColor: wash }, ...plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: ink }) };
 };
 
 const BannerActionButton: React.FC<{

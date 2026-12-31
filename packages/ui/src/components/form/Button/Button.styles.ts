@@ -12,6 +12,7 @@ import { lengthCss } from '../../layout/Box/box-px-css';
 import type { TextSize } from '../../typography/Text/Text.base';
 import { textStepOf } from '../../typography/Text/Text.metrics';
 import { glowBrightness } from './Button.hover';
+import { pressRippleStyles, quietPressStyles } from './Button.ripple';
 import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
 
@@ -329,3 +330,13 @@ export const buttonShape =
     flex: shape.flex,
     ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
   });
+
+/**
+ * The press of a plain MUI button that paints itself, such as an action on a Banner or a toast: the
+ * library Button's own (FUT-8233). A filled one takes its ripple under the label, moving the fill away
+ * from it; any other keeps its rest colours under a ring.
+ */
+export const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
+  variant === 'solid'
+    ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color, backgroundColor) }
+    : quietPressStyles(theme, variant, { backgroundColor, color });
