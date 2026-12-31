@@ -1,4 +1,5 @@
-import type { AdapterCallContext, AdapterTokenCache, OutboundResult } from "./adapter";
+import type { AdapterCallContext, OutboundResult } from "./adapter";
+import type { AdapterTokenCache } from "./token-cache-port";
 import type { MarketplaceProvider } from "./types";
 
 /**
@@ -47,24 +48,49 @@ export function singleFlightToken(
   return answer;
 }
 
+/** Run the purchase of `key` alone, in this process and in every other the cache is shared with. */
+export async function aloneBuying<T>(tokens: AdapterTokenCache, key: string, buy: () => Promise<T>): Promise<T> {
+  return tokens.inTurn ? tokens.inTurn(key, buy) : buy();
+}
+
+/** Forget `token` under `key`, unless another call or process already replaced it. */
+export async function forgetToken(tokens: AdapterTokenCache, key: string, token: string): Promise<void> {
+  if ((await tokens.get(key))?.token === token) await tokens.delete(key);
+}
+
 /**
  * The token under `key`: the cached one while it is valid, else one `buy`
- * (shared by every concurrent ask), cached until its `expiresAt`. A refusal
- * or a retry is answered as is and caches nothing.
+ * (shared by every concurrent ask, in every process), cached until its
+ * `expiresAt`. A refusal or a retry is answered as is and caches nothing.
+ * `boughtSince` asks for one bought at or after that instant: what a token can
+ * do may be fixed when it is bought.
  */
-export function cachedToken(
+export async function cachedToken(
   ctx: Pick<AdapterCallContext, "tokens" | "now">,
   key: string,
   buy: () => Promise<TokenPurchase>,
+  options: { boughtSince?: number } = {},
 ): Promise<{ token: string } | OutboundResult> {
-  const cached = ctx.tokens.get(key);
-  if (cached && cached.expiresAt > ctx.now.getTime()) return Promise.resolve({ token: cached.token });
-  return singleFlightToken(ctx.tokens, key, async () => {
-    const bought = await buy();
-    if (!("token" in bought)) return bought;
-    ctx.tokens.set(key, { token: bought.token, expiresAt: bought.expiresAt });
-    return { token: bought.token };
-  });
+  const now = ctx.now.getTime();
+  const usable = async (): Promise<{ token: string } | null> => {
+    const held = await ctx.tokens.get(key);
+    if (!held || held.expiresAt <= now) return null;
+    if (options.boughtSince !== undefined && (held.boughtAt === undefined || held.boughtAt < options.boughtSince)) return null;
+    return { token: held.token };
+  };
+  const cached = await usable();
+  if (cached) return cached;
+  return singleFlightToken(ctx.tokens, key, () =>
+    aloneBuying(ctx.tokens, key, async () => {
+      // Bought by whoever held the turn before.
+      const meanwhile = await usable();
+      if (meanwhile) return meanwhile;
+      const bought = await buy();
+      if (!("token" in bought)) return bought;
+      await ctx.tokens.set(key, { token: bought.token, expiresAt: bought.expiresAt, boughtAt: now });
+      return { token: bought.token };
+    }),
+  );
 }
 
 /**

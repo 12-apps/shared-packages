@@ -7,7 +7,7 @@ import {
 } from "../core/adapter";
 import type { LinkResult } from "../core/linking-port";
 import type { MerchantInterruption, MerchantInterruptionInput, RemovalOutcome } from "../core/merchant-port";
-import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
+import { IFOOD_API, sendAsStore } from "./token";
 
 /**
  * iFood's Merchant API INTERRUPTIONS, the calls both of their users make:
@@ -35,20 +35,20 @@ export async function call(
   ctx: AdapterCallContext,
   request: Omit<MarketplaceHttpRequest, "headers"> & { json?: unknown },
 ): Promise<MarketplaceHttpResponse | Settled> {
-  const auth = await bearer(ctx);
-  if (!("token" in auth)) return auth.kind === "accepted" ? { kind: "retry", reason: "unexpected token answer" } : auth;
-  const response = await ctx.http({
-    method: request.method,
-    url: request.url,
-    headers: {
-      Authorization: `Bearer ${auth.token}`,
-      ...(request.json === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(request.json === undefined ? {} : { body: JSON.stringify(request.json) }),
-  });
-  // A 401 is a token that went stale under us: forget it, and the retry fetches another.
+  const response = await sendAsStore(ctx, (token) =>
+    ctx.http({
+      method: request.method,
+      url: request.url,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(request.json === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(request.json === undefined ? {} : { body: JSON.stringify(request.json) }),
+    }),
+  );
+  if ("kind" in response) return response.kind === "accepted" ? { kind: "retry", reason: "unexpected token answer" } : response;
+  // A 401 is a token that went stale under us: it is forgotten, and the retry fetches another.
   if (response.status !== 401) return response;
-  ctx.tokens.delete(ifoodTokenKey(ctx));
   return { kind: "retry", reason: "iFood refused the token" };
 }
 

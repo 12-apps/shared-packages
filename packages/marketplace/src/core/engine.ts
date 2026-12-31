@@ -58,12 +58,8 @@ import {
 } from "./fetch-order";
 import { expireLapsed } from "./expiry-sweep";
 import { sweepOutbound, type OutboundSweepResult } from "./outbound-sweep";
-import type {
-  AdapterTokenCache,
-  CancellationReason,
-  MarketplaceAdapter,
-  OutboundOrderRef,
-} from "./adapter";
+import type { CancellationReason, MarketplaceAdapter, OutboundOrderRef } from "./adapter";
+import type { AdapterTokenCache } from "./token-cache-port";
 import { listRetryableInboxEvents, type PendingInboxEvent } from "./inbox";
 import { ingestMarketplaceOrder, type IngestResult, type IngestSettings } from "./ingest";
 import {
@@ -103,6 +99,7 @@ import {
 import type { EngineContext, MarketplaceEngineConfig } from "./ports";
 import { createAdapterRegistry, suggestReason } from "./registry";
 import { readOrderStates, type MarketplaceOrderState } from "./state";
+import { sharedTokenCache } from "./token-store";
 import type { MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
 /** Everything the mounted engine can do, with the ports and adapters bound in. */
@@ -317,7 +314,7 @@ export interface MarketplaceEngine
 export function createMarketplaceEngine(config: MarketplaceEngineConfig): MarketplaceEngine {
   const { adapters, ...ports } = config;
   const registry = createAdapterRegistry(adapters);
-  const tokens: AdapterTokenCache = new Map();
+  const tokens: AdapterTokenCache = ports.tokenStore ? sharedTokenCache({ ...ports, tokenStore: ports.tokenStore }) : new Map();
   const ctx: EngineContext = { ports, registry, tokens };
 
   return {

@@ -205,10 +205,10 @@ async function environmentOf(
   ctx: EngineContext,
   clientId: string,
   provider: string,
-): Promise<{ environment: OutboundConnection["environment"] } | { missing: string }> {
+): Promise<Pick<OutboundConnection, "environment" | "merchantId"> | { missing: string }> {
   try {
     const connection = await readOutboundConnection(ctx, clientId, provider);
-    return connection ? { environment: connection.environment } : { missing: "no credentials on file" };
+    return connection ? { environment: connection.environment, merchantId: connection.merchantId } : { missing: "no credentials on file" };
   } catch (error) {
     return { missing: `credentials do not open: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -295,7 +295,8 @@ export async function logisticsCallContext(ctx: EngineContext, clientId: string,
   if ("missing" in connection) return connection.missing;
   const app = await logisticsAppOf(ctx, provider, connection.environment);
   if (!app) return "no Logistics app credentials are configured";
-  return { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), environment: connection.environment, credentials: app };
+  const { environment, merchantId } = connection;
+  return { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), environment, credentials: app, ...(merchantId === undefined ? {} : { merchantId }) };
 }
 
 /** An earlier step FAILED: fail what this run still holds of the chain, so the sweep stops re-queuing it. */

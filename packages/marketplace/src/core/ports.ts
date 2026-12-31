@@ -1,5 +1,6 @@
 import type { AdapterRegistry } from "./registry";
-import type { AdapterTokenCache, MarketplaceAdapter, MarketplaceHttp, StatusStep } from "./adapter";
+import type { MarketplaceAdapter, MarketplaceHttp, StatusStep } from "./adapter";
+import type { AdapterTokenCache } from "./token-cache-port";
 import type { CatalogueImage, CatalogueItem, CatalogueItemsOptions } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
@@ -16,6 +17,7 @@ import type {
   MarketplaceAdmission, MarketplaceAdmissionResult,
   MarketplaceOrderSummary, MarketplaceRefusal, ResolvedOrderLine,
 } from "./order-types";
+import type { MarketplaceTokenStore } from "./token-store";
 import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
 export type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
@@ -345,6 +347,7 @@ export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, Marketp
   transaction: <T>(fn: (db: MarketplaceDb) => Promise<T>) => Promise<T>;
   order: MarketplaceOrderPort;
   secrets: MarketplaceSecretsPort;
+  tokenStore?: MarketplaceTokenStore; // OPTIONAL (FUT-9608): one store of access tokens for every process of the host (ADOPTING.md §9.2).
   /** The only way the engine reaches a marketplace. Tests answer it with a fake. */
   http: MarketplaceHttp;
   enqueue: MarketplaceEnqueuePort;
@@ -370,10 +373,7 @@ export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, Marketp
    * only given up on after `OUTBOUND_GIVE_UP_MS`.
    */
   cancellationWindowMs?: number;
-  /**
-   * OPTIONAL. The host's catalogue, for publishing products to a marketplace's
-   * catalogue. Absent: every catalogue call answers `UNSUPPORTED`.
-   */
+  /** OPTIONAL. The host's catalogue, to publish products from. Absent: every catalogue call answers `UNSUPPORTED`. */
   catalogue?: MarketplaceCataloguePort;
   appCredentials?: MarketplaceAppCredentialsPort; // OPTIONAL. The software's own app, to link a store (FUT-5613).
   /** The acceptance window a connection gets when it does not state its own. */

@@ -11,7 +11,7 @@ import type {
   NormalizedDisputeEvent,
 } from "../core/dispute-port";
 import { asString, firstDate, firstString, httpsUrls, pick } from "../core/payload-read";
-import { IFOOD_API, withIfoodToken } from "./outbound";
+import { IFOOD_API, withIfoodToken } from "./token";
 
 /**
  * iFood's Negotiation Platform ("Plataforma de Negociação", handshake

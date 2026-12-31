@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../core/adapter";
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
 import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Harness } from "./harness";
+import { createMemoryDb } from "./memory-db";
+import { sharedTokenStore } from "./shared-token-store";
 
 /**
  * Linking a store through the software's own iFood app (FUT-5613), end to end
@@ -278,6 +280,25 @@ describe("a linked connection's calls", () => {
     const refreshes = http.requests.slice(before).filter((request) => request.url.includes("/oauth/token"));
     expect(refreshes.map(form)).toEqual([{ grantType: "refresh_token", clientId: "app-id", clientSecret: "app-secret", refreshToken: "refresh-1" }]);
     expect(opened(h, h.memory.tables.marketplaceIntegration.rows[0]?.credentials).refreshToken).toBe("refresh-2");
+  });
+
+  it("spends a refresh token once for two processes that ask at once (FUT-9608)", async () => {
+    const token = (request: MarketplaceHttpRequest): MarketplaceHttpResponse => {
+      const generation = form(request).grantType === "refresh_token" ? 1 : 0;
+      return { status: 200, body: JSON.stringify({ accessToken: `access-${generation}`, expiresIn: 21600, refreshToken: `refresh-${generation}` }) };
+    };
+    const http = ifood({ token });
+    const store = createMemoryDb();
+    const { store: tokenStore } = sharedTokenStore();
+    const [web, worker] = [0, 1].map(() => createHarness({ codeLinking: true, http, appCredentials, store, tokenStore })) as [Harness, Harness];
+    await linked(web);
+    for (const h of [web, worker]) h.setNow(new Date(h.clock.at.getTime() + 21_600_000));
+
+    const reads = await Promise.all([web, worker].map((h) => h.engine.readCatalogue({ clientId: TENANT, provider: "IFOOD" })));
+
+    expect(http.requests.filter((request) => form(request).grantType === "refresh_token")).toHaveLength(1);
+    expect(reads[1]).toEqual(reads[0]);
+    expect(http.requests.slice(-2).map((request) => request.headers.Authorization)).toEqual(["Bearer access-1", "Bearer access-1"]);
   });
 
   it("marks the connection FAILED when iFood no longer honours the refresh token", async () => {

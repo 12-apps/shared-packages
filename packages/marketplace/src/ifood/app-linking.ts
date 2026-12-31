@@ -2,7 +2,7 @@ import type { AdapterCallContext, MarketplaceHttpResponse } from "../core/adapte
 import { outboundResultOf } from "../core/adapter";
 import type { AppLinkCallContext, LinkResult, LinkedMerchant, MarketplaceAppLinking } from "../core/linking-port";
 import { asString, pick } from "../core/payload-read";
-import { IFOOD_API, withIfoodToken } from "./outbound";
+import { IFOOD_API, withIfoodToken, type IfoodTokenAge } from "./token";
 
 /**
  * iFood's CENTRALIZED-APP linking, the wire format only (FUT-5798).
@@ -20,7 +20,10 @@ import { IFOOD_API, withIfoodToken } from "./outbound";
  *   Neither carries a CNPJ.
  *
  * The token is the one every outbound call of the app uses, from the same
- * cache key: bought once, renewed only when expired or answered 401.
+ * cache key. It carries the stores that authorized the app when it was bought
+ * (`./token`), so the LIST asks for one no older than {@link LINK_TOKEN_MS}
+ * and leaves it there: every process's next call speaks for the new store too
+ * (FUT-9608).
  *
  * ESTIMATED, not settled by iFood's pages: the address fields' names
  * (`street`/`streetName`, `number`/`streetNumber`, `district`/`neighborhood`),
@@ -30,6 +33,8 @@ import { IFOOD_API, withIfoodToken } from "./outbound";
 const MERCHANTS_URL = `${IFOOD_API}/merchant/v1.0/merchants`;
 /** One page of the merchant list; iFood's documented default. */
 const MERCHANT_PAGE_SIZE = 100;
+/** How old a token the list may be asked with: checks that come together buy one. */
+const LINK_TOKEN_MS = 10_000;
 /** A ceiling on pages read, so a misbehaving answer cannot loop. */
 const MAX_MERCHANT_PAGES = 20;
 /** Where a store authorizes the software's app: the Portal do Parceiro's apps page. */
@@ -52,10 +57,12 @@ const adapterContext = (ctx: AppLinkCallContext): AdapterCallContext => ({
 });
 
 /** One GET with the app's token; its 2xx body read by `read`. */
-async function get<T>(ctx: AppLinkCallContext, url: string, read: (body: unknown) => T | null): Promise<LinkResult<T>> {
+async function get<T>(ctx: AppLinkCallContext, url: string, read: (body: unknown) => T | null, age: IfoodTokenAge = {}): Promise<LinkResult<T>> {
   try {
-    const response = await withIfoodToken(adapterContext(ctx), (token) =>
-      ctx.http({ method: "GET", url, headers: { Authorization: `Bearer ${token}` } }),
+    const response = await withIfoodToken(
+      adapterContext(ctx),
+      (token) => ctx.http({ method: "GET", url, headers: { Authorization: `Bearer ${token}` } }),
+      age,
     );
     if (response === null) return { kind: "refused", status: 401, message: "iFood refused the app's token" };
     if ("kind" in response) return response.kind === "accepted" ? { kind: "retry", reason: "no answer" } : response;
@@ -100,8 +107,9 @@ export function ifoodAddressLine(body: unknown): string | null {
 /** Every store the app may act for, page by page until a short page. */
 async function listMerchants(ctx: AppLinkCallContext): Promise<LinkResult<LinkedMerchant[]>> {
   const all: LinkedMerchant[] = [];
+  const age = { boughtSince: ctx.now.getTime() - LINK_TOKEN_MS };
   for (let page = 1; page <= MAX_MERCHANT_PAGES; page += 1) {
-    const answer = await get(ctx, `${MERCHANTS_URL}?page=${page}&size=${MERCHANT_PAGE_SIZE}`, merchantsOf);
+    const answer = await get(ctx, `${MERCHANTS_URL}?page=${page}&size=${MERCHANT_PAGE_SIZE}`, merchantsOf, age);
     if (answer.kind !== "ok") return answer;
     all.push(...answer.value);
     if (answer.value.length < MERCHANT_PAGE_SIZE) break;

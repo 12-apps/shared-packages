@@ -7,7 +7,7 @@ import type {
 } from "../core/courier-port";
 import { firstDate, firstString, pick } from "../core/payload-read";
 import type { MarketplaceCourier, MarketplaceCourierStep, MarketplaceCourierVehicle, NormalizedCourierEvent } from "../core/types";
-import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
+import { IFOOD_API, sendAsStore } from "./token";
 
 /**
  * iFood's own fleet (FUT-5665), both halves: the courier events of iFood's
@@ -109,19 +109,19 @@ async function call(
   ctx: AdapterCallContext,
   request: { method: "GET" | "POST"; url: string; body?: unknown },
 ): Promise<{ status: number; body: string } | { kind: "refused"; status: number; message: string; own?: true } | { kind: "retry"; reason: string }> {
-  const auth = await bearer(ctx);
-  if (!("token" in auth)) return auth.kind === "accepted" ? { kind: "retry", reason: "no token" } : auth;
-  const response = await ctx.http({
-    method: request.method,
-    url: request.url,
-    headers: {
-      Authorization: `Bearer ${auth.token}`,
-      ...(request.body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
-  });
+  const response = await sendAsStore(ctx, (token) =>
+    ctx.http({
+      method: request.method,
+      url: request.url,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(request.body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
+    }),
+  );
+  if ("kind" in response) return response.kind === "accepted" ? { kind: "retry", reason: "no token" } : response;
   if (response.status !== 401) return response;
-  ctx.tokens.delete(ifoodTokenKey(ctx));
   return { kind: "retry", reason: "iFood refused the token" };
 }
 

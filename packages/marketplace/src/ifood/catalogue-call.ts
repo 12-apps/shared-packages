@@ -1,6 +1,6 @@
 import { outboundResultOf, type MarketplaceHttpResponse, type OutboundResult } from "../core/adapter";
 import type { CategoryCallContext } from "../core/category-sync-port";
-import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
+import { IFOOD_API, sendAsStore } from "./token";
 
 /** One authenticated call to iFood's Catalog API v2.0, and how its answer reads (FUT-4768; split out of `./catalogue.ts`). */
 
@@ -17,19 +17,19 @@ export async function call(
   path: string,
   body?: unknown,
 ): Promise<MarketplaceHttpResponse | Failure> {
-  const auth = await bearer(ctx);
-  if (!("token" in auth)) return auth.kind === "accepted" ? { kind: "retry", reason: "unexpected token answer" } : auth;
-  const response = await ctx.http({
-    method,
-    url: catalogUrl(ctx.externalMerchantId, path),
-    headers: {
-      Authorization: `Bearer ${auth.token}`,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const response = await sendAsStore({ ...ctx, merchantId: ctx.externalMerchantId }, (token) =>
+    ctx.http({
+      method,
+      url: catalogUrl(ctx.externalMerchantId, path),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  );
+  if ("kind" in response) return response.kind === "accepted" ? { kind: "retry", reason: "unexpected token answer" } : response;
   if (response.status !== 401) return response;
-  ctx.tokens.delete(ifoodTokenKey(ctx));
   return { kind: "retry", reason: "iFood refused the token" };
 }
 

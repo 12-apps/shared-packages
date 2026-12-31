@@ -4,6 +4,7 @@ import {
   type AdapterCallContext,
   type OutboundResult,
 } from "../core/adapter";
+import { forgetToken } from "../core/adapter-token";
 import type { MarketplaceAvailability, StorePauseRequest, StorePauseResult } from "../core/pause-port";
 import { RAPPI_PROVIDER } from "./normalize";
 import { bearer, trimmed, type RappiHosts } from "./outbound";
@@ -76,7 +77,7 @@ export function rappiSetStoreEnabled(
       body: JSON.stringify({ stores: [{ store_id: storeId, is_enabled: enabled }] }),
     });
     if (response.status === 401) {
-      ctx.tokens.delete(tokenKey(ctx));
+      await forgetToken(ctx.tokens, tokenKey(ctx), auth.token);
       return { kind: "retry", reason: "Rappi refused the token" };
     }
     const result = outboundResultOf(response);

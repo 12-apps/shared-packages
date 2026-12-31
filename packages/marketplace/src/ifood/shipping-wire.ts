@@ -1,6 +1,7 @@
 import type { AdapterCallContext } from "../core/adapter";
+import { forgetToken } from "../core/adapter-token";
 import { pick } from "../core/payload-read";
-import { IFOOD_API, ifoodTokenKey, withIfoodToken } from "./outbound";
+import { IFOOD_API, IFOOD_TOKEN_URL, ifoodTokenKey, withIfoodToken } from "./token";
 
 /**
  * The wire half every iFood SHIPPING call shares (FUT-5667, FUT-5666): the
@@ -190,11 +191,11 @@ function failureOf(method: "GET" | "POST", status: number, body: string): IfoodS
 }
 
 /** Forget a cached token that expires within the homologation's 5-minute window. A linked grant renews itself. */
-function renewAhead(ctx: AdapterCallContext): void {
+async function renewAhead(ctx: AdapterCallContext): Promise<void> {
   if (ctx.grant) return;
   const key = ifoodTokenKey(ctx);
-  const cached = ctx.tokens.get(key);
-  if (cached && cached.expiresAt - ctx.now.getTime() <= IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS) ctx.tokens.delete(key);
+  const cached = await ctx.tokens.get(key);
+  if (cached && cached.expiresAt - ctx.now.getTime() <= IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS) await forgetToken(ctx.tokens, key, cached.token);
 }
 
 interface ShippingRequest {
@@ -245,11 +246,25 @@ export async function shippingCancellableRead(ctx: AdapterCallContext, url: stri
   return failureOf("GET", exchange.status, exchange.body);
 }
 
+const NO_GRANT = "iFood token request got no answer";
+
+/** The context with a lost token grant said in fixed words: a host client's error text can carry a URL or a body. */
+const quietGrant = (ctx: AdapterCallContext): AdapterCallContext => ({
+  ...ctx,
+  http: async (request) => {
+    try {
+      return await ctx.http(request);
+    } catch (error) {
+      throw request.url === IFOOD_TOKEN_URL ? new Error(NO_GRANT) : error;
+    }
+  },
+});
+
 async function shippingExchange(ctx: AdapterCallContext, request: ShippingRequest): Promise<ShippingExchange> {
   let sent = false;
   try {
-    renewAhead(ctx);
-    const response = await withIfoodToken(ctx, async (token) => {
+    await renewAhead(ctx);
+    const response = await withIfoodToken(quietGrant(ctx), async (token) => {
       sent = true;
       const answer = await ctx.http({
         method: request.method,
@@ -272,7 +287,7 @@ async function shippingExchange(ctx: AdapterCallContext, request: ShippingReques
   } catch {
     // Fixed reasons: a host client's error text can carry a URL or an answer body.
     if (sent && request.method === "POST") return { kind: "uncertain", reason: "iFood Shipping request sent, no answer" };
-    return { kind: "retry", reason: sent ? "iFood Shipping read got no answer" : "iFood token request got no answer" };
+    return { kind: "retry", reason: sent ? "iFood Shipping read got no answer" : NO_GRANT };
   }
 }
 

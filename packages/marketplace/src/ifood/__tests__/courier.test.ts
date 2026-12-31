@@ -5,6 +5,7 @@ import type { AdapterCallContext, MarketplaceHttpRequest, MarketplaceHttpRespons
 import { IFOOD_ADAPTER_COPY_EN_US } from "../en-US";
 import { IFOOD_COURIER, IFOOD_COURIER_NAME_MAX } from "../courier";
 import { ifoodPlacedWithMoney } from "./fixtures";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /**
  * iFood's own fleet (FUT-5665), the adapter's half: the courier events of
@@ -169,7 +170,7 @@ describe("validatePickupCode", () => {
 
     const stale = context(() => ({ status: 401, body: "" }));
     expect(await IFOOD_COURIER.validatePickupCode(stale.ctx, ORDER, { code: "1" })).toMatchObject({ kind: "retry" });
-    expect(stale.ctx.tokens.size).toBe(0);
+    expect(tokenKeys(stale.ctx.tokens)).toEqual([]);
   });
 });
 

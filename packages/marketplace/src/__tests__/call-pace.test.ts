@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { AdapterTokenCache } from "../core/adapter";
+import type { AdapterTokenCache } from "../core/token-cache-port";
 import { pacedCall, paceWaitMs } from "../core/call-pace";
 
 /** FUT-7704: one call per interval, a second ask answered at once and never sent. */
