@@ -46,10 +46,13 @@ export interface PaintedInk {
 
 const answers = remember<string>(500);
 
+/** The number an ink is held at. Under an opaque paint nothing of the brand around is left, and its words are a text's. */
+const numberFor = (theme: InkTheme, paints: Paints, as?: ContrastLevel): ContrastLevel =>
+  as ?? (fillOf(theme) && paints.flat().every(isTranslucent) ? theme.paintedOn?.as : undefined) ?? 'text';
+
 const calculated = (theme: InkTheme, { ink, paints = [], typed = ink, as, straddles, fades = 1 }: PaintedInk): string => {
   const around = groundPainted(theme);
-  // Under an opaque paint nothing of the brand around is left, and its words are a text's.
-  const number = as ?? (fillOf(theme) && paints.flat().every(isTranslucent) ? theme.paintedOn?.as : undefined) ?? 'text';
+  const number = numberFor(theme, paints, as);
   const min = resolveContrast(theme.contrast)[number];
   const seen = around.flatMap((bare) => [...(straddles ? [bare] : []), ...laidOn([bare], paints)].map((ground) => ({ bare, ground })));
   const reads = (shade: string, { bare, ground }: { bare: string; ground: string }, share = fades): number => {

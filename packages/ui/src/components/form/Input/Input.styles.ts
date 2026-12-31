@@ -20,7 +20,7 @@ import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
-import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWash, roleWord } from '../../../tokens/role-paint';
+import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleTint, roleWord } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
 
@@ -158,18 +158,11 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
   }
 };
 
-/** The two ends of the gradient fill, each a tint a word can lie on. */
-const gradientStops = ({ palette }: Theme, strength: number): [string, string] => [roleWash(palette.primary, strength), roleWash(palette.secondary, strength)];
-
 /**
- * A disabled gradient field keeps the see-through tint its disabled ink was read on: a solved tint is opaque, and the ink
- * fades into it. Written after the tint of every other state.
+ * The two ends of the gradient fill, see-through: the label lies half on it and half on what is around the field. The
+ * solved tint is opaque, and inside a filled `Box` no ink reads both on that pane and on the fill beside it.
  */
-export const disabledGradient = ({ palette }: Theme): CSSObject => ({
-  '&.Mui-disabled': {
-    background: roleGradient(INPUT_GRADIENT.angleDeg, ...[palette.primary, palette.secondary].map(({ main }) => glassOf({ color: main, share: INPUT_GRADIENT.fill.rest }))),
-  },
-});
+const gradientStops = ({ palette }: Theme, strength: number): [string, string] => [roleTint(palette.primary, strength), roleTint(palette.secondary, strength)];
 
 /** The 135° fill between the two brand hues, at one of its three strengths. */
 const gradientFill = (theme: Theme, strength: number): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, strength));
@@ -205,7 +198,6 @@ const gradientStyles = (theme: Theme): CSSObject => ({
       background: roleGradient(INPUT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
     },
   },
-  ...disabledGradient(theme),
 });
 
 /**

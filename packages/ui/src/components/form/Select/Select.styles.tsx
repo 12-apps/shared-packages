@@ -20,7 +20,7 @@ import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleGradient, roleHalo, roleTint } from '../../../tokens/role-paint';
-import { activeEdge, disabledGradient, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
+import { activeEdge, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -125,7 +125,6 @@ const gradientVariant = (theme: Theme): CSSObject => ({
       background: roleGradient(SELECT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
     },
   },
-  ...disabledGradient(theme),
 });
 
 /** Pick the variant style block for the outlined input. */

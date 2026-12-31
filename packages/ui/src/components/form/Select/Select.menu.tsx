@@ -73,6 +73,9 @@ function displayNaming(ariaLabel: string | undefined): SelectProps['SelectDispla
   return ariaLabel === undefined ? undefined : { 'aria-label': ariaLabel, 'aria-labelledby': undefined };
 }
 
+/** An empty field shows its placeholder where a label left down would lie. */
+const liftedOver = (placeholder?: string): true | undefined => (placeholder ? true : undefined);
+
 const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps>(
   (
     {
@@ -117,8 +120,7 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps
         data-testid={dataTestId}
       >
         {label && (
-          // An empty field shows its placeholder where a label left down would lie.
-          <FieldLabel id={labelId} htmlFor={selectId} shrink={placeholder ? true : undefined}>
+          <FieldLabel id={labelId} htmlFor={selectId} shrink={liftedOver(placeholder)}>
             {label}
           </FieldLabel>
         )}

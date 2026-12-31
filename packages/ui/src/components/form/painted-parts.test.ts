@@ -45,7 +45,7 @@ const worst = (ink: string, grounds: readonly string[]): number => Math.min(...g
 const keeps = (ink: string, typed: string, grounds: readonly string[], number: number): void => {
   for (const ground of grounds) expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(Math.min(number, exactSeen(typed, ground)) - 0.005);
 };
-const colourAt = (style: unknown, ...path: string[]): string => String(path.reduce<unknown>((at, key) => (at as Record<string, unknown>)[key], style));
+const colourAt = (style: unknown, ...keys: string[]): string => String(keys.reduce<unknown>((at, key) => (at as Record<string, unknown>)[key], style));
 
 describe('a part with a wash of its own in a filled Box', () => {
   it.each(cases)('reads a slot of a code on its pane: %s, %s, %s, solved %s', (...given) => {

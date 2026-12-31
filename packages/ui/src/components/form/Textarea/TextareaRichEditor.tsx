@@ -16,7 +16,8 @@ import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 
-import { boxPaints, engagedLine, errorWord, floatAnimation, focusRingStyles, getColorFromTheme, GLASS, paperGlass, placeholderWord, typedWord } from './Textarea.styles';
+import { boxPaints, engagedLine, errorWord, focusRingStyles, getColorFromTheme, GLASS, paperGlass, placeholderWord, typedWord } from './Textarea.styles';
+import { toolbarButtonStyles, toolbarStyles } from './Textarea.toolbar.styles';
 import type { RichEditorToolbarCopy } from '../../../copy';
 import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../en-US.form';
 
@@ -25,74 +26,14 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { rem, rems } from '../../../tokens/relative';
-import { roleWash, roleWashWord } from '../../../tokens/role-paint';
 
 /** The share of the paper the editor shows under the pointer where it is not glass. */
 const EDITOR_HOVER = 0.9;
 
-/** The wash of a format that applies at the caret, and of a button under the pointer. */
-const BUTTON_WASH = { active: 0.1, hover: 0.15 } as const;
-
-/** The icons on a glass toolbar, which the fill around shows through: held on the pane, and on a button's washes over it. */
-const iconsOnGlass = (theme: Theme) => {
-  const { primary, text } = theme.palette;
-  const pane = paperGlass(theme, GLASS.rest);
-  const washes = Object.values(BUTTON_WASH).map((share) => roleWash(primary, share));
-  return { '--rich-icon': wordOnPaint(theme, text.secondary, [pane]), '--rich-icon-on': wordOnPaint(theme, roleWashWord(primary), [pane, washes], primary.main) };
-};
-
-const RichToolbar = styled(Box)<{ glass?: boolean }>(({ theme, glass }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-  padding: theme.spacing(1),
-  borderRadius: `${fieldRadius(theme)}px ${fieldRadius(theme)}px 0 0`,
-  borderBottom: `1px solid ${theme.palette.divider}`,
-  background: glass ? paperGlass(theme, GLASS.rest) : theme.palette.background.paper,
-  ...(glass && {
-    ...iconsOnGlass(theme),
-    backdropFilter: `blur(${rem(theme, 15)})` }),
-  '& .MuiDivider-root': {
-    height: rem(theme, 24),
-    margin: `0 ${theme.spacing(1)}` } }));
+const RichToolbar = styled(Box)<{ glass?: boolean }>(toolbarStyles);
 
 const ToolbarButton = styled(IconButton, {
-  shouldForwardProp: (prop) => prop !== 'active' })<{ active?: boolean }>(({ theme, active }) => ({
-  padding: theme.spacing(0.75),
-  borderRadius: theme.spacing(0.5),
-  color: active ? `var(--rich-icon-on, ${roleWashWord(theme.palette.primary)})` : `var(--rich-icon, ${theme.palette.text.secondary})`,
-  backgroundColor: active ? roleWash(theme.palette.primary, BUTTON_WASH.active) : 'transparent',
-  transition: 'all 0.2s ease',
-  position: 'relative',
-  overflow: 'hidden',
-  // The ripple spreads under the icon, never over it.
-  isolation: 'isolate',
-
-  '&::before': {
-    zIndex: -1,
-    content: '""',
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    width: 0,
-    height: 0,
-    borderRadius: '50%',
-    backgroundColor: roleWash(theme.palette.primary, 0.3),
-    transform: 'translate(-50%, -50%)',
-    transition: 'width 0.3s, height 0.3s' },
-
-  '&:hover': {
-    color: `var(--rich-icon-on, ${roleWashWord(theme.palette.primary)})`,
-    backgroundColor: roleWash(theme.palette.primary, BUTTON_WASH.hover),
-    transform: `translateY(${rem(theme, -1)})`,
-    animation: `${floatAnimation(theme)} 1.5s ease-in-out infinite`,
-
-    '&::before': {
-      width: '100%',
-      height: '100%' } },
-
-  '&:active': {
-    transform: 'scale(0.95)' } }));
+  shouldForwardProp: (prop) => prop !== 'active' })<{ active?: boolean }>(toolbarButtonStyles);
 
 const CharacterCount = styled(Box)<{ limit?: number; count: number }>(({ theme, limit, count }) => {
   const isWarning = limit && count > limit * 0.8;
