@@ -12,7 +12,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createWebTenantOverview, type TenantOverviewRead } from '../network/overview/react';
+import { createWebTenantOverview } from '../network/overview/react';
 import type { TenantOverviewValues } from '../network/overview/model';
 import { FIGURES, PLACES, VALUES, config } from './network-overview-fixtures';
 
@@ -21,7 +21,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const READ: TenantOverviewRead = { state: 'ready', places: PLACES, values: VALUES, notices: [] };
 
 function draw(compact: boolean, values: TenantOverviewValues = VALUES, figures = FIGURES): void {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -31,7 +30,7 @@ function draw(compact: boolean, values: TenantOverviewValues = VALUES, figures =
     removeEventListener: () => undefined,
   }));
   const { NetworkOverview } = createWebTenantOverview(config({ figures }));
-  render(<NetworkOverview read={{ ...READ, values }} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
+  render(<NetworkOverview read={{ state: 'ready', places: PLACES, values, notices: [] }} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
 }
 
 /** Each drawn row's id, its line, its name's button, its name and its figures' box. */
