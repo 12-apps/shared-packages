@@ -70,6 +70,8 @@ describe("the form's chrome in a browser", () => {
     expect(within(panel).getByText("Informe o nome")).toBeTruthy();
     expect(within(panel).getByText("Informe o valor")).toBeTruthy();
     expect(within(panel).getByText(chrome.issuesFoot)).toBeTruthy();
+    expect(screen.getByRole("region", { name: chrome.issuesRegion })).toBe(panel);
+    expect(screen.getByTestId("discount-issues-button").getAttribute("aria-controls")).toBe(panel.id);
 
     fireEvent.click(screen.getByTestId("discount-issue-1"));
     expect(onIssue).toHaveBeenCalledTimes(1);
@@ -173,6 +175,7 @@ describe("a day typed in a browser", () => {
     );
     fireEvent.change(dayBox(), { target: { value: "31022026" } });
     expect(screen.getByTestId("total-form-field-startsAt-message").textContent).toBe("Esse dia não existe");
+    expect(dayBox().getAttribute("aria-invalid")).toBe("true");
     expect(heldDay()).toBe("31/02/2026");
   });
 
@@ -195,8 +198,20 @@ describe("a day typed in a browser", () => {
         <Held name="startsAt" />
       </InForm>,
     );
+    expect(dayBox().readOnly).toBe(true);
     fireEvent.change(dayBox(), { target: { value: "01012027" } });
     expect(heldDay()).toBe("2026-03-09");
+    expect(dayBox().value).toBe("09/03/2026");
+  });
+
+  it("a day that is switched off is shown and cannot be reached", () => {
+    render(
+      <InForm initial={{ startsAt: "2026-03-09" }}>
+        <DateField {...DAY} disabled />
+        <Held name="startsAt" />
+      </InForm>,
+    );
+    expect(dayBox().disabled).toBe(true);
     expect(dayBox().value).toBe("09/03/2026");
   });
 });
