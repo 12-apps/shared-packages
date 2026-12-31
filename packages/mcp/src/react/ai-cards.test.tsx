@@ -100,7 +100,7 @@ describe("the landing", () => {
     for (const { id, detail } of CAPABILITIES) {
       expect(screen.getByTestId(`ai-capability-prompt-${id}`).textContent).toBe(detail);
     }
-    const marks = [...block.querySelectorAll("path")].map((path) => path.getAttribute("d"));
+    const marks = [...block.querySelectorAll("svg")].map((mark) => mark.innerHTML);
     expect([marks.length, new Set(marks).size]).toEqual([5, 5]);
   });
 });
