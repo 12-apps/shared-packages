@@ -23,7 +23,7 @@ it('writes the description of an Alert at full strength, since a fade would lowe
 });
 
 it('keeps the calculated notice of a Banner off its element', () => {
-  inTheme(<Banner title="A title" data-testid="banner" />);
+  inTheme(<Banner title="A title" dismissLabel="Close" data-testid="banner" />);
   expect(screen.getByTestId('banner').getAttributeNames()).not.toContain('notice');
 });
 
