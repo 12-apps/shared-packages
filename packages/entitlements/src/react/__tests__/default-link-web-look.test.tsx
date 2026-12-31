@@ -2,16 +2,22 @@
 /**
  * The default link in a browser, as the page gets it: its elements and every
  * style rule they name. The press layer is marked for a device (FUT-9595), and
- * a browser is given nothing for that: what is written here is what was drawn
- * before the mark.
+ * a browser is given nothing for that: the link is read against the same link
+ * written as it was before the mark.
  */
+import { Box } from '@12-apps/ui/layout/Box';
+import { BoxLink } from '@12-apps/ui/layout/BoxLink';
+import { Text } from '@12-apps/ui/typography/Text';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { linkTarget } from '../link-target';
 import { SurfaceLink } from '../surface-link';
 import type { ResolvedWebConfig } from '../web-config';
 
 const CONFIG = { LinkComponent: undefined } as ResolvedWebConfig;
+const ROOM = { sm: { top: 'px(-16)', bottom: 'px(-8)' }, md: { top: 'px(-8)', bottom: 'px(-8)' } } as const;
 
 afterEach(cleanup);
 
@@ -24,46 +30,53 @@ function rulesOf(link: Element): string[] {
     .filter((text) => classes.some((name) => text.includes(`.${name}`)));
 }
 
-function drawn(size: 'sm' | 'md'): { html: string; rules: string[] } {
-  render(
-    <SurfaceLink config={CONFIG} size={size} to="/acme/plans">
-      See every plan
-    </SurfaceLink>,
-  );
+/** The one link on the page: what it is made of, the rules it names, and the look of its press layer. */
+function read(page: ReactElement) {
+  render(page);
   const link = screen.getByRole('link');
-  return { html: link.outerHTML, rules: rulesOf(link) };
+  const layer = link.lastElementChild as HTMLElement;
+  const { position, top, bottom, left, right } = getComputedStyle(layer);
+  const found = { html: link.outerHTML, rules: rulesOf(link), layer: { position, top, bottom, left, right }, marks: layer.attributes.length };
+  cleanup();
+  return found;
 }
 
-it('draws the small link as before: the anchor, its words and an empty press layer 16 px over and 8 px under', () => {
-  expect(drawn('sm')).toMatchInlineSnapshot(`
-    {
-      "html": "<a class="MuiBox-root css-1lunwxm" href="/acme/plans"><span class="MuiTypography-root MuiTypography-body1 css-kv4x6o-MuiTypography-root">See every plan</span><div class="MuiBox-root css-1twyw5r"></div></a>",
-      "rules": [
-        ".css-1lunwxm {position: relative; -webkit-text-decoration: none; text-decoration: none;}",
-        ".css-1lunwxm:focus-visible {outline-width: 2px; outline-style: solid; outline-color: #1976d2; outline-offset: 0px;}",
-        ".css-kv4x6o-MuiTypography-root {margin: 0; font-family: "Roboto","Helvetica","Arial",sans-serif; font-weight: 400; font-size: 0.875rem; line-height: 1.3; letter-spacing: 0.00938em; color: #1976d2; font-style: normal; -webkit-text-decoration: underline; text-decoration: underline; -webkit-transition: all 0.2s ease; transition: all 0.2s ease;}",
-        ".css-1twyw5r {position: absolute; top: -16px; right: 0rem; bottom: -8px; left: 0rem;}",
-      ],
-    }
-  `);
-});
+/** The default link as it was written before the press layer was marked. */
+const before = (size: 'sm' | 'md') => (
+  <BoxLink underline="none" position="relative" focusRing={{ width: 2, offset: 0 }} {...linkTarget('/acme/plans')}>
+    <Text as="span" size={size} color="primary" underline>
+      See every plan
+    </Text>
+    <Box position="absolute" {...ROOM[size]} left={0} right={0} />
+  </BoxLink>
+);
 
-it('draws the body-size link as before: the press layer 8 px over and under', () => {
-  expect(drawn('md')).toMatchInlineSnapshot(`
-    {
-      "html": "<a class="MuiBox-root css-1lunwxm" href="/acme/plans"><span class="MuiTypography-root MuiTypography-body1 css-18yyici-MuiTypography-root">See every plan</span><div class="MuiBox-root css-1w0b7om"></div></a>",
-      "rules": [
-        ".css-1lunwxm {position: relative; -webkit-text-decoration: none; text-decoration: none;}",
-        ".css-1lunwxm:focus-visible {outline-width: 2px; outline-style: solid; outline-color: #1976d2; outline-offset: 0px;}",
-        ".css-18yyici-MuiTypography-root {margin: 0; font-family: "Roboto","Helvetica","Arial",sans-serif; font-weight: 400; font-size: 1rem; line-height: 1.5; letter-spacing: 0.00938em; color: #1976d2; font-style: normal; -webkit-text-decoration: underline; text-decoration: underline; -webkit-transition: all 0.2s ease; transition: all 0.2s ease;}",
-        ".css-1w0b7om {position: absolute; top: -8px; right: 0rem; bottom: -8px; left: 0rem;}",
-      ],
-    }
-  `);
-});
+const now = (size: 'sm' | 'md') => (
+  <SurfaceLink config={CONFIG} size={size} to="/acme/plans">
+    See every plan
+  </SurfaceLink>
+);
 
-it('hands the browser no mark of the press layer', () => {
-  const { html } = drawn('sm');
-  expect(html.toLowerCase()).not.toContain('presslayer');
-  expect(screen.getByRole('link').lastElementChild?.attributes).toHaveLength(1);
+describe.each([
+  ['sm', '-16px', '-8px'],
+  ['md', '-8px', '-8px'],
+] as const)('the default %s link in a browser', (size, top, bottom) => {
+  it('is the elements and the style rules it was before the mark', () => {
+    const drawn = read(now(size));
+    const was = read(before(size));
+    expect(drawn.html).toBe(was.html);
+    expect(drawn.rules).toEqual(was.rules);
+    expect(drawn.rules.some((rule) => rule.includes(':focus-visible') && rule.includes('outline-width: 2px'))).toBe(true);
+  });
+
+  it(`keeps its press layer ${top} over the words and ${bottom} under, edge to edge`, () => {
+    expect(read(now(size)).layer).toEqual({ position: 'absolute', top, bottom, left: '0rem', right: '0rem' });
+  });
+
+  it('hands the browser no mark of the press layer', () => {
+    const drawn = read(now(size));
+    expect(drawn.html.toLowerCase()).not.toContain('presslayer');
+    // The layer's class, and nothing else.
+    expect(drawn.marks).toBe(1);
+  });
 });
