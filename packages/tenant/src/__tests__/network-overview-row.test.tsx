@@ -92,8 +92,8 @@ function containerRules(className: string): { width: number; body: string }[] {
 const px = (length: string): number => (length === '' ? 0 : Number.parseFloat(length) * (length.endsWith('rem') ? 16 : 1));
 
 describe.each([
-  ['on a phone', true, 124, 16],
-  ['on a wide window', false, 124, 24],
+  ['on a phone', true, 123, 16],
+  ['on a wide window', false, 123, 24],
 ])('a long name %s', (_, compact, cell, step) => {
   it('keeps a cell of 9.5rem or more beside its figures, and drops the figures under it only below that', () => {
     draw(compact);
@@ -181,7 +181,11 @@ describe.each(
     // The unit's own number, and the sum of the group it is in.
     expect(texts.filter((drawnText) => drawnText === text).length).toBeGreaterThanOrEqual(2);
     const header = screen.getByText('«Sales col»').parentElement!;
-    // A card narrower than the columns (two px at 320) takes the same from every cell, the header's as a row's:
+    // FUT-9635 R2: two columns and their gap are the card's line at 320 (254 px). Two px wider, a device, whose
+    // cells never give way, stacked the two columns in the header and in every row, where they were side by side.
+    expect(header.parentElement!.children).toHaveLength(2);
+    expect(px(getComputedStyle(header).width) * 2 + 8).toBeLessThanOrEqual(254);
+    // A card narrower than the columns takes the same from every cell, the header's as a row's:
     // the columns' box stops at the line's width and its cells give way alike, so nothing leaves the card.
     expect(getComputedStyle(header.parentElement!).maxWidth).toBe('100%');
     expect(getComputedStyle(header.parentElement!).flexShrink).toBe('0');
@@ -200,5 +204,25 @@ describe.each(
         expect(getComputedStyle(cell.firstElementChild!).whiteSpace).toBe('nowrap');
       }
     }
+  });
+});
+
+describe('a figure where a text can outgrow its cell', () => {
+  afterEach(() => {
+    vi.doUnmock('../network/overview/platform');
+    vi.resetModules();
+  });
+
+  it('has no line limit, so one wider than the line wraps whole and is never cut', async () => {
+    // FUT-9635 R2-C1: one line on a device is numberOfLines={1}, which cut "R$ 9.999.999,00" with "…" at a large font.
+    vi.resetModules();
+    vi.doMock('../network/overview/platform', async (original) => ({ ...(await original<typeof import('../network/overview/platform')>()), TEXT_OUTGROWS_PX: true }));
+    const overview = await import('../network/overview/react');
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const { NetworkOverview } = overview.createWebTenantOverview(config());
+    render(<NetworkOverview read={{ state: 'ready', places: PLACES, values: VALUES, notices: [] }} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
+    const cells = screen.getAllByTestId(/^tenant-overview-cell-/);
+    expect(cells.length).toBeGreaterThan(1);
+    for (const cell of cells) expect(getComputedStyle(cell).whiteSpace).not.toBe('nowrap');
   });
 });

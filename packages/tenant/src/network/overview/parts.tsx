@@ -27,7 +27,7 @@ import {
   type TenantOverviewNoticeGroup,
   type TenantOverviewValues,
 } from './model';
-import { columnCell, DEPTH_STEP, depthIndent, FIGURE_CELL, figureCell, rowLine, TOGGLE_CELL } from './row-line';
+import { columnCell, DEPTH_STEP, depthIndent, FIGURE_CELL, FIGURE_ONE_LINE, figureCell, rowLine, TOGGLE_CELL } from './row-line';
 import { TableLine } from './table-line';
 
 /** One number the frame shows, defined by the host. */
@@ -206,8 +206,8 @@ function Row(props: RowProps): JSX.Element {
         lead={<RowName {...props} />}
         cells={columns.map((figure) => (
           <Box key={figure.key} {...figureCell(FIGURE_CELL)}>
-            {/* One line in any font: a figure longer than its cell shows past it, never broken after its "R$". */}
-            <Text align="end" tabularNums noWrap dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
+            {/* A figure is never cut: one line where its cell holds it, whole on two where the reader's font outgrows it. */}
+            <Text align="end" tabularNums noWrap={FIGURE_ONE_LINE} dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
               {cellText(node, values, figure, copy.noFigure)}
             </Text>
           </Box>

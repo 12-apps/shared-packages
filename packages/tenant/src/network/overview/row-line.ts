@@ -6,17 +6,19 @@ import { TEXT_OUTGROWS_PX } from './platform';
 
 /**
  * A figure's cell width in the table, in px, on a phone and on a wide window
- * alike: what a currency figure of seven digits with its cents
- * ("R$ 9.999.999,00", about 121) takes on one line. It was 80 on a phone, to
- * leave a nested name room beside two of them, and 112 on a wide window, and
- * broke that figure after its "R$" on both (FUT-9635); the name's room is kept
- * by {@link rowLine}, which sends the figures under a name that has less than
- * its floor beside them.
+ * alike. It holds a currency figure of seven digits with its cents
+ * ("R$ 9.999.999,00", about 121) on one line, and two of them with their gap
+ * are the card's line at 320 (254), so the two columns stay side by side on
+ * the narrowest phone. It was 80 on a phone, to leave a nested name room
+ * beside two of them, and 112 on a wide window, and broke that figure after
+ * its "R$" on both (FUT-9635); the name's room is kept by {@link rowLine},
+ * which sends the figures under a name that has less than its floor beside
+ * them.
  */
-export const FIGURE_CELL = 124;
+export const FIGURE_CELL = 123;
 /**
  * A column's cell, the header's and a row's alike. In a browser it gives way
- * with the others when the card is narrower than the columns (two px at 320),
+ * with the others when the card is narrower than the columns,
  * so header and rows stay aligned and in the card; a figure is one line and
  * narrower than its cell, so it stays whole. Where a text can outgrow a px box
  * a cell never gives way, and a row's width is its floor ({@link figureCell}).
@@ -35,6 +37,13 @@ export const figureCell = (width: number): { minWidth: number; shrink: 0 } | Ret
  * with no room beside the others goes under them.
  */
 export const FIGURES_LINE = TEXT_OUTGROWS_PX ? ({ wrap: true, justify: 'end', maxWidth: '100%' } as const) : ({ maxWidth: '100%' } as const);
+/**
+ * Whether a figure is held to one line. In a browser, yes: its cell holds it,
+ * and one too long shows past the cell, never broken after its "R$". Where a
+ * text can outgrow a px box, no: a device cuts a one-line text that does not
+ * fit with "…", so a figure wider than the card's line wraps whole instead.
+ */
+export const FIGURE_ONE_LINE = !TEXT_OUTGROWS_PX;
 /** The toggle's place in a row, kept by a unit beside groups so names line up. */
 export const TOGGLE_CELL = 40;
 /** Each level of a group's rows steps in by this much (spacing units), wide and on a phone. */
