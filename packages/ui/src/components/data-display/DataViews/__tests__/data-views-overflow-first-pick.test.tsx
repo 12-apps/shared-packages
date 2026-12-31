@@ -151,6 +151,28 @@ describe("the first pick in an open menu, on a 924 px row", () => {
     expect(after(60, 240)).toBe(true);
   });
 
+  it("gives the labels back when the pick is undone before the menu closes", () => {
+    const layout = (current: ReturnType<typeof arrange>["result"]["current"]) => ({
+      inline: ids(current),
+      compactControls: current.compactControls,
+    });
+    // Unpicked in the menu, and "Limpar" pressed under it: either leaves what the bar rested with.
+    const starts: Record<string, string[]>[] = [{ payment: [] }, {}];
+    for (const start of starts) {
+      const { result, rerender } = arrange({ pills: start, frozen: false, measured: 924 });
+      const rested = layout(result.current);
+      rerender({ pills: start, frozen: true, measured: 924 });
+      rerender({ pills: { payment: ["a"] }, frozen: true, measured: 924 });
+      expect(result.current.compactControls).toBe(true);
+      rerender({ pills: start, frozen: true, measured: 924 });
+
+      rerender({ pills: start, frozen: false, measured: 924 });
+
+      expect(layout(result.current)).toEqual(rested);
+      expect(rested.compactControls).toBe(false);
+    }
+  });
+
   it("re-splits as before when the menu closes", () => {
     const { result, rerender } = arrange({ pills: {}, frozen: true, measured: 924 });
     rerender({ pills: { payment: ["a"] }, frozen: true, measured: 924 });

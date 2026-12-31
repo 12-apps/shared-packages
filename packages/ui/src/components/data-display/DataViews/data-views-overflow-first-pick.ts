@@ -76,6 +76,7 @@ export function withClearPaid<T extends Record<string, unknown>>(
   clear: boolean,
 ): HeldArrangement<T> {
   if (!clear || held.clear) return held;
-  const split = labelsMustPay(held, measure) ? { ...held.split, compactControls: true } : held.split;
-  return { ...held, clear: true, split };
+  if (!labelsMustPay(held, measure)) return { ...held, clear: true };
+  // No signature: it is no bar's resting split, so closing re-splits even when the pick was undone.
+  return { ...held, clear: true, signature: "", split: { ...held.split, compactControls: true } };
 }
