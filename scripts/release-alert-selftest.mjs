@@ -270,19 +270,19 @@ const HANDED_STUCK = JSON.stringify({
   untagged: [],
 });
 
-// A schedule of one 20-second re-read: a run that asks the registry about the
+// A schedule of one 6-second re-read: a run that asks the registry about the
 // stuck plan sleeps through it, and a run that uses the hand-off does not.
 const startedAt = Date.now();
 const handedHealthy = await alert({
   plan: STUCK,
-  env: { RELEASE_STATE_VERIFIED: HANDED_HEALTHY, RELEASE_ABSENCE_RECHECK_MS: "20000" },
+  env: { RELEASE_STATE_VERIFIED: HANDED_HEALTHY, RELEASE_ABSENCE_RECHECK_MS: "6000" },
 });
 const handedMs = Date.now() - startedAt;
 
 check(
   "with verify's state handed over, the alert does not wait for npm again",
-  handedMs < 10_000,
-  `the registry's 20s re-read was waited out a second time: the run took ${handedMs} ms`,
+  handedMs < 3_000,
+  `the registry's 6s re-read was waited out a second time: the run took ${handedMs} ms`,
 );
 check(
   "and it raises nothing the handed-over state does not hold",
@@ -340,11 +340,20 @@ for (const [what, value] of [
   ["a hand-off that is not JSON", "{orphans"],
   ["a hand-off that is JSON null", "null"],
   ["a hand-off with a list missing", JSON.stringify({ orphans: [] })],
+  ["a hand-off that is JSON text and no object", '"healthy"'],
+  ["a hand-off whose lists are no lists", JSON.stringify({ orphans: {}, untagged: {} })],
   ["a hand-off whose orphan has no tag", JSON.stringify({ orphans: [{ name: "@selftest/auth" }], untagged: [] })],
-  [
-    "a hand-off whose untagged package has no version",
-    JSON.stringify({ orphans: [], untagged: [{ name: "@selftest/auth", prefix: "auth", versions: [] }] }),
-  ],
+  ["a hand-off whose orphan is null", JSON.stringify({ orphans: [null], untagged: [] })],
+  ...[
+    ["is null", null],
+    ["has no prefix", { name: "@selftest/auth", versions: ["1.22.0"] }],
+    ["has no version", { name: "@selftest/auth", prefix: "auth", versions: [] }],
+    ["has versions that are no list", { name: "@selftest/auth", prefix: "auth", versions: "1.22.0" }],
+    ["has a version that is no text", { name: "@selftest/auth", prefix: "auth", versions: [null] }],
+  ].map(([what, entry]) => [
+    `a hand-off whose untagged package ${what}`,
+    JSON.stringify({ orphans: [], untagged: [entry] }),
+  ]),
 ]) {
   const fallback = await alert({ plan: STUCK, env: { RELEASE_STATE_VERIFIED: value } });
   check(

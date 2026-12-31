@@ -18,31 +18,21 @@ import { newestPublished } from "./release-state.mjs";
 export const HANDOFF = "RELEASE_STATE_VERIFIED";
 
 const isText = (value) => typeof value === "string" && value.length > 0;
-const isOrphan = (o) => o !== null && typeof o === "object" && [o.name, o.tag, o.version].every(isText);
-const isUntagged = (u) =>
-  u !== null &&
-  typeof u === "object" &&
-  [u.name, u.prefix].every(isText) &&
-  Array.isArray(u.versions) &&
-  u.versions.length > 0 &&
-  u.versions.every(isText);
+const isOrphan = (o) => [o?.name, o?.tag, o?.version].every(isText);
+const isVersions = (versions) => Array.isArray(versions) && versions.length > 0 && versions.every(isText);
+const isUntagged = (u) => [u?.name, u?.prefix].every(isText) && isVersions(u.versions);
 
 /**
  * Write the two lists the alert reads, as one line of JSON.
  *
  * Only what the alert prints: an untagged package's versions are cut to the
- * newest, which is the one it names. An untagged package with no version is
- * never in `releaseState`'s list, and is dropped here too rather than handed
- * over as a shape the reader would refuse.
+ * newest, which is the one it names.
  */
 export function handOverState({ orphans, untagged }, env = process.env) {
   if (!env.GITHUB_ENV) return;
   const state = {
     orphans: orphans.map(({ name, tag, version }) => ({ name, tag, version })),
-    untagged: untagged
-      .map(({ name, prefix, versions }) => ({ name, prefix, newest: newestPublished(versions) }))
-      .filter(({ newest }) => newest !== null)
-      .map(({ name, prefix, newest }) => ({ name, prefix, versions: [newest] })),
+    untagged: untagged.map(({ name, prefix, versions }) => ({ name, prefix, versions: [newestPublished(versions)] })),
   };
   appendFileSync(env.GITHUB_ENV, `${HANDOFF}=${JSON.stringify(state)}\n`);
 }
@@ -55,16 +45,13 @@ export function handOverState({ orphans, untagged }, env = process.env) {
  * and never an alert raised, or withheld, on a guess.
  */
 export function handedState(env = process.env) {
-  const raw = env[HANDOFF];
-  if (!raw) return null;
   let state;
   try {
-    state = JSON.parse(raw);
+    state = JSON.parse(env[HANDOFF]);
   } catch {
-    return null;
+    // Absent, empty or not JSON: no state, and the caller reads the registry.
   }
-  if (state === null || typeof state !== "object") return null;
-  const { orphans, untagged } = state;
+  const { orphans, untagged } = state ?? {};
   if (!Array.isArray(orphans) || !Array.isArray(untagged)) return null;
   if (!orphans.every(isOrphan) || !untagged.every(isUntagged)) return null;
   return { orphans, untagged };
