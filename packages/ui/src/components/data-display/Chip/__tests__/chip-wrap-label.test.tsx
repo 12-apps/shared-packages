@@ -4,8 +4,10 @@ import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { themeAt } from './chip-outlined-ink.cases';
 import { Chip } from '../Chip';
 import type { ChipProps } from '../Chip.types';
+import { UiProvider } from '../../../../provider/UiProvider';
 
 const LABEL = 'Ativo — DNS ainda não aponta para cá';
 
@@ -43,6 +45,29 @@ describe('Chip wrapLabel', () => {
     const own = css().lastIndexOf('min-height:2rem');
     expect(own).toBeGreaterThan(-1);
     expect(css().lastIndexOf('min-height:2.5rem')).toBeGreaterThan(own);
+  });
+
+  it.each([
+    [{ variant: 'filled' }],
+    [{ variant: 'soft' }],
+    [{ variant: 'outlined' }],
+    [{ variant: 'outlined', selected: true }],
+    [{ variant: 'outlined', dashed: true }],
+  ] as const)('grows in the house theme and keeps the paint of its look: %o', (look) => {
+    const paint = ({ color, backgroundColor, borderColor, borderStyle }: CSSStyleDeclaration) => ({ color, backgroundColor, borderColor, borderStyle });
+    const house = (props: Partial<ChipProps>) => {
+      const { unmount } = render(<UiProvider theme={themeAt('light', [4.5, 3])}><Chip label={LABEL} color="success" dataTestId="chip" {...look} {...props} /></UiProvider>);
+      const pill = getComputedStyle(screen.getByTestId('chip'));
+      const seen = { paint: paint(pill), box: [pill.height, pill.minHeight, pill.maxWidth] };
+      unmount();
+      return seen;
+    };
+    const [plain, wrapped] = [house({}), house({ wrapLabel: true })];
+    expect(wrapped.box).toEqual(['auto', '2rem', '100%']);
+    expect(css()).toMatch(WRAPPED);
+    expect(plain.box).toEqual(['2rem', '', '100%']);
+    expect(wrapped.paint).toEqual(plain.paint);
+    expect(wrapped.paint.color).not.toBe('');
   });
 
   it('leaves a chip without it on one line', () => {

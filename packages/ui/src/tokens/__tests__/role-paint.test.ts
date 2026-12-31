@@ -3,8 +3,9 @@ import { getOverlayAlpha } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { solveBrandPalette } from '../brand-palette';
-import { alpha, getContrastRatio } from '../color';
+import { alpha, blend, getContrastRatio } from '../color';
 import {
+  pressedGround,
   roleBannerLine,
   roleBannerWash,
   roleDial,
@@ -12,6 +13,7 @@ import {
   roleHalo,
   roleLine,
   roleMark,
+  rolePressedWash,
   roleSelectedMark,
   roleSelectedWord,
   roleWash,
@@ -23,12 +25,36 @@ import {
 import { DIALOG_LIFT, dialogPaper } from '../dialog-paper';
 import { paintedOver } from '../hold-contrast';
 import { createUiTheme } from '../theme';
-import { exactSeen } from './measure';
+import { channelShift, exactSeen } from './measure';
 
 const SEEDS = ['#6366F1', '#F8D7A8', '#1B263B', '#00C853'];
 const BRANDS = ['primary', 'secondary'] as const;
 const STATUSES = ['success', 'warning', 'danger', 'info'] as const;
 const CASES = (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].flatMap((text) => SEEDS.map((primary) => ({ mode, text, primary }))));
+
+describe('a tint under a press', () => {
+  const step = { rest: 0.14, pressed: 0.22 };
+
+  it.each(CASES)('moves from the one tint a solved role states: $primary, $mode, text at $text', ({ mode, text, primary }) => {
+    const { palette } = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) });
+    for (const name of [...BRANDS, ...STATUSES]) {
+      const role = palette[name];
+      const moved = exactSeen(rolePressedWash(role, step), roleWash(role, step.rest));
+      expect(moved, name).toBeGreaterThanOrEqual(1.05);
+      expect(moved, name).toBeLessThanOrEqual(1.4);
+    }
+  });
+
+  it('is the stronger share of the main of a role that states no tint', () => {
+    const { primary } = createUiTheme({ palette: { primary: '#6366F1' } }).palette;
+    expect(rolePressedWash(primary, step)).toBe(alpha(primary.main, 0.22));
+  });
+
+  it('lands where a translucent ink of the first share, painted again at the second, lands', () => {
+    const over = (share: number): string => blend('#ffffff', '#000000', share);
+    expect(channelShift(pressedGround(over(0.14), '#000000', step), over(0.22))).toBeLessThanOrEqual(1);
+  });
+});
 
 describe('what a role is painted as', () => {
   describe.each(CASES)('$primary, $mode, text at $text', ({ mode, text, primary }) => {

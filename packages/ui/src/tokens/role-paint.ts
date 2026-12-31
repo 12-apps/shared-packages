@@ -2,7 +2,7 @@ import type { UiSolvedColor } from './brand-palette.types';
 import { alpha } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
-import { worstRatio } from './hold-contrast';
+import { inkOn, laidOver, worstRatio } from './hold-contrast';
 import { inkFor, type InkLayer, type InkTheme } from './ink-for';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
 import { remember } from './remember';
@@ -74,10 +74,36 @@ export const roleLine = (theme: GroundedTheme, role: PaintedRole): string => sol
 /** The {@link roleLine} under the pointer: the role's darker shade, moved until it reads as a mark. */
 export const roleHoverLine = (theme: InkTheme, { main, dark = main }: PaintedRole & { dark?: string }): string => inkFor(theme, { ink: dark, as: 'nonText' });
 
-/** The role's faint TINT over the page. `strength` is the share of `main` an unsolved theme paints there. */
-export const roleWash = (role: PaintedRole, strength: number): string => {
+/** The one tint a solved palette states for the role over the page. */
+const solvedWash = (role: PaintedRole): string | undefined => {
   const solved = solvedOf(role);
-  return solved?.wash ?? solved?.ground ?? alpha(role.main, strength);
+  return solved?.wash ?? solved?.ground;
+};
+
+/**
+ * The role's faint TINT over the page. `strength` is the share of `main` an unsolved theme paints there. A solved theme
+ * states ONE tint, whatever the strength: a control whose tint grows under a press asks {@link rolePressedWash} for it.
+ */
+export const roleWash = (role: PaintedRole, strength: number): string => solvedWash(role) ?? alpha(role.main, strength);
+
+/** The strengths a tint is painted at, at rest and under a press. */
+export interface WashStep {
+  rest: number;
+  pressed: number;
+}
+
+/**
+ * An opaque `ground` under a press: `ink`, the word written on it, laid over it as far as a tint goes from `rest` to
+ * `pressed`. It moves toward the word and not toward `main`, which may be the page's own colour, so the step shows for
+ * any brand, light and dark. The word is held on the result by whoever writes it.
+ */
+export const pressedGround = (ground: string, ink: string, { rest, pressed }: WashStep): string =>
+  laidOver(ground, inkOn(ink, ground), (pressed - rest) / (1 - rest));
+
+/** {@link roleWash} under a press: a step past a solved tint, and the stronger share of an unsolved `main`. */
+export const rolePressedWash = (role: PaintedRole, step: WashStep): string => {
+  const wash = solvedWash(role);
+  return wash === undefined ? alpha(role.main, step.pressed) : pressedGround(wash, roleWashWord(role), step);
 };
 
 /** The same tint over the card. */

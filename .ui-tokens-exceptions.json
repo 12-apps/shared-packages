@@ -173,14 +173,6 @@
   },
   "packages/ui/src/components/data-display/Chart/ChartComposables.tsx — no-story ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Chart/ChartScatter.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Chip/Chip.ink.ts — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Chip/Chip.look.native.ts — colour-mix ×11": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Chip/Chip.look.native.ts — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Chip/Chip.look.native.ts — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Chip/Chip.look.native.ts — palette-ramp ×2": "grandfathered: raw value that predates the gate (FUT-2585)",
-  "packages/ui/src/components/data-display/Chip/Chip.look.native.ts — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Chip/Chip.styles.tsx — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Chip/Chip.styles.tsx — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DataGrid/DataGrid.layout.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "re-shapes a caller's column width and minWidth (design px, or a fraction made a percent) into the native Table's layoutColumns, which multiplies them by the theme's density factor itself; converting here would scale them twice (FUT-7813)"

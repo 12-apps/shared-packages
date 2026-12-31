@@ -4,7 +4,7 @@ import { alpha } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
-import { holdContrast, worstRatio } from './hold-contrast';
+import { holdContrast, inkOn, worstRatio } from './hold-contrast';
 import { groundsUnder, inkFor, type InkLayer, type InkTheme } from './ink-for';
 import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { RAISED_PAPER_LIFT } from './raised-paper.core';
@@ -20,9 +20,23 @@ export const numberOn = (palette: InkTheme['palette'], painted: string): Contras
 type WordInk = 'primary' | 'secondary';
 
 /** `ink` for a plain word inside a filled `Box`: itself where it reads on the fill (under the see-through `wash` a part paints there, as one colour or as a {@link Glass}), else the nearest one that does. Anywhere else it is `ink`. */
-export const heldOnFill = (theme: InkTheme, ink: string, wash?: string | Glass): string => {
+export const heldOnFill = (theme: InkTheme, ink: string, wash?: string | Glass, as: ContrastLevel | undefined = theme.paintedOn?.as): string => {
   const fill = isAsTyped(theme) && fillAround(theme);
-  return fill ? inkFor(theme, { ink, on: wash === undefined ? [fill] : [fill, typeof wash === 'string' ? wash : glassOf(wash)], as: theme.paintedOn?.as }) : ink;
+  return fill ? inkFor(theme, { ink, on: wash === undefined ? [fill] : [fill, typeof wash === 'string' ? wash : glassOf(wash)], as }) : ink;
+};
+
+/**
+ * The line that shows where a part ends inside a filled `Box`, where nothing it paints there stands out from the fill at the
+ * theme's `nonText` number: neither its `ground` nor, where it is `bordered` in `ink`, that border. It is `ink`, or the
+ * nearest shade of it that reads against the fill. Nothing where no filled `Box` lies around.
+ */
+export const edgeOnFill = (theme: InkTheme, ink: string, ground: string, bordered: boolean): string | undefined => {
+  const seen = (color: string): string => heldOnFill(theme, color, undefined, 'nonText');
+  const own = inkOn(ground, fillAround(theme)?.[0] ?? ground);
+  // A see-through ink is seen over the part's own ground, beside the fill.
+  const line = inkOn(ink, own);
+  const edge = seen(line);
+  return seen(own) === own || (bordered && edge === line) ? undefined : edge;
 };
 
 /** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */

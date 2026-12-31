@@ -205,22 +205,42 @@ const LONG_NAMES: TenantOverviewRead = {
   values: { ...READY.values, harbour: { visits: 1200000, open: 1 } },
 };
 
-const { NetworkOverview } = createWebTenantOverview({
-  isEnabled: () => true,
-  copy: OVERVIEW_COPY,
-  figures: [
-    { key: 'visits', label: 'Visits today', column: 'Visits', format: (total) => String(total) },
-    { key: 'open', label: 'Open now', column: 'Open', format: (total, units) => `${String(total)} of ${String(units)}` },
-  ],
-  urgency: ['late', 'closed'],
-});
+/** A workspace and its group at the largest figure a cell holds whole: a currency of seven digits. */
+const SEVEN_DIGITS: TenantOverviewRead = {
+  ...READY,
+  values: { ...READY.values, harbour: { visits: 9_999_999, open: 1 }, pier: { visits: 0, open: 1 }, beach: { visits: 0, open: 0 } },
+};
+/** The cents a state writes its currency with; absent, a plain count. */
+const CENTS: Readonly<Record<string, number>> = { reais: 0, cents: 2 };
 
-/** `state` is `empty` (a group with no workspace), `loading`, `failed`, `long` (long names, a long figure), or a network with everything in it. */
+const overviewOf = (cents: number | undefined) =>
+  createWebTenantOverview({
+    isEnabled: () => true,
+    copy: OVERVIEW_COPY,
+    figures: [
+      {
+        key: 'visits',
+        label: 'Visits today',
+        column: 'Visits',
+        format: (total) => (cents === undefined ? String(total) : `R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: cents })}`),
+      },
+      { key: 'open', label: 'Open now', column: 'Open', format: (total, units) => `${String(total)} of ${String(units)}` },
+    ],
+    urgency: ['late', 'closed'],
+  }).NetworkOverview;
+const OVERVIEWS = { plain: overviewOf(undefined), reais: overviewOf(CENTS.reais), cents: overviewOf(CENTS.cents) };
+
+const readOf = (state: string): TenantOverviewRead => (state === 'long' ? LONG_NAMES : state in CENTS ? SEVEN_DIGITS : READY);
+
+/**
+ * `state` is `empty` (a group with no workspace), `loading`, `failed`, `long` (long names, a long figure), `reais` or
+ * `cents` (a currency of seven digits, without and with its cents), or a network with everything in it.
+ */
 function Overview({ state, say }: { state: string; say: (text: string) => void }): React.JSX.Element {
   const [placeId, setPlaceId] = React.useState<string | null>(state === 'empty' ? 'spare' : null);
   const [failed, setFailed] = React.useState(state === 'failed');
-  const read: TenantOverviewRead =
-    state === 'loading' ? { state } : failed ? { state: 'failed', onRetry: () => setFailed(false) } : state === 'long' ? LONG_NAMES : READY;
+  const read: TenantOverviewRead = state === 'loading' ? { state } : failed ? { state: 'failed', onRetry: () => setFailed(false) } : readOf(state);
+  const NetworkOverview = state === 'reais' || state === 'cents' ? OVERVIEWS[state] : OVERVIEWS.plain;
   return (
     <NetworkOverview
       read={read}

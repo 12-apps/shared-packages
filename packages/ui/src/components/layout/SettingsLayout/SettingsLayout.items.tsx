@@ -43,13 +43,36 @@ interface RailItemProps extends RailShape {
   testIdPrefix: string;
 }
 
-/** At most two lines, then an ellipsis: a label beside a status word. */
+/**
+ * At most two lines, then an ellipsis: a label beside a status word. It breaks
+ * between its words; `anywhere` is the last resort, for a single word wider
+ * than the whole row, which would otherwise be clipped with no ellipsis.
+ */
 const LABEL_TWO_LINES_SX = {
   display: '-webkit-box',
   WebkitLineClamp: 2,
   WebkitBoxOrient: 'vertical',
   overflow: 'hidden',
   overflowWrap: 'anywhere',
+} as const;
+
+/**
+ * A label and its status word: one line, or the word on its own under a label
+ * it leaves no room, as the native row draws it (`labelledStyle`).
+ *
+ * The label asks for all of its text on one line, so the box wraps the word to
+ * the next line before the label loses a letter of its width: beside a long
+ * word a one-word label was left a few px short and broke inside the word
+ * ("Domínio" / "s"). Alone on its line, a label wider than the row still
+ * shrinks and takes its second line.
+ */
+const LABELLED_SX = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: ROW.gap,
+  flex: '1 1 auto',
+  minWidth: 0,
 } as const;
 
 /** Label, plus the situation marker when the host resolved one. */
@@ -63,25 +86,32 @@ function RailItemContent({
   testIdPrefix: string;
 }): React.JSX.Element {
   const word = visibleStatusWord(item);
+  const label = (
+    <ListItemText
+      primary={item.label}
+      // Beside a visible word the label may take a second line rather than be
+      // cut ("Endereço e cont…"): the word is what the row asks for, and the
+      // label is what it is called. Without one it stays a single line.
+      primaryTypographyProps={{
+        variant: 'body2',
+        fontWeight: active ? ROW.activeWeight : ROW.weight,
+        ...(word ? { sx: LABEL_TWO_LINES_SX } : { noWrap: true }),
+      }}
+    />
+  );
   return (
     <>
       {item.icon ? (
         <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{item.icon}</ListItemIcon>
       ) : null}
-      <ListItemText
-        primary={item.label}
-        // Beside a visible word the label may take a second line rather than be
-        // cut ("Endereço e cont…"): the word is what the row asks for, and the
-        // label is what it is called. Without one it stays a single line.
-        primaryTypographyProps={{
-          variant: 'body2',
-          fontWeight: active ? ROW.activeWeight : ROW.weight,
-          ...(word ? { sx: LABEL_TWO_LINES_SX } : { noWrap: true }),
-        }}
-      />
       {word ? (
-        <SettingsStatusWord text={word} tone={statusTone(item.status)} testId={`${testIdPrefix}-status-text-${item.id}`} />
-      ) : null}
+        <Box data-labelled="" sx={LABELLED_SX}>
+          {label}
+          <SettingsStatusWord text={word} tone={statusTone(item.status)} testId={`${testIdPrefix}-status-text-${item.id}`} />
+        </Box>
+      ) : (
+        label
+      )}
       {item.status ? (
         <SettingsStatusMarker
           status={item.status}

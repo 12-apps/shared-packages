@@ -13,6 +13,7 @@ import { splitToFit } from "../../utility/Overflow/overflow.base";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { fieldWidth, pricesFor, type Prices } from "./data-views-overflow-costs";
 import { anyApplied, isActiveField, keepChipsInOrder } from "./data-views-overflow-fields";
+import { heldSplit, withClearPaid, type HeldArrangement } from "./data-views-overflow-first-pick";
 import { chipsToHold, holdChips, withChipsReleased } from "./data-views-overflow-hold";
 import { controlsKey, furniture, lessRest, type DrawnFurniture, type RestContext } from "./data-views-overflow-rest";
 import type { RangeValue } from "./data-views-types";
@@ -370,13 +371,17 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
     searchApplied,
     searchOpen,
   });
-  const cache = useRef<{ signature: string; split: OverflowLayout<T> } | null>(null);
+  const cache = useRef<HeldArrangement<T> | null>(null);
+  const clear = searchApplied || anyApplied(all, pills, ranges);
   if (cache.current === null || (!frozen && cache.current.signature !== signature)) {
     const onScreen = new Set(cache.current?.split.inline.map((field) => field.id));
     const split = computeSplit(all, pills, ranges, measure, onScreen);
     // What closing the box leaves: asked again with it closed, only while it is open.
     const atRest = searchOpen ? computeSplit(all, pills, ranges, { ...measure, searchOpen: false }, onScreen) : split;
-    cache.current = { signature, split: { ...split, searchCollapsedAtRest: atRest.searchCollapsed } };
+    cache.current = { signature, clear, pills, ranges, split: { ...split, searchCollapsedAtRest: atRest.searchCollapsed } };
+  } else {
+    // The first pick in an open menu draws a "Limpar" this bar never priced (FUT-9640).
+    cache.current = withClearPaid(cache.current, measure, clear);
   }
   // The cache holds the ARRANGEMENT — which ids sit on the bar, which in "Mais"
   // — never the fields themselves. The signature keys on ids, so a field whose
@@ -385,7 +390,7 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
   // list for good: "Categoria" in "Mais" rendered a label with no control under
   // it (FUT-2828). Re-reading each field from `all` keeps the slots and the
   // current config.
-  const { split } = cache.current;
+  const split = heldSplit(cache.current);
   const current = new Map(all.map((field) => [field.id, field]));
   const fresh = (fields: OverflowField<T>[]): OverflowField<T>[] =>
     fields.map((field) => current.get(field.id) ?? field);

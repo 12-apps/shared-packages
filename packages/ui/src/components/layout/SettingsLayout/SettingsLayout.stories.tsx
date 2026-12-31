@@ -4,11 +4,13 @@ import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import PaymentOutlined from '@mui/icons-material/PaymentOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
 import Box from '@mui/material/Box/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
+import { userEvent, within } from 'storybook/test';
 
 import { SettingsLayout } from './SettingsLayout';
 import type { SettingsNavGroup } from './SettingsLayout.types';
@@ -377,4 +379,81 @@ export const SituationMarkers: Story = {
       </SettingsLayout>
     </Box>
   ),
+};
+
+/**
+ * The row width, in css px, at which a host's rail first broke a one-word label
+ * inside the word beside a long status word (FUT-9688).
+ */
+const NARROW_ROW_WIDTH = 222;
+
+/** A row with no status, a two-word label beside a word, and a one-word label beside a longer one. */
+const WORDED_ITEMS: SettingsNavGroup['items'] = [
+  { id: 'profile', label: 'Perfil e marca', icon: <PersonOutlined fontSize="small" /> },
+  {
+    id: 'address',
+    label: 'Endereço e contato',
+    icon: <PlaceOutlined fontSize="small" />,
+    status: 'attention',
+    statusText: 'Pendente',
+    statusLabel: 'Pendente: falta o telefone',
+  },
+  {
+    id: 'domains',
+    label: 'Domínios',
+    icon: <LanguageOutlined fontSize="small" />,
+    status: 'down',
+    statusText: 'Fora do ar',
+    statusLabel: 'Fora do ar: o domínio não responde',
+  },
+];
+
+/**
+ * The stacked rail in a 222px column: each row is exactly as wide as the host's
+ * that broke. Stacked, the rail is folded behind its disclosure, so each story
+ * opens it in its `play`.
+ */
+function narrowRail(activeItemId: string): React.JSX.Element {
+  return (
+    <Box sx={{ p: 3, minHeight: 320 }}>
+      <Box sx={{ width: NARROW_ROW_WIDTH }}>
+        <SettingsLayout
+          title="Configuração"
+          groups={[{ id: 'company', label: 'Empresa', items: WORDED_ITEMS }]}
+          activeItemId={activeItemId}
+          searchable={false}
+          railBreakpoint={100000}
+        >
+          <Typography variant="body2" color="text.secondary">
+            The section's own screen.
+          </Typography>
+        </SettingsLayout>
+      </Box>
+    </Box>
+  );
+}
+
+const openFoldedRail: Story['play'] = async ({ canvasElement }) => {
+  await userEvent.click(within(canvasElement).getByTestId('settings-toggle'));
+};
+
+/**
+ * The active "Domínios" beside "Fora do ar", in a 222px row with an icon: the
+ * label keeps its word whole on one line and the status word goes under it,
+ * the dot still at the row's end. A label is never broken inside a word while
+ * the status word can move instead.
+ */
+export const LongStatusWordBesideOneWordLabel: Story = {
+  render: () => narrowRail('domains'),
+  play: openFoldedRail,
+};
+
+/**
+ * The same 222px row with a two-word label active, "Endereço e contato" beside
+ * "Pendente": the label may take a second line, and it breaks between its
+ * words only.
+ */
+export const LongStatusWordBesideTwoWordLabel: Story = {
+  render: () => narrowRail('address'),
+  play: openFoldedRail,
 };

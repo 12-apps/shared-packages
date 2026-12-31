@@ -21,15 +21,11 @@ export const isClickable = (
   selectable?: boolean,
 ): boolean => !disabled && (Boolean(onClick) || Boolean(selectable));
 
-/** Whether MUI makes the chip's root a tab stop for removal: deletable, with an `onDelete`. */
-export const deletesFromRoot = (deletable?: boolean, onDelete?: unknown): boolean =>
-  Boolean(deletable) && Boolean(onDelete);
+/** Whether MUI makes the chip's root a tab stop for removal: deletable, with an `onDelete`, and not disabled. */
+export const deletesFromRoot = (disabled?: boolean, deletable?: boolean, onDelete?: unknown): boolean => !disabled && !!deletable && !!onDelete;
 
 /** What a key press on a chip means, if anything. */
 export type ChipKeyAction = 'delete' | 'activate' | null;
-
-const DELETE_KEYS = new Set(['Delete', 'Backspace']);
-const ACTIVATE_KEYS = new Set(['Enter', ' ']);
 
 export interface ChipKeyArgs {
   disabled?: boolean;
@@ -47,7 +43,7 @@ export interface ChipKeyArgs {
  */
 export function chipKeyAction(key: string, a: ChipKeyArgs): ChipKeyAction {
   if (a.disabled) return null;
-  if (DELETE_KEYS.has(key) && a.deletable && a.onDelete) return 'delete';
-  if (ACTIVATE_KEYS.has(key) && (a.onClick || a.selectable)) return 'activate';
+  if ((key === 'Delete' || key === 'Backspace') && a.deletable && a.onDelete) return 'delete';
+  if ((key === 'Enter' || key === ' ') && (a.onClick || a.selectable)) return 'activate';
   return null;
 }

@@ -148,11 +148,15 @@ function fillValidPercentage(): void {
 
 describe("the banner after a failed submit speaks the form's language", () => {
   // The toast follows a SERVER refusal naming a field (FUT-4477, `FormErrorSnackbar show`).
+  // The refusal lands at once; what the banner waits for is the form's own render of it (the step
+  // holding the refused field opens). That is about 200 ms on an idle machine and 800 to 1,300 ms
+  // on a loaded one, past the 1 s a find waits by default, so the find gets the room the case has.
+  const refusalShown = { timeout: 10_000 };
   it("B1: pt-BR — 'Corrija os campos destacados e tente novamente.'", async () => {
     renderForm(null, copy, "code");
     fillValidPercentage();
     submit();
-    const banner = await findReach("total-form-error-snackbar");
+    const banner = await findReach("total-form-error-snackbar", undefined, refusalShown);
     expect(banner.textContent).toContain("Corrija os campos destacados e tente novamente.");
     expect(banner.textContent).not.toContain("Please fix");
   });
@@ -161,7 +165,7 @@ describe("the banner after a failed submit speaks the form's language", () => {
     renderForm(null, EN_US_DISCOUNTS_WEB_COPY, "code");
     fillValidPercentage();
     submit();
-    const banner = await findReach("total-form-error-snackbar");
+    const banner = await findReach("total-form-error-snackbar", undefined, refusalShown);
     expect(banner.textContent).toContain(EN_US_DISCOUNTS_WEB_COPY.form.errorSnackbar);
   });
 });
