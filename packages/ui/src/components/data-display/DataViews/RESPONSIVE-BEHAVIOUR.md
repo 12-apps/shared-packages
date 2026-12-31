@@ -370,7 +370,8 @@ the keystrokes it did.
 - While a panel is open the bar is frozen; if the "Limpar" that a first filter
   brings in does not fit the row it shows as its icon until the panel closes,
   and "Exibir", "Exportar" and "Mais" give up their labels to it where the
-  keyword box would otherwise lose its minimum (FUT-9640).
+  keyword box would otherwise lose its minimum; they get them back when the
+  pick is undone, with the panel still open (FUT-9640).
 - A second tap before the first swaps them — the boxes never show a period
   backwards. A tap on or before a lone `Até` keeps that `Até`.
 - The slide-in panel and the "Mais" sheet use the same pair, so they get the

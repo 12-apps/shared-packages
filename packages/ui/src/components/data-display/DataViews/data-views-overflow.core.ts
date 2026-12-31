@@ -13,7 +13,7 @@ import { splitToFit } from "../../utility/Overflow/overflow.base";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { fieldWidth, pricesFor, type Prices } from "./data-views-overflow-costs";
 import { anyApplied, isActiveField, keepChipsInOrder } from "./data-views-overflow-fields";
-import { withClearPaid, type HeldArrangement } from "./data-views-overflow-first-pick";
+import { heldSplit, withClearPaid, type HeldArrangement } from "./data-views-overflow-first-pick";
 import { chipsToHold, holdChips, withChipsReleased } from "./data-views-overflow-hold";
 import { controlsKey, furniture, lessRest, type DrawnFurniture, type RestContext } from "./data-views-overflow-rest";
 import type { RangeValue } from "./data-views-types";
@@ -390,7 +390,7 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
   // list for good: "Categoria" in "Mais" rendered a label with no control under
   // it (FUT-2828). Re-reading each field from `all` keeps the slots and the
   // current config.
-  const { split } = cache.current;
+  const split = heldSplit(cache.current);
   const current = new Map(all.map((field) => [field.id, field]));
   const fresh = (fields: OverflowField<T>[]): OverflowField<T>[] =>
     fields.map((field) => current.get(field.id) ?? field);

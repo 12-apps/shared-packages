@@ -173,6 +173,32 @@ describe("the first pick in an open menu, on a 924 px row", () => {
     }
   });
 
+  it("is the resting bar again while the menu stays open with nothing applied", () => {
+    const layout = (current: ReturnType<typeof arrange>["result"]["current"]) => ({
+      inline: ids(current),
+      compactControls: current.compactControls,
+    });
+    const { result, rerender } = arrange({ pills: {}, frozen: false, measured: 924 });
+    const rested = layout(result.current);
+    const held = (pills: Record<string, string[]>) => {
+      rerender({ pills, frozen: true, measured: 924 });
+      return layout(result.current);
+    };
+    const picked = { ...rested, compactControls: true };
+    expect(rested.compactControls).toBe(false);
+
+    // Picked and unpicked: the labels come back with the menu still open.
+    expect(held({ payment: ["a"] })).toEqual(picked);
+    expect(held({ payment: [] })).toEqual(rested);
+    // A new first pick prices "Limpar" again, and its unpick gives it back again.
+    expect(held({ payment: ["b"] })).toEqual(picked);
+    expect(held({})).toEqual(rested);
+    // Two picks unpicked one by one: "Limpar" is drawn until the last one goes.
+    expect(held({ payment: ["a", "b"] })).toEqual(picked);
+    expect(held({ payment: ["a"] })).toEqual(picked);
+    expect(held({ payment: [] })).toEqual(rested);
+  });
+
   it("re-splits as before when the menu closes", () => {
     const { result, rerender } = arrange({ pills: {}, frozen: true, measured: 924 });
     rerender({ pills: { payment: ["a"] }, frozen: true, measured: 924 });

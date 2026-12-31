@@ -15,8 +15,10 @@
  * priced: would the keyword box still make its minimum with the labels on? If
  * not, "Exibir", "Exportar" and "Mais" drop their labels. Those sit after the
  * filters, so no control moves under the open menu, which no later rung can
- * promise (the keyword box comes first on the bar). Closing the menu re-splits
- * as it always did.
+ * promise (the keyword box comes first on the bar). The bar keeps both: what
+ * it rested with and what that pick made of it. The second is drawn only
+ * while "Limpar" is, so a pick undone in the open menu gets its labels back,
+ * and a new first pick asks again. Closing the menu re-splits as it always did.
  */
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { fieldWidth, pricesFor } from "./data-views-overflow-costs";
@@ -32,6 +34,8 @@ export interface HeldArrangement<T extends Record<string, unknown>> {
   /** The values the split priced its labels at: a pill draws its picks when its menu closes. */
   pills: Record<string, string[]>;
   ranges: Record<string, RangeValue>;
+  /** `split` as the first pick left it, for as long as that pick's "Limpar" is drawn. */
+  firstPick?: OverflowLayout<T>;
 }
 
 /** How the held bar is priced — the fields of `OverflowMeasure` this reads. */
@@ -65,18 +69,23 @@ function labelsMustPay<T extends Record<string, unknown>>(held: HeldArrangement<
 }
 
 /**
- * `held` with "Limpar" paid for by the labels where the keyword box cannot —
- * see the file's header. `held` itself unless this is that first pick: "Limpar"
- * is drawn (`clear`) and was not priced. Only a held bar gets here with the
- * two apart: what draws "Limpar" is in the signature, so any other re-splits.
+ * `held` with what the first pick makes of it — see the file's header. Asked
+ * once per first pick: "Limpar" is drawn (`clear`) and the split did not price
+ * it. Only a held bar gets here with the two apart: what draws "Limpar" is in
+ * the signature, so any other re-splits.
  */
 export function withClearPaid<T extends Record<string, unknown>>(
   held: HeldArrangement<T>,
   measure: HeldMeasure,
   clear: boolean,
 ): HeldArrangement<T> {
-  if (!clear || held.clear) return held;
-  if (!labelsMustPay(held, measure)) return { ...held, clear: true };
-  // No signature: it is no bar's resting split, so closing re-splits even when the pick was undone.
-  return { ...held, clear: true, signature: "", split: { ...held.split, compactControls: true } };
+  if (!clear || held.clear) return { ...held, firstPick: undefined };
+  if (held.firstPick) return held;
+  const compactControls = labelsMustPay(held, measure) || held.split.compactControls;
+  return { ...held, firstPick: { ...held.split, compactControls } };
+}
+
+/** What the held bar draws: the first pick's arrangement while its "Limpar" is drawn, else the split. */
+export function heldSplit<T extends Record<string, unknown>>(held: HeldArrangement<T>): OverflowLayout<T> {
+  return held.firstPick ?? held.split;
 }
