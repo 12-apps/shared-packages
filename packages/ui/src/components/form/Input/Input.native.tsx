@@ -17,7 +17,7 @@ import {
 import { resolveInputProps } from './Input.helpers';
 import { FieldPulse } from '../field-pulse.native';
 import { fieldOff, InputInternalsContext } from './Input.internal.native';
-import { adornmentStyle, fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
+import { adornmentStyle, behindLabel, fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { typedAndSubmitted } from './Input.return-key.native';
@@ -67,8 +67,10 @@ export function typeProps(type: string | undefined): {
 }
 
 /** MUI's `0 0 15px` halo, 20px and stronger once the field is focused. */
+const glowOf = (focused: boolean) => (focused ? INPUT_GLOW.focused : INPUT_GLOW.rest);
+
 function glowStyle(color: string, focused: boolean): ViewStyle {
-  const glow = focused ? INPUT_GLOW.focused : INPUT_GLOW.rest;
+  const glow = glowOf(focused);
   return Platform.select<ViewStyle>({
     android: { elevation: glow.blur / 2 },
     default: {
@@ -280,6 +282,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   useTextInputFocusOnMount(focusOnMount === true, field);
   const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
+  const behind = behindLabel(theme, glow ? glowOf(state.focused).alpha : 0, Boolean(pulse));
 
   const idFor = (suffix: string): string => childTestId(others, suffix, 'input');
   const adornmentInk = adornmentStyle(theme, variant, inactive);
@@ -307,7 +310,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
       ) : null}
       <Line
         text={labelText(label, required)}
-        style={labelStyle(theme, variant, size, state)}
+        style={labelStyle(theme, variant, size, { ...state, behind })}
         onPress={pressLabel}
       />
       <View style={[look.box, glow ? glowStyle(roleHalo(theme.palette.primary, 1), state.focused) : null]}>

@@ -11,6 +11,7 @@ import {
   INPUT_GRADIENT,
   INPUT_LABEL,
   INPUT_LINE_HEIGHT,
+  INPUT_PULSE,
   UNDERLINE_COLOR,
   glassTint,
   gradientStops,
@@ -18,13 +19,14 @@ import {
   placeholderInk,
 } from './Input.metrics';
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
+import { alpha } from '../../../tokens/color';
 import { disabledInk, disabledTints } from '../../../tokens/disabled-ink';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { paintedOver } from '../../../tokens/hold-contrast';
-import { edgeOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, inkOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
-import { roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
+import { roleHalo, roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -42,6 +44,8 @@ export interface FieldState {
   /** The warning tone; the caller has already let `error` win. */
   warning?: boolean;
   disabled: boolean;
+  /** What the field's own effects paint under its label ({@link behindLabel}). */
+  behind?: Paints;
 }
 
 /** Which edges a variant draws. `filled` and `underline` rule only the bottom. */
@@ -313,22 +317,31 @@ export const adornmentStyle = (theme: UiTheme, variant: InputVariant, disabled: 
 });
 
 /**
+ * What the effects of a field lay under the label above it, beside the bare ground: the halo of a `glow`, at half its
+ * strength where it is cast and less above, and the bar of a `pulse`.
+ */
+export const behindLabel = (theme: UiTheme, glow: number, pulse: boolean): Paints => [
+  ...(glow > 0 ? [roleHalo(theme.palette.primary, glow / 2)] : []),
+  ...(pulse ? [alpha(theme.palette.primary.main, INPUT_PULSE.opacity)] : []),
+];
+
+/**
  * The label's ink. MUI's `FormLabel` is `text.secondary`, the focus colour is
  * the primary as a word, and error and disabled are declared after it and win.
+ * It reads on what the field's effects paint under it as on what lies around.
  */
-export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValue, state: FieldState): TextStyle {
-  const ink = state.disabled
-    ? theme.palette.text.disabled
-    : state.error
-      ? roleWordOnPaint(theme, theme.palette.danger)
-      : state.warning
-        ? roleWordOnPaint(theme, theme.palette.warning)
-        : state.focused
-          ? fieldLabelInk(theme)
-          : wordHere(theme, 'secondary');
+const labelInk = (theme: UiTheme, state: FieldState): string => {
+  if (state.disabled) return theme.palette.text.disabled;
+  const { behind = [] } = state;
+  const reading = (ink: string, typed = ink): string => (behind.length > 0 ? inkOnPaint(theme, { ink, typed, paints: behind, straddles: true }) : ink);
+  if (state.error) return reading(roleWordOnPaint(theme, theme.palette.danger));
+  if (state.warning) return reading(roleWordOnPaint(theme, theme.palette.warning));
+  return state.focused ? reading(fieldLabelInk(theme), theme.palette.primary.main) : reading(wordHere(theme, 'secondary'));
+};
 
+export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValue, state: FieldState): TextStyle {
   return {
-    color: ink,
+    color: labelInk(theme, state),
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE * INPUT_LABEL.scale,
     marginBottom: INPUT_LABEL.gap,

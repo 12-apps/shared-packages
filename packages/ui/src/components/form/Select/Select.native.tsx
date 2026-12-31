@@ -43,7 +43,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { roleHalo } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
-import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
+import { behindLabel, helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
@@ -295,6 +295,7 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
   const ids = selectTestIds(resolveTestId(rest));
   const state: FieldState = { focused: open && !disabled, error, disabled };
   const look = selectLook(theme, variant, size, state);
+  const behind = behindLabel(theme, glow ? SELECT_GLOW.rest.alpha : 0, pulse);
 
   const pick = picker({ current, setCurrent, multiple, onChange, closeListThen });
 
@@ -307,7 +308,7 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
     >
       {pulse ? <SelectPulse theme={theme} size={size} testID={`${ids.trigger}-pulse`} /> : null}
       {label === undefined ? null : (
-        <RNText id={labelId} style={labelStyle(theme, inputVariantFor(variant), size, state)}>
+        <RNText id={labelId} style={labelStyle(theme, inputVariantFor(variant), size, { ...state, behind })}>
           {label}
         </RNText>
       )}
