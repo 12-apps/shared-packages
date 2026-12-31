@@ -1,7 +1,12 @@
 import type { InputVariant } from './Input.base';
-import { alpha, decomposeColor, recomposeColor } from '../../../tokens/color';
+import { decomposeColor, recomposeColor } from '../../../tokens/color';
+import type { DisabledGround } from '../../../tokens/disabled-field';
+import { fainter, huesGiving, tintGiving } from '../../../tokens/field-tint';
+import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { fillOf, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
+import { type PaintedRole, roleTyped, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { SIZE_VALUES, type SizeValue } from '../../../tokens/vocabulary';
 
@@ -158,8 +163,9 @@ export function fadedInk(ink: string, opacity: number): string {
   });
 }
 
-/** The placeholder's colour: the field's ink faded by MUI's opacity. */
-export function placeholderInk(theme: UiTheme): string {
+/** The placeholder's colour: the quiet ink of a word, and on a disabled field the field's ink faded by MUI's opacity. */
+export function placeholderInk(theme: UiTheme, disabled = false, paints: Paints = []): string {
+  if (!disabled) return wordOnPaint(theme, theme.palette.text.secondary, paints);
   return fadedInk(
     theme.palette.text.primary,
     theme.mode === 'dark' ? PLACEHOLDER_OPACITY.dark : PLACEHOLDER_OPACITY.light,
@@ -171,8 +177,8 @@ export const INPUT_BORDER = { rest: 1, focused: 2 } as const;
 
 /** `FilledInput`'s and `Input`'s resting underline, MUI's own two greys. */
 export const UNDERLINE_COLOR = {
-  light: alpha(ABSOLUTE_INK.black, 0.42),
-  dark: alpha(ABSOLUTE_INK.white, 0.7),
+  light: glassOf({ color: ABSOLUTE_INK.black, share: 0.42 }),
+  dark: glassOf({ color: ABSOLUTE_INK.white, share: 0.7 }),
 } as const;
 
 /**
@@ -232,10 +238,24 @@ export const INPUT_GLASS = {
   focusRing: { width: 2, alpha: 0.1 },
 } as const;
 
+/** What a field's own tint reads of a theme: MUI's on the web, `UiTheme` on native. */
+type TintedTheme = Parameters<typeof tintGiving>[0] & { palette: { background: { paper: string }; action: { hover: string }; primary: PaintedRole; secondary: PaintedRole } };
+
+type TintState = 'rest' | 'hover' | 'focused' | 'disabled';
+
+/** `colour` as the tint of one state; `disabled` is the colour of the theme at rest, which its disabled inks were read on ({@link disabledGround}). */
+const tintOf = (theme: TintedTheme, colour: string, shares: Record<Exclude<TintState, 'disabled'>, number>, state: TintState): string =>
+  state === 'disabled' ? glassOf({ color: colour, share: shares.rest }) : glassOf({ color: tintGiving(theme, colour, Object.values(shares)), share: shares[state] });
+
+/** What a `glass` field paints in one state, on either renderer. */
+export const glassTint = (theme: TintedTheme, state: TintState): string => tintOf(theme, theme.palette.background.paper, INPUT_GLASS.background, state);
+
 /** `gradient`: a 135° fill between the two brand hues, inside a 2px masked ring. */
 export const INPUT_GRADIENT = {
   angleDeg: 135,
   fill: { rest: 0.1, hover: 0.15, focused: 0.2 },
+  /** On a paper, which can be lighter than the theme's own, the outline tells the state and the fill deepens half as far. */
+  fillOnPaper: { hover: 0.125, focused: 0.15 },
   borderWidth: 2,
   /**
    * The native ring while focused (FUT-8116). A tone's `.dark` shade is 1.13:1
@@ -248,6 +268,45 @@ export const INPUT_GRADIENT = {
 
 /** `filled`: MUI's own grey replaced by a wash of `action.hover`. */
 export const FILLED_WASH = { rest: 0.04, hover: 0.08, focused: 0.12 } as const;
+
+/** The grey a `filled` field paints in one state, on either renderer. */
+export const filledTint = (theme: TintedTheme, state: TintState): string => tintOf(theme, theme.palette.action.hover, FILLED_WASH, state);
+
+type Stops = [string, string];
+
+/**
+ * The two ends of the theme's own fill at `share`. On the page they are the hues themselves, so the fill deepens with the share as a field is
+ * hovered and focused: a solved wash is one opaque colour at every share. Inside a filled `Box` they are that wash, and the outline tells the state.
+ */
+const washes = (theme: TintedTheme, share: number): Stops => {
+  const tint = fillOf(theme) ? roleWash : roleTyped;
+  return [tint(theme.palette.primary, share), tint(theme.palette.secondary, share)];
+};
+
+/** The part of its fill a gradient field keeps on the fill of the `Box` around: the two hues are what it is known by, so both keep the same one. */
+const gradientPart = (theme: TintedTheme): number => huesGiving(theme, Object.values(INPUT_GRADIENT.fill).map((share) => washes(theme, share)));
+
+/** The two ends of the fill a `gradient` field paints in one state, or at a `share` of its own, each a tint a word can lie on. React Native draws the first. */
+export const gradientStops = (theme: TintedTheme, state: Exclude<TintState, 'disabled'>, share: number = INPUT_GRADIENT.fill[state]): Stops => {
+  const [from, to] = washes(theme, share);
+  const part = gradientPart(theme);
+  return [fainter(from, part), fainter(to, part)];
+};
+
+/** A disabled gradient lies on the see-through tint its inks were read on, since a solved tint is opaque and they fade into it. It gives way as the other states do. */
+const disabledStops = (theme: TintedTheme): DisabledGround => {
+  const own = [theme.palette.primary, theme.palette.secondary].map(({ main }) => glassOf({ color: main, share: INPUT_GRADIENT.fill.rest }));
+  const part = gradientPart(theme);
+  return { own, given: own.map((stop) => fainter(stop, part)) };
+};
+
+/** What a disabled field of `variant` lies on: the tint of the theme, and the one its other states gave way to. */
+export const disabledGround = (theme: TintedTheme, variant?: InputVariant): DisabledGround => {
+  if (variant === 'gradient') return disabledStops(theme);
+  if (variant !== 'glass' && variant !== 'filled') return { own: [], given: [] };
+  const tint = variant === 'glass' ? glassTint : filledTint;
+  return { own: [tint(theme, 'disabled')], given: [tint(theme, 'rest')] };
+};
 
 /**
  * The props the web spreads onto the `TextField` for a size: MUI's density, and

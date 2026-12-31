@@ -7,7 +7,7 @@ import { rem, sxRem } from '../../../tokens/relative';
 
 import type { DayBand } from './Calendar.band';
 import { bandColor, endpointFill, endpointHoverFill } from './Calendar.band';
-import { colorFor, dayName, isEndpoint } from './Calendar.look';
+import { colorFor, dayName, isEndpoint, isFaded } from './Calendar.look';
 import { DAY_SIZE, MONTH_SIZE, WEEK_COLUMNS } from './Calendar.metrics';
 import type { DayRenderArgs } from './Calendar.types';
 
@@ -146,10 +146,10 @@ const dayCellSx = (
   padding: 0,
   border: 'none',
   background: 'none',
-  backgroundImage: band === 'none' ? 'none' : (theme: Theme) => BAND_IMAGE[inDirection(band, theme)](bandColor(theme)),
+  backgroundImage: band === 'none' ? 'none' : (theme: Theme) => BAND_IMAGE[inDirection(band, theme)](bandColor(theme, day)),
   cursor: day.disabled ? 'not-allowed' : 'pointer',
   color: colorFor(day, visible, locked),
-  opacity: !day.inCurrentMonth && visible ? DAY_SIZE.outsideOpacity : 1,
+  opacity: isFaded(day) && visible ? DAY_SIZE.outsideOpacity : 1,
   fontWeight: day.today || isEndpoint(day) ? 'bold' : 'normal',
   // `nth-child`, counting every cell of the week: a hidden outside day is an
   // inert `span` placeholder (FUT-4144), and `nth-of-type` counted only the

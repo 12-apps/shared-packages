@@ -66,7 +66,12 @@ export interface BandTheme {
  */
 export const BAND_OPACITY = 0.25;
 
-export const bandColor = (theme: BandTheme): string => alpha(theme.palette.primary.main, BAND_OPACITY);
+/** Behind a day outside the month the band is half as strong, so the secondary ink reads on it (FUT-8042). */
+const OUTSIDE_BAND_OPACITY = BAND_OPACITY / 2;
+
+/** The band behind `day`. A disabled day outside the month is faded whole, band included, so its band starts at full strength. */
+export const bandColor = (theme: BandTheme, day: Pick<DayRenderArgs, 'inCurrentMonth' | 'disabled'>): string =>
+  alpha(theme.palette.primary.main, day.inCurrentMonth || day.disabled ? BAND_OPACITY : OUTSIDE_BAND_OPACITY);
 
 /**
  * WCAG AA for body text, plus a margin: `getLuminance` rounds to three

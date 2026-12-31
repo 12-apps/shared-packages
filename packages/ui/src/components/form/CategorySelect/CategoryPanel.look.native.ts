@@ -1,12 +1,13 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { TOUCH, type PressState, accent, capsStyle, focusOutline, px, reachPast, ring, type } from './CategorySelect.look.native';
-import { accentInk } from './accent-ink';
+import { TOUCH, type PressState, capsStyle, focusOutline, px, reachPast, ring, type } from './CategorySelect.look.native';
+import { accentChipEdge, accentInk, accentTray, accentWash } from './accent-ink';
 import { ACCENT_ALPHA, CHIP, EMPTY, FOOTER, METRICS, PANEL_HEAD, PANEL_SHADOW, PINNED, SHEET } from './CategorySelect.metrics';
-import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { glassOf } from '../../../tokens/glass';
 import { PANEL_SHADOW_INK } from '../../../tokens/ink.core';
+import { roleMark, roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { dialogLook } from '../../feedback/Dialog/Dialog.look.native';
 
@@ -71,14 +72,14 @@ export function panelStyle(theme: UiTheme, room: { width: number; height: number
         offsetY: px(theme, near.y),
         blurRadius: px(theme, near.blur),
         spreadDistance: 0,
-        color: alpha(PANEL_SHADOW_INK, near.alpha),
+        color: glassOf({ color: PANEL_SHADOW_INK, share: near.alpha }),
       },
       {
         offsetX: far.x,
         offsetY: px(theme, far.y),
         blurRadius: px(theme, far.blur),
         spreadDistance: px(theme, far.spread),
-        color: alpha(PANEL_SHADOW_INK, far.alpha),
+        color: glassOf({ color: PANEL_SHADOW_INK, share: far.alpha }),
       },
     ],
   };
@@ -107,7 +108,6 @@ export const searchGlyphStyle = (theme: UiTheme): ViewStyle => ({
   position: 'absolute',
   left: px(theme, SEARCH.glyphInset),
   zIndex: 1,
-  opacity: 0.55,
   pointerEvents: 'none',
 });
 
@@ -122,7 +122,7 @@ export function searchFieldStyle(theme: UiTheme, focused: boolean): TextStyle {
     paddingRight: px(theme, SEARCH.paddingRight),
     borderWidth: FIELD_BORDER_WIDTH,
     borderStyle: 'solid',
-    borderColor: focused ? primary.main : resolveFieldEdge(divider, background.paper),
+    borderColor: focused ? roleMark(theme, primary) : resolveFieldEdge(divider, background.paper),
     borderRadius: theme.radius.field,
     backgroundColor: background.paper,
     ...(focused ? ring(theme, ACCENT_ALPHA.ring) : {}),
@@ -169,7 +169,7 @@ export const quickRowStyle = (theme: UiTheme): ViewStyle => ({
 export const quickActionStyle: ViewStyle = { minHeight: TOUCH, justifyContent: 'center', outlineWidth: 0 };
 
 export const quickTextStyle = (theme: UiTheme, state: PressState & { disabled: boolean }): TextStyle => ({
-  ...type(theme, 12, state.disabled ? theme.palette.text.disabled : theme.palette.primary.main),
+  ...type(theme, 12, state.disabled ? theme.palette.text.disabled : roleWord(theme.palette.primary)),
   fontWeight: '600',
   textDecorationLine: state.pressed || state.focused ? 'underline' : 'none',
 });
@@ -214,7 +214,7 @@ export const trayStyle = (theme: UiTheme): ViewStyle => ({
   borderBottomWidth: 1,
   borderStyle: 'solid',
   borderBottomColor: theme.palette.divider,
-  backgroundColor: accent(theme, ACCENT_ALPHA.pinnedTray),
+  backgroundColor: accentTray(theme),
 });
 
 export const trayLabelStyle = (theme: UiTheme): TextStyle => ({
@@ -236,7 +236,7 @@ export const chipWrapStyle = (theme: UiTheme): ViewStyle => ({
   gap: px(theme, PINNED.chipGap),
 });
 
-export const chipInk = (theme: UiTheme): string => accentInk(theme.palette);
+export const chipInk = (theme: UiTheme): string => accentInk(theme);
 
 export const chipStyle = (theme: UiTheme): ViewStyle => ({
   flexDirection: 'row',
@@ -248,9 +248,9 @@ export const chipStyle = (theme: UiTheme): ViewStyle => ({
   paddingRight: px(theme, CHIP.paddingEnd),
   borderWidth: 1,
   borderStyle: 'solid',
-  borderColor: accent(theme, ACCENT_ALPHA.edge),
+  borderColor: accentChipEdge(theme),
   borderRadius: px(theme, CHIP.radius),
-  backgroundColor: accent(theme, ACCENT_ALPHA.soft),
+  backgroundColor: accentWash(theme),
 });
 
 /** It wraps inside the chip, a word longer than the chip too. */
@@ -289,8 +289,7 @@ export const chipRemovePictureStyle = (theme: UiTheme, state: PressState): ViewS
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: px(theme, CHIP.removeRadius),
-  backgroundColor: state.pressed ? accent(theme, ACCENT_ALPHA.chipRemoveHover) : 'transparent',
-  opacity: state.pressed || state.focused ? 1 : CHIP.removeOpacity,
+  backgroundColor: state.pressed ? theme.palette.action.hover : 'transparent',
   ...focusOutline(theme, state.focused),
 });
 

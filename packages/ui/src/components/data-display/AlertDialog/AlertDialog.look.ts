@@ -7,7 +7,7 @@ import { disabledInk } from '../../../tokens/disabled-ink';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { BOUNDARY_MIN_CONTRAST, exactRatio, heldText, inkOn, stepUntilHeld } from '../../form/Button/Button.hover';
-import { dialogPaper } from '../../form/Form/Form.ink';
+import { dialogPaper } from '../../../tokens/dialog-paper';
 
 type Variant = AlertDialogProps['variant'];
 

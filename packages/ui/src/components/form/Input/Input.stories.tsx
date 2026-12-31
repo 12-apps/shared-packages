@@ -10,6 +10,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Input } from './Input';
 import { SIZE_VALUES } from '../../../tokens/scales';
+import { Box } from '../../layout/Box/Box';
 
 const meta: Meta<typeof Input> = {
   title: 'Form/Input',
@@ -189,22 +190,12 @@ export const ValueType: Story = {
 // Enhanced Visual Effects Stories
 export const VisualEffects: Story = {
   render: () => (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '24px',
-        width: '300px',
-        backgroundColor: '#f5f5f5',
-        padding: '24px',
-        borderRadius: '8px',
-      }}
-    >
+    <Box bg="paper" direction="column" gap={3} p={3} radius="md" width={300}>
       <Input variant="glass" label="Glow Effect" placeholder="Focus me!" glow />
       <Input variant="outlined" label="Pulse Animation" placeholder="Watch me pulse" pulse />
       <Input variant="gradient" label="Loading State" placeholder="Processing..." loading />
       <Input variant="glass" label="Combined Effects" placeholder="Glow + Float" glow floating />
-    </div>
+    </Box>
   ),
 };
 

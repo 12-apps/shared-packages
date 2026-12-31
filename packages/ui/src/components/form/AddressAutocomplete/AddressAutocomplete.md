@@ -90,6 +90,11 @@ interface AddressDetails {
 
 ### Glass Variant with Current Location
 
+The label of a glass field reads the page, or the `Box` it stands on: state that ground with `bg`. A ground
+drawn with `sx`, a `style`, a raw `Paper` or a raw `View` is unknown to the field, so its label is held on the page
+and can be unreadable there ([words on a fill](../../layout/Box/Box.md)). Measured in the dark: about 1.2:1 on a
+purple gradient drawn with `sx`, at least 4.5:1 on `<Box bg="primary">`.
+
 ```tsx
 <AddressAutocomplete
   variant="glass"

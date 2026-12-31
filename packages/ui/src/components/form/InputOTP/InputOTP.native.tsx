@@ -28,6 +28,7 @@ import { NO_BROWSER_OUTLINE } from '../Input/Input.look.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
+import { markedEdge } from '../../../tokens/painted-ground';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -40,7 +41,7 @@ const PALETTE_KEYS: readonly UiPaletteKey[] = ['primary', 'secondary', 'success'
 /** The palette slot a `color` names; anything else is `primary`, as on the web. */
 function accentOf(theme: UiTheme, color: string): string {
   const key = PALETTE_KEYS.find((candidate) => candidate === color) ?? 'primary';
-  return theme.palette[key].main;
+  return markedEdge(theme, theme.palette[key], [theme.palette.background.paper]);
 }
 
 /**

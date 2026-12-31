@@ -8,9 +8,12 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { iconOnPaint, type Paints, washOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
+import { maybeOver, roleWash } from '../../../tokens/role-paint';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.types.native';
+import type { UiTheme } from '../../../tokens/theme';
+import { disabledMark, disabledWord, fieldPaints } from '../Input/Input.look.native';
 import { selectedWashAlpha } from '../Select/Select.metrics';
 
 /**
@@ -54,22 +57,39 @@ function useCountryItems(
   }));
 }
 
+/** The wash of a press on the country, which keeps its words their number: inside a filled `Box` the role's own may lie too far from the field for one ink on both. */
+const pressWash = (theme: UiTheme, field: Paints): string => {
+  const share = selectedWashAlpha(theme);
+  return washOnPaint(theme, {
+    own: roleWash(theme.palette.primary, share),
+    share,
+    paints: (wash) => [...field, maybeOver(wash)],
+    ink: (paints) => wordOnPaint(theme, theme.palette.text.primary, paints),
+  });
+};
+
 /** The flag and the dial code before the number, and the list they open. */
 export function CountrySelector({
   copy,
   country,
   disabled,
+  variant,
   onSelect,
 }: {
   copy: PhoneInputProps['copy'];
   country: CountryData | undefined;
   disabled: boolean;
+  variant: NonNullable<PhoneInputProps['variant']>;
   onSelect: (country: CountryData) => void;
 }): React.JSX.Element {
   const theme = useUiTheme();
   const { open, onOpen, onClose } = useCountryList();
   const items = useCountryItems(copy.countryName, country, onSelect);
   const { palette, typography } = theme;
+  const field = fieldPaints(theme, variant);
+  const wash = pressWash(theme, field);
+  // The flag and the code keep one ink on the field and on the wash of a press over it.
+  const paints = [...field, maybeOver(wash)];
   const gap = theme.spacing(SELECTOR.gap);
   const reach = tapReach(SELECTOR.flagSize + 2 * theme.spacing(SELECTOR.paddingY));
 
@@ -98,10 +118,10 @@ export function CountrySelector({
             paddingHorizontal: theme.spacing(SELECTOR.paddingX),
             paddingVertical: theme.spacing(SELECTOR.paddingY),
             borderRadius: theme.radius.field,
-            backgroundColor: pressed ? alpha(palette.primary.main, selectedWashAlpha(theme)) : undefined,
+            backgroundColor: pressed ? wash : undefined,
           })}
         >
-          <RNText testID="country-flag" style={{ fontSize: SELECTOR.flagSize, marginRight: gap, color: palette.text.primary }}>
+          <RNText testID="country-flag" style={{ fontSize: SELECTOR.flagSize, marginRight: gap, color: wordOnPaint(theme, palette.text.primary, paints) }}>
             {country?.flag}
           </RNText>
           <RNText
@@ -110,7 +130,7 @@ export function CountrySelector({
               fontFamily: typography.fontFamily,
               fontSize: SELECTOR.dialSize,
               marginRight: gap,
-              color: disabled ? palette.text.disabled : palette.text.secondary,
+              color: disabled ? disabledWord(theme, variant, palette.text.disabled) : wordOnPaint(theme, palette.text.secondary, paints),
             }}
           >
             {country?.dial}
@@ -118,7 +138,7 @@ export function CountrySelector({
           <Icon
             name="ArrowDropDown"
             size={SELECTOR.arrowSize}
-            color={disabled ? palette.action.disabled : palette.action.active}
+            color={disabled ? disabledMark(theme, variant, palette.action.disabled) : iconOnPaint(theme, palette.action.active, paints)}
             testID="country-dropdown-icon"
           />
         </Pressable>

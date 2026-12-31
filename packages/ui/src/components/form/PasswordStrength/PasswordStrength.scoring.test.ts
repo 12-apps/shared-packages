@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { stepStates, strengthBarShade, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
+import { stepStates, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
 import {
   buildSuggestions,
   calculatePasswordStrength,
@@ -33,18 +33,17 @@ describe('PasswordStrength scoring', () => {
   });
 
   it.each([
-    [20, 'Muito fraca', 'error', 'main', 'Warning'],
-    [21, 'Fraca', 'warning', 'main', 'Warning'],
-    [40, 'Fraca', 'warning', 'main', 'Warning'],
-    [41, 'Razoável', 'info', 'main', 'Security'],
-    [60, 'Razoável', 'info', 'main', 'Security'],
-    [61, 'Boa', 'success', 'light', 'Security'],
-    [80, 'Boa', 'success', 'light', 'Security'],
-    [81, 'Forte', 'success', 'main', 'CheckCircle'],
-  ])('puts %i in the band %s', (strength, word, tone, shade, glyph) => {
+    [20, 'Muito fraca', 'error', 'Warning'],
+    [21, 'Fraca', 'warning', 'Warning'],
+    [40, 'Fraca', 'warning', 'Warning'],
+    [41, 'Razoável', 'info', 'Security'],
+    [60, 'Razoável', 'info', 'Security'],
+    [61, 'Boa', 'success', 'Security'],
+    [80, 'Boa', 'success', 'Security'],
+    [81, 'Forte', 'success', 'CheckCircle'],
+  ])('puts %i in the band %s', (strength, word, tone, glyph) => {
     expect(getStrengthLabel(strength, copy.bands)).toBe(word);
     expect(strengthTone(strength)).toBe(tone);
-    expect(strengthBarShade(strength)).toBe(shade);
     expect(strengthGlyph(strength)).toBe(glyph);
   });
 

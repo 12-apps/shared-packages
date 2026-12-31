@@ -1,14 +1,62 @@
-/**
- * The accent colour the selected trigger, its clear × and the pinned chips are written in.
- *
- * Light mode keeps the darker shade of the brand. In dark mode that shade sits on a near-black
- * field: on the default brand the selected label read 3.1:1 and its × about 1.8:1 (FUT-9251), so
- * dark mode takes the lighter shade, which a white-labelled palette carries through the same way.
- */
-export interface AccentInkPalette {
-  mode: 'light' | 'dark';
-  primary: { light: string; dark: string };
-}
+import { ACCENT_ALPHA } from './CategorySelect.metrics';
+import type { InkTheme } from '../../../tokens/ink-for';
+import { backOnPage, fillAround, isAsTyped } from '../../../tokens/page-around';
+import { edgeOnPaint, inkOnPaint, washOnPaint } from '../../../tokens/painted-ground';
+import { remember } from '../../../tokens/remember';
+import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleMark, roleWash, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
-export const accentInk = (palette: AccentInkPalette): string =>
-  palette.mode === 'dark' ? palette.primary.light : palette.primary.dark;
+/** What the selected trigger, its clear × and the pinned chips read of a theme, on either renderer. */
+type AccentTheme = InkTheme & {
+  palette: { mode: 'light' | 'dark'; primary: PaintedRole & { light: string; dark: string }; action: { hover: string }; background: { paper: string } };
+};
+
+/** The tint of the selected trigger and of a pinned chip. */
+export const accentWash = ({ palette }: AccentTheme): string => roleWash(palette.primary, ACCENT_ALPHA.soft);
+
+/** The tint of the tray the pinned chips lie in. */
+export const accentTray = ({ palette }: AccentTheme): string => roleBannerWash(palette.primary, ACCENT_ALPHA.pinnedTray);
+
+/** What the clear × of the trigger, or the remove × of a chip, has under the pointer. */
+const hovered = ({ palette }: AccentTheme) => maybeOver(palette.action.hover);
+
+/** The accent as a word or a × on a pinned chip, in the field or in the tray. The panel is a paper of its own, whatever is filled around it. */
+export const accentInk = (theme: AccentTheme): string =>
+  roleWordOver(backOnPage(theme), { main: roleWashWord(theme.palette.primary) }, maybeOver(accentTray(theme)), accentWash(theme), hovered(theme));
+
+/** The line round a pinned chip, on the paper of the panel. */
+export const accentChipEdge = (theme: AccentTheme): string => roleEdge(theme, theme.palette.primary, ACCENT_ALPHA.edge);
+
+const isInFill = (theme: AccentTheme): boolean => isAsTyped(theme) && Boolean(fillAround(theme));
+
+/** The same words on the selected trigger, which has no paper of its own: inside a filled `Box` its tint is judged over the fill. */
+export const triggerAccentInk = (theme: AccentTheme): string => {
+  if (!isInFill(theme)) return accentInk(theme);
+  const { mode, primary } = theme.palette;
+  return inkOnPaint(theme, {
+    ink: roleWashWord(primary),
+    paints: [accentWash(theme)],
+    typed: mode === 'dark' ? primary.light : primary.dark,
+  });
+};
+
+const clearWashes = remember<string>(50);
+
+/**
+ * What the clear × of the selected trigger has under the pointer. Inside a filled `Box` no ink may read both on the tint and
+ * on the tint under `action.hover`, so there the wash gives way and not the ink: it is laid from the side the × reads on.
+ */
+export const triggerClearWash = (theme: AccentTheme): string => {
+  if (!isInFill(theme)) return theme.palette.action.hover;
+  return clearWashes('', () => {
+    const ink = triggerAccentInk(theme);
+    return washOnPaint(theme, { own: theme.palette.action.hover, share: ACCENT_ALPHA.soft, paints: (wash) => [accentWash(theme), wash], ink: () => ink });
+  }, theme);
+};
+
+/** `shade` as the edge of the trigger, which has its tint or its paper on the inner side. */
+export const triggerEdgeHeld = (theme: AccentTheme, selected: boolean, shade: string, typed: string): string =>
+  edgeOnPaint(theme, shade, [selected ? accentWash(theme) : theme.palette.background.paper], typed);
+
+/** The edge of the open, selected or focused trigger. */
+export const triggerAccentEdge = (theme: AccentTheme, selected: boolean): string =>
+  triggerEdgeHeld(theme, selected, roleMark(theme, theme.palette.primary), theme.palette.primary.main);
