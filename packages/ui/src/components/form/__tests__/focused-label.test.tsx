@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
 import { blend, decomposeColor } from '../../../tokens/color';
+import { disabledFieldInk } from '../../../tokens/disabled-field';
 import { roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -21,10 +22,12 @@ import { DayBoundInput } from '../../data-display/DataViews/data-views-day-input
 import { NumberBoundInput } from '../../data-display/DataViews/data-views-number-input';
 import { RangePresets } from '../../data-display/DataViews/data-views-preset-chips';
 import { Box } from '../../layout/Box/Box';
+import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
 import { muiFilledTint } from '../focused-label';
 import { Input } from '../Input/Input';
-import { FILLED_WASH, INPUT_GRADIENT } from '../Input/Input.metrics';
+import { muiDisabledGrey } from '../Input/Input.disabled-ground';
+import { disabledGround, fadedInk, FILLED_WASH, INPUT_GRADIENT, PLACEHOLDER_OPACITY } from '../Input/Input.metrics';
 import { Input as OutlinedInput } from '../Input/outlined';
 import { EN_US_PHONE_INPUT_COPY as PHONE_COPY } from '../../../en-US.form';
 import { PhoneInput } from '../PhoneInput/PhoneInput';
@@ -209,6 +212,30 @@ it.each(['light', 'dark'] as const)('counts the grey that MUI paints in a focuse
   fireEvent.focusIn(container.querySelector('input') as HTMLElement);
   const painted = drawnColor(container.querySelector('.MuiFilledInput-root.Mui-focused') as HTMLElement, 'background-color');
   expect(painted).toBe(rgbToHex(muiFilledTint(mui, 'rest')).toLowerCase());
+});
+
+it.each(['light', 'dark'] as const)('lies a disabled Input of the filled look on the grey of MUI, the one its words are counted on, by %s', (mode) => {
+  const { mui } = themeAt({ mode, text: 4.5, primary: '#6366F1' });
+  const { container } = render(<ThemeProvider theme={mui}><Input variant="filled" label="Street" disabled /></ThemeProvider>);
+  const painted = drawnColor(container.querySelector('.MuiFilledInput-root.Mui-disabled') as HTMLElement, 'background-color');
+  expect(painted).toBe(rgbToHex(mode === 'light' ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.12)').toLowerCase());
+  expect(rgbToHex(muiDisabledGrey(mui)).toLowerCase()).toBe(painted);
+});
+
+it('writes the placeholder of a disabled filled Input inside a filled Box for the grey of MUI', () => {
+  const { mui } = themeAt({ mode: 'light', text: 4.5, primary: '#6366F1' });
+  render(<ThemeProvider theme={mui}><Box bg="primary"><Input variant="filled" label="Street" placeholder="Main" disabled /></Box></ThemeProvider>);
+  const field = document.querySelector('input') as HTMLElement;
+  const drawn = Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .filter((rule): rule is CSSStyleRule => 'selectorText' in rule && rule.selectorText.endsWith('.Mui-disabled::placeholder'))
+    .filter(({ selectorText }) => field.matches(selectorText.replace('::placeholder', '')))
+    .map(({ style }) => style.getPropertyValue('-webkit-text-fill-color'))
+    .findLast(Boolean);
+  const inside = wordsAsTyped(mui, mui.palette.primary.main);
+  const ink = fadedInk(inside.palette.text.disabled, PLACEHOLDER_OPACITY.light);
+  const { given } = disabledGround(inside, 'filled');
+  expect(drawn).toBe(disabledFieldInk(inside, ink, { own: ['rgba(0, 0, 0, 0.12)'], given }));
 });
 
 describe('what the focused label leaves alone', () => {

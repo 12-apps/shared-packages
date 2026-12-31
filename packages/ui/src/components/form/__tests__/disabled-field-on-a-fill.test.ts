@@ -120,6 +120,14 @@ describe.each(CASES.filter(({ field }) => field === 'glass' || field === 'filled
   });
 });
 
+it.each(['light', 'dark'] as const)('counts the words of a disabled filled field on the grey of MUI wherever its tint gave way, by %s', (mode) => {
+  const grey = mode === 'light' ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.12)';
+  const grounds = [4.5, 7].flatMap((text) => boxes({ mode, text })).map(({ theme }) => ({ ours: disabledGround(theme, 'filled'), web: webDisabledGround(theme, 'filled') }));
+  const gaveWay = grounds.filter(({ ours }) => ours.own.join() !== ours.given.join());
+  expect(gaveWay.length).toBeGreaterThan(0);
+  for (const { ours, web } of gaveWay) expect(web).toEqual({ own: [grey], given: ours.given });
+});
+
 it('gives the icon of a disabled PhoneInput an ink that reads what the theme gave it', () => {
   for (const { name, fill, theme } of FROSTED) {
     const on = disabledGroundOf(theme, 'frosted');
