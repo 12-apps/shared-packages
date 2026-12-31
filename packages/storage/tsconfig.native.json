@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["react-native"],
+    "moduleSuffixes": [".native", ""]
+  },
+  "include": ["src/react/*.ts", "src/react/*.tsx", "src/react/__tests__/*.native.test.tsx"],
+  "exclude": ["node_modules", "dist", "src/react/picked-file.ts", "src/react/optimize-image.ts"]
+}

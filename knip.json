@@ -571,7 +571,15 @@
         "src/server/index.ts",
         "src/hono/index.ts",
         "src/s3/index.ts",
-        "src/react/index.ts"
+        "src/react/index.ts",
+        "// The device's twins of two services: Metro and the native lanes pick",
+        "// them by extension, so no import knip could follow names them.",
+        "src/react/*.native.ts"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
       ]
     },
     "packages/ui": {

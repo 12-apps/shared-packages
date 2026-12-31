@@ -1,14 +1,16 @@
 import { useState, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Image } from '@12-apps/ui/data-display/Image';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import { Button } from '@12-apps/ui/form/Button';
 import type { UploadButtonCopy } from '@12-apps/ui/copy';
 import { UploadButton } from '@12-apps/ui/form/UploadButton';
 
 import { ACCEPTED_CONTENT_TYPES } from '../content-types';
+import { pickerOf, previewOf, type DevicePicker, type PickedImage } from './picked-file';
 import type { UploadDriver, UploadOptions } from './use-upload';
 
 /**
@@ -54,27 +56,30 @@ export interface ImageFieldProps {
 }
 
 /** {@link ImageFieldProps} plus the bound upload state the factory injects. */
-export interface BoundImageFieldProps extends ImageFieldProps {
+export interface BoundImageFieldProps extends ImageFieldProps, DevicePicker {
   uploader: UploadDriver;
 }
 
 const ACCEPT = ACCEPTED_CONTENT_TYPES.join(',');
+
+/** The preview's box, in design px. */
+const PREVIEW_EDGE = 160;
 
 export function ImageField(props: BoundImageFieldProps): JSX.Element {
   const { uploader } = props;
   const [preview, setPreview] = useState<string | null>(props.previewUrl ?? null);
   const testId = props['data-testid'] ?? 'storage-image-field';
 
-  async function handleSelect(file: File): Promise<void> {
-    const objectUrl = URL.createObjectURL(file);
+  async function handleSelect(file: PickedImage): Promise<void> {
+    const picked = previewOf(file);
     const previous = preview;
-    setPreview(objectUrl);
+    setPreview(picked.url);
     const key = await uploader.upload(file, props.uploadOptions);
     if (key) {
       props.onChange(key);
       return;
     }
-    URL.revokeObjectURL(objectUrl);
+    picked.release();
     setPreview(previous);
   }
 
@@ -85,20 +90,23 @@ export function ImageField(props: BoundImageFieldProps): JSX.Element {
   }
 
   return (
-    <Stack spacing={1} data-testid={testId}>
+    <Stack gap={1} dataTestId={testId}>
       {preview ? (
         <Box>
-          {/* A plain <img>: a package cannot assume a framework's image
-              component, and this preview is a local blob half the time. */}
-          <img
+          {/* The whole picture inside a 160 box, never cropped: half the time
+              it is the file just picked, of any shape. */}
+          <Image
             src={preview}
             alt={props.label}
+            width={PREVIEW_EDGE}
+            height={PREVIEW_EDGE}
+            fit="contain"
             data-testid={`${testId}-preview`}
-            style={{ maxWidth: 160, maxHeight: 160, objectFit: 'contain' }}
           />
         </Box>
       ) : null}
       <UploadButton
+        {...pickerOf(props)}
         variant="dropzone"
         copy={props.uploadCopy}
         // The field's own label wins over `uploadCopy.buttonLabel`: a form

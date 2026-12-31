@@ -1,12 +1,13 @@
 import { useState, type ComponentType, type JSX } from 'react';
 
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { DEFAULT_MAX_UPLOAD_BYTES, megabytes } from '../limits';
 import type { WebStorageMessageContext, WebStorageMessages } from './failures';
 import { ImageField, type ImageFieldProps } from './image-field';
-import type { ImageProfile } from './optimize-image';
+import type { ImageProfile } from './image-profile';
+import { pickerOf, shrinkOf, type DevicePicker, type DeviceShrink } from './picked-file';
 import { useUpload, type UploadState, type UseUploadConfig } from './use-upload';
 
 /**
@@ -23,7 +24,7 @@ import { useUpload, type UploadState, type UseUploadConfig } from './use-upload'
  * number it was handed, so it cannot claim a limit it is not applying.
  */
 
-export interface WebStorageConfig {
+export interface WebStorageConfig extends DevicePicker, DeviceShrink {
   /** Where the router is mounted, e.g. `/api`. */
   apiBase: string;
   /** The ceiling the server enforces. Default {@link DEFAULT_MAX_UPLOAD_BYTES}. */
@@ -75,11 +76,13 @@ export function createWebStorage(config: WebStorageConfig): WebStorage {
     estimatePrepareMs: config.estimatePrepareMs,
     assumedBytesPerSecond: config.assumedBytesPerSecond,
     messages: config.messages,
+    // What only a device takes from its host (its shrinking); nothing in a browser.
+    ...shrinkOf(config),
   };
   const useBoundUpload = (): UploadState => useUpload(uploadConfig);
 
   function BoundImageField(props: ImageFieldProps): JSX.Element {
-    return <ImageField {...props} uploader={useBoundUpload()} />;
+    return <ImageField {...props} {...pickerOf(config)} uploader={useBoundUpload()} />;
   }
 
   /**
@@ -91,7 +94,7 @@ export function createWebStorage(config: WebStorageConfig): WebStorage {
     const [imageKey, setImageKey] = useState<string | null>(null);
     const messages = config.messages({ limit: megabytes(maxBytes) });
     return (
-      <Stack spacing={2} data-testid="storage-upload-page">
+      <Stack gap={2} dataTestId="storage-upload-page">
         <Text as="h2">{messages.pageTitle}</Text>
         <Text as="p">{messages.pageIntro}</Text>
         <BoundImageField

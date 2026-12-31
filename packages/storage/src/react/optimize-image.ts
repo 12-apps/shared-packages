@@ -28,22 +28,9 @@
  *     safe to run unconditionally.
  */
 
-/** How an image is re-encoded. */
-export interface ImageProfile {
-  /**
-   * Longest side, in pixels, of the uploaded image.
-   *
-   * Chosen against the largest box the photo is ever drawn into — a 4:3 hero on a
-   * desktop viewport, with 2× headroom — NOT against the card. Storing only what
-   * the card needs would make every zoom soft, and a zoom is exactly where
-   * somebody looks closely.
-   */
-  maxEdge: number;
-  /** WebP quality, 0–1. */
-  quality: number;
-}
+import { CATALOG_IMAGE_PROFILE, scaledSize, webpName, type ImageProfile } from './image-profile';
 
-export const CATALOG_IMAGE_PROFILE: ImageProfile = { maxEdge: 1280, quality: 0.82 };
+export { CATALOG_IMAGE_PROFILE, scaledSize, webpName, type ImageProfile };
 
 /**
  * Types worth re-encoding. GIF is absent on purpose (see the header), and so is
@@ -59,28 +46,6 @@ const OPTIMIZABLE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
  * own cap rejects it with a message that names the size.
  */
 const DECODE_CEILING_BYTES = 32 * 1024 * 1024;
-
-/** Target box for `maxEdge`, preserving aspect ratio. Never enlarges. */
-export function scaledSize(
-  width: number,
-  height: number,
-  maxEdge: number,
-): { width: number; height: number } {
-  const longest = Math.max(width, height);
-  if (longest <= maxEdge) return { width, height };
-  const ratio = maxEdge / longest;
-  // At least 1px on the short side: a 4000×3 panorama would otherwise scale to a
-  // zero-height canvas, and `drawImage` onto one throws.
-  return {
-    width: Math.max(1, Math.round(width * ratio)),
-    height: Math.max(1, Math.round(height * ratio)),
-  };
-}
-
-/** `photo.png` → `photo.webp`; a name with no extension simply gains one. */
-export function webpName(name: string): string {
-  return `${name.replace(/\.[^.]+$/, '')}.webp`;
-}
 
 /** Whether this browser's canvas can actually emit WebP. Probed once. */
 let webpSupport: boolean | null = null;

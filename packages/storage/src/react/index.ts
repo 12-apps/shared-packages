@@ -18,6 +18,13 @@ export {
 
 export { ImageField, type BoundImageFieldProps, type ImageFieldProps } from './image-field';
 
+/**
+ * What a picked image is in this build, and what the device's host gives: a
+ * browser gives nothing, a React Native app its picker and, if it has one,
+ * its photo shrinking.
+ */
+export type { DevicePicker, DeviceShrink, PickedImage } from './picked-file';
+
 export {
   useUpload,
   type UploadOptions,
