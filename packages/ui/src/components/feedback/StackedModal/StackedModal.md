@@ -128,6 +128,8 @@ new component that portals should too.
 | `hideClose` | `boolean` | `false` | Drop the header's ✕ — the content owns the dismiss |
 | `closeLabel` | `string` | `close` | The header ✕'s accessible name (it carries only a glyph); a host passes `CHROME_COPY[locale].closePanel` |
 | `hideHeader` | `boolean` | `false` | Draw no header bar at all, for a root panel whose content brings its own header (✕ and name). Pass `aria-labelledby` naming that header's title (a dev warning fires without it). Root panel only |
+| `gutter` | `number` | - | One inset, in spacing steps, for the header bar and `StackedModalContent`, so both stand on one left edge. Left out: 2 by 2.5 steps on the bar, 3 on the content |
+| `fillContent` | `boolean` | `false` | `StackedModalContent` is as tall as the panel's body and has no inset at the bottom, for a screen that pins its own foot (`<StackedModal gutter={0.75} fillContent>`) |
 | `children` | `ReactNode` | - | Modal content |
 | `glass` | `boolean` | `false` | Enable glass morphism effect |
 | `actions` | `ReactNode` | - | Custom action buttons for header/footer |
@@ -139,7 +141,8 @@ new component that portals should too.
 | `fullScreen` | `boolean` | `false` | Full screen mode |
 | `maxWidth` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| false` | `'md'` | Maximum modal width |
 | `size` | `'default' \| 'wide'` | `'default'` | Viewport share of the top panel: default is 80vw (`sm`–`lg`), 60vw (`lg`+), 40vw (≥2200px); `wide` is 90vw up to `xl`, 75vw above, 60vw ≥2200px — for a dense two-column editor |
-| `panelWidth` | `{ share: string; maxPx: number; fullBelowPx?: number }` | - | An exact width for the top panel: `min(share, maxPx)` of the viewport, the whole screen under `fullBelowPx`. Replaces `size` and `maxWidth`. Viewport only — nothing inside the panel feeds back into it |
+| `fillTitle` | `boolean` | `false` | `navigationTitle` takes the whole bar up to the header actions, for a title that is a row with something at its far end |
+| `panelWidth` | `{ share: string; maxPx: number; fullBelowPx?: number; fullFrom?: { widthPx, heightPx } }` or `{ fullFrom: { widthPx, heightPx } }` | - | An exact width for the top panel: `min(share, maxPx)` of the viewport, the whole screen under `fullBelowPx`. Replaces `size` and `maxWidth`. `fullFrom`: the whole screen once the viewport is that wide AND that tall (a phone held sideways is not); alone, `size` and `maxWidth` still give the width under it. Viewport only — nothing inside the panel feeds back into it |
 | `disableBackdrop` | `boolean` | `false` | Hide backdrop |
 | `disableFocusTrap` | `boolean` | `false` | Do not pull focus back when something outside the panel takes it (a third-party popup). Focus still moves in on open, and Tab still cycles |
 | `keepMounted` | `boolean` | `false` | Keep modal mounted when closed |

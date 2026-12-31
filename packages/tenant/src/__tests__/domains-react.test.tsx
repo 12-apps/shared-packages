@@ -180,7 +180,11 @@ describe('the domains screen', () => {
     // A pending pair's removal says the PAIR pack's sentence, never the records' one.
     expect(screen.getByTestId('domain-remove').getAttribute('data-confirm')).toBe('«pairRemoveList»');
     fireEvent.click(screen.getByTestId('domain-verify'));
-    expect(host.run).toHaveBeenCalledWith({ kind: 'verify', domain: expect.objectContaining({ id: 'd1' }) });
+    expect(host.run).toHaveBeenCalledWith({
+      kind: 'verify',
+      domain: expect.objectContaining({ id: 'd1' }),
+      settled: expect.any(Function),
+    });
     fireEvent.click(screen.getByText('www.example.net'));
     expect(host.run).toHaveBeenCalledWith({ kind: 'principal', domain: expect.objectContaining({ id: 'd1' }), principal: 'www' });
   });

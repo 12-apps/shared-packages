@@ -12,7 +12,9 @@ import { Chip } from '@12-apps/ui/data-display/Chip';
 import { DataViewsCopyProvider, DataViewsGrid } from '@12-apps/ui/data-display/DataViews';
 import type { DataViewColumn } from '@12-apps/ui/data-display/DataViews';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Link } from '@12-apps/ui/navigation/Link';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { availabilityLabel } from './best-offer-card';
@@ -22,6 +24,7 @@ import { OutsideAreaBadge } from './outside-area-badge';
 import { ShippingUnknownBadge } from './shipping-unknown-badge';
 import { SuspectUnitPriceBadge } from './suspect-unit-price-badge';
 import type { OfferOutput } from './types';
+import { COLUMN_ROOM, drawnAs } from './platform';
 
 export interface OffersTableProps {
   offers: OfferOutput[];
@@ -37,6 +40,7 @@ interface OfferRow extends Record<string, unknown> {
   title: string;
   url: string | null;
   packLabel: string;
+  /** Empty for a pack of one, where the unit price is the price. */
   packMath: string;
   unitLabel: string;
   totalLabel: string;
@@ -64,7 +68,7 @@ function toRows(offers: OfferOutput[], t: ResearchMessages): OfferRow[] {
       packMath:
         offer.packQuantity > 1
           ? t.packMath(formatCentsBRL(offer.priceCents), offer.packQuantity, unitLabel)
-          : unitLabel,
+          : '',
       unitLabel,
       totalLabel: formatCentsBRL(offer.totalCents),
       availability: availabilityLabel(offer.availability, t),
@@ -92,17 +96,17 @@ function CaveatCell({
   badge: JSX.Element | null;
 }): JSX.Element {
   return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+    <Box direction="row" rowGap={0} columnGap={0.75} align="center" wrap maxWidth="100%">
       {value}
       {badge}
-    </Stack>
+    </Box>
   );
 }
 
 /** The plain body text every caveated cell puts beside its badge. */
 function CellText({ children }: { children: string }): JSX.Element {
   return (
-    <Text variant="body" as="span" size="sm">
+    <Text variant="body" {...drawnAs('span')} size="sm">
       {children}
     </Text>
   );
@@ -132,7 +136,7 @@ function SupplierCell({ row, t }: CellProps): JSX.Element {
 }
 
 /**
- * The fardo math rides the native tooltip — hover explains the division.
+ * The fardo math rides a tooltip — hover, or a press on a device, explains the division.
  * FUT-497: the plausibility caveat sits with the per-unit NUMBER, which is the
  * figure it qualifies. Additive — the price still renders.
  */
@@ -140,9 +144,11 @@ function UnitPriceCell({ row, t }: CellProps): JSX.Element {
   return (
     <CaveatCell
       value={
-        <span title={row.packMath}>
-          <CellText>{row.unitLabel}</CellText>
-        </span>
+        <Tooltip title={row.packMath} describeChild>
+          <Text variant="body" {...drawnAs('span')} size="sm">
+            {row.unitLabel}
+          </Text>
+        </Tooltip>
       }
       badge={
         row.suspectUnitPrice ? (
@@ -172,19 +178,20 @@ function TotalCell({ row, t }: CellProps): JSX.Element {
   );
 }
 
-/** Explicitly off-platform: a plain anchor to the store, in a new tab. */
+/** Explicitly off-platform: the store's page, in a new tab or the phone's browser. */
 function LinkCell({ row, t }: CellProps): JSX.Element {
   if (row.url === null) {
     return (
-      <Text variant="caption" as="span" color="secondary">
+      // The cell's only content, so it is read like text: the body ink.
+      <Text variant="caption" {...drawnAs('span')}>
         —
       </Text>
     );
   }
   return (
-    <a href={row.url} target="_blank" rel="noopener noreferrer" data-testid={`offer-link-${row.id}`}>
-      {t.columnLink} ↗
-    </a>
+    <Link to={row.url} external underline minTapHeight={40} dataTestId={`offer-link-${row.id}`}>
+      {`${t.columnLink} ↗`}
+    </Link>
   );
 }
 
@@ -196,21 +203,28 @@ function buildColumns(t: ResearchMessages): DataViewColumn<OfferRow>[] {
       header: t.columnSupplier,
       accessor: 'supplierName',
       searchable: true,
+      ...COLUMN_ROOM.caveat,
       cell: ({ row }) => <SupplierCell row={row} t={t} />,
     },
     {
       id: 'source',
       header: t.columnSource,
       accessor: 'sourceType',
-      cell: ({ row }) => <Chip label={row.sourceType} size="sm" variant="outlined" />,
+      ...COLUMN_ROOM.chip,
+      cell: ({ row }) => (
+        <Box direction="row" align="center">
+          <Chip label={row.sourceType} size="sm" variant="outlined" />
+        </Box>
+      ),
     },
-    { id: 'title', header: t.columnProduct, accessor: 'title', searchable: true },
+    { id: 'title', header: t.columnProduct, accessor: 'title', searchable: true, ...COLUMN_ROOM.title },
     { id: 'pack', header: t.columnPack, accessor: 'packLabel', enableSort: false },
     {
       id: 'unit',
       header: t.columnUnitPrice,
       accessor: 'unitLabel',
       enableSort: false,
+      ...COLUMN_ROOM.caveat,
       cell: ({ row }) => <UnitPriceCell row={row} t={t} />,
     },
     {
@@ -218,10 +232,23 @@ function buildColumns(t: ResearchMessages): DataViewColumn<OfferRow>[] {
       header: t.columnTotal,
       accessor: 'totalLabel',
       enableSort: false,
+      ...COLUMN_ROOM.caveat,
       cell: ({ row }) => <TotalCell row={row} t={t} />,
     },
-    { id: 'availability', header: t.columnAvailability, accessor: 'availability', enableSort: false },
-    { id: 'relevance', header: t.columnRelevance, accessor: 'relevanceLabel', enableSort: false },
+    {
+      id: 'availability',
+      header: t.columnAvailability,
+      accessor: 'availability',
+      enableSort: false,
+      ...COLUMN_ROOM.availability,
+    },
+    {
+      id: 'relevance',
+      header: t.columnRelevance,
+      accessor: 'relevanceLabel',
+      enableSort: false,
+      ...COLUMN_ROOM.relevance,
+    },
     {
       id: 'link',
       header: t.columnLink,
@@ -237,9 +264,9 @@ export function OffersTable({ offers, messages }: OffersTableProps): JSX.Element
   if (offers.length === 0) {
     return (
       // EmptyState forwards no test id — the wrapper carries it.
-      <div data-testid="offers-empty">
+      <Box dataTestId="offers-empty">
         <EmptyState variant="minimal" title={t.offersEmptyTitle} description={t.offersEmptyBody} />
-      </div>
+      </Box>
     );
   }
   return (
@@ -254,7 +281,7 @@ export function OffersTable({ offers, messages }: OffersTableProps): JSX.Element
         dataTestId="offers-table"
         testIdPrefix="offers"
         emptyState={
-          <Text variant="body" as="p">
+          <Text variant="body" {...drawnAs('p')}>
             {t.offersEmptyTitle}
           </Text>
         }

@@ -1,4 +1,5 @@
 import type { AccordionVariant } from './Accordion.base';
+import { hoverOver, type PartPaint } from '../../../tokens/page-around';
 
 /**
  * THE NUMBERS BOTH `Accordion` RENDERERS DRAW WITH.
@@ -77,5 +78,20 @@ export const ACCORDION_MUI = {
   actionsGap: 8,
 } as const;
 
-/** Whether a panel lets what lies around show through: glass, the default under a pointer, the grey of a disabled one. */
-export const isSeeThrough = (variant: AccordionVariant, disabled: boolean): boolean => variant === 'glass' || variant === 'default' || disabled;
+const GLASS_PAPER: readonly number[] = Object.values(ACCORDION_GLASS.background);
+
+/** How opaque the strip of actions is, as `OnPage` takes it. */
+export const ACTIONS_PAPER: readonly number[] = [ACCORDION_ACTIONS.backgroundAlpha];
+
+/**
+ * What a panel paints under its words, as `OnPage` takes it; `grey` is the theme's ground of a disabled one. The `default`
+ * panel is the page's paper at rest and {@link hoveredPanel} under a pointer, so it says neither. Glass is glass while it is open,
+ * disabled or not, and only an open panel shows its content.
+ */
+export const accordionPaint = (variant: AccordionVariant, disabled: boolean, grey: string): PartPaint => {
+  if (variant === 'glass') return { veil: true, paper: GLASS_PAPER };
+  return disabled ? { layers: [[grey]] } : { veil: variant === 'default' };
+};
+
+/** The `default` panel under a pointer. A disabled one has no paper, only its grey. */
+export const hoveredPanel = (theme: Parameters<typeof hoverOver>[0], disabled: boolean): string => hoverOver(theme, ACCORDION_HOVER_ALPHA, !disabled);

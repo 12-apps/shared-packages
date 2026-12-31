@@ -686,6 +686,19 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   `{ ok: false, problems }`, each problem a KIND (`nameTaken`, `planLimit`,
   `invalidHostname` with the typed `input`, …). You map each kind to your wire
   code, your sentence and your status; the package makes up no id and no word.
+- **The TXT answer has three states.** `dns.ownership(hostname, token)`
+  answers `found` (a TXT record at the verification name equals the token,
+  chunks joined, trimmed), `absent` (a definite answer: the resolver's
+  `ENOTFOUND` or `ENODATA` code, no TXT data, or records none of which match)
+  or `unknown` (a timeout, `ESERVFAIL`, a refusal, a connection error, any
+  other throw: mapped by the error's `code`, never its message).
+  `ownsRecord` stays, as `ownership(...) === 'found'`. `recordCheck`'s
+  outcome carries it as `txt` beside `verified` (`verified === (txt ===
+  'found')`), so a host that counts misses counts only `absent` and leaves its
+  count alone on `unknown`. Each `verify` result carries `txt` as a
+  `TxtPresence`: the same answer with `found` read as `present`. A checks
+  object you build by hand with no `ownership` still works: its `ownsRecord`
+  `false` reads as `unknown`, never `absent`.
 - **The statement budget.** `rows` once and `holders` once to plan;
   `mayVerify` only when the call has a verify, `reserve` only when it claims or
   restores; then ONE transaction: `holders` on `tx`, `used` on `tx` when the
@@ -756,6 +769,11 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   `domain-remove`, `domains-error`, `domain-restore`, …). An optional `emptyState` draws your
   own empty state (keep its `domains-empty` test id) in place of the
   package's, for tooling that reads your JSX, such as a search index.
+- **The screen on a device.** A React Native app imports the same
+  `@12-apps/tenant/domains/react`: its `react-native` export condition gives
+  the device entry, with the same factory, copy and test ids. Your
+  `ConfirmButton` and `Segmented` are then your device's own. The copy button
+  writes the phone's clipboard; where it cannot, it selects the value.
 
 ### The closing screens (opt-in, `@12-apps/tenant/lifecycle/react`)
 
@@ -815,6 +833,12 @@ const closing = createClosingScreens({
   `close-closing(-heading)`, `close-reopen`, `close-not-closable`,
   `close-closed`, `closing-banner(-read-only|-error|-reopen)`,
   `<word>-gone-screen`, `<word>-read-only-toast`, `<word>-reopened-toast`.
+- **On a device.** A React Native app imports the same
+  `@12-apps/tenant/lifecycle/react`: its `react-native` export condition gives
+  the device entry, with the same factories, config, copy and test ids. Your
+  `Overlay`, `Link` and widgets are then your device's own. A device has no
+  address, so give `currentPath: () => string` for the read-only toast's way to
+  the close page; left out, the toast shows with no way out.
 - **The readers.** `closingRefusalOf(error)` answers `'closing' | 'closed' |
   'readOnly' | null` from a 403's body; pass `'closing' | 'closed'` to
   `TenantGoneScreen`. Call `interceptReadOnly` from your query client's global
@@ -1454,6 +1478,10 @@ const { NetworkOverview } = createWebTenantOverview({
 - **States.** `loading`, `failed` (a retry only when you pass `onRetry`) and
   empty (no network or group in the places, or none of its units) use
   `copy.loading`, `copy.failed`/`copy.retry` and `copy.emptyTitle`/`emptyBody`.
+- **On a device.** A React Native app imports the same
+  `@12-apps/tenant/network/overview`: its `react-native` export condition
+  gives the device entry, with the same factory, config, props and test ids.
+  A phone-wide window draws the one-column layout.
 - **Config errors** name the key: `overview.isEnabled`, `overview.copy.<key>`,
   `overview.figures[i].<key|label|column|format>`, `overview.urgency`.
 - **Test ids**: `tenant-overview`, `-title`, `-path`, `-path-<id>`,

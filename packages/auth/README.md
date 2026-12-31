@@ -11,7 +11,7 @@ one, you already know this one's layout.
 |---|---|---|
 | `.` | **nothing** | `createEmailCredentials`, password policy, tokens, the admin allowlist, the rate limiter, device detection |
 | `./server` | nothing (Node) | the **Auth.js bridge** (`createApiAuth`, `auth`, `handlers`, `authConfig`, `credentialsProvider`), routes, status vocabulary, mail templates, and the duck-typed credential + settings **store seams** |
-| `./react` | react, react-dom, `@12-apps/ui` | the screens, the whole login/sign-up **pages**, the platform settings screen |
+| `./react` | react, react-dom, `@12-apps/ui` | the screens, the whole login/sign-up **pages**, the platform settings screen; in a browser and on React Native, where the host passes `navigate` to `createWebAccountDeletion` |
 | `./hono` | hono | one `mount` call for the whole backend surface |
 | `./notifications` | `@12-apps/notifications` | `createAuthMailer` — the four auth e-mails over an `EmailDriver` |
 | `./e2e` | `@playwright/test`, `playwright-bdd` | the packaged Gherkin journeys and their steps |
@@ -129,6 +129,23 @@ one is used, exactly as before.
 Full wiring, endpoint list and the decisions that are not obvious:
 [ADOPTING.md](./ADOPTING.md). Journeys and harness notes: [E2E.md](./E2E.md).
 
+
+### Replacing a claim of a live session
+
+`signInClaims` are stamped once, at sign-in. When one of them may be a few
+minutes old but not older, keep its timestamp beside it and replace both with
+`reissueSessionCookie` from `@12-apps/auth/server`:
+
+```ts
+const lines = await reissueSessionCookie({ secret, baseUrl }, request, { reach, reachAt });
+for (const line of lines) response.headers.append("set-cookie", line);
+```
+
+It copies the identity, the login nonce and the expiry of the cookie the request
+sent, so it never extends a login and never signs anyone in. A request with no
+readable session cookie gets no lines. Check that the session still stands before
+calling it. A bearer has no cookie: a verifier passes its token's claims as
+`claims` on the identity it returns, and they arrive as `session.claims`.
 
 ### Stable login-session binding
 

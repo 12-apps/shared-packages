@@ -162,6 +162,9 @@ export interface TextBaseProps {
    * (`overflow-wrap: break-word`): a layout sized from its content still knows
    * how wide that word is, as a `Box` with `basis="min-content"` does. The same
    * on native, where both values change nothing.
+   *
+   * `false` keeps the words whole inside a box that breaks them, and anywhere
+   * else writes nothing.
    */
   wrapAnywhere?: boolean | 'break-word';
   /**

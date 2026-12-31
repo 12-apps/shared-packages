@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { Button } from "@12-apps/ui/form/Button";
+import { Box } from "@12-apps/ui/layout/Box";
 import { Heading } from "@12-apps/ui/typography/Heading";
 import { Paragraph } from "@12-apps/ui/typography/Paragraph";
 import { Spacer } from "@12-apps/ui/layout/Spacer";
@@ -66,9 +67,9 @@ export function CheckEmailPanel({
   notice,
 }: CheckEmailPanelProps): JSX.Element {
   return (
-    <div data-testid="check-email" data-email={email}>
+    <Box dataTestId="check-email" data-email={email}>
       <Heading level="h2">{copy.title}</Heading>
-      <Paragraph data-testid="check-email-address">{copy.description(email)}</Paragraph>
+      <Paragraph data-testid="check-email-address" wrapAnywhere>{copy.description(email)}</Paragraph>
       {notice ? (
         <>
           <Spacer size="sm" />
@@ -88,13 +89,13 @@ export function CheckEmailPanel({
         is in flight either: the label carries the state, and a greyed-out
         action is the pattern this surface refuses everywhere.
       */}
-      <Button variant="outline" onClick={onResend} data-testid="check-email-resend">
+      <Button variant="outline" wrapLabel onClick={onResend} data-testid="check-email-resend">
         {resending ? copy.resending : copy.resend}
       </Button>
       <Spacer size="sm" />
-      <Button variant="ghost" onClick={onChangeEmail} data-testid="check-email-change">
+      <Button variant="ghost" wrapLabel onClick={onChangeEmail} data-testid="check-email-change">
         {copy.changeEmail}
       </Button>
-    </div>
+    </Box>
   );
 }

@@ -14,6 +14,8 @@ export interface BoxBelowChanges {
   columns?: BoxBaseProps['columns'];
   /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
   rows?: BoxBaseProps['rows'];
+  /** A `sticky` box takes no room in the flow there (or takes it back): the box's own `takesNoRoom`. Web only. */
+  takesNoRoom?: boolean;
   /** The box's right padding there: spacing units, or a CSS length expression (web), as the box's own `pr`. */
   pr?: BoxBaseProps['pr'];
   /**

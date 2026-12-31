@@ -1,6 +1,8 @@
 import * as React from 'react';
 
 import { FormScopeProvider, useFormScope } from './form-scope.native';
+import { AppFrameEndGutter } from '../components/layout/AppFrame/app-frame-end-gutter.native';
+import { HolderTypeContext } from './holder-type.native';
 import { NoRefreshScope } from './refresh-scope.native';
 import { NoScrollScope } from './scroll-scope.native';
 
@@ -14,16 +16,26 @@ interface OverlayScopeProps {
 
 /**
  * What an overlay draws a caller's content in. The page behind it is not around
- * it any more: no pull refreshes that page, no field here scrolls it, and, where
- * the web's overlay is in a portal, no button here sends a form of that page.
+ * it any more: no pull refreshes that page and no field here scrolls it. Where
+ * the web's overlay is in a portal, no button here sends a form of that page,
+ * no words here take the type of the box the overlay was opened in, and no
+ * `bleed="end"` box here runs out through the `AppFrame.Main` it was opened
+ * from: the web's custom property does not reach a portal either (FUT-9273).
  */
 export function OverlayScope({ when, inPage = false, children }: OverlayScopeProps): React.JSX.Element {
   const form = useFormScope();
+  const holder = React.useContext(HolderTypeContext);
+  const endGutter = React.useContext(AppFrameEndGutter);
   const over = when ?? true;
+  const elsewhere = over && !inPage;
   return (
     <NoRefreshScope when={when}>
-      <FormScopeProvider value={over && !inPage ? null : form}>
-        <NoScrollScope when={over}>{children}</NoScrollScope>
+      <FormScopeProvider value={elsewhere ? null : form}>
+        <HolderTypeContext.Provider value={elsewhere ? null : holder}>
+          <AppFrameEndGutter.Provider value={elsewhere ? null : endGutter}>
+            <NoScrollScope when={over}>{children}</NoScrollScope>
+          </AppFrameEndGutter.Provider>
+        </HolderTypeContext.Provider>
       </FormScopeProvider>
     </NoRefreshScope>
   );

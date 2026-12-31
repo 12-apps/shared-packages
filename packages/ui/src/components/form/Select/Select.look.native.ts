@@ -11,8 +11,9 @@ import {
 } from './Select.metrics';
 import type { SelectVariant } from './Select.base';
 import { INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
-import { fieldLook, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
-import { alpha } from '../../../tokens/color';
+import { disabledMark, fieldLook, fieldPaints, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
+import { iconOnPaint } from '../../../tokens/painted-ground';
+import { roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -27,6 +28,8 @@ import type { SizeValue } from '../../../tokens/vocabulary';
 export interface SelectLook {
   box: ViewStyle;
   display: TextStyle;
+  /** The arrow's ink. */
+  icon: string;
   iconGap: number;
 }
 
@@ -59,6 +62,7 @@ export function selectLook(
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
     },
+    icon: state.disabled ? disabledMark(theme, inputVariant, theme.palette.action.disabled) : iconOnPaint(theme, theme.palette.action.active, fieldPaints(theme, inputVariant)),
     iconGap: SELECT_ICON_GAP,
   };
 }
@@ -75,14 +79,14 @@ export function menuStyle(theme: UiTheme, maxHeight: number): ViewStyle {
 }
 
 /** One `MenuItem`: 48px tall at least, 6px by 16px of padding, washed when selected. */
-export function optionStyle(theme: UiTheme, selected: boolean, disabled: boolean): ViewStyle {
+export function optionStyle(theme: UiTheme, selected: boolean, disabled: boolean, touchRow: boolean): ViewStyle {
   return {
-    minHeight: SELECT_MENU.itemMinHeight,
+    minHeight: touchRow ? SELECT_MENU.touchRowMinHeight : SELECT_MENU.itemMinHeight,
     justifyContent: 'center',
     paddingVertical: SELECT_MENU.itemPaddingVertical,
     paddingHorizontal: SELECT_MENU.itemPaddingHorizontal,
     backgroundColor: selected
-      ? alpha(theme.palette.primary.main, selectedWashAlpha(theme))
+      ? roleWash(theme.palette.primary, selectedWashAlpha(theme))
       : 'transparent',
     opacity: disabled ? SELECT_MENU.disabledOpacity : 1,
   };
@@ -97,3 +101,10 @@ export function optionTextStyle(theme: UiTheme): TextStyle {
     lineHeight: INPUT_LINE_HEIGHT,
   };
 }
+
+/** `tickChosen`: the label takes the row's room and the tick stands at its end. */
+export const TICKED_ROW = {
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
+  label: { flexGrow: 1, flexShrink: 1 },
+  tick: { paddingLeft: SELECT_MENU.tick.gap, fontWeight: `${SELECT_MENU.tick.weight}` },
+} as const satisfies Record<string, ViewStyle | TextStyle>;

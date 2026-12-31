@@ -30,6 +30,7 @@ import { Button } from '@12-apps/ui/form/Button';
 | one | the whole row, up to half of `maxWidth` |
 | two | equal columns when the widest one, twice, and the gap fit the row; otherwise stacked. Native needs up to 3px to spare ([why](./NATIVE-NOTES.md)). Up to `maxWidth` |
 | three or more | always stacked, the whole row, `maxWidth` ignored |
+| two or more, `mainFirst` | one line while the labels fit it together: the main option, given first, is drawn last and takes the rest, the others are as wide as their labels, in reverse; otherwise all stacked, the main one on top. Up to `maxWidth` |
 | three or more, `oneLineWhenAllFit` | one line of equal columns when the widest one, once for each option, and the gaps fit the row; otherwise all stacked, never some on the line and the rest below. Native needs up to 1px to spare for each option and 1px more. Up to `maxWidth` |
 
 ## Props
@@ -39,7 +40,8 @@ import { Button } from '@12-apps/ui/form/Button';
 | `children` | `ReactNode` | — | the options in order, a `Button` or a `RowButton` each; a Fragment's children count one by one |
 | `label` | `string` | — | names the group (the question) for assistive technology; without it there is no group role |
 | `oneLineWhenAllFit` | `boolean` | `false` | three or more options share one line, in equal columns, while every one of them fits; all stack otherwise. One or two are the same with or without it |
-| `maxWidth` | `number` | — | cap of a row of two, in px, and of a longer one under `oneLineWhenAllFit`; one option stops at half of it |
+| `mainFirst` | `boolean` | `false` | the first option is the main one ([below](#one-main-option)); wins over `oneLineWhenAllFit` |
+| `maxWidth` | `number` | — | cap of a row of two, in px, and of a longer one under `oneLineWhenAllFit` or `mainFirst`; one option stops at half of it |
 | `gap` | `number` | `1` | between columns and between rows, in spacing units |
 | `dataTestId` | `string` | — | on the group |
 | `data-*` | — | — | on the group too (`data-choices={2}`) |
@@ -52,6 +54,25 @@ the labels at the left of a list of options, give each `Button`
 The row takes the width its parent gives it. Under a parent sized by its
 content (a centred box with no `width`) there is no row to fit into: give that
 parent a width.
+
+## One main option
+
+`mainFirst` is for one thing to do and a lesser one beside it, not a question
+between equals. Give the main option first:
+
+```tsx
+<ChoiceRow mainFirst gap={1}>
+  <Button>Save and send</Button>
+  <Button variant="outline">Save draft</Button>
+</ChoiceRow>
+```
+
+On one line the lesser option hugs its label and the main one, at the end,
+takes the rest, so the pair stays on a line that two equal columns would not
+fit. Stacked, the main one is on top. The options are drawn in the order seen,
+so Tab follows it. `data-layout` on the group is `line` or `stack`. Until it is
+measured the web stacks; the web also measures again when an option's own
+size changes, as when the reader's text grows.
 
 ## How each renderer decides
 

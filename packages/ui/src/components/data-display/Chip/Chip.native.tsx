@@ -22,6 +22,7 @@ import {
   chipMetrics,
   chipPaint,
   chipTapSlop,
+  chipWrapStyle,
   type ChipPaint,
 } from './Chip.look.native';
 import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
@@ -129,6 +130,8 @@ interface ChipBodyProps extends SlotArgs {
   labelSize?: number;
   /** `inline`'s label: unpadded, the pill carries the side padding. */
   inlineLabel?: TextStyle;
+  /** `wrapLabel`'s label, on as many lines as it takes. */
+  wrappedLabel?: TextStyle;
   idFor: (suffix: string) => string;
 }
 
@@ -148,6 +151,7 @@ function ChipBody({
   weight,
   labelSize,
   inlineLabel,
+  wrappedLabel,
   idFor,
 }: ChipBodyProps): React.JSX.Element {
   const theme = useUiTheme();
@@ -165,8 +169,8 @@ function ChipBody({
       />
       <RNText
         testID={idFor('label')}
-        numberOfLines={1}
-        style={[chipLabelStyle(theme, metrics, variant), paint.label, chipLabelType(weight, labelSize), inlineLabel]}
+        numberOfLines={wrappedLabel ? undefined : 1}
+        style={[chipLabelStyle(theme, metrics, variant), paint.label, chipLabelType(weight, labelSize), wrappedLabel, inlineLabel]}
       >
         {label}
       </RNText>
@@ -226,6 +230,7 @@ interface LookArgs {
   dashed?: boolean;
   disabled?: boolean;
   inline?: boolean;
+  wrapLabel?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -233,16 +238,18 @@ interface LookArgs {
 function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
   const metrics = chipMetrics(chipMuiSize(a.size));
   const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), a.dashed, a.inline);
-  const inlined = a.inline ? chipInlineStyle(a.variant) : null;
+  const inlined = a.inline ? chipInlineStyle(a.variant, Boolean(a.wrapLabel)) : null;
+  const wrapped = a.wrapLabel ? chipWrapStyle(metrics, Boolean(a.inline)) : null;
   const pill = (pressed: boolean): StyleProp<ViewStyle> => [
     chipContainerStyle(metrics, Boolean(a.disabled)),
+    wrapped?.container,
     paint.container,
     inlined?.container,
     pressed && paint.pressedRing,
     a.style,
     pressed && paint.pressed,
   ];
-  return { metrics, paint, pill, inlineLabel: inlined?.label };
+  return { metrics, paint, pill, inlineLabel: inlined?.label, wrappedLabel: wrapped?.label };
 }
 
 /** What a press does: both handler spellings, then a tooltip's. */
@@ -278,6 +285,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     tapFloor,
     weight,
     labelSize,
+    wrapLabel,
     inline,
     dashed,
     dataTestId,
@@ -288,7 +296,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   } = props as ChipProps & TakesTooltipPress;
   const theme = useUiTheme();
   const chipId = testID ?? dataTestId;
-  const { metrics, paint, pill, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
+  const { metrics, paint, pill, inlineLabel, wrappedLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, wrapLabel, style });
   const acts = onClick ?? onPress;
   const clickable = isClickable(disabled, acts, selectable);
   const role = chipRole(selectable, acts);
@@ -329,6 +337,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
           weight={weight}
           labelSize={labelSize}
           inlineLabel={inlineLabel}
+          wrappedLabel={wrappedLabel}
           idFor={makeTestId(chipId)}
         />
       )}

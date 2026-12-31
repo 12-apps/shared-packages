@@ -81,11 +81,16 @@ function withoutExpression<P extends Partial<BoxBaseProps>>(props: P): P {
   return rest as P;
 }
 
-/** Native: the box's props with every entry that holds written over them, and whether one hides the box. */
+/** Native: whether an entry that holds writes the box's `pr`, which then wins over `bleed`'s padding, as on web. */
+export const belowWritesPr = (props: BoxBaseProps, widths: ContainerWidths): boolean =>
+  belowList(props.below).some((entry) => belowApplies(entry, widths) && withoutExpression(belowOverrides(entry)).pr !== undefined);
+
+/** Native: the box's props with every entry that holds written over them, and whether one, or its own `hidden`, hides the box. */
 export function applyBelow<P extends BoxBaseProps>(props: P, widths: ContainerWidths): { props: P; hidden: boolean } {
-  let next = withoutExpression(props);
+  const { hidden: own = false, ...shown } = props;
+  let next = withoutExpression(shown as P);
   const entries = belowList(props.below);
-  let hidden = shownNowhere(entries, widths);
+  let hidden = own || shownNowhere(entries, widths);
   for (const entry of entries) {
     if (!belowApplies(entry, widths)) continue;
     next = { ...next, ...withoutExpression(belowOverrides(entry)) };

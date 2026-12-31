@@ -3,7 +3,7 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { isFraction, SIDEBAR_FLOATING, SIDEBAR_GLASS, SIDEBAR_PADDING, sidebarWidth } from './Sidebar.metrics';
+import { GLASS_PAPER, isFraction, SIDEBAR_FLOATING, SIDEBAR_GLASS, SIDEBAR_PADDING, sidebarWidth } from './Sidebar.metrics';
 import type {
   SidebarContentProps,
   SidebarFooterProps,
@@ -79,7 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <OnPage off={variant !== 'fixed'} veil={variant === 'glass'}>
+    <OnPage off={variant !== 'fixed'} paper={variant === 'glass' ? GLASS_PAPER : undefined}>
       <Box
         className={className}
         data-testid={dataTestId}

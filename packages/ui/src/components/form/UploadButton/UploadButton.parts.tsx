@@ -3,12 +3,14 @@ import CloudUploadOutlined from '@mui/icons-material/CloudUploadOutlined';
 import Box from '@mui/material/Box/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import type { DragHandlers } from './UploadButton.hooks';
+import { restWords, washed } from './UploadButton.look';
 import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonCopy } from '../../../copy';
+import { roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { rem, sxRem } from '../../../tokens/relative';
 import { Button } from '../Button/Button';
 
@@ -44,19 +46,16 @@ export function UploadDropzone({
       {...drag}
       onClick={onOpen}
       sx={{
-        border: `${rem(theme, UPLOAD_DROPZONE.borderWidth)} dashed ${isDragOver ? theme.palette.primary.main : theme.palette.divider}`,
+        border: `${rem(theme, UPLOAD_DROPZONE.borderWidth)} dashed ${theme.palette.divider}`,
         borderRadius: UPLOAD_DROPZONE.radiusFactor,
         padding: UPLOAD_DROPZONE.paddingUnits,
         textAlign: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        backgroundColor: isDragOver ? alpha(theme.palette.primary.main, UPLOAD_TINT.dragOver) : 'transparent',
+        backgroundColor: 'transparent',
         transition: 'all 0.2s ease-in-out',
-        ...(!disabled && {
-          '&:hover': {
-            borderColor: theme.palette.primary.main,
-            backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.hover),
-          },
-        }),
+        ...restWords(theme),
+        ...(isDragOver && washed(theme, UPLOAD_TINT.dragOver)),
+        ...(!disabled && { '&:hover': washed(theme, UPLOAD_TINT.hover) }),
       }}
       className={className}
       data-testid={dataTestId}
@@ -71,16 +70,17 @@ export function UploadDropzone({
       aria-label={copy.dropzoneRole(label)}
     >
       <Box sx={{ mb: UPLOAD_DROPZONE.iconGapUnits, opacity: disabled ? UPLOAD_DROPZONE.disabledOpacity : 1 }}>
-        {icon || <CloudUploadOutlined sx={{ fontSize: sxRem(UPLOAD_DROPZONE.iconSize), color: 'text.secondary' }} />}
+        {icon || <CloudUploadOutlined data-quiet sx={{ fontSize: sxRem(UPLOAD_DROPZONE.iconSize), color: 'text.secondary' }} />}
       </Box>
       <Typography
         variant="body1"
         color={disabled ? 'text.secondary' : undefined}
+        data-quiet={disabled || undefined}
         sx={{ mb: UPLOAD_DROPZONE.labelGapUnits }}
       >
         {label}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="text.secondary" data-quiet>
         {copy.dropzoneHint}
       </Typography>
     </Box>
@@ -173,6 +173,7 @@ export function UploadFeedback({
   errorId?: string;
   announceDragOver: boolean;
 }): React.ReactElement {
+  const theme = useTheme();
   return (
     <>
       {isUploading && progress > 0 && (
@@ -188,8 +189,7 @@ export function UploadFeedback({
         <Typography
           id={helperId}
           variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
+          sx={{ color: wordOnPaint(theme, theme.palette.text.secondary, []), display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
         >
           {helperText}
         </Typography>
@@ -199,8 +199,7 @@ export function UploadFeedback({
         <Typography
           id={errorId}
           variant="caption"
-          color="error"
-          sx={{ display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
+          sx={{ color: roleWordOnPaint(theme, theme.palette.error), display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
           role="alert"
         >
           {error}

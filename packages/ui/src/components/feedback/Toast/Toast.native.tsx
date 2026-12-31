@@ -18,6 +18,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { Notice } from '../../../tokens/notice';
 import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 import { ToastHost, ToastHostItem } from '../toast-host/ToastHost.native';
@@ -32,9 +33,9 @@ function ToastIcon({ variant, color }: { variant: ToastVariant; color: string })
   return <ActivityIndicator aria-hidden size={Platform.OS === 'ios' ? 'small' : TOAST.spinner} color={color} />;
 }
 
-function ActionButton({ action, ink, testID }: {
+function ActionButton({ action, notice, testID }: {
   action: NonNullable<ToastBaseProps['action']>;
-  ink: string;
+  notice: Notice;
   testID: string;
 }): React.JSX.Element {
   const theme = useUiTheme();
@@ -44,27 +45,27 @@ function ActionButton({ action, ink, testID }: {
       testID={testID}
       hitSlop={TOAST_BUTTON.hitSlop}
       onPress={() => action.onClick()}
-      style={({ pressed }) => actionButtonStyle(ink, pressed)}
+      style={({ pressed }) => actionButtonStyle(notice, pressed)}
     >
-      <ToastActionLabel style={actionLabelStyle(theme, ink)}>{action.label}</ToastActionLabel>
+      <ToastActionLabel style={actionLabelStyle(theme, notice.inks.rest.control)}>{action.label}</ToastActionLabel>
     </Pressable>
   );
 }
 
 /** Both buttons, at the end of the toast. No `closeLabel`, no close button. */
-function ToastActions({ action, closeLabel, ink, testID, onClose }: {
+function ToastActions({ action, closeLabel, notice, testID, onClose }: {
   action: ToastBaseProps['action'];
   closeLabel: string | null;
-  ink: string;
+  notice: Notice;
   testID: string;
   onClose: () => void;
 }): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View style={[styles.actions, { gap: theme.spacing(TOAST.actionGapUnits) }]}>
-      {action && <ActionButton action={action} ink={ink} testID={`${testID}-action`} />}
+      {action && <ActionButton action={action} notice={notice} testID={`${testID}-action`} />}
       {closeLabel !== null && (
-        <ToastCloseButton label={closeLabel} ink={ink} testID={`${testID}-close`} onPress={onClose} />
+        <ToastCloseButton label={closeLabel} notice={notice} testID={`${testID}-close`} onPress={onClose} />
       )}
     </View>
   );
@@ -91,7 +92,7 @@ export function Toast({
   style,
 }: ToastProps): React.JSX.Element {
   const theme = useUiTheme();
-  const look = toastLook(theme, variant, glass);
+  const { notice, root } = toastLook(theme, variant, glass);
   const live = variant === 'error' ? 'assertive' : 'polite';
   useAnnouncement(nodeText(message), live);
 
@@ -100,17 +101,17 @@ export function Toast({
   };
 
   return (
-    <View testID={testID} role="alert" aria-live={live} style={[look.root, style]}>
+    <View testID={testID} role="alert" aria-live={live} style={[root, style]}>
       <View style={styles.icon}>
-        <ToastIcon variant={variant} color={look.iconColor} />
+        <ToastIcon variant={variant} color={notice.inks.rest.mark} />
       </View>
       <View testID={`${testID}-message`} style={styles.message}>
-        {renderTextChildren(message, messageTextStyle(theme, look.ink))}
+        {renderTextChildren(message, messageTextStyle(theme, notice.inks.rest.word))}
       </View>
       <ToastActions
         action={action}
         closeLabel={closable ? closeLabel : null}
-        ink={look.ink}
+        notice={notice}
         testID={testID}
         onClose={handleClose}
       />
@@ -164,7 +165,6 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     marginRight: TOAST_ALERT.icon.marginRight,
     paddingVertical: TOAST_ALERT.icon.paddingVertical,
-    opacity: TOAST_ALERT.icon.opacity,
   },
   message: { flexShrink: 1, minWidth: 0, paddingVertical: TOAST_ALERT.message.paddingVertical },
   // Never squeezed by a long message. The cap leaves the message its column: past it, a long label wraps.

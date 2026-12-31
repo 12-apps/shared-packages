@@ -17,7 +17,7 @@ import {
 import { resolveInputProps } from './Input.helpers';
 import { FieldPulse } from '../field-pulse.native';
 import { fieldOff, InputInternalsContext } from './Input.internal.native';
-import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
+import { adornmentStyle, behindLabel, fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { typedAndSubmitted } from './Input.return-key.native';
@@ -33,7 +33,9 @@ import { useSaidOff } from '../../../platform/kept-focus.native';
 import { useTextInputFocusOnMount } from '../../../platform/text-input-focus-on-mount.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
+import { roleHalo, roleMark } from '../../../tokens/role-paint';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
@@ -66,8 +68,14 @@ export function typeProps(type: string | undefined): {
 }
 
 /** MUI's `0 0 15px` halo, 20px and stronger once the field is focused. */
+const glowOf = (focused: boolean) => (focused ? INPUT_GLOW.focused : INPUT_GLOW.rest);
+
+/** What the effects of the field paint under its label. */
+const effectsBehind = (theme: UiTheme, focused: boolean, { glow, pulse }: Pick<InputProps, 'glow' | 'pulse'>) =>
+  behindLabel(theme, glow ? glowOf(focused).alpha : 0, Boolean(pulse));
+
 function glowStyle(color: string, focused: boolean): ViewStyle {
-  const glow = focused ? INPUT_GLOW.focused : INPUT_GLOW.rest;
+  const glow = glowOf(focused);
   return Platform.select<ViewStyle>({
     android: { elevation: glow.blur / 2 },
     default: {
@@ -281,7 +289,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const look = fieldLook(theme, variant, size, state);
 
   const idFor = (suffix: string): string => childTestId(others, suffix, 'input');
-  const adornmentInk: TextStyle = { color: theme.palette.text.secondary, fontFamily: theme.typography.fontFamily };
+  const adornmentInk = adornmentStyle(theme, variant, inactive);
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
@@ -298,7 +306,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
     >
       {pulse ? (
         <FieldPulse
-          color={theme.palette.primary.main}
+          fill={theme.palette.primary.main}
           radius={theme.radius.field}
           height={fieldHeightPx(theme.fieldHeight, size)}
           testID={idFor('pulse')}
@@ -306,10 +314,10 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
       ) : null}
       <Line
         text={labelText(label, required)}
-        style={labelStyle(theme, variant, size, state)}
+        style={labelStyle(theme, variant, size, { ...state, behind: effectsBehind(theme, state.focused, { glow, pulse }) })}
         onPress={pressLabel}
       />
-      <View style={[look.box, glow ? glowStyle(theme.palette.primary.main, state.focused) : null]}>
+      <View style={[look.box, glow ? glowStyle(roleHalo(theme.palette.primary, 1), state.focused) : null]}>
         <Slot side="start" ink={adornmentInk}>{startAdornment}</Slot>
         <RNTextInput
           ref={field}
@@ -336,7 +344,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           {...typedAndSubmitted(onChange, { onSubmit, form: useFormScope(), own: onSubmitEditing, off, field: others })}
         />
         <Slot side="end" ink={adornmentInk}>
-          {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
+          {loading ? <Spinner color={roleMark(theme, theme.palette.primary)} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
         </Slot>
       </View>
       <Line text={helperText} style={helperStyle(theme, variant, size, state)} />

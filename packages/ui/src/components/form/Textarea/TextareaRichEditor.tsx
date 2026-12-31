@@ -12,88 +12,28 @@ import Box from '@mui/material/Box/index.js';
 import Divider from '@mui/material/Divider/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 
-import { floatAnimation, getColorFromTheme } from './Textarea.styles';
+import { boxPaints, engagedLine, focusRingStyles, getColorFromTheme, GLASS, paperGlass, placeholderWord, typedWord } from './Textarea.styles';
+import { toolbarButtonStyles, toolbarStyles } from './Textarea.toolbar.styles';
+import { CharacterCount } from './TextareaCharacterCount';
 import type { RichEditorToolbarCopy } from '../../../copy';
 import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../en-US.form';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
-import { rem, rems } from '../../../tokens/relative';
+import { rem } from '../../../tokens/relative';
 
-const RichToolbar = styled(Box)<{ glass?: boolean }>(({ theme, glass }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-  padding: theme.spacing(1),
-  borderRadius: `${fieldRadius(theme)}px ${fieldRadius(theme)}px 0 0`,
-  borderBottom: `1px solid ${theme.palette.divider}`,
-  background: glass ? alpha(theme.palette.background.paper, 0.1) : theme.palette.background.paper,
-  ...(glass && {
-    backdropFilter: `blur(${rem(theme, 15)})` }),
-  '& .MuiDivider-root': {
-    height: rem(theme, 24),
-    margin: `0 ${theme.spacing(1)}` } }));
+/** The share of the paper the editor shows under the pointer where it is not glass. */
+const EDITOR_HOVER = 0.9;
+
+const RichToolbar = styled(Box)<{ glass?: boolean }>(toolbarStyles);
 
 const ToolbarButton = styled(IconButton, {
-  shouldForwardProp: (prop) => prop !== 'active' })<{ active?: boolean }>(({ theme, active }) => ({
-  padding: theme.spacing(0.75),
-  borderRadius: theme.spacing(0.5),
-  color: active ? theme.palette.primary.main : theme.palette.text.secondary,
-  backgroundColor: active ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
-  transition: 'all 0.2s ease',
-  position: 'relative',
-  overflow: 'hidden',
-
-  '&::before': {
-    content: '""',
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    width: 0,
-    height: 0,
-    borderRadius: '50%',
-    backgroundColor: alpha(theme.palette.primary.main, 0.3),
-    transform: 'translate(-50%, -50%)',
-    transition: 'width 0.3s, height 0.3s' },
-
-  '&:hover': {
-    color: theme.palette.primary.main,
-    backgroundColor: alpha(theme.palette.primary.main, 0.15),
-    transform: `translateY(${rem(theme, -1)})`,
-    animation: `${floatAnimation(theme)} 1.5s ease-in-out infinite`,
-
-    '&::before': {
-      width: '100%',
-      height: '100%' } },
-
-  '&:active': {
-    transform: 'scale(0.95)' } }));
-
-const CharacterCount = styled(Box)<{ limit?: number; count: number }>(({ theme, limit, count }) => {
-  const isWarning = limit && count > limit * 0.8;
-  const isError = limit && count > limit;
-
-  return {
-    position: 'absolute',
-    bottom: theme.spacing(1),
-    right: theme.spacing(1),
-    fontSize: rem(theme, 12),
-    color: isError
-      ? theme.palette.error.main
-      : isWarning
-        ? theme.palette.warning.main
-        : theme.palette.text.secondary,
-    padding: rems(theme, 2, 6),
-    borderRadius: theme.spacing(0.5),
-    backgroundColor: alpha(theme.palette.background.paper, 0.8),
-    backdropFilter: `blur(${rem(theme, 10)})`,
-    transition: 'all 0.3s ease' };
-});
+  shouldForwardProp: (prop) => prop !== 'active' })<{ active?: boolean }>(toolbarButtonStyles);
 
 const ContentEditableDiv = styled('div')<{
   error?: boolean;
@@ -104,9 +44,9 @@ const ContentEditableDiv = styled('div')<{
 }>(({ theme, error, focused, glass, customColor = 'primary' }) => {
   if (!theme) return {};
   const colorPalette = getColorFromTheme(theme, customColor);
-  const errorColor = theme.palette.error;
+  const paints = boxPaints(theme, glass, EDITOR_HOVER);
   // The edge's colour once the field is engaged: the error's, else the accent.
-  const engaged = error ? errorColor.main : colorPalette.main;
+  const engaged = engagedLine(theme, colorPalette, error, paints);
 
   return {
     minHeight: rem(theme, 120),
@@ -114,10 +54,8 @@ const ContentEditableDiv = styled('div')<{
     borderRadius: `0 0 ${fieldRadius(theme)}px ${fieldRadius(theme)}px`,
     border: `${FIELD_BORDER_WIDTH}px solid ${error || focused ? engaged : fieldEdge(theme)}`,
     borderTop: 'none',
-    backgroundColor: glass
-      ? alpha(theme.palette.background.paper, 0.1)
-      : theme.palette.background.paper,
-    color: theme.palette.text.primary,
+    backgroundColor: glass ? paperGlass(theme, GLASS.rest) : theme.palette.background.paper,
+    color: typedWord(theme, paints, glass),
     fontFamily: theme.typography.fontFamily,
     fontSize: rem(theme, 16),
     lineHeight: 1.5,
@@ -129,23 +67,18 @@ const ContentEditableDiv = styled('div')<{
       backdropFilter: `blur(${rem(theme, 20)})` }),
 
     '&:hover': {
-      backgroundColor: glass
-        ? alpha(theme.palette.background.paper, 0.15)
-        : alpha(theme.palette.background.paper, 0.9) },
+      backgroundColor: paperGlass(theme, glass ? GLASS.hover : EDITOR_HOVER) },
 
     // Focused, the 1px edge doubles inside the box (an inset shadow, so nothing
     // moves), as every other field's does, under the halo.
-    '&:focus': {
-      borderColor: engaged,
-      boxShadow: `inset 0 0 0 ${FIELD_BORDER_WIDTH}px ${engaged}, 0 0 0 ${rem(theme, 3)} ${alpha(engaged, 0.1)}` },
+    '&:focus': focusRingStyles(theme, colorPalette, error, paints),
 
     '& > *': {
       margin: '0.5em 0' },
 
     '&[contenteditable="true"]:empty::before': {
       content: 'attr(data-placeholder)',
-      color: theme.palette.text.secondary,
-      opacity: 0.6 } };
+      ...placeholderWord(theme, paints) } };
 });
 
 // Rich text formatting functions
@@ -389,12 +322,7 @@ export const TextareaRichEditor: React.FC<{
         aria-label={placeholder || (copy.editorLabel ?? EN_US_RICH_EDITOR_TOOLBAR_COPY.editorLabel)}
       />
 
-      {characterLimit && (
-        <CharacterCount limit={characterLimit} count={characterCount}>
-          {characterCount}
-          {characterLimit ? `/${characterLimit}` : ''}
-        </CharacterCount>
-      )}
+      {characterLimit ? <CharacterCount limit={characterLimit} count={characterCount} /> : null}
     </Box>
   );
 };

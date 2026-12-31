@@ -21,15 +21,19 @@ import {
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_S,
   CHIP_TRANSITION_PROPERTIES,
+  CHIP_RADIUS,
+  CHIP_SIZES,
+  CHIP_WRAP_PADDING_Y,
   HOVER_LIFT_PX,
   HOVER_SHADOW_ALPHA,
   HOVER_SHADOW_BLUR_PX,
   HOVER_SHADOW_Y_PX,
+  type ChipMuiSize,
 } from './Chip.metrics';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { chipColours, type ChipLook } from './Chip.paint';
 import { isOurAvatar } from '../Avatar/Avatar.mark';
-import { avatarPaint } from '../Avatar/Avatar.paint';
+import { avatarPaint, avatarRest } from '../Avatar/Avatar.paint';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -65,8 +69,8 @@ export const avatarFor = (
 /** What an avatar can state its own look with; `sx`, `style` and `className` cannot be read, so they count. */
 const OWN_LOOK = ['src', 'srcSet', 'sx', 'style', 'className'];
 
-/** What an avatar's disc is painted from: `chip`, the chip's own colours, or the colour of our `Avatar`. */
-type ChipDisc = string;
+/** What an avatar's disc is painted from: `chip`, the chip's own colours, or what our `Avatar` paints its own from. */
+type ChipDisc = 'chip' | { color: string; fill?: string };
 
 /**
  * The disc the chip paints, over the grey MUI's chip gives every avatar. Our `Avatar` keeps its own ground and ink; a
@@ -78,7 +82,7 @@ export const discOf = (face?: ReactElement): ChipDisc | undefined => {
   const { type, props } = face as ReactElement<Record<string, unknown>>;
   if (OWN_LOOK.some((prop) => props[prop])) return undefined;
   // While it loads, its ground is a shimmer.
-  if (isOurAvatar(type)) return props.loading ? undefined : String(props.color);
+  if (isOurAvatar(type)) return props.loading ? undefined : { color: String(props.color), fill: props.fill as string | undefined };
   const plain = typeof type === 'string' ? type !== 'img' : type === Avatar;
   return plain && !props.color ? 'chip' : undefined;
 };
@@ -87,12 +91,16 @@ interface ChipStyleArgs extends ChipLook {
   clickable: boolean;
   /** The disc of its avatar, where the chip paints it ({@link discOf}). */
   disc?: ChipDisc;
+  /** Which of MUI's two heights the chip has. */
+  muiSize?: ChipMuiSize;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
   weight?: ChipWeight;
   /** The label's type size in design px (`labelSize`). */
   labelSize?: number;
+  /** Break a label that does not fit onto more lines (`wrapLabel`). */
+  wrapLabel?: boolean;
   /** Set in a running line of text (`inline`). */
   inline?: boolean;
   /** Dash an outlined chip's border (`dashed`). */
@@ -143,25 +151,40 @@ const edgeShadow = (theme: Theme, look: ChipLook, state: 'rest' | 'pressed' = 'r
   return edge && look.variant !== 'outlined' ? `inset 0 0 0 ${rem(theme, CHIP_EDGE_PX)} ${edge}` : undefined;
 };
 
-/** An avatar's disc: its own colours, or the hovered solid of the chip's, neutral too, under the ink that reads on it. */
+/** An avatar's disc: its own colours, a `fill` of its host's among them, or the hovered solid of the chip's, neutral too, under the ink that reads on it. */
 const discSx = (theme: Theme, disc: ChipDisc, color: ChipLook['color']): object => {
-  const { words, ground } = disc === 'chip' ? chipColours(theme, { variant: 'filled', color }, 'pressed') : avatarPaint(theme, disc);
+  if (disc !== 'chip') return { '& .MuiChip-avatar': avatarRest(theme, avatarPaint(theme, disc.color), disc.fill) };
+  const { words, ground } = chipColours(theme, { variant: 'filled', color }, 'pressed');
   return { '& .MuiChip-avatar': { color: words, backgroundColor: ground } };
+};
+
+/**
+ * `wrapLabel`: the label takes more lines and the pill grows with it, never
+ * under the height it has with one. An `inline` pill is as tall as its label already.
+ */
+const wrapLabelSx = (theme: Theme, { inline, muiSize = 'medium' }: ChipStyleArgs): object => {
+  const padding = rem(theme, CHIP_WRAP_PADDING_Y);
+  return {
+    height: 'auto',
+    ...(!inline && { minHeight: rem(theme, CHIP_SIZES[muiSize].height) }),
+    '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', paddingTop: padding, paddingBottom: padding },
+  };
 };
 
 /**
  * `inline`: a pill in a running line. MUI's root is already `inline-flex`;
  * its fixed height gives way to the label's, the gap and the raise set it among
  * the words, and the side padding moves from the label to the pill. An
- * outlined one's ring is 2px wide.
+ * outlined one's ring is 2px wide. One that `wraps` keeps the chip's own
+ * corners, clear of its first and last lines.
  */
-const inlineSx = (theme: Theme, { variant }: ChipLook): object => {
+const inlineSx = (theme: Theme, { variant }: ChipLook, wraps: boolean): object => {
   const padding = rem(theme, CHIP_INLINE_PADDING_PX);
   return {
     height: 'auto',
     verticalAlign: rem(theme, CHIP_INLINE_RAISE_PX),
     marginLeft: rem(theme, CHIP_INLINE_GAP_PX),
-    borderRadius: rem(theme, CHIP_INLINE_RADIUS_PX),
+    borderRadius: rem(theme, wraps ? CHIP_RADIUS : CHIP_INLINE_RADIUS_PX),
     paddingLeft: padding,
     paddingRight: padding,
     '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
@@ -171,16 +194,18 @@ const inlineSx = (theme: Theme, { variant }: ChipLook): object => {
 
 /** What the props add over the chip's look, in order: the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): unknown[] => {
-  const { clickable, disc, tapFloor, weight, labelSize, inline, deletes } = args;
+  const { clickable, disc, tapFloor, weight, labelSize, wrapLabel, inline, deletes } = args;
   return [
     disc && ((theme: Theme) => discSx(theme, disc, args.color)),
+    // Before the tap floor, whose taller minimum has to win.
+    wrapLabel && ((theme: Theme) => wrapLabelSx(theme, args)),
     // Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height.
     tapFloor && clickable && ((theme: Theme) => ({ [theme.breakpoints.down('sm')]: { minHeight: rem(theme, CHIP_TAP_FLOOR_PX) } })),
     // The native label reads the same weights.
     weight && { '& .MuiChip-label': { fontWeight: CHIP_LABEL_WEIGHTS[weight] } },
     // On the root, as MUI sets its own 13px, so the label inherits it.
     labelSize !== undefined && ((theme: Theme) => ({ fontSize: rem(theme, labelSize) })),
-    inline && ((theme: Theme) => inlineSx(theme, args)),
+    inline && ((theme: Theme) => inlineSx(theme, args, Boolean(wrapLabel))),
     // Every chip whose root takes focus. MUI marks it with a ground change alone, 1.3:1 to 1.4:1 against the resting
     // chip (FUT-9291). An accented soft chip keeps its own ring in the ink (FUT-4461).
     (clickable || deletes) && !ringsInInk(args) && ((theme: Theme) => ({ '&.Mui-focusVisible': focusRing(theme, edgeShadow(theme, args)) })),

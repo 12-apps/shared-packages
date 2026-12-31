@@ -13,6 +13,10 @@
       "default": "./dist/index.js"
     },
     "./react": {
+      "react-native": {
+        "types": "./dist/react/device.d.ts",
+        "default": "./dist/react/device.js"
+      },
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
@@ -73,6 +77,10 @@
       "default": "./dist/manifest/server.js"
     },
     "./manifest/web": {
+      "react-native": {
+        "types": "./dist/manifest/device.d.ts",
+        "default": "./dist/manifest/device.js"
+      },
       "types": "./dist/manifest/web.d.ts",
       "default": "./dist/manifest/web.js"
     },
@@ -91,11 +99,11 @@
   "scripts": {
     "build": "rm -rf dist && tsup",
     "clean": "rm -rf node_modules coverage",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && vitest run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "prisma:sync": "node scripts/sync-rbac-schema.mjs",
     "prisma:sync:check": "node scripts/sync-rbac-schema.mjs --check"
   },
@@ -190,7 +198,6 @@
     "@12-apps/app-shell": "workspace:*",
     "@12-apps/forms-core": "workspace:*",
     "@12-apps/ui": "workspace:*",
-    "@mui/icons-material": "^6.5.0",
     "zod": "^4.3.5"
   },
   "wiring": {

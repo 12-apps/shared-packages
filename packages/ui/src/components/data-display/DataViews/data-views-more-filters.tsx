@@ -57,7 +57,9 @@ function MoreTrigger({
   compact,
   onOpen,
   testIdPrefix,
+  triggerRef,
 }: {
+  triggerRef?: React.Ref<HTMLButtonElement>;
   count: number;
   appliedCount: number;
   /** Icon only — the same rung that strips Exibir/Exportar. */
@@ -69,6 +71,7 @@ function MoreTrigger({
   const applied = appliedCount > 0;
   return (
     <Button
+      ref={triggerRef}
       variant="outline"
       size="sm"
       color="neutral"
@@ -251,6 +254,8 @@ const PHONE_PAPER_SX = (theme: Theme) => ({
 
 /** Props of {@link MoreFilters}. */
 interface MoreFiltersPanelProps<T extends Record<string, unknown>> extends MoreFiltersProps<T> {
+  /** The trigger, for a bar that sends the focus here (`useFocusAfterClose`). */
+  triggerRef?: React.Ref<HTMLButtonElement>;
   /** Changes on every clear-all; the fields here are keyed on it (FUT-4144). */
   clearKey?: number;
   /** Icon only — the same rung that strips Exibir/Exportar. */
@@ -278,6 +283,7 @@ export function MoreFilters<T extends Record<string, unknown>>({
   anyApplied,
   compact = false,
   clearKey,
+  triggerRef,
   ...rest
 }: MoreFiltersPanelProps<T>): React.JSX.Element | null {
   const still = useStillAnchor();
@@ -288,6 +294,7 @@ export function MoreFilters<T extends Record<string, unknown>>({
   return (
     <>
       <MoreTrigger
+        triggerRef={triggerRef}
         count={fields.length}
         appliedCount={
           fields.filter(

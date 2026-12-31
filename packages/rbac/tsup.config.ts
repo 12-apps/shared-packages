@@ -21,6 +21,8 @@ export default defineConfig({
   entry: {
     'index': 'src/index.ts',
     'react/index': 'src/react/index.ts',
+    // What `./react` and `./manifest/web` resolve to under `react-native`.
+    'react/device': 'src/react/device.ts',
     'react/permissions': 'src/react/permissions.ts',
     'react/labels': 'src/react/labels-entry.ts',
     'react/store-chain': 'src/react/store-chain-entry.ts',
@@ -32,6 +34,7 @@ export default defineConfig({
     'manifest/index': 'src/manifest/index.ts',
     'manifest/server': 'src/manifest/server.ts',
     'manifest/web': 'src/manifest/web.ts',
+    'manifest/device': 'src/manifest/device.ts',
     'mcp/index': 'src/mcp/index.ts',
     'e2e/index': 'src/e2e/index.ts',
     // COMPILED, unlike everything else here: these are loaded by NODE (bddgen

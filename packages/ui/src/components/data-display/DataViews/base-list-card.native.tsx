@@ -28,6 +28,7 @@ import { DENSITY_ROW_PADDING, type DataViewsDensity } from "./data-views-layout.
 import type { ListCardCellConfig } from "./list-card-cells.core";
 import { ListCardGroup, railGapFor, useListScope, type ListScope } from "./list-card-group.native";
 import { layoutIsOwnWidth, resolveTracks, sizedByContent, slotMode, type SlotMode } from "./list-card-tracks";
+import { ownWords } from "../../../platform/words-around";
 
 /**
  * THE "LISTA" LAYOUT'S CARD, native: the same props and the same rules as
@@ -381,11 +382,14 @@ function ListRow({ card, scope }: { card: BaseListCardProps; scope: ListScope })
  */
 export function BaseListCard(props: BaseListCardProps): React.JSX.Element {
   const scope = useListScope();
-  if (scope != null) return <ListRow card={props} scope={scope} />;
-  return (
-    <ListCardGroup reserveGutters={false} cells={props.cells} metaColumns={metaShape(props).columns} density={props.density}>
-      <BaseListCard {...props} />
-    </ListCardGroup>
+  return ownWords(
+    scope == null ? (
+      <ListCardGroup reserveGutters={false} cells={props.cells} metaColumns={metaShape(props).columns} density={props.density}>
+        <BaseListCard {...props} />
+      </ListCardGroup>
+    ) : (
+      <ListRow card={props} scope={scope} />
+    ),
   );
 }
 

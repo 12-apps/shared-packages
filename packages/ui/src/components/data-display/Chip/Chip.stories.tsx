@@ -297,3 +297,23 @@ export const Inline: Story = {
   ),
 };
 
+/** Wider than the story's chips, with no place of its own to break. */
+const LONG_WORD = 'enderecobemcompridodeumalojaqualquer';
+
+/** `wrapLabel`: a status too long for a phone's row, read whole. The chip beside it is cut, as without the prop. */
+export const WrapLabel: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16, width: 200 }}>
+      <Chip label="Ativo, DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" wrapLabel dataTestId="wrap-small" />
+      <Chip label="Ativo, DNS ainda não aponta para cá" color="warning" wrapLabel dataTestId="wrap-medium" />
+      <Chip label={LONG_WORD} variant="soft" wrapLabel dataTestId="wrap-word" />
+      <Chip label={LONG_WORD} icon={<Star />} deletable onDelete={() => undefined} wrapLabel dataTestId="wrap-word-parts" />
+      <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline', width: 200 }}>
+        <Text>Loja</Text>
+        <Chip label={`Ativo, DNS ainda não aponta para ${LONG_WORD}`} variant="outlined" inline wrapLabel dataTestId="wrap-inline" />
+      </div>
+      <Chip label="Ativo" size="sm" wrapLabel dataTestId="wrap-short" />
+      <Chip label="Ativo, DNS ainda não aponta para cá" size="sm" variant="outlined" color="warning" dataTestId="wrap-off" />
+    </div>
+  ),
+};

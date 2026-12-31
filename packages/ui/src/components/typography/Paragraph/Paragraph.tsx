@@ -15,6 +15,7 @@ import {
 } from './Paragraph.metrics';
 import type { ParagraphProps } from './Paragraph.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { keepsWhole, useWordsAround } from '../../../platform/words-around';
 import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -56,18 +57,22 @@ const sizeOverride = (theme: Theme, customSize: string, atDefault: number): stri
 
 const StyledParagraph = styled(Typography, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'customColor', 'customSize'].includes(prop as string),
+    !['customVariant', 'customColor', 'customSize', 'wrapAnywhere', 'wholeWords'].includes(prop as string),
 })<{
   customVariant?: string;
   customColor?: string;
   customSize?: string;
-}>(({ theme, customVariant = 'default', customColor = 'neutral', customSize = 'md' }) => {
+  wrapAnywhere?: boolean | 'break-word';
+  wholeWords?: boolean;
+}>(({ theme, customVariant = 'default', customColor = 'neutral', customSize = 'md', wrapAnywhere, wholeWords }) => {
   const textColor = getColorFromTheme(theme, customColor);
 
   const baseStyles: CSSObject = {
     fontFamily: theme.typography.body1.fontFamily,
     margin: `0 0 ${PARAGRAPH_MARGIN_BOTTOM_EM}em 0`,
     transition: 'all 0.2s ease',
+    ...(wrapAnywhere && { overflowWrap: wrapAnywhere === true ? 'anywhere' : wrapAnywhere }),
+    ...(wholeWords && { overflowWrap: 'normal' }),
     ...sizeStyles(theme, customSize),
   };
 
@@ -110,6 +115,7 @@ export const Paragraph = React.forwardRef<globalThis.HTMLParagraphElement, Parag
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
     const props = withoutTestIdProps(others);
+    const wholeWords = keepsWhole(others.wrapAnywhere, useWordsAround());
     return (
       <StyledParagraph
         ref={ref}
@@ -117,6 +123,7 @@ export const Paragraph = React.forwardRef<globalThis.HTMLParagraphElement, Parag
         customVariant={variant}
         customColor={color}
         customSize={size}
+        wholeWords={wholeWords}
         {...props}
       >
         {children}

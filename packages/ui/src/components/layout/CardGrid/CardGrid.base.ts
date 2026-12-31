@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
  *   to fill the row, so cards grow to use the whole width. A lone card stays
  *   left-aligned at a single track's width rather than stretching edge to edge.
  * - `"scroll"` — a single row that scrolls horizontally, with fluid-width cards
- *   sized from the container so that exactly `SCROLL_VISIBLE_CARDS` cards
+ *   sized from the container so that exactly `visibleCards` cards (two unset)
  *   plus a `GRID.peekPx` sliver of the next one fit on screen (up
  *   to `maxCardWidth`, past which more cards simply fit). The sliver is the
  *   point: it makes the rail visibly continue past the fold, so the row reads as
@@ -39,6 +39,17 @@ export interface CardGridBaseProps {
   maxCardWidth?: number;
   /** Layout behavior — see {@link CardGridVariant}. Defaults to `"fixed"`. */
   variant?: CardGridVariant;
+  /**
+   * `"scroll"` only: how many whole cards show, with the peek of the next one
+   * always kept, however few cards the rail holds: rails one above another line
+   * up, and a lone card keeps its size. Unset, two show, and a rail with
+   * nothing to scroll to divides the row between its cards.
+   */
+  visibleCards?: number;
+  /** The space between cards, in every variant. Design px, scaled with the theme's type scale. Defaults to 16. */
+  gapPx?: number;
+  /** `"scroll"` only: draws no scrollbar. The row still scrolls: by touch, by wheel and with the arrow keys. */
+  hideScrollbar?: boolean;
   /** `data-testid` for the grid container */
   gridTestId?: string;
   children: ReactNode;

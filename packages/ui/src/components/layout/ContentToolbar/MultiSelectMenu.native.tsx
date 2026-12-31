@@ -53,7 +53,7 @@ export interface MultiSelectMenuProps<TValue extends string> {
   noResultsLabel: string;
   /** As wide as the trigger and flush with its left edge (stacked select). */
   matchAnchorWidth: boolean;
-  /** Keep the place it opened at while picks resize the trigger (a pill that names its selection). */
+  /** Keep the place it opened at whatever the trigger does (a pill that names its selection). */
   staysPut: boolean;
   testId?: string | undefined;
 }
@@ -223,8 +223,8 @@ type PlaceProps = Pick<MultiSelectMenuProps<string>, 'anchorRef' | 'open' | 'sel
 /**
  * The trigger as the menu's anchor. With `staysPut` it answers the box it had
  * before the first pick, since the menu opened or the window last changed
- * width: a pill that names its selection grows with each pick, and a menu that
- * followed it would leave the finger over nothing.
+ * width: a pill that names its selection can leave the row as the menu closes,
+ * and a menu that followed it would leave the finger over nothing.
  */
 function useMenuAnchor(props: PlaceProps): AnchorSource {
   const { anchorRef, open, selected, staysPut } = props;

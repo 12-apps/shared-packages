@@ -4,9 +4,11 @@ import React from 'react';
 import { Box } from './Box';
 import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
+import { Heading } from '../../typography/Heading/Heading';
 import { Text } from '../../typography/Text/Text';
 import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
+import { AppFrame } from '../AppFrame/AppFrame';
 
 const meta: Meta<typeof Box> = {
   title: 'Layout/Box',
@@ -306,6 +308,23 @@ export const GridFill: Story = {
   ),
 };
 
+/** `atMost: 3`: three to a row in the story's width, however wide, and fewer in 180px, where the labels no longer fit. */
+export const GridFillAtMost: Story = {
+  render: () => (
+    <Box gap={3}>
+      {(['100%', 180] as const).map((width) => (
+        <Box key={width} columns={{ min: '4.25em + 11px', atMost: 3 }} gap={1} width={width} maxWidth="100%" dataTestId={`fill-most-${width}`}>
+          {['Editar', 'Mover', 'Juntar', 'Imprimir', 'Fechar'].map((label) => (
+            <Box key={label} p={0.5} bg="paper" bordered radius="md">
+              <Text size="sm">{label}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 /** One board, offered three widths: the header wraps under 900, the subtitle leaves under 800, one column under 700. */
 function Board({ width, selected }: { width: number; selected?: number }) {
   return (
@@ -568,6 +587,21 @@ function FadedDemo() {
 /** `grayscale="faded"` with `transition="filter"`: a part out of reach until an earlier one is done. */
 export const GrayscaleFaded: Story = { render: () => <FadedDemo /> };
 
+function HiddenDemo(): React.JSX.Element {
+  const [away, setAway] = React.useState(true);
+  return (
+    <Box gap={2} p={2} align="start">
+      <Box hidden={away} bg="paper" bordered radius="md" p={2} dataTestId="hidden">
+        <Text>Convite por link</Text>
+      </Box>
+      <Button onClick={() => setAway(!away)}>{away ? 'Mostrar' : 'Esconder'}</Button>
+    </Box>
+  );
+}
+
+/** `hidden`: not drawn and out of reach, and still mounted, so what it holds keeps its state. */
+export const Hidden: Story = { render: () => <HiddenDemo /> };
+
 /** `shadow`: every step, and a box with none. */
 export const Shadows: Story = {
   render: () => (
@@ -604,6 +638,13 @@ export const ZoomInCursor: Story = {
   ),
 };
 
+/** `cursor="help"`: words a bubble explains. */
+export const HelpCursor: Story = {
+  render: () => (
+    <Box cursor="help" bg="sunken" bordered radius="md" p={3} width={200} dataTestId="help"><Text>Passe o ponteiro</Text></Box>
+  ),
+};
+
 /** `cursor="not-allowed"`: a choice that is drawn, says why it is taken, and cannot be chosen. */
 export const NotAllowedCursor: Story = {
   render: () => (
@@ -626,6 +667,66 @@ export const ActionGrounds: Story = {
       <Box role="status" bg="inverse" radius="md" p={1.5} dataTestId="status-band">
         <Text ink="inverseDefault" weight="semibold">Sem conexão: mostrando os últimos dados</Text>
       </Box>
+    </Box>
+  ),
+};
+
+/** `bg="divider"`: the theme's divider colour as a ground, so the gaps of a grid or a wrapping row read as lines. */
+export const DividerGround: Story = {
+  render: () => (
+    <Box columns={3} gap={0.125} bg="divider" width={320} dataTestId="ground-divider">
+      {['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis'].map((label) => (
+        <Box key={label} bg="paper" p={1.5}>
+          <Text>{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** A padding spelled `rem(N)` follows the type scale, as `radius` does; a number stays spacing units. */
+export const RemPadding: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      <Box bg="paper" bordered p="rem(12)" dataTestId="padding-rem">
+        <Text>12 px de desenho em rem</Text>
+      </Box>
+      <Box bg="paper" bordered pt="rem(68)" px={2} pb="rem(8)" dataTestId="padding-rem-top">
+        <Text>68 px no topo</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `takesNoRoom`: a sticky bar that lies over the content, which starts where the bar does and scrolls under it. */
+export const PinnedTakesNoRoom: Story = {
+  render: () => (
+    <Box scroll height={180} width={320} bordered dataTestId="pinned-scroller">
+      <Box position="sticky" top={0} zIndex={1} height={44} takesNoRoom justify="center" px={1.5} bg="paper" bordered="bottom" dataTestId="pinned-bar">
+        <Text weight="bold">Sobre o conteúdo</Text>
+      </Box>
+      {Array.from({ length: 8 }, (_, index) => (
+        <Box key={index} p={1.5} bg={index % 2 === 0 ? 'hover' : 'selected'}>
+          <Text>{`Linha ${index + 1}`}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * `bleed="end"`: a band that runs to `AppFrame.Main`'s very edge, under the 40px
+ * the host keeps for a tab floating there, with its content padded back clear of it.
+ */
+export const EndBleed: Story = {
+  render: () => (
+    <Box width={360} height={200} direction="column" bordered dataTestId="end-bleed-frame">
+      <AppFrame.Main endRoom={40} dataTestId="end-bleed-main">
+        <Text>Conteúdo da página</Text>
+        <Box bleed="end" mt={1} py={1.5} bg="sunken" dataTestId="end-bleed-band">
+          <Text>Faixa até a borda</Text>
+        </Box>
+      </AppFrame.Main>
     </Box>
   ),
 };
@@ -940,6 +1041,70 @@ export const PxSizes: Story = {
         <Box width={24} height={24} shrink={0} radius="full" bg="success" dataTestId="design-size" />
         <Text>Etapa conferida</Text>
       </Box>
+    </Box>
+  ),
+};
+
+/** `text`: the look of the words inside, said once. A `Text` that states its own keeps it, and the nearer box wins. */
+export const WordsInside: Story = {
+  render: () => (
+    <Box direction="row" gap={2} wrap align="start">
+      <Box text={{ align: 'center', color: 'secondary' }} bordered radius="md" p={2} gap={1} width={240} dataTestId="words-secondary">
+        <Heading level="h4">Pedido enviado</Heading>
+        <Text>Acompanhe a entrega por aqui.</Text>
+        <Text color="success">Pago</Text>
+        <Box text={{ align: 'end' }}><Text>Chega hoje</Text></Box>
+        <Button>Ver o pedido</Button>
+      </Box>
+      <Box bg="soft-success" text={{ color: 'success', ink: 'onTint' }} radius="md" p={2} gap={1} width={240} dataTestId="words-soft">
+        <Text weight="bold">Mesa livre</Text>
+        <Text size="sm">Pronta para o próximo cliente.</Text>
+      </Box>
+      <Box bg="primary" text={{ color: 'primary', ink: 'onFill', noWrap: true }} radius="md" p={2} gap={1} dataTestId="words-fill">
+        <Text>Uma linha só, sem quebrar</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `text.wrapAnywhere`: an address too wide for the box breaks, and a `Text` that says no stays whole. */
+export const WordsBreakAnywhere: Story = {
+  render: () => (
+    <Box text={{ wrapAnywhere: true }} bordered radius="md" p={2} gap={1} width={240} dataTestId="words-break">
+      <Text>loja-com-um-endereco-bem-comprido.example.com</Text>
+      <Text wrapAnywhere={false}>endereco-inteiro.example</Text>
+    </Box>
+  ),
+};
+
+const REVEALED = Array.from({ length: 12 }, (_, i) => i);
+
+/** Where `revealKey` brings the row: by only what it needs, clear of the bar at the foot, or with its top at the top edge. */
+function RevealedRow({ align }: { align: 'nearest' | 'start' }): React.JSX.Element {
+  const [count, setCount] = React.useState(0);
+  return (
+    <Box gap={1} width={240}>
+      <Button size="sm" onClick={() => setCount(count + 1)} dataTestId={`reveal-${align}`}>{align}</Button>
+      <Box scroll height={240} bordered dataTestId={`reveal-${align}-scroller`}>
+        {REVEALED.map((i) =>
+          i === 7 ? (
+            <Box key={i} revealKey={count > 0 ? { key: count, align } : undefined} scrollMarginTop={1} scrollMarginBottom={7} bg="selected" p={2} dataTestId={`reveal-${align}-row`}>
+              <Text>Linha revelada</Text>
+            </Box>
+          ) : (
+            <Box key={i} p={2}><Text>{`Linha ${i + 1}`}</Text></Box>
+          ),
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+export const RevealAlign: Story = {
+  render: () => (
+    <Box direction="row" gap={2} wrap>
+      <RevealedRow align="nearest" />
+      <RevealedRow align="start" />
     </Box>
   ),
 };

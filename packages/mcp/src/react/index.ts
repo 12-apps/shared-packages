@@ -3,8 +3,9 @@
  *
  * The app supplies the persistence `store`, the `endpointUrl`, and the live
  * `connection`; the flow's content (hosts, capabilities, copy) defaults to the
- * shared guide and can be overridden per app. React + MUI + `@12-apps/ui` +
- * `@12-apps/onboarding`; server-side MCP core stays on the package root export.
+ * shared guide and can be overridden per app. Drawn with `@12-apps/ui` alone, on
+ * the web and on React Native, over `@12-apps/onboarding`; server-side MCP core
+ * stays on the package root export.
  */
 
 export {

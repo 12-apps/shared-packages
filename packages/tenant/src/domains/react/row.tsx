@@ -3,16 +3,20 @@
  * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
-import { useEffect, useRef, type JSX } from 'react';
+import type { JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
-import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ActiveChecks } from './checks';
 import { usePhoneCopy, useDomainsScreen, type TenantDomainItem } from './context';
+import { EdgePrincipalLine } from './edge';
+import { RowPrincipal } from './principal';
+import { RowFrame } from './row-frame';
+import { titled } from './platform';
 import {
   PairPointingRecord,
   PointingRecord,
@@ -22,6 +26,18 @@ import {
   removalConsequence,
   statusLabelFor,
 } from './records';
+import {
+  ReVerifyAnswer,
+  VerifyControl,
+  useReVerifyFound,
+  type RowAnswer,
+  type RowRefusalState,
+  type TenantDomainVerifyAnswer,
+} from './reverify';
+import { isTakenDown, txtStateOf } from './txt';
+import { txtCopyOf, type TenantDomainsCopy } from './copy';
+
+export type { RowRefusalState } from './reverify';
 
 /**
  * One domain's refused write, told INSIDE that domain's row, by the control
@@ -40,12 +56,8 @@ export function RowRefusal({
   onDismiss: () => void;
 }): JSX.Element {
   const { copy } = useDomainsScreen();
-  const told = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    told.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [message]);
   return (
-    <Box ref={told} sx={{ alignSelf: 'stretch', scrollMarginBottom: (theme) => theme.spacing(7) }}>
+    <Box alignSelf="stretch" scrollMarginBottom={7} revealKey={message}>
       <Alert
         variant="danger"
         description={message}
@@ -59,40 +71,52 @@ export function RowRefusal({
 }
 
 /**
- * The row's action buttons: verify (while pending) and the confirm-gated
- * remove, from the left, the primary solid and the secondary its inverse.
+ * The row's action buttons: verify and the confirm-gated remove, from the
+ * left, the primary solid and the secondary its inverse. An ACTIVE domain is
+ * verified again from here too (FUT-6499), when the host's pack has the live
+ * row's words: while it runs the button says so; a tenant whose plan leaves it
+ * out sees that in the button's place.
  */
 function DomainActions({
   domain,
   pending,
+  live,
   busy,
   disabled,
+  answer,
+  reVerify,
+  onShowPlans,
   onVerify,
   onRemove,
 }: {
   domain: TenantDomainItem;
   pending: boolean;
+  /** Drawn as a live row (ACTIVE, or taken down for its TXT record): verified again with the live row's answers. */
+  live: boolean;
   busy: boolean;
   disabled: boolean;
+  /** The live row's answer to its re-verify; `rate` holds the button until it is closed. */
+  answer: RowAnswer;
+  /** The row's re-verify: the focus it hands back, and what the host said it saw. */
+  reVerify: Pick<ReturnType<typeof useReVerifyFound>, 'focusBack' | 'told'>;
+  onShowPlans?: () => void;
   onVerify: () => void;
   onRemove: () => Promise<void>;
 }): JSX.Element {
   const { copy, components } = useDomainsScreen();
   const { ConfirmButton } = components;
   return (
-    <Stack direction="row" spacing={1}>
-      {pending ? (
-        <Button
-          variant="solid"
-          color="primary"
-          size="sm"
-          disabled={disabled || busy}
-          onClick={onVerify}
-          dataTestId="domain-verify"
-        >
-          {copy.records.verifyAction}
-        </Button>
-      ) : null}
+    <Box direction="row" gap={1}>
+      <VerifyControl
+        pending={pending && !live}
+        busy={busy}
+        disabled={disabled}
+        answer={answer}
+        focusBack={reVerify.focusBack}
+        told={reVerify.told?.kind ?? null}
+        onShowPlans={onShowPlans}
+        onVerify={onVerify}
+      />
       {/* Confirm-gated: it archives the domain and frees its name, which the popup says. */}
       <ConfirmButton
         variant="outline"
@@ -110,63 +134,7 @@ function DomainActions({
       >
         {copy.records.removeAction}
       </ConfirmButton>
-    </Stack>
-  );
-}
-
-/**
- * A pair's one-line choice of its principal address, the current one
- * selected. On a pending pair, and on an ACTIVE one too, with one line saying
- * the change applies at once: it flips the redirect, and tapping back undoes
- * it, so no confirmation.
- */
-function PrincipalChoice({
-  domain,
-  busy,
-  disabled,
-  onPick,
-}: {
-  domain: TenantDomainItem;
-  busy: boolean;
-  disabled: boolean;
-  onPick: (principal: 'root' | 'www') => void;
-}): JSX.Element {
-  const { copy, components } = useDomainsScreen();
-  const { Segmented } = components;
-  const pair = copy.pair;
-  const phone = usePhoneCopy();
-  const active = domain.status === 'ACTIVE';
-  // Said only while the pair answers here: with its DNS elsewhere, no request reaches the redirect yet.
-  const saysAtOnce = active && domain.dnsPointsHere !== false;
-  return (
-    <Stack spacing={0.75} sx={{ maxWidth: '35rem' }} data-testid={active ? 'domain-principal-active' : undefined}>
-      <Text variant="caption" size="xs" as="span">
-        {pair.principalQuestion}
-      </Text>
-      {/* A long name breaks INSIDE its part rather than running over the other
-          part and out of the card: overflow-wrap is inherited, so it reaches the
-          host's widget without styling its insides, and the options keep their
-          one row (one question, one line). A short name never breaks. */}
-      <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }} data-testid="domain-principal-box">
-        <Segmented
-          label={pair.principalQuestion}
-          value={domain.principal}
-          options={[
-            { value: 'root', label: phone ? pair.principalRootPhone : domain.hostname },
-            { value: 'www', label: phone ? pair.principalWwwPhone : (domain.wwwHostname ?? '') },
-          ]}
-          disabled={disabled}
-          busy={busy}
-          dataTestId="domain-principal"
-          onPick={onPick}
-        />
-      </Box>
-      {saysAtOnce ? (
-        <Text variant="caption" size="xs" as="span" data-testid="domain-principal-change">
-          {pair.principalChangeActive}
-        </Text>
-      ) : null}
-    </Stack>
+    </Box>
   );
 }
 
@@ -190,7 +158,7 @@ function AnswersLine({ domain }: { domain: TenantDomainItem }): JSX.Element | nu
     </Text>
   );
   return (
-    <Text variant="body" size="sm" data-testid="domain-answers" style={{ overflowWrap: 'anywhere' }}>
+    <Text variant="body" size="sm" data-testid="domain-answers" wrapAnywhere>
       {answers.before}
       {strong(domain.principalHostname)}
       {answers.after}
@@ -201,27 +169,28 @@ function AnswersLine({ domain }: { domain: TenantDomainItem }): JSX.Element | nu
   );
 }
 
-/** The chip may take a second line rather than lose its end; its title carries the words whole as well. */
-const STATUS_CHIP_SX = {
-  display: 'inline-flex',
-  maxWidth: '100%',
-  '& .MuiChip-root': { height: 'auto', maxWidth: '100%' },
-  '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', py: 0.25 },
-} as const;
-
 /**
  * The status pill: amber while it waits or does not answer here yet, green
- * once it serves. OUTLINED, not `soft`: the soft chip inks its label with the
- * colour's dark step, which sinks on a night ground; the outline inks it with
- * the colour's main, measured for text on both grounds.
+ * once it serves. `soft` holds its words at 4.5:1 on its own ground, by day
+ * and by night. A long label takes a second line rather than lose its end; its
+ * title carries the words whole too.
  */
 function StatusChip({ domain }: { domain: TenantDomainItem }): JSX.Element {
   const { copy } = useDomainsScreen();
-  const serving = domain.status === 'ACTIVE' && domain.dnsPointsHere !== false;
-  const label = statusLabelFor(domain, copy.records);
+  const words = txtCopyOf(copy.active);
+  const txt = words === null ? ({ kind: 'seen' } as const) : txtStateOf(domain);
+  const serving = domain.status === 'ACTIVE' && domain.dnsPointsHere !== false && txt.kind === 'seen';
+  // The TXT record gone says when the domain goes down, amber; taken down for it, red (FUT-9526).
+  const label =
+    words === null || txt.kind === 'seen'
+      ? statusLabelFor(domain, copy.records)
+      : txt.kind === 'down'
+        ? words.takenDownChip
+        : words.txtMissingChip(txt.until);
+  const color = txt.kind === 'down' ? 'danger' : serving ? 'success' : 'warning';
   return (
-    <Box component="span" title={label} sx={STATUS_CHIP_SX}>
-      <Chip label={label} size="sm" variant="outlined" color={serving ? 'success' : 'warning'} dataTestId="domain-status" />
+    <Box component="span" direction="row" maxWidth="100%" {...titled(label)}>
+      <Chip wrapLabel label={label} size="sm" variant="soft" color={color} dataTestId="domain-status" />
     </Box>
   );
 }
@@ -254,70 +223,67 @@ function RowRecords({ domain, dnsTargets }: { domain: TenantDomainItem; dnsTarge
   );
 }
 
-/** This row's own refused write: where it is told, and how it closes. */
-export interface RowRefusalState {
-  /** What was refused: the principal is told under its control, anything else above the buttons. */
-  kind: 'principal' | 'other';
-  message: string;
-  testId: string;
-  onDismiss: () => void;
-}
-
-/** A restored row is brought into view and focused once the list shows it. */
-function useReveal(reveal: boolean, onRevealed: () => void) {
-  const row = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!reveal) return;
-    // Head first (its name and status), the scroll margin above it: on a narrow phone a restored row is taller than the screen.
-    row.current?.scrollIntoView?.({ block: 'start' });
-    row.current?.focus({ preventScroll: true });
-    onRevealed();
-  }, [reveal, onRevealed]);
-  return row;
-}
-
-/**
- * A pair whose `www.` the host serves through an edge: its pointing record is a
- * CNAME (`dnsRecords.pointing`, built by the host).
- */
-function servedThroughEdge(domain: TenantDomainItem): boolean {
-  return domain.wwwHostname !== null && domain.dnsRecords.pointing.some((record) => record.type === 'CNAME' && record.fqdn === domain.wwwHostname);
-}
-
-/** Did the pair's `www.` itself point here at the last check? Without per-name answers, only a folded `true` says so. */
-function wwwPointsHere(domain: TenantDomainItem): boolean {
-  const www = domain.names?.find((name) => name.hostname === domain.wwwHostname);
-  return www === undefined ? domain.dnsPointsHere === true : www.dnsPointsHere === true;
-}
-
-/**
- * The edge decides the principal: an edge pair whose `www.` points here. Its
- * root only redirects to `www.`, so the host answers `www.` and there is no
- * choice to offer. Until that `www.` points here the stored choice is what is
- * served, so it stays offered, exactly as without the edge.
- */
-function edgeDecidesPrincipal(domain: TenantDomainItem): boolean {
-  return servedThroughEdge(domain) && wwwPointsHere(domain);
-}
-
-/**
- * The one line that says an edge pair's `www.` will be the main address once
- * both names point here, only while the pair is PENDING: a verify is what
- * checks the names again, so there the promise comes true. Under the choice
- * while the `www.` does not point here yet, in its place once it does. Never
- * on an ACTIVE pair: nothing checks it again, so the line would promise what
- * does not happen, beside an answers line saying where it answers now. Not
- * when the host's pack leaves the optional key out.
- */
-function EdgePrincipalLine({ domain, pending }: { domain: TenantDomainItem; pending: boolean }): JSX.Element | null {
+/** The row's heading: the domain's name and its status. */
+function RowHeading({ domain }: { domain: TenantDomainItem }): JSX.Element {
   const { copy } = useDomainsScreen();
-  const say = copy.pair.edgePrincipalPending;
-  if (!pending || say === undefined || domain.wwwHostname === null || !servedThroughEdge(domain)) return null;
   return (
-    <Text variant="caption" size="xs" as="span" style={{ overflowWrap: 'anywhere' }} data-testid="domain-principal-edge">
-      {say(domain.wwwHostname)}
-    </Text>
+    <Box direction="row" align="baseline" gap={1.5} wrap>
+      <Text variant="body" size="sm" weight="semibold" as="span" wrapAnywhere>
+        {domainName(domain, copy.pair)}
+      </Text>
+      <StatusChip domain={domain} />
+    </Box>
   );
+}
+
+/** What one domain's row is handed. */
+interface DomainRowProps {
+  domain: TenantDomainItem;
+  dnsTargets: string[];
+  disabled: boolean;
+  /** THIS domain's write is in flight, never another domain's. */
+  busy: boolean;
+  refusal?: RowRefusalState | null;
+  /** Just restored: scroll it into view and focus it. */
+  reveal?: boolean;
+  onRevealed?: () => void;
+  /** The tenant's platform address, under the live row's third check. */
+  platformAddress?: string;
+  /** Opens the plans, from a live row whose plan leaves its verify out. */
+  onShowPlans?: () => void;
+  /** Runs the verify; `settled` is how the host says what it saw (FUT-9526). */
+  onVerify: (settled: (answer: TenantDomainVerifyAnswer) => void) => void;
+  onPrincipal: (principal: 'root' | 'www') => void;
+  onRemove: () => Promise<void>;
+}
+
+/**
+ * Where the row tells its refusal: a live row answers one it can name in its
+ * own words (`answered`); anything else is told by the control that was tapped.
+ */
+function useRowRefusal(refusal: RowRefusalState | null, live: boolean) {
+  const answered = live && refusal?.kind === 'other' && refusal.reason !== undefined ? refusal : null;
+  const told = (kind: RowRefusalState['kind']) =>
+    refusal !== null && refusal.kind === kind && refusal !== answered ? (
+      <RowRefusal message={refusal.message} testId={refusal.testId} onDismiss={refusal.onDismiss} />
+    ) : null;
+  return { answered, told };
+}
+
+/** The words that draw the row live: an ACTIVE domain, or one taken down for its TXT record when the pack has the words (FUT-9526). */
+function liveCopyOf(domain: TenantDomainItem, copy: TenantDomainsCopy): TenantDomainsCopy['active'] | undefined {
+  const pending = domain.status !== 'ACTIVE';
+  return !pending || (isTakenDown(domain) && txtCopyOf(copy.active) !== null) ? copy.active : undefined;
+}
+
+const isVerifyRefusal = (r: RowRefusalState | null): boolean => r?.verify === true;
+
+/** What the buttons answer: the row's refusal, else what the verify found, did not find, or told it saw. */
+function actionsAnswer(answered: RowRefusalState | null, reVerify: ReturnType<typeof useReVerifyFound>): RowAnswer {
+  if (answered?.reason !== undefined) return answered.reason;
+  if (reVerify.found) return 'found';
+  if (reVerify.notFound) return 'notfound';
+  return reVerify.told !== null ? 'found' : null;
 }
 
 export function DomainRow({
@@ -328,67 +294,67 @@ export function DomainRow({
   refusal = null,
   reveal = false,
   onRevealed = () => undefined,
+  platformAddress,
+  onShowPlans,
   onVerify,
   onPrincipal,
   onRemove,
-}: {
-  domain: TenantDomainItem;
-  dnsTargets: string[];
-  disabled: boolean;
-  /** THIS domain's write is in flight, never another domain's. */
-  busy: boolean;
-  refusal?: RowRefusalState | null;
-  /** Just restored: scroll it into view and focus it. */
-  reveal?: boolean;
-  onRevealed?: () => void;
-  onVerify: () => void;
-  onPrincipal: (principal: 'root' | 'www') => void;
-  onRemove: () => Promise<void>;
-}): JSX.Element {
+}: DomainRowProps): JSX.Element {
   const { copy } = useDomainsScreen();
   const pending = domain.status !== 'ACTIVE';
-  const isPair = domain.wwwHostname !== null;
-  const row = useReveal(reveal, onRevealed);
-  const told = (kind: RowRefusalState['kind']) =>
-    refusal !== null && refusal.kind === kind ? (
-      <RowRefusal message={refusal.message} testId={refusal.testId} onDismiss={refusal.onDismiss} />
-    ) : null;
+  const live = liveCopyOf(domain, copy);
+  const reVerify = useReVerifyFound(domain, busy, isVerifyRefusal(refusal));
+  const { answered, told } = useRowRefusal(refusal, live !== undefined);
+  const actions = (
+    <DomainActions
+      domain={domain}
+      pending={pending}
+      live={live !== undefined}
+      busy={busy}
+      disabled={disabled}
+      answer={actionsAnswer(answered, reVerify)}
+      reVerify={reVerify}
+      onShowPlans={onShowPlans}
+      onVerify={() => onVerify(reVerify.ask())}
+      onRemove={onRemove}
+    />
+  );
+  // A domain taken down answers at neither name: no principal to pick until it is back.
+  const principal = live !== undefined && isTakenDown(domain) ? null : (
+    <RowPrincipal domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
+  );
 
   return (
-    <Box
-      ref={row}
-      component="section"
-      tabIndex={-1}
-      aria-label={domainName(domain, copy.pair)}
-      sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, scrollMarginBlock: (theme) => theme.spacing(2) }}
-      data-testid="domain-row"
-    >
-      <Stack spacing={1.5}>
-        <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-          <Text variant="body" size="sm" weight="semibold" as="span" style={{ overflowWrap: 'anywhere' }}>
-            {domainName(domain, copy.pair)}
-          </Text>
-          <StatusChip domain={domain} />
-        </Stack>
+    <RowFrame domain={domain} reveal={reveal} onRevealed={onRevealed}>
+      <Stack gap={1.5}>
+        <RowHeading domain={domain} />
 
-        {isPair && !edgeDecidesPrincipal(domain) ? (
-          <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
-        ) : null}
-        <EdgePrincipalLine domain={domain} pending={pending} />
-        {told('principal')}
-        <RowRecords domain={domain} dnsTargets={dnsTargets} />
-        <AnswersLine domain={domain} />
+        {live !== undefined ? (
+          // The live row, as drawn (FUT-6499): its checks, what still needs doing, the
+          // answer and the buttons, then where it answers.
+          <>
+            {/* Each record it needs sits in its check: one warning per problem, not three (FUT-9526). */}
+            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} dnsTargets={dnsTargets} txtMissing={reVerify.missing} />
+            <ReVerifyAnswer reVerify={reVerify} refusal={answered} platformAddress={platformAddress} />
+            {told('other')}
+            {actions}
+            {principal}
+            {told('principal')}
+            <AnswersLine domain={domain} />
+          </>
+        ) : (
+          <>
+            {principal}
+            <EdgePrincipalLine domain={domain} pending={pending} />
+            {told('principal')}
+            <RowRecords domain={domain} dnsTargets={dnsTargets} />
+            <AnswersLine domain={domain} />
 
-        {told('other')}
-        <DomainActions
-          domain={domain}
-          pending={pending}
-          busy={busy}
-          disabled={disabled}
-          onVerify={onVerify}
-          onRemove={onRemove}
-        />
+            {told('other')}
+            {actions}
+          </>
+        )}
       </Stack>
-    </Box>
+    </RowFrame>
   );
 }

@@ -52,7 +52,7 @@ import { Text } from '@procurement/ui';
 | `align`         | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits across the box. Web: `text-align`, and the Text becomes a block of its own; native: `textAlign` (`left`/`center`/`right`). Unset is the start side on both |
 | `ink`           | `'main' \| 'onTint' \| 'light' \| 'dark' \| 'inverse' \| 'inverseDefault' \| 'onFill' \| 'onPage' \| 'onWash' \| 'onSolid'` | `'main'`    | The step of `color` drawn, held at the contrast the theme declares (see [Colors and contrast](#colors-and-contrast)). `onTint` reads on a `Box` tinted with the same colour: a role's dark step by day and light step by night; `secondary` takes 30% of the body ink. It holds on a wash of up to 18%. `light` and `dark` are that step of a role in both modes (`warning.dark` by day and by night), as `Box`'s `borderStep`; the text inks have no steps and draw as `main`. `inverse` is the page's surface (`background.paper`) and `inverseDefault` its ground (`background.default`) whatever the colour, for text on a `Box` with `bg="inverse"`: a `Text` cannot see the box it sits in, so the ground is named rather than guessed. `onFill` is the role's `contrastText`, for text on a `Box` filled with that colour (`<Box bg="primary"><Text color="primary" ink="onFill">`): the ink the theme solves to read on the role's `main`, dark on a yellow brand and white on a navy one; the text inks have no fill and draw as `main`. `onPage` is the role's `main` on the page and the surfaces, for an active label or a link that must read as text. `onWash` is `onPage` also held on the raised paper of a popover and under the theme's hover and selected washes and a neutral button's pressed wash over each ground, for a brand label on a row that is checked or pressed. `onSolid` is the ink for a `Box` with `bgStep="solid"` (`<Box bg="primary" bgStep="solid"><Text color="primary" ink="onSolid">`): the pair a native solid `Button` draws at rest, a brand's colour as typed under the ink that reads on it, or a signal's stepped until its ink reads. Both draw the text inks as `main` |
 | `noWrap`        | `boolean`                                                                     | `false`     | Keep the text on one line. Web: `white-space: nowrap` (a longer line runs past the box); native: `numberOfLines={1}`, clipped to the box |
-| `wrapAnywhere`  | `boolean \| 'break-word'` | `false`     | Let a word wider than its box break at any character. Web: `overflow-wrap: anywhere` (also lowers the box's min-content width, so a long unbroken name no longer widens its flex row); native: accepted, React Native already breaks such a word. `'break-word'` breaks a word only when it is wider than a whole line and keeps the longest word in the min-content width (`overflow-wrap: break-word`), for a box sized from its content; native: the same as `true` |
+| `wrapAnywhere`  | `boolean \| 'break-word'` | `false`     | Let a word wider than its box break at any character. Web: `overflow-wrap: anywhere` (also lowers the box's min-content width, so a long unbroken name no longer widens its flex row); native: accepted, React Native already breaks such a word. `'break-word'` breaks a word only when it is wider than a whole line and keeps the longest word in the min-content width (`overflow-wrap: break-word`), for a box sized from its content; native: the same as `true`. `false` keeps the words whole inside a `Box` that breaks them, and anywhere else writes nothing |
 | `preserveLines` | `boolean`                                                                     | `false`     | Keep the text's own line breaks and indentation, long lines still wrapping (`white-space: pre-wrap` on the web); native: accepted, React Native always keeps them. `noWrap` and `truncate` win |
 | `tabularNums`   | `boolean`                                                                     | `false`     | Every digit the same width, so a code or a count does not jitter as it changes. Web: `font-variant-numeric`; native: `fontVariant` |
 | `tracking`      | `number`                                                                      | -           | Letter spacing in em of the drawn size (`0.08`); replaces the variant's own tracking. Native multiplies it out against the size |
@@ -187,6 +187,19 @@ monospace font alone, set `family="mono"` on any variant:
 `text-align`, and the Text becomes a block, since alignment needs a line box of
 its own; on native it is the style's `textAlign`, with `start`/`end` as React
 Native's `left`/`right`.
+
+### From the box around
+
+`align`, `color`, `ink`, `noWrap` and `wrapAnywhere` left out come from the `text` of
+the nearest `Box` or `Stack`, when one says them. What the `Text` states wins. See
+"The words inside" in `Box.md`.
+
+```tsx
+<Stack text={{ align: 'center', color: 'secondary' }}>
+  <Text>Centred and secondary</Text>
+  <Text color="danger">Centred, in the danger colour</Text>
+</Stack>
+```
 
 ### Balanced Wrapping
 

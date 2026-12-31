@@ -16,11 +16,28 @@
 // package that maps `import` first: `react-native-webview`'s compiled files
 // require `@babel/runtime`'s helpers that way, and the web bundle threw at
 // start-up with "is not a function" (FUT-8178).
+const path = require('node:path');
+
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
 config.resolver.unstable_enablePackageExports = true;
 config.resolver.unstable_conditionNames = ['react-native'];
+
+// Packages whose relative imports take their `file.native.ts` twin here. Metro
+// looks for that suffix on android and ios only, never for the web platform, so
+// without this the page would run the twin's browser file under the native
+// drawing. The views of these four packages are checked with it.
+const NATIVE_TWINS = ['@12-apps/audit', '@12-apps/auth', '@12-apps/entitlements', '@12-apps/tenant'];
+
+const takesTwin = (origin) => NATIVE_TWINS.some((name) => origin.includes(path.join('node_modules', name, path.sep)));
+
+config.resolver.resolveRequest = (context, moduleName, platform) =>
+  context.resolveRequest(
+    moduleName.startsWith('.') && takesTwin(context.originModulePath) ? { ...context, preferNativePlatform: true } : context,
+    moduleName,
+    platform,
+  );
 
 module.exports = config;

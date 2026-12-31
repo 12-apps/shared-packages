@@ -6,7 +6,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
+import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -74,7 +74,7 @@ export const wordsAsTyped = <T extends InkTheme>(theme: T, painted?: string): T 
 };
 
 /** Grounds that let what lies around show through: the theme's washes, as a `tint` is one of any colour. */
-const WASHES: readonly string[] = ['selected', 'hover'];
+const WASHES: readonly string[] = ['selected', 'hover', 'divider'];
 
 /**
  * Whether an opaque `bg` is no page: the body ink (dark by day, light by night), a role's fill, and the white of a
@@ -86,21 +86,30 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 /** Whether the Box is drawn see-through as a whole, its words with it. */
 const isFaded = ({ grayscale, inert, opacity = 1 }: Pick<BoxBaseProps, 'grayscale' | 'inert' | 'opacity'>): boolean => grayscale === 'faded' || Boolean(inert) || opacity < 1;
 
+/** `theme` under a wash drawn as `painted`: part of the fill around, or laid on the page. */
+const washedTheme = <T extends InkTheme>(theme: T, painted?: string): T => {
+  if (fillAround(theme)) return wordsAsTyped(theme, painted);
+  return painted === undefined ? theme : onWash(theme, painted);
+};
+
 /**
  * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
  * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. A wash is the page's
- * where it lies on the page, and part of the fill where one lies around. `painted` is the colour the Box draws under them.
+ * where it lies on the page (only a control's label is calculated on it: `onWash`), and part of the fill where one lies
+ * around. `painted` is the colour the Box draws under them.
  */
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }: Pick<BoxBaseProps, 'bg' | 'tint' | 'grayscale' | 'inert' | 'opacity'>, painted?: string): T {
-  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return fillAround(theme) ? wordsAsTyped(theme, painted) : theme;
+  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return washedTheme(theme, painted);
   if (bg === undefined || bg === 'transparent') return theme;
   // A fill drawn faded lets through what no one describes: its words keep the ink typed for it.
   if (leavesThePage(bg, theme)) return wordsAsTyped(theme, isFaded(look) ? undefined : painted);
-  return isAsTyped(theme) ? backOnPage(theme) : theme;
+  return isAsTyped(theme) ? backOnPage(theme) : unwashed(theme);
 }
 
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
 export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
+
+const isOwnGround = (bg: string): bg is 'selected' | 'hover' | 'divider' => bg === 'selected' || bg === 'hover' || bg === 'divider';
 
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
@@ -111,7 +120,8 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The same ink flattened onto the paper, so nothing shows through a floating layer.
   if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
-  if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
+  // Or the colour it draws its lines in, as a ground: what a gap shows of it reads as a line.
+  if (isOwnGround(bg)) return bg === 'divider' ? theme.palette.divider : theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
   return step === 'solid' ? solidFill(theme, bg) : theme.palette[bg].main;
 }

@@ -3,9 +3,10 @@ import type { JSX } from 'react';
 import type { KindCardProps } from '@12-apps/ui/data-display/CardKit';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { BaseCard } from '@12-apps/ui/data-display/DataViews';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 import type { ColorValue } from '@12-apps/ui/tokens';
 import type { RowAction } from '@12-apps/ui/data-display/DataViews';
+import { Text } from '@12-apps/ui/typography/Text';
 
 import type { TeamTableCopy } from './copy';
 import { heldRoleLabels } from './held-roles';
@@ -29,20 +30,17 @@ function memberInitial(row: TeamRow): string {
 function MemberAvatar({ row }: { row: TeamRow }): JSX.Element {
   return (
     <Box
-      sx={{
-        width: 56,
-        height: 56,
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '1.5rem',
-        fontWeight: 600,
-        color: 'primary.contrastText',
-        backgroundColor: 'primary.main',
-      }}
+      width="px(56)"
+      height="px(56)"
+      radius="full"
+      bg="primary"
+      bgStep="solid"
+      align="center"
+      justify="center"
     >
-      {memberInitial(row)}
+      <Text size={24} weight="semibold" color="primary" ink="onSolid">
+        {memberInitial(row)}
+      </Text>
     </Box>
   );
 }

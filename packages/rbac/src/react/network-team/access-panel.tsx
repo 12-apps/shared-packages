@@ -15,6 +15,7 @@ import { inviteSentence, type RowWords } from './people-rows';
 import { placeOptions } from './people-tab';
 import { offeredPlaces } from './tree';
 import type { NetworkTeamCopy } from './copy';
+import type { NetworkInvite } from './types';
 import { useAccessDraft, type AccessDraft, type AccessDraftOptions, type AccessFailure } from './use-access-draft';
 
 /**
@@ -42,6 +43,40 @@ function panelTitle(props: AccessPanelProps): string {
   return words.copy.panel.inviteTitle;
 }
 
+/** The invite's sentence and its two acts. The one being sent keeps the focus. */
+function InviteActs({ copy, invite, draft }: { copy: NetworkTeamCopy; invite: NetworkInvite; draft: AccessDraft }): JSX.Element {
+  return (
+    <Stack gap={1}>
+      <Text color={invite.expired ? 'danger' : 'secondary'} dataTestId="network-team-panel-sentence">
+        {inviteSentence(copy, invite)}
+      </Text>
+      <Box direction="row" wrap gap={1}>
+        <Button
+          variant="outline"
+          size="sm"
+          loading={draft.writing === 'resend'}
+          disabled={draft.busy}
+          onClick={draft.resend}
+          dataTestId="network-team-panel-resend"
+        >
+          {copy.panel.resend}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          color="danger"
+          loading={draft.writing === 'cancel-invite'}
+          disabled={draft.busy}
+          onClick={draft.cancelInvite}
+          dataTestId="network-team-panel-cancel-invite"
+        >
+          {copy.panel.cancelInvite}
+        </Button>
+      </Box>
+    </Stack>
+  );
+}
+
 /** Under the title: the e-mail, the invite's sentence and its two acts, or the e-mail field. */
 function Who(props: AccessPanelProps & { draft: AccessDraft }): JSX.Element {
   const { target, words, draft } = props;
@@ -54,28 +89,7 @@ function Who(props: AccessPanelProps & { draft: AccessDraft }): JSX.Element {
     );
   }
   if (target.kind === 'invite') {
-    return (
-      <Stack gap={1}>
-        <Text color={target.invite.expired ? 'danger' : 'secondary'} dataTestId="network-team-panel-sentence">
-          {inviteSentence(copy, target.invite)}
-        </Text>
-        <Box direction="row" wrap gap={1}>
-          <Button variant="outline" size="sm" disabled={draft.busy} onClick={draft.resend} dataTestId="network-team-panel-resend">
-            {copy.panel.resend}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            color="danger"
-            disabled={draft.busy}
-            onClick={draft.cancelInvite}
-            dataTestId="network-team-panel-cancel-invite"
-          >
-            {copy.panel.cancelInvite}
-          </Button>
-        </Box>
-      </Stack>
-    );
+    return <InviteActs copy={copy} invite={target.invite} draft={draft} />;
   }
   return (
     <Input
@@ -151,7 +165,7 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
         <Button
           variant="solid"
           fullWidth
-          loading={draft.busy}
+          loading={draft.writing === 'save'}
           disabled={!draft.complete || draft.busy}
           onClick={draft.save}
           dataTestId="network-team-panel-save"

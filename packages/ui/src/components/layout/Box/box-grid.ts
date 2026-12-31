@@ -63,22 +63,40 @@ export function trackCss(track: BoxTrack, lengthOf: LengthOf): string {
 export const tracksCss = (tracks: readonly BoxTrack[], lengthOf: LengthOf): string =>
   tracks.map((track) => trackCss(track, lengthOf)).join(' ');
 
+/** The px a fill column is at least, on native: a number, or its `em` in the text's px and the px added to it. */
+function fillMinPx(min: BoxFillColumns['min'], emPx: number): number {
+  if (typeof min === 'number') return min;
+  const [em = '', px = '0'] = min.split('+');
+  return Number.parseFloat(em) * emPx + Number.parseFloat(px);
+}
+
+/**
+ * The percentage of the row a column takes at least so that no more than
+ * `atMost` fit: a hair over the share one more would leave each. It does not
+ * count the gaps, so a wide gap in a narrow box may leave room for fewer.
+ */
+const widestShare = (atMost: number): number => Math.floor(10000 / (wholeCount(atMost) + 1) + 1) / 100;
+
 /**
  * A grid's columns in CSS. As many as fit is `auto-fill` over `min`, held to
  * the width `atLeast` columns leave each other in the box less the gaps
  * between them (`gapsOf`, that many gaps as CSS), so that many always fit.
+ * `atMost` raises that `min` to a share of the row (`widestShare`).
  */
 export function columnsCss(columns: BoxColumns, lengthOf: LengthOf, gapsOf: GapsOf): string {
   if (!isFill(columns)) return tracksCss(columnTracks(columns), lengthOf);
-  const { min, atLeast = 1 } = columns;
+  const { min, atLeast = 1, atMost } = columns;
   const count = wholeCount(atLeast);
   const widest = count === 1 ? '100%' : `calc((100% - ${gapsOf(count - 1)}) / ${count})`;
-  return `repeat(auto-fill, minmax(min(${widest}, ${typeof min === 'number' ? lengthOf(min) : min}), 1fr))`;
+  const least = typeof min === 'number' ? lengthOf(min) : min.includes('+') ? `calc(${min})` : min;
+  const column = atMost === undefined ? least : `max(${widestShare(atMost)}%, ${least})`;
+  return `repeat(auto-fill, minmax(min(${widest}, ${column}), 1fr))`;
 }
 
-/** How many columns `auto-fill` draws on native: what fits the measured width with its gaps, `atLeast` at least. `emPx` is the text an `em` reads. */
-export function fillCount({ min, atLeast = 1 }: BoxFillColumns, width: number, columnGap: number, emPx: number): number {
-  const column = typeof min === 'number' ? min : Number.parseFloat(min) * emPx;
+/** How many columns `auto-fill` draws on native: what fits the measured width with its gaps, `atLeast` at least and `atMost` at most, as the web's. `emPx` is the text an `em` reads. */
+export function fillCount({ min, atLeast = 1, atMost }: BoxFillColumns, width: number, columnGap: number, emPx: number): number {
+  const share = atMost === undefined ? 0 : (width * widestShare(atMost)) / 100;
+  const column = Math.max(share, fillMinPx(min, emPx));
   return Math.max(wholeCount(atLeast), wholeCount((width + columnGap) / (Math.max(1, column) + columnGap)));
 }
 

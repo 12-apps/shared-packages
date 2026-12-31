@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { background, borderColorOf, contentTheme, tintOf, wordsAsTyped } from './box-colors';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { laidOver } from '../../../tokens/hold-contrast';
-import { carryFill, isAsTyped, surfaceAround, type SurfaceKeys } from '../../../tokens/page-around';
+import { carryFill, isAsTyped, surfaceAround, type SurfaceKeys, unwashed } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
-import { createUiTheme } from '../../../tokens/theme';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { wordHere } from '../../../tokens/words-on-fill';
 
 /** The colours FUT-9157 adds to the one resolver both renderers draw from, per scheme. */
@@ -55,13 +55,24 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
   const page = createUiTheme({ mode: 'light' });
   const typed = wordsAsTyped(page);
 
-  it.each([{ bg: 'transparent' }, { bg: 'selected' }, { bg: 'hover' }, { tint: { color: 'primary', alpha: 0.1 } }] as const)('is the one around where %o lets the page show', (layer) => {
-    for (const theme of [page, typed]) expect(contentTheme(theme, layer, 'rgba(0, 0, 0, 0.5)')).toBe(theme);
+  it('is the one around where nothing is painted', () => {
+    for (const theme of [page, typed]) expect(contentTheme(theme, { bg: 'transparent' }, 'rgba(0, 0, 0, 0.5)')).toBe(theme);
+  });
+
+  it.each([{ bg: 'selected' }, { bg: 'hover' }, { bg: 'divider' }, { tint: { color: 'primary', alpha: 0.1 } }] as const)('is the one around, with its wash noted for a control\'s label, where %o lets the page show', (layer) => {
+    const wash = 'rgba(0, 0, 0, 0.5)';
+    for (const theme of [page, typed]) {
+      const inside = contentTheme(theme, layer, wash);
+      expect(inside).toEqual({ ...theme, washes: [wash] });
+      expect(contentTheme(theme, layer, wash)).toBe(inside);
+      expect(unwashed<UiTheme & SurfaceKeys>(inside)).toBe(theme);
+      expect(contentTheme(inside, { bg: 'paper' }, '#ffffff')).toBe(page);
+    }
   });
 
   it('is that of the wash laid over a fill, and the one around on nothing at all', () => {
     const [fill, wash] = [wordsAsTyped(page, '#204060'), 'rgba(0, 0, 0, 0.5)'];
-    for (const layer of [{ bg: 'selected' }, { bg: 'hover' }, { tint: { color: 'primary', alpha: 0.1 } }] as const) expect(contentTheme(fill, layer, wash)).toBe(wordsAsTyped(fill, wash));
+    for (const layer of [{ bg: 'selected' }, { bg: 'hover' }, { bg: 'divider' }, { tint: { color: 'primary', alpha: 0.1 } }] as const) expect(contentTheme(fill, layer, wash)).toBe(wordsAsTyped(fill, wash));
     expect(contentTheme(fill, { bg: 'transparent' }, 'transparent')).toBe(fill);
     expect(contentTheme(fill, {})).toBe(fill);
   });

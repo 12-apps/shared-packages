@@ -1,7 +1,6 @@
 import {
   BOX_BASE_KEYS,
   type BoxBaseProps,
-  type BoxBorderSide,
   type BoxBorderStyle,
   type BoxDimension,
   type BoxJustify,
@@ -10,11 +9,14 @@ import {
   type BoxRing,
   type BoxSize,
   type BoxTransformOrigin,
+  type BoxPadding,
 } from './Box.base';
 import { flexAlign } from './box-align';
 import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
+import { parseRem } from './box-corner';
+import { cornersLayout, radiusPx, type BoxCornersLayout } from './box-corners';
 import type { WithoutPx } from './box-px';
 import { writePx } from './box-px-write';
 import { alpha } from '../../../tokens/color';
@@ -45,7 +47,7 @@ export type BoxBasis = BoxDimension | 'min-content';
  * `Box.native.tsx` (into `style`). That is the alignment guarantee: there is no
  * second table of numbers for the native side to drift from.
  */
-export interface BoxLayout {
+export interface BoxLayout extends BoxCornersLayout {
   display?: 'flex';
   flexDirection?: BoxBaseProps['direction'];
   alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
@@ -59,10 +61,11 @@ export interface BoxLayout {
   gap?: number;
   rowGap?: number;
   columnGap?: number;
-  paddingTop?: number;
-  paddingRight?: number | BoxLengthExpression;
-  paddingBottom?: number;
-  paddingLeft?: number;
+  /** Spacing units resolved to px, or a `rem(N)` length as asked, which each renderer draws. */
+  paddingTop?: BoxPadding;
+  paddingRight?: BoxPadding | BoxLengthExpression;
+  paddingBottom?: BoxPadding;
+  paddingLeft?: BoxPadding;
   /** Spacing units resolved to px, or `auto` (the free room on that side). */
   marginTop?: number | 'auto';
   marginRight?: number | 'auto';
@@ -93,7 +96,7 @@ export interface BoxLayout {
   outlineStyle?: 'solid';
   outlineColor?: string;
   outlineOffset?: number;
-  /** `default` is native's `auto`, which has no `zoom-in` nor `not-allowed` (`nativeBoxLayout`). */
+  /** `default` is native's `auto`, which has no `zoom-in`, `help` nor `not-allowed` (`nativeBoxLayout`). */
   cursor?: BoxBaseProps['cursor'];
   /** `shadow` in the absolute black; the web draws the host's own black over it (`box-roles.ts`). */
   boxShadow?: string;
@@ -114,40 +117,30 @@ export interface BoxLayout {
   gridArea?: string;
 }
 
-const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
-  start: 'flex-start',
-  center: 'center',
-  end: 'flex-end',
-  between: 'space-between',
-  around: 'space-around',
-  evenly: 'space-evenly',
-};
+/** `start` and `end` are the flex container's own, `center` is `center`, and the rest share out the free room. */
+function justifyOf(justify: BoxJustify): BoxLayout['justifyContent'] {
+  if (justify === 'center') return justify;
+  return justify === 'start' || justify === 'end' ? `flex-${justify}` : `space-${justify}`;
+}
 
-type SpacingKey = keyof Pick<
-  BoxLayout,
-  | 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft'
-  | 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft'
->;
+const SPACED = { padding: 'p', margin: 'm' } as const;
+const SIDE_AXIS = { top: 'y', right: 'x', bottom: 'y', left: 'x' } as const;
+
+const SIDE_NAMES = Object.keys(SIDE_AXIS) as (keyof typeof SIDE_AXIS)[];
+
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Each side reads the most specific prop that is set: the side, then its axis, then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`. */
-const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProps>]> = [
-  ['paddingTop', ['pt', 'py', 'p']],
-  ['paddingRight', ['pr', 'px', 'p']],
-  ['paddingBottom', ['pb', 'py', 'p']],
-  ['paddingLeft', ['pl', 'px', 'p']],
-  ['marginTop', ['mt', 'my', 'm']],
-  ['marginRight', ['mr', 'mx', 'm']],
-  ['marginBottom', ['mb', 'my', 'm']],
-  ['marginLeft', ['ml', 'mx', 'm']],
-];
-
 function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  const layout: Partial<Record<SpacingKey, unknown>> = {};
-  for (const [key, sources] of SIDES) {
-    const units = sources.map((source) => props[source]).find((value) => value !== undefined);
-    if (typeof units === 'number') layout[key] = theme.spacing(units);
-    // By type: a margin's `auto`, or a `pr` expression, which native's `applyBelow` has taken out.
-    else if (units) layout[key] = units;
+  const layout: Record<string, unknown> = {};
+  for (const [name, letter] of Object.entries(SPACED)) {
+    // eslint-disable-next-line no-restricted-syntax -- two names by four sides, always.
+    for (const [side, axis] of Object.entries(SIDE_AXIS)) {
+      const units = [side.charAt(0), axis, ''].map((end) => props[`${letter}${end}` as keyof BoxBaseProps]).find((value) => value !== undefined);
+      // `auto` is a margin's only, `rem(N)` a padding's and an expression `pr`'s, which native's `applyBelow` has taken out.
+      if (typeof units === 'number') layout[name + capital(side)] = theme.spacing(units);
+      else if (units === 'auto' || parseRem(units) !== null || isLengthExpression(units)) layout[name + capital(side)] = units;
+    }
   }
   return layout as BoxLayout;
 }
@@ -188,7 +181,7 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   }
   Object.assign(layout, gapLayout(props, theme));
   if (props.align !== undefined) layout.alignItems = flexAlign(props.align);
-  if (props.justify !== undefined) layout.justifyContent = JUSTIFY[props.justify];
+  if (props.justify !== undefined) layout.justifyContent = justifyOf(props.justify);
   if (props.wrap) layout.flexWrap = 'wrap';
   return layout;
 }
@@ -217,13 +210,6 @@ const SAME_NAME_KEYS = [
   'position', 'aspectRatio', 'overflow', 'overflowX', 'overflowY', 'cursor', 'transformOrigin',
 ] as const;
 
-const BORDER_SIDE_WIDTH = {
-  top: 'borderTopWidth',
-  right: 'borderRightWidth',
-  bottom: 'borderBottomWidth',
-  left: 'borderLeftWidth',
-} as const satisfies Record<BoxBorderSide, keyof BoxLayout>;
-
 function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   if (!props.bordered) return {};
   // `borderStyle` spelled out: CSS defaults it to `none`, under which a
@@ -237,8 +223,7 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     borderStyle: props.borderStyle ?? 'solid',
     borderColor: borderColorOf(theme, props.borderColor ?? 'divider', props.borderStep, props.borderAlpha),
   };
-  if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = width;
-  return layout;
+  return props.bordered === true ? layout : { ...layout, [`border${capital(props.bordered)}Width`]: width };
 }
 
 /** A ring outside the box ({@link BoxRing}): `primary` unless it names a colour, touching the border unless offset. */
@@ -256,12 +241,10 @@ function layerOf(theme: UiTheme, layer: BoxLayer): number {
   return layer === 'stackedOverlay' ? theme.zIndex.modal + STACKED_OVERLAY_HEADROOM : theme.zIndex[layer];
 }
 
-const OFFSET_KEYS = ['top', 'right', 'bottom', 'left'] as const;
-
 /** Where the box sits and how it looks there: offsets (a side over `inset`), layer, the ring outside it. */
 function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
-  for (const side of OFFSET_KEYS) {
+  for (const side of SIDE_NAMES) {
     const own = props[side];
     const offset = (isLengthExpression(own) && props.position !== 'sticky' ? undefined : own) ?? props.inset;
     if (offset !== undefined) Object.assign(layout, { [side]: offset });
@@ -281,16 +264,13 @@ function lookLayout({ opacity, grayscale, shadow, scale }: BoxBaseProps): BoxLay
   };
 }
 
-/** A px corner or a step of the scale. A {@link BoxCorner} spelling is not one: each renderer writes it (`box-corner.ts`). */
-const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | undefined =>
-  typeof radius === 'number' || radius === undefined ? radius : theme.radius[radius];
-
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg, props.bgStep);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
+  Object.assign(layout, cornersLayout(props.corners, theme));
   Object.assign(layout, borderLayout(props, theme));
   for (const key of SAME_NAME_KEYS) {
     const given = props[key];
@@ -305,27 +285,27 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
+type NativePaddingKey = 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft';
+const PADDINGS: readonly NativePaddingKey[] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'flexBasis' | 'top' | 'paddingRight'>> {
-  paddingRight?: number;
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'flexBasis' | 'top' | NativePaddingKey>>, Partial<Record<NativePaddingKey, number>> {
   cursor?: 'pointer' | 'auto';
   minWidth?: BoxDimension;
   flexBasis?: BoxDimension;
   top?: number | `${number}%`;
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
-  transform?: [{ scale: number }];
+  transform?: ({ scale: number } | { translateY: number })[];
 }
 
-/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in` or `not-allowed`, and `default` is its `auto`. */
+/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, `help` or `not-allowed`, and `default` is its `auto`. */
 function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
   return {
     ...(filter === BOX_GREYS.faded ? { opacity: opacity * BOX_FADED_OPACITY } : {}),
     ...(cursor === 'pointer' ? { cursor } : cursor === 'default' ? { cursor: 'auto' } : {}),
   };
 }
-
-const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
  * The resolved layout as native draws it. `gridArea` names a CSS grid cell,
@@ -339,7 +319,12 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
   const native = writePx(rest, (px) => px) as NativeBoxLayout;
-  if (position === 'sticky' || position === 'static') OFFSETS.forEach((side) => delete native[side]);
+  // Native has no type scale in a style: a `rem(N)` padding is N dp.
+  PADDINGS.forEach((side) => {
+    const designPx = parseRem(rest[side]);
+    if (designPx !== null) native[side] = designPx;
+  });
+  if (position === 'sticky' || position === 'static') SIDE_NAMES.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';

@@ -107,6 +107,13 @@ describe('Paragraph (native)', () => {
     expect(screen.getByTestId('dark')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
   });
 
+  it('accepts wrapAnywhere, which a device does by itself, and keeps it off the element', () => {
+    render(<><Paragraph dataTestId="plain">x</Paragraph><Paragraph wrapAnywhere dataTestId="on">x</Paragraph></>);
+    const on = screen.getByTestId('on');
+    expect(on.style.cssText).toBe(screen.getByTestId('plain').style.cssText);
+    expect(on.getAttributeNames()).toEqual(screen.getByTestId('plain').getAttributeNames());
+  });
+
   it('fires onClick and onPress, both spelled', () => {
     const onClick = vi.fn();
     const onPress = vi.fn();

@@ -49,6 +49,8 @@ describe.each([
       `${BUTTON}Button.ground.value.tsx`,
       `${BUTTON}Button.ground.warning.ts`,
       `${BUTTON}Button.label.tsx`,
+      `${BUTTON}Button.paper.ts`,
+      `${BUTTON}Button.paper.value.tsx`,
     ],
   },
   {
@@ -61,6 +63,8 @@ describe.each([
       `${BUTTON}Button.ground.warning.ts`,
       `${BUTTON}Button.native.ground.ts`,
       `${BUTTON}Button.oneLine.native.ts`,
+      `${BUTTON}Button.paper.ts`,
+      `${BUTTON}Button.paper.value.native.tsx`,
     ],
   },
 ])('$button ships without button-extras (FUT-7256)', ({ button, extras, onlyInExtras }) => {

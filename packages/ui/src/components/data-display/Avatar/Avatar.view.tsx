@@ -26,7 +26,7 @@ import {
   STATUS_DOT,
   avatarErrorPaint,
 } from './Avatar.metrics';
-import { avatarPaint } from './Avatar.paint';
+import { avatarPaint, avatarRest } from './Avatar.paint';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
 import { neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -141,9 +141,15 @@ const glowPulseStyles = (
   return styles;
 };
 
+/** A failed portrait's, whatever the host chose. */
+const failedPaint = (theme: Theme): CSSObject => {
+  const { fill, ink } = errorPaint(theme);
+  return { backgroundColor: fill, color: ink };
+};
+
 // The view's own props, in one prop: one name to keep off the element.
 const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: AvatarViewProps }>(
-  ({ theme, look: { variant, size, color, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
+  ({ theme, look: { variant, size, color, fill, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
     const { ground, words } = avatarPaint(theme, color);
     return {
       ...boxStyles(theme, size),
@@ -153,8 +159,7 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
-      backgroundColor: imageError ? errorPaint(theme).fill : ground,
-      color: imageError ? errorPaint(theme).ink : words,
+      ...(imageError ? failedPaint(theme) : avatarRest(theme, { ground, words }, fill)),
       ...interactiveStyles(theme, clickable, ground),
       ...loadingStyles(showSpinner, ground),
       ...variantRadius(variant, theme),
@@ -227,6 +232,7 @@ export interface AvatarViewProps {
   variant: string;
   size: AvatarSize;
   color: string;
+  fill?: string;
   glow: boolean;
   pulse: boolean;
   bordered: boolean;

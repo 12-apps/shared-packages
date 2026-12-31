@@ -3,7 +3,7 @@
  * (FUT-8673): an amount column fitted to its values (a number or currency
  * column, or a column of numbers, is at least as wide as its widest
  * unbreakable value at the reader's font scale, so the cell's clip never cuts
- * a digit), and a fixed row's lines and font-scale cap.
+ * a digit), a column's own `minChars`, and a fixed row's lines and font-scale cap.
  */
 import type React from 'react';
 
@@ -64,6 +64,7 @@ export const fitGridColumns = <T extends Record<string, unknown>>(
   const shaped = columns.map(column => ({
     width: gridColumnWidth(widthNow(column, containers)),
     minWidth: gridColumnPx(column.minWidth),
+    minChars: column.minChars,
     type: column.type,
     column,
   }));

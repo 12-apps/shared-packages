@@ -7,8 +7,9 @@ import { LABEL_GAP_UNITS } from './Label.metrics';
 import type { LabelProps } from './Label.types';
 
 /** The required marker, on whichever side the caller asked for. */
-export const Asterisk: React.FC<{ placement: NonNullable<LabelProps['asteriskPlacement']> }> = ({
+export const Asterisk: React.FC<{ placement: NonNullable<LabelProps['asteriskPlacement']>; color: string }> = ({
   placement,
+  color,
 }) => {
   const theme = useTheme();
 
@@ -16,7 +17,7 @@ export const Asterisk: React.FC<{ placement: NonNullable<LabelProps['asteriskPla
     <Box
       component="span"
       sx={{
-        color: theme.palette.error.main,
+        color,
         marginLeft: placement === 'end' ? theme.spacing(LABEL_GAP_UNITS) : 0,
         marginRight: placement === 'start' ? theme.spacing(LABEL_GAP_UNITS) : 0,
       }}
@@ -45,6 +46,8 @@ export const LabelSpinner: React.FC<{ fontSize?: CSSStyleDeclaration['fontSize']
 export interface LabelBodyProps {
   children: React.ReactNode;
   required: boolean;
+  /** The colour of the required marker. */
+  markColor: string;
   asteriskPlacement: NonNullable<LabelProps['asteriskPlacement']>;
   icon?: React.ReactNode;
   iconPosition: NonNullable<LabelProps['iconPosition']>;
@@ -60,6 +63,7 @@ export interface LabelBodyProps {
 export const LabelBody: React.FC<LabelBodyProps> = ({
   children,
   required,
+  markColor,
   asteriskPlacement,
   icon,
   iconPosition,
@@ -68,11 +72,11 @@ export const LabelBody: React.FC<LabelBodyProps> = ({
   color,
 }) => (
   <>
-    {required && asteriskPlacement === 'start' && <Asterisk placement={asteriskPlacement} />}
+    {required && asteriskPlacement === 'start' && <Asterisk placement={asteriskPlacement} color={markColor} />}
     {icon && iconPosition === 'start' && <LabelIcon icon={icon} />}
     {children}
     {icon && iconPosition === 'end' && <LabelIcon icon={icon} />}
-    {required && asteriskPlacement === 'end' && <Asterisk placement={asteriskPlacement} />}
+    {required && asteriskPlacement === 'end' && <Asterisk placement={asteriskPlacement} color={markColor} />}
     {loading && <LabelSpinner fontSize={fontSize} color={color} />}
   </>
 );

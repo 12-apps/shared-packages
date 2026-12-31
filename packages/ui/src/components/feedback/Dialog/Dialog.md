@@ -39,6 +39,7 @@ The Dialog component provides a powerful, flexible modal dialog system with mult
 | `glow` | `boolean` | `false` | Adds glowing shadow effect |
 | `pulse` | `boolean` | `false` | Adds pulsing animation effect |
 | `borderRadius` | `'none' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'lg'` | Border radius size |
+| `placement` | `DialogPlacement` | `undefined` | Places the paper by the window's width: `placeByWidth()` of `@12-apps/ui/dialog-placement` (see [Placement by width](#placement-by-width)) |
 | `children` | `ReactNode` | (required) | Dialog content |
 | `dataTestId` | `string` | `undefined` | Custom test ID for testing |
 
@@ -669,3 +670,89 @@ and the `drawer` variant do it: the drawer opens at `zIndex.drawer`, below the
 modal, so a right panel opened from a sheet would otherwise hit the same bug.
 With no held sheet at or above its level nothing changes, and a theme that
 already puts the dialog higher is left alone (FUT-4748).
+
+## Placement by width
+
+```tsx
+import { placeByWidth } from '@12-apps/ui/dialog-placement';
+
+<Dialog open={open} onClose={onClose} showCloseButton={false}
+  placement={placeByWidth({ topOffset: 'var(--notice-height, 0px)', endWidth: 420 })}>
+  <DialogContent>{body}</DialogContent>
+  <DialogActions>{actions}</DialogActions>
+</Dialog>
+```
+
+| window width | the paper |
+|---|---|
+| under 390px | the screen, square |
+| 390 to 899px | a sheet at the foot, full width, as tall as its content up to 90% of the height, with the dialog's `borderRadius` on its top corners |
+| from 900px | a panel on the end edge, full height, square |
+
+- The paper stands on the page's ground (`background.default`), not the paper colour.
+- `topOffset` stays free above it at every width, for what the host pins there.
+  A number is px (written in rem); a string is any CSS length. A `var()` must
+  resolve to a length with a unit (`0px`, not `0`), or the browser drops the
+  height. Native takes dp.
+- `endWidth` is the panel's width from 900px, written the same way. Left out,
+  the panel is as wide as its content, so give the content a width.
+- A `DialogContent` scrolls and `DialogActions` stays at the foot. A body with
+  no `DialogContent` scrolls the whole paper, its actions after it, unless a
+  child of its own scrolls (`overflow-y: auto`, `flex: 1 1 auto`).
+- On web the paper does not clear the bottom safe area: the footer's owner pads
+  it (`env(safe-area-inset-bottom)`). Native clears it itself.
+- It is still the modal dialog: the fade, focus, Escape, the veil, `persistent`
+  and the page's scroll lock are unchanged. It takes `scroll="paper"`, MUI's
+  default. `size` and the margins of the centred paper no longer apply.
+  `drawer` and `side-panel` place themselves and ignore it.
+- Its sizes, margins, corners and ground are media rules on the paper: a
+  caller's own `PaperProps.sx` still wins, but a plain (unqueried) key there
+  does not beat a key a range sets, so override inside a media query.
+- Pass what `placeByWidth` returns as it is. A function of your own around it
+  drops what `Dialog` reads from it, and on the web is a type error.
+- It comes from its own entry, so a `Dialog` that does not ask carries none of it.
+
+### Two columns, and a footer that folds
+
+```tsx
+import { DIALOG_COLUMN, placeByWidth } from '@12-apps/ui/dialog-placement';
+
+<Dialog open={open} onClose={onClose} showCloseButton={false}
+  placement={placeByWidth({ columns: { media: 340, content: 420, wideMedia: 440 }, footerHidden: looking })}>
+  <Box {...DIALOG_COLUMN.close}><CloseButton /></Box>
+  <Box {...DIALOG_COLUMN.media} sx={{ overflowY: 'auto' }}>{photo}</Box>
+  <Box {...DIALOG_COLUMN.content} sx={{ display: 'flex', flexDirection: 'column' }}>{choices}</Box>
+  <DialogActions>{actions}</DialogActions>
+</Dialog>
+```
+
+- From 900px `columns` sets two columns side by side: the one named `media`,
+  with the footer (`DialogActions`) under it, and the one named `content`, full
+  height beside both. A number is design px (written in rem); a string is any
+  CSS length. `wideMedia` is the media column's width from 1536px.
+- Name a column by spreading `DIALOG_COLUMN.media`, `.content` or `.close` on a
+  direct child. `close` lies over the top end corner of the content column.
+- Any other direct child stays in the media column, between the media and the
+  footer, in your order. A `ConfirmDialog` portalled into the paper covers both
+  columns.
+- A dialog with `columns` adds no padded body around raw children: each child
+  pads itself. A component may render the named columns, on the web only: native
+  reads the names from the elements you write (fragments included).
+- The paper does not scroll, so give each column its own scroller.
+- The paper takes no row gap with `columns` (`gap` or `rowGap` on
+  `PaperProps.sx`): put space inside the columns.
+- Keep the placement at every width: it already stacks the columns under 900px.
+  Switching one that names `columns` on or off remounts the children.
+- Leave `endWidth` out: the panel is as wide as the two columns.
+- Such a dialog has no `title`: put the heading in a column, and name the dialog
+  with `aria-labelledby` pointing at that heading's `id`. `aria-label` does not
+  name the dialog on the web.
+- Under 900px nothing is arranged: the same children stack in one column.
+- `footerHidden` folds the footer away under 900px. It stays mounted and takes
+  no focus and no screen reader. From 900px it is always shown.
+- The footer is the dialog's own `DialogActions`: a direct child, or one a
+  component renders. A row nested in a column, in `DialogContent` or in your own
+  box stays shown. On native the boxes known are `View`, `ScrollView`, this
+  library's `Box` and `Stack`, `DialogHeader` and `DialogContent`: a row inside
+  any other component, one that draws a box of its own included, folds with the
+  footer. Put that row in one of those.

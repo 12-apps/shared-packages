@@ -1,5 +1,8 @@
 import * as React from 'react';
 
+import type { BoxBaseProps } from './Box.base';
+import { revealOf } from './box-reveal';
+
 // The effect only touches the DOM, so on the server it never runs; `useEffect` there keeps React 18 quiet.
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
 
@@ -37,9 +40,10 @@ function keepEnd(element: HTMLElement): () => void {
 
 /**
  * The ref a web `Box` puts on its element: the caller's own, unless `keep`
- * (`scroll="end"`), when it also hands the element to {@link keepEnd}.
+ * (`scroll="end"`), when it also hands the element to {@link keepEnd}, or a
+ * `revealKey`, when each new key brings the element into view.
  */
-export function useKeptEnd(keep: boolean, ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
+export function useKeptEnd(keep: boolean, ref: React.ForwardedRef<HTMLDivElement>, revealKey?: BoxBaseProps['revealKey']): React.Ref<HTMLDivElement> {
   const [element, setElement] = React.useState<HTMLDivElement | null>(null);
   const both = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -50,5 +54,15 @@ export function useKeptEnd(keep: boolean, ref: React.ForwardedRef<HTMLDivElement
     [ref],
   );
   useIsomorphicLayoutEffect(() => (keep && element ? keepEnd(element) : undefined), [keep, element]);
-  return keep ? both : ref;
+  const { key, align } = revealOf(revealKey);
+  // Kept apart from the effect below: what moves the box is the key alone, never another `align`.
+  const block = React.useRef(align);
+  React.useEffect(() => {
+    block.current = align;
+  }, [align]);
+  // `?.()`: a test's DOM has no such method.
+  React.useEffect(() => {
+    if (key !== undefined) element?.scrollIntoView?.({ block: block.current });
+  }, [element, key]);
+  return keep || key !== undefined ? both : ref;
 }

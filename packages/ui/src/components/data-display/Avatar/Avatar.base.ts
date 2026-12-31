@@ -71,6 +71,17 @@ export interface AvatarBaseProps {
   color?: ColorValue;
 
   /**
+   * The exact background, for a colour the theme does not hold: a store's own.
+   * The initials keep the ink of `color` where it reads on it at 4.5:1, and take
+   * its nearest shade that does where it does not. A colour written as a name,
+   * or as `rgb()` or `hsl()` with no commas, is painted, but the ink stays. The
+   * glow, the pulse and the hover stay `color`'s.
+   * A value that is no colour leaves the ground of `color`. A failed portrait
+   * still shows the error colours.
+   */
+  fill?: string;
+
+  /**
    * Whether the avatar is in a loading state
    */
   loading?: boolean;

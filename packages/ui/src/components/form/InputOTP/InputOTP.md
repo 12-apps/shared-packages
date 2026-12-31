@@ -33,7 +33,7 @@ The InputOTP component provides a specialized input field for one-time passwords
 | `disabled` | `boolean` | `false` | Disable all inputs |
 | `error` | `boolean` | `false` | Show error state |
 | `glass` | `boolean` | `false` | Apply glass morphism effect |
-| `gradient` | `boolean` | `false` | Apply gradient focus effect |
+| `gradient` | `boolean` | `false` | Taken and not drawn, on web or native |
 | `className` | `string` | - | Additional CSS classes |
 | `aria-label` | `string` | - | Accessibility label |
 
@@ -263,8 +263,7 @@ the device install code's "XXXX XXXX":
 
 ### Visual Effects
 - **Glass Morphism**: Modern frosted glass effect
-- **Gradient**: Dynamic gradient on focus
-- **Combined**: Both effects for premium feel
+- **Gradient**: Taken and not drawn: the box looks the same with and without it
 
 ## Performance Considerations
 

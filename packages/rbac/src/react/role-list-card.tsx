@@ -2,8 +2,6 @@
 
 import type { JSX } from 'react';
 
-import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
-
 import {
   BodyHeading,
   DetailColumns,
@@ -13,6 +11,9 @@ import {
 } from '@12-apps/ui/data-display/CardKit';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { BaseListCard, type ListCardCellConfig } from '@12-apps/ui/data-display/DataViews';
+import { Icon } from '@12-apps/ui/icons';
+import BadgeOutlined from '@12-apps/ui/icons/glyphs/BadgeOutlined';
+import { useUiColor } from '@12-apps/ui/provider';
 
 import type { RolesTableCopy } from './copy';
 import { RoleActionsMenu, type RoleMenuContext } from './role-actions-menu';
@@ -63,6 +64,7 @@ export function RoleListCard({
   context,
 }: KindListCardProps & { row: RoleRow; context: RoleMenuContext }): JSX.Element {
   const copy = context.copy.rolesTable;
+  const faint = useUiColor('text.disabled');
   const wildcard = row.permissions === '*';
   return (
     <BaseListCard
@@ -72,7 +74,7 @@ export function RoleListCard({
       selected={selection.selected}
       onToggleSelect={selection.onToggleSelect}
       testId={`role-list-card-${row.id}`}
-      leading={<BadgeOutlinedIcon sx={{ fontSize: 22, color: 'text.disabled' }} />}
+      leading={<Icon glyph={BadgeOutlined} size="px(22)" color={faint} />}
       menu={<RoleActionsMenu row={row} context={context} />}
     >
       <DetailColumns

@@ -28,6 +28,7 @@ import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { inLine, saidBy, useWordsAround } from '../../../platform/words-around';
 import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -199,10 +200,15 @@ function useSizeBelow(own: TextSize, below: TextBelow | undefined): TextSize {
 }
 
 export const Text = React.forwardRef<RNText, TextProps>(
-  (
-    {
+  (given, ref) => {
+    const around = useWordsAround();
+    const {
       variant = 'body',
-      color = 'neutral',
+      // Read below, with what is around.
+      color: _color,
+      align: _align,
+      ink: _ink,
+      noWrap: _noWrap,
       size: ownSize = 'md',
       below,
       weight = 'normal',
@@ -211,9 +217,6 @@ export const Text = React.forwardRef<RNText, TextProps>(
       underline = false,
       strikethrough = false,
       fade,
-      align,
-      ink,
-      noWrap,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
       // React Native always keeps a text's line breaks and indentation: accepted, never forwarded.
@@ -223,6 +226,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       lineHeight,
       truncate,
       lines,
+      // A device has no tags: accepted, never forwarded.
+      as: _as,
       // React Native balances no lines: accepted, never forwarded.
       balance: _balance,
       // React Native fades no change: accepted, never forwarded.
@@ -230,9 +235,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       children,
       style,
       ...others
-    },
-    ref,
-  ) => {
+    } = given;
+    const { color = 'neutral', align, ink, noWrap } = saidBy(given, around);
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const size = useSizeBelow(ownSize, below);
@@ -252,7 +256,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
           {...lineLimit(noWrap, truncate, lines)}
           {...rest}
         >
-          {children}
+          {inLine(around, children)}
         </RNText>
       </TextSizeContext.Provider>
     );
@@ -261,7 +265,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
 
 Text.displayName = 'Text';
 (Text as RowReadable).rowReadable = true;
-/** The tags the web's `as` draws as a block. The native `Text` has no `as`; a screen shared with the web may pass one. */
+/** The tags the web's `as` draws as a block. The native `Text` draws no tag; a screen shared with the web may pass one. */
 const BLOCK_TAG = /^(address|article|aside|blockquote|d[dlt]|div|fig(caption|ure)|footer|h[1-6r]|header|li|main|nav|ol|p|pre|section|ul)$/;
 
 // An inline `<span>` on the web, but for the props that make it a block there.

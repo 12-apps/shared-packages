@@ -9,7 +9,7 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonContent, LOADING_LABEL_STYLE } from './Button.content';
 import { buttonProgressStyles, useButtonPress, type ButtonPressState } from './Button.progress';
-import { BUTTON_ICON_GLYPH_SIZE, pressesOnALine } from './Button.metrics';
+import { BUTTON_ICON_GLYPH_SIZE, BUTTON_PILL_RADIUS, pressesOnALine } from './Button.metrics';
 import { OnPage } from '../../../platform/on-page';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -18,6 +18,7 @@ import {
   buttonEmphasisStyles,
   buttonVariantStyles,
   getColorFromTheme,
+  offStyles,
   iconAlignmentStyles,
   buttonInk,
   buttonSize,
@@ -43,8 +44,12 @@ interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 
   ground?: (own: CSSObject, over: CSSObject) => CSSObject;
 }
 
+/** Only a button that is off, disabled or loading, has that label calculated. */
+const labelWhenOff = (off: boolean, ...of: Parameters<typeof offStyles>): CSSObject => (off ? { '&.Mui-disabled': offStyles(...of) } : {});
+
 const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ButtonLook }>(({
   theme,
+  disabled,
   look: { variant, color, glow, pulse, progressing, line, held, busy, underline, labelAlign, ground },
 }) => {
   const palette = getColorFromTheme(theme, color);
@@ -65,6 +70,7 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
     // A button held by its form keeps its own look, whatever is pressed.
     ...(held ? {} : quietPressStyles(theme, variant, look, line)),
     ...buttonEmphasisStyles(theme, palette, glow, pulse, variant, color),
+    ...labelWhenOff(disabled || busy, theme, variant, palette, color),
   };
   /** What is drawn over the variant's look, on a soft ground too. */
   const over: CSSObject = {
@@ -77,6 +83,12 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
     ...(labelAlign === 'start' ? buttonLabelStartStyles : {}),
   };
   return ground ? ground(own, over) : { ...own, ...over };
+});
+
+/** `shape` and `borderStyle`, over the variant's own corner and line; MUI's disabled rule redraws the line. */
+const edgeSx = (ends: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']) => (theme: Theme): CSSObject => ({
+  ...(ends ? { borderRadius: rem(theme, BUTTON_PILL_RADIUS) } : {}),
+  ...(borderStyle ? { borderStyle, '&:hover, &.Mui-disabled': { borderStyle } } : {}),
 });
 
 /** Our six variants collapse onto MUI's three; only outline and text differ. */
@@ -249,6 +261,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ripple,
       active,
       underline,
+      shape: ends, borderStyle,
       weight, minTapHeight, inline, labelAlign,
       tapSize, labelSize, paddingX, paddingY, dense, noWrap, flex, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
@@ -299,7 +312,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
-        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight, iconOnly), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape)]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight, iconOnly), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape), edgeSx(ends, borderStyle)]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}

@@ -2,15 +2,14 @@
 
 import type { JSX, ReactNode } from 'react';
 
-import AddIcon from '@mui/icons-material/Add';
-
-import type { useServerDataViews } from '@12-apps/app-shell/react';
+import type { useServerDataViews } from '@12-apps/app-shell/react/server-data-views';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { DataViewsGrid, type RowAction } from '@12-apps/ui/data-display/DataViews';
 import { Button } from '@12-apps/ui/form/Button';
 import { HeaderButton } from '@12-apps/ui/form/HeaderButton';
+import { Icon } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
-import { Box } from '@12-apps/ui/mui/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 import { exportRows } from '@12-apps/ui/utils';
 
@@ -91,7 +90,7 @@ export function HeaderControls({
         <Dashboard.Action>
           <HeaderButton
             text={copy.teamScreen.inviteAction}
-            icon={<AddIcon fontSize="small" />}
+            icon={<Icon name="Add" size="sm" />}
             onClick={onInvite}
             dataTestId="add-admin-button"
           />
@@ -129,7 +128,7 @@ function AddedBanner({
       data-testid="team-invite-added"
     >
       {userId && onOpenMember && (
-        <Box sx={{ mt: 1 }}>
+        <Box mt={1}>
           <Button
             size="sm"
             variant="outline"
@@ -259,7 +258,7 @@ export function TeamBody(props: {
       testIdPrefix="team"
       server={props.server}
       emptyState={
-        <Text variant="body" as="p">
+        <Text variant="body">
           {copy.teamScreen.emptyState}
         </Text>
       }

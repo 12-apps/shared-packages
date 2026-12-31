@@ -32,8 +32,8 @@ const table = (
 );
 
 export const FullComposition: Story = {
-  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
-  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  // Renders a web-only part of Dashboard (Filters, KPIs or
+  // Settings), which the native build does not export; see NATIVE-NOTES.md.
   tags: ['native-skip'],
   args: { activeFilterCount: 2 },
   render: (args) => (
@@ -81,9 +81,6 @@ export const HeaderOnly: Story = {
 };
 
 export const WithoutFilters: Story = {
-  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
-  // Export), which the native build does not export; see NATIVE-NOTES.md.
-  tags: ['native-skip'],
   render: () => (
     <Dashboard>
       <Dashboard.Breadcrumb items={[{ label: 'Admin', href: '#' }, { label: 'Team' }]} />
@@ -98,8 +95,8 @@ export const WithoutFilters: Story = {
 };
 
 export const OrderIndependent: Story = {
-  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
-  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  // Renders a web-only part of Dashboard (Filters, KPIs or
+  // Settings), which the native build does not export; see NATIVE-NOTES.md.
   tags: ['native-skip'],
   name: 'Order-independent authoring',
   render: () => (

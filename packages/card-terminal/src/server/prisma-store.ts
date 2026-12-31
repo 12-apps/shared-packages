@@ -1,5 +1,7 @@
 import type { CaptureKind, CaptureState, StoredCaptureSource, TerminalCaptureRecord } from './model';
-import type { CapturePatch, CaptureVersion, NewTerminalCapture, StaleHeldCursor, TerminalCaptureStore, TerminalCaptureStoreFor } from './ports';
+import { insertOrRead, type SqlReader } from './insert-or-read';
+import { flagOneByOne, insertOneByOne } from './one-by-one';
+import type { CapturePatch, CaptureVersion, NewTerminalCapture, RefundFlag, StaleHeldCursor, TerminalCaptureStore, TerminalCaptureStoreFor } from './ports';
 
 /**
  * The capture table over a host's Prisma `terminalCapture` model. Duck-typed
@@ -14,8 +16,13 @@ import type { CapturePatch, CaptureVersion, NewTerminalCapture, StaleHeldCursor,
  *
  * The table it expects is `terminal_captures`, keyed unique on
  * `(client_id, transaction_code)`, with partial indexes on the UNBOUND and the
- * ORDER_CREATED rows by `captured_at` for the sweep, and a `created_at` the
- * database writes; the column names are the ones below.
+ * ORDER_CREATED rows by `captured_at` for the sweep, and a `created_at` written
+ * when the row is; the column names are the ones below.
+ *
+ * Several captures of one request are ONE statement too (PostgreSQL): the
+ * same insert over many rows, answering each row (`./insert-or-read`), on a
+ * client that has `$queryRawUnsafe`; the same flag over many rows on one that
+ * has `updateManyAndReturn`. A client without them writes one at a time.
  *
  * Holds (`hold`, `findHeld`) are opt-in: `{ holds: true }` says the host's
  * table maps a nullable `hold_key` column (`holdKey` on the model), and only
@@ -88,6 +95,14 @@ type CaptureFindManyWhere =
 /** Strictly after a (`captured_at`, `id`) cursor. */
 type StaleHeldAfter = { capturedAt: { gt: StaleHeldCursor['capturedAt'] } } | { capturedAt: Date; id: { gt: string } };
 
+/** Several captures of one tenant whose flag is not live. */
+interface CapturesNotLiveWhere {
+  clientId: string;
+  transactionCode: { in: string[] };
+  state?: 'UNBOUND';
+  OR: typeof NOT_LIVE;
+}
+
 type CaptureUpdateWhere =
   | CaptureVersion
   | { clientId: string; transactionCode: string; state?: 'UNBOUND'; OR: typeof NOT_LIVE }
@@ -106,12 +121,20 @@ export interface TerminalCaptureDelegate {
     select: CaptureSelect;
   }): PromiseLike<CaptureRow[]>;
   updateMany(args: { where: CaptureUpdateWhere; data: CapturePatch }): PromiseLike<{ count: number }>;
+  /** Answers which rows it wrote (`RETURNING`). Optional: a client without it flags several captures one at a time. */
+  updateManyAndReturn?(args: {
+    where: CapturesNotLiveWhere;
+    data: CapturePatch;
+    select: { transactionCode: true };
+  }): PromiseLike<{ transactionCode: string }[]>;
 }
 
 /** What the store needs of a Prisma client or transaction client. */
 export interface PrismaTerminalCaptureClient {
   terminalCapture: TerminalCaptureDelegate;
   $executeRaw(query: TemplateStringsArray, ...values: unknown[]): PromiseLike<number>;
+  /** Optional: a client without it records several captures one at a time. */
+  $queryRawUnsafe?: SqlReader['$queryRawUnsafe'];
 }
 
 /** The columns are TEXT held to these sets by the table's CHECKs, so the narrowing is the schema's, not a guess. */
@@ -139,6 +162,37 @@ async function flagStaleUnbound(prisma: PrismaTerminalCaptureClient, now: Date, 
               LIMIT ${limit})
        AND "state" = 'UNBOUND' AND "refund_flagged_at" IS NULL`;
   return flagged;
+}
+
+/** What a flag writes. */
+const flagPatch = (flag: RefundFlag): CapturePatch => ({ refundFlaggedAt: flag.at, refundReason: flag.reason, refundClearedAt: null });
+
+/** What a flag asks of the row beside its code: not flagged live, and UNBOUND when only then. */
+const mayBeFlagged = (unboundOnly: boolean) => ({ ...(unboundOnly ? { state: 'UNBOUND' as const } : {}), OR: NOT_LIVE });
+
+const readsSql = (client: PrismaTerminalCaptureClient): client is PrismaTerminalCaptureClient & SqlReader => client.$queryRawUnsafe !== undefined;
+
+type SingleActs = Pick<TerminalCaptureStore, 'insertIfAbsent' | 'findMany' | 'flagIfNotLive'>;
+type ManyActs = Required<Pick<TerminalCaptureStore, 'insertOrReadMany' | 'flagManyIfNotLive'>>;
+
+/** The acts over several captures, each one statement when the client can answer which rows it wrote. */
+function actsOnMany(client: () => Promise<PrismaTerminalCaptureClient>, single: SingleActs, holds: boolean): ManyActs {
+  return {
+    async insertOrReadMany(rows) {
+      const prisma = await client();
+      const [first] = rows;
+      if (first === undefined || !readsSql(prisma)) return insertOneByOne(single, rows);
+      const found = await insertOrRead(prisma, first.clientId, rows, holds);
+      return { captures: found.map(({ created, ...row }) => ({ capture: toRecord(row), created })), statements: 1 };
+    },
+    async flagManyIfNotLive(clientId, transactionCodes, flag, unboundOnly) {
+      const { terminalCapture } = await client();
+      if (!terminalCapture.updateManyAndReturn) return flagOneByOne(single, clientId, transactionCodes, flag, unboundOnly);
+      const where = { clientId, transactionCode: { in: [...transactionCodes] }, ...mayBeFlagged(unboundOnly) };
+      const flagged = await terminalCapture.updateManyAndReturn({ where, data: flagPatch(flag), select: { transactionCode: true } });
+      return flagged.map((row) => row.transactionCode);
+    },
+  };
 }
 
 type ClientSource = PrismaTerminalCaptureClient | (() => PrismaTerminalCaptureClient | Promise<PrismaTerminalCaptureClient>);
@@ -184,13 +238,11 @@ export function createPrismaTerminalCaptureStore(source: ClientSource, options: 
   };
   const holds = options.holds ? { findHeld: async (clientId: string, holdKey: string) => findHeld(await client(), clientId, holdKey) } : {};
 
-  return {
-    ...holds,
+  const single: SingleActs = {
     async insertIfAbsent(row) {
       const inserted = await (await client()).terminalCapture.createMany({ data: [row], skipDuplicates: true });
       return inserted.count === 1;
     },
-    find,
     async findMany(clientId, transactionCodes) {
       const rows = await (await client()).terminalCapture.findMany({
         where: { clientId, transactionCode: { in: [...transactionCodes] } },
@@ -198,21 +250,28 @@ export function createPrismaTerminalCaptureStore(source: ClientSource, options: 
       });
       return rows.map(toRecord);
     },
-    async writeIfUnchanged(seen, patch) {
-      const written = await (await client()).terminalCapture.updateMany({ where: versionWhere(seen), data: patch });
-      return written.count === 1;
-    },
     async flagIfNotLive(clientId, transactionCode, flag, unboundOnly) {
       const written = await (await client()).terminalCapture.updateMany({
-        where: { clientId, transactionCode, ...(unboundOnly ? { state: 'UNBOUND' as const } : {}), OR: NOT_LIVE },
-        data: { refundFlaggedAt: flag.at, refundReason: flag.reason, refundClearedAt: null },
+        where: { clientId, transactionCode, ...mayBeFlagged(unboundOnly) },
+        data: flagPatch(flag),
       });
+      return written.count === 1;
+    },
+  };
+
+  return {
+    ...holds,
+    ...single,
+    ...actsOnMany(client, single, options.holds === true),
+    find,
+    async writeIfUnchanged(seen, patch) {
+      const written = await (await client()).terminalCapture.updateMany({ where: versionWhere(seen), data: patch });
       return written.count === 1;
     },
     async flagHeldBy(clientId, orderId, flag) {
       const flagged = await (await client()).terminalCapture.updateMany({
         where: { clientId, orderId, OR: NOT_LIVE },
-        data: { refundFlaggedAt: flag.at, refundReason: flag.reason, refundClearedAt: null },
+        data: flagPatch(flag),
       });
       return flagged.count;
     },

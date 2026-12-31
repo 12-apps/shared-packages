@@ -5,6 +5,7 @@ import type { BreadcrumbItemBase } from './Breadcrumbs.base';
 import { BreadcrumbEntry } from './BreadcrumbEntry.native';
 import { collapseItems } from './Breadcrumbs.collapse';
 import { makeTestId, resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
+import { CurrentCrumbInk } from './Breadcrumbs.current.native';
 import { barStyle, listStyle, type CrumbLook } from './Breadcrumbs.look.native';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA, separatorGap } from './Breadcrumbs.metrics';
 import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types.native';
@@ -78,7 +79,8 @@ export const Breadcrumbs = React.forwardRef<View, BreadcrumbsProps>(function Bre
   } = resolveBreadcrumbsProps(props);
   const theme = useUiTheme();
   const { width } = useWindowDimensions();
-  const look: CrumbLook = { theme, size, variant, narrow: width < theme.breakpoints.sm };
+  const currentInk = React.useContext(CurrentCrumbInk);
+  const look: CrumbLook = { theme, size, variant, narrow: width < theme.breakpoints.sm, ...(currentInk ? { currentInk } : {}) };
   const { displayItems, collapsedItems } = collapseItems<BreadcrumbItem>({
     items,
     effectiveMaxItems: look.narrow ? mobileMaxItems : maxItems,

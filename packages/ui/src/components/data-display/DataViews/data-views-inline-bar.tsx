@@ -20,12 +20,14 @@ import Box from "@mui/material/Box/index.js";
 
 import { ClearAllControl, CloseSearchControl, useBarFrozen } from "./data-views-bar-controls";
 import type { InlineFilterControlsBaseProps } from "./data-views-filter-panel.types";
+import { useFocusAfterClose } from "./data-views-focus-after-close";
 import { MoreFilters } from "./data-views-more-filters";
 import type { OverflowField, OverflowSplit } from "./data-views-overflow";
 import { InlineKeyword } from "./data-views-search";
 import { useSearchOpen } from "./data-views-search-open";
 import { PillControl } from "./data-views-category-pill";
 import { isQuickActive } from "./data-views-overflow";
+import { hasBoundPill } from "./data-views-overflow.base";
 import { QuickChip } from "./data-views-quick-chip";
 import { RangePill } from "./data-views-range-pill";
 import type { QuickFilterConfig, RangeValue } from "./data-views-types";
@@ -97,11 +99,13 @@ function InlineControl<T extends Record<string, unknown>>({
   onClearField,
   onToggleQuick,
   onOpenChange,
+  holdsStill,
   testIdPrefix,
 }: {
   field: OverflowField<T>;
   onToggleQuick?: (quick: QuickFilterConfig) => void;
   onOpenChange?: (open: boolean) => void;
+  holdsStill: boolean;
   pills: Record<string, string[]>;
   ranges: Record<string, RangeValue>;
   onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
@@ -129,6 +133,7 @@ function InlineControl<T extends Record<string, unknown>>({
         onTogglePill={onTogglePill}
         onClearField={onClearField}
         onOpenChange={onOpenChange}
+        holdsStill={holdsStill}
         testIdPrefix={testIdPrefix}
       />
     );
@@ -140,6 +145,7 @@ function InlineControl<T extends Record<string, unknown>>({
         value={ranges[field.id] ?? {}}
         onChange={(range) => onChangeRange(field.id, range)}
         onOpenChange={onOpenChange}
+        holdsStill={holdsStill}
         testIdPrefix={testIdPrefix}
       />
     );
@@ -322,35 +328,33 @@ function FilterSlots<T extends Record<string, unknown>>({
   testIdPrefix: string;
 }): React.JSX.Element {
   const clear = useBarFrozen(onControlOpenChange);
+  const holdsStill = hasBoundPill(...inline, ...overflow);
+  const { moreRef, onClosed } = useFocusAfterClose(inline.map((field) => field.id), clear.frozen);
+  const shared = { pills, ranges, onTogglePill, onChangeRange, onToggleQuick, testIdPrefix };
   return (
     <>
       {inline.map((field) => (
         <InlineControl
           key={field.id}
           field={field}
-          onOpenChange={clear.onOpenChange}
-          pills={pills}
-          ranges={ranges}
-          onTogglePill={onTogglePill}
-          onChangeRange={onChangeRange}
+          holdsStill={holdsStill}
+          onOpenChange={(open) => {
+            clear.onOpenChange(open);
+            if (!open) onClosed(field.id);
+          }}
           onClearField={onClearField}
-          onToggleQuick={onToggleQuick}
-          testIdPrefix={testIdPrefix}
+          {...shared}
         />
       ))}
       <MoreFilters
+        triggerRef={moreRef}
         clearKey={clearKey}
         onOpenChange={clear.onOpenChange}
         onClearAll={onClearAll}
         anyApplied={activeFilterCount > 0}
         compact={compactControls}
         fields={overflow}
-        pills={pills}
-        ranges={ranges}
-        onTogglePill={onTogglePill}
-        onChangeRange={onChangeRange}
-        onToggleQuick={onToggleQuick}
-        testIdPrefix={testIdPrefix}
+        {...shared}
       />
       {activeFilterCount > 0 && !clearAllHidden && (
         <ClearAllControl

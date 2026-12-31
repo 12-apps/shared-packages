@@ -9,6 +9,7 @@ import {
   ratioOf,
   recomposeColor,
 } from './color';
+import { remember } from './remember';
 
 /**
  * THE FIELD EDGE, WITH NO RENDERER BEHIND IT.
@@ -63,12 +64,17 @@ function flatten(colour: string, surface: string): string {
   });
 }
 
+const edges = remember<string>(500);
+
 /**
  * The resting boundary a control draws on `surface`, from the theme's own
  * `divider` as the seed: the seed itself when it already clears
- * {@link MIN_UI_CONTRAST}, otherwise the nearest tone of it that does.
+ * {@link MIN_UI_CONTRAST}, otherwise the nearest tone of it that does. Walked
+ * once for a pair: every field asks for it on every render.
  */
-export function resolveFieldEdge(divider: string, surface: string): string {
+export const resolveFieldEdge = (divider: string, surface: string): string => edges(`${divider}|${surface}`, () => walkedEdge(divider, surface));
+
+function walkedEdge(divider: string, surface: string): string {
   const ground = flatten(surface, '#FFFFFF');
   const seed = flatten(divider, ground);
   if (getContrastRatio(seed, ground) >= MIN_UI_CONTRAST) return seed;

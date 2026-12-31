@@ -252,7 +252,8 @@ can't include an owner-marker permission, and can't bundle an SoD pair.
   before writing the `Role` row. Build the permission-picker UI from
   `CATALOG.permissions.list`, grouped by domain, disabling owner-marker perms and
   the SoD counterpart of any selected permission (or mount the packaged
-  `createWebRbac` surface, which already does both).
+  `createWebRbac` surface, which already does both, on the web and in a React
+  Native app).
 - **Assign roles to a member.** Person × role × tenant is **N×M×J**: a member
   holds ANY number of roles at a tenant — several system (template) roles at
   once, every one of them if the store decides so, plus any custom roles — and

@@ -43,7 +43,8 @@ const setWidth = (width: number): void => {
   fireEvent(window, new Event('resize'));
 };
 
-const three: BreadcrumbItem[] = [{ label: 'A' }, { label: 'B' }, { label: 'C' }];
+const onClick = (): void => undefined;
+const three: BreadcrumbItem[] = [{ label: 'A', onClick }, { label: 'B', onClick }, { label: 'C' }];
 
 const trail = (props: Partial<BreadcrumbsProps> = {}) =>
   render(
@@ -76,12 +77,12 @@ describe('Breadcrumbs wires (native)', () => {
   });
 
   it('names a crumb by its own ariaLabel, else by its label', () => {
-    trail({ items: [{ label: 'A', ariaLabel: 'Ir para A' }, { label: 'B' }, { label: 'C' }] });
+    trail({ items: [{ label: 'A', ariaLabel: 'Ir para A', onClick }, { label: 'B', onClick }, { label: 'C' }] });
     expect(screen.getAllByRole('link').map((el) => el.getAttribute('aria-label'))).toEqual(['Ir para A', 'B']);
   });
 
   it('draws an active crumb as current wherever it stands', () => {
-    trail({ items: [{ label: 'A' }, { label: 'B', active: true }, { label: 'C' }] });
+    trail({ items: [{ label: 'A', onClick }, { label: 'B', active: true }, { label: 'C' }] });
     expect(screen.getByTestId('t-item-1')).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });

@@ -5,7 +5,6 @@ import {
   UNBOUND_ONLY_REASONS,
   clampToNow,
   refundLive,
-  traceColumns,
   type BindTarget,
   type CaptureKey,
   type CaptureState,
@@ -15,7 +14,8 @@ import {
 import type { CapturePatch, SaleDirectory, TerminalCaptureStore, TerminalCaptureStoreFor, TerminalDirectory } from './ports';
 import type { DeviceCaptureReport } from './readers';
 import { flagStaleHeld, heldSweepReady, type HeldSweepState } from './held-sweep';
-import { awaitsItsReport, fillLegacyTrace } from './legacy-journal';
+import { deviceMismatch, newRowOf, notFlaggedAs, recordedAs, type Recorded } from './recorded';
+import { flagMany, recordMany, type AnswersOfMany, type CaptureOutcome, type RecordOneOfMany } from './several';
 
 /**
  * The terminal capture ledger: one record per card or Pix capture a paired
@@ -103,6 +103,14 @@ export interface TerminalCaptureLedger<TTx = unknown> extends TerminalCaptureHol
    */
   record(input: RecordCaptureInput, tx?: TTx): Promise<{ capture: TerminalCaptureRecord; created: boolean }>;
   /**
+   * {@link record} for several captures of one request, in ONE statement for
+   * all: each answer is its row as it now stands, new or already there, so no
+   * read follows. It is the answer `record` would give in the order sent; a
+   * capture refused (`ok: false`) stops no other and nothing is thrown for it.
+   * A row already there is not locked. `statements`: {@link AnswersOfMany}.
+   */
+  recordMany(clientId: string, captures: readonly RecordOneOfMany[], tx?: TTx): Promise<AnswersOfMany<CaptureOutcome<Recorded>>>;
+  /**
    * The terminal records a capture itself. The tenant and the terminal come
    * from the device's credential, never the body; the source is `DEVICE`; a
    * capture time in the future is read as now. A `CONFLICT` is thrown as
@@ -148,6 +156,12 @@ export interface TerminalCaptureLedger<TTx = unknown> extends TerminalCaptureHol
    * on a capture a sale holds is `NOT_UNBOUND`, and nothing is written.
    */
   flag(key: CaptureKey, reason: string, now?: Date, tx?: TTx): Promise<{ flagged: boolean }>;
+  /**
+   * {@link flag} for several captures of one tenant under one reason, in the
+   * statements one costs. Each answer is the one `flag` would give in the
+   * order sent, and a capture refused (`ok: false`) stops no other.
+   */
+  flagMany(clientId: string, codes: readonly string[], reason: string, now?: Date, tx?: TTx): Promise<CaptureOutcome<{ flagged: boolean }>[]>;
   /**
    * Flag every capture a sale holds (ORDER_CREATED for it or BOUND to it) when
    * the sale stops holding their money — cancelled, or its payment undone —
@@ -231,30 +245,14 @@ async function record<TTx>(
   engine: Engine<TTx>,
   input: RecordCaptureInput,
   tx?: TTx,
-): Promise<{ capture: TerminalCaptureRecord; created: boolean }> {
+): Promise<Recorded> {
   const store = engine.storeFor(tx);
   if (input.deviceId && !(await engine.directory.devicesBelong(input.clientId, [input.deviceId], tx))) {
-    throw new CaptureError('DEVICE_MISMATCH', input.transactionCode, REFUSALS.DEVICE_MISMATCH);
+    throw deviceMismatch(input.transactionCode);
   }
-  const inserted = await store.insertIfAbsent({
-    clientId: input.clientId,
-    transactionCode: input.transactionCode,
-    kind: input.kind,
-    amountCents: input.amountCents,
-    source: input.source,
-    deviceId: input.deviceId ?? null,
-    ...traceColumns(input),
-    capturedAt: input.capturedAt,
-  });
+  const inserted = await store.insertIfAbsent(newRowOf(input));
   const row = await store.find(input.clientId, input.transactionCode);
-  if (!row) throw new CaptureError('NOT_FOUND', input.transactionCode, 'The capture vanished after its insert.');
-  if (!inserted && awaitsItsReport(row)) {
-    return { capture: await fillLegacyTrace(store, input, engine.clock()), created: false };
-  }
-  if (!inserted && (row.amountCents !== input.amountCents || row.kind !== input.kind)) {
-    throw new CaptureError('CONFLICT', input.transactionCode, 'This transaction code was already recorded with another amount or kind.');
-  }
-  return { capture: row, created: inserted };
+  return recordedAs(store, input, { row, inserted }, engine.clock);
 }
 
 async function markSaleCreated<TTx>(
@@ -336,9 +334,7 @@ async function flag<TTx>(engine: Engine<TTx>, key: CaptureKey, reason: string, n
   const store = engine.storeFor(tx);
   const unboundOnly = engine.unboundOnly.has(reason);
   if (await store.flagIfNotLive(key.clientId, key.transactionCode, { at: now, reason }, unboundOnly)) return { flagged: true };
-  const current = await readOrRefuse(store, key.clientId, key.transactionCode);
-  if (unboundOnly && current.state !== 'UNBOUND') throw new CaptureError('NOT_UNBOUND', key.transactionCode, REFUSALS.NOT_UNBOUND);
-  return { flagged: false };
+  return notFlaggedAs(await store.find(key.clientId, key.transactionCode), key.transactionCode, unboundOnly);
 }
 
 export function createTerminalCaptureLedger<TTx = unknown>(config: TerminalCaptureLedgerConfig<TTx>): TerminalCaptureLedger<TTx> {
@@ -357,6 +353,7 @@ export function createTerminalCaptureLedger<TTx = unknown>(config: TerminalCaptu
     maxAmountCents,
     unboundRefundAfterMs,
     record: (input, tx) => record(engine, input, tx),
+    recordMany: (clientId, captures, tx) => recordMany({ store: storeFor(tx), directory: engine.directory, clock }, clientId, captures, tx),
     async recordFromDevice(device, report, now = clock()) {
       const { capturedAt, ...rest } = report;
       const { capture, created } = await record(engine, {
@@ -385,6 +382,7 @@ export function createTerminalCaptureLedger<TTx = unknown>(config: TerminalCaptu
     bind: async (tx, clientId, codes, target, now = clock()) => (await bind(engine, tx, clientId, codes, target, now)).bound,
     bindReporting: (tx, clientId, codes, target, now = clock()) => bind(engine, tx, clientId, codes, target, now),
     flag: (key, reason, now = clock(), tx) => flag(engine, key, reason, now, tx),
+    flagMany: (clientId, codes, reason, now = clock(), tx) => flagMany(storeFor(tx), clientId, codes, { at: now, reason }, engine.unboundOnly.has(reason)),
     async flagSale(clientId, orderId, reason, tx) {
       return storeFor(tx).flagHeldBy(clientId, orderId, { at: clock(), reason });
     },

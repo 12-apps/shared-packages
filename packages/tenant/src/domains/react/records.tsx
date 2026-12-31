@@ -5,18 +5,20 @@
  * and is not (verified, ACTIVE, and the name still resolves somewhere else).
  * Keeping both records in one file is what keeps them from drifting apart.
  */
-import { useRef, useState, type JSX } from 'react';
+import { useRef, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { dnsZoneOf, isZoneApex, pointingRecordType, relativeDnsName } from '../dns-names';
 import { usePhoneCopy, useDomainsScreen, type TenantDomainItem, type TenantDomainItemRecord } from './context';
 import type { TenantDomainPairCopy, TenantDomainRecordsCopy } from './copy';
+import { titled } from './platform';
+import { useCopyValue } from './use-copy-value';
 
 export { pointingRecordType, type PointingRecordType } from '../dns-names';
 
@@ -54,10 +56,16 @@ export function domainName(
   return domain.wwwHostname === null ? domain.hostname : pair.pairName(domain.hostname);
 }
 
+/** What a refused copy selects the text of. Only a browser refuses one, and only its field has `select`. */
+interface CopyField {
+  focus: () => void;
+  select?: () => void;
+}
+
 /**
  * One record value, read-only, and its copy button. A long value (the TXT
  * token) is cut on a phone, so one tap copies it whole; it says so for a
- * moment. Where the browser gives no clipboard or refuses the write, the tap
+ * moment. Where the browser gives no clipboard or the write fails, the tap
  * selects the field's text instead, to copy by hand.
  */
 function RecordValue({
@@ -71,35 +79,41 @@ function RecordValue({
   copy: TenantDomainRecordsCopy;
   testId: string;
 }): JSX.Element {
-  const [copied, setCopied] = useState(false);
-  const field = useRef<HTMLDivElement>(null);
-  const selectField = () => {
-    const input = field.current?.querySelector('input');
-    input?.focus();
-    input?.select();
-  };
+  const field = useRef<CopyField | null>(null);
+  const { copied, copyValue } = useCopyValue(value, () => {
+    field.current?.focus();
+    field.current?.select?.();
+  });
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
-      <Box ref={field} sx={{ flex: '1 1 0', minWidth: 0 }}>
-        <Input size="sm" fullWidth readOnly label={label} value={value} title={value} data-testid={testId} />
+    <Box direction="row" align="end" gap={1}>
+      <Box flex={1} minWidth={0}>
+        <Input
+          ref={(node: CopyField | null) => {
+            field.current = node;
+          }}
+          size="sm"
+          fullWidth
+          readOnly
+          label={label}
+          value={value}
+          {...titled(value)}
+          data-testid={testId}
+        />
       </Box>
-      <Button
-        variant="outline"
-        color="primary"
-        size="sm"
-        onClick={() => {
-          if (typeof navigator.clipboard?.writeText !== 'function') return selectField();
-          void navigator.clipboard.writeText(value).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
-          }, selectField);
-        }}
-        aria-label={copy.copyValueLabel(value)}
-        dataTestId="domain-record-copy"
-      >
-        {copied ? copy.copiedValue : copy.copyValue}
-      </Button>
-    </Stack>
+      {/* A device keeps a button at the top of its row; its own box takes the row's alignment. */}
+      <Box direction="column">
+        <Button
+          variant="outline"
+          color="primary"
+          size="sm"
+          onClick={() => void copyValue()}
+          aria-label={copy.copyValueLabel(value)}
+          dataTestId="domain-record-copy"
+        >
+          {copied ? copy.copiedValue : copy.copyValue}
+        </Button>
+      </Box>
+    </Box>
   );
 }
 
@@ -129,21 +143,21 @@ function DnsRecord({
   testId: string;
 }): JSX.Element {
   return (
-    <Stack spacing={1}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
+    <Stack gap={1}>
+      <Box direction="row" align="end" gap={1}>
         {/* Wide enough for a five-letter type (CNAME); TXT, A and AAAA keep the narrow box, so the name keeps its room at 320. */}
-        <Box sx={{ flex: type.length > 4 ? '0 0 5.75rem' : '0 0 4.5rem' }}>
+        <Box width={type.length > 4 ? 92 : 72} shrink={0}>
           <Input size="sm" fullWidth readOnly label={copy.recordType} value={type} />
         </Box>
-        <Box sx={{ flex: '1 1 0', minWidth: 0 }}>
+        <Box flex={1} minWidth={0}>
           <Input size="sm" fullWidth readOnly label={copy.recordName} value={name} data-testid={`${testId}-name`} />
         </Box>
-      </Stack>
+      </Box>
       {values.map((value) => (
         <RecordValue key={value} value={value} label={valueLabel ?? copy.recordValue} copy={copy} testId={`${testId}-value`} />
       ))}
       {fqdn !== undefined && fqdn !== name ? (
-        <Text variant="caption" size="xs" style={{ overflowWrap: 'anywhere' }}>
+        <Text variant="caption" size="xs" wrapAnywhere>
           {copy.fullNameFallback(fqdn)}
         </Text>
       ) : null}
@@ -152,16 +166,25 @@ function DnsRecord({
 }
 
 /** The TXT record to publish before a domain can serve. A pair's one record, at the root, proves both names. */
-export function VerificationRecord({ domain }: { domain: TenantDomainItem }): JSX.Element {
+export function VerificationRecord({
+  domain,
+  step: numbered = true,
+}: {
+  domain: TenantDomainItem;
+  /** Step 1 of a pending domain; an ACTIVE one's record, shown on demand, is no step (FUT-6499). */
+  step?: boolean;
+}): JSX.Element {
   const { copy: pack } = useDomainsScreen();
   const copy = pack.records;
   const phone = usePhoneCopy();
   const step = domain.wwwHostname === null ? copy.txtStep : phone ? pack.pair.txtStepPairPhone : pack.pair.txtStepPair;
   return (
-    <Stack spacing={1}>
-      <Text variant="caption" size="xs">
-        {step}
-      </Text>
+    <Stack gap={1}>
+      {numbered ? (
+        <Text variant="caption" size="xs">
+          {step}
+        </Text>
+      ) : null}
       <DnsRecord
         copy={copy}
         type="TXT"
@@ -195,7 +218,7 @@ export function PairPointingRecord({
   if (dnsTargets.length === 0 || pointing.length === 0) return null;
   const several = new Set(pointing.map((record) => record.type)).size > 1;
   return (
-    <Stack spacing={1} data-testid="domain-dns-target">
+    <Stack gap={1} data-testid="domain-dns-target">
       <Text variant="caption" size="xs">
         {numbered ? '2. ' : ''}
         {pack.pair.pointBothNames}
@@ -252,14 +275,14 @@ function DnsKindGuide({ copy, hostname }: { copy: TenantDomainRecordsCopy; hostn
     },
   ].sort((left, right) => Number(right.mine) - Number(left.mine));
   return (
-    <Stack spacing={0.5} data-testid="domain-dns-kinds">
+    <Stack gap={0.5} data-testid="domain-dns-kinds">
       {kinds.map((kind) => (
         <Text
           key={kind.key}
           variant="caption"
           size="xs"
           // A long name has no break point but its dots.
-          style={{ overflowWrap: 'anywhere' }}
+          wrapAnywhere
           data-testid={`domain-dns-kind-${kind.key}`}
         >
           <Text as="span" variant="caption" size="xs" weight="semibold">
@@ -309,7 +332,7 @@ export function PointingRecord({
   // One value in all: "a record"; more (two addresses, or an A and an AAAA): "these records", each value named.
   const single = groups.flatMap(([, values]) => values).length === 1 ? groups[0]?.[0] : undefined;
   return (
-    <Stack spacing={1} data-testid="domain-dns-target">
+    <Stack gap={1} data-testid="domain-dns-target">
       <Text variant="caption" size="xs">
         {numbered ? '2. ' : ''}
         {single ? copy.pointWithRecord(single) : copy.pointWithRecords}

@@ -1,15 +1,15 @@
 "use client";
 
 import type { McpAiCopy } from "./copy";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useEffect, useState } from "react";
 
 import { type GuidedNav } from "@12-apps/onboarding";
 import { Progress } from "@12-apps/ui/data-display/Progress";
 import { Button } from "@12-apps/ui/form/Button";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { GlyphIcon } from "@12-apps/ui/icons/GlyphIcon";
+import CheckCircle from "@12-apps/ui/icons/glyphs/CheckCircle";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { AiHostConfigureStage, AiHostGuide } from "../guide";
@@ -20,6 +20,7 @@ import {
   HostDocsLink,
   HostOpenButton,
   HostStepList,
+  OpenPageButton,
   PromptCopyBlock,
 } from "./host-connect-guide";
 
@@ -49,9 +50,9 @@ function StepNav({
   copy: McpAiCopy;
 }): React.JSX.Element {
   return (
-    <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
-      <Button variant="ghost" onClick={() => nav.back()} data-testid="ai-step-back">{copy.flow.back}</Button>
-      <Button onClick={onNext} disabled={nextDisabled} data-testid={nextTestId}>
+    <Stack direction="row" gap={1} align="center" justify="between">
+      <Button variant="ghost" onClick={() => nav.back()} dataTestId="ai-step-back">{copy.flow.back}</Button>
+      <Button onClick={onNext} disabled={nextDisabled} dataTestId={nextTestId}>
         {nextLabel}
       </Button>
     </Stack>
@@ -69,7 +70,7 @@ export function CopyUrlStep({
   copy: McpAiCopy;
 }): React.JSX.Element {
   return (
-    <Stack spacing={3} data-testid="ai-copy-step">
+    <Stack gap={3} dataTestId="ai-copy-step">
       <Box>
         <Text variant="heading" size="sm" as="h2">
           {copy.flow.copyUrlTitle}
@@ -79,8 +80,8 @@ export function CopyUrlStep({
         </Text>
       </Box>
       <EndpointCopyBlock copy={copy.connectGuide} flowCopy={copy.flow} endpointUrl={endpointUrl} copied={false} onCopy={() => nav.next()} />
-      <Box>
-        <Button variant="ghost" onClick={() => nav.back()} data-testid="ai-step-back">{copy.flow.back}</Button>
+      <Box direction="row">
+        <Button variant="ghost" onClick={() => nav.back()} dataTestId="ai-step-back">{copy.flow.back}</Button>
       </Box>
     </Stack>
   );
@@ -100,7 +101,7 @@ export function ConfigureStep({
   // "Próximo" is available immediately; otherwise it unlocks on the open click.
   const [opened, setOpened] = useState(!host.link);
   return (
-    <Stack spacing={2.5} data-testid="ai-configure-step">
+    <Stack gap={2.5} dataTestId="ai-configure-step">
       <HostConnectHeader copy={copy.connectGuide} host={host} />
       <HostOpenButton host={host} onOpen={() => setOpened(true)} />
       <HostStepList steps={host.steps.slice(0, CONFIGURE_STEP_COUNT)} start={1} />
@@ -128,21 +129,15 @@ export function ConfigureStageStep({
 }): React.JSX.Element {
   const [opened, setOpened] = useState(!stage.link);
   return (
-    <Stack spacing={2.5} data-testid={`ai-stage-${stage.id}`}>
+    <Stack gap={2.5} dataTestId={`ai-stage-${stage.id}`}>
       <HostConnectHeader copy={copy.connectGuide} host={host} />
       {stage.link && (
-        <Box>
-          <Button
-            onClick={() => {
-              window.open(stage.link!.url, "_blank", "noopener,noreferrer");
-              setOpened(true);
-            }}
-            data-testid={`ai-stage-link-${stage.id}`}
-          >
-            {stage.link.label}
-            <OpenInNewIcon sx={{ fontSize: 16, ml: 0.5 }} />
-          </Button>
-        </Box>
+        <OpenPageButton
+          url={stage.link.url}
+          label={stage.link.label}
+          onOpen={() => setOpened(true)}
+          dataTestId={`ai-stage-link-${stage.id}`}
+        />
       )}
       <HostStepList steps={stage.steps} start={1} />
       <HostDocsLink copy={copy.connectGuide} host={host} />
@@ -169,7 +164,7 @@ export function ConnectStep({
   copy: McpAiCopy;
 }): React.JSX.Element {
   return (
-    <Stack spacing={2.5} data-testid="ai-connect-step">
+    <Stack gap={2.5} dataTestId="ai-connect-step">
       <HostConnectHeader copy={copy.connectGuide} host={host} />
       <HostStepList steps={host.steps.slice(CONFIGURE_STEP_COUNT)} start={CONFIGURE_STEP_COUNT + 1} />
       <PromptCopyBlock flowCopy={copy.flow}
@@ -201,24 +196,18 @@ export function InstallStep({
 }): React.JSX.Element {
   const [opened, setOpened] = useState(false);
   return (
-    <Stack spacing={2.5} data-testid="ai-install-step">
+    <Stack gap={2.5} dataTestId="ai-install-step">
       <HostConnectHeader copy={copy.connectGuide} host={host} />
       <Text variant="body" as="p" color="secondary">
         {copy.flow.installBody}
       </Text>
       {host.pluginUrl && (
-        <Box>
-          <Button
-            onClick={() => {
-              window.open(host.pluginUrl!, "_blank", "noopener,noreferrer");
-              setOpened(true);
-            }}
-            data-testid="ai-install-open"
-          >
-            {copy.flow.installAction}
-            <OpenInNewIcon sx={{ fontSize: 16, ml: 0.5 }} />
-          </Button>
-        </Box>
+        <OpenPageButton
+          url={host.pluginUrl}
+          label={copy.flow.installAction}
+          onOpen={() => setOpened(true)}
+          dataTestId="ai-install-open"
+        />
       )}
       <PromptCopyBlock flowCopy={copy.flow}
         title={copy.flow.askTitle}
@@ -254,7 +243,8 @@ export function ConfirmStep({
   nav: GuidedNav;
   connections: readonly AiConnection[];
   hosts: readonly AiHostGuide[];
-  onRetest: () => void;
+  /** Absent on a device whose host passed none: the step then waits for new `connections`. */
+  onRetest: (() => void) | undefined;
   /** The wait's re-check interval — see `AiIntegrationOnboardingProps.pollIntervalMs`. */
   pollIntervalMs?: number | undefined;
   copy: McpAiCopy;
@@ -266,17 +256,17 @@ export function ConfirmStep({
   // Auto-detect: re-check on an interval until the connection shows up. The
   // interval is cleared as soon as `connection` is non-null (and on unmount).
   useEffect(() => {
-    if (connection) return undefined;
+    if (connection || !onRetest) return undefined;
     const id = setInterval(() => onRetest(), pollIntervalMs);
     return () => clearInterval(id);
   }, [connection, onRetest, pollIntervalMs]);
 
   if (connection) {
     return (
-      <Stack spacing={2} data-testid="ai-confirm-connected">
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <CheckCircleIcon sx={{ color: "success.main" }} />
-          <Box>
+      <Stack gap={2} dataTestId="ai-confirm-connected">
+        <Stack direction="row" gap={1.5} align="center">
+          <GlyphIcon glyph={CheckCircle} size={24} color="success" />
+          <Box shrink={1} minWidth={0}>
             <Text variant="body" weight="bold" as="p">
               {copy.flow.connectedTo(label)}
             </Text>
@@ -285,7 +275,7 @@ export function ConfirmStep({
             </Text>
           </Box>
         </Stack>
-        <Box>
+        <Box direction="row">
           <Button onClick={() => nav.complete({ connectedHost: selectedHostId })}>{copy.flow.finish}</Button>
         </Box>
       </Stack>
@@ -293,10 +283,10 @@ export function ConfirmStep({
   }
 
   return (
-    <Stack spacing={2.5} data-testid="ai-confirm-waiting">
-      <Stack direction="row" spacing={1.5} alignItems="center">
+    <Stack gap={2.5} dataTestId="ai-confirm-waiting">
+      <Stack direction="row" gap={1.5} align="center">
         <Progress variant="circular" circularSize={22} thickness={4} dataTestId="ai-confirm-spinner" />
-        <Box>
+        <Box shrink={1} minWidth={0}>
           <Text variant="body" weight="bold" as="p">
             {copy.flow.waitingTitle}
           </Text>
@@ -305,10 +295,12 @@ export function ConfirmStep({
           </Text>
         </Box>
       </Stack>
-      <Stack direction="row" spacing={1}>
-        <Button variant="ghost" size="sm" onClick={onRetest} data-testid="ai-confirm-retest">
-          {copy.flow.testNow}
-        </Button>
+      <Stack direction="row" gap={1} wrap>
+        {onRetest && (
+          <Button variant="ghost" size="sm" onClick={() => onRetest()} dataTestId="ai-confirm-retest">
+            {copy.flow.testNow}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={() => nav.back()}>{copy.flow.back}</Button>
       </Stack>
     </Stack>

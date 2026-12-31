@@ -29,6 +29,7 @@ The Tooltip component displays contextual information when users hover over or f
 | `open`     | `boolean`                                   | -           | Holds the bubble from outside; hover, focus, a tap or the timer only ask, through `onOpen` and `onClose`. Web and native |
 | `onOpen`   | `() => void`                                | -           | Called when the tooltip asks to open. Web and native |
 | `onClose`  | `() => void`                                | -           | Called when the tooltip asks to close. Web and native |
+| `describeChild` | `boolean`                              | `false`     | On the web the title describes the child instead of naming it: give it to a child that has words of its own. Changes nothing on native, where the title is always the child's hint |
 
 ### Additional Props
 

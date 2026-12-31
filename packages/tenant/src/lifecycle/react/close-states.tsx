@@ -3,18 +3,21 @@
  * a tenant closing (since when, until when, the reopen), closed (one notice),
  * or neither open nor closing (it cannot be closed from here).
  */
-import { useEffect, useRef, type JSX } from 'react';
+import type { JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Card, CardContent } from '@12-apps/ui/layout/Card';
-import { Box } from '@12-apps/ui/mui/Box';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
-import { TOUCH } from './close-cards';
+import { ButtonFit } from './button-fit';
+import { TAP } from './close-cards';
 import { useClosingConfig } from './context';
 import type { TenantLifecycleCopy } from './copy';
+import { useFocusWhen } from './focus';
+import { useFocusPlace } from './focus-place';
 import type { TenantClosingView } from './types';
 
 /** An ISO instant as the host's short day; nothing while there is none. */
@@ -52,12 +55,10 @@ export function useReopenWithToast(slug: string, copy: TenantLifecycleCopy) {
 /** Neither open nor closing. Right after a reopen that restored a suspension, its title says so. */
 export function NotClosableNotice({ copy, justReopened }: { copy: TenantLifecycleCopy; justReopened: boolean }): JSX.Element {
   // The reopen's button is gone with its card: focus lands on this notice, never on <body>.
-  const notice = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (justReopened) notice.current?.focus();
-  }, [justReopened]);
+  const notice = useFocusPlace();
+  useFocusWhen(justReopened, notice);
   return (
-    <Box ref={notice} tabIndex={-1} sx={{ outline: 'none' }}>
+    <Box ref={notice.attach} focusable>
       <Alert
         variant="info"
         title={justReopened ? copy.reopenedSuspended : copy.notClosableTitle}
@@ -81,27 +82,31 @@ export function ClosingCard({ view, slug, copy, focusOnMount }: ClosingCardProps
   const day = useShortDay();
   const reopen = useReopenWithToast(slug, copy);
   // After the close, the dialog and its opener are gone: focus lands on this card's heading, never on <body>.
-  const heading = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (focusOnMount) heading.current?.focus();
-  }, [focusOnMount]);
+  const heading = useFocusPlace();
+  useFocusWhen(focusOnMount, heading);
   if (view.status === statuses.closed) {
     return <Alert variant="info" title={copy.closedTitle} description={copy.closedBody} dataTestId="close-closed" />;
   }
   return (
     <Card variant="outlined" data-testid="close-closing">
       <CardContent>
-        <Box ref={heading} tabIndex={-1} sx={{ outline: 'none' }} data-testid="close-closing-heading">
+        <Box ref={heading.attach} focusable dataTestId="close-closing-heading">
           <Heading level="h3" size="h6">{copy.closingTitle}</Heading>
         </Box>
-        <Box sx={{ mt: 1 }}><Text>{copy.closingBody(day(view.requestedAt), day(view.purgeAt))}</Text></Box>
-        <Box sx={{ mt: 1 }}><Text color="secondary">{copy.reopenNote}</Text></Box>
+        <Box mt={1}><Text>{copy.closingBody(day(view.requestedAt), day(view.purgeAt))}</Text></Box>
+        <Box mt={1}><Text color="secondary">{copy.reopenNote}</Text></Box>
         {reopen.isError ? (
-          <Alert variant="danger" description={reopen.error?.message ?? ''} sx={{ mt: 1.5 }} dataTestId="close-reopen-error" />
+          <Box mt={1.5}>
+            <Alert variant="danger" description={reopen.error?.message ?? ''} dataTestId="close-reopen-error" />
+          </Box>
         ) : null}
-        <Button sx={{ mt: 2, ...TOUCH }} loading={reopen.isPending} onClick={reopen.run} dataTestId="close-reopen">
-          {copy.reopen}
-        </Button>
+        <Box direction="row" mt={2}>
+          <ButtonFit>
+            <Button wrapLabel minTapHeight={TAP} loading={reopen.isPending} onClick={reopen.run} labelSize={14} dataTestId="close-reopen">
+              {copy.reopen}
+            </Button>
+          </ButtonFit>
+        </Box>
       </CardContent>
     </Card>
   );

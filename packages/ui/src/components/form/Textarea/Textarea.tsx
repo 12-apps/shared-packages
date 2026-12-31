@@ -2,14 +2,23 @@ import Box from '@mui/material/Box/index.js';
 import FormHelperText from '@mui/material/FormHelperText/index.js';
 import InputLabel from '@mui/material/InputLabel/index.js';
 import TextareaAutosize from '@mui/material/TextareaAutosize/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { lazy, Suspense, useState } from 'react';
 
-import { TEXTAREA_MIN_ROWS, TEXTAREA_SIZES } from './Textarea.metrics';
+import { TEXTAREA_MIN_ROWS, TEXTAREA_PLACEHOLDER_OPACITY, TEXTAREA_SIZES } from './Textarea.metrics';
 import {
+  boxPaints,
+  errorHoverLine,
+  errorWord,
+  focusRingStyles,
   getColorFromTheme,
-  textareaEmphasisStyles } from './Textarea.styles';
+  GLASS,
+  HOVER_PAPER,
+  paperGlass,
+  placeholderWord,
+  textareaEmphasisStyles,
+  typedWord } from './Textarea.styles';
 
 /**
  * The rich editor is LOADED ON DEMAND, not imported (12-51 follow-up).
@@ -34,8 +43,11 @@ import type { TextareaProps } from './Textarea.types';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
+import { wordOnPaint } from '../../../tokens/painted-ground';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import type { TextWeight } from '../../typography/Text/Text.base';
+import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { wordHere } from '../../../tokens/words-on-fill';
 import { helperInkSx } from '../../../tokens/helper-ink';
 
@@ -59,13 +71,6 @@ const sizeStyles = (theme: Theme, size: string) => {
     fontSize: rem(theme, step.fontSize) };
 };
 
-/** The glass a field and its label are drawn on. */
-const glassPane = (theme: Theme) => ({ color: theme.palette.background.paper, share: 0.1 });
-
-/** What is typed: on glass the ground shows through, on paper it does not. */
-const typedInk = (theme: Theme, glass: boolean | undefined): string =>
-  glass ? wordHere(theme, 'primary', glassPane(theme)) : theme.palette.text.primary;
-
 // Glow animation for enhanced visual effects
 const StyledTextarea = styled(TextareaAutosize, {
   shouldForwardProp: (prop) =>
@@ -82,7 +87,8 @@ const StyledTextarea = styled(TextareaAutosize, {
   error }) => {
   if (!theme) return {};
   const colorPalette = getColorFromTheme(theme, customColor);
-  const errorColor = theme.palette.error;
+  const paints = boxPaints(theme, glass);
+  const focusRing = focusRingStyles(theme, colorPalette, error, paints);
 
   // No min-height here: the box's height is counted in LINES of its own text
   // (`minRows`). A pixel floor broke that twice over — it ignored the font, and
@@ -93,47 +99,50 @@ const StyledTextarea = styled(TextareaAutosize, {
     width: '100%',
     fontFamily: theme.typography.fontFamily,
     borderRadius: fieldRadius(theme),
-    border: error ? `${FIELD_BORDER_WIDTH}px solid ${errorColor.main}` : fieldBorder(theme),
+    border: error ? `${FIELD_BORDER_WIDTH}px solid ${focusRing.borderColor}` : fieldBorder(theme),
     backgroundColor: theme.palette.background.paper,
-    color: typedInk(theme, glass),
+    color: typedWord(theme, paints, glass),
     transition: 'all 0.3s ease',
     resize: customVariant === 'resizable' ? 'vertical' : 'none',
     outline: 'none',
     ...sizeStyles(theme, customSize),
 
-    '&::placeholder': {
+    '&::placeholder': placeholderWord(theme, paints),
+    '&:disabled::placeholder': {
       color: theme.palette.text.secondary,
-      opacity: 0.7 },
+      opacity: TEXTAREA_PLACEHOLDER_OPACITY },
 
     '&:hover': {
-      borderColor: error ? errorColor.dark : colorPalette.main,
-      backgroundColor: alpha(theme.palette.background.paper, 0.8) },
+      borderColor: error ? errorHoverLine(theme, paints) : focusRing.borderColor,
+      backgroundColor: paperGlass(theme, HOVER_PAPER) },
 
     // Focus is two pixels, like every other field's: the second is an inset
     // shadow, so the 1px resting border can thicken without the box moving.
     '&:focus': {
-      borderColor: error ? errorColor.main : colorPalette.main,
-      backgroundColor: theme.palette.background.paper,
-      boxShadow: `inset 0 0 0 ${FIELD_BORDER_WIDTH}px ${error ? errorColor.main : colorPalette.main}, 0 0 0 ${rem(theme, 3)} ${alpha(error ? errorColor.main : colorPalette.main, 0.1)}` } };
+      ...focusRing,
+      backgroundColor: theme.palette.background.paper } };
 
   // Glass morphism effect
   return {
     ...baseStyles,
-    ...textareaEmphasisStyles({ theme, colorPalette, glass, gradient, glow }) };
+    ...textareaEmphasisStyles({ theme, colorPalette, glass, gradient, glow, focusRing }) };
 });
 
 const StyledLabel = styled(InputLabel, {
-  shouldForwardProp: (prop) => !['glass', 'error'].includes(prop as string) })<{ glass?: boolean; error?: boolean }>(({ theme, glass, error }) => ({
+  shouldForwardProp: (prop) => !['glass', 'error', 'labelWeight'].includes(prop as string) })<{ glass?: boolean; error?: boolean; labelWeight?: TextWeight }>(({ theme, glass, error, labelWeight }) => {
+  const pane = glass ? paperGlass(theme, GLASS.rest) : undefined;
+  return {
   marginBottom: theme.spacing(1),
-  fontWeight: 500,
-  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? glassPane(theme) : undefined),
-  ...(glass && {
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
+  fontWeight: TEXT_WEIGHTS[labelWeight ?? 'medium'],
+  color: error ? errorWord(theme, pane ? [pane] : []) : wordHere(theme, 'primary', pane),
+  ...(pane && {
+    backgroundColor: pane,
     backdropFilter: `blur(${rem(theme, 10)})`,
     padding: rems(theme, 4, 8),
     borderRadius: rem(theme, 4),
     border: `1px solid ${fieldEdge(theme)}`,
-    display: 'inline-block' }) }));
+    display: 'inline-block' }) };
+});
 
 // IconWrapper - replaced with inline Box component for better TypeScript compatibility
 // const IconWrapper = styled(Box)<{ position: 'start' | 'end' }>(({ theme, position }) => {
@@ -176,17 +185,18 @@ const definedProps = (props: TextareaProps): Partial<TextareaProps> =>
 const TextareaShell: React.FC<{
   testId?: string;
   label?: React.ReactNode;
+  labelWeight?: TextWeight;
   glassLabel: boolean;
   error: boolean;
   helperText?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ testId, label, glassLabel, error, helperText, children }) => (
+}> = ({ testId, label, labelWeight, glassLabel, error, helperText, children }) => (
   <Box
     sx={{ position: 'relative', width: '100%' }}
     data-testid={testId ? `${testId}-wrapper` : undefined}
   >
     {label && (
-      <StyledLabel glass={glassLabel} error={error}>
+      <StyledLabel glass={glassLabel} error={error} labelWeight={labelWeight}>
         {label}
       </StyledLabel>
     )}
@@ -194,7 +204,7 @@ const TextareaShell: React.FC<{
     {children}
 
     {helperText && (
-      <FormHelperText error={error} sx={[{ mt: 1 }, helperInkSx]}>
+      <FormHelperText error={error} sx={[{ mt: 1, '&.Mui-error': { color: (theme: Theme) => errorWord(theme) } }, helperInkSx]}>
         {helperText}
       </FormHelperText>
     )}
@@ -204,13 +214,14 @@ const TextareaShell: React.FC<{
 const TextareaIcon: React.FC<{
   icon?: React.ReactNode;
   iconPosition: 'start' | 'end';
-}> = ({ icon, iconPosition }) => (
+  glass: boolean;
+}> = ({ icon, iconPosition, glass }) => (
   <Box
     sx={{
       position: 'absolute',
       top: sxRem(12),
       ...(iconPosition === 'start' ? { left: sxRem(12) } : { right: sxRem(12) }),
-      color: 'text.secondary',
+      color: (theme: Theme) => wordOnPaint(theme, theme.palette.text.secondary, boxPaints(theme, glass)),
       pointerEvents: 'none',
       zIndex: 1 }}
   >
@@ -267,6 +278,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
     error,
     helperText,
     label,
+    labelWeight,
     glassLabel,
     glow,
     glass,
@@ -296,7 +308,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
   if (variant === 'rich' && richEditorCopy) {
     return (
       <RichVariant
-        shell={{ testId, label, glassLabel, error, helperText }}
+        shell={{ testId, label, labelWeight, glassLabel, error, helperText }}
         editor={{
           copy: richEditorCopy,
           value: richTextValue,
@@ -311,9 +323,9 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
   }
 
   return (
-    <TextareaShell testId={testId} label={label} glassLabel={glassLabel} error={error} helperText={helperText}>
+    <TextareaShell testId={testId} label={label} labelWeight={labelWeight} glassLabel={glassLabel} error={error} helperText={helperText}>
       <Box sx={{ position: 'relative' }}>
-        {hasIcon && <TextareaIcon icon={icon} iconPosition={iconPosition} />}
+        {hasIcon && <TextareaIcon icon={icon} iconPosition={iconPosition} glass={glass} />}
 
         <StyledTextarea
           customVariant={variant}

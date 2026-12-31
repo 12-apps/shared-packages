@@ -24,15 +24,17 @@ import {
   gradientStops,
   pressesOnALine,
   quietInk,
+  BUTTON_PILL_RADIUS,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
+import { disabledPaint } from './Button.native.off';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { pressedLook } from './Button.native.press';
+import { heldHere, pressedLook } from './Button.native.press';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
@@ -163,21 +165,13 @@ export function paintFor(
   }
 }
 
-/** MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. */
-function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
-  const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
-  return {
-    container: filled
-      ? { backgroundColor: theme.palette.action.disabledBackground, borderWidth: 0 }
-      : variant === 'outline'
-        ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
-        : { backgroundColor: 'transparent' },
-    pressed: {},
-    label: { color: theme.palette.action.disabled },
-  };
-}
-
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
+
+/** The corner and, when asked, the border line: `shape` and `borderStyle`. */
+const edgesOf = (theme: UiTheme, shape: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']) => ({
+  radius: shape === 'pill' ? BUTTON_PILL_RADIUS : theme.radius.field,
+  line: borderStyle ? { borderStyle } : null,
+});
 
 interface ButtonLook {
   inactive: boolean;
@@ -253,25 +247,25 @@ const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, paddingX, paddingY, dense, style, ground } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, paddingX, paddingY, dense, style, ground, shape, borderStyle } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
-  const own = paintFor(theme, variant, color, palette, active);
-  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined };
-  const paint = greyed ? disabledPaint(theme, variant) : live.paint;
+  // `ground` (FUT-7256): the live paint held on the soft ground it is told, and the greyed label calculated on it.
+  const own = heldHere(theme, variant, paintFor(theme, variant, color, palette, active));
+  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
+  const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
-  // The theme's one field radius, so a button and the input beside it agree.
-  const radius = theme.radius.field;
+  // The theme's one field radius, so a button and the input beside it agree; `pill` rounds the ends whole.
+  const { radius, line } = edgesOf(theme, shape, borderStyle);
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
   const floors = tapFloors(theme, size, minTapHeight, inline, iconOnly);
   // `tapSize`, `paddingX`, `paddingY` and `dense`, over the size and the floors (Button.native.tap.ts).
-  const shape = shapeStyles(size, { tapSize, paddingX, paddingY, dense, inline, iconOnly });
+  const shaping = shapeStyles(size, { tapSize, paddingX, paddingY, dense, inline, iconOnly });
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
@@ -286,10 +280,11 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       { borderRadius: radius, overflow },
       sized,
       ...floors,
-      ...shape,
+      ...shaping,
       paint.container,
       waiting?.container,
       state.pressed && !inactive ? pressedLook(paint, own, variant, pressesOnALine({ ...props, sides: paddingX })) : null,
+      line,
       glowing,
       roomStyle(props),
       labelAlign === 'start' ? styles.start : null,
@@ -330,7 +325,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, paddingY: _py, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, paddingY: _py, dense: _de, flex: _fl, below: _b, ground: _gr, shape: _sh, borderStyle: _bs, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -365,7 +360,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
       <OnPage {...look.paper}>{content}</OnPage>
       {look.notice}
-      {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
+      {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel ?? loadingName(loading, children)} /> : null}
     </OptionPressable>
   );
 });

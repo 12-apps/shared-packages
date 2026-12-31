@@ -34,14 +34,18 @@ export const LABEL_GAP_UNITS = 0.5;
 /** How much of its colour each surface keeps. */
 export const LABEL_ALPHA = {
   filled: 0.1,
+  filledHover: 0.15,
   outline: 0.5,
+  outlinedHover: 0.05,
   glass: 0.1,
+  glassHover: 0.15,
   glassBorder: 0.2,
   glow: 0.5,
 } as const;
 
 export const LABEL_GLOW_BLUR = 10;
-export const LABEL_PULSE = { durationMs: 2000, lowOpacity: 0.6 } as const;
+/** The label fades to `lowOpacity` and back. Its inks are held at that point, so it is also the least the words are ever seen at. */
+export const LABEL_PULSE = { durationMs: 2000, lowOpacity: 0.8 } as const;
 export const LABEL_HELPER = { fontSize: 12, marginTopUnits: 0.5 } as const;
 
 export const LABEL_DEFAULTS = {

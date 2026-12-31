@@ -9,6 +9,7 @@ import type React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { webData } from '../../../platform/web-data';
+import { ownWords } from '../../../platform/words-around';
 import { plainText } from '../../../platform/text-children';
 import type { UiTheme } from '../../../tokens/theme';
 import { Progress } from '../Progress/Progress.native';
@@ -29,7 +30,7 @@ export interface PlaceholderChrome {
 
 const Placeholder: React.FC<
   PlaceholderChrome & { flag: 'loading' | 'error' | 'empty'; children: React.ReactNode }
-> = ({ theme, testID, ariaLabel, style, flag, children }) => (
+> = ({ theme, testID, ariaLabel, style, flag, children }) => ownWords(
   <Box
     testID={testID}
     role="grid"
@@ -39,11 +40,11 @@ const Placeholder: React.FC<
     justify="center"
     gap={2}
     bg="paper"
-    height={GRID_PLACEHOLDER_HEIGHT * theme.density.factor}
+    minHeight={GRID_PLACEHOLDER_HEIGHT * theme.density.factor}
     style={style}
   >
     {children}
-  </Box>
+  </Box>,
 );
 
 export const GridLoading: React.FC<PlaceholderChrome> = props => (

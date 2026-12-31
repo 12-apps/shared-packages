@@ -5,8 +5,7 @@
  */
 import { createContext, useContext, type JSXElementConstructor, type ReactNode } from 'react';
 
-import { useTheme } from '@12-apps/ui/mui/styles';
-import useMediaQuery from '@12-apps/ui/mui/useMediaQuery';
+import { useBreakpointDown } from '@12-apps/ui/provider';
 
 import type { TenantDomainsCopy } from './copy';
 
@@ -46,6 +45,14 @@ export interface TenantDomainItem {
   archivedBy: { userId: string; name: string | null } | null;
   verifiedAt: string | null;
   createdAt: string;
+  /**
+   * Since when the TXT record has been missing from the provider (ISO), while
+   * the domain is still up; absent or null, it was seen (FUT-9526). Seven
+   * days on, the domain is taken down.
+   */
+  txtMissingSince?: string | null;
+  /** When the domain was taken down for the missing TXT record (ISO), on a FAILED domain; absent or null, it was not. */
+  takenDownAt?: string | null;
 }
 
 /**
@@ -104,5 +111,5 @@ export function useDomainsScreen(): ScreenContext {
  * step 1's lead-in, the delete advice and the active line. One question, asked once.
  */
 export function usePhoneCopy(): boolean {
-  return useMediaQuery(useTheme().breakpoints.down('sm'));
+  return useBreakpointDown('sm');
 }

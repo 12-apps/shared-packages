@@ -7,6 +7,10 @@
  * a claim is an identifier, not a cache of the host's data. Data that changes
  * while the person stays signed in (their roles, their reach) belongs in the
  * host's own store, keyed by such a claim.
+ *
+ * The exception is a small value the host accepts being a few minutes old: it may
+ * travel here with its own timestamp, and the host replaces it with
+ * `reissueSessionCookie` (`./server/reissue-session`) once it is too old.
  */
 export type SignInClaims = (params: {
   email: string;

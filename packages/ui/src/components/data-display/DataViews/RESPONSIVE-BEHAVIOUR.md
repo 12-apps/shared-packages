@@ -305,6 +305,10 @@ fields={[{
 - An id the table no longer declares is dropped when it is read; the stored view is not
   rewritten. A view a one-scope table saved opens the same.
 - Changing the picks from either control drops the row selection, as a tab always did.
+- While its menu is open the pill keeps the text and the cross it opened with, and draws
+  the picks when the menu closes: the bar is not measured again until then, so a pill that
+  grew would push its neighbours out. Its accessible name says the picks at once.
+- Any filter that moves into "Mais" as its menu closes hands the focus to "Mais" (web).
 - With no tab lit the strip keeps one tab stop, its first tab, and the arrows move from
   there. No tab says it is selected; the pill's name says which scopes are on.
 - `scopeFieldId` may name the bound pill's field: that pill is the one exception to the

@@ -14,10 +14,10 @@ import {
   textareaHelperStyle,
   textareaLabelStyle,
   type TextareaState,
+  textareaPlaceholderInk,
 } from './Textarea.look.native';
-import { TEXTAREA_MIN_ROWS, TEXTAREA_PLACEHOLDER_OPACITY } from './Textarea.metrics';
+import { TEXTAREA_MIN_ROWS } from './Textarea.metrics';
 import type { TextareaProps } from './Textarea.types.native';
-import { fadedInk } from '../Input/Input.metrics';
 import { Line, fieldValueRead, useFocusState, useLabelledField } from '../Input/Input.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';
@@ -71,7 +71,7 @@ function useAtCap(maxHeight: number | undefined): {
 export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, ref) => {
   const {
     variant, color, size, error, disabled, required, readOnly, minRows, maxRows,
-    label, helperText, 'aria-describedby': describedBy,
+    label, labelWeight, helperText, 'aria-describedby': describedBy,
     onChange, onFocus, onBlur, ...others
   } = withDefaults(rawProps, DEFAULTS) as TextareaProps & typeof DEFAULTS;
 
@@ -91,7 +91,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
 
   return (
     <View style={styles.root} testID={testId === undefined ? undefined : `${testId}-wrapper`}>
-      <Line text={label || undefined} style={textareaLabelStyle(theme, error)} onPress={pressLabel} />
+      <Line text={label || undefined} style={textareaLabelStyle(theme, error, labelWeight)} onPress={pressLabel} />
       <RNTextInput
         {...withoutTestIdProps(others)}
         ref={field}
@@ -99,7 +99,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
         multiline
         scrollEnabled={atCap}
         style={[boxStyle(theme, color, size, state), heights]}
-        placeholderTextColor={fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY)}
+        placeholderTextColor={textareaPlaceholderInk(theme, state.disabled)}
         editable={!disabled && !readOnly}
         aria-label={name}
         accessibilityHint={hint}

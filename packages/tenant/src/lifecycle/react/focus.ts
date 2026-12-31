@@ -6,6 +6,8 @@
  */
 import { useEffect, useRef } from 'react';
 
+import type { Focusable, FocusPlace } from './focus-place';
+
 /** How long a lost focus is watched for after the change: an overlay's exit transition, and some. */
 const WATCH_MS = 1_000;
 const STEP_MS = 16;
@@ -23,9 +25,9 @@ function focusIsLost(): boolean {
  * typing in during a re-read they did not cause, an overlay still open) is
  * never taken. An overlay that closes just after the change drops focus to
  * `<body>`, so for a moment after the change a lost focus is sent to the
- * target.
+ * target. A device has no page focus to lose, so there nothing moves.
  */
-export function useFocusOnChange(state: string, target: () => HTMLElement | null): void {
+export function useFocusOnChange(state: string, target: () => Focusable | null): void {
   const seen = useRef<string | null>(null);
   const find = useRef(target);
   find.current = target;
@@ -33,6 +35,7 @@ export function useFocusOnChange(state: string, target: () => HTMLElement | null
     const before = seen.current;
     seen.current = state;
     if (before === null || before === '' || before === state) return undefined;
+    if (typeof document === 'undefined') return undefined;
     if (focusIsLost()) find.current()?.focus();
     let waited = 0;
     const timer = window.setInterval(() => {
@@ -42,4 +45,15 @@ export function useFocusOnChange(state: string, target: () => HTMLElement | null
     }, STEP_MS);
     return () => window.clearInterval(timer);
   }, [state]);
+}
+
+/**
+ * Puts the focus on a place once `when` turns true: what was pressed went off
+ * or left with its card, and the place says what happened. A device has no
+ * page focus to lose, so there nothing moves.
+ */
+export function useFocusWhen(when: boolean, place: FocusPlace): void {
+  useEffect(() => {
+    if (when && typeof document !== 'undefined') place.node()?.focus();
+  }, [when, place]);
 }

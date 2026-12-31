@@ -4,7 +4,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - A device has no address bar and no new tab: a press moves through the bound navigator (an `external` link through the binding's `openExternal`, else `Linking.openURL`), and `href` is set only under react-native-web, where the text is an anchor. `onClick` cannot cancel the move on a device; it runs, then the navigator moves.
 - With no `NavigationProvider` above it, a link to a path of the app throws, where the web's is a plain anchor: only a navigator can open that path. An `external` link opens through `Linking.openURL`, and a refused address is inert.
-- The text link carries no underline: the web draws one on hover, which a touch screen does not have.
+- The text link carries no underline unless `underline` asks for one: the web draws one on hover, which a touch screen does not have.
 - `useSearchParams` reads `search` from the bound `useLocation`: a native navigator keeps route params, not a query string, so its binding spells them as `search` (`?tipo=tv`) for the screens that read one.
 - `useSearchParams` needs React Native 0.80+: 0.79's `URLSearchParams` takes a record only (pairs become one wrong key), has no `forEach`, and throws "not implemented" from `get`, `has`, `set` and `delete`. The package's peer floor (0.79) still covers every other Link export.
 - `useLocation().key` and `useNavigationType()` come from the bound navigator: a native binding that keeps no entry key reads `"default"`, and one without `useNavigationType` reads `'POP'`. `matchPath` is pure and is the same code on both builds.

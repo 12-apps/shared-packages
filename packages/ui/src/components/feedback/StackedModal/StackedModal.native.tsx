@@ -2,7 +2,6 @@ import * as React from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Pressable,
   StyleSheet,
   Text as RNText,
   View,
@@ -12,8 +11,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
-import { Icon } from '../../../icons/Icon.native';
 import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
@@ -27,7 +24,9 @@ import { PortalRoot, useModalPortals } from '../../utility/Portal/PortalHost.nat
 import type { DialogShape } from '../Dialog/Dialog.base';
 import { dialogBackdrop, dialogKeyboardLift, dialogLook } from '../Dialog/Dialog.look.native';
 import {
+  PanelFrameContext,
   StackedModalActions as SharedActions,
+  contentInset,
   modalAriaIds,
   resolveModalContent,
   testId,
@@ -36,14 +35,12 @@ import {
 } from './StackedModal.content';
 import {
   STACKED_MODAL_BAR_PADDING_UNITS,
-  STACKED_MODAL_CONTENT_PADDING_UNITS,
-  STACKED_MODAL_HEADER_MIN_HEIGHT,
-  STACKED_MODAL_ICON,
-  STACKED_MODAL_ICON_HIT_SLOP,
   STACKED_MODAL_PHONE_BELOW_PX,
   STACKED_MODAL_SPINNER_PX,
   stackedPanelWidthPx,
 } from './StackedModal.metrics';
+import { PanelHeader } from './StackedModal.header.native';
+import { ContentSkeleton } from './StackedModal.skeleton.native';
 import { useCloseHandlers, useModalRole, usePanelPlace, useSkeleton } from './StackedModal.stack';
 import type { StackedModalProps } from './StackedModal.types';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
@@ -89,100 +86,6 @@ function barStyle(theme: UiTheme): ViewStyle {
   };
 }
 
-function GlyphButton({
-  glyph,
-  label,
-  onPress,
-  testID,
-  mirrored,
-}: {
-  glyph: 'ChevronLeft' | 'Close';
-  label: string;
-  onPress: () => void;
-  testID?: string;
-  mirrored?: boolean;
-}): React.JSX.Element {
-  const theme = useUiTheme();
-  return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      testID={testID}
-      onPress={onPress}
-      // Drawn at the web's 30px, pressed across 40px on a phone.
-      hitSlop={STACKED_MODAL_ICON_HIT_SLOP}
-      style={({ pressed }) => [
-        styles.glyph,
-        mirrored ? styles.mirrored : null,
-        pressed ? { backgroundColor: theme.palette.action.hover } : null,
-      ]}
-    >
-      <Icon name={glyph} size={STACKED_MODAL_ICON.size} color={theme.palette.text.primary} />
-    </Pressable>
-  );
-}
-
-interface HeaderProps {
-  titleId: string;
-  navigationTitle?: React.ReactNode;
-  canGoBack: boolean;
-  onBack: () => void;
-  onClose: () => void;
-  backLabel: string;
-  closeLabel?: string;
-  hideClose?: boolean;
-  headerActions?: React.ReactNode;
-  rtl?: boolean;
-  dataTestId?: string;
-}
-
-/** The leading control: back at depth ≥2, otherwise close — nothing with `hideClose`. */
-function Leading(props: HeaderProps): React.JSX.Element | null {
-  const { canGoBack, onBack, onClose, backLabel, closeLabel = EN_US_COMMON_LABELS.close, hideClose, rtl, dataTestId } = props;
-  if (canGoBack) {
-    return (
-      <GlyphButton glyph="ChevronLeft" label={backLabel} onPress={onBack} mirrored={rtl} testID={testId(dataTestId, 'back-button')} />
-    );
-  }
-  if (hideClose) return null;
-  return <GlyphButton glyph="Close" label={closeLabel} onPress={onClose} testID={testId(dataTestId, 'close-button')} />;
-}
-
-function Header(props: HeaderProps): React.JSX.Element {
-  const theme = useUiTheme();
-  const { titleId, navigationTitle, headerActions, rtl, dataTestId } = props;
-  return (
-    <View
-      testID={testId(dataTestId, 'header')}
-      style={[
-        styles.header,
-        rtl ? styles.rowReverse : null,
-        { paddingHorizontal: theme.spacing(STACKED_MODAL_BAR_PADDING_UNITS), borderBottomColor: theme.palette.divider },
-      ]}
-    >
-      <View style={[styles.headerLeft, rtl ? styles.rowReverse : null, { gap: theme.spacing(1) }]}>
-        <Leading {...props} />
-        {navigationTitle ? (
-          <RNText
-            nativeID={titleId}
-            id={titleId}
-            role="heading"
-            aria-level={2}
-            numberOfLines={1}
-            testID={testId(dataTestId, 'title')}
-            style={[muiTypeStyle(theme, 'h6'), styles.title, { color: theme.palette.text.primary }]}
-          >
-            {navigationTitle}
-          </RNText>
-        ) : null}
-      </View>
-      <View testID={testId(dataTestId, 'header-actions')} style={[styles.headerRight, { gap: theme.spacing(1) }]}>
-        {renderTextChildren(headerActions, muiTypeStyle(theme, 'body2'))}
-      </View>
-    </View>
-  );
-}
-
 function LoadingOverlay({ loadingText, dataTestId }: { loadingText?: string; dataTestId?: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
@@ -207,20 +110,6 @@ function LoadingOverlay({ loadingText, dataTestId }: { loadingText?: string; dat
   );
 }
 
-/** The skeleton under the loading veil: the web's title bar, two lines and a block. */
-function ContentSkeleton(): React.JSX.Element {
-  const theme = useUiTheme();
-  const tint = { backgroundColor: theme.palette.action.hover, borderRadius: theme.spacing(0.5) };
-  return (
-    <View style={{ padding: theme.spacing(3), gap: theme.spacing(1) }}>
-      <View style={[tint, { width: '60%', height: 32 }]} />
-      <View style={[tint, { height: 16 }]} />
-      <View style={[tint, { height: 16 }]} />
-      <View style={[tint, { height: 200, marginTop: theme.spacing(1) }]} />
-    </View>
-  );
-}
-
 type ResolvedProps = StackedModalNativeProps & { modalId: string };
 
 function usePanel(props: ResolvedProps) {
@@ -228,9 +117,9 @@ function usePanel(props: ResolvedProps) {
   const { modalRole } = useModalRole(Boolean(open), modalId);
   const showSkeleton = useSkeleton(Boolean(loading));
   const { canGoBack, isRoot } = usePanelPlace(modalId);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const handlers = useCloseHandlers({ isPrimary: modalRole === 'primary', closeOnClickOutside, closeOnEsc, canGoBack, onClose });
-  return { modalRole, showSkeleton, canGoBack, isRoot, width, ...handlers };
+  return { modalRole, showSkeleton, canGoBack, isRoot, width, height, ...handlers };
 }
 
 type Panel = ReturnType<typeof usePanel>;
@@ -244,7 +133,7 @@ function panelLayout(theme: UiTheme, props: ResolvedProps, panel: Panel) {
   const look = dialogLook(theme, {
     variant, size: 'md', borderRadius: 'md', glass: Boolean(glass), glow: false, pulse: false,
   });
-  const widthPx = stackedPanelWidthPx(panel.width, { role: panel.modalRole, size, maxWidth, panelWidth, fullScreen: full });
+  const widthPx = stackedPanelWidthPx(panel.width, { role: panel.modalRole, size, maxWidth, panelWidth, fullScreen: full, windowHeight: panel.height });
   const { content, modalActions, headerActions, hasMobileActions } = resolveModalContent(children, actions, isMobile);
   const { titleId, descId } = modalAriaIds(modalId, props['aria-labelledby'], props['aria-describedby']);
   const bottomBar = hasMobileActions ? modalActions : footer;
@@ -256,15 +145,17 @@ type Layout = ReturnType<typeof panelLayout>;
 /** The paper's inside: the loading veil, the header, the scrolling body and the pinned bar. */
 function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Panel; layout: Layout }): React.JSX.Element {
   const theme = useUiTheme();
-  const { onClose, navigationTitle, backLabel, closeLabel, hideClose, hideHeader, loadingText, rtl, dataTestId } = props;
+  const { onClose, navigationTitle, fillTitle, backLabel, closeLabel, hideClose, hideHeader, loadingText, gutter, fillContent, rtl, dataTestId } = props;
   const { titleId, descId, headerActions, content, bottomBar } = layout;
+  const frame = React.useMemo(() => ({ gutter, fillContent }), [gutter, fillContent]);
   return (
-    <>
+    <PanelFrameContext.Provider value={frame}>
       {panel.showSkeleton ? <LoadingOverlay loadingText={loadingText} dataTestId={dataTestId} /> : null}
       {hideHeader && panel.isRoot ? null : (
-        <Header
+        <PanelHeader
           titleId={titleId}
           navigationTitle={navigationTitle}
+          fillTitle={fillTitle}
           canGoBack={panel.canGoBack}
           onBack={panel.handleBack}
           onClose={onClose}
@@ -272,11 +163,12 @@ function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Pan
           closeLabel={closeLabel}
           hideClose={hideClose}
           headerActions={headerActions}
+          gutter={gutter}
           rtl={rtl}
           dataTestId={dataTestId}
         />
       )}
-      <FieldScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body}>
+      <FieldScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body} contentContainerStyle={fillContent ? styles.filled : null}>
         {panel.showSkeleton ? <ContentSkeleton /> : renderTextChildren(content, muiTypeStyle(theme, 'body1'))}
       </FieldScrollView>
       {bottomBar ? (
@@ -284,7 +176,7 @@ function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Pan
           {renderTextChildren(bottomBar, muiTypeStyle(theme, 'body1'))}
         </View>
       ) : null}
-    </>
+    </PanelFrameContext.Provider>
   );
 }
 
@@ -362,11 +254,15 @@ export interface StackedModalContentProps extends Omit<ViewProps, 'style'> {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The padded content wrapper callers put inside a StackedModal: 24px in, as the web's. */
+/** The padded content wrapper callers put inside a StackedModal: 24px in, as the web's, or the panel's `gutter`. */
 export function StackedModalContent({ children, style, ...rest }: StackedModalContentProps): React.JSX.Element {
   const theme = useUiTheme();
+  const frame = React.useContext(PanelFrameContext);
+  const { all, foot } = contentInset(frame);
+  // The foot is written only where it differs: a named side would win over a caller's `paddingVertical`.
+  const inset = { padding: theme.spacing(all), ...(foot === all ? {} : { paddingBottom: theme.spacing(foot) }) };
   return (
-    <View style={[{ padding: theme.spacing(STACKED_MODAL_CONTENT_PADDING_UNITS) }, style]} {...rest}>
+    <View style={[inset, frame.fillContent ? styles.filled : null, style]} {...rest}>
       {renderTextChildren(children, muiTypeStyle(theme, 'body1'))}
     </View>
   );
@@ -378,21 +274,7 @@ const styles = StyleSheet.create({
   paper: { flexDirection: 'column' },
   fromLeft: { alignItems: 'flex-start' },
   hidden: { display: 'none' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: STACKED_MODAL_HEADER_MIN_HEIGHT,
-    flexShrink: 0,
-    borderBottomWidth: 1,
-    borderStyle: 'solid',
-  },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 },
-  headerRight: { flexDirection: 'row', alignItems: 'center' },
-  rowReverse: { flexDirection: 'row-reverse' },
-  title: { flexShrink: 1 },
-  glyph: { padding: STACKED_MODAL_ICON.padding, borderRadius: 9999, alignItems: 'center', justifyContent: 'center' },
-  mirrored: { transform: [{ rotate: '180deg' }] },
   body: { flexGrow: 1, flexShrink: 1 },
+  filled: { flexGrow: 1 },
   loading: { zIndex: 1, alignItems: 'center', justifyContent: 'center' },
 });

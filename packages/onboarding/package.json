@@ -7,6 +7,10 @@
   "description": "Reusable guided onboarding: React provider + GuidedSection and the API-bound OnboardingStore (.), the host-mounted progress surface (./server: createApiOnboarding \u2014 GET/PATCH progress with save/dismiss/reset), a Hono adapter (./hono), and the package-owned Prisma partial + migration for OnboardingState. Standardized adoption contract in ADOPTING.md.",
   "exports": {
     ".": {
+      "react-native": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
@@ -19,10 +23,18 @@
       "default": "./dist/hono/index.js"
     },
     "./schemas": {
+      "react-native": {
+        "types": "./dist/schemas.d.ts",
+        "default": "./dist/schemas.js"
+      },
       "types": "./dist/schemas.d.ts",
       "default": "./dist/schemas.js"
     },
     "./manifest": {
+      "react-native": {
+        "types": "./dist/manifest/index.d.ts",
+        "default": "./dist/manifest/index.js"
+      },
       "types": "./dist/manifest/index.d.ts",
       "default": "./dist/manifest/index.js"
     },
@@ -31,6 +43,10 @@
       "default": "./dist/manifest/server.js"
     },
     "./manifest/web": {
+      "react-native": {
+        "types": "./dist/manifest/web.d.ts",
+        "default": "./dist/manifest/web.js"
+      },
       "types": "./dist/manifest/web.d.ts",
       "default": "./dist/manifest/web.js"
     },
@@ -39,11 +55,11 @@
   "scripts": {
     "build": "rm -rf dist && tsup",
     "clean": "rm -rf node_modules coverage",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "prisma:sync": "node scripts/sync-onboarding-schema.mjs",
     "prisma:sync:check": "node scripts/sync-onboarding-schema.mjs --check"
   },
@@ -76,6 +92,7 @@
     "@12-apps/i18n": "workspace:*",
     "@12-apps/typescript-config": "workspace:*",
     "@12-apps/wiring": "workspace:*",
+    "@testing-library/react": "^16.1.0",
     "@types/react": "19.2.2",
     "eslint": "^9.39.1",
     "eslint-plugin-test-flakiness": "^1.4.0",

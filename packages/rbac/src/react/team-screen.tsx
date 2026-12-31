@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 
-import { useServerDataViews } from '@12-apps/app-shell/react';
+import { useListSearch, useServerDataViews } from '@12-apps/app-shell/react/server-data-views';
 import { DataViewsCopyProvider } from '@12-apps/ui/data-display/DataViews';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
@@ -14,6 +13,7 @@ import { useCan } from './context';
 import type { RbacWebCopy } from './copy';
 import { editableRoles } from './held-roles';
 import type { RbacLabels } from './labels';
+import { ListAddress } from './list-address';
 import {
   buildTeamRowActions,
   teamQueryToParams,
@@ -253,6 +253,7 @@ function MemberRoles(props: {
       availableCustomRoles={props.customRoles}
       labels={screen.labels}
       copy={screen.copy.teamRoleDialog}
+      closeLabel={screen.copy.closeLabel}
       busy={editor.busy}
       refusal={editor.refusal}
       refusalTitle={screen.copy.teamScreen.errorTitle}
@@ -264,10 +265,19 @@ function MemberRoles(props: {
   );
 }
 
+/** The screen, inside what holds its search. Above every early return: a gate must not drop the filters. */
 export function TeamScreen(props: TeamScreenProps): JSX.Element {
+  return (
+    <ListAddress name="team">
+      <TeamRoster {...props} />
+    </ListAddress>
+  );
+}
+
+function TeamRoster(props: TeamScreenProps): JSX.Element {
   const { api, labels, copy } = props;
   const canManage = useCan()(props.managePermission);
-  const [searchParams] = useSearchParams();
+  const [searchParams] = useListSearch();
   const search = teamSearch(searchParams);
   const data = useTeamData(api, search, copy.teamScreen.loadFailed, props.onError);
   const actions = useTeamActions(api, copy, data.refresh);

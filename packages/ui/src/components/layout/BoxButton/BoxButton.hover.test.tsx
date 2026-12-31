@@ -1,11 +1,14 @@
 import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { BoxButton, type BoxButtonProps } from './index';
 import { BOX_BUTTON_SHADE } from './BoxButton.metrics';
-import { BOX_BASE_KEYS } from '../Box/Box.base';
+import { useHover } from '../Box/box-hover';
+
+/** Box's own hover runs as it is, and each call is kept. */
+vi.mock('../Box/box-hover', { spy: true });
 
 /** Every CSS rule emotion wrote (it keeps them across tests, so a search is by the element's own classes): jsdom computes neither a media query nor `:hover`. */
 const allCss = (): string => Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
@@ -72,8 +75,17 @@ describe('BoxButton (web): hover="shade"', () => {
   it('hover reaches no DOM attribute', () => {
     const button = draw(light, { hover: 'shade' });
     expect(button.getAttributeNames()).not.toContain('hover');
-    // BoxButton's own prop, not one of Box's.
-    expect(BOX_BASE_KEYS).not.toContain('hover');
+  });
+
+  it('hover="shade" is the button\'s own: it never turns the hover of Box on', () => {
+    const button = draw(light, { hover: 'shade', bg: 'paper', bordered: true, borderColor: 'primary' });
+    const rest = [button.className, getComputedStyle(button).backgroundColor, getComputedStyle(button).borderTopColor];
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' });
+    expect([button.className, getComputedStyle(button).backgroundColor, getComputedStyle(button).borderTopColor]).toEqual(rest);
+    // Box hears no `hover` at all: a word it does not know would change nothing on screen, and still be a leak.
+    const heard = vi.mocked(useHover).mock.lastCall?.[0];
+    expect(heard).toMatchObject({ bg: 'paper' });
+    expect(heard).not.toHaveProperty('hover');
   });
 
   it('a caller\'s sx still wins', () => {

@@ -66,6 +66,14 @@ export const FIELDS: FilterFieldConfig<OrderRow>[] = [
   },
 ];
 
+/** A backoffice's bar: as many filters as leave the bound pill no spare room at 1280. */
+export const BUSY_FIELDS: FilterFieldConfig<OrderRow>[] = [
+  ...FIELDS,
+  { id: "metodo", label: "Método", options: [{ value: "pix", label: "Pix" }, { value: "cartao", label: "Cartão" }] },
+  { id: "canal", label: "Canal", options: [{ value: "loja", label: "Loja" }, { value: "mesa", label: "Mesa" }] },
+  { id: "entrega", label: "Entrega", options: [{ value: "retirada", label: "Retirada" }, { value: "envio", label: "Envio" }] },
+];
+
 const situacaoLabel = (id: unknown): string => SITUACAO.options.find(({ value }) => value === id)?.label ?? String(id);
 
 export const COLUMNS: DataViewColumn<OrderRow>[] = [

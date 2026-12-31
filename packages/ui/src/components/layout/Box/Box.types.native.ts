@@ -6,7 +6,9 @@ import type { BoxCorner, BoxRemGap } from './box-corner';
 import type { BoxElement, NativeElementAttributes } from './box-element';
 
 export type { BoxCorner, BoxRemGap } from './box-corner';
+export type { BoxCorners } from './box-corners';
 export type { BoxLengthExpression } from './box-expression';
+export type { BoxHover } from './box-group-props';
 export type { BoxShadow } from './box-look';
 export type { BoxPx } from './box-px';
 export type { BoxElement } from './box-element';
@@ -28,10 +30,12 @@ export type {
   BoxJustify,
   BoxLayer,
   BoxMargin,
+  BoxPadding,
   BoxMaxHeight,
   BoxOffset,
   BoxPosition,
   BoxRadius,
+  BoxReveal,
   BoxScrollMargin,
   BoxSpacingProps,
   BoxTint,

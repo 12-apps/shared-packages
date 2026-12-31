@@ -24,6 +24,14 @@ name: CD
 # whatever the branch holds is also the honest thing when two merges land close
 # together — the second run finds nothing left to cut rather than racing the first.
 #
+# One more way in: `workflow_dispatch`, from the hourly watchdog only
+# (scripts/release-heal.mjs), to heal an orphaned tag without waiting for a
+# merge. It is the same job on the same branch — `main`, enforced by the job's
+# `if` — and it queues in the same `cd-main` group, so it can never run beside
+# a merge's release. The run is titled `CD heal <tags>`, which is the record
+# the watchdog reads to give each tag at most 3 attempts. Nobody dispatches it by hand
+# (PROT-82): a person who wants a stuck package healed dispatches the watchdog.
+#
 # Two kinds of branch release. `main` is every package's release branch.
 # `release/<pkg>-<major>.<minor>.x` is a semantic-release MAINTENANCE branch: a
 # package opts in by naming it, with its `range` and `channel`, in its own
@@ -37,30 +45,59 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main, 'release/**']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The orphaned tags being healed, comma-separated (set by the release watchdog)'
+        type: string
+        required: true
+
+# The tags go in the title because the title is what the Actions run list
+# returns: release-heal.mjs counts a tag's attempts there, with no other store.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('CD heal {0}', inputs.tag) || 'CD' }}
 
 permissions:
   contents: read
 
-# Never cancel a publish in flight: a half-run release leaves tags the registry
-# never received, which is the exact shape of the auth-v1.22.0 incident. A
-# second merge waits its turn instead.
-concurrency:
-  group: cd-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: false
+# The release queue is the `concurrency` block on the `release` job below, not
+# one here: see the comment there (PROT-943).
 
 jobs:
   release:
     name: Release
-    # `push` only: a pull request's CI run can never release, even one whose head
-    # branch happens to match the filter above.
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    # A push's CI, or the watchdog's dispatch on main, and nothing else: a pull
+    # request's CI run can never release, even one whose head branch happens to
+    # match the filter above, and a dispatch on any other ref does nothing.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    # Never cancel a publish in flight: a half-run release leaves tags the
+    # registry never received, which is the exact shape of the auth-v1.22.0
+    # incident. A second merge waits its turn instead.
+    #
+    # On the JOB, not the workflow (PROT-943). Every CI completion on main
+    # starts a CD run, a red CI's too, whose job the `if` above skips. A
+    # workflow-level group is entered by that run all the same, and a group
+    # keeps one pending run, so a run that releases nothing replaced the green
+    # release waiting there (skipped run 52672072627 cancelled the pending green
+    # 52672007605, 2026-12-30). Here only a job that runs holds the group.
+    #
+    # `|| github.ref_name` because `workflow_run` is empty on a dispatch: without
+    # it a heal run would sit in a group named `cd-` and run BESIDE a merge's
+    # `cd-main` release — two releases on main at once, the PROT-82 hazard. With
+    # it, both are `cd-main` and the heal queues.
+    # scripts/cd-concurrency-selftest.mjs pins all of this.
+    concurrency:
+      group: cd-${{ github.event.workflow_run.head_branch || github.ref_name }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       # The branch checked out below, for the steps that must know it:
       # release-tags.mjs hands it to semantic-release as GITHUB_REF (which
       # workflow_run pins to the default branch), and publish.mjs publishes a
       # maintenance line on its own dist-tag, never `latest`. ./scripts/lib/dist-tag.mjs.
-      RELEASE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      # On a dispatch it is the dispatched ref, which the `if` above holds to main.
+      RELEASE_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
     permissions:
       contents: write # tags + GitHub releases
       issues: write # semantic-release's "release is failing" issue
@@ -71,7 +108,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.workflow_run.head_branch }}
+          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
       - uses: pnpm/action-setup@v4
         with:
           run_install: false
@@ -113,6 +150,9 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The repository variable that turns auto-healing off; the watchdog's
+          # heal step reads the same one. Unset is on.
+          RELEASE_AUTO_RECOVER: ${{ vars.RELEASE_AUTO_RECOVER }}
         run: node scripts/recover-orphans.mjs
       # Directory paths, not bare names: payments ships as a nested workspace
       # (packages/payments/{backend,frontend}). Order is topological — a package
@@ -198,10 +238,10 @@ jobs:
       # days across five red runs.
       #
       # `always()` and `!cancelled()` differ ONLY on cancellation, and nothing is
-      # riding on that difference here: `cancel-in-progress` is
-      # `github.event_name != 'push'` — false on push — and this job is
-      # push-only, so concurrency cannot cancel a running release. (The hazard
-      # the concurrency block at the top of this file documents is a PENDING run
+      # riding on that difference here: `cancel-in-progress` is false for every
+      # run of this workflow — a push's CI and the watchdog's heal dispatch
+      # alike — so concurrency cannot cancel a running release. (The hazard
+      # the release job's concurrency block documents is a PENDING run
       # being dropped, which never starts a job and therefore writes no tag
       # either.) Cancelling this job takes a human or a timeout. `always()` is
       # simply the plainer of two conditions that behave identically for the case
@@ -251,6 +291,12 @@ jobs:
       # so a merge that released nothing posts nothing rather than announcing an
       # empty deploy every time.
       #
+      # A heal dispatch is the exception: it releases on a HEAD the last merge
+      # already tagged, so `--points-at HEAD` would announce that merge's tags a
+      # second time. On a dispatch it keeps only the tags the heal named
+      # (HEAL_TAGS, `inputs.tag`), which semantic-release re-cuts under the same
+      # names. On a merge HEAL_TAGS is empty and nothing is filtered.
+      #
       # It WARNS on a bad webhook where slack-notify.yml fails — the difference
       # is that this step shares a job with the release. A red step here would
       # make the `always()` alerter above report a release that did not deliver,
@@ -278,12 +324,19 @@ jobs:
           DEPLOY_WEBHOOK: ${{ secrets.SLACK_DEPLOY_SUCCESS_WEBHOOK_URL }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAL_TAGS: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          tags=$(git tag --points-at HEAD | sort)
+          if [ -n "${HEAL_TAGS}" ]; then
+            # Whole lines only (-x), fixed strings (-F): tenant-v1.27.1 must not
+            # keep tenant-v1.27.10. `|| true`: no match is "nothing to announce".
+            tags=$(printf '%s\n' "$tags" | grep -Fx -f <(printf '%s\n' "${HEAL_TAGS//,/$'\n'}") || true)
+          fi
           # awk, not `paste -sd', '`: paste treats the operand as a LIST of
           # delimiters and cycles it, so three tags come out
           # "a,b c" rather than "a, b, c".
-          released=$(git tag --points-at HEAD | sort | awk '{ printf "%s%s", sep, $0; sep = ", " }')
+          released=$(printf '%s\n' "$tags" | awk 'NF { printf "%s%s", sep, $0; sep = ", " }')
           if [ -z "$released" ]; then
             echo "Nothing was tagged on this commit — no release to announce."
             exit 0

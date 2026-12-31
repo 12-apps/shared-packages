@@ -1,6 +1,6 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { readableStatusInk, type SettingsNavStatus } from './SettingsLayout.base';
+import { readableStatusInk, type SettingsNavStatus, type StatusTone } from './SettingsLayout.base';
 import {
   CHIP,
   CHIP_HEIGHT,
@@ -14,7 +14,7 @@ import {
 } from './SettingsLayout.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import type { UiTheme } from '../../../tokens/theme';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { STATUS_MARK_SOFT_OPACITY } from '../../data-display/StatusMark/StatusMark.metrics';
 
 type DrawnStatus = Exclude<SettingsNavStatus, 'locked'>;
@@ -27,12 +27,14 @@ function statusColor({ palette }: UiTheme, status: DrawnStatus): string {
       return palette.text.disabled;
     case 'new':
       return palette.primary.main;
+    case 'down':
+      return palette.danger.main;
     default:
       return palette.warning.main;
   }
 }
 
-/** Each situation's mark, by SHAPE as well as colour: `new` is a hollow ring, `attention` the largest dot. */
+/** Each situation's mark, by SHAPE as well as colour: `new` is a hollow ring, `attention` and `down` the largest dots. */
 export function statusMarkStyle(theme: UiTheme, status: DrawnStatus): ViewStyle {
   const size = STATUS_MARK_SIZES[status];
   const color = statusColor(theme, status);
@@ -47,9 +49,14 @@ export function statusMarkStyle(theme: UiTheme, status: DrawnStatus): ViewStyle 
   };
 }
 
-/** The theme's soft warning ground, as the web's `softSignal` blends it. */
-function softWarning({ palette }: UiTheme): string {
-  return blend(palette.background.paper, palette.warning.main, STATUS_MARK_SOFT_OPACITY);
+/** The palette colour of a tone: native names MUI's `error` `danger`. */
+function toneColor({ palette }: UiTheme, tone: StatusTone): UiPaletteColor {
+  return tone === 'error' ? palette.danger : palette.warning;
+}
+
+/** The theme's soft warning or error ground, as the web's `softSignal` blends it. */
+function softTone(theme: UiTheme, tone: StatusTone): string {
+  return blend(theme.palette.background.paper, toneColor(theme, tone).main, STATUS_MARK_SOFT_OPACITY);
 }
 
 /** The ink of what is open, a chip's or a row's: the primary's step that reads on its own wash. */
@@ -62,26 +69,27 @@ export function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
   return { ...muiTypeStyle(theme, 'body1', fontSize), letterSpacing: 0 };
 }
 
-/** The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. */
-export function statusWordStyle(theme: UiTheme): TextStyle {
+/** The visible word: 13px bold, in an ink that reads on the panel, its own chip and the selected row. */
+export function statusWordStyle(theme: UiTheme, tone: StatusTone = 'warning'): TextStyle {
   const { palette } = theme;
   const { paper } = palette.background;
   return {
     ...smallTextStyle(theme, STATUS_WORD.fontSize),
     fontWeight: `${STATUS_WORD.weight}`,
     flexShrink: 0,
-    color: readableStatusInk(palette, () => [
-      paper,
-      softWarning(theme),
-      blend(paper, palette.primary.main, SELECTED_ROW_OPACITY),
-    ]),
+    color: readableStatusInk(
+      palette,
+      () => [paper, softTone(theme, tone), blend(paper, palette.primary.main, SELECTED_ROW_OPACITY)],
+      toneColor(theme, tone),
+    ),
   };
 }
 
 /** What a chip is drawn for. */
 export interface ChipState {
   readonly active: boolean;
-  readonly attention: boolean;
+  /** The signal of a chip that asks the store to act (`attention`, `down`), else none. */
+  readonly tone?: StatusTone;
 }
 
 /** The pressable box: the whole touch target, round the shorter pill drawn in its middle. */
@@ -94,16 +102,17 @@ export const CHIP_TARGET: ViewStyle = {
   outlineOffset: -STATUS_RING_WIDTH,
 };
 
-function chipTone(theme: UiTheme, { active, attention }: ChipState): ViewStyle {
-  const { primary, warning, divider } = theme.palette;
+function chipTone(theme: UiTheme, { active, tone }: ChipState): ViewStyle {
+  const { primary, divider } = theme.palette;
   if (active) {
     return {
       backgroundColor: alpha(primary.main, CHIP_TONE.activeFill),
       borderColor: alpha(primary.main, CHIP_TONE.activeBorder),
     };
   }
-  if (attention) {
-    return { backgroundColor: softWarning(theme), borderColor: alpha(warning.main, CHIP_TONE.attentionBorder) };
+  if (tone !== undefined) {
+    const border = tone === 'error' ? CHIP_TONE.downBorder : CHIP_TONE.attentionBorder;
+    return { backgroundColor: softTone(theme, tone), borderColor: alpha(toneColor(theme, tone).main, border) };
   }
   return { backgroundColor: 'transparent', borderColor: divider };
 }

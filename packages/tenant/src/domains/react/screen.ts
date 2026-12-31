@@ -7,7 +7,12 @@
 import { TenantConfigError } from '../../validate';
 import { PairAnnouncement, makeDomainsCard } from './card';
 import type { TenantDomainsComponents } from './context';
-import { TENANT_DOMAINS_COPY_SHAPE, TENANT_DOMAINS_OPTIONAL_COPY_KEYS, type TenantDomainsCopy } from './copy';
+import {
+  TENANT_DOMAINS_COPY_SHAPE,
+  TENANT_DOMAINS_OPTIONAL_COPY_GROUPS,
+  TENANT_DOMAINS_OPTIONAL_COPY_KEYS,
+  type TenantDomainsCopy,
+} from './copy';
 
 export interface TenantDomainsScreenConfig {
   copy: { locales: Record<string, TenantDomainsCopy>; defaultLocale: string };
@@ -38,6 +43,11 @@ const GROUPED_KEYS = (['records', 'pair'] as const).flatMap((group) =>
   Object.entries(TENANT_DOMAINS_COPY_SHAPE[group]).map(([name, kind]) => [group, name, kind] as const),
 );
 
+/** Every key of the optional groups, once: `[group, name, kind]`. */
+const OPTIONAL_GROUP_KEYS = [...TENANT_DOMAINS_OPTIONAL_COPY_GROUPS].flatMap((group) =>
+  Object.entries(TENANT_DOMAINS_COPY_SHAPE[group]).map(([name, kind]) => [group, name, kind] as const),
+);
+
 function checkPack(value: unknown, key: string): void {
   const pack = requireBag(value, key);
   const groups = { records: requireBag(pack.records, `${key}.records`), pair: requireBag(pack.pair, `${key}.pair`) };
@@ -48,6 +58,15 @@ function checkPack(value: unknown, key: string): void {
     checkEntry(value, kind, `${key}.${group}.${name}`);
   }
   checkEntry(pack.closeAlert, TENANT_DOMAINS_COPY_SHAPE.closeAlert, `${key}.closeAlert`);
+  // An optional group may be absent whole; given, every key of it is required but its optional keys.
+  const given = new Map<string, Bag>();
+  for (const [group, name, kind] of OPTIONAL_GROUP_KEYS) {
+    if (pack[group] === undefined) continue;
+    const bag = given.get(group) ?? requireBag(pack[group], `${key}.${group}`);
+    given.set(group, bag);
+    if (bag[name] === undefined && TENANT_DOMAINS_OPTIONAL_COPY_KEYS.has(`${group}.${name}`)) continue;
+    checkEntry(bag[name], kind, `${key}.${group}.${name}`);
+  }
 }
 
 function checkCopy(value: unknown): void {

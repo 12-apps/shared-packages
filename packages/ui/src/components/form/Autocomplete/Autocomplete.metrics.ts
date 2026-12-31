@@ -1,7 +1,7 @@
 /** The numbers both `Autocomplete` renderers draw with, in px unless said. The list's own are in `../field-list`. */
 
 /** The ghost text: its inset, which is the field's own padding, and how faint it is. */
-export const GHOST_TEXT = { left: 14, opacity: 0.6 } as const;
+export const GHOST_TEXT = { left: 14 } as const;
 
 /** The spinner in the field. */
 export const AUTOCOMPLETE_SPINNER = 20;

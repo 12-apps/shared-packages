@@ -1,5 +1,5 @@
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 /** One entry of a landing's trust/feature strip. */
@@ -15,25 +15,21 @@ export interface FeatureBadgeItem {
  */
 export function FeatureBadge({ icon, label, caption }: FeatureBadgeItem): React.JSX.Element {
   return (
-    <Stack direction="row" spacing={1.5} alignItems="flex-start">
+    <Stack direction="row" gap={1.5} align="start">
       <Box
-        sx={{
-          width: 36,
-          height: 36,
-          borderRadius: 2,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          bgcolor: "background.paper",
-          color: "primary.main",
-          border: 1,
-          borderColor: "divider",
-          flexShrink: 0,
-        }}
+        direction="row"
+        align="center"
+        justify="center"
+        width="px(36)"
+        height="px(36)"
+        radius={8}
+        bg="paper"
+        bordered
+        shrink={0}
       >
         {icon}
       </Box>
-      <Box>
+      <Box shrink={1} minWidth={0}>
         <Text variant="body" size="sm" weight="bold" as="p">
           {label}
         </Text>

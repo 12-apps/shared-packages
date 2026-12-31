@@ -45,3 +45,4 @@ export {
   type TenantDomainProblemKind,
   type TenantDomainStep,
 } from './plan';
+export type { TenantDomainOwnership, TxtPresence } from './port';

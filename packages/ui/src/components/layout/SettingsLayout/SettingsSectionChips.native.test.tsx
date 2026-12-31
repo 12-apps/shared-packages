@@ -9,7 +9,7 @@ import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import type { SettingsNavItem } from './SettingsLayout.base';
-import { chipTextStyle } from './SettingsLayout.look.native';
+import { chipTextStyle, statusWordStyle } from './SettingsLayout.look.native';
 import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -162,6 +162,30 @@ describe('SettingsSectionChips (native)', () => {
     expect(ink('Perfil')).toBe(css(palette.text.secondary));
     expect([true, false].map((active) => chipTextStyle(createUiTheme({ mode }), active).fontWeight)).toEqual(['700', '500']);
     expect(chipTextStyle(createUiTheme({ mode }), true).letterSpacing).toBe(0);
+  });
+
+  it.each(['light', 'dark'] as const)('tones a down chip red, with its word and its full name (%s)', (mode) => {
+    const down: SettingsNavItem = {
+      id: 'domains',
+      label: 'Domínios',
+      status: 'down',
+      statusText: 'Parou',
+      statusLabel: 'Parou: o domínio não responde',
+    };
+    draw({ items: [...everyStatus().slice(0, 1), down] }, mode);
+    const { palette } = createUiTheme({ mode });
+    expect(pill('domains').backgroundColor).toBe(css(blend(palette.background.paper, palette.danger.main, 0.08)));
+    expect(pill('domains').borderTopColor).toBe(css(alpha(palette.danger.main, 0.5)));
+    expect(screen.getByRole('button', { name: 'Parou: o domínio não responde Domínios' })).toBe(chip('domains'));
+    expect(screen.getByTestId('s-chip-status-domains')).toHaveAttribute('data-status', 'down');
+    const mark = getComputedStyle(screen.getByTestId('s-chip-status-domains').firstElementChild!);
+    expect([mark.width, mark.backgroundColor]).toEqual(['10px', css(palette.danger.main)]);
+    const word = screen.getByTestId('s-chip-status-text-domains');
+    expect(word).toHaveTextContent(/^Parou$/);
+    const theme = createUiTheme({ mode });
+    const red = css(String(statusWordStyle(theme, 'error').color));
+    expect(red).not.toBe(css(String(statusWordStyle(theme, 'warning').color)));
+    expect(getComputedStyle(word).color).toBe(red);
   });
 
   it('washes a chip while it is pressed', () => {

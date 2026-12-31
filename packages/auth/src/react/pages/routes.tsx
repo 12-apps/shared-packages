@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX, type ReactNode } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
+import { Box } from "@12-apps/ui/layout/Box";
 import { LoadingState } from "@12-apps/ui/data-display/LoadingState";
 import { Container } from "@12-apps/ui/layout/Container";
 
@@ -336,9 +337,9 @@ function SignupView({ config, pages }: RouteViewProps): JSX.Element {
 
   const notice =
     gateFailed && gate !== undefined ? (
-      <div data-testid="login-error">
-          <Alert variant="danger" description={gate.failureMessage} />
-        </div>
+      <Box dataTestId="login-error">
+        <Alert variant="danger" description={gate.failureMessage} />
+      </Box>
     ) : (
       // Nothing when there is nothing to say, so the notice mounts WHEN a
       // failure arrives — which is when it is brought into view.

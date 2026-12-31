@@ -41,9 +41,7 @@ export const ACCENT_ALPHA = {
   ring: 0.15,
   focusRing: 0.18,
   pinnedTray: 0.03,
-  chipRemoveHover: 0.16,
   activeRow: 0.08,
-  activeRowEdge: 0.3,
 } as const;
 
 /** The closed control. */
@@ -74,13 +72,12 @@ export const TRIGGER_COUNT = {
 export const TRIGGER_CLEAR = {
   size: 20,
   radius: 5,
-  opacity: 0.8,
-  hoverInkAlpha: 0.08,
 } as const;
 
 export const TRIGGER_CHEVRON = {
   size: 14,
-  opacity: 0.55,
+  /** Over the disabled trigger's own. */
+  disabledOpacity: 0.55,
   openRotateDeg: 180,
 } as const;
 
@@ -131,7 +128,6 @@ export const CHIP = {
   paddingStart: 8,
   removeSize: 16,
   removeRadius: 4,
-  removeOpacity: 0.65,
   removeFontSize: 13,
   removeLineHeight: 1,
 } as const;

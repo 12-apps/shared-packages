@@ -28,6 +28,7 @@ A beautiful and versatile Alert component with multiple variants, animations, an
 | `children` | `ReactNode` | - | Custom content within alert |
 | `icon` | `ReactNode` | - | Custom icon for the alert |
 | `showIcon` | `boolean` | `true` | Whether to show the default icon |
+| `action` | `ReactNode` | - | What stands at the end, where `closable` draws its X and in its place; a bare string is drawn as text |
 | `closable` | `boolean` | `false` | Whether the alert can be dismissed |
 | `onClose` | `() => void` | - | Callback for dismissible alerts |
 | `glow` | `boolean` | `false` | Add a glowing shadow effect |
@@ -109,6 +110,18 @@ import Star from '@mui/icons-material/Star';
 />
 ```
 
+### With one action at the end
+
+`action` takes the place of the `closable` X on the web and on a device: the words beside it wrap, and it keeps its own size.
+
+```tsx
+<Alert
+  variant="warning"
+  description="Too many tries. Wait a little."
+  action={<Button variant="text" size="sm" tapSize="px(40)" icon={<Icon name="Close" size="xs" />} aria-label="Close" onClick={close} />}
+/>
+```
+
 ### With Actions
 
 ```tsx
@@ -145,46 +158,34 @@ The Alert component implements comprehensive accessibility features:
 - High contrast colors meeting WCAG guidelines
 - Screen reader compatible content structure
 
-### Hover and press keep the words at 4.5:1
+### Hover and press keep the words at the theme's number
 
-An alert answers a pointer with a flat tint layer (`HOVER.tintAlpha` 0.06,
-`ACTIVE.tintAlpha` 0.2, eased back over `ACTIVE.ms`), and nothing moves. That
-layer moves the surface toward the mode's absolute — black in light mode, white
-in dark — which is the side the ink is on, so on its own it CLOSED the gap the
-words are read across: a summary at 4.71:1 idle fell to 3.17:1 pressed in
-light mode and 2.68:1 in dark (FUT-4506).
+An alert answers a pointer with a flat tint layer (6% on hover, 20% on press,
+eased back over `ACTIVE.ms`), and nothing moves. The layer moves the surface
+toward the ink's side, so on its own it would close the gap the words are read
+across (FUT-4506).
 
-So while the tint is on, the **message** — title, description and whatever
-is passed as `children` — steps its ink toward
-that same absolute (`POINTER_INK_STEP`; both states' tint and step are
-exported as `ALERT_POINTER_STATES` for a theme that asserts its own tones):
+So every ink is calculated, in `tokens/notice.ts` (FUT-8233), on every colour
+that may lie under it: the ground, the tint of each state, the pulse and the
+shimmer, and what a `glass` alert lets through. The number is the one the theme
+declares (`contrast.text` for the words, `contrast.nonText` for the icon, the
+close button at rest and the focus ring). An ink that already reads keeps its
+colour, and a state writes a rule only for a part whose ink it changes, so a
+host that repaints an alert's `color` reaches the title, the description and the
+children, in every state.
 
-| state | toward black (light mode) | toward white (dark mode) |
-|---|---|---|
-| hover | 0.15 | 0.2 |
-| press | 0.35 | 0.6 |
+A control placed in `children` or `action` is told the same colours: a library
+`Button` there calculates its label on them. Where two colours lie so far apart
+that no ink reads at the number on both, the ink is the best there is.
 
-The message holds 4.5:1 at rest, hovered and pressed — the title too, since
-16.8px/600 is not WCAG "large" text. The step sits on the title
-(`.MuiAlertTitle-root`), the description (`.alert-description`) and the
-children (wrapped in `.alert-children` at `display: contents`, so the layout
-does not change), each one step. It is a `color-mix()` over `currentColor`:
-its amount lands on whatever ink is actually painted, so a theme that repaints
-a semantic or `glass` alert's `color` gets the same step on its own ink. It
-eases on the tint's clock and lands at once on a press, like the tint.
+`ALERT_POINTER_STATES` exports both states' tint, and how far the ink may step
+under it, for a theme that asserts its own tones.
 
-The icon does not step, in either placement: in the gutter (`.MuiAlert-icon`)
-and on the title's row (`iconPlacement: 'title'`), where it sits in the
-message column beside the title rather than inside it. The close button
-(`.MuiAlert-action`), the focus ring and any control in `children` that
-declares its own colour keep their colours and states; a `color="inherit"`
-control in `children` steps with the words around it.
-
-`gradient` steps like the others. Its ink follows the mode (dark text over a
+`gradient` is painted opaque. Its ink follows the mode (dark text over a
 light sweep, white over a deep one), and each end of the sweep is derived from
 the theme's `light` and `dark` of the hue, moved toward white (light mode) or
 black (dark mode) only as far as the ink needs, so the title and the
-description hold 4.5:1 over the whole sweep (judged at 21 points, not only the
+description hold the declared number over the whole sweep (judged at 21 points, not only the
 ends), the shimmer included, at rest, hovered and pressed (FUT-4516). The shimmer
 is stacked BEHIND the words (`isolation: isolate`, `::before` at `z-index: -1`),
 so a white wash never lies over dark ink. The sweep crosses the alert's own

@@ -6,6 +6,7 @@ import type {
   DialogContentBaseProps,
   DialogHeaderBaseProps,
 } from './Dialog.base';
+import type { DialogPlacement } from './Dialog.placement.native';
 
 export type {
   DialogActionsAlignment,
@@ -37,6 +38,12 @@ type NativeSlotProps<Base> = Base & Omit<ViewProps, keyof Base | 'style'> & {
 export type DialogProps = DialogBaseProps &
   Omit<ModalProps, keyof DialogBaseProps | 'visible' | 'onRequestClose' | 'style'> & {
     style?: StyleProp<ViewStyle>;
+    /**
+     * Places the paper by the window's width: `placeByWidth()` of
+     * `@12-apps/ui/dialog-placement`. A `drawer` or `side-panel` places itself
+     * and ignores it.
+     */
+    placement?: DialogPlacement;
     /**
      * Back and Escape alone, for a `persistent` dialog that still closes on
      * them while its backdrop does nothing — what the web gets by handling

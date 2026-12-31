@@ -4,6 +4,8 @@ import React from 'react';
 import type { SelectOption, SelectValue } from './Select.base';
 import { MenuSelect } from './Select.menu';
 
+import { Box } from '../../layout/Box/Box';
+
 const DAYS: SelectOption[] = [
   { value: 'seg', label: 'Segunda-feira' },
   { value: 'ter', label: 'Terça-feira' },
@@ -23,6 +25,7 @@ interface DemoProps {
   'aria-label'?: string;
   helperText?: string;
   placeholder?: string;
+  placement?: 'top' | 'bottom';
   disabled?: boolean;
   error?: boolean;
 }
@@ -77,4 +80,36 @@ export const NoOptions: Story = {
 
 export const LongOption: Story = {
   args: { options: LONG, label: 'Como você quer receber', initial: 'retirada' },
+};
+
+function ManyDemo(): React.JSX.Element {
+  const [chosen, setChosen] = React.useState<SelectValue[]>(['seg']);
+  return (
+    <MenuSelect
+      multiple
+      displayEmpty
+      tickChosen
+      touchRows
+      maxHeight={294}
+      dataTestId="menu-select"
+      label="Dias"
+      options={DAYS}
+      value={chosen}
+      renderValue={() => (chosen.length === 0 ? 'Escolha os dias' : `${chosen.length} de ${DAYS.length} dias`)}
+      onChange={(event) => setChosen(event.target.value as SelectValue[])}
+    />
+  );
+}
+
+/** `multiple`: the list stays open, with a tick on each chosen row and rows a finger can press. */
+export const Many: Story = { args: { options: DAYS }, render: () => <ManyDemo /> };
+
+/** `placement="top"`: the list opens over a field near the bottom edge. */
+export const OpensAbove: Story = {
+  args: { options: DAYS },
+  render: () => (
+    <Box minHeight={320} justify="end">
+      <MenuSelectDemo label="Dia" options={DAYS} initial="seg" placement="top" />
+    </Box>
+  ),
 };

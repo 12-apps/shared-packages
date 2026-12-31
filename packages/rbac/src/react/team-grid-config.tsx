@@ -7,7 +7,7 @@ import type {
   DataViewSyncState,
   FilterFieldConfig,
 } from '@12-apps/ui/data-display/DataViews';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import type { ColorValue } from '@12-apps/ui/tokens';
 import type { ExportColumn } from '@12-apps/ui/utils';
 
@@ -225,7 +225,7 @@ function RolesCell({ row, labels }: { row: TeamRow; labels: RbacLabels }): JSX.E
   const base = row.role === '' ? null : row.role;
   const rest = additionalRoleLabels(row, labels);
   return (
-    <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+    <Stack direction="row" wrap gap={0.5}>
       {base !== null && (
         <Chip
           label={labels.roleLabel(base)}
@@ -248,16 +248,18 @@ function RolesCell({ row, labels }: { row: TeamRow; labels: RbacLabels }): JSX.E
   );
 }
 
-/** The status chip, with a semantic colour rather than a per-status literal. */
+/** The status chip, with a semantic colour rather than a per-status literal, in a row so every renderer centres it. */
 function StatusCell({ row, copy }: { row: TeamRow; copy: TeamTableCopy }): JSX.Element {
   return (
-    <Chip
-      label={statusLabels(copy)[row.status]}
-      size="sm"
-      variant="outlined"
-      color={STATUS_COLOR[row.status]}
-      data-testid={`status-${row.userId}`}
-    />
+    <Stack direction="row">
+      <Chip
+        label={statusLabels(copy)[row.status]}
+        size="sm"
+        variant="outlined"
+        color={STATUS_COLOR[row.status]}
+        data-testid={`status-${row.userId}`}
+      />
+    </Stack>
   );
 }
 

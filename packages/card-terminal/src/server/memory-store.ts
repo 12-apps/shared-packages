@@ -141,10 +141,25 @@ function insertInto(table: Table, row: NewTerminalCapture): boolean {
   return true;
 }
 
+function flagInto(table: Table, key: string, flag: RefundFlag, unboundOnly: boolean): boolean {
+  const row = table.rows.get(key);
+  if (!row || refundLive(row) || (unboundOnly && row.state !== 'UNBOUND')) return false;
+  flagRow(row, flag);
+  return true;
+}
+
 function memoryStore(table: Table): TerminalCaptureStore {
   const rows = (): Row[] => [...table.rows.values()];
   return {
     insertIfAbsent: async (row) => insertInto(table, row),
+    async insertOrReadMany(asked) {
+      const created = new Set(asked.filter((row) => insertInto(table, row)));
+      const captures = asked.flatMap((row) => {
+        const kept = table.rows.get(keyOf(row.clientId, row.transactionCode));
+        return kept ? [{ capture: answer(kept), created: created.has(row) }] : [];
+      });
+      return { captures, statements: 1 };
+    },
     async find(clientId, transactionCode) {
       const row = table.rows.get(keyOf(clientId, transactionCode));
       return row ? answer(row) : null;
@@ -159,12 +174,9 @@ function memoryStore(table: Table): TerminalCaptureStore {
       Object.assign(row, definedOnly(patch));
       return true;
     },
-    async flagIfNotLive(clientId, transactionCode, flag, unboundOnly) {
-      const row = table.rows.get(keyOf(clientId, transactionCode));
-      if (!row || refundLive(row) || (unboundOnly && row.state !== 'UNBOUND')) return false;
-      flagRow(row, flag);
-      return true;
-    },
+    flagIfNotLive: async (clientId, transactionCode, flag, unboundOnly) => flagInto(table, keyOf(clientId, transactionCode), flag, unboundOnly),
+    flagManyIfNotLive: async (clientId, transactionCodes, flag, unboundOnly) =>
+      transactionCodes.filter((code) => flagInto(table, keyOf(clientId, code), flag, unboundOnly)),
     async flagHeldBy(clientId, orderId, flag) {
       const held = rows().filter((row) => row.clientId === clientId && row.orderId === orderId && !refundLive(row));
       for (const row of held) flagRow(row, flag);

@@ -14,19 +14,25 @@ import { useCallback, useState, type JSX, type ReactNode } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { DomainsScreenProvider, useDomainsScreen, type TenantDomainItem, type TenantDomainsComponents } from './context';
 import type { TenantDomainPairCopy, TenantDomainsCopy } from './copy';
 import { PointingRecord, domainName } from './records';
 import { RemovedList } from './removed';
+import type { TenantDomainVerifyAnswer } from './reverify';
 import { DomainRow, type RowRefusalState } from './row';
 
-/** One write on one domain. `settled` answers after the host's re-read: a restore reveals its row. */
+/**
+ * One write on one domain. `settled` answers after the host's re-read: a
+ * restore reveals its row; a verify says what it saw of the TXT record
+ * (FUT-9526), or null when it has nothing to tell (a refusal is told by
+ * `writes.errors`). A host that never calls it keeps today's answers.
+ */
 export type TenantDomainWrite<D extends TenantDomainItem> =
-  | { kind: 'verify'; domain: D }
+  | { kind: 'verify'; domain: D; settled?: (answer: TenantDomainVerifyAnswer) => void }
   | { kind: 'restore'; domain: D; settled?: (refusal: string | null) => void }
   | { kind: 'principal'; domain: D; principal: 'root' | 'www' };
 
@@ -35,6 +41,13 @@ export interface TenantDomainRefusal<D extends TenantDomainItem> {
   key: string;
   message: string;
   input: { kind: 'verify' | 'restore' | 'principal' | 'remove'; domain: D };
+  /**
+   * Why a verify was refused, when the host can name it (FUT-6499): `plan`
+   * (the plan leaves verifying out) or `rate` (verified too often in a short
+   * while). A live row says these in its own words; any other refusal is told
+   * by its message.
+   */
+  reason?: 'plan' | 'rate';
 }
 
 /** The host's writes, ONE PER DOMAIN: their state, a write, and the confirm-gated remove (it rejects with the refusal). */
@@ -64,6 +77,10 @@ export interface DomainsCardProps<D extends TenantDomainItem> {
    * as a search index that files the card under its test id.
    */
   emptyState?: ReactNode;
+  /** The tenant's address on the platform, under a live row's third check. */
+  platformAddress?: string;
+  /** Opens the plans, from a live row whose plan leaves its verify out. */
+  onShowPlans?: () => void;
 }
 
 /** No domain yet: the invitation, and the address to have ready. */
@@ -99,6 +116,8 @@ function rowRefusalOf<D extends TenantDomainItem>(writes: TenantDomainWrites<D>[
     message: refusal.message,
     testId: at === 0 ? 'domains-error' : `domains-error-${refusal.key}`,
     onDismiss: () => writes.dismiss(refusal.key),
+    reason: refusal.input.kind === 'verify' ? refusal.reason : undefined,
+    verify: refusal.input.kind === 'verify',
   };
 }
 
@@ -109,6 +128,8 @@ function CardBody<D extends TenantDomainItem>({
   disabled,
   writes: host,
   emptyState,
+  platformAddress,
+  onShowPlans,
 }: DomainsCardProps<D>): JSX.Element {
   const { copy } = useDomainsScreen();
   const { writes, run, remove } = host;
@@ -120,7 +141,7 @@ function CardBody<D extends TenantDomainItem>({
   const headRefusals = writes.errors.filter((refusal) => refusal.input.kind !== 'restore' && !live.has(refusal.key));
 
   return (
-    <Stack spacing={2} data-testid="domains-card">
+    <Stack gap={2} data-testid="domains-card">
       {headRefusals.map((refusal) => (
         <Alert
           key={refusal.key}
@@ -152,7 +173,9 @@ function CardBody<D extends TenantDomainItem>({
             refusal={rowRefusalOf(writes, domain)}
             reveal={revealed === domain.id}
             onRevealed={doneRevealing}
-            onVerify={() => run({ kind: 'verify', domain })}
+            platformAddress={platformAddress}
+            onShowPlans={onShowPlans}
+            onVerify={(settled) => run({ kind: 'verify', domain, settled })}
             onPrincipal={(principal) => run({ kind: 'principal', domain, principal })}
             onRemove={() => remove(domain)}
           />
@@ -200,11 +223,8 @@ export function PairAnnouncement({
     </Text>
   );
   return (
-    <Box
-      sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1.25, maxWidth: '40rem' }}
-      data-testid="domain-pair-announcement"
-    >
-      <Text variant="body" size="sm" style={{ overflowWrap: 'anywhere' }}>
+    <Box bg="hover" radius="1x" px={1.5} py={1.25} maxWidth={640} data-testid="domain-pair-announcement">
+      <Text variant="body" size="sm" wrapAnywhere>
         {words.before}
         {strong(root)}
         {words.and}

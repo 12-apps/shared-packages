@@ -10,6 +10,7 @@ import {
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { MultiSelectMenu } from './MultiSelectMenu.native';
 import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers.native';
+import { useHeldPillFace } from './useHeldPillFace';
 import { EN_US_CONTENT_TOOLBAR_LABELS } from '../../../copy/en-US.content-toolbar';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -33,36 +34,34 @@ export function MultiSelectDropdown<TValue extends string = string>({
   noResultsLabel = EN_US_CONTENT_TOOLBAR_LABELS.noResults,
   layout = 'inline',
   namesSelection,
+  holdsStill = namesSelection,
   'data-testid': testId,
   onOpenChange,
 }: MultiSelectDropdownProps<TValue>): React.JSX.Element {
   const anchorRef = React.useRef<View>(null);
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
+  const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
+  const still = holdsStill === true && layout === 'pill';
+  const { pillFace, holdFace, releaseFace } = useHeldPillFace(label, still, { selectedCount: selected.size, names });
   const show = (): void => {
     setOpen(true);
+    holdFace();
     onOpenChange?.(true);
   };
   // Reset the query each time the menu closes so it reopens showing everything.
   const close = (): void => {
     setOpen(false);
+    releaseFace();
     setQuery('');
     onOpenChange?.(false);
   };
-  const { triggerLabel, names } = triggerText({ label, options, selected, allLabel, namesSelection });
-  const trigger = {
-    label,
-    triggerLabel,
-    open,
-    onOpen: show,
-    anchorRef,
-    testId,
-  };
+  const trigger = { label, triggerLabel, open, onOpen: show, anchorRef, testId };
 
   const renderTrigger = (): React.JSX.Element => {
     if (layout === 'stacked') return <StackedTrigger {...trigger} />;
     if (layout === 'pill')
-      return <PillTrigger {...trigger} selectedCount={selected.size} names={names} onClear={onClear} clearLabel={clearLabel} />;
+      return <PillTrigger {...trigger} {...pillFace} onClear={onClear} clearLabel={clearLabel} />;
     return <InlineTrigger {...trigger} />;
   };
 
@@ -88,7 +87,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
         searchPlaceholder={searchPlaceholder}
         noResultsLabel={noResultsLabel}
         matchAnchorWidth={layout === 'stacked'}
-        staysPut={namesSelection === true && layout === 'pill'}
+        staysPut={still}
         testId={testId}
       />
     </>

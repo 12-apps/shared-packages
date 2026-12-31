@@ -16,6 +16,7 @@ import {
   type BoardConfig,
   type ResolvedColumn,
 } from "./data-views-board.core";
+import { ownWords } from "../../../platform/words-around";
 
 export { groupRows, type BoardConfig, type BoardGroup } from "./data-views-board.core";
 
@@ -211,7 +212,7 @@ export function DataViewsBoard<T extends Record<string, unknown>>({
   const columns = groupRows(rows, board);
   const width = columnWidth(theme, cardScale);
   const testId = dataTestId ? `${dataTestId}-board` : "data-views-board";
-  return (
+  return ownWords(
     <Box sx={{ mt: 1.5 }}>
       <Text variant="caption" as="p">
         <Box component="span" data-testid={`${testId}-scale-note`} sx={{ color: "text.secondary" }}>

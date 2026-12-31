@@ -147,3 +147,6 @@ export { TAP_FLOOR_PX as CHIP_TAP_FLOOR_PX } from '../../../platform/tap-reach';
  */
 export const CHIP_FOCUS_RING_PX = 2;
 export const CHIP_FOCUS_HALO_PX = 6;
+
+/** Over and under a `wrapLabel` label, so its first and last lines stay off the pill's edge. */
+export const CHIP_WRAP_PADDING_Y = 2;

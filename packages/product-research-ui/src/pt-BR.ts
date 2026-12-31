@@ -108,6 +108,8 @@ export const PT_BR_RESEARCH_MESSAGES: ResearchMessages = {
 
   historyTitle: 'Pesquisas recentes',
   historyEmpty: 'Nenhuma pesquisa ainda — a primeira leva segundos.',
+  historyLoadFailed: 'Não foi possível carregar as pesquisas recentes.',
+  historyRetry: 'Tentar de novo',
   historyOpen: 'Abrir',
   historyRepeat: 'Repetir',
   historyRepeatRunningHint: 'Esta pesquisa ainda está em andamento — abra para acompanhá-la.',

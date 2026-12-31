@@ -1,15 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Text as RNText } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { alertLook, descriptionStyle, messageTextStyle, titleStyle } from './Alert.look.native';
-import { alertPalette, glassSurface, gradientSurface, semanticEdgeAlpha, semanticSurface } from './Alert.metrics';
+import { alertPalette } from './Alert.metrics';
 import { Alert } from './Alert.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, darken, getContrastRatio, lighten } from '../../../tokens/color';
+import { alertNotice } from '../../../tokens/notice';
 import { createUiTheme } from '../../../tokens/theme';
-import { raisedEdgeColor } from '../../../tokens/raised-paper.core';
+import { edgeStrength, raisedEdgeColor } from '../../../tokens/raised-paper.core';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid`, plain style
@@ -66,25 +67,25 @@ describe('Alert (native)', () => {
     expect(root).toHaveStyle({ backgroundColor: lighten(info, 0.9) });
     expect(root).toHaveStyle({ borderTopColor: alpha(info, 0.35), borderTopWidth: '1px' });
     expect(screen.getByTestId('i-title').style.color).toBe(darken(info, 0.6));
-    expect(screen.getByTestId('icon-Info')).toHaveAttribute('fill', info);
+    expect(screen.getByTestId('icon-Info')).toHaveAttribute('fill', look({}).notice.inks.rest.mark);
   });
 
   it('inverts the tint and ink in dark mode', () => {
     const dark = createUiTheme({ mode: 'dark' });
-    const surface = semanticSurface(dark, dark.palette.success);
-    expect(surface.backgroundColor).toBe(darken(dark.palette.success.main, 0.8));
-    expect(surface.color).toBe(lighten(dark.palette.success.main, 0.6));
+    const { ground, inks } = alertNotice(dark, { variant: 'success', role: dark.palette.success });
+    expect(ground).toBe(darken(dark.palette.success.main, 0.8));
+    expect(inks.rest.word).toBe(lighten(dark.palette.success.main, 0.6));
     render(
       <UiProvider theme={dark}>
         <Alert variant="success" dataTestId="s" title="T" />
       </UiProvider>,
     );
-    expect(screen.getByTestId('s')).toHaveStyle({ backgroundColor: surface.backgroundColor });
-    expect(screen.getByTestId('s-title').style.color).toBe(surface.color);
+    expect(screen.getByTestId('s')).toHaveStyle({ backgroundColor: ground });
+    expect(screen.getByTestId('s-title').style.color).toBe(inks.rest.word);
   });
 
   it('keeps the usual hairline on a paper that is a CSS variable, and does not throw', () => {
-    expect(semanticEdgeAlpha('#f44336', darken('#f44336', 0.8), 'var(--paper)')).toBe(0.35);
+    expect(edgeStrength('#f44336', darken('#f44336', 0.8), 'var(--paper)', 0.35)).toBe(0.35);
   });
 
   // The library's own dark paper, and a host's lighter one, where the usual hairline is too weak.
@@ -96,16 +97,16 @@ describe('Alert (native)', () => {
       const fill = darken(main, 0.8);
       const boxOn = (strength: number, ground: string): number =>
         Math.max(getContrastRatio(fill, ground), getContrastRatio(blend(fill, main, strength), ground));
-      const { borderColor = '' } = semanticSurface(dark, dark.palette[hue]);
-      const strength = Number(/([\d.]+)\)$/.exec(borderColor)?.[1]);
-      expect(borderColor).toBe(alpha(main, strength));
+      const { edge = '' } = alertNotice(dark, { variant: hue, role: dark.palette[hue] });
+      const strength = Number(/([\d.]+)\)$/.exec(edge)?.[1]);
+      expect(edge).toBe(alpha(main, strength));
       expect(boxOn(strength, paper)).toBeGreaterThanOrEqual(boxOn(0.35, raisedEdgeColor(paper, 24)) - 0.01);
     },
   );
 
   it('lets color override the variant palette, neutral coming from the greys', () => {
-    expect(look({ color: 'primary' }).palette.main).toBe(theme.palette.primary.main);
-    expect(look({ color: 'neutral' }).palette).toEqual({
+    expect(alertPalette(theme, 'primary')).toBe(theme.palette.primary);
+    expect(alertPalette(theme, 'neutral')).toEqual({
       main: theme.palette.grey[500],
       light: theme.palette.grey[300],
       dark: theme.palette.grey[700],
@@ -116,16 +117,17 @@ describe('Alert (native)', () => {
   });
 
   it('paints glass as an 85% paper pane and gradient as its first stop', () => {
-    const glass = glassSurface(theme);
-    expect(glass.backgroundColor).toBe('rgba(255, 255, 255, 0.85)');
-    expect(glass.borderColor).toBe(alpha(theme.palette.divider, 0.4));
-    expect(glass.iconColor).toBe(theme.palette.primary.main);
+    const glass = alertNotice(theme, { variant: 'glass', role: theme.palette.info });
+    expect(glass.ground).toBe('rgba(255, 255, 255, 0.85)');
+    expect(glass.edge).toBe(alpha(theme.palette.divider, 0.4));
+    expect(glass.inks.rest.mark).toBe(alpha(theme.palette.primary.main, 0.9));
     // FUT-4516: the first stop is DERIVED (paler than the hue's own `light` where the mode's ink needs it)
     // and the ink follows the mode: the theme's dark text in light mode, as on the web.
-    const gradient = gradientSurface(theme.palette.primary, theme);
-    expect(gradient.backgroundColor).not.toBe(alpha(theme.palette.primary.light, 0.9));
-    expect(gradient.backgroundColor).toMatch(/^rgba\(\d+, \d+, \d+, 0\.9\)$/u);
-    expect(gradient.color).toBe(theme.palette.text.primary);
+    const gradient = alertNotice(theme, { variant: 'gradient', role: theme.palette.primary });
+    expect(gradient.ground).not.toBe(blend('#ffffff', theme.palette.primary.light, 0.9));
+    // Opaque: what lies behind the alert never shows through it.
+    expect(gradient.ground).toMatch(/^rgb\(\d+, \d+, \d+\)$/u);
+    expect(gradient.inks.rest.word).toBe(theme.palette.text.primary);
     render(
       <>
         <Alert variant="glass" dataTestId="g" title="T" />
@@ -134,7 +136,7 @@ describe('Alert (native)', () => {
     );
     expect(screen.getByTestId('g')).toHaveStyle({ backgroundColor: 'rgba(255, 255, 255, 0.85)' });
     expect(screen.getByTestId('g-title').style.color).toBe('rgba(0, 0, 0, 0.87)');
-    expect(screen.getByTestId('gr')).toHaveStyle({ backgroundColor: gradient.backgroundColor });
+    expect(screen.getByTestId('gr')).toHaveStyle({ backgroundColor: gradient.ground });
     expect(screen.getByTestId('gr').style.borderTopWidth).toBe('');
     expect(screen.getByTestId('gr-title').style.color).toBe('rgba(0, 0, 0, 0.87)');
   });
@@ -152,7 +154,8 @@ describe('Alert (native)', () => {
     expect(icon.paddingTop).toBe('2px');
     expect(icon.paddingBottom).toBe('7px');
     expect(icon.alignSelf).toBe('flex-start');
-    expect(icon.opacity).toBe('0.9');
+    // Its fade is in its colour, where the theme's number is asked of it.
+    expect(icon.opacity).toBe('');
     const message = (screen.getByTestId('l-title').parentElement as HTMLElement).style;
     expect(message.gap).toBe('8px');
     expect(message.flexShrink).toBe('1');
@@ -163,7 +166,7 @@ describe('Alert (native)', () => {
     expect(action.marginRight).toBe('-8px');
   });
 
-  it('sets the title at 1.05rem/600, the description at 0.925rem faded, children at 0.95rem', () => {
+  it('sets the title at 1.05rem/600, the description at 0.925rem, children at 0.95rem', () => {
     render(<Alert dataTestId="t" title="T" description="D">c</Alert>);
     const title = screen.getByTestId('t-title').style;
     expect(title.fontSize).toBe('16.8px');
@@ -173,7 +176,8 @@ describe('Alert (native)', () => {
     expect(title.marginBottom).toBe('4px');
     const description = screen.getByTestId('t-message').style;
     expect(description.fontSize).toBe('14.8px');
-    expect(description.opacity).toBe('0.9');
+    expect(description.opacity).toBe('');
+    expect(description.color).toBe(title.color);
     expect(parseFloat(description.lineHeight)).toBeCloseTo(22.2);
     const child = screen.getByText('c').style;
     expect(child.fontSize).toBe('15.2px');
@@ -186,7 +190,7 @@ describe('Alert (native)', () => {
   it('draws the variant glyph at 22px, a custom icon instead, or an empty slot for glass', () => {
     const { rerender } = render(<Alert variant="success" dataTestId="g" />);
     expect(screen.getByTestId('icon-CheckCircle')).toHaveAttribute('width', '22');
-    expect(screen.getByTestId('icon-CheckCircle')).toHaveAttribute('fill', theme.palette.success.main);
+    expect(screen.getByTestId('icon-CheckCircle')).toHaveAttribute('fill', look({ variant: 'success' }).notice.inks.rest.mark);
     rerender(<Alert variant="warning" dataTestId="g" icon={<RNText testID="custom">!</RNText>} />);
     expect(screen.getByTestId('g-icon')).toContainElement(screen.getByTestId('custom'));
     rerender(<Alert variant="glass" dataTestId="g" />);
@@ -201,8 +205,9 @@ describe('Alert (native)', () => {
     const close = screen.getByRole('button', { name: 'fechar aviso' });
     expect(close).toBe(screen.getByTestId('x-close'));
     expect(close.style.paddingTop).toBe('5px');
-    expect(close.style.opacity).toBe('0.7');
+    expect(close.style.opacity).toBe('');
     expect(screen.getByTestId('icon-Close')).toHaveAttribute('width', '18');
+    expect(screen.getByTestId('icon-Close')).toHaveAttribute('fill', look({}).notice.inks.rest.close);
     fireEvent.click(close);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
@@ -213,7 +218,36 @@ describe('Alert (native)', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('glows with the web shadow and brightness, and pulses with a hidden wash', () => {
+  it('draws an action where the X stands, in its place, with its size its own and the words giving way', () => {
+    render(
+      <Alert dataTestId="x" title="T" description="long words" closable closeLabel="fechar" action={<View testID="own" style={{ width: 40, height: 40 }} />} />,
+    );
+    const slot = screen.getByTestId('own').parentElement;
+    expect(slot).toBe(screen.getByTestId('x').lastElementChild);
+    expect(slot).toHaveStyle({ flexShrink: '0', maxWidth: '50%', marginLeft: 'auto', paddingLeft: '16px' });
+    expect(screen.queryAllByTestId('x-close')).toHaveLength(0);
+  });
+
+  it('draws a bare string action as text in the ink of the alert', () => {
+    render(<Alert dataTestId="x" title="T" action="Agora" />);
+    const words = screen.getByText('Agora');
+    expect(words).toHaveStyle({ color: look({}).notice.inks.rest.word, fontSize: '14px' });
+    expect(parseFloat(words.style.lineHeight)).toBeCloseTo(20.02);
+  });
+
+  it('draws no slot for a null action, closable or not, and the X for an undefined one', () => {
+    render(
+      <>
+        <Alert dataTestId="n" title="T" closable closeLabel="fechar" action={null} />
+        <Alert dataTestId="u" title="T" closable closeLabel="fechar" action={undefined} />
+      </>,
+    );
+    expect(screen.queryAllByTestId('n-close')).toHaveLength(0);
+    expect(screen.getByTestId('n').lastElementChild).toContainElement(screen.getByTestId('n-title'));
+    expect(screen.getByTestId('u-close')).toBeInTheDocument();
+  });
+
+  it('glows with the web shadow over a brighter ground, and pulses with a hidden wash', () => {
     render(
       <>
         <Alert dataTestId="g" glow title="T" />
@@ -224,12 +258,14 @@ describe('Alert (native)', () => {
     const shadow = `0 0 20px 5px ${alpha(info, 0.3)}`;
     const glow = screen.getByTestId('g');
     expect(glow.getAttribute('style')).toContain(`box-shadow: ${shadow}`);
-    expect(glow.getAttribute('style')).toContain('filter: brightness(1.05)');
+    // The ground is lit, never the words on it.
+    expect(glow.getAttribute('style')).not.toContain('filter');
+    expect(look({ glow: true, variant: 'danger' }).notice.ground).not.toBe(look({ variant: 'danger' }).notice.ground);
     expect(glow.style.overflowX).toBe('visible');
     expect(look({ glow: true }).root.boxShadow).toBe(shadow);
     const pulse = screen.getByTestId('p-pulse');
     expect(pulse).toHaveAttribute('aria-hidden', 'true');
-    expect(pulse).toHaveStyle({ backgroundColor: info });
+    expect(pulse).toHaveStyle({ backgroundColor: alpha(info, 0.2) });
     expect(screen.queryAllByTestId('n-pulse')).toHaveLength(0);
   });
 

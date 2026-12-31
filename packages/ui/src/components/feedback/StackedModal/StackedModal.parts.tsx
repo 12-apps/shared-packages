@@ -3,14 +3,14 @@ import CloseIcon from '@mui/icons-material/Close';
 import Box from '@mui/material/Box/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import DialogActions from '@mui/material/DialogActions/index.js';
-import DialogContent from '@mui/material/DialogContent/index.js';
+import DialogContent, { type DialogContentProps } from '@mui/material/DialogContent/index.js';
 import DialogTitle from '@mui/material/DialogTitle/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Skeleton from '@mui/material/Skeleton/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { ElementType, FC, ReactNode } from 'react';
-import React from 'react';
+import React, { forwardRef, useContext, useMemo } from 'react';
 import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { rem } from '../../../tokens/relative';
 import { safeAreaBottom } from '../../../utils/viewport';
@@ -22,27 +22,36 @@ import {
   titleRightStyles,
   titleStyles,
 } from './StackedModal.styles';
-import { testId } from './StackedModal.content';
+import { contentInset, PanelFrameContext, testId, type PanelFrame } from './StackedModal.content';
 
 export { modalAriaIds, resolveModalContent, StackedModalActions, testId } from './StackedModal.content';
 
 // `component` typed through: the bar is a `div` when it holds a title (`ModalHeader`).
 const StyledDialogTitle = styled(DialogTitle, {
-  shouldForwardProp: (prop) => prop !== 'rtl',
-})<{ rtl?: boolean; component?: ElementType }>(({ theme, rtl }) => titleStyles(theme, rtl));
+  shouldForwardProp: (prop) => prop !== 'rtl' && prop !== 'gutter',
+})<{ rtl?: boolean; gutter?: number; component?: ElementType }>(({ theme, rtl, gutter }) =>
+  titleStyles(theme, rtl, gutter),
+);
 
 const DialogTitleLeft = styled(Box)(({ theme }) => titleLeftStyles(theme));
 const DialogTitleRight = styled(Box)(({ theme }) => titleRightStyles(theme));
 const LoadingOverlay = styled(Box)(({ theme }) => loadingOverlayStyles(theme));
+
+const FramedContent = styled(DialogContent, {
+  shouldForwardProp: (prop) => prop !== 'frame',
+})<{ frame: PanelFrame }>(({ theme, frame }) => modalContentStyles(theme, frame));
 
 /**
  * The padded content wrapper callers put inside a StackedModal. The explicit
  * `typeof DialogContent` annotation keeps its type nameable across package
  * boundaries (TS2742) now that it is re-exported from the barrel.
  */
-export const StackedModalContent: typeof DialogContent = styled(DialogContent)(({ theme }) =>
-  modalContentStyles(theme),
-) as typeof DialogContent;
+export const StackedModalContent: typeof DialogContent = forwardRef<
+  HTMLDivElement,
+  DialogContentProps
+>(function StackedModalContent(props, ref) {
+  return <FramedContent ref={ref} frame={useContext(PanelFrameContext)} {...props} />;
+}) as typeof DialogContent;
 
 export const ModalLoadingOverlay: FC<{ loadingText?: string; dataTestId?: string }> = ({
   loadingText,
@@ -64,6 +73,8 @@ export const ModalLoadingOverlay: FC<{ loadingText?: string; dataTestId?: string
 interface ModalHeaderProps {
   titleId: string;
   navigationTitle?: ReactNode;
+  /** The title takes the whole room left of the header actions. */
+  fillTitle?: boolean;
   /** Deeper than the first panel, so the leading button goes back instead of closing. */
   canGoBack: boolean;
   onBack: () => void;
@@ -76,6 +87,8 @@ interface ModalHeaderProps {
   hideClose?: boolean;
   /** Header actions — desktop only; on phones they move to the footer. */
   headerActions?: ReactNode;
+  /** The bar's inset in spacing steps; 2 by 2.5 when left out. */
+  gutter?: number;
   rtl?: boolean;
   dataTestId?: string;
 }
@@ -141,6 +154,7 @@ const HeaderLeadingButton: FC<
 export const ModalHeader: FC<ModalHeaderProps> = ({
   titleId,
   navigationTitle,
+  fillTitle,
   canGoBack,
   onBack,
   onClose,
@@ -148,6 +162,7 @@ export const ModalHeader: FC<ModalHeaderProps> = ({
   backLabel,
   closeLabel,
   headerActions,
+  gutter,
   rtl,
   dataTestId,
 }) => (
@@ -164,9 +179,10 @@ export const ModalHeader: FC<ModalHeaderProps> = ({
     component={navigationTitle ? 'div' : 'h2'}
     id={navigationTitle ? `${titleId}-bar` : titleId}
     rtl={rtl}
+    gutter={gutter}
     data-testid={testId(dataTestId, 'header')}
   >
-    <DialogTitleLeft>
+    <DialogTitleLeft sx={fillTitle ? { minWidth: 0 } : undefined}>
       <HeaderLeadingButton
         canGoBack={canGoBack}
         onBack={onBack}
@@ -183,7 +199,7 @@ export const ModalHeader: FC<ModalHeaderProps> = ({
           variant="h6"
           component="h2"
           noWrap
-          sx={{ ml: canGoBack || !hideClose ? 1 : 0 }}
+          sx={{ ml: canGoBack || !hideClose ? 1 : 0, ...(fillTitle ? { flex: '1 1 auto', minWidth: 0 } : {}) }}
           data-testid={testId(dataTestId, 'title')}
         >
           {navigationTitle}
@@ -198,8 +214,9 @@ export const ModalHeader: FC<ModalHeaderProps> = ({
 
 const ContentSkeleton: FC = () => {
   const theme = useTheme();
+  const { all } = contentInset(useContext(PanelFrameContext));
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: all }}>
       <Skeleton variant="text" width="60%" height={rem(theme, 32)} />
       <Skeleton variant="text" width="100%" />
       <Skeleton variant="text" width="100%" />
@@ -264,7 +281,7 @@ export const ModalFooter: FC<{ dataTestId?: string; children?: ReactNode }> = ({
   </DialogActions>
 );
 
-interface PanelContentsProps extends ModalHeaderProps {
+interface PanelContentsProps extends ModalHeaderProps, PanelFrame {
   /** Draw no bar — already resolved: `hideHeader` on the ROOT panel only. */
   hideHeader?: boolean;
   showSkeleton: boolean;
@@ -276,6 +293,9 @@ interface PanelContentsProps extends ModalHeaderProps {
   hasMobileActions: boolean;
 }
 
+const useFrame = (gutter?: number, fillContent?: boolean): PanelFrame =>
+  useMemo(() => ({ gutter, fillContent }), [gutter, fillContent]);
+
 /** Everything inside the sliding panel: the loading veil, header, body and action bar. */
 export const ModalPanelContents: FC<PanelContentsProps> = ({
   showSkeleton,
@@ -285,9 +305,10 @@ export const ModalPanelContents: FC<PanelContentsProps> = ({
   modalActions,
   hasMobileActions,
   hideHeader,
+  fillContent,
   ...header
 }) => (
-  <>
+  <PanelFrameContext.Provider value={useFrame(header.gutter, fillContent)}>
     {showSkeleton && (
       <ModalLoadingOverlay loadingText={loadingText} dataTestId={header.dataTestId} />
     )}
@@ -303,5 +324,5 @@ export const ModalPanelContents: FC<PanelContentsProps> = ({
     {hasMobileActions && (
       <ModalFooter dataTestId={header.dataTestId}>{modalActions}</ModalFooter>
     )}
-  </>
+  </PanelFrameContext.Provider>
 );

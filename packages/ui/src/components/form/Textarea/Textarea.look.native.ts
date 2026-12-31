@@ -4,13 +4,18 @@ import {
   TEXTAREA_FOCUS_RING,
   TEXTAREA_LABEL,
   TEXTAREA_LINE_HEIGHT,
+  TEXTAREA_PLACEHOLDER_OPACITY,
   TEXTAREA_SIZES,
 } from './Textarea.metrics';
-import { HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
-import { alpha } from '../../../tokens/color';
+import { fadedInk, HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { controlNeutral } from '../../../tokens/field-paint.native';
+import { edgeOnPaint, roleWordOnPaint } from '../../../tokens/painted-ground';
+import { type PaintedRole, roleHalo, roleLine, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { TextWeight } from '../../typography/Text/Text.base';
+import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { wordHere } from '../../../tokens/words-on-fill';
 
 /** WHAT A NATIVE `Textarea` PAINTS, AND HOW TALL IT IS, AS ARITHMETIC. */
@@ -33,8 +38,8 @@ export interface TextareaRows {
 }
 
 /** The web's `getColorFromTheme`: `neutral` is the controls' own grey, not a badge's. */
-function accentOf(theme: UiTheme, color: ColorValue): string {
-  return color === 'neutral' ? theme.palette.grey[700] : theme.palette[color].main;
+function accentOf(theme: UiTheme, color: ColorValue): PaintedRole {
+  return color === 'neutral' ? controlNeutral(theme) : theme.palette[color];
 }
 
 /**
@@ -70,8 +75,10 @@ export function boxHeights(
 /** Disabled outranks error and error outranks focus, as in every native field. */
 function edgeOf(theme: UiTheme, color: ColorValue, state: TextareaState): string {
   if (state.disabled) return theme.palette.action.disabled;
-  if (state.error) return theme.palette.danger.main;
-  if (state.focused) return accentOf(theme, color);
+  const { danger, background } = theme.palette;
+  const accent = accentOf(theme, color);
+  if (state.error) return edgeOnPaint(theme, roleLine(theme, danger), [background.paper], danger.main);
+  if (state.focused) return edgeOnPaint(theme, roleMark(theme, accent), [background.paper], accent.main);
   return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
 }
 
@@ -101,7 +108,7 @@ export function boxStyle(
     borderStyle: 'solid',
     borderWidth,
     ...(state.focused
-      ? { boxShadow: `0 0 0 ${TEXTAREA_FOCUS_RING.width}px ${alpha(edge, TEXTAREA_FOCUS_RING.alpha)}` }
+      ? { boxShadow: `0 0 0 ${TEXTAREA_FOCUS_RING.width}px ${roleHalo(state.error ? theme.palette.danger : accentOf(theme, color), TEXTAREA_FOCUS_RING.alpha)}` }
       : {}),
     // The border marks the focus. A browser's own ring is `outline-style: auto`,
     // which ignores a width of 0: naming a style is what turns it off.
@@ -128,13 +135,18 @@ export function boxStyle(
 const GROWS_IN_A_BROWSER: TextStyle =
   Platform.OS === 'web' ? ({ fieldSizing: 'content' } as TextStyle) : {};
 
+/** The quiet ink at full strength; a disabled box keeps its fade. */
+export function textareaPlaceholderInk(theme: UiTheme, disabled: boolean): string {
+  return disabled ? fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY) : theme.palette.text.secondary;
+}
+
 /** The web's static label: body type at a medium weight, in the text's own ink. */
-export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
+export function textareaLabelStyle(theme: UiTheme, error: boolean, weight?: TextWeight): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
+    color: error ? roleWordOnPaint(theme, theme.palette.danger) : wordHere(theme, 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE,
-    fontWeight: TEXTAREA_LABEL.fontWeight,
+    fontWeight: weight ? (String(TEXT_WEIGHTS[weight]) as TextStyle['fontWeight']) : TEXTAREA_LABEL.fontWeight,
     lineHeight: INPUT_LINE_HEIGHT,
     marginBottom: theme.spacing(TEXTAREA_LABEL.gap),
   };
@@ -143,7 +155,7 @@ export function textareaLabelStyle(theme: UiTheme, error: boolean): TextStyle {
 /** The web's `FormHelperText` outside a `FormControl`: caption type, no inset. */
 export function textareaHelperStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
+    color: error ? roleWordOnPaint(theme, theme.palette.danger) : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,
     lineHeight: HELPER_TEXT.fontSize * HELPER_TEXT.lineHeight,

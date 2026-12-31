@@ -57,18 +57,20 @@ import { Button } from '@procurement/ui';
 | `color`      | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'info' \| 'danger' \| 'neutral'`      | `'primary'` | Color theme                               |
 | `size`       | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'`                                        | `'md'`      | Button size                               |
 | `loading`    | `boolean`                                                                     | `false`     | Shows loading spinner over the label, sets `aria-busy` and `aria-disabled`, looks disabled and ignores a press, but is never natively `disabled`: it keeps keyboard focus and draws a focus ring (FUT-5466). Wins over `disabled` while set. On an iOS or Android device a loading button is `disabled` |
-| `loadingLabel` | `string`                                                                    | `loading`   | React Native only: the busy spinner's accessible name (`UI_LABELS[locale].common.loading`) |
-| `disabled`   | `boolean`                                                                     | `false`     | Disables button interaction               |
+| `loadingLabel` | `string`                                                                    | its own text | React Native only: the busy spinner's accessible name; an icon alone falls back to the English `loading` |
+| `disabled`   | `boolean`                                                                     | `false`     | Disables button interaction. The label reads inside the theme's `contrast.disabledLabel` range on the ground it stands on |
 | `progress`   | `{ fraction: number \| null; label: string }`                                | -           | The button becomes the bar of what it waits for: it fills left to right behind `label` (`fraction` 0–1; `null` shows a spinner instead), is `aria-busy` and `aria-disabled` but stays focusable, and a press does nothing — not `onClick`, not a form submit. Never `disabled` in a browser, whatever `disabled` / `loading` say; on an iOS or Android device it is. See [Progress and holds](#progress-and-holds). |
 | `icon`       | `ReactNode`                                                                   | -           | Icon element to display before text       |
 | `glow`       | `boolean`                                                                     | `false`     | Adds glow visual effect                   |
 | `pulse`      | `boolean`                                                                     | `false`     | Adds pulse animation effect               |
 | `ripple`     | `boolean`                                                                     | `true`      | Enables/disables ripple effect on click (web only; a native press shows the pressed paint) |
 | `active`     | `boolean`                                                                     | `false`     | Indicates active state (used with text) |
-| `ground`     | `softGround('soft-success' \| 'soft-warning' \| 'soft-danger' \| 'soft-info')` | -           | The soft ground the button is drawn on (a `Box bg` of the same name). An `outline`, `text`, `ghost` or `glass` button then holds its label at 4.5:1 and an outline's edge at 3:1 on that ground, at rest, under the pointer, pressed and with `glow` (`pulse` is not measured), and its focus ring's halo is the ground. `solid` and `gradient` ignore it. `softGround` comes from `@12-apps/ui/button-extras`. See [On a soft ground](#on-a-soft-ground) |
+| `ground`     | `softGround('soft-success' \| 'soft-warning' \| 'soft-danger' \| 'soft-info')`, `paperGround({ wash? })` | -           | The soft ground the button is drawn on (a `Box bg` of the same name). An `outline`, `text`, `ghost` or `glass` button then holds its label at 4.5:1 and an outline's edge at 3:1 on that ground, at rest, under the pointer, pressed and with `glow` (`pulse` is not measured), and its focus ring's halo is the ground. `solid` and `gradient` ignore it. `softGround` comes from `@12-apps/ui/button-extras`. See [On a soft ground](#on-a-soft-ground). Or `paperGround()`: an `outline` button that brings its own paper. See [On its own paper](#on-its-own-paper) |
 | `keepFocus`  | `boolean`                                                                     | `false`     | A press leaves the keyboard focus where it was (web: the `mousedown` default is cancelled). The click still fires; Tab and Enter still reach the button. Does nothing on React Native. See [Keeping the focus where it is](#keeping-the-focus-where-it-is) |
 | `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
+| `shape`      | `'pill'`                                                                      | -           | Fully round ends, whatever the field radius; the progress fill, pulse and focus ring follow. Both renderers |
+| `borderStyle` | `'solid' \| 'dashed'`                                                        | `'solid'`   | The border line, as `Box`'s `borderStyle`: `dashed` for an "add another" action. Shows where the variant draws a border (`outline`, `glass`), hovered, held, disabled and loading too. Both renderers |
 | `minTapHeight` | `number \| px(N)`                                                           | -           | A floor under the height in design px (`40` keeps a 40px touch target under a compact density). The web writes `max(<size's height>, <px through the type scale>)`, native `Math.max`, so it never lowers a taller size. `'px(40)'` is exactly 40px in the place of the size's height, and the least width of an icon-only button. See [A label size, a side padding and an exact px](#a-label-size-a-side-padding-and-an-exact-px) |
 | `inline`     | `boolean`                                                                     | `false`     | A text action inside a sentence: the sentence's type (`font: inherit`) on its baseline, no padding, no minimum width. Under `md` or on a coarse pointer it takes its own 40px line, as wide as its label; native always does. See [Inline action](#inline-action) |
 | `labelAlign` | `'start' \| 'center'`                                                       | `'center'`  | Where the icon and the label sit in a button wider than they are. See [Label at the start](#label-at-the-start) |
@@ -179,7 +181,9 @@ import { softGround } from '@12-apps/ui/button-extras';
 - The keyboard focus is the 2px ring with a halo of the ground, in place of the
   pulsing ripple, on a `glass` button too.
 - `solid` and `gradient` paint their own ground and ignore the prop. With no
-  `ground` nothing changes. A disabled button keeps the disabled look.
+  `ground` nothing changes. A disabled button keeps
+  its fill and calculates its label for that ground, inside the theme's
+  `contrast.disabledLabel` range (2.8 to 3.2 unless the theme says otherwise).
 - The ground is the theme's (`softSignal`, a host's `uiSoftSignal` included). A
   ground that is not an opaque hex, `rgb()` or `hsl()` colour (a CSS variable,
   `color-mix()`) cannot be measured: the button then keeps the colours it has
@@ -191,6 +195,31 @@ nor `oneLine` then ships none of their code; the bare name is a type error. The
 path is the same on React Native.
 Measured in `Button.ground.contrast.test.ts` (web) and
 `Button.ground.native.test.tsx`. Story: `Form/Button` › "On Soft Ground".
+
+## On its own paper
+
+A secondary act beside a filled one can be drawn as its inverse: the theme's
+paper as the fill, the button's colour as the label and the edge. It reads the
+same on any ground (a tinted card, a photo, a coloured band), because the
+ground under the label is always the paper:
+
+```tsx
+import { paperGround } from '@12-apps/ui/button-extras';
+
+<Button variant="outline" ground={paperGround()}>Reabrir</Button>
+<Button variant="outline" ground={paperGround({ wash: 0.08 })}>Recibo</Button>
+```
+
+- Under the pointer the paper stays and `wash` of the button's colour is laid
+  over it, where a plain outline shows the ground through its wash. `wash` goes
+  from 0 to 0.1, the default: the label is held at 4.5:1 under that much, so a
+  larger number draws 0.1. A mouse press keeps that hover and adds the
+  outline's own ring; a disabled button keeps the paper.
+- The label and the edge are the outline's own, at rest and hovered.
+- Only `outline` reads it: it is the variant with an edge to bound the fill.
+- On React Native the press lays the wash, as one opaque colour.
+
+`Button.paper.test.tsx`, `Button.paper.native.test.tsx`. Story: `Form/Button/Paper`.
 
 ## Underlined label
 

@@ -17,6 +17,25 @@ describe('revealBy', () => {
   ])('moves a field %s', (_name, field, by) => {
     expect(revealBy(field, box)).toBe(by);
   });
+
+  it.each([
+    ['over the top, with that room above it', { top: 20, height: 40 }, -60],
+    ['in view already, closer to the top than the room', { top: 66, height: 40 }, 0],
+    ['taller than the box, with that room over its top', { top: 100, height: 300 }, 20],
+    ['taller than the box, never further down than it is', { top: 70, height: 300 }, 0],
+  ])('keeps the room a caller asks for: a field %s', (_name, field, by) => {
+    expect(revealBy(field, box, 16)).toBe(by);
+  });
+
+  it.each([
+    ['under the foot, with that room below it', { top: 200, height: 40 }, 80],
+    ['in view, closer to the foot than the room', { top: 130, height: 40 }, 10],
+    ['in view, with that room below it', { top: 120, height: 40 }, 0],
+    ['over the top, by the air there', { top: 20, height: 40 }, -52],
+    ['taller than the box, by its top', { top: 100, height: 300 }, 36],
+  ])('keeps the room a caller asks for below: a field %s', (_name, field, by) => {
+    expect(revealBy(field, box, undefined, 24)).toBe(by);
+  });
 });
 
 afterEach(() => {

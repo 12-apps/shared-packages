@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { FEW_SEEDS, READS_FOR_SURE } from '../../../../tokens/__tests__/any-seed';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { alpha, blend, decomposeColor, isReadable } from '../../../../tokens/color';
+import { paintedOver } from '../../../../tokens/hold-contrast';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
+import { meterPaints, pillPaint } from '../../../form/PasswordStrength/PasswordStrength.look';
 
 /** One word on the screen: its ink, and the colour under it. */
 export interface Word {
@@ -84,6 +86,10 @@ const faultsIn = (words: readonly Word[], asked: number): string[] =>
 
 const inksOf = (words: readonly Word[]): string[] => words.map(({ text, ink }) => `${text}: ${ink}`);
 
+/** The words `PasswordStrength` holds on its paper, which lets the fill through: its headings, its tips, and the one on its pill. */
+const PILL_WORD = 'Muito fraca';
+const isHeldWord = ({ text }: Word): boolean => [PILL_WORD, 'Força da senha', 'Requisitos:', 'Sugestões:'].includes(text) || text.startsWith('• ');
+
 const BRANDS = [undefined, '#d8337b', '#e1276d', '#6465f1', ...FEW_SEEDS] as const;
 const THEMES = (['light', 'dark'] as const).flatMap((mode) => [4.5, 3.5].flatMap((brand) => BRANDS.map((primary) => [mode, brand, primary ?? 'default', primary] as const)));
 
@@ -131,7 +137,27 @@ export function fillWordsCases({ name, boxed, labels, words, papers, foreign }: 
         const theme = createUiTheme({ mode, palette: { primary } });
         const onFill = drawnFor(theme, papers[part], { bg: 'primary' });
         expect(onFill.length).toBeGreaterThan(0);
-        expect(inksOf(onFill), `${mode}, ${primary}`).toEqual(inksOf(drawnFor(theme, papers[part])));
+        expect(inksOf(onFill.filter((word) => !isHeldWord(word))), `${mode}, ${primary}`).toEqual(inksOf(drawnFor(theme, papers[part]).filter((word) => !isHeldWord(word))));
+      }
+    });
+
+    it.each(THEMES)('the held words of PasswordStrength read on its paper as painted, in the ink of the page where that one does: %s, %s, %s', (mode, brand, _, primary) => {
+      const theme = createUiTheme({ mode, contrast: { brand }, ...(primary && { palette: { primary } }) });
+      const heldWords = (fill?: Fill): Word[] => drawnFor(theme, papers.PasswordStrength, fill).filter(isHeldWord);
+      const onPage = heldWords();
+      for (const bg of ['primary', 'danger'] as const) {
+        const paper = paintedOver(meterPaints(theme).flat(), [theme.palette[bg].main]);
+        const pill = [...paper, ...paintedOver([pillPaint(theme, theme.palette.danger).wash], paper)];
+        const onFill = heldWords({ bg });
+        // The three headings, the pill, and at least one tip.
+        expect(onFill.length).toBeGreaterThan(4);
+        expect(onFill.map(({ text }) => text)).toEqual(onPage.map(({ text }) => text));
+        onFill.forEach(({ text, ink }, at) => {
+          const reads = (shade: string): number => Math.min(...(text === PILL_WORD ? pill : paper).map((ground) => exactSeen(shade, ground)));
+          const pageInk = onPage[at]?.ink ?? '';
+          expect(reads(ink), `${bg}, ${text}`).toBeGreaterThanOrEqual(4.5);
+          if (reads(pageInk) >= 4.5) expect(ink, `${bg}, ${text}`).toBe(pageInk);
+        });
       }
     });
 

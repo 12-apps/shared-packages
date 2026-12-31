@@ -4,6 +4,7 @@ import type { ProgressBaseProps } from './Progress.base';
 
 export type {
   ProgressBaseProps,
+  ProgressDiameter,
   ProgressSize,
   ProgressTrackColor,
   ProgressVariant,

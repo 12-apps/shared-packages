@@ -4,7 +4,8 @@ import { scrim } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { dynamicViewportHeight } from '../../../utils/viewport';
 import { DIALOG_ELEVATION, PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
-import type { ModalPanelRole, PanelMaxWidth, PanelSize, PanelWidth } from './StackedModal.types';
+import { contentInset, type PanelFrame } from './StackedModal.content';
+import type { ModalPanelRole, PanelFullFrom, PanelMaxWidth, PanelSize, PanelWidth } from './StackedModal.types';
 
 /** Props that drive the panel's look but must not reach the DOM. */
 export interface PanelStyleProps {
@@ -14,7 +15,7 @@ export interface PanelStyleProps {
   rtl?: boolean;
   customMaxWidth?: PanelMaxWidth;
   panelSize?: PanelSize;
-  panelWidth?: PanelWidth;
+  panelWidth?: PanelWidth | PanelFullFrom;
 }
 
 /** Style-only props, filtered out before they can land on a DOM node. */
@@ -142,6 +143,28 @@ const exactPrimaryPanelStyles = (theme: Theme, exact: PanelWidth): CSSObject => 
   };
 };
 
+/** The `panelWidth` that states a width of its own; one with only `fullFrom` keeps the `size` steps. */
+const exactWidth = (width?: PanelWidth | PanelFullFrom): PanelWidth | undefined =>
+  width && 'share' in width ? width : undefined;
+
+/**
+ * `fullFrom`: the whole screen from a viewport width AND height, in the theme's breakpoint unit.
+ * Written last, over the `size` steps and the contract animation, whose end is
+ * narrower than this panel.
+ */
+const fullFromStyles = (theme: Theme, { modalRole, panelWidth: width }: PanelStyleProps): CSSObject => {
+  if (modalRole !== 'primary' || !width?.fullFrom) return {};
+  const { widthPx, heightPx } = width.fullFrom;
+  const { up, unit = 'px' } = theme.breakpoints;
+  return {
+    [`${up(widthPx)} and (min-height:${heightPx}${unit})`]: {
+      width: '100%',
+      maxWidth: '100%',
+      animation: 'none',
+    },
+  };
+};
+
 /** Panels below the top one expand to full width, producing the GTM stacking effect. */
 const secondaryPanelStyles = (): CSSObject => ({
   width: '100vw !important',
@@ -219,11 +242,13 @@ const panelBaseStyles = (theme: Theme): CSSObject => ({
 
 const panelStyles = (theme: Theme, props: PanelStyleProps): CSSObject => {
   const capPx = cap(props.customMaxWidth);
+  const exact = exactWidth(props.panelWidth);
   return {
     ...panelBaseStyles(theme),
-    ...rolePanelStyles(theme, props.modalRole, capPx, props.panelSize, props.panelWidth),
+    ...rolePanelStyles(theme, props.modalRole, capPx, props.panelSize, exact),
     ...glassStyles(theme, props.glass, props.modalRole),
-    ...animationStyles(props.isAnimating, props.modalRole, props.panelSize, props.panelWidth),
+    ...animationStyles(props.isAnimating, props.modalRole, props.panelSize, exact),
+    ...fullFromStyles(theme, props),
   };
 };
 
@@ -239,11 +264,11 @@ export const dialogRootStyles = (theme: Theme, props: PanelStyleProps): CSSObjec
   ...KEYFRAMES,
 });
 
-export const titleStyles = (theme: Theme, rtl?: boolean): CSSObject => ({
+export const titleStyles = (theme: Theme, rtl?: boolean, gutter?: number): CSSObject => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  padding: theme.spacing(2, 2.5),
+  padding: gutter === undefined ? theme.spacing(2, 2.5) : theme.spacing(gutter),
   borderBottom: `1px solid ${theme.palette.divider}`,
   direction: rtl ? 'rtl' : 'ltr',
 });
@@ -275,8 +300,9 @@ export const loadingOverlayStyles = (theme: Theme): CSSObject => ({
   zIndex: 9999,
 });
 
-export const modalContentStyles = (theme: Theme): CSSObject => ({
-  padding: theme.spacing(3),
+export const modalContentStyles = (theme: Theme, frame: PanelFrame = {}): CSSObject => ({
+  padding: theme.spacing(contentInset(frame).all),
+  ...(frame.fillContent ? { paddingBottom: 0, height: '100%', boxSizing: 'border-box' } : {}),
   // MUI's DialogContent defaults to `overflow-y: auto`, but inside a panel it is
   // NOT the element that scrolls — ModalBody above it is, and this box always
   // ends up exactly as tall as its own content. A scroll container that never

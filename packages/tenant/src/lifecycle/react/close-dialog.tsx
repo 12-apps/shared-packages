@@ -13,7 +13,7 @@ import { Alert } from '@12-apps/ui/data-display/Alert';
 import { AlertDialog } from '@12-apps/ui/data-display/AlertDialog';
 import { Input } from '@12-apps/ui/form/Input';
 import { Textarea } from '@12-apps/ui/form/Textarea';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
 
 import { useClosingConfig } from './context';
 import type { TenantLifecycleCopy } from './copy';
@@ -88,7 +88,7 @@ export function CloseDialog({ name, copy, onConfirm, onCancel }: CloseDialogProp
       onClose={() => !held && onCancel()}
       data-testid={`close-${word}-dialog`}
     >
-      <Stack spacing={1.5}>
+      <Box direction="column" gap={1.5}>
         <UndoNote text={copy.dialogUndo} dataTestId={`close-${word}-undo`} />
         <Textarea
           label={copy.reasonLabel}
@@ -118,7 +118,7 @@ export function CloseDialog({ name, copy, onConfirm, onCancel }: CloseDialogProp
         />
         <PinFields pin={pin} />
         {error ? <Alert variant="danger" description={error} dataTestId={`close-${word}-error`} /> : null}
-      </Stack>
+      </Box>
     </AlertDialog>
   );
 }

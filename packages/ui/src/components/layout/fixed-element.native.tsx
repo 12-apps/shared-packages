@@ -6,6 +6,7 @@ import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layo
 import { useMaxHeight } from './Box/box-max-height.native';
 import { cornerStyle, elevationOf, remGapStyle } from './Box/Box.native';
 import { BOX_INERT_OPACITY, type BoxBaseProps } from './Box/Box.base';
+import type { BoxGroupProps } from './Box/box-group-props';
 import type { WithCorner } from './Box/Box.types.native';
 import { resolveTestId } from '../../platform/test-id';
 import { useUiTheme } from '../../provider/use-ui-theme.native';
@@ -13,10 +14,11 @@ import { useUiTheme } from '../../provider/use-ui-theme.native';
 /**
  * The `Box` props a native control cannot honour: a `Pressable`, a
  * `TextInput` and an `Image` lay out no grid of cells, hold no scroller and
- * are no container. Nor do they take a `Box`'s `flow` and `plain`. Put a `Box`
- * around or inside it for those.
+ * are no container. Nor do they take a `Box`'s `flow` and `plain`, or what a
+ * box says of the pointer and of its children as a group. Put a `Box` around
+ * or inside it for those.
  */
-export type BoxOnlyProps = 'columns' | 'rows' | 'autoRows' | 'container' | 'scroll' | 'flow' | 'plain';
+export type BoxOnlyProps = 'columns' | 'rows' | 'autoRows' | 'container' | 'scroll' | 'flow' | 'plain' | keyof BoxGroupProps;
 
 /** The `aria-*` React Native reads on a device; every other one is the browser's alone. */
 const DEVICE_ARIA = new Set([

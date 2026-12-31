@@ -1,4 +1,4 @@
-export type { StageFailReason, StageFit, StageProvider } from './MediaStage.base';
+export type { StageFailReason, StageFit, StageProvider, StageShape } from './MediaStage.base';
 import type { MediaStageBaseProps, StageEmbedBaseProps, StageImageBaseProps, StageVideoBaseProps } from './MediaStage.base';
 
 /** The native stage: a `View`. */

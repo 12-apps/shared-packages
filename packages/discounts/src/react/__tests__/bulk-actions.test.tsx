@@ -191,6 +191,14 @@ describe("running a batch", () => {
   });
 });
 
+/**
+ * Each case opens `BulkExtendDialog`, a `UsableModal` whose surface is a lazily imported chunk behind a `Suspense`
+ * with no fallback: the first open in a worker waits for that import, which on a loaded runner ran past `findBy`'s
+ * 1 s default (sp#1799, 2026-12-31). Every case's first wait on the dialog takes the bound the sibling suites use
+ * (create-requested.test.tsx, FUT-5685), since whichever case runs first pays for the import.
+ */
+const SURFACE_LOADED = { timeout: 10_000 };
+
 describe("Estender validade…", () => {
   function open(bulk: ReturnType<typeof vi.fn>): { settled: Promise<unknown> } {
     render(<Probe api={apiWith(bulk)} refresh={() => {}} />);
@@ -203,7 +211,7 @@ describe("Estender validade…", () => {
 
   it("opens a dialog with the two ways on ONE row of equal parts", async () => {
     open(vi.fn());
-    const group = await screen.findByTestId("bulk-extend-mode");
+    const group = await screen.findByTestId("bulk-extend-mode", {}, SURFACE_LOADED);
     const buttons = group.querySelectorAll("button");
     expect([...buttons].map((button) => button.textContent)).toEqual(["+ dias", "Nova data"]);
     expect(screen.getByText("Estender validade de 3 descontos")).toBeTruthy();
@@ -213,7 +221,7 @@ describe("Estender validade…", () => {
   it("sends +N dias for every selected discount and settles the selection", async () => {
     const bulk = vi.fn().mockResolvedValue({ ok: true, data: { ...resultOf([row("d0")]), operation: "extendWindow" } });
     const { settled } = open(bulk);
-    const days = (await screen.findByTestId("bulk-extend-days")) as HTMLInputElement;
+    const days = (await screen.findByTestId("bulk-extend-days", {}, SURFACE_LOADED)) as HTMLInputElement;
     fireEvent.change(days, { target: { value: "10" } });
     await act(async () => {
       fireEvent.click(screen.getByTestId("discount-bulk-extend-confirm"));
@@ -225,7 +233,7 @@ describe("Estender validade…", () => {
   it("sends a new date as an ISO day", async () => {
     const bulk = vi.fn().mockResolvedValue({ ok: true, data: { ...resultOf([row("d0")]), operation: "extendWindow" } });
     const { settled } = open(bulk);
-    fireEvent.click(await screen.findByText("Nova data"));
+    fireEvent.click(await screen.findByText("Nova data", {}, SURFACE_LOADED));
     const date = (await screen.findByTestId("bulk-extend-date")) as HTMLInputElement;
     fireEvent.change(date, { target: { value: "31122026" } });
     expect(date.value).toBe("31/12/2026");
@@ -239,7 +247,7 @@ describe("Estender validade…", () => {
   it("refuses an unfinished or impossible date, and zero days, before sending", async () => {
     const bulk = vi.fn();
     open(bulk);
-    const days = (await screen.findByTestId("bulk-extend-days")) as HTMLInputElement;
+    const days = (await screen.findByTestId("bulk-extend-days", {}, SURFACE_LOADED)) as HTMLInputElement;
     fireEvent.change(days, { target: { value: "" } });
     fireEvent.click(screen.getByTestId("discount-bulk-extend-confirm"));
     expect(await screen.findByText(COPY.bulk.daysRequired)).toBeTruthy();
@@ -256,12 +264,12 @@ describe("Estender validade…", () => {
     act(() => {
       void (action("bulk-extend").onSelect(items(1)) as Promise<unknown>).catch(() => {});
     });
-    expect(await screen.findByText("Estender validade de 1 desconto")).toBeTruthy();
+    expect(await screen.findByText("Estender validade de 1 desconto", {}, SURFACE_LOADED)).toBeTruthy();
   });
 
   it("states the rule of the mode it is in: the date rule under Nova data, the counting rule under + dias", async () => {
     open(vi.fn());
-    expect((await screen.findByTestId("bulk-extend-hint")).textContent).toBe(COPY.bulk.extendHintDays);
+    expect((await screen.findByTestId("bulk-extend-hint", {}, SURFACE_LOADED)).textContent).toBe(COPY.bulk.extendHintDays);
     fireEvent.click(screen.getByText("Nova data"));
     expect((await screen.findByTestId("bulk-extend-hint")).textContent).toBe(COPY.bulk.extendHintDate);
   });
@@ -269,7 +277,7 @@ describe("Estender validade…", () => {
   it("refuses a date before today in the dialog, before saving", async () => {
     const bulk = vi.fn();
     open(bulk);
-    fireEvent.click(await screen.findByText("Nova data"));
+    fireEvent.click(await screen.findByText("Nova data", {}, SURFACE_LOADED));
     fireEvent.change(await screen.findByTestId("bulk-extend-date"), { target: { value: "01012000" } });
     fireEvent.click(screen.getByTestId("discount-bulk-extend-confirm"));
     expect(await screen.findByText(COPY.bulk.datePast)).toBeTruthy();
@@ -279,7 +287,7 @@ describe("Estender validade…", () => {
   it("puts the cursor in the days field and Enter confirms", async () => {
     const bulk = vi.fn().mockResolvedValue({ ok: true, data: { ...resultOf([row("d0")]), operation: "extendWindow" } });
     const { settled } = open(bulk);
-    const days = (await screen.findByTestId("bulk-extend-days")) as HTMLInputElement;
+    const days = (await screen.findByTestId("bulk-extend-days", {}, SURFACE_LOADED)) as HTMLInputElement;
     await waitFor(() => expect(document.activeElement).toBe(days));
     await act(async () => {
       fireEvent.keyDown(days, { key: "Enter" });
@@ -290,7 +298,7 @@ describe("Estender validade…", () => {
 
   it("keeps the selection when cancelled: the action's promise rejects", async () => {
     const { settled } = open(vi.fn());
-    fireEvent.click(await screen.findByTestId("discount-bulk-extend-cancel"));
+    fireEvent.click(await screen.findByTestId("discount-bulk-extend-cancel", {}, SURFACE_LOADED));
     await expect(settled).rejects.toThrow("cancelled");
     await waitFor(() => expect(screen.queryByTestId("bulk-extend-mode")).toBeNull());
   });
@@ -392,7 +400,7 @@ describe("round 1 fixes (FUT-4420)", () => {
       settled = action("bulk-extend").onSelect(items(2)) as Promise<unknown>;
     });
     await act(async () => {
-      fireEvent.click(await screen.findByTestId("discount-bulk-extend-confirm"));
+      fireEvent.click(await screen.findByTestId("discount-bulk-extend-confirm", {}, SURFACE_LOADED));
       await settled;
     });
     await waitFor(() => expect(latestSlot!.state.phase).toBe("failed"));
@@ -443,7 +451,7 @@ describe("round 1 fixes (FUT-4420)", () => {
       settled = action("bulk-extend").onSelect(items(2)) as Promise<unknown>;
     });
     await act(async () => {
-      fireEvent.click(await screen.findByTestId("discount-bulk-extend-confirm"));
+      fireEvent.click(await screen.findByTestId("discount-bulk-extend-confirm", {}, SURFACE_LOADED));
       await settled;
     });
     await waitFor(() => expect(latestSlot!.state.phase).toBe("done"));

@@ -3,6 +3,7 @@
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - A crumb with an `href` moves through the host's `NavigationProvider`, as `Link` does, and an address outside the app goes to the host's opener or the OS; the web draws a plain anchor and the browser follows it. A trail whose crumbs have only `onClick` needs no provider. `onClick` runs first, and `event.preventDefault()` cancels the move.
+- A crumb with neither an `href` nor an `onClick` is plain text, and disabled in the menu of hidden crumbs; the web draws a link to `#`.
 - An `href` a link may not open (`javascript:`, an app's own scheme) runs `onClick` and moves nowhere; the web hands it to the browser as given.
 - The hidden crumbs open in the native `DropdownMenu` (a `Modal`), named "show more" from `copy`, instead of the web's floating box; Escape, the Android Back button and a press outside close it.
 - One separator follows the collapse button. The web draws two there: its own and MUI's.

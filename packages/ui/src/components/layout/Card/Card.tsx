@@ -19,8 +19,11 @@ import {
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
 import { cardStyles } from './Card.styles';
+import { withHalo } from './card-halo';
 import { OnPage } from '../../../platform/on-page';
+import { useUiTheme } from '../../../provider/use-ui-theme';
 import { rem } from '../../../tokens/relative';
+import type { UiTheme } from '../../../tokens/theme';
 import { wordInside } from '../../../tokens/words-on-fill';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -115,6 +118,8 @@ interface CardAccentArgs extends CardAccentOptions {
   accent: CardAccent | undefined;
   surface: CardSurface | undefined;
   overflow: CardProps['overflow'];
+  halo: CardProps['halo'];
+  uiTheme: UiTheme;
 }
 
 /** The look the accent (or a plain dashed border) writes over the variant's. */
@@ -125,13 +130,14 @@ function overLook(theme: Theme, look: CardLook, { accent, surface, side, dashed 
 
 /**
  * The card's `sx`, one object as before the accent: the variant, the accent
- * look over it, then the caller's keys spread last, so a caller's key (its
+ * look over it, a `halo` over both, then the caller's keys spread last, so a caller's key (its
  * `&:hover` included) replaces the library's whole (FUT-7008 R1 B1). A
  * function or array `sx` has no keys to spread, so it is written after.
  */
 function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: CardProps['sx']): SxProps<Theme> {
   const over = overLook(theme, look, accentArgs);
-  const base = { ...look, ...over, ...(accentArgs.overflow ? { overflow: accentArgs.overflow } : null) };
+  const own = { ...look, ...over, ...(accentArgs.overflow ? { overflow: accentArgs.overflow } : null) };
+  const base = accentArgs.halo ? withHalo(own, accentArgs.halo, theme, accentArgs.uiTheme) : own;
   if (sx === undefined || sx === null) return base as SxProps<Theme>;
   if (typeof sx === 'function') return [base, sx] as SxProps<Theme>;
   if (Array.isArray(sx)) return [base, ...sx] as SxProps<Theme>;
@@ -162,14 +168,14 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     hoverScale: _hoverScale,
     accent,
     accentSide,
-    dashed,
-    surface,
+    dashed, halo, surface,
     overflow,
     as,
     ...restProps
   } = resolveCardProps(rawProps);
 
   const theme = useTheme();
+  const uiTheme = useUiTheme();
   // Every spelling of the test id the shared contract allows, mapped to the one
   // the DOM reads, and stripped from what is spread — `testID` is React
   // Native's name for it and is not a DOM attribute. The native `Card` does the
@@ -180,7 +186,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
-  const paint = cardGround({ variant, accent, surface }, theme.palette.mode);
+  const paint = cardGround({ variant, accent, surface }, theme.palette.mode, [theme.palette.primary.main, theme.palette.secondary.main]);
   const ink = wordInside(theme, paint);
 
   return (
@@ -196,7 +202,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           opacity: loading ? CARD_LOADING.opacity : 1,
           pointerEvents: loading ? 'none' : 'auto',
         },
-        theme, { accent, surface, side: accentSide, dashed, overflow }, sx,
+        theme, { accent, surface, side: accentSide, dashed, overflow, halo, uiTheme }, sx,
       )}
       component={as}
       {...props}

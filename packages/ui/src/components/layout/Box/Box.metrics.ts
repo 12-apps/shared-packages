@@ -14,8 +14,16 @@ export const BOX_DONE_RING = {
 /** `transition`: one named change, the properties it eases and for how long (web; native draws the end state at once). */
 export const BOX_TRANSITION = {
   durationMs: 200,
-  properties: { colors: ['border-color', 'background-color'], spacing: ['padding'], filter: ['filter'] },
+  properties: {
+    colors: ['border-color', 'background-color'],
+    spacing: ['padding'],
+    filter: ['filter'],
+    lift: ['border-color', 'background-color', 'box-shadow', 'transform'],
+  },
 } as const;
+
+/** `hover.lift`: how far up the box is drawn, in px, and the step of the theme's shadows under it. */
+export const BOX_LIFT = { rise: 3, elevation: 3 } as const;
 
 /** `shadow`: each step's drop, blur and strength of the black, straight down, in px. */
 export const BOX_SHADOW = {

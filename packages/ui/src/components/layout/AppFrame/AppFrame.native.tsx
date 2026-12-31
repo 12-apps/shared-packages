@@ -3,6 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { endRoomPx, spacingAt } from './AppFrame.base';
 import { APP_FRAME_GUTTER } from './AppFrame.metrics';
+import { AppFrameEndGutter } from './app-frame-end-gutter.native';
 import type {
   AppFrameColumnProps,
   AppFrameMainProps,
@@ -89,15 +90,18 @@ function AppFrameMain({ children, as: _as, p = APP_FRAME_GUTTER, endRoom, ...ids
   const { refreshControl, inside } = useScrollerRefresh();
   const testID = resolveTestId(ids);
   const gutter = theme.spacing(spacingAt(p, width));
+  const endGutter = Math.max(gutter, endRoomPx(endRoom));
   return (
     <View testID={testID} style={styles.main}>
       <FieldScrollView
         refreshControl={refreshControl}
         style={styles.scroller}
-        contentContainerStyle={[styles.content, { padding: gutter, paddingEnd: Math.max(gutter, endRoomPx(endRoom)) }]}
+        contentContainerStyle={[styles.content, { padding: gutter, paddingEnd: endGutter }]}
         testID={testID ? `${testID}-viewport` : undefined}
       >
-        <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>
+        <AppFrameEndGutter.Provider value={endGutter}>
+          <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>
+        </AppFrameEndGutter.Provider>
       </FieldScrollView>
     </View>
   );

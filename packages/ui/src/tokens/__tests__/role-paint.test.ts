@@ -1,13 +1,14 @@
 /** `../role-paint` (FUT-8240), on the `UiTheme` both renderers read: a solved token is returned as it is, an unsolved role is painted as before. */
+import { getOverlayAlpha } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { solveBrandPalette } from '../brand-palette';
 import { alpha, blend, getContrastRatio } from '../color';
-import { resolveContrast } from '../contrast.core';
 import {
   pressedGround,
   roleBannerLine,
   roleBannerWash,
+  roleDial,
   roleGradient,
   roleHalo,
   roleLine,
@@ -18,7 +19,10 @@ import {
   roleWash,
   roleWashWord,
   roleWord,
+  roleWordOnWash,
+  roleWordOver,
 } from '../role-paint';
+import { DIALOG_LIFT, dialogPaper } from '../dialog-paper';
 import { paintedOver } from '../hold-contrast';
 import { createUiTheme } from '../theme';
 import { channelShift, exactSeen } from './measure';
@@ -103,9 +107,14 @@ describe('what a role is painted as', () => {
         expect(roleGradient(135, ...stops)).toBe(`linear-gradient(135deg, ${stops[0]}, ${stops[1]})`);
         for (const ground of paintedOver(stops, [background.paper, background.default])) {
           const [word] = paintedOver([words.primary], [ground]);
-          expect(getContrastRatio(word as string, ground)).toBeGreaterThanOrEqual(text);
+          expect(exactSeen(word as string, ground)).toBeGreaterThanOrEqual(text);
         }
       }
+    });
+
+    it('fills a dial up to its share of the turn and leaves the rest in the other colour', () => {
+      const [fill, rest] = [roleMark(solved, solved.palette.primary), solved.palette.background.paper];
+      expect(roleDial(50, fill, rest)).toBe(`conic-gradient(${fill} 0deg 180deg, ${rest} 180deg 360deg)`);
     });
 
     it('draws the halo in the mark of a solved role, and in the main of an unsolved one', () => {
@@ -115,30 +124,48 @@ describe('what a role is painted as', () => {
       // What the focused control draws beside it is the line that marks focus.
       for (const theme of [solved, unsolved]) {
         for (const ground of [theme.palette.background.paper, theme.palette.background.default]) {
-          expect(getContrastRatio(roleMark(theme, theme.palette.primary), ground)).toBeGreaterThanOrEqual(3);
+          expect(exactSeen(roleMark(theme, theme.palette.primary), ground)).toBeGreaterThanOrEqual(3);
         }
       }
     });
   });
 
-  it.each(CASES)('takes the solved ground, and else what the caller painted there: $primary, $mode, text at $text', ({ mode, text, primary }) => {
-    const contrast = { text };
-    const solved = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast }) });
-    const unsolved = createUiTheme({ mode, contrast, palette: { primary } });
-    const { nonText } = resolveContrast(solved.contrast);
-    for (const name of STATUSES) {
-      const role = solved.palette[name];
-      const disc = roleBannerWash(role, 1, role.light);
-      expect(disc).toBe(role.ground);
-      expect(roleBannerWash(unsolved.palette[name], 1, unsolved.palette[name].light)).toBe(unsolved.palette[name].light);
-      // A glyph and its disc, whole and faded together over the page and the card, as `ErrorState` draws them.
-      for (const under of [solved.palette.background.default, solved.palette.background.paper]) {
-        for (const share of [1, 0.9]) {
-          const [glyph, ground] = [roleMark(solved, role), disc].map((color) => blend(under, color, share)) as [string, string];
-          expect(getContrastRatio(glyph, ground)).toBeGreaterThanOrEqual(nonText);
+  describe.each(CASES)('a word over a lifted paper: $primary, $mode, text at $text', ({ mode, text, primary }) => {
+    const solved = createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) });
+    const unsolved = createUiTheme({ mode, contrast: { text }, palette: { primary } });
+
+    it('holds the word on its own tint, over the page and the card, and keeps a solved one', () => {
+      for (const theme of [solved, unsolved]) {
+        const { background } = theme.palette;
+        for (const name of [...BRANDS, ...STATUSES]) {
+          const role = theme.palette[name];
+          const word = roleWordOnWash(theme, role, 0.1);
+          if (theme === solved) expect(word).toBe(roleWashWord(role));
+          for (const ground of paintedOver([roleWash(role, 0.1)], [background.paper, background.default])) {
+            expect(exactSeen(word, ground)).toBeGreaterThanOrEqual(text);
+          }
         }
       }
-    }
+    });
+
+    it('keeps an ink that reads there, and moves the others until they do', () => {
+      for (const theme of [solved, unsolved]) {
+        const ground = dialogPaper(theme);
+        for (const name of [...BRANDS, ...STATUSES]) {
+          const role = theme.palette[name];
+          const word = roleWordOver(theme, role, ground);
+          expect(exactSeen(word, ground)).toBeGreaterThanOrEqual(text);
+          if (getContrastRatio(roleWord(role), ground) >= text + 0.01) expect(word).toBe(roleWord(role));
+        }
+      }
+    });
+  });
+
+  it('lifts a dark dialog by what MUI lays over it, and a light one by nothing', () => {
+    expect(DIALOG_LIFT).toBe(Number(getOverlayAlpha(24)));
+    const { palette } = createUiTheme();
+    expect(dialogPaper({ palette, mode: 'light' })).toBe(palette.background.paper);
+    expect(dialogPaper({ palette: { mode: 'dark', background: { paper: 'var(--paper)' } } })).toBe('var(--paper)');
   });
 
   it('keeps the main of a role that states nothing else, and of one no ratio can be read from', () => {

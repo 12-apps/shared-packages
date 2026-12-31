@@ -1,7 +1,7 @@
 import type { ChipColor, ChipVariant } from './Chip.base';
 import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from './Chip.metrics';
 import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
-import type { UiContrast } from '../../../tokens/contrast.core';
+import type { ContrastLevel } from '../../../tokens/contrast.core';
 import { isTranslucent } from '../../../tokens/hold-contrast';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { remember } from '../../../tokens/remember';
@@ -53,7 +53,7 @@ const roleOf = ({ palette }: ChipTheme, color: ChipColor): (PaintedRole & FillRo
   color === 'neutral' ? undefined : (palette as Roles)[color === 'danger' && 'error' in palette ? 'error' : color];
 
 /** `ink` held where a chip stands, over the ground it paints itself. */
-const held = (theme: ChipTheme, ink: string, as: keyof UiContrast, ground: string | undefined): string => {
+const held = (theme: ChipTheme, ink: string, as: ContrastLevel, ground: string | undefined): string => {
   const { mode, text, background, action } = theme.palette;
   const source = { mode, text, paper: background.paper, page: background.default, washes: [action.hover, action.selected], under: ground, theme };
   return heldOnFill(theme, holdOnWash(ink, source, as), ground);

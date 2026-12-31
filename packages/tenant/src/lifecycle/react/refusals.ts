@@ -32,6 +32,11 @@ export interface TenantRefusalConfig {
   toast: TenantToast;
   /** Leave for a full path of the app (`(path) => window.location.assign(path)`): the toast's way out and the switch. */
   navigate: (path: string) => void;
+  /**
+   * The path on screen, for the toast's way to the close page. Unset, the browser's address; a device
+   * has none, so there a host that leaves it out gets the toast with no way out.
+   */
+  currentPath?: () => string;
   /** The noun the host's test ids carry (`close-<word>-dialog`, `<word>-gone-screen`). */
   testIdWord: string;
 }
@@ -50,6 +55,9 @@ export interface RefusalReaders {
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+/** The browser's address, or nothing on a device. */
+const addressPath = (): string => (typeof location === 'undefined' ? '' : location.pathname);
 
 const WATCH_FLAG = '__tenantReadOnlyWatch';
 
@@ -72,7 +80,7 @@ export function makeRefusalReaders(config: TenantRefusalConfig): RefusalReaders 
 
   /** The tenant slug of the app path the person is on, for the toast's way out. */
   function slugOnScreen(): string | null {
-    return slugPattern.exec(`${window.location.pathname}/`)?.[1] ?? null;
+    return slugPattern.exec(`${(config.currentPath ?? addressPath)()}/`)?.[1] ?? null;
   }
 
   function raiseReadOnly(message: string, words: { seeClosing: string }): void {

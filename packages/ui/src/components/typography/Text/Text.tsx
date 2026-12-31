@@ -27,6 +27,7 @@ import {
 import { inkOf } from './Text.ink';
 import type { TextBelow, TextFamily, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { inLine, keepsWhole, saidBy, useWordsAround } from '../../../platform/words-around';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -74,17 +75,18 @@ const fontSizeFor = (theme: Theme, size: TextSize | undefined): string | undefin
 
 const WEIGHT_MAP: Record<string, number> = TEXT_WEIGHTS;
 
+/** The props of `Text` that draw. Each is named here once: what the styles read is kept off the element. */
+const DRAWN = [
+  'variant', 'color', 'ink', 'noWrap', 'wrapAnywhere', 'preserveLines', 'weight', 'italic', 'underline', 'strikethrough', 'fade',
+  'align', 'family', 'tabularNums', 'tracking', 'lineHeight', 'truncate', 'lines', 'balance', 'transition', 'below',
+] as const satisfies readonly (keyof TextProps)[];
+
 /**
- * What the styles read: the props of `Text` that draw, by their own names but
- * for `size`. It travels as `textStep`: a type step, or a design px, which the
- * styles turn into rem, never a length they write as it came.
+ * What the styles read: those props by their own names, and `size`. It travels
+ * as `textStep`: a type step, or a design px, which the styles turn into rem,
+ * never a length they write as it came.
  */
-type TextLook = { textStep?: TextSize } & Pick<
-  TextProps,
-  | 'variant' | 'color' | 'ink' | 'noWrap' | 'wrapAnywhere' | 'preserveLines' | 'weight' | 'italic' | 'underline'
-  | 'strikethrough' | 'fade' | 'align' | 'family' | 'tabularNums' | 'tracking' | 'lineHeight' | 'truncate' | 'lines'
-  | 'balance' | 'transition' | 'below'
->;
+type TextLook = { textStep?: TextSize; wholeWords?: boolean } & Pick<TextProps, (typeof DRAWN)[number]>;
 
 // underline and strikethrough combine into one declaration rather than one
 // winning over the other.
@@ -101,7 +103,7 @@ type VariantStyles = CSSObject & { fontSize?: string };
 const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
   color: getColorFromTheme(theme, a),
   ...whiteSpaceOf(a),
-  overflowWrap: a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
+  overflowWrap: a.wholeWords ? 'normal' : a.wrapAnywhere === true ? 'anywhere' : a.wrapAnywhere || undefined,
   fontSize: fontSizeFor(theme, a.textStep),
   lineHeight: a.lineHeight ?? stepFor(a.textStep)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],
@@ -226,9 +228,9 @@ const lineStyles = ({ tabularNums, tracking, truncate, lines: asked }: TextLook)
 const balanceStyles = (a: TextLook): CSSObject =>
   a.balance && !a.noWrap && !a.truncate ? { display: 'block', textWrap: 'balance' } : {};
 
-// Every value the styles read travels in one prop, so only one name is kept
-// off the element and none of them can reach it.
-const StyledText = styled(Typography, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: TextLook }>(({ theme, look }) => {
+// Every value the styles read travels in `look`; it and the props it is read
+// from stay off the element.
+const StyledText = styled(Typography, { shouldForwardProp: (prop) => ![...DRAWN, 'look'].includes(prop as string) })<{ look: TextLook }>(({ theme, look }) => {
   const { align } = look;
   // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
   // Alignment is a property of a line box, which the default `<span>` does not
@@ -245,52 +247,24 @@ const StyledText = styled(Typography, { shouldForwardProp: (prop) => prop !== 'l
 });
 
 export const Text = React.forwardRef<HTMLElement, TextProps>(
-  (
-    {
-      variant = 'body',
-      color = 'neutral',
-      size = 'md',
-      below,
-      weight = 'normal',
-      family,
-      as = 'span',
-      italic = false,
-      underline = false,
-      strikethrough = false,
-      fade,
-      align,
-      ink,
-      noWrap,
-      wrapAnywhere,
-      preserveLines,
-      tabularNums,
-      tracking,
-      lineHeight,
-      truncate,
-      lines,
-      balance,
-      transition,
-      children,
-      ...others
-    },
-    ref,
-  ) => {
+  (given, ref) => {
+    const around = useWordsAround();
+    const { as = 'span', size = 'md', children, ...others } = given;
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
-    const props = withoutTestIdProps(others);
+    // The drawing props go no further than `StyledText`, whose filter drops them.
+    const props: Omit<typeof others, (typeof DRAWN)[number]> = withoutTestIdProps(others);
+    const wholeWords = keepsWhole(others.wrapAnywhere, around);
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
-        look={{
-          variant, color, ink, noWrap, wrapAnywhere, preserveLines, textStep: size, weight, italic, underline, strikethrough, fade,
-          align, family, tabularNums, tracking, lineHeight, truncate, lines, balance, transition, below,
-        }}
+        look={{ ...others, ...saidBy(others, around), textStep: size, wholeWords }}
         {...(as && { as })}
         {...props}
       >
-        {children}
+        {inLine(around, children)}
       </StyledText>
     );
   },

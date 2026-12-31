@@ -15,13 +15,14 @@ import { useState, type JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { TenantFeatureView } from '../plan-wire';
 import type { PlanPageCopy } from './copy';
+import { SurfaceLink } from './surface-link';
 import type { ResolvedWebConfig } from './web-config';
 
 /**
@@ -56,10 +57,11 @@ function TenantSwitchLink({
   if (feature.reason !== 'disabled-by-tenant') return null;
   const location = config.switchLocation(feature.feature);
   if (location === null) return null;
-  const Link = config.LinkComponent;
   return (
     <Text as="div" size="sm" data-testid={`plan-switch-${feature.feature}`}>
-      <Link to={location.path}>{config.copy.planPage.openSwitch({ label: location.label })}</Link>
+      <SurfaceLink config={config} size="sm" to={location.path}>
+        {config.copy.planPage.openSwitch({ label: location.label })}
+      </SurfaceLink>
     </Text>
   );
 }
@@ -85,7 +87,7 @@ function FeatureDenial({
   config: ResolvedWebConfig;
 }): JSX.Element {
   return (
-    <Box sx={{ mt: 0.25 }}>
+    <Box mt={0.25}>
       <Text as="div" size="sm" color="secondary">
         {feature.note}
       </Text>
@@ -120,6 +122,13 @@ function hasSomethingToSay(feature: TenantFeatureView): boolean {
   return !feature.enabled || feature.requiredPlan !== null;
 }
 
+/**
+ * The room a name keeps beside its limit and chip, in px. A word wider than what
+ * it gets breaks inside it: the web keeps room for the longest word, Yoga has no
+ * such floor.
+ */
+const NAME_ROOM = 120;
+
 function FeatureRow({
   feature,
   config,
@@ -138,20 +147,24 @@ function FeatureRow({
   return (
     <Box
       data-testid={`plan-feature-${feature.feature}`}
-      sx={{ py: 1, borderBottom: '1px solid', borderColor: 'divider' }}
+      py={1}
+      bordered="bottom"
+      borderColor="divider"
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1.5,
-        }}
-      >
-        <Text as="span" size="sm" weight="medium">
-          {feature.description ?? feature.feature}
-        </Text>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      {/* A name with less than its room left keeps the line, and its limit and chip are drawn under it. */}
+      <Box direction="row" align="center" justify="between" wrap gap={1.5} rowGap={0.5}>
+        <Box
+          direction="column"
+          grow={1}
+          shrink={1}
+          basis={NAME_ROOM}
+          minWidth="min-content"
+        >
+          <Text as="span" size="sm" weight="medium">
+            {feature.description ?? feature.feature}
+          </Text>
+        </Box>
+        <Stack direction="row" gap={1} align="center" shrink={1} wrap>
           {ceiling === null ? null : (
             <Text as="span" size="sm" color="secondary">
               {ceiling}
@@ -254,9 +267,9 @@ function BlockedByPlan({
 }): JSX.Element {
   const copy = config.copy.planPage;
   return (
-    <Box sx={{ mt: 1.5 }} data-testid={`plan-blocked-${group.planKey ?? 'other'}`}>
+    <Box mt={1.5} data-testid={`plan-blocked-${group.planKey ?? 'other'}`}>
       {group.planLabel === null ? null : (
-        <Box sx={{ mb: 0.5 }}>
+        <Box mb={0.5}>
           {/* The sentence every one of these rows used to carry, said once.
               Keyed by the tier so a spec can name the group; the WORDS are
               still the host's `availableOn`, in the commercial name. */}
@@ -330,7 +343,7 @@ export function CurrentStatus({
   return (
     <Box>
       {headed ? <Heading level="h3">{copy.statusHeading}</Heading> : null}
-      <Box sx={{ mb: 1 }}>
+      <Box mb={1}>
         <Text as="div" color="secondary" size="sm">
           {copy.statusIntro}
         </Text>
@@ -359,16 +372,20 @@ export function CurrentStatus({
                 ))
             : null}
           {hidden === 0 ? null : (
-            <Box sx={{ mt: 1 }}>
-              <Button
-                variant="text"
-                size="sm"
-                onClick={() => setShowAll((was) => !was)}
-                aria-expanded={showAll}
-                data-testid="plan-status-toggle"
-              >
-                {showAll ? copy.statusShowBlocked : copy.statusShowAll({ count: hidden })}
-              </Button>
+            <Box direction="row" mt={1}>
+              {/* Shrinks to the row, so a device wraps large words instead of cutting them. */}
+              <Box direction="column" shrink={1} minWidth={0}>
+                <Button
+                  variant="text"
+                  size="sm"
+                  onClick={() => setShowAll((was) => !was)}
+                  aria-expanded={showAll}
+                  wrapLabel
+                  data-testid="plan-status-toggle"
+                >
+                  {showAll ? copy.statusShowBlocked : copy.statusShowAll({ count: hidden })}
+                </Button>
+              </Box>
             </Box>
           )}
         </>

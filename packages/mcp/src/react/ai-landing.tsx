@@ -1,19 +1,22 @@
 "use client";
 
-import BoltOutlinedIcon from "@mui/icons-material/BoltOutlined";
-import LanguageOutlinedIcon from "@mui/icons-material/LanguageOutlined";
-import LockOpenOutlinedIcon from "@mui/icons-material/LockOpenOutlined";
-import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
-
 import { Button } from "@12-apps/ui/form/Button";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import type { IconGlyph } from "@12-apps/ui/icons";
+import { GlyphIcon } from "@12-apps/ui/icons/GlyphIcon";
+import LanguageOutlined from "@12-apps/ui/icons/glyphs/LanguageOutlined";
+import LockOpenOutlined from "@12-apps/ui/icons/glyphs/LockOpenOutlined";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
+import { useCompact } from "@12-apps/ui/layout/useCompact";
+import { InlineText } from "@12-apps/ui/typography/InlineText";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { AiCapability } from "../guide";
 import type { AiCapabilitiesCopy, AiLandingCopy } from "./copy";
 import { AiCapabilities } from "./ai-capabilities";
+import { useCardRow } from "./card-columns";
 import { FeatureBadge, type FeatureBadgeItem } from "./feature-badge";
+import { BOLT, VERIFIED_USER } from "./glyphs";
 
 /**
  * The ICONS for the landing's reassurance strip, keyed by the copy's own ids.
@@ -23,19 +26,22 @@ import { FeatureBadge, type FeatureBadgeItem } from "./feature-badge";
  * file. An id the map does not know renders without an icon rather than
  * throwing — a host adding a fifth point should get its words on screen.
  */
-const TRUST_ICONS: Readonly<Record<string, React.JSX.Element>> = {
-  login: <LockOpenOutlinedIcon />,
-  install: <BoltOutlinedIcon />,
-  permissions: <VerifiedUserOutlinedIcon />,
-  surface: <LanguageOutlinedIcon />,
+const TRUST_ICONS: Readonly<Record<string, IconGlyph>> = {
+  login: LockOpenOutlined,
+  install: BOLT,
+  permissions: VERIFIED_USER,
+  surface: LanguageOutlined,
 };
 
 function trustBadges(trust: AiLandingCopy["trust"]): FeatureBadgeItem[] {
-  return trust.map((point) => ({
-    icon: TRUST_ICONS[point.id],
-    label: point.label,
-    caption: point.caption,
-  }));
+  return trust.map((point) => {
+    const glyph = TRUST_ICONS[point.id];
+    return {
+      icon: glyph && <GlyphIcon glyph={glyph} size={24} color="primary" />,
+      label: point.label,
+      caption: point.caption,
+    };
+  });
 }
 
 /** The single-column marketing hero: eyebrow + headline + description + CTA. */
@@ -47,30 +53,28 @@ function Hero({
   copy: AiLandingCopy;
 }): React.JSX.Element {
   return (
-    <Stack spacing={2.5} sx={{ maxWidth: 680 }}>
-      <Box
-        sx={{
-          color: "primary.main",
-          fontSize: 12,
-          fontWeight: 700,
-          letterSpacing: 1.2,
-          textTransform: "uppercase",
-        }}
+    <Stack gap={2.5} maxWidth="px(680)">
+      <Text
+        variant="overline"
+        size={12}
+        lineHeight={1.5}
+        weight="bold"
+        color="primary"
+        tracking={0.1}
+        as="div"
       >
         {copy.eyebrow}
-      </Box>
+      </Text>
       <Text variant="heading" size="xl" weight="bold" as="h1">
         {copy.titleLead}{" "}
-        <Box component="span" sx={{ color: "primary.main" }}>
-          {copy.titleEmphasis}
-        </Box>{" "}
+        <InlineText color="primary">{copy.titleEmphasis}</InlineText>{" "}
         {copy.titleTail}
       </Text>
       <Text variant="body" color="secondary" as="p">
         {copy.lede}
       </Text>
-      <Box sx={{ pt: 1 }}>
-        <Button onClick={onStart} data-testid="ai-landing-start">
+      <Box pt={1} alignSelf="start">
+        <Button onClick={onStart} dataTestId="ai-landing-start">
           {copy.start}
         </Button>
       </Box>
@@ -98,45 +102,34 @@ export function AiLanding({
   copy: AiLandingCopy;
   capabilitiesCopy: AiCapabilitiesCopy;
 }): React.JSX.Element {
+  const columns = useCardRow();
+  const narrow = useCompact(900);
   return (
-    <Stack spacing={6} data-testid="ai-landing">
+    <Stack gap={6} dataTestId="ai-landing">
       <Hero onStart={onStart} copy={copy} />
 
       <Stack
         direction="row"
-        spacing={1.5}
-        alignItems="flex-start"
-        data-testid="ai-permission-callout"
-        sx={{
-          p: 2,
-          borderRadius: 2,
-          bgcolor: "action.hover",
-          border: 1,
-          borderColor: "divider",
-        }}
+        gap={1.5}
+        align="start"
+        dataTestId="ai-permission-callout"
+        p={2}
+        radius={8}
+        bg="hover"
+        bordered
       >
-        <VerifiedUserOutlinedIcon sx={{ color: "success.main", mt: 0.25 }} />
-        <Text variant="body" as="p">
-          {permissionModel}
-        </Text>
+        <Box direction="row" shrink={0}>
+          <GlyphIcon glyph={VERIFIED_USER} size={24} color="success" />
+        </Box>
+        <Box shrink={1} minWidth={0}>
+          <Text variant="body" as="p">
+            {permissionModel}
+          </Text>
+        </Box>
       </Stack>
 
-      <Box
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: 3,
-          bgcolor: "action.hover",
-          border: 1,
-          borderColor: "divider",
-        }}
-      >
-        <Box
-          sx={{
-            display: "grid",
-            gap: 3,
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(4, 1fr)" },
-          }}
-        >
+      <Box p={narrow ? 2.5 : 3} radius={12} bg="hover" bordered>
+        <Box columns={columns} gap={3}>
           {trustBadges(copy.trust).map((f) => (
             <FeatureBadge key={f.label} icon={f.icon} label={f.label} caption={f.caption} />
           ))}

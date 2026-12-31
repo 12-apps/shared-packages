@@ -46,6 +46,8 @@ export const keepsWhole = (column: WholeRuleColumn, value: unknown): boolean =>
 export interface FitColumn extends WholeRuleColumn {
   width?: number | string;
   minWidth?: number;
+  /** The characters of text the column always has room for, at the reader's font scale. */
+  minChars?: number;
 }
 
 /** How a component reads a cell: its value, and the text it shows for that value (null when it shows no text). */
@@ -65,6 +67,9 @@ export interface FitMetrics {
   fontScale: number;
   cap?: number;
 }
+
+/** A character's width in em, where a column asks for its room in characters: a digit's, in the widest system face. */
+const CHARACTER_EM = 0.6;
 
 /** The width of a text's widest run without a space, in design px at `fontSize`. */
 const runWidth = (text: string, fontSize: number): number =>
@@ -92,8 +97,8 @@ const widestWhole = <C extends FitColumn, R>(
 };
 
 /**
- * The columns, each whose whole values need more than its `minWidth` raised
- * to fit them. Native lays the columns out itself, so nothing in a cell widens
+ * The columns, each whose whole values, or whose `minChars`, need more than its
+ * `minWidth` raised to fit them. Native lays the columns out itself, so nothing in a cell widens
  * its column as the web's `<table>` does; an amount with no space cannot wrap,
  * so its column takes the widest such run, at the reader's font scale, plus
  * the cell's padding. In a fixed row (`cap` given) a whole value has room for
@@ -109,9 +114,10 @@ export const fitColumns = <C extends FitColumn, R>(
 ): C[] =>
   columns.map(column => {
     const widest = widestWhole(column, rows, read, fontSize, cap !== undefined);
-    if (widest === 0) return column;
+    const room = Math.max(widest, (column.minChars ?? 0) * CHARACTER_EM * fontSize);
+    if (room === 0) return column;
     const scale = cap === undefined ? fontScale : Math.min(fontScale, cap);
-    const needed = Math.ceil(widest * scale + 2 * padding);
+    const needed = Math.ceil(room * scale + 2 * padding);
     // A shared column already has the default floor; a fixed one (number, px or percent) only its width.
     const floor = column.minWidth ?? (isFixedWidth(column.width) ? 0 : TABLE_COLUMN_MIN_WIDTH);
     return needed > floor ? { ...column, minWidth: needed } : column;

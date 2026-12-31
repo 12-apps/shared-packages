@@ -12,4 +12,4 @@ import type { MenuSelectProps } from './Select.types.native';
  */
 export const MenuSelect: React.ForwardRefExoticComponent<
   MenuSelectProps & React.RefAttributes<View>
-> = Select;
+> = Select as React.ForwardRefExoticComponent<MenuSelectProps & React.RefAttributes<View>>;

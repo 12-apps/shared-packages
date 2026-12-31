@@ -45,6 +45,17 @@ describe('Box (native)', () => {
     });
   });
 
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+    ['between', 'space-between'],
+    ['around', 'space-around'],
+    ['evenly', 'space-evenly'],
+  ] as const)('justify="%s" is %s', (justify, drawn) => {
+    expect(resolveBoxLayout({ justify }, theme).justifyContent).toBe(drawn);
+  });
+
   it('takes a corner in px between the scale\'s steps', () => {
     expect(resolveBoxLayout({ radius: 12 }, theme)).toEqual({ borderRadius: 12 });
   });

@@ -20,6 +20,7 @@ import { Text } from '../../typography/Text/Text.native';
 
 import { useDataViewsCopy } from './data-views-copy-context';
 import { activeTabIndex, tabLabel, type ScopeConfig } from './data-views-scopes.core';
+import { ownWords } from '../../../platform/words-around';
 
 export {
   assertNoScopePillOverlap,
@@ -143,7 +144,7 @@ export function DataViewsScopeTabs({
   const { stripRef, place, measureStrip, trackOffset } = useActiveInView(value);
   if (scopes.length === 0) return null;
   const activeIndex = activeTabIndex(scopes, value);
-  return (
+  return ownWords(
     <Box bordered="bottom" borderColor="divider">
       <ScrollView
         ref={stripRef}

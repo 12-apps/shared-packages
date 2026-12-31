@@ -150,6 +150,11 @@ describe("the check-your-email panel", () => {
     );
   });
 
+  it("breaks a long address instead of widening the page", () => {
+    render(<CheckEmailPanel email="uma.pessoa.com.nome.comprido@empresa-de-exemplo.com.br" copy={copy} onResend={vi.fn()} onChangeEmail={vi.fn()} />);
+    expect(getComputedStyle(screen.getByTestId("check-email-address")).overflowWrap).toBe("anywhere");
+  });
+
   it("offers a way back to the form — the commonest failure here is a typo", async () => {
     const onChangeEmail = vi.fn();
     render(

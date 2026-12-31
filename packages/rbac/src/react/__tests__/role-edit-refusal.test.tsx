@@ -262,7 +262,7 @@ async function saveThenClose() {
   await openEditor('u-ana');
   tickAndSave();
   await closeDialog();
-  return { answer: held.answer, listReads: readsOf(api) };
+  return { answer: held.answer, listReads: readsOf(api), grant: api.grantMemberRole };
 }
 
 async function closeDialog(): Promise<void> {
@@ -310,12 +310,14 @@ describe('a role save that goes through', () => {
   });
 
   it("holds another member's dialog still until it lands, then leaves it open", async () => {
-    const { answer, listReads } = await saveThenClose();
+    const { answer, listReads, grant } = await saveThenClose();
     await openEditor('u-bia');
     // One save at a time: hers waits, on her own roles, and can still be closed.
     expect(isTicked('CLERK')).toBe(true);
     expect(isDisabled('HEAD_LIBRARIAN')).toBe(true);
-    expect((screen.getByTestId('role-edit-save') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('role-edit-save').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByTestId('role-edit-save'));
+    expect(grant).toHaveBeenCalledTimes(1);
     answer(GRANTED);
 
     await waitFor(() => expect(listReads()).toBe(1));
@@ -324,7 +326,7 @@ describe('a role save that goes through', () => {
     expect(isTicked('CLERK')).toBe(true);
     fireEvent.click(screen.getByTestId('role-opt-HEAD_LIBRARIAN'));
     expect(isTicked('HEAD_LIBRARIAN')).toBe(true);
-    expect((screen.getByTestId('role-edit-save') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByTestId('role-edit-save').getAttribute('aria-disabled')).not.toBe('true');
   });
 });
 

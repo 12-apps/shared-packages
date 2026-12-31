@@ -17,15 +17,33 @@ name: Release watchdog
 #
 # Cheap by construction: a checkout, `git tag --list` and one `npm view` per
 # package. No install, no build, nothing published, nothing written to the repo.
+#
+# It also HEALS, without publishing anything itself. An orphan used to wait for
+# the next merge, because recover-orphans.mjs only runs inside cd.yml and cd.yml
+# only runs after a merge: tenant-v1.27.1 sat orphaned from 17:21Z to 18:39Z on
+# 2026-12-30 for exactly that reason. scripts/release-heal.mjs now starts cd.yml
+# for an orphan within the hour, up to 3 times per tag, and cd.yml's own recover-orphans
+# does the deleting as it always has. The header of that script has the guards.
 
 on:
   schedule:
     # 09:00 UTC daily — inside the working day for this team, so an alert raised
-    # by this run is read the same morning rather than at 3am.
+    # by this run is read the same morning rather than at 3am. Heals AND alerts.
     - cron: '0 9 * * *'
+    # Hourly, at :17 to stay off the top of the hour every other schedule on
+    # GitHub crowds onto. Heals only: an orphan is reported by the daily run and
+    # by the release that made it, so this one alerts only when a tag's third
+    # heal attempt has just failed (the alert step's `if` below). Without that, a
+    # package that stays stuck would post to Slack 24 times a day.
+    - cron: '17 * * * *'
   # So a human who suspects a stuck package can ask immediately instead of
   # waiting for tomorrow, and so this workflow is testable without a merge.
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print what the heal would dispatch, and start no CD'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,6 +72,14 @@ jobs:
   verify:
     name: Verify released tags
     runs-on: ubuntu-latest
+    # A job-level block REPLACES the workflow's, so it restates the three above
+    # and adds one. `actions: write` is what POSTs cd.yml's workflow_dispatch;
+    # it is here, on this one job, and nowhere else in the repository.
+    permissions:
+      contents: read
+      issues: write
+      statuses: write
+      actions: write
     steps:
       # fetch-depth 0 for the TAGS: this check is entirely a comparison between
       # the tags in git and the versions on the registry, and a shallow clone
@@ -73,10 +99,30 @@ jobs:
       - name: Verify every release tag reached the registry
         run: node scripts/verify-released.mjs
 
-      # `always()`, because the run this most needs to report on is the one the
-      # step above just failed.
-      - name: Alert on a package that is stuck
+      # `always()`, because an orphan is exactly what makes the step above fail.
+      # Before the alert, because the alert reads what this hands over
+      # (HEAL_EXHAUSTED) and its `alert` output decides whether an hourly run
+      # alerts at all. It only ever starts cd.yml; recover-orphans.mjs inside
+      # that run is still the only code that deletes a tag.
+      #
+      # `inputs.dry_run` is empty on a schedule, so only a person asking for a
+      # dry run gets one.
+      - name: Heal an orphaned tag (start CD, up to 3 times per tag)
+        id: heal
         if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_HEAL_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          # The repository variable that turns auto-healing off, read by
+          # cd.yml's recover step too: `false` there and here stops both.
+          RELEASE_AUTO_RECOVER: ${{ vars.RELEASE_AUTO_RECOVER }}
+        run: node scripts/release-heal.mjs
+
+      # `always()`, because the run this most needs to report on is the one the
+      # steps above just failed. The hourly schedule skips it unless the heal's
+      # loop guard tripped for a tag for the first time.
+      - name: Alert on a package that is stuck
+        if: always() && (github.event.schedule != '17 * * * *' || steps.heal.outputs.alert == 'true')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_JOB_STATUS: ${{ job.status }}

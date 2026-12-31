@@ -261,6 +261,7 @@ function SubmitButton({ form, gateClosed }: { form: SignupState; gateClosed: boo
       variant="solid"
       color="primary"
       fullWidth
+      wrapLabel
       loading={form.pending}
       disabled={
         gateClosed ||

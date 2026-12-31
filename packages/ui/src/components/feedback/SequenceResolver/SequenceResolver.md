@@ -167,6 +167,7 @@ is one call to the host's inverse.
 
 - Dialog role, labelled title, focus trap (MUI's, via `Dialog`), Esc to close.
 - Focus to the title on every screen change, so a screen reader announces the new problem.
+- An action's `autoFocus` (a `SequenceAction` field) moves the focus to it once, when it turns from off to on while the step is open, after any write in flight returns: a host sets it on the way out it offers after the person's answer was refused, so Enter takes it. A step that opens with it on, or a redraw, keeps the focus on the title.
 - 44px+ targets below 600px (`lg` buttons, a 44px close).
 - Errors are an assertive `Alert`; `aria-busy` marks the step while a write is pending.
 

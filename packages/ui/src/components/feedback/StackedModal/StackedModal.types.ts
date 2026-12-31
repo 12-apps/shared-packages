@@ -26,6 +26,18 @@ export interface PanelWidth {
   maxPx: number;
   /** Under this viewport width (px) the panel takes the whole screen. */
   fullBelowPx?: number;
+  /** From this viewport size up the panel takes the whole screen (see `PanelFullFrom`). */
+  fullFrom?: PanelFullFrom['fullFrom'];
+}
+
+/**
+ * The whole screen once the viewport is BOTH this wide and this tall, for a
+ * screen that lays out two columns there. Under either one the panel keeps the
+ * width its `size` and `maxWidth` give it. The height is what tells a tablet
+ * from a phone held sideways, which is as wide. Reads the viewport only.
+ */
+export interface PanelFullFrom {
+  fullFrom: { widthPx: number; heightPx: number };
 }
 
 export interface StackedModalProps {
@@ -64,6 +76,24 @@ export interface StackedModalProps {
    * only way out — and the root stays bar-less while a child is open over it.
    */
   hideHeader?: boolean;
+  /**
+   * One inset, in spacing steps, for the header bar and for the content's
+   * `StackedModalContent`, so the two stand on one left edge. Left out, the bar
+   * keeps 2 by 2.5 steps and the content 3 all round.
+   */
+  gutter?: number;
+  /**
+   * Makes `StackedModalContent` as tall as the panel's body and ends it at the
+   * panel's bottom edge, with no inset there: for a screen that pins its own
+   * foot, which would otherwise be drawn where a short content ends.
+   */
+  fillContent?: boolean;
+  /**
+   * Lets `navigationTitle` take the whole bar between the leading button and the
+   * header actions, for a title that is a row of its own with something at its
+   * far end. Left out, the title is as wide as what it holds.
+   */
+  fillTitle?: boolean;
   /** Modal content */
   children?: ReactNode;
   /** Actions to display in the modal header (desktop) or footer (mobile) */
@@ -84,8 +114,11 @@ export interface StackedModalProps {
   maxWidth?: PanelMaxWidth;
   /** Viewport share of the top panel — `wide` gives a dense editor more room */
   size?: PanelSize;
-  /** An exact width for the top panel; replaces `size` and `maxWidth` (see `PanelWidth`). */
-  panelWidth?: PanelWidth;
+  /**
+   * An exact width for the top panel, which replaces `size` and `maxWidth` (see
+   * `PanelWidth`), or only the viewport it fills from (see `PanelFullFrom`).
+   */
+  panelWidth?: PanelWidth | PanelFullFrom;
   /** Disable the backdrop click behavior */
   disableBackdrop?: boolean;
   /** Disable focus trap functionality */

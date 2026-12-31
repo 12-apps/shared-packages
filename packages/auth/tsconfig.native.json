@@ -4,6 +4,6 @@
     "moduleResolution": "bundler",
     "customConditions": ["react-native"]
   },
-  "include": ["src/index.ts", "src/react/session.ts", "src/**/*.native.test.tsx"],
+  "include": ["src/index.ts", "src/react/index.ts", "src/react/session.ts", "src/manifest/web.tsx", "src/**/*.native.test.tsx"],
   "exclude": ["node_modules", "dist"]
 }

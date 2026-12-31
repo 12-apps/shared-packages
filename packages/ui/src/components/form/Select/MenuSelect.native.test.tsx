@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as folderEntry from './index.native';
 import { MenuSelect } from './menu.native';
+import { OpensAbove } from './MenuSelect.stories';
 import { splitNaming, triggerNaming } from './Select.naming.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import type { Focusable } from '../../utility/TopLayer/TopLayer.base';
@@ -356,5 +357,15 @@ describe('MenuSelect (native): disabled while its list is open', () => {
     escape(document.body);
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MenuSelect (native): the story whose list opens above', () => {
+  it('shows its value and keeps a pick', async () => {
+    render(<>{OpensAbove.render?.({ options: [] }, {} as never)}</>);
+    expect(trigger()).toHaveTextContent('Segunda-feira');
+    fireEvent.click(trigger());
+    fireEvent.click(await screen.findByRole('option', { name: 'Terça-feira' }));
+    await waitFor(() => expect(trigger()).toHaveTextContent('Terça-feira'));
   });
 });

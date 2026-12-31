@@ -30,6 +30,12 @@ export interface ResearchMessages {
    * the error banner when the phase is `error` with nothing to show.
    */
   runLoadFailed: string;
+  /**
+   * The button that reads a research again after it failed to load. With it the
+   * banner holds that button; without it a click anywhere on the banner reads
+   * again, which only a browser can offer. A React Native host must give it.
+   */
+  runRetry?: string;
 
   statusTitle: string;
   statusQuerying: string;
@@ -124,6 +130,10 @@ export interface ResearchMessages {
 
   historyTitle: string;
   historyEmpty: string;
+  /** The recent researches could not be read. Without it the list says `runLoadFailed`. */
+  historyLoadFailed?: string;
+  /** The button that reads the recent researches again. Without it, `runRetry` names it. */
+  historyRetry?: string;
   historyOpen: string;
   /** Re-runs a past research from its stored query (FUT-494). */
   historyRepeat: string;

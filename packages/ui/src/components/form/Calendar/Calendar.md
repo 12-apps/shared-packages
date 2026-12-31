@@ -229,6 +229,7 @@ month/year buttons rather than squeezing them (`SelectorsFitA320Sheet`).
   (`"Novembro de 2026"`, FUT-4156). The grid's own name keeps `Intl`'s words
   (`aria-label="novembro de 2026"`).
 - Disabled days: `aria-disabled="true"`.
+- A visible outside day that can be picked reads in the secondary ink, whole; one that cannot is faded to half.
 - With `showOutsideDays={false}` an outside day is an inert, `aria-hidden`
   placeholder: no button, no name, no tab stop. Visible outside days are
   unchanged.

@@ -172,6 +172,8 @@ describe("a pill bound to the scopes", () => {
 
     await waitFor(() => expect(lit()).toEqual([]));
     expect(tabStops()).toEqual(["pedidos-scope-tab-all"]);
+    // The pill draws them once its menu closes (FUT-8412).
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(pill()).toHaveTextContent("Situação: Aguardando pgto, Em preparo");
     expect(sentScopes(queries)).toEqual([["prep"], ["wait", "prep"]]);
     expect(queries.every((query) => !("situacao" in query.pills))).toBe(true);

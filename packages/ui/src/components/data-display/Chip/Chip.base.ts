@@ -122,6 +122,15 @@ export interface ChipBaseProps {
   labelSize?: number;
 
   /**
+   * A label that does not fit breaks onto more lines inside the chip, which grows
+   * with it, so a long pt-BR status is read whole; a word wider than the chip
+   * breaks inside it. Unset, the label is one line ending in an ellipsis. The
+   * chip needs a width to wrap in: a parent that caps it. The name and meaning
+   * of `Button`'s and `Link`'s.
+   */
+  wrapLabel?: boolean;
+
+  /**
    * Sets the chip in a running line of text rather than in a row of its own:
    * a pill as tall as its label, 10px from the word before
    * it and raised 4px off the baseline, the label unpadded inside 12px of side

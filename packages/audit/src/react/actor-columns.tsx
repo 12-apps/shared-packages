@@ -8,8 +8,9 @@
  */
 import type { JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { InlineText } from '@12-apps/ui/typography/InlineText';
+import { KeepTogether } from '@12-apps/ui/typography/KeepTogether';
 import { Text } from '@12-apps/ui/typography/Text';
 import type {
   DataViewColumn,
@@ -18,7 +19,7 @@ import type {
 } from '@12-apps/ui/data-display/DataViews';
 
 import type { AuditRow } from './grid-rows';
-import { AUDIT_RELEASED_ATTR } from './held-roles';
+import { useHeldRole } from './held-roles';
 import { DEFAULT_ACTOR_ACTION_HEADER } from './en-US';
 import type { AuditLabels } from './labels';
 
@@ -30,7 +31,7 @@ export const AUDIT_ACTION_COLUMN = 'action';
 
 /**
  * The table's width, in CSS px, from which the merged column takes its share
- * of the table (the role's hold has its own edge, {@link HOLD_ROLE_REM}).
+ * of the table (the role's hold has its own edge, {@link HOLD_ROLE_FROM}).
  *
  * A container query on the trail's own box, never the viewport: the table sits
  * beside a host's sidebar, so the screen's width says nothing about the
@@ -51,11 +52,8 @@ export const AUDIT_ACTION_COLUMN = 'action';
  */
 const AUDIT_WIDE_TABLE_PX = 800;
 
-/** The container query for a desktop-wide table, in CSS px. */
-const wideTable = (): string => `@container (min-width: ${AUDIT_WIDE_TABLE_PX}px)`;
-
 /**
- * The merged column's share of a wide table, set as the `width` of its cell.
+ * The merged column's share of a wide table, set as the width of its cells.
  *
  * A share the table can give back, never a floor. A table lays a column with
  * a percentage width out at that share while there is room, and narrows it
@@ -69,10 +67,10 @@ const wideTable = (): string => `@container (min-width: ${AUDIT_WIDE_TABLE_PX}px
 const ACTOR_ACTION_SHARE = '30%';
 
 /**
- * The table's width, in rem, from which the actor's last name word is held to
+ * The table's width, in design px, from which the actor's last name word is held to
  * " · ROLE" (see {@link actorLineParts}).
  *
- * In rem, unlike {@link AUDIT_WIDE_TABLE_PX}, because the question is whether
+ * It moves with the type (50rem), unlike {@link AUDIT_WIDE_TABLE_PX}, because the question is whether
  * the held piece's own text, which grows with the root font, fits the column
  * beside the others' minimums. Measured in the origin host at a 1280 screen:
  * at a 16 px root the table is 906 to 974 px (56.6 to 60.9rem) and holds it
@@ -83,7 +81,7 @@ const ACTOR_ACTION_SHARE = '30%';
  * scrollbar (15 to 17 px) or a 110% zoom still holds it, and 3.7rem above the
  * widest 20 px one.
  */
-const HOLD_ROLE_REM = 50;
+const HOLD_ROLE_FROM = 800;
 
 /** How the trail's columns are laid out. */
 export interface AuditColumnOptions {
@@ -105,7 +103,7 @@ export interface AuditColumnOptions {
  * The actor's "Name · ROLE" line, split where the role is held: the lead, the
  * name's last word, and " · ROLE".
  *
- * On a table wide enough for it (`HOLD_ROLE_REM`) the role never drops alone
+ * On a table wide enough for it (`HOLD_ROLE_FROM`) the role never drops alone
  * under the name: the last word of the name goes with it. Only that piece is
  * held, never the whole line, so a long name still wraps at its own spaces.
  * A label with no role ("System", a bare name) has no word and no role, and is
@@ -133,39 +131,48 @@ export function heldWordParts(word: string): { head: string; tail: string } {
   return { head, tail: word.slice(head.length) };
 }
 
-function ActorLine({ label }: { label: string }): JSX.Element {
-  const { lead, word, role } = actorLineParts(label);
-  if (!role) return <>{label}</>;
+/** The room between an actor's lines, in spacing steps (2 px). */
+const ACTOR_LINES_GAP = 0.25;
+
+/** A cell's lines wrap inside their column on a device, where a cell is a row; in a web cell this changes nothing. */
+const IN_COLUMN = { shrink: 1 } as const;
+
+/** A device's actor line: only "· ROLE" is held, so the line breaks before the role and never inside it. */
+function RoleHeldLine({ id, name, role }: { id: string; name: string; role: string }): JSX.Element {
+  return (
+    <Text variant="body" as="span" dataTestId={`audit-log-actor-${id}`}>
+      {`${name} `}
+      <KeepTogether held={role.length <= KEEP_WHOLE_MAX}>{role}</KeepTogether>
+    </Text>
+  );
+}
+
+/**
+ * The actor's line with its role held (see {@link actorLineParts}).
+ *
+ * Released (the laid-out table has no room for the hold, `held-roles.ts`), the
+ * name may break inside a word at the column's edge, the way an email or a long
+ * surname has to. Only the word's head wraps: its tail and the role stay one
+ * piece, so the role is never split and never alone on a line.
+ */
+function HeldActorLine({ row }: { row: AuditRow }): JSX.Element {
+  const { released, roleAlone, lineRef } = useHeldRole();
+  const { lead, word, role } = actorLineParts(row.actorLabel);
+  if (roleAlone) return <RoleHeldLine id={row.id} name={lead + word} role={role.trimStart()} />;
   const { head, tail } = heldWordParts(word);
   return (
-    <Box
-      component="span"
-      data-audit-actor-line=""
-      // Released (see releaseHeldRoles): the name may break inside a word at
-      // the column's edge, the way an email or a long surname has to.
-      sx={{ [`&[${AUDIT_RELEASED_ATTR}]`]: { overflowWrap: 'anywhere' } }}
-    >
+    <Text ref={lineRef} variant="body" as="span" wrapAnywhere={released} dataTestId={`audit-log-actor-${row.id}`}>
       {lead}
-      <Box
-        component="span"
-        data-audit-keep-whole=""
-        sx={{ [`@container (min-width: ${HOLD_ROLE_REM}rem)`]: { whiteSpace: 'nowrap' } }}
-      >
-        {head ? (
-          <Box
-            component="span"
-            data-audit-word-head=""
-            // Released, only the word's head wraps: its tail and the role stay
-            // one piece, so the role is never split and never alone on a line.
-            sx={{ [`[${AUDIT_RELEASED_ATTR}] &`]: { whiteSpace: 'normal' } }}
-          >
-            {head}
-          </Box>
-        ) : null}
-        {tail}
-        {role}
-      </Box>
-    </Box>
+      <KeepTogether from={HOLD_ROLE_FROM} held={!released}>
+        {head}
+        <Text variant="body" as="span" noWrap={released}>
+          <KeepTogether from={HOLD_ROLE_FROM} held={!released}>
+            {tail}
+            {role}
+          </KeepTogether>
+        </Text>
+      </KeepTogether>
+    </Text>
   );
 }
 
@@ -182,40 +189,33 @@ function ActorLine({ label }: { label: string }): JSX.Element {
  */
 function ActorCell({ row, keepRole = false }: { row: AuditRow; keepRole?: boolean }): JSX.Element {
   const caption = row.onBehalfOfLabel ? (
-    <Text variant="caption" as="span" data-testid={`audit-log-on-behalf-of-${row.id}`}>
+    <Text variant="caption" as="span" dataTestId={`audit-log-on-behalf-of-${row.id}`}>
       {row.onBehalfOfLabel}
     </Text>
   ) : null;
   return (
-    <Stack spacing={0.25}>
-      <Text variant="body" as="span" data-testid={`audit-log-actor-${row.id}`}>
-        {keepRole ? <ActorLine label={row.actorLabel} /> : row.actorLabel}
-      </Text>
+    <Stack gap={ACTOR_LINES_GAP} {...(keepRole ? null : IN_COLUMN)}>
+      {keepRole && actorLineParts(row.actorLabel).role ? (
+        <HeldActorLine row={row} />
+      ) : (
+        <Text variant="body" as="span" dataTestId={`audit-log-actor-${row.id}`}>
+          {row.actorLabel}
+        </Text>
+      )}
       {caption}
     </Stack>
   );
 }
 
-/** The actor over the action: one column, the actor's pair first, the action under it. */
+/**
+ * The actor over the action: one column, the actor's pair first, the action
+ * under it in the cell's own type, as a column with no renderer has it.
+ */
 function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
   return (
-    <Stack
-      spacing={0.25}
-      data-testid={`audit-log-actor-action-${row.id}`}
-      data-audit-actor-action-share=""
-      // The share goes on the table cell that holds this stack, the one box a
-      // table sizes its column from. Any depth, not only a direct child: a
-      // clickable row (`onRowClick`) wraps every cell's content in a box of its
-      // own. The trail's grid holds no table inside a cell, so the only `td`
-      // around this stack is its own.
-      sx={{ [wideTable()]: { 'td:has(&)': { width: ACTOR_ACTION_SHARE } } }}
-    >
+    <Stack gap={ACTOR_LINES_GAP} {...IN_COLUMN} dataTestId={`audit-log-actor-action-${row.id}`}>
       <ActorCell row={row} keepRole />
-      {/* The cell's own type, as the action column has it: the action is the
-          second line, so it stays the smaller one under the actor's pair. */}
-      <Box component="span" data-testid={`audit-log-action-${row.id}`}>
-        {row.actionLabel}
-      </Box>
+      <InlineText dataTestId={`audit-log-action-${row.id}`}>{row.actionLabel}</InlineText>
     </Stack>
   );
 }
@@ -234,6 +234,23 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
  */
 const KEEP_WHOLE_MAX = 16;
 
+/**
+ * The characters a column of ids, actions or changes has room for on a device,
+ * at the reader's own text size: every piece held on one line fits, as those
+ * columns draw in the cell's own type, the one the room is counted in. A
+ * browser's table widens a column to its words by itself and ignores this.
+ */
+export const AUDIT_WORD_CHARS = KEEP_WHOLE_MAX;
+
+/**
+ * The same for the actor's column. Not the letter count of the longest held
+ * role ("· " and 14 letters, {@link KEEP_WHOLE_MAX}): the room is counted at
+ * 0.6 em of the grid cell's own type, 13 px, while the actor's line is drawn at
+ * the body size, 16 px, and a role is in capitals, wider than 0.6 em. The same
+ * room holds a surname of 16 letters.
+ */
+const AUDIT_ACTOR_CHARS = 23;
+
 /** A short token with a hyphen inside it, which the change cell keeps on one line. */
 export function keepsWhole(token: string): boolean {
   return token.length <= KEEP_WHOLE_MAX && /\S-\S/.test(token);
@@ -244,19 +261,15 @@ function keepsPair(part: string): boolean {
   return part.length <= KEEP_WHOLE_MAX && /\S\s\S/.test(part);
 }
 
-const Held = ({ children }: { children: string }): JSX.Element => (
-  <Box component="span" data-audit-keep-whole="" sx={{ whiteSpace: 'nowrap' }}>
-    {children}
-  </Box>
-);
-
 /** One " · " part of the change line, held whole or with its short hyphenated tokens held. */
 function changePart(part: string, key: number): ReactNode {
-  if (keepsPair(part)) return <Held key={key}>{part}</Held>;
+  if (keepsPair(part)) return <KeepTogether key={key}>{part}</KeepTogether>;
   if (!part.split(/\s+/).some(keepsWhole)) return part;
   return part
     .split(/(\s+)/)
-    .map((token, index) => (keepsWhole(token) ? <Held key={`${key}-${index}`}>{token}</Held> : token));
+    .map((token, index) =>
+      keepsWhole(token) ? <KeepTogether key={`${key}-${index}`}>{token}</KeepTogether> : token,
+    );
 }
 
 /**
@@ -270,7 +283,7 @@ export function changeContent(text: string): ReactNode {
   const parts = text.split(/( · )/);
   const held = (part: string): boolean => keepsPair(part) || part.split(/\s+/).some(keepsWhole);
   if (!parts.some(held)) return text;
-  return <>{parts.map((part, index) => changePart(part, index))}</>;
+  return <InlineText>{parts.map((part, index) => changePart(part, index))}</InlineText>;
 }
 
 /** The merged column: the actor's id, so a saved view that showed the actor shows the pair. */
@@ -285,6 +298,8 @@ export function actorActionColumn(labels: AuditLabels): DataViewColumn<AuditRow>
     // this, and both keep the actor, the subject and the action apart.
     accessor: (row) => [row.actorLabel, row.onBehalfOfLabel, row.actionLabel].filter(Boolean).join(' '),
     searchable: true,
+    minChars: AUDIT_ACTOR_CHARS,
+    widthFrom: { from: `px(${AUDIT_WIDE_TABLE_PX})`, size: ACTOR_ACTION_SHARE },
     cell: ({ row }) => <ActorActionCell row={row} />,
   };
 }
@@ -300,6 +315,7 @@ export function actorColumn(labels: AuditLabels): DataViewColumn<AuditRow> {
     accessor: (row) =>
       row.onBehalfOfLabel ? `${row.actorLabel} ${row.onBehalfOfLabel}` : row.actorLabel,
     searchable: true,
+    minChars: AUDIT_ACTOR_CHARS,
     cell: ({ row }) => <ActorCell row={row} />,
   };
 }

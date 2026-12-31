@@ -22,6 +22,7 @@ import { RangeBounds } from './data-views-range-bounds.native';
 import { presetsFor } from './data-views-range-presets';
 import { RangeSummary } from './data-views-range-summary.native';
 import { isRangeInverted, isRangeSet, numericRange, rangeChipLabel } from './data-views-range-values';
+import { useHeldRange } from './data-views-held-range';
 import { useStillAnchor } from './data-views-still-anchor.native';
 import type { RangeFieldConfig, RangeValue } from './data-views-types';
 import { Icon } from '../../../icons/Icon.native';
@@ -92,6 +93,7 @@ function PillTriggerRow<T extends Record<string, unknown>>({
   onChange,
   anchorRef,
   open,
+  spoken,
   onOpen,
   testId,
 }: {
@@ -100,6 +102,8 @@ function PillTriggerRow<T extends Record<string, unknown>>({
   onChange: (range: RangeValue) => void;
   anchorRef: React.RefObject<View | null>;
   open: boolean;
+  /** The accessible name, where it is not the text. */
+  spoken: string | undefined;
   onOpen: () => void;
   testId: string;
 }): React.JSX.Element {
@@ -127,6 +131,7 @@ function PillTriggerRow<T extends Record<string, unknown>>({
           role="button"
           aria-haspopup="dialog"
           aria-expanded={open}
+          aria-label={spoken}
           accessibilityState={{ expanded: open }}
           testID={testId}
           onPress={onOpen}
@@ -153,6 +158,8 @@ export interface RangePillProps<T extends Record<string, unknown>> {
   onChange: (range: RangeValue) => void;
   /** So a measured toolbar can hold still while this is open. */
   onOpenChange?: (open: boolean) => void;
+  /** The bar has a bound pill (`hasBoundPill`): this one keeps its text while open. */
+  holdsStill?: boolean;
   testIdPrefix: string;
 }
 
@@ -161,10 +168,12 @@ export function RangePill<T extends Record<string, unknown>>({
   value,
   onChange,
   onOpenChange,
+  holdsStill,
   testIdPrefix,
 }: RangePillProps<T>): React.JSX.Element {
   const anchorRef = React.useRef<View>(null);
   const still = useStillAnchor();
+  const { drawn, spoken, hold, release } = useHeldRange(field, value, holdsStill);
   const testId = `${testIdPrefix}-range-${field.id}`;
   // Two months from `md` up, where the popover has the room; one below it.
   const calendarMonths = useBreakpointUp('md') ? 2 : 1;
@@ -174,13 +183,15 @@ export function RangePill<T extends Record<string, unknown>>({
     <>
       <PillTriggerRow
         field={field}
-        value={value}
+        value={drawn}
+        spoken={spoken}
         onChange={onChange}
         anchorRef={anchorRef}
         open={still.anchor != null}
         onOpen={() => {
           if (!anchorRef.current) return;
           still.open(anchorRef.current);
+          hold();
           onOpenChange?.(true);
         }}
         testId={testId}
@@ -189,6 +200,7 @@ export function RangePill<T extends Record<string, unknown>>({
         {...still.popoverProps}
         onClose={() => {
           still.close();
+          release();
           onOpenChange?.(false);
         }}
         maxWidth={twoMonths ? TWO_MONTHS_WIDTH : ONE_MONTH_WIDTH}

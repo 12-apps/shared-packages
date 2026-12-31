@@ -55,3 +55,46 @@ export function appFrameEndBleed(gutter: string): { mr: string; pr: string } {
   const beyond = `max(0px, ${gutter} - var(${APP_FRAME_END_ROOM_VAR}, 0px))`;
   return { mr: `calc(-1 * ${beyond})`, pr: beyond };
 }
+
+/**
+ * The end-side bleed of a band that runs to Main's very edge, under its end
+ * room too: `mr` pulls the band out by the larger of `gutter` (a CSS length)
+ * and the room, and `pr` puts that much back, so the band's ground reaches the
+ * edge while its content stays clear of the room. With no room it is the plain
+ * gutter. `Box`'s `bleed="end"` and the DataViews bands write it.
+ */
+export function appFrameEndBleedUnder(gutter: string): { mr: string; pr: string } {
+  const end = `max(${gutter}, var(${APP_FRAME_END_ROOM_VAR}, 0px))`;
+  return { mr: `calc(-1 * ${end})`, pr: end };
+}
+
+/**
+ * The custom property web `AppFrame.Main` sets on itself per breakpoint its
+ * `p` sets: its end gutter, the larger of that gutter and its `endRoom`. Unset
+ * outside a Main. Native passes the same number through `AppFrameEndGutter`.
+ */
+export const APP_FRAME_END_GUTTER_VAR = '--app-frame-end-gutter';
+
+/** The attribute web `AppFrame.Main` carries, so a box can tell it sits in one (a portaled layer never does). */
+export const APP_FRAME_MAIN_ATTR = 'data-app-frame-main';
+
+/**
+ * The selector a rule holds under only inside a web `AppFrame.Main`. `:where()`
+ * adds no specificity, so a rule under it wins or loses by its place alone.
+ */
+export const APP_FRAME_MAIN_SCOPE = `*:where([${APP_FRAME_MAIN_ATTR}]) &`;
+
+/**
+ * `Box`'s `bleed="end"` on web: out by the end gutter of the Main it sits in
+ * (`APP_FRAME_END_GUTTER_VAR`), to Main's very edge under its end room, and
+ * padded back by as much. The rule holds only under a Main's element, so
+ * outside one, and in a layer portaled out of it, the box keeps its own `mr`
+ * and `pr`, as on native (FUT-9273). Under `APP_FRAME_MAIN_SCOPE` the rule
+ * wins by its place: over the box's own spacing, written before it, and under
+ * its `below` entries, written after it, and the caller's `sx`, which `Box`
+ * repeats under the same scope after it.
+ */
+export function appFrameMainEndBleed(): Record<string, { mr: string; pr: string }> {
+  const end = `var(${APP_FRAME_END_GUTTER_VAR}, 0px)`;
+  return { [APP_FRAME_MAIN_SCOPE]: { mr: `calc(-1 * ${end})`, pr: end } };
+}

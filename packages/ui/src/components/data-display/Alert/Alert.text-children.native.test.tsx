@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Alert } from './Alert.native';
 import { drawnColour, textOutsideText, textRun } from '../../../test-utils/bare-text';
+import { alertNotice } from '../../../tokens/notice';
 import { createUiTheme } from '../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -18,7 +19,7 @@ describe('Alert (native) text icon', () => {
       </>,
     );
     expect(textOutsideText(container)).toEqual([]);
-    const ink = drawnColour(theme.palette.info.main);
+    const ink = drawnColour(alertNotice(theme, { variant: 'info', role: theme.palette.info }).inks.rest.mark);
     expect(textRun(container, '★')).toHaveStyle({ color: ink });
     expect(textRun(container, '7')).toHaveStyle({ color: ink });
   });

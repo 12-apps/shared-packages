@@ -24,6 +24,7 @@ import {
   DIALOG_TITLED_BODY_PADDING_TOP_UNITS,
 } from './Dialog.metrics';
 import { mergedBackdropSlot, mergedPaperSlot, mergedTransitionSlot } from './Dialog.slots';
+import type { DialogPlacement } from './Dialog.placement';
 import { backdropSxOf, variantStylesOf } from './Dialog.styles';
 import { onPage } from '../../../platform/on-page';
 import { childTestId, resolveTestId, slotTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -70,13 +71,13 @@ const BODY_SX = {
  * padding; <DialogContent>/<DialogActions> users keep managing their own
  * spacing.
  */
-function bodyOf(children: React.ReactNode, hasTitle: boolean): React.ReactNode {
-  // Read lazily: both slots are declared below this function.
-  if (hasSpacingSlot(children, [DialogContent, DialogActions])) return children;
+function bodyOf(children: React.ReactNode, hasTitle: boolean, placement?: DialogPlacement): React.ReactNode {
+  // Columns are named on the paper's own children. The slots are read lazily: declared below.
+  if (placement?.hasColumns || hasSpacingSlot(children, [DialogContent, DialogActions])) return children;
   const pt = hasTitle
     ? DIALOG_BODY_PADDING_UNITS.topUnderTitle
     : DIALOG_BODY_PADDING_UNITS.top;
-  return <Box sx={{ ...BODY_SX, pt }}>{children}</Box>;
+  return <Box sx={{ ...BODY_SX, pt }} data-dialog-body={placement?.foldsFooter || undefined}>{children}</Box>;
 }
 
 /**
@@ -185,7 +186,7 @@ function DrawerDialog({
 export const Dialog: React.FC<DialogProps> = (rawProps) => {
   const {
     children, variant, size, title, description, showCloseButton, closeLabel, backdrop, persistent,
-    glass, gradient, glow, pulse, borderRadius, onClose, open, ...others
+    glass, gradient, glow, pulse, borderRadius, onClose, open, placement, ...others
   } = withDialogDefaults(rawProps);
   const theme = useTheme();
   // Every spelling of the test id the shared contract allows, mapped to the one
@@ -195,8 +196,10 @@ export const Dialog: React.FC<DialogProps> = (rawProps) => {
   const testId = resolveTestId(others, 'dialog');
   const props = withoutTestIdProps(others);
   const { shape, isDrawer, rootStyle } = useDialogShape(variant, open, props.style);
+  const look = variantStylesOf(theme, { variant: shape, size, borderRadius, glass, gradient, glow, pulse });
+  const placed = isDrawer ? undefined : placement;
   const looks: DialogLooks = {
-    paperSx: variantStylesOf(theme, { variant: shape, size, borderRadius, glass, gradient, glow, pulse }),
+    paperSx: placed ? placed(theme, look as Record<string, unknown>) : look,
     backdropSx: backdropSxOf(theme, glass),
     testId,
   };
@@ -212,7 +215,7 @@ export const Dialog: React.FC<DialogProps> = (rawProps) => {
       dataTestId={testId}
     />
   ) : null;
-  const body = bodyOf(children, Boolean(title));
+  const body = bodyOf(children, Boolean(title), placed);
 
   if (isDrawer) {
     return (
@@ -354,8 +357,8 @@ export const DialogContent: React.FC<DialogContentProps> = ({
         padding: dense ? DIALOG_CONTENT_PADDING_UNITS.dense : DIALOG_CONTENT_PADDING_UNITS.normal,
         [TITLED_BODY_SELECTOR]: { paddingTop: TITLED_BODY_PADDING_TOP },
         '&.MuiDialogContent-dividers': {
-          borderTop: dividers ? '1px solid' : 'none',
-          borderBottom: dividers ? '1px solid' : 'none',
+          borderTop: '1px solid',
+          borderBottom: '1px solid',
           borderColor: 'divider',
         },
       }}
@@ -365,27 +368,24 @@ export const DialogContent: React.FC<DialogContentProps> = ({
     </MuiDialogContent>
   );
 
+const ACTIONS_JUSTIFY = {
+  left: 'flex-start',
+  center: 'center',
+  right: 'flex-end',
+  'space-between': 'space-between',
+} as const;
+
 export const DialogActions: React.FC<DialogActionsProps> = ({
   children,
   alignment = 'right',
   spacing = DIALOG_ACTIONS.defaultSpacingUnits,
   ...others
 }) => {
-  const getJustifyContent = () => {
-    switch (alignment) {
-      case 'left': return 'flex-start';
-      case 'center': return 'center';
-      case 'right': return 'flex-end';
-      case 'space-between': return 'space-between';
-      default: return 'flex-end';
-    }
-  };
-
   return (
     <MuiDialogActions
       data-testid={slotTestId(others, 'actions', 'dialog')}
       sx={{
-        justifyContent: getJustifyContent(),
+        justifyContent: ACTIONS_JUSTIFY[alignment] ?? 'flex-end',
         gap: spacing,
         p: DIALOG_ACTIONS.paddingUnits,
       }}

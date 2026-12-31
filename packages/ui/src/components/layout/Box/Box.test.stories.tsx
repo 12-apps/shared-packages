@@ -3,7 +3,7 @@ import React from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Box } from './Box';
-import { MinContentFloor } from './Box.stories';
+import { MinContentFloor, RevealAlign as RevealAlignStory } from './Box.stories';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 
@@ -419,5 +419,24 @@ export const MinContentRow: Story = {
     await expect(rect('sibling-min-content').left).toBeGreaterThanOrEqual(rect('label-min-content').right);
     await expect(rect('sibling-min-content').width).toBeGreaterThanOrEqual(24);
     await expect(rect('sibling-min-content').right).toBeLessThanOrEqual(rect('row-min-content').right);
+  },
+};
+
+/** jsdom has no layout: where the row really stops, clear of `scrollMarginBottom` or at the top edge. */
+export const RevealAlign: Story = {
+  ...RevealAlignStory,
+  name: '🎯 Reveal Align',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const edges = (align: string) => {
+      const row = canvas.getByTestId(`reveal-${align}-row`).getBoundingClientRect();
+      const scroller = canvas.getByTestId(`reveal-${align}-scroller`).getBoundingClientRect();
+      // Less the scroller's own 1px border.
+      return { over: Math.round(row.top - scroller.top - 1), under: Math.round(scroller.bottom - row.bottom - 1) };
+    };
+    await userEvent.click(canvas.getByTestId('reveal-nearest'));
+    await waitFor(() => expect(edges('nearest').under).toBe(56));
+    await userEvent.click(canvas.getByTestId('reveal-start'));
+    await waitFor(() => expect(edges('start').over).toBe(8));
   },
 };

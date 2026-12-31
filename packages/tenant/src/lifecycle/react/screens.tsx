@@ -94,6 +94,7 @@ export function validateClosingScreens(config: unknown): void {
   checkGroup(bag.hooks, `${root}.hooks`, hooks, requireFunction);
   checkGroup(bag.components, `${root}.components`, ['PinFields', 'UndoNote', 'Link', 'Frame'], requireComponent);
   for (const name of ['errorAnswer', 'toast', 'navigate', 'shortDay']) requireFunction(bag[name], `${root}.${name}`);
+  if (bag.currentPath !== undefined) requireFunction(bag.currentPath, `${root}.currentPath`);
   requireText(bag.testIdWord, `${root}.testIdWord`);
   requireText(bag.nameLocale, `${root}.nameLocale`);
 }

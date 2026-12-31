@@ -1,5 +1,6 @@
-import type { Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { fillInk } from './Avatar.ink';
 import { brandAccent } from './Avatar.metrics';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 
@@ -16,3 +17,12 @@ export const avatarPaint = (theme: Theme, color: string): { ground: string; word
   const { main, contrastText } = status ? palette[status] : color === 'neutral' ? controlNeutral(theme) : brandAccent(theme, brand, palette[brand]);
   return { ground: main, words: contrastText ?? absoluteInk(theme).white };
 };
+
+/**
+ * The disc at rest and its ink. The accent is declared before the host's `fill`: a browser drops a colour it cannot
+ * read, and the accent then stays, as it does under an inline style. The ink is the one that reads on the `fill`.
+ */
+export const avatarRest = (theme: Theme, { ground, words }: ReturnType<typeof avatarPaint>, fill: string | undefined): CSSObject => ({
+  backgroundColor: fill ? [ground, fill] : ground,
+  color: fillInk(theme, words, fill),
+});

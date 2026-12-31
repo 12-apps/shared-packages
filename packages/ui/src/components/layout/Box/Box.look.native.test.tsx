@@ -47,6 +47,10 @@ describe('Box (native): cursor, bgFade, grayscale', () => {
     expect(native({ cursor: 'default' })).toEqual({ cursor: 'auto' });
   });
 
+  it('writes no help either', () => {
+    expect(native({ cursor: 'help' })).toEqual({});
+  });
+
   it('writes no not-allowed either', () => {
     expect(native({ cursor: 'not-allowed' })).toEqual({});
   });

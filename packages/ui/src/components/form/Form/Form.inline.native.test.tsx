@@ -134,6 +134,7 @@ const WEB: Record<string, Row[]> = {
   Code: [[{}, 'shares'], [{ variant: 'inline' }, 'shares'], [{ variant: 'block' }, 'line'], [{ variant: 'highlight' }, 'line']],
   CodeEditor: line,
   Collapsible: line,
+  CollapsibleChevron: shares,
   CollapsibleContent: line,
   Columns: line,
   Command: nothingInPlace,
@@ -165,7 +166,13 @@ const WEB: Record<string, Row[]> = {
   Dashboard: line,
   'Dashboard.Action': asItHolds,
   'Dashboard.Body': line,
+  // MUI's Breadcrumbs is a `nav`, a block, however short the trail.
+  'Dashboard.Breadcrumb': [...line, [{ items: [{ label: 'Mesa 4' }] }, 'line']],
+  // An inline-flex button. What it opens is drawn over the page and takes no line.
+  'Dashboard.Export': [...shares, [{ label: 'Exportar', disabled: true }, 'shares']],
   'Dashboard.Header': line,
+  // An inline-flex icon button; what it holds is in its popover, over the page.
+  'Dashboard.Info': [...shares, [{ title: 'Mesa 4', children: <Box /> }, 'shares']],
   'Dashboard.Spacer': line,
   DataGrid: line,
   DataViewsBoard: line,
@@ -226,6 +233,7 @@ const WEB: Record<string, Row[]> = {
   Icon: shares,
   Image: line,
   InfiniteScroll: [...line, [{ variant: 'horizontal', width: 0.5 }, 'line']],
+  InkedIcon: shares,
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
   InlineText: [[{ children: 'Mesa 4' }, 'shares'], [{ children: 'Mesa 4', weight: 'medium' }, 'shares']],
   Input: fieldLike,

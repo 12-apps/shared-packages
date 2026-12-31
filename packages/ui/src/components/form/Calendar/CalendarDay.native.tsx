@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text as RNText, View, type ViewStyle } from 'rea
 import type { DayBand } from './Calendar.band';
 import { bandColor, bandFor, endpointFill, endpointHoverFill } from './Calendar.band';
 import { isSameDay } from './Calendar.dates';
-import { colorFor, dayName, isEndpoint, type DayInk } from './Calendar.look';
+import { colorFor, dayName, isEndpoint, isFaded, type DayInk } from './Calendar.look';
 import { DAY_SIZE, TOUCH_TARGET, WEEK_COLUMNS } from './Calendar.metrics';
 import { buildDayArgs } from './Calendar.selection';
 import type { DayCellContext, DayRenderArgs, MonthMatrixDay } from './Calendar.types.native';
@@ -78,7 +78,7 @@ function DayLook({ day, band, column, todayRing, locked, pressed }: DayLookProps
       {band === 'none' ? null : (
         <View
           testID={`calendar-band-${band}`}
-          style={[styles.band, BAND_EDGES[band], capOf(column), { backgroundColor: bandColor(theme) }]}
+          style={[styles.band, BAND_EDGES[band], capOf(column), { backgroundColor: bandColor(theme, day) }]}
         />
       )}
       <View style={styles.faceSize}>
@@ -132,7 +132,7 @@ function CalendarDay({ day, column, context }: CalendarDayProps): React.JSX.Elem
       onPress={() => context.onSelect(day.date)}
       onFocus={() => context.onDayFocus(true)}
       onBlur={() => context.onDayFocus(false)}
-      style={[styles.cell, day.inCurrentMonth ? null : styles.outside]}
+      style={[styles.cell, isFaded(day) ? styles.faded : null]}
     >
       {({ pressed }) => (
         <>
@@ -171,7 +171,7 @@ const COLUMN: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 
 const styles = StyleSheet.create({
   cell: { ...COLUMN, minHeight: TOUCH_TARGET },
   hostCell: { ...COLUMN, alignItems: 'center', paddingVertical: DAY_SIZE.rowGap / 2 },
-  outside: { opacity: DAY_SIZE.outsideOpacity },
+  faded: { opacity: DAY_SIZE.outsideOpacity },
   marker: { display: 'none' },
   look: { alignItems: 'center', justifyContent: 'center' },
   band: { position: 'absolute', top: 0, bottom: 0 },

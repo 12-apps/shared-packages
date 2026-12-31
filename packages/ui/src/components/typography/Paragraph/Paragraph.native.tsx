@@ -79,7 +79,8 @@ export function paragraphStyle(theme: UiTheme, a: ParagraphStyleArgs): TextStyle
 }
 
 export const Paragraph = React.forwardRef<RNText, ParagraphProps>(
-  ({ variant = 'default', color = 'neutral', size = 'md', children, style, onClick, onPress, ...others }, ref) => {
+  ({ variant = 'default', color = 'neutral', size = 'md', wrapAnywhere: _wrapAnywhere, children, style, onClick, onPress, ...others }, ref) => {
+    // React Native already breaks a word that does not fit its line: `wrapAnywhere` is accepted, never forwarded.
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(() => paragraphStyle(theme, { variant, color, size }), [theme, variant, color, size]);

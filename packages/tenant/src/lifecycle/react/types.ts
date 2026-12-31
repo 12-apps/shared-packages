@@ -134,3 +134,15 @@ export type TenantToast = (
 
 /** The server's answer an error carries, or null when the request never reached it (the host's `ApiError`). */
 export type TenantErrorAnswer = (error: unknown) => { status: number; body: unknown; message: string } | null;
+
+/** What a button that goes to another screen needs to go there. */
+export interface ScreenLink {
+  /** The host's router link. */
+  Link: TenantLink;
+  /** The route, as the host's router reads it. */
+  to: string;
+  /** The same screen as a full path of the app. */
+  path: string;
+  /** Leaves for a full path. */
+  navigate: (path: string) => void;
+}

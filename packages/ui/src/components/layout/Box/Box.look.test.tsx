@@ -90,6 +90,13 @@ describe('Box (web): cursor zoom-in', () => {
   });
 });
 
+describe('Box (web): cursor help', () => {
+  it('draws the question mark on a Box', () => {
+    render(<Box cursor="help" dataTestId="box" />);
+    expect(box()).toHaveStyle({ cursor: 'help' });
+  });
+});
+
 describe('Box (web): cursor not-allowed', () => {
   it('draws on a Box and stays on a RowButton that is disabled', () => {
     render(

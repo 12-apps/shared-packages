@@ -46,6 +46,19 @@ describe('fillCount', () => {
     expect(fillCount({ min: 120 }, 248, 8, 16)).toBe(2);
   });
 
+  it('adds the px of a min of em and px', () => {
+    // 4.25em and 11px are 79: three and two gaps of 8 take 253.
+    expect(fillCount({ min: '4.25em + 11px' }, 253, 8, 16)).toBe(3);
+    expect(fillCount({ min: '4.25em + 11px' }, 252, 8, 16)).toBe(2);
+  });
+
+  it('never counts more than atMost, nor fewer than atLeast', () => {
+    const three = { min: '4.25em + 11px', atMost: 3 } as const;
+    expect([252, 253, 400, 4000].map((width) => fillCount(three, width, 8, 16))).toEqual([2, 3, 3, 3]);
+    expect(fillCount(three, 4000, 0, 16)).toBe(3);
+    expect(fillCount({ min: 10, atLeast: 2, atMost: 1 }, 400, 8, 16)).toBe(2);
+  });
+
   it('never counts without end on a min of nothing', () => {
     expect(fillCount({ min: 0 }, 100, 0, 16)).toBe(100);
     expect(fillCount({ min: 120, atLeast: Number.NaN }, 100, 8, 16)).toBe(1);

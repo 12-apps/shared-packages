@@ -1,17 +1,18 @@
 import FormHelperText from '@mui/material/FormHelperText/index.js';
-import InputLabel from '@mui/material/InputLabel/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
 import MuiSelect from '@mui/material/Select/index.js';
 import React from 'react';
 
 import { joinIds } from './Select.aria';
+import { listMenuProps } from './Select.list';
 import { formControlSize, SelectFieldControl, WRAPPED_OPTION } from './Select.styles';
-import type { MenuSelectProps, SelectProps } from './Select.types';
+import type { MenuSelectProps, SelectListProps, SelectProps } from './Select.types';
 
 import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
 import { helperInkSx } from '../../../tokens/helper-ink';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
+import { FieldLabel } from '../FieldLabel';
 
 /**
  * `wrapOptions` on a menu row. MUI gives the menu the field's width as its
@@ -19,6 +20,9 @@ import { RAISED_POPUP } from '../../../utils/raised-paper';
  * own, and fills what it gets, leaves the menu at the field's.
  */
 const WRAPPED_ROW = { ...WRAPPED_OPTION, width: 0, minWidth: '100%' } as const;
+
+/** An empty field shows its placeholder where a label left down would lie. */
+const labelStaysUp = (placeholder: string | undefined): true | undefined => (placeholder ? true : undefined);
 
 /**
  * Build the placeholder item plus one MenuItem per option. Returns a flat ARRAY
@@ -72,7 +76,7 @@ function displayNaming(ariaLabel: string | undefined): SelectProps['SelectDispla
   return ariaLabel === undefined ? undefined : { 'aria-label': ariaLabel, 'aria-labelledby': undefined };
 }
 
-const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
+const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps>(
   (
     {
       // `variant`/`size`/`glow`/`pulse` intentionally have no defaults: undefined
@@ -91,6 +95,10 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
       value,
       'aria-label': ariaLabel,
       wrapOptions,
+      maxHeight,
+      placement,
+      tickChosen,
+      touchRows,
       ...rest
     },
     ref,
@@ -112,9 +120,9 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
         data-testid={dataTestId}
       >
         {label && (
-          <InputLabel id={labelId} htmlFor={selectId}>
+          <FieldLabel id={labelId} htmlFor={selectId} shrink={labelStaysUp(placeholder)}>
             {label}
-          </InputLabel>
+          </FieldLabel>
         )}
         <MuiSelect
           id={selectId}
@@ -124,7 +132,11 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
           data-testid={dataTestId ? `${dataTestId}-select` : 'select'}
           value={value ?? ''}
           {...props}
-          MenuProps={{ ...props.MenuProps, sx: [...RAISED_POPUP, props.MenuProps?.sx ?? {}].flat() }}
+          MenuProps={listMenuProps(
+            { ...props.MenuProps, sx: [...RAISED_POPUP, props.MenuProps?.sx ?? {}].flat() },
+            maxHeight,
+            { placement, tickChosen, touchRows },
+          )}
           aria-describedby={joinIds(helperText ? helperTextId : undefined, props['aria-describedby'])}
           SelectDisplayProps={displayNaming(ariaLabel)}
         >
@@ -160,7 +172,7 @@ export const MenuSelect = React.forwardRef<HTMLDivElement, MenuSelectProps>((pro
     searchable: _searchable,
     noOptionsText: _noOptionsText,
     ...menuProps
-  } = props as SelectProps;
+  } = props as SelectProps & SelectListProps;
   return <MenuField {...menuProps} ref={ref} />;
 });
 

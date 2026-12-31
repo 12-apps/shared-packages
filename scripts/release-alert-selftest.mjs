@@ -1,10 +1,5 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { alert, check, failures } from "./lib/release-alert-selftest-harness.mjs";
 
 /**
  * Proves scripts/release-alert.mjs raises ONE alert and takes it back.
@@ -29,161 +24,6 @@ import { fileURLToPath } from "node:url";
  * to imply it.
  */
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ALERT = join(HERE, "release-alert.mjs");
-
-/** Answers `git tag --list <prefix>-v* --sort=-v:refname` from the plan. */
-const FAKE_GIT = `#!/usr/bin/env node
-const { readFileSync } = require("node:fs");
-const plan = JSON.parse(readFileSync(process.env.FAKE_PLAN, "utf8"));
-const args = process.argv.slice(2);
-if (args[0] === "tag" && args[1] === "--list") {
-  const pkg = args[2].replace(/-v\\*$/, "");
-  const entry = plan[pkg];
-  if (entry && entry.tag) process.stdout.write(entry.tag + "\\n");
-}
-process.exit(0);
-`;
-
-/** Answers `npm view <name> versions --json` from the plan. */
-const FAKE_NPM = `#!/usr/bin/env node
-const { readFileSync } = require("node:fs");
-const plan = JSON.parse(readFileSync(process.env.FAKE_PLAN, "utf8"));
-const args = process.argv.slice(2);
-if (args[0] === "view") {
-  const pkg = args[1].replace(/^@selftest\\//, "");
-  const entry = plan[pkg];
-  if (!entry || !entry.versions) process.exit(1);
-  process.stdout.write(JSON.stringify(entry.versions));
-}
-process.exit(0);
-`;
-
-/**
- * A GitHub issues API that records what was asked of it.
- *
- * `issues` is the state the run starts from, so a case can say "an alert is
- * already open" without having to make one first.
- */
-function githubStub(issues, createStatus = 201) {
-  const calls = [];
-  const server = createServer((req, res) => {
-    let body = "";
-    req.on("data", (chunk) => (body += chunk));
-    req.on("end", () => {
-      const path = req.url.split("?")[0];
-      calls.push({ method: req.method, path, body });
-      const created = { number: 42, body: `${JSON.parse(body || "{}").body ?? ""}` };
-      if (req.method === "GET") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify(issues));
-        return;
-      }
-      // A repository that REFUSES issue creation. 410 is not hypothetical: it is
-      // what `12-apps/shared-packages` answers today, because Issues are
-      // disabled on it — so the alert channel this script is built around does
-      // not exist, and every alert it has raised has been a log line.
-      if (req.method === "POST" && path.endsWith("/issues") && createStatus >= 400) {
-        res.writeHead(createStatus, { "content-type": "application/json" });
-        res.end(JSON.stringify({ message: "Issues has been disabled in this repository." }));
-        return;
-      }
-      res.writeHead(req.method === "POST" ? 201 : 200, { "content-type": "application/json" });
-      res.end(JSON.stringify(created));
-    });
-  });
-  return { server, calls };
-}
-
-function listen(server) {
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));
-}
-
-function workspace(packages) {
-  const root = mkdtempSync(join(tmpdir(), "release-alert-selftest-"));
-  const bin = join(root, "bin");
-  mkdirSync(bin);
-  writeFileSync(join(bin, "package.json"), '{"type":"commonjs"}\n');
-  for (const [name, source] of [
-    ["git", FAKE_GIT],
-    ["npm", FAKE_NPM],
-  ]) {
-    writeFileSync(join(bin, name), source);
-    chmodSync(join(bin, name), 0o755);
-  }
-  const dirs = packages.map((pkg) => {
-    const dir = join(root, pkg);
-    mkdirSync(dir);
-    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: `@selftest/${pkg}`, version: "1.0.0" }));
-    return dir;
-  });
-  return { root, bin, dirs };
-}
-
-/** Runs the real scripts/release-alert.mjs against the stub API. */
-async function alert({ plan, issues = [], env = {}, createStatus = 201 }) {
-  const { root, bin, dirs } = workspace(Object.keys(plan));
-  const planFile = join(root, "plan.json");
-  writeFileSync(planFile, JSON.stringify(plan));
-
-  const { server, calls } = githubStub(issues, createStatus);
-  const port = await listen(server);
-
-  // `spawn`, NOT `spawnSync`. The stub API is served by this very process, so a
-  // synchronous spawn blocks the event loop that would answer the child's fetch
-  // — the child waits forever on a request that cannot be served until it exits.
-  const result = await new Promise((done) => {
-    const child = spawn(process.execPath, [ALERT], {
-      env: {
-        ...process.env,
-        PATH: `${bin}:${process.env.PATH}`,
-        PUBLISH_DIRS: dirs.join(" "),
-        FAKE_PLAN: planFile,
-        // No waiting: the re-read schedule that rules out npm's propagation lag
-        // is minutes long (lib/release-state.mjs), which is right in CI and
-        // would make this suite unrunnable.
-        RELEASE_ABSENCE_RECHECK_MS: "",
-        GITHUB_API_URL: `http://127.0.0.1:${port}`,
-        GITHUB_REPOSITORY: "12-apps/shared-packages",
-        GITHUB_TOKEN: "selftest-token",
-        GITHUB_RUN_ID: "31427350698",
-        GITHUB_SHA: "c4471bb6c67270667a102b775beca48539906168",
-        RELEASE_ALERT_WEBHOOK: "",
-        TAG_FAILED: "",
-        PUBLISH_WEDGED: "",
-        PUBLISH_INCOMPLETE: "",
-        PUBLISH_ACCEPTED: "",
-        RELEASE_JOB_STATUS: "",
-        ...env,
-      },
-    });
-    let output = "";
-    child.stdout.on("data", (chunk) => (output += chunk));
-    child.stderr.on("data", (chunk) => (output += chunk));
-    child.on("close", (status) => done({ status, output }));
-  });
-  server.close();
-
-  return {
-    ...result,
-    calls,
-    of: (method, match) => calls.filter((c) => c.method === method && c.path.includes(match)),
-    // Matched on the EXACT path: `/issues` creates one, `/issues/42/comments`
-    // does not, and an `includes` test counts the comment as a second issue.
-    creations: calls.filter((c) => c.method === "POST" && c.path.endsWith("/issues")),
-  };
-}
-
-const failures = [];
-
-function check(label, passed, detail) {
-  if (passed) {
-    console.log(`  ok  ${label}`);
-    return;
-  }
-  failures.push(`${label}\n    ${detail}`);
-}
-
 const MARKER = "<!-- release-alert:shared-packages -->";
 const STUCK = { auth: { tag: "auth-v1.22.0", versions: ["1.20.0", "1.21.0"] } };
 const HEALTHY = { auth: { tag: "auth-v1.22.0", versions: ["1.21.0", "1.22.0"] } };
@@ -205,6 +45,55 @@ check(
   "the issue carries the marker that lets the next run find it",
   (opened.creations[0]?.body ?? "").includes(MARKER),
   "without the marker every later run files a NEW issue for the same outage",
+);
+
+// ── The hourly heal spent its 3 attempts: say so, with the run, in the headline ─
+const HEAL_RUN = "https://github.com/12-apps/shared-packages/actions/runs/52800000001";
+const healSpent = await alert({ plan: STUCK, env: { HEAL_EXHAUSTED: `auth-v1.22.0=${HEAL_RUN}` } });
+// The whole line of the issue body, compared exactly: the tag and the run URL,
+// each in its place (`creations[].body` is the raw JSON request).
+const HEAL_LINE = `- \`auth-v1.22.0\` — last heal run: ${HEAL_RUN}`;
+check(
+  "a tag whose hourly heal failed is named with the failed run's URL",
+  `${JSON.parse(healSpent.creations[0]?.body ?? "{}").body ?? ""}`.split("\n").some((line) => line === HEAL_LINE),
+  `release-heal.mjs alerts through this script; the reader needs the run that failed. Body:\n    ${healSpent.creations[0]?.body}`,
+);
+check(
+  "and the alert says the next merge's CD will still re-cut it",
+  /next merge/i.test(healSpent.creations[0]?.body ?? "") && /next merge/i.test(healSpent.output),
+  `the headline is what Slack and the commit status carry. Output:\n    ${healSpent.output}`,
+);
+
+// The section itself, whole (FUT-9604): its blank lines and every sentence in
+// place, between the stuck-packages section above it and the footer below.
+const HEAL_SECTION = [
+  "see the run above.",
+  "",
+  "### The hourly heal's 3 attempts failed",
+  "",
+  "The watchdog started CD 3 times for each of these and the tag is still",
+  "orphaned, so it will not start another: a package that cannot publish would",
+  "otherwise get a CD every hour. The next merge's CD still deletes the",
+  "orphaned tag and re-cuts it (`scripts/recover-orphans.mjs`).",
+  "",
+  HEAL_LINE,
+  "---",
+].join("\n");
+const healBody = `${JSON.parse(healSpent.creations[0]?.body ?? "{}").body ?? ""}`;
+check(
+  "the hourly heal's section reads whole, blank lines included",
+  healBody.includes(HEAL_SECTION),
+  `expected:\n${HEAL_SECTION}\n    Body:\n    ${healBody}`,
+);
+check(
+  "an alert with no exhausted heal has no heal section",
+  !`${JSON.parse(opened.creations[0]?.body ?? "{}").body ?? ""}`.includes("hourly heal"),
+  `a heading over an empty list reads as a heal that failed. Body:\n    ${opened.creations[0]?.body}`,
+);
+check(
+  "the headline names each exhausted tag with its last run",
+  healSpent.output.includes(`The hourly heal's 3 attempts failed for auth-v1.22.0 (last: ${HEAL_RUN});`),
+  `Output:\n    ${healSpent.output}`,
 );
 
 // ── The same package, still stuck, with the alert already open ──────────────
@@ -369,6 +258,112 @@ check(
   /::error::THIS ALERT REACHED NOBODY/.test(blackout.output),
   `this is the state the script exists to end, and it has to be able to say so.\n    Output was:\n    ${blackout.output}`,
 );
+
+// ── The hand-off from verify-released.mjs: one job waits for npm once (PROT-949) ──
+// verify-released.mjs, earlier in the same job, already read the registry and
+// waited out npm's lag. What it handed over is the state; the registry is not
+// asked again. Each case below sets the registry and the hand-off to DISAGREE,
+// so the verdict shows which of the two was read.
+const HANDED_HEALTHY = JSON.stringify({ orphans: [], untagged: [] });
+const HANDED_STUCK = JSON.stringify({
+  orphans: [{ name: "@selftest/auth", tag: "auth-v1.23.0", version: "1.23.0" }],
+  untagged: [],
+});
+
+// A schedule of one 6-second re-read: a run that asks the registry about the
+// stuck plan sleeps through it, and a run that uses the hand-off does not.
+const startedAt = Date.now();
+const handedHealthy = await alert({
+  plan: STUCK,
+  env: { RELEASE_STATE_VERIFIED: HANDED_HEALTHY, RELEASE_ABSENCE_RECHECK_MS: "6000" },
+});
+const handedMs = Date.now() - startedAt;
+
+check(
+  "with verify's state handed over, the alert does not wait for npm again",
+  handedMs < 3_000,
+  `the registry's 6s re-read was waited out a second time: the run took ${handedMs} ms`,
+);
+check(
+  "and it raises nothing the handed-over state does not hold",
+  handedHealthy.creations.length === 0 && /release healthy/.test(handedHealthy.output),
+  `the registry was read instead of the hand-off. Output:\n    ${handedHealthy.output}`,
+);
+check(
+  "and it says where the state came from",
+  /as verify-released\.mjs read it this job/.test(handedHealthy.output),
+  `a reader of the log must see that no registry read happened here. Output:\n    ${handedHealthy.output}`,
+);
+
+const handedStuck = await alert({ plan: HEALTHY, env: { RELEASE_STATE_VERIFIED: HANDED_STUCK } });
+check(
+  "a handed-over orphan opens the issue, naming the tag verify read",
+  handedStuck.creations.length === 1 && /auth-v1\.23\.0/.test(handedStuck.creations[0]?.body ?? ""),
+  `expected one POST /issues naming auth-v1.23.0, got ${JSON.stringify(handedStuck.creations)}`,
+);
+
+// The alert's own exemptions apply to a handed-over state as to its own read.
+const handedAccepted = await alert({
+  plan: HEALTHY,
+  env: { RELEASE_STATE_VERIFIED: HANDED_STUCK, PUBLISH_ACCEPTED: "@selftest/auth" },
+});
+check(
+  "a handed-over orphan npm accepted this run is still a warning, not an alert",
+  handedAccepted.creations.length === 0 && /::warning::@selftest\/auth is tagged auth-v1\.23\.0/.test(handedAccepted.output),
+  `PUBLISH_ACCEPTED must exempt it whichever way the state arrived. Output:\n    ${handedAccepted.output}`,
+);
+
+const HANDED_UNTAGGED = JSON.stringify({
+  orphans: [],
+  untagged: [{ name: "@selftest/auth", prefix: "auth", versions: ["1.22.0"] }],
+});
+const handedUntagged = await alert({ plan: HEALTHY, env: { RELEASE_STATE_VERIFIED: HANDED_UNTAGGED } });
+check(
+  "a handed-over untagged package opens the issue with its version and prefix",
+  handedUntagged.creations.length === 1 &&
+    /on the registry at 1\.22\.0 with no `auth-v\*` tag/.test(handedUntagged.creations[0]?.body ?? ""),
+  `expected the published-never-tagged line. Body:\n    ${handedUntagged.creations[0]?.body}`,
+);
+const handedBootstrapped = await alert({
+  plan: HEALTHY,
+  env: { RELEASE_STATE_VERIFIED: HANDED_UNTAGGED, FIRST_PUBLISHED: "@selftest/auth" },
+});
+check(
+  "and one first published this job is still exempt",
+  handedBootstrapped.creations.length === 0,
+  `FIRST_PUBLISHED must exempt it whichever way the state arrived. Output:\n    ${handedBootstrapped.output}`,
+);
+
+// ── No hand-off, or one that cannot be trusted: the registry is read, as before ──
+for (const [what, value] of [
+  ["no hand-off", ""],
+  ["a hand-off that is not JSON", "{orphans"],
+  ["a hand-off that is JSON null", "null"],
+  ["a hand-off with a list missing", JSON.stringify({ orphans: [] })],
+  ["a hand-off that is JSON text and no object", '"healthy"'],
+  ["a hand-off whose lists are no lists", JSON.stringify({ orphans: {}, untagged: {} })],
+  ["a hand-off whose orphan has no tag", JSON.stringify({ orphans: [{ name: "@selftest/auth" }], untagged: [] })],
+  ["a hand-off whose orphan is null", JSON.stringify({ orphans: [null], untagged: [] })],
+  ...[
+    ["is null", null],
+    ["has no prefix", { name: "@selftest/auth", versions: ["1.22.0"] }],
+    ["has no version", { name: "@selftest/auth", prefix: "auth", versions: [] }],
+    ["has versions that are no list", { name: "@selftest/auth", prefix: "auth", versions: "1.22.0" }],
+    ["has a version that is no text", { name: "@selftest/auth", prefix: "auth", versions: [null] }],
+  ].map(([what, entry]) => [
+    `a hand-off whose untagged package ${what}`,
+    JSON.stringify({ orphans: [], untagged: [entry] }),
+  ]),
+]) {
+  const fallback = await alert({ plan: STUCK, env: { RELEASE_STATE_VERIFIED: value } });
+  check(
+    `with ${what}, the alert reads the registry itself`,
+    fallback.creations.length === 1 &&
+      /auth-v1\.22\.0/.test(fallback.creations[0]?.body ?? "") &&
+      !/as verify-released\.mjs read it/.test(fallback.output),
+    `the registry's own answer (auth-v1.22.0 stuck) must be what is raised. Output:\n    ${fallback.output}`,
+  );
+}
 
 if (failures.length > 0) {
   console.log(`\n${failures.length} failure(s):\n`);

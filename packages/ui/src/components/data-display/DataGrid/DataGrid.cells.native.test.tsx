@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { InlineText } from '../../typography/InlineText/InlineText.native';
 import { estimateText } from '../HeatMap/heat-map-measure.base';
 import { TABLE_DENSITY_METRICS } from '../Table/Table.metrics';
 import { cellTextStyle } from '../Table/TableParts.native';
@@ -317,6 +318,16 @@ describe('native DataGrid cells, virtual row lines at the font scale (FUT-8673)'
     const cap = Number(drawnText(LONG)?.maxFontSizeMultiplier);
     expect(cap).toBeLessThan(3);
     expect(drawnRun('Pago ')?.maxFontSizeMultiplier).toBe(cap);
+  });
+
+  it('caps the font scale of an InlineText a cell draws, as it is no text of the cell itself', () => {
+    readAtFontScale(3);
+    const paid = (): React.ReactNode => <InlineText>Pago</InlineText>;
+    draw({ rows: many(VIRTUALIZATION_THRESHOLD + 50), columns: [nameColumn, { ...totalColumn({ width: 96 }), cell: paid }] });
+    measure(390);
+    const cap = Number(drawnText(LONG)?.maxFontSizeMultiplier);
+    expect(cap).toBeLessThan(3);
+    expect(drawnText('Pago')?.maxFontSizeMultiplier).toBe(cap);
   });
 
   it('leaves a plain body free to wrap at any font scale', () => {

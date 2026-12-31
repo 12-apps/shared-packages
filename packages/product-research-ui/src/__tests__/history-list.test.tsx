@@ -82,6 +82,7 @@ describe('ResearchHistoryList — repeat', () => {
     ['still running', RUNNING],
     ['queued with no run yet', null],
   ])('disables the repeat while the run is %s', (_label, latestRun) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const onRepeat = vi.fn();
     render(
       <ResearchHistoryList messages={PT_BR_RESEARCH_MESSAGES}
@@ -96,6 +97,8 @@ describe('ResearchHistoryList — repeat', () => {
     expect(button.title).toBe(PT_BR_RESEARCH_MESSAGES.historyRepeatRunningHint);
     fireEvent.click(button);
     expect(onRepeat).not.toHaveBeenCalled();
+    // The bubble is held shut, so the tooltip never warns that a button that is off cannot open it.
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('keeps the repeat disabled while a fresh run is genuinely in flight', () => {

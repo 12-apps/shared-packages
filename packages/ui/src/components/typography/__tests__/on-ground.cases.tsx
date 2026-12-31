@@ -2,16 +2,20 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, type Renderer } from './family-ink.cases';
+import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, type Renderer, type SeenThrough, type Washes } from './family-ink.cases';
 import { FormHoldProvider, useFormHold } from '../../form/FormHold/FormHold';
 import { holdContrast, solidLook } from '../../form/Button/Button.hover';
+import { ACCORDION_GLASS } from '../../layout/Accordion/Accordion.metrics';
 import { CARD_GLASS, CARD_SECTION_ALPHA } from '../../layout/Card/Card.metrics';
+import { GLASS_PAPER } from '../../layout/Sidebar/Sidebar.metrics';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import { PT_BR_CAROUSEL_COPY, PT_BR_SETTING_CARD_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR';
 import { type InkRole, washGrounds } from '../Text/Text.ink';
+import { alpha } from '../../../tokens/color';
 import { inkOn } from '../../../tokens/hold-contrast';
 import { quieter } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { alertNotice, NOTICE, type NoticeRole, type NoticeTheme } from '../../../tokens/notice';
 
 const MODES = ['light', 'dark'] as const;
 const ROLES = ['primary', 'success', 'warning', 'danger', 'info'] as const;
@@ -34,7 +38,7 @@ const paintedUnder = (word: string): string => {
 };
 
 /** Run by the web and the native twin: an ink is calculated on the ground really under the word (FUT-8230). */
-export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers, veils, fills: painted }: Renderer): void {
+export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers, veils, glazed, fills: painted }: Renderer): void {
   const { Text, Paragraph, Box } = parts as Record<keyof Renderer['parts'], Part & React.FC<Record<string, unknown>>>;
   const { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Carousel, Button, Toggle, HeaderButton } = overlays as Record<keyof Renderer['overlays'], React.FC<Record<string, unknown>>>;
   const FilterPanel = (TableFilter as unknown as { Panel: React.FC<Record<string, unknown>> }).Panel;
@@ -61,7 +65,6 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['Panel', (words) => <Panel title="t">{words}</Panel>],
     ['SettingCard', (words) => <SettingCard title="t" copy={PT_BR_SETTING_CARD_COPY} onSave={() => undefined} closedPreview={words}>{null}</SettingCard>],
     ['Sidebar', (words) => <Sidebar variant="fixed">{words}</Sidebar>],
-    ['Alert', (words) => <Alert variant="info">{words}</Alert>],
     ['StatCard', (words) => <StatCard label="l" value="1" icon={words} />],
     ['AppHeader', (words) => <AppHeader position="static">{words}</AppHeader>],
     ['TableFilter', (words) => <TableFilter open onOpenChange={() => undefined} copy={PT_BR_TABLE_FILTER_COPY}><FilterPanel ariaLabel="f">{words}</FilterPanel></TableFilter>],
@@ -80,7 +83,6 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['ghost Button in progress', (words) => <Button variant="ghost" progress={{ fraction: null, label: words }} />],
     ['ghost Button held by its form', (words) => <FormHoldProvider><Hold /><Button variant="ghost" type="submit">{words}</Button></FormHoldProvider>],
     ['gradient Card', (words) => <Card variant="gradient">{words}</Card>],
-    ['gradient Alert', (words) => <Alert variant="gradient">{words}</Alert>],
     ['Box a host painted by style', (words) => <Box style={{ backgroundColor: '#123456' }}>{words}</Box>],
     ['Box faded in greys', (words) => <Box bg="primary" grayscale="faded">{words}</Box>],
     ['Box out of reach', (words) => <Box bg="primary" inert>{words}</Box>],
@@ -102,13 +104,21 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['disabled HeaderButton', (words) => <HeaderButton disabled text="go" icon={words} />],
     ['transparent Card with an accent', (words) => <Card accent="error" surface="transparent">{words}</Card>],
     ['Accordion, see-through under a pointer', (words) => <Accordion defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
-    ['disabled Accordion', (words) => <Accordion variant="bordered" disabled defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
-    ['glass Accordion', (words) => <Accordion variant="glass" defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>],
-    ['glass Alert', (words) => <Alert variant="glass">{words}</Alert>],
-    ['glass Sidebar', (words) => <Sidebar variant="glass">{words}</Sidebar>],
     ['FixedLayer with no surface', (words) => <FixedLayer disablePortal>{words}</FixedLayer>],
     ...veils,
   ];
+  const paper = (shares: Record<string, number> | readonly number[]) => (mode: Mode): string[] => Object.values(shares).map((share) => alpha(SCHEMES[mode].paper, share));
+  /** A part that says what it lays see-through over what lies around, and each colour that may be. */
+  const seenThrough: SeenThrough[] = [
+    ['glass Card', (words) => <Card variant="glass">{words}</Card>, paper(CARD_GLASS.backgroundAlpha)],
+    ['section Card', (words) => <Card variant="section">{words}</Card>, (mode) => Object.values(CARD_SECTION_ALPHA[mode]).map((share) => alpha(ABSOLUTE_INK.black, share))],
+    ['glass Sidebar', (words) => <Sidebar variant="glass">{words}</Sidebar>, paper(GLASS_PAPER)],
+    ['glass Accordion', (words) => <Accordion variant="glass" defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>, paper(ACCORDION_GLASS.background)],
+    ['disabled Accordion', (words) => <Accordion variant="bordered" disabled defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>, (_mode, { action }) => [action.disabledBackground]],
+    ...glazed,
+  ];
+  /** An Alert knows every colour it paints: here by its variant, the role it is drawn in, and whether what lies around shows through it. */
+  const alerts = [['info', 'info', false], ['success', 'success', false], ['gradient', 'primary', false], ['glass', 'primary', true]] as const;
   /** A part that paints nothing at all under its words. */
   const bare: [string, (words: React.ReactNode) => React.ReactElement][] = [
     ['collapsible Sidebar', (words) => <Sidebar variant="collapsible" open>{words}</Sidebar>],
@@ -334,19 +344,38 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
       },
     );
 
-    it.each((['glass', 'section'] as const).flatMap((variant) => MODES.map((mode) => [variant, mode] as const)))('calculates every ink of a fill in a %s Card inside a filled Box on what it lays over that fill (FUT-8028): %s', (variant, mode) => {
-      const { wrap } = themed(mode, { contrast: { text: 7 } }, mode === 'light' ? PALE : DARK);
+    it.each(seenThrough.flatMap(([part, draw, under]) => MODES.map((mode) => [part, mode, draw, under] as const)))('calculates every ink of a fill in a %s inside a filled Box on what it lays over that fill (FUT-8028): %s', (_part, mode, draw, under) => {
+      const { theme, wrap } = themed(mode, { contrast: { text: 7 } }, mode === 'light' ? PALE : DARK);
       const words = (at: string) => <>{ROLES.flatMap((role) => NAMED.map((ink) => <Text key={role + ink} color={role} ink={ink}>{`${role} ${ink} ${at}`}</Text>))}</>;
-      render(wrap(<>{words('outside')}<Card variant={variant}>{words('bare')}</Card><Box bg="inverse"><Card variant={variant}>{words('own')}<Box bg="paper">{words('paper')}</Box></Card></Box></>));
-      const { paper, body } = SCHEMES[mode];
-      const under = variant === 'glass'
-        ? Object.values(CARD_GLASS.backgroundAlpha).map((share) => over(share, paper, body))
-        : Object.values(CARD_SECTION_ALPHA[mode]).map((share) => over(share, hexOf(ABSOLUTE_INK.black), body));
+      render(wrap(<>{words('outside')}{draw(words('bare'))}<Box bg="inverse">{draw(<>{words('own')}<Box bg="paper">{words('paper')}</Box></>)}</Box></>));
+      const grounds = under(mode, theme.palette as unknown as Washes).map((wash) => inkOn(wash, SCHEMES[mode].body));
       for (const role of ROLES) for (const ink of NAMED) {
-        expect(lowest(inkOfText(`${role} ${ink} own`), under), `${role} ${ink}`).toBeGreaterThanOrEqual(7);
+        expect(lowest(inkOfText(`${role} ${ink} own`), grounds), `${role} ${ink}`).toBeGreaterThanOrEqual(7);
         for (const at of ['bare', 'paper']) expect(inkOfText(`${role} ${ink} ${at}`), at).toBe(inkOfText(`${role} ${ink} outside`));
       }
     });
+
+    it.each(alerts.flatMap(([variant, role, glass]) => AT.map(([mode, asked]) => [variant, mode, asked, role, glass] as const)))(
+      'calculates every ink, a brand\'s own included, on the colours of a %s Alert, on the page and in a filled Box, %s at %s',
+      (variant, mode, asked, role, glass) => {
+        const { theme, wrap } = themed(mode, { contrast: { text: asked } }, mode === 'light' ? PALE : DARK);
+        const inks = ['main', ...NAMED] as const;
+        const words = (at: string) => <>{ROLES.flatMap((color) => inks.map((ink) => <Text key={color + ink} color={color} ink={ink}>{`${color} ${ink} ${at}`}</Text>))}</>;
+        const drawn = (at: string) => <Alert variant={variant}>{words(at)}<Box bg="paper">{words(`paper ${at}`)}</Box></Alert>;
+        render(wrap(<>{words('outside')}{drawn('bare')}<Box bg="inverse">{drawn('own')}</Box></>));
+        const [wash] = paper([NOTICE.glass.backgroundAlpha])(mode);
+        const { standsAtRest } = alertNotice(theme as unknown as NoticeTheme, { variant, role: (theme.palette as unknown as Record<string, NoticeRole>)[role] as NoticeRole });
+        const grounds = { bare: standsAtRest, own: glass ? [inkOn(wash as string, SCHEMES[mode].body)] : standsAtRest };
+        for (const at of ['bare', 'own'] as const) {
+          // Between a gradient's stops the best ink there is may stay under a number as high as 7.
+          const best = Math.max(...Object.values(ABSOLUTE_INK).map((end) => lowest(end, grounds[at])));
+          for (const color of ROLES) for (const ink of inks) {
+            expect(lowest(inkOfText(`${color} ${ink} ${at}`), grounds[at]), `${color} ${ink} ${at}`).toBeGreaterThanOrEqual(Math.min(asked, best));
+            expect(inkOfText(`${color} ${ink} paper ${at}`), at).toBe(inkOfText(`${color} ${ink} outside`));
+          }
+        }
+      },
+    );
 
     it.each(ownFills.flatMap(([name, draw]) => MODES.flatMap((mode) => (['page', 'fill'] as const).map((from) => [name, mode, from, draw] as const))))(
       'keeps every ink as typed on the fill of a %s, %s, on the %s',

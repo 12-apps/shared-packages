@@ -12,18 +12,6 @@ export const TOAST_SURFACE = {
   focusRing: { width: 2, offset: 2 },
 } as const;
 
-/** The turned-over palette's alphas, all of the card's ink. */
-export const TOAST_INVERSE_ALPHA = {
-  secondary: 0.72,
-  disabledText: 0.5,
-  divider: 0.24,
-  hover: 0.08,
-  selected: 0.16,
-  focus: 0.24,
-  disabled: 0.4,
-  disabledBackground: 0.12,
-} as const;
-
 export const TOAST_GLYPH_SIZE = 20;
 export const TOAST_SPINNER = { size: 18, stroke: 2 } as const;
 /** The width under which the sentence stops sharing its row with the buttons. */

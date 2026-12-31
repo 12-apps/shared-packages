@@ -3,7 +3,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Avatar, AvatarGroup } from './Avatar.native';
-import { avatarRadius, avatarSurfaceStyle } from './Avatar.look.native';
+import { avatarInk, avatarRadius, avatarSurfaceStyle } from './Avatar.look.native';
 import { AVATAR_SIZES, GROUP_OVERLAP, STATUS_DOT, avatarAccent, statusColor } from './Avatar.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, getContrastRatio, hexToRgb } from '../../../tokens/color';
@@ -48,6 +48,44 @@ describe('Avatar (native)', () => {
     const slot = screen.getByTestId('a-fallback');
     expect(slot).toHaveTextContent('TS');
     expect(avatar).toHaveAttribute('aria-label', 'Avatar');
+  });
+
+  it('takes a store-chosen background and keeps the ink of its accent where it reads', () => {
+    render(<Avatar fallback="M" fill="#ffd400" dataTestId="store" />);
+    const avatar = screen.getByTestId('store');
+    expect(avatar.style.backgroundColor).toBe('rgb(255, 212, 0)');
+    expect(avatar).not.toHaveAttribute('fill');
+    const initials = screen.getByTestId('store-fallback').firstElementChild as HTMLElement;
+    expect(initials.style.color).toBe(paint(theme.palette.primary.contrastText));
+  });
+
+  it('takes an ink that reads where the accent has none, for the initials and the glyph', () => {
+    render(<><Avatar fallback="M" fill="#b42828" dataTestId="store" /><Avatar fill="#b42828" dataTestId="glyph" /></>);
+    const ink = avatarInk(theme, 'primary', '#b42828');
+    expect(getContrastRatio(theme.palette.primary.contrastText, '#b42828')).toBeLessThan(4.5);
+    expect(getContrastRatio(ink, '#b42828')).toBeGreaterThanOrEqual(4.5);
+    const initials = screen.getByTestId('store-fallback').firstElementChild as HTMLElement;
+    expect(initials.style.color).toBe(paint(ink));
+    expect(screen.getByTestId('glyph').innerHTML).toContain(`fill="${ink}"`);
+  });
+
+  it.each(['light', 'dark'] as const)('keeps the initials at 4.5:1 on any colour a store may choose, in %s', (mode) => {
+    const fills = ['#f7d774', '#d2691e', '#7a1f3d', '#ffffff'];
+    render(
+      <UiProvider theme={createUiTheme({ mode })}>
+        {fills.map((fill) => <Avatar key={fill} fallback="M" fill={fill} dataTestId={fill} />)}
+      </UiProvider>,
+    );
+    const ratios = fills.map((fill) => {
+      const initials = screen.getByTestId(`${fill}-fallback`).firstElementChild as HTMLElement;
+      return getContrastRatio(initials.style.color, fill);
+    });
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the ground of its accent under a fill a device cannot read', () => {
+    render(<Avatar fallback="M" fill="no-colour" dataTestId="store" />);
+    expect(screen.getByTestId('store').style.backgroundColor).toBe(paint(theme.palette.primary.main));
   });
 
   it('draws all six boxes and their type steps', () => {

@@ -1,12 +1,17 @@
 import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
+import type { BoxCorners } from './box-corners';
 import type { BoxLengthExpression } from './box-expression';
+import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
+import type { BoxSpacingProps } from './box-spacing';
 import type { BoxColumns, BoxTrack } from './box-track';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
+
+export type { BoxMargin, BoxPadding, BoxSpacingProps } from './box-spacing';
 
 /**
  * THE LAYOUT PRIMITIVE BOTH RENDERERS SHARE.
@@ -31,10 +36,11 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * no surfaces, so there `raised` paints `background.paper` and `sunken`
  * `background.default`, which is what the web paints when the host names none.
  * `selected` and `hover` are the theme's own `action.selected` and
- * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `soft-<signal>` is the signal's soft ground
+ * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `divider` is the theme's divider colour,
+ * so the gaps between children read as lines. `soft-<signal>` is the signal's soft ground
  * (`softSignal`): its `main` at 8% flattened on the paper, opaque; `soft-danger` is the `error` signal.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'white' | 'always-light' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'divider' | 'white' | 'always-light' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, the body ink (`text`) or the secondary ink (`text-secondary`), for {@link BoxTint}. */
@@ -52,6 +58,12 @@ export interface BoxTint {
 }
 /** A scroll margin: spacing units like `mt`, or a CSS length expression ({@link BoxLengthExpression}). */
 export type BoxScrollMargin = number | BoxLengthExpression;
+
+/** `revealKey` with a say in where the box goes: `nearest`, as the bare key, moves it by only what it needs. */
+export interface BoxReveal {
+  key: string | number;
+  align?: 'nearest' | 'start';
+}
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
 /** A size of the box: a {@link BoxDimension}, or a measured `px(N)` ({@link BoxPx}) that keeps its px at any text size. */
@@ -95,8 +107,6 @@ export type BoxBorderStep = 'main' | 'light' | 'dark';
 export type BoxBackgroundStep = 'main' | 'solid';
 /** How thick `bordered` draws, in px: none (`0`), the hairline, a frame that reads from across a room, or a stripe down one edge. */
 export type BoxBorderWidth = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8;
-/** A margin: spacing units, or `auto`, which takes the free room on that side (pushes the box to the far end). */
-export type BoxMargin = number | 'auto';
 /** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
 export type BoxTransformOrigin =
   | 'center' | 'top' | 'bottom' | 'left' | 'right'
@@ -116,34 +126,7 @@ export interface BoxRing {
   offset?: number;
 }
 
-export interface BoxSpacingProps {
-  p?: number;
-  px?: number;
-  py?: number;
-  pt?: number;
-  /**
-   * Spacing units, or a CSS length expression ({@link BoxLengthExpression}):
-   * `pr="var(--edge-room, 0px)"`. Native draws none: `px` or `p` gives that side there.
-   */
-  pr?: number | BoxLengthExpression;
-  pb?: number;
-  pl?: number;
-  m?: BoxMargin;
-  mx?: BoxMargin;
-  my?: BoxMargin;
-  mt?: BoxMargin;
-  mr?: BoxMargin;
-  mb?: BoxMargin;
-  ml?: BoxMargin;
-  /** Between children. Setting it makes the box a flex container. */
-  gap?: number;
-  /** Between rows of a wrapping box only; wins over `gap` on that axis. Makes the box a flex container. */
-  rowGap?: number;
-  /** Between the children along a row only; wins over `gap` on that axis. Makes the box a flex container. */
-  columnGap?: number;
-}
-
-export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
@@ -151,13 +134,11 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   justify?: BoxJustify;
   wrap?: boolean;
   /**
-   * How the box sits among what is around it. `inline`: in the line of text
-   * (with a flex prop, an inline flex box; native puts it at the start of its
-   * line). `block`: on a line of its own, for a `component` that is inline by
-   * nature. `none`: no box is drawn and the children belong to the parent, so
-   * the box's own ground, padding, gap and border draw nothing. Never `none` on
-   * an element with a role, a name or the focus: a browser or a phone may drop
-   * them. `inert` still shuts off all the box holds.
+   * How the box sits among what is around it. `inline`: in the line of text (with a flex prop, an inline flex
+   * box; native puts it at the start of its line). `block`: on a line of its own, for a `component` that is
+   * inline by nature. `none`: no box is drawn and the children belong to the parent, so the box's own ground,
+   * padding, gap and border draw nothing. Never `none` on an element with a role, a name or the focus: a
+   * browser or a phone may drop them. `inert` still shuts off all the box holds.
    */
   flow?: BoxFlow;
   /**
@@ -216,12 +197,14 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * ink as the theme writes it, which may be translucent, for a band on the
    * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
    * with no alpha, for a layer that floats over other content (a toast).
+   * `divider` is the theme's divider colour as a ground: behind a grid or a row
+   * with a `gap`, the gaps (and an empty cell) read as lines.
    * `white`, and `always-light`, its name by role, is white by day and by night. Theme inks do not read on it at night: it holds a code or an image, not `Text`. A `soft-<signal>` ground takes the inks Box.md names.
    */
   bg?: BoxBackground;
   /**
    * The step of a palette `bg` to fill with (see {@link BoxBackgroundStep}); `main` by default. Nothing for the
-   * surfaces, the ink and soft grounds, `selected`, `hover` and `transparent`, and nothing under a `tint`.
+   * surfaces, the ink and soft grounds, `selected`, `hover`, `divider` and `transparent`, and nothing under a `tint`.
    */
   bgStep?: BoxBackgroundStep;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
@@ -231,6 +214,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * falls between the steps. A px corner is the host's own px, like the scale's.
    */
   radius?: BoxRadius | number;
+  /** The corners that differ from `radius`, each a step of the scale or px: `corners={{ bottomLeft: 4 }}` is a speech bubble's. */
+  corners?: BoxCorners;
   /**
    * A 1px border: all round (`true`), or one edge only (`'top'`, `'right'`,
    * `'bottom'`, `'left'`) — the line between one row of a list and the next.
@@ -271,12 +256,10 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   /** A ring outside the box (see {@link BoxRing}): a selected card. */
   outline?: BoxRing;
   /**
-   * A brief success halo that confirms something done on the box, played ONCE:
-   * each time the prop goes from `false` to `true`, and when the box mounts
-   * with it `true`. It grows a few px out of the box's edge in the theme's
-   * `success` and fades to nothing, so leaving it `true` draws nothing more,
-   * and it takes no room. It is not `outline`, which stays as it is. A person
-   * who asked for less motion sees no ring.
+   * A brief success halo that confirms something done on the box, played ONCE: each time the prop goes from
+   * `false` to `true`, and when the box mounts with it `true`. It grows a few px out of the box's edge in the
+   * theme's `success` and fades to nothing, so leaving it `true` draws nothing more, and it takes no room. It
+   * is not `outline`, which stays as it is. A person who asked for less motion sees no ring.
    */
   doneRing?: boolean;
   /**
@@ -335,51 +318,66 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * there: on any other box, and on native, an expression writes nothing.
    */
   top?: BoxOffset | BoxLengthExpression;
+  /**
+   * A `sticky` box that takes no room in the flow: what follows starts where
+   * the box does and scrolls under it, so a bar that comes and goes moves
+   * nothing. It is pulled up by its own `height`, a number or `px(N)`, which it
+   * needs; it wins over `mb`. Web only: native draws a sticky box in place, and
+   * there it keeps its room (see NATIVE-NOTES). A `below` entry takes it too.
+   */
+  takesNoRoom?: boolean;
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
   zIndex?: BoxLayer;
   /**
-   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it
-   * orders the box above lower elevations and draws the platform's shadow
-   * under a painted box. Unset (the default), nothing is written, so a
-   * `zIndex` box draws as it always has. Ignored on the web and on iOS.
+   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it orders the box above lower
+   * elevations and draws the platform's shadow under a painted box. Unset (the default), nothing is written,
+   * so a `zIndex` box draws as it always has. Ignored on the web and on iOS.
    */
   androidElevation?: number;
   /**
-   * A function kept on screen but out of reach: dimmed to the theme's disabled
-   * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
-   * nothing inside pressable or focusable, and out of the accessibility tree.
-   * The web's `inert` attribute plus `aria-disabled`; native `pointerEvents:
-   * 'none'`, `accessibilityState.disabled` and `aria-hidden` (react-native-web
-   * reads no other hiding prop). An `opacity` set on the same box wins over the
-   * dim: `opacity={0} inert` holds a row's room and draws nothing (FUT-9055).
+   * A function kept on screen but out of reach: dimmed to the theme's disabled opacity (MUI's
+   * `action.disabledOpacity`, 0.38), its text not selectable, nothing inside pressable or focusable, and
+   * out of the accessibility tree: the web's `inert` and `aria-disabled`, native's `pointerEvents: 'none'`,
+   * disabled state and `aria-hidden`. The box's own `opacity` wins: `opacity={0} inert` only holds the room.
    */
   inert?: boolean;
+  /** Not drawn and out of the accessibility tree, but still mounted: what it holds keeps its state. */
+  hidden?: boolean;
   /**
-   * A box the screen moves the focus to from code (`ref.current.focus()`) —
-   * the message of a refused save, so a screen reader reads it where the
-   * person pressed. It is never a Tab stop and draws no focus ring: the box is
-   * a place to land, not a control. The web's `tabIndex={-1}` with no outline;
-   * native `tabIndex={-1}`. It is not made one screen-reader element, so the
-   * controls it holds stay reachable on their own.
+   * A box the screen moves the focus to from code (`ref.current.focus()`) — the message of a refused
+   * save, so a screen reader reads it where the person pressed. It is never a Tab stop and draws no
+   * focus ring: the box is a place to land, not a control. The web's `tabIndex={-1}` with no outline;
+   * native `tabIndex={-1}`, not one screen-reader element: the controls it holds stay reachable.
    */
   focusable?: boolean;
   /**
-   * How far below the scroller's top edge a box brought into view from code
-   * (`ref.current.scrollIntoView()`) stops, in spacing units like `mt`: a
-   * refused write's message keeps its edge off the dialog's. The web's
-   * `scroll-margin-top`; nothing on native, where no box is scrolled into view
-   * by the platform.
+   * How far below the scroller's top edge a box brought into view from code (`revealKey`, or the web's
+   * `ref.current.scrollIntoView()`) stops, in spacing units like `mt`: a refused write's message keeps its
+   * edge off the dialog's. The web's `scroll-margin-top`; on native what `revealKey` keeps.
    */
   scrollMarginTop?: number;
   /**
-   * The room each control INSIDE the box keeps when the focus brings it into
-   * view, for a list that scrolls under a bar that sticks to an edge: with it, Tab never
-   * stops on a button behind the bar. `top` and `bottom` in spacing units like
-   * `mt`, or a CSS length expression when the bar's height is in a custom
-   * property. A control's own `scrollMarginTop` wins. Web only: nothing on
-   * native, where the platform scrolls nothing into view.
+   * The same room under the box, for one that stands above a bar over the scroller's foot: it stops that far
+   * above the bottom edge, and one closer to it than that is moved. The web's `scroll-margin-bottom`; on
+   * native what `revealKey` keeps.
+   */
+  scrollMarginBottom?: number;
+  /**
+   * Brings the box into view in the scroller around it when it is first drawn with a key and each time the
+   * key changes. The same key moves nothing, so count the attempts instead of passing the message: a second
+   * refusal in the same words is seen too. A box fully in view moves nothing, and it takes no focus.
+   *
+   * `{ key, align: 'start' }` puts the box's top at the scroller's top edge instead (`scrollMarginTop` below
+   * it), in view or not: a row the screen comes back to, whose content has to be seen and not only its head.
+   */
+  revealKey?: string | number | BoxReveal;
+  /**
+   * The room each control INSIDE the box keeps when the focus brings it into view, for a list that scrolls
+   * under a bar that sticks to an edge: with it, Tab never stops on a button behind the bar. `top` and
+   * `bottom` in spacing units like `mt`, or a CSS length expression when the bar's height is in a custom
+   * property. A control's own `scrollMarginTop` wins. Web only: native scrolls no focused control into view.
    */
   controlsScrollMargin?: { top?: BoxScrollMargin; bottom?: BoxScrollMargin };
   testID?: string;
@@ -391,9 +389,9 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'corners', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'bleed', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

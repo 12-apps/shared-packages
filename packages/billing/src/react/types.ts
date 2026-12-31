@@ -23,6 +23,21 @@ export interface HistoryRow {
   /** The host's own status key; `words.historyLine` turns it into words. */
   status: string;
   amountCents: number;
+  /** The row's status as a chip at its right, for a row whose status is the news (an upgrade waiting for its payment). */
+  badge?: HistoryBadge;
+  /** One thing to do about the row (pay it), as a button; it drops under the row when the row has no room for it. */
+  action?: HistoryAction;
+}
+
+/** A row's status chip. Red is never a badge's tone: a lapsed charge is neutral (ADR 0175). */
+export interface HistoryBadge {
+  label: string;
+  tone: "info" | "success" | "neutral";
+}
+
+export interface HistoryAction {
+  label: string;
+  onAction(): void;
 }
 
 /** Everything the screen shows. Every figure arrives computed; nothing is derived here. */
@@ -47,11 +62,45 @@ export type PlanOption =
   | { kind: "PLAN"; id: string; name: string; priceLine: Record<BillingInterval, string> }
   | { kind: "FREE"; name: string; priceLine: string };
 
+/** One line of a change's terms: a label, its figure, and a line under the figure when the host has one. */
+export interface ChangeFact {
+  label: string;
+  value: string;
+  detail?: string;
+}
+
+/** A warning over a change's terms, with the one way out the host offers, if any. */
+export interface ChangeAlert {
+  text: string;
+  /**
+   * The one way out of the refusal. `leaves`: it takes the user away from the
+   * dialog (to pay what is open), so the dialog closes before it runs; without
+   * it the dialog stays, as for asking the same change again. `cardStep`: the
+   * refusal asks for a card, so the screen's own card step takes the dialog's
+   * place; once the card is saved it marks the change when `thenChange`, and
+   * otherwise only keeps the card.
+   */
+  action?: { label: string; onAction(): void; leaves?: boolean } | { label: string; cardStep: { thenChange: boolean } };
+}
+
 export interface ChangeTerms {
   title: string;
   body: readonly string[];
   /** The button of the change; null draws none, for a change the host knows it cannot make. */
   confirm: string | null;
+  /**
+   * The button is drawn but cannot be pressed: the change is offered, but not
+   * now (its figures are still being read, or the host refused them).
+   */
+  confirmDisabled?: boolean;
+  /** Label and figure lines, under the body, in the order given. */
+  facts?: readonly ChangeFact[];
+  /** Small print under the facts. */
+  note?: string;
+  /** A warning drawn above the facts. */
+  alert?: ChangeAlert;
+  /** The figures are still being read: placeholder lines stand where the facts go, and the button cannot be pressed. */
+  loading?: boolean;
 }
 
 /** Every word on the screen. Functions receive figures already formatted. */
@@ -116,6 +165,8 @@ export interface PlanBillingSlots {
   chargeStatus: ReactNode;
   /** The host's billing-identity row of the first card; `null` when there is none. */
   identityRow: ReactNode;
+  /** A line of the host's inside the plan card, under the plan (a change waiting for its payment); absent or `null` for none. */
+  planNotice?: ReactNode;
 }
 
 export type PlanBillingView =
@@ -133,4 +184,49 @@ export interface PlanBillingScreenProps {
   onScheduleChange(target: PlanTarget): Promise<void>;
   onUndoChange(): Promise<void>;
   onRetry(): Promise<void>;
+}
+
+/**
+ * Where an upgrade's payment stands (FUT-9463), bound by the host from its own
+ * event: the Pix to pay (its copy-and-paste text), the Pix being opened, the
+ * card being charged, then paid, declined or the Pix expired.
+ */
+export type UpgradePaymentStage =
+  | { stage: "pix"; qrText: string }
+  | { stage: "pix-opening" }
+  | { stage: "card-running" }
+  | { stage: "ok" }
+  | { stage: "declined" }
+  | { stage: "expired" };
+
+/** An open upgrade's Pix, in the host's words: the amount, until when, the QR's alt text and the copy button. */
+export interface UpgradePixWords {
+  amount: string;
+  wait: string;
+  qrAlt: string;
+  copyCode: string;
+  copied: string;
+}
+
+/** Every word of the payment step, with the host's figures already put in. */
+export interface UpgradePaymentWords {
+  titles: Record<UpgradePaymentStage["stage"], string>;
+  pix: UpgradePixWords;
+  pixOpening: string;
+  card: { body: string; hint: string };
+  /** Paid: what changed, how it was paid, and the next charge when there is one. */
+  ok: { title: string; description: string; next: { label: string; value: string } | null };
+  declined: { title: string; description: string };
+  expired: { title: string; description: string };
+  actions: { retry: string; changeCard: string; newPix: string; done: string; close: string };
+}
+
+export interface UpgradePaymentStepProps {
+  stage: UpgradePaymentStage;
+  words: UpgradePaymentWords;
+  /** The host's card form: saved, the upgrade is asked again on the new card. */
+  cardForm(onSaved: () => void, onCancel: () => void): ReactNode;
+  /** A declined card or a lapsed Pix: the same upgrade asked again (a new charge). */
+  onAskAgain(): void;
+  onClose(): void;
 }

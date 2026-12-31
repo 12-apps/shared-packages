@@ -4,15 +4,13 @@ import type { ToastVariant } from './Toast.base';
 import { toastSeverity } from './Toast.core';
 import { TOAST, TOAST_ALERT, TOAST_BUTTON, TOAST_GLASS } from './Toast.metrics';
 import type { IconName } from '../../../icons/Icon.types';
-import { alpha, darken, lighten } from '../../../tokens/color';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
+import { toastNotice, type Notice } from '../../../tokens/notice';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
-/** The paint, kept apart from the structure: MUI's standard `Alert` arithmetic on `UiTheme`. */
+/** The paint, kept apart from the structure: the px of `Toast.metrics.ts`, the colours of `tokens/notice.ts`. */
 export interface ToastLook {
-  /** What the words and the buttons are set in. */
-  ink: string;
-  iconColor: string;
+  notice: Notice;
   root: ViewStyle;
 }
 
@@ -47,21 +45,19 @@ function severityPalette(theme: UiTheme, variant: ToastVariant): UiPaletteColor 
  */
 export function toastLook(theme: UiTheme, variant: ToastVariant, glass: boolean): ToastLook {
   const palette = severityPalette(theme, variant);
-  const light = theme.palette.mode === 'light';
-  const fill = (light ? lighten : darken)(palette.light, TOAST_ALERT.fillShift);
+  const notice = toastNotice(theme, palette, glass && 'opaque', variant === 'promise' ? theme.palette.primary.main : undefined);
   return {
-    ink: (light ? darken : lighten)(palette.light, TOAST_ALERT.inkShift),
-    iconColor: palette.main,
+    notice,
     root: {
       flexDirection: 'row',
       paddingVertical: TOAST_ALERT.paddingVertical,
       paddingHorizontal: TOAST_ALERT.paddingHorizontal,
       borderRadius: theme.spacing(TOAST.radiusUnits),
-      backgroundColor: glass ? theme.palette.background.paper : fill,
+      backgroundColor: notice.ground,
       ...(glass
         ? {
             borderWidth: TOAST_GLASS.borderWidth,
-            borderColor: alpha(theme.palette.primary.main, TOAST_GLASS.borderAlpha),
+            borderColor: notice.edge,
           }
         : {}),
     },
@@ -74,7 +70,7 @@ export const messageTextStyle = (theme: UiTheme, ink: string): TextStyle => ({
 });
 
 /** MUI's small text `Button` in its parent's ink; the wash stands in for the web's hover. */
-export const actionButtonStyle = (ink: string, pressed: boolean): ViewStyle => ({
+export const actionButtonStyle = ({ controlWash }: Notice, pressed: boolean): ViewStyle => ({
   minWidth: TOAST_BUTTON.minWidth,
   flexShrink: 1,
   alignItems: 'center',
@@ -82,7 +78,7 @@ export const actionButtonStyle = (ink: string, pressed: boolean): ViewStyle => (
   paddingVertical: TOAST_BUTTON.paddingVertical,
   paddingHorizontal: TOAST_BUTTON.paddingHorizontal,
   borderRadius: TOAST_BUTTON.radius,
-  backgroundColor: pressed ? alpha(ink, TOAST_BUTTON.washAlpha) : 'transparent',
+  backgroundColor: pressed ? controlWash : 'transparent',
 });
 
 export const actionLabelStyle = (theme: UiTheme, ink: string): TextStyle => ({

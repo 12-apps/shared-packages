@@ -11,20 +11,24 @@
  * What goes and what stays (`facts`) is the host's to say: it is a promise
  * about the host's own data, so the package ships none.
  */
-import { useCallback, useEffect, useRef, useState, type FormEvent, type JSX, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 
 import { LoadingState } from "@12-apps/ui/data-display/LoadingState";
 import { Button } from "@12-apps/ui/form/Button";
 import { Input } from "@12-apps/ui/form/Input";
-import { Box } from "@12-apps/ui/mui/Box";
-import { alpha } from "@12-apps/ui/mui/styles";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxForm } from "@12-apps/ui/layout/BoxForm";
+import { useCompact } from "@12-apps/ui/layout/useCompact";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import { purgeDateWords } from "../../account-deletion/copy";
 import type { DeletionReport } from "../../account-deletion/types";
+import { Paragraph } from "../paragraph";
 import type { AccountDeletionScreenCopy } from "./copy";
 import { EN_US_ACCOUNT_DELETION_SCREEN } from "./copy.en-US";
 import { PT_BR_ACCOUNT_DELETION_SCREEN } from "./copy.pt-BR";
+import { leaveTo, TITLE_LEVEL } from "./device";
+import { ErrorLine, Facts, Notice } from "./pieces";
 
 export { EN_US_ACCOUNT_DELETION_SCREEN, PT_BR_ACCOUNT_DELETION_SCREEN };
 export type { AccountDeletionScreenCopy };
@@ -46,7 +50,10 @@ export interface WebAccountDeletionConfig {
   readonly afterCancel?: string;
   readonly fetchImpl?: typeof fetch;
   readonly copy?: AccountDeletionScreenCopy;
-  /** Leave for another page (default `location.assign`); a test passes its own. */
+  /**
+   * Leave for another page (default `location.assign`). An app on a device has
+   * no `location`: it passes its own, or the screens stay where they are.
+   */
   readonly navigate?: (url: string) => void;
 }
 
@@ -77,96 +84,16 @@ async function call<T>(fetchImpl: typeof fetch, url: string, body?: unknown): Pr
 const sentenceOf = (failure: unknown, fallback: string): string =>
   failure instanceof Refusal && failure.message ? failure.message : fallback;
 
-function Facts({ items, mark }: { items: readonly string[]; mark: "×" | "✓" }): JSX.Element | null {
-  if (items.length === 0) return null;
-  return (
-    <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-      {items.map((item) => (
-        <Box component="li" key={item} sx={FACT_ROW_SX}>
-          <Text as="span" color="secondary" aria-hidden>{mark}</Text>
-          <Text as="span">{item}</Text>
-        </Box>
-      ))}
-    </Box>
-  );
+/** The bordered surface both screens sit on (the prototype's card). */
+const CARD = { bordered: true, borderColor: "divider", radius: "2x" } as const;
+
+/** Room for the card, capped at the form's measure and centred. The cap is the card's whole width, borders included. */
+function CardRoom({ children }: { children: ReactNode }): JSX.Element {
+  return <Box width="100%" maxWidth="px(720)" mx="auto">{children}</Box>;
 }
 
-/** One fact row, with a hairline under every row but the last (the prototype's). */
-const FACT_ROW_SX = {
-  display: "flex",
-  gap: 1,
-  py: 1,
-  borderBottom: 1,
-  borderColor: "divider",
-  "&:last-of-type": { borderBottom: 0 },
-} as const;
-
-/**
- * The action inside a notice: inline from `sm` up; below it, its own line at
- * least 40px tall, so the tap target never overlaps the next row.
- */
-const ACTION_SX = {
-  color: "inherit",
-  fontWeight: 600,
-  display: { xs: "flex", sm: "inline" },
-  alignItems: "center",
-  width: { xs: "fit-content", sm: "auto" },
-  minHeight: { xs: 40, sm: 0 },
-  // Never broken across two lines: a wrapped link's box spans both and covers the row's start.
-  whiteSpace: "nowrap",
-} as const;
-
-/** The flat, lightly tinted box of the prototype: static, so `status`, not `alert`. */
-const NOTICE_SX = {
-  bgcolor: (theme: { palette: { warning: { main: string } } }) => alpha(theme.palette.warning.main, 0.1),
-  color: "text.primary",
-  borderRadius: 1,
-  px: 2,
-  py: 1.5,
-} as const;
-
-interface NoticeRow {
-  readonly lead: string;
-  readonly text: string;
-  readonly href: string;
-  readonly action: string;
-}
-
-function Notice({ title, rows, testId }: { title: string; rows: readonly NoticeRow[]; testId: string }): JSX.Element | null {
-  if (rows.length === 0) return null;
-  return (
-    <Box role="status" data-testid={testId} sx={NOTICE_SX}>
-      <Text as="p" weight="semibold">{title}</Text>
-      <Box component="ul" sx={{ m: 0, pl: 2.5, display: "grid", gap: 0.5 }}>
-        {rows.map((row, index) => (
-          <li key={`${row.href}-${index}`}>
-            {row.lead ? <strong>{row.lead}</strong> : null}
-            {row.lead ? " " : null}
-            {row.text}{" "}
-            {row.action ? <Box component="a" href={row.href} sx={ACTION_SX}>{row.action}</Box> : null}
-          </li>
-        ))}
-      </Box>
-    </Box>
-  );
-}
-
-/** One error style on both screens: announced as it appears. */
-function ErrorLine({ message, id }: { message: string | null; id?: string }): JSX.Element | null {
-  if (!message) return null;
-  return <Text as="p" size="sm" color="danger" role="alert" id={id} data-testid={id ?? "deletion-error"}>{message}</Text>;
-}
-
-/** The bordered surface both screens sit on (the prototype's card), capped at the package's form measure. */
-const CARD_SX = {
-  boxSizing: "border-box",
-  maxWidth: 720,
-  mx: "auto",
-  border: 1,
-  borderColor: "divider",
-  borderRadius: 2,
-  p: { xs: 2, sm: 3 },
-} as const;
+/** The card's own padding: tighter on a phone. */
+const cardPadding = (compact: boolean): number => (compact ? 2 : 3);
 
 export interface WebAccountDeletion {
   /** "Excluir minha conta": the whole screen, with its heading. */
@@ -180,6 +107,12 @@ interface PageProps {
   readonly blockerAction?: (kind: string) => string;
   /** The link's words for one forfeit kind ("Usar antes"): a vale cannot be refunded, credit can. */
   readonly forfeitAction?: (kind: string) => string;
+}
+
+/** A field or a button that can take the focus, on either renderer. */
+interface Focusable {
+  focus: () => void;
+  select?: () => void;
 }
 
 /** What both screens read: the config, resolved once. */
@@ -201,7 +134,10 @@ function useDeleteAccount(ctx: Ctx) {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const field = useRef<HTMLDivElement>(null);
+  const field = useRef<Focusable | null>(null);
+  const fieldRef = useCallback((input: Focusable | null): void => {
+    field.current = input;
+  }, []);
   const load = useCallback(() => {
     setReport(null);
     call<DeletionReport>(ctx.fetchImpl, ctx.config.mount).then(setReport, () => setReport("failed"));
@@ -210,9 +146,8 @@ function useDeleteAccount(ctx: Ctx) {
   // After a refusal the next act is typing again: focus (and select) the field; the message is announced on its own.
   useEffect(() => {
     if (!error) return;
-    const input = field.current?.querySelector("input");
-    input?.focus();
-    input?.select();
+    field.current?.focus();
+    field.current?.select?.();
   }, [error]);
   const submit = async (shown: DeletionReport): Promise<void> => {
     if (pending || !isReady(shown, password)) return;
@@ -227,7 +162,7 @@ function useDeleteAccount(ctx: Ctx) {
       setPending(false);
     }
   };
-  return { report, load, password, setPassword, pending, error, field, submit };
+  return { report, load, password, setPassword, pending, error, fieldRef, submit };
 }
 
 /** The button may go: nothing blocks, and the person is confirmed (password typed, or a fresh sign-in). */
@@ -236,16 +171,17 @@ function isReady(report: DeletionReport, password: string): boolean {
   return report.confirm === "google" ? report.freshSignIn : password.length > 0;
 }
 
-function Heading({ ctx }: { ctx: Ctx }): JSX.Element {
-  return <Text as="h1" variant="heading">{ctx.copy.title}</Text>;
+/** The page's one level-1 heading: one text, not a heading around another. */
+function Heading({ children }: { children: ReactNode }): JSX.Element {
+  return <Text variant="heading" {...TITLE_LEVEL}>{children}</Text>;
 }
 
 function LoadFailed({ ctx, retry }: { ctx: Ctx; retry: () => void }): JSX.Element {
   return (
-    <Box sx={{ display: "grid", gap: 2, justifyItems: "start" }}>
-      <Heading ctx={ctx} />
-      <Text as="p" role="alert">{ctx.copy.loadFailed}</Text>
-      <Button variant="outline" color="primary" size="md" onClick={retry}>{ctx.copy.retry}</Button>
+    <Box direction="column" gap={2} align="start">
+      <Heading>{ctx.copy.title}</Heading>
+      <Paragraph role="alert">{ctx.copy.loadFailed}</Paragraph>
+      <Button variant="outline" color="primary" size="md" wrapLabel onClick={retry}>{ctx.copy.retry}</Button>
     </Box>
   );
 }
@@ -256,25 +192,25 @@ interface ConfirmationProps {
   readonly password: string;
   readonly setPassword: (value: string) => void;
   readonly error: string | null;
-  readonly field: RefObject<HTMLDivElement | null>;
+  readonly fieldRef: (input: Focusable | null) => void;
 }
 
 /** How the person confirms: a fresh sign-in for an account with no password, else the password. */
-function Confirmation({ ctx, report, password, setPassword, error, field }: ConfirmationProps): JSX.Element {
+function Confirmation({ ctx, report, password, setPassword, error, fieldRef }: ConfirmationProps): JSX.Element {
   const { signIn } = ctx.hooks.useSession();
   if (report.confirm === "google") {
     return (
-      <Box sx={{ display: "grid", gap: 1, justifyItems: "start" }}>
-        <Text as="p" size="sm">{report.freshSignIn ? ctx.copy.googleFresh : ctx.copy.googleLead}</Text>
+      <Box direction="column" gap={1} align="start">
+        <Paragraph size="sm">{report.freshSignIn ? ctx.copy.googleFresh : ctx.copy.googleLead}</Paragraph>
         {report.freshSignIn ? null : (
-          <Button variant="outline" color="primary" size="md" onClick={() => void signIn(ctx.config.freshProvider ?? "google", ctx.config.pagePath)} dataTestId="delete-account-google">{ctx.copy.googleAction}</Button>
+          <Button variant="outline" color="primary" size="md" wrapLabel onClick={() => void signIn(ctx.config.freshProvider ?? "google", ctx.config.pagePath)} dataTestId="delete-account-google">{ctx.copy.googleAction}</Button>
         )}
       </Box>
     );
   }
   return (
-    <Box ref={field} sx={{ maxWidth: 360, width: "100%" }}>
-      <Input label={ctx.copy.passwordLabel} type="password" fullWidth autoComplete="current-password" value={password} disabled={!report.canSchedule} error={error !== null} onChange={(event: { target: { value: string } }) => setPassword(event.target.value)} inputProps={{ "aria-describedby": error ? "delete-account-error" : undefined }} data-testid="delete-account-password" />
+    <Box maxWidth="px(360)" width="100%">
+      <Input label={ctx.copy.passwordLabel} type="password" fullWidth autoComplete="current-password" value={password} disabled={!report.canSchedule} error={error !== null} onChange={(event: { target: { value: string } }) => setPassword(event.target.value)} inputRef={fieldRef} aria-describedby={error ? "delete-account-error" : undefined} data-testid="delete-account-password" />
     </Box>
   );
 }
@@ -289,46 +225,45 @@ interface NoticesProps {
 function Notices({ ctx, report, blockerAction, forfeitAction }: NoticesProps): JSX.Element {
   return (
     <>
-      {report.state === "pending" ? <Text as="p" role="status" color="secondary">{ctx.copy.alreadyPending}</Text> : null}
-      <Notice title={ctx.copy.settleFirst} testId="delete-account-blockers" rows={report.blockers.map((b) => ({ lead: "", text: b.label, href: b.href, action: blockerAction(b.kind) }))} />
-      <Notice title={ctx.copy.forfeitTitle} testId="delete-account-forfeits" rows={report.forfeits.map((f) => ({ lead: f.amount, text: f.label, href: f.href, action: forfeitAction(f.kind) }))} />
+      {report.state === "pending" ? <Paragraph role="status" color="secondary">{ctx.copy.alreadyPending}</Paragraph> : null}
+      <Notice navigate={ctx.config.navigate} title={ctx.copy.settleFirst} testId="delete-account-blockers" rows={report.blockers.map((b) => ({ lead: "", text: b.label, href: b.href, action: blockerAction(b.kind) }))} />
+      <Notice navigate={ctx.config.navigate} title={ctx.copy.forfeitTitle} testId="delete-account-forfeits" rows={report.forfeits.map((f) => ({ lead: f.amount, text: f.label, href: f.href, action: forfeitAction(f.kind) }))} />
     </>
   );
 }
 
 function When({ ctx, report }: { ctx: Ctx; report: DeletionReport }): JSX.Element {
   return (
-    <Box sx={{ display: "grid", gap: 0.5 }}>
-      <Text as="p" size="sm" color="secondary">{ctx.copy.when(ctx.dateOf(new Date(Date.now() + report.graceDays * DAY_MS).toISOString()))}</Text>
-      <Text as="p" size="sm" color="secondary">{ctx.copy.irreversible(report.graceDays)}</Text>
+    <Box direction="column" gap={0.5}>
+      <Paragraph size="sm" color="secondary">{ctx.copy.when(ctx.dateOf(new Date(Date.now() + report.graceDays * DAY_MS).toISOString()))}</Paragraph>
+      <Paragraph size="sm" color="secondary">{ctx.copy.irreversible(report.graceDays)}</Paragraph>
     </Box>
   );
 }
 
 function DeleteAccountPage({ ctx, actions }: { ctx: Ctx; actions: PageProps }): JSX.Element {
   const page = useDeleteAccount(ctx);
+  const compact = useCompact(600);
   const { report } = page;
-  if (report === null) return <Box sx={{ display: "grid", gap: 2 }}><Heading ctx={ctx} /><LoadingState dataTestId="delete-account-loading" /></Box>;
+  if (report === null) return <Box direction="column" gap={2}><Heading>{ctx.copy.title}</Heading><LoadingState dataTestId="delete-account-loading" /></Box>;
   if (report === "failed") return <LoadFailed ctx={ctx} retry={page.load} />;
-  const onSubmit = (event: FormEvent): void => {
-    event.preventDefault();
-    void page.submit(report);
-  };
   return (
-    <Box component="form" noValidate onSubmit={onSubmit} data-testid="delete-account-view" sx={{ ...CARD_SX, display: "grid", gap: 2.5, containerType: "inline-size" }}>
-      <Heading ctx={ctx} />
-      <Box sx={{ display: "grid", gap: 1, "@container (min-width: 640px)": { gridTemplateColumns: "1fr 1fr", columnGap: 3 } }}>
-        <Facts items={ctx.config.facts.goes} mark="×" />
-        <Facts items={ctx.config.facts.stays} mark="✓" />
-      </Box>
-      <Notices ctx={ctx} report={report} blockerAction={actions.blockerAction ?? (() => "")} forfeitAction={actions.forfeitAction ?? (() => "")} />
-      <Confirmation ctx={ctx} report={report} password={page.password} setPassword={page.setPassword} error={page.error} field={page.field} />
-      <ErrorLine message={page.error} id="delete-account-error" />
-      <When ctx={ctx} report={report} />
-      <Box>
-        <Button type="submit" variant="solid" color="primary" size="md" loading={page.pending} disabled={!isReady(report, page.password) || page.pending} dataTestId="delete-account-submit">{ctx.copy.submit}</Button>
-      </Box>
-    </Box>
+    <CardRoom>
+      <BoxForm noValidate onSend={() => void page.submit(report)} dataTestId="delete-account-view" container="delete-account" direction="column" gap={2.5} p={cardPadding(compact)} {...CARD}>
+        <Heading>{ctx.copy.title}</Heading>
+        <Box columns={2} rowGap={1} columnGap={3} below={{ container: "delete-account", width: "px(640)", columns: 1 }}>
+          <Facts items={ctx.config.facts.goes} mark="×" />
+          <Facts items={ctx.config.facts.stays} mark="✓" />
+        </Box>
+        <Notices ctx={ctx} report={report} blockerAction={actions.blockerAction ?? (() => "")} forfeitAction={actions.forfeitAction ?? (() => "")} />
+        <Confirmation ctx={ctx} report={report} password={page.password} setPassword={page.setPassword} error={page.error} fieldRef={page.fieldRef} />
+        <ErrorLine message={page.error} id="delete-account-error" />
+        <When ctx={ctx} report={report} />
+        <Box direction="column" align="start">
+          <Button type="submit" variant="solid" color="primary" size="md" wrapLabel loading={page.pending} disabled={!isReady(report, page.password) || page.pending} dataTestId="delete-account-submit">{ctx.copy.submit}</Button>
+        </Box>
+      </BoxForm>
+    </CardRoom>
   );
 }
 
@@ -336,7 +271,11 @@ function PendingDeletionScreen({ ctx, purgeAt }: { ctx: Ctx; purgeAt: string }):
   const { signOut } = ctx.hooks.useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cancelButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<Focusable | null>(null);
+  const cancelRef = useCallback((button: Focusable | null): void => {
+    cancelButton.current = button;
+  }, []);
+  const compact = useCompact(600);
   const cancel = async (): Promise<void> => {
     setBusy(true);
     setError(null);
@@ -355,13 +294,19 @@ function PendingDeletionScreen({ ctx, purgeAt }: { ctx: Ctx; purgeAt: string }):
     if (error && !busy) cancelButton.current?.focus();
   }, [error, busy]);
   return (
-    <Box data-testid="deletion-pending-view" sx={{ ...CARD_SX, maxWidth: 480, my: 4, mx: { xs: 2, sm: "auto" }, display: "grid", gap: 2 }}>
-      <Text as="h1" variant="heading">{ctx.copy.pendingTitle(ctx.dateOf(purgeAt))}</Text>
-      <Text as="p" color="secondary">{ctx.copy.pendingBody}</Text>
-      <ErrorLine message={error} />
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        <Button ref={cancelButton} variant="solid" color="primary" size="md" loading={busy} disabled={busy} onClick={() => void cancel()} dataTestId="deletion-pending-cancel">{ctx.copy.pendingCancel}</Button>
-        <Button variant="outline" color="primary" size="md" disabled={busy} onClick={() => void signOut().then(() => ctx.navigate("/"))} dataTestId="deletion-pending-sign-out">{ctx.copy.pendingSignOut}</Button>
+    <Box maxWidth="px(480)" my={4} {...(compact ? { mx: 2 } : { mx: "auto" as const, width: "100%" as const })}>
+      <Box dataTestId="deletion-pending-view" direction="column" gap={2} p={cardPadding(compact)} {...CARD}>
+        <Heading>{ctx.copy.pendingTitle(ctx.dateOf(purgeAt))}</Heading>
+        <Paragraph color="secondary">{ctx.copy.pendingBody}</Paragraph>
+        <ErrorLine message={error} />
+        <Box direction="row" wrap gap={1}>
+          <Box direction="column" shrink={1} minWidth={0} maxWidth="100%">
+            <Button ref={cancelRef} variant="solid" color="primary" size="md" wrapLabel loading={busy} disabled={busy} onClick={() => void cancel()} dataTestId="deletion-pending-cancel">{ctx.copy.pendingCancel}</Button>
+          </Box>
+          <Box direction="column" shrink={1} minWidth={0} maxWidth="100%">
+            <Button variant="outline" color="primary" size="md" wrapLabel disabled={busy} onClick={() => void signOut().then(() => ctx.navigate("/"))} dataTestId="deletion-pending-sign-out">{ctx.copy.pendingSignOut}</Button>
+          </Box>
+        </Box>
       </Box>
     </Box>
   );
@@ -374,7 +319,7 @@ export function createWebAccountDeletion(config: WebAccountDeletionConfig, hooks
     hooks,
     copy: config.copy ?? (locale === "en-US" ? EN_US_ACCOUNT_DELETION_SCREEN : PT_BR_ACCOUNT_DELETION_SCREEN),
     fetchImpl: config.fetchImpl ?? ((...args) => globalThis.fetch(...args)),
-    navigate: config.navigate ?? ((url: string) => globalThis.location.assign(url)),
+    navigate: config.navigate ?? leaveTo,
     dateOf: (iso: string): string => purgeDateWords(new Date(iso), locale, config.timeZone),
   };
   return {

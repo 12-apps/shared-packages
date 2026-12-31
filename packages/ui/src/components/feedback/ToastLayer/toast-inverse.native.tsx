@@ -1,7 +1,8 @@
 import * as React from 'react';
 
-import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
+import { inverseColors, inverseInks, turnedMode } from '../../../tokens/inverse';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
+import { ownWords } from '../../../platform/words-around';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { backOnPage } from '../../../tokens/page-around';
@@ -22,7 +23,7 @@ export function inverseUiTheme(outer: UiTheme): UiTheme {
 export function InverseTheme({ children }: { children: React.ReactNode }): React.JSX.Element {
   const outer = useUiTheme();
   const theme = React.useMemo(() => inverseUiTheme(backOnPage(outer)), [outer]);
-  return <UiThemeContext.Provider value={theme}>{children}</UiThemeContext.Provider>;
+  return <UiThemeContext.Provider value={theme}>{ownWords(children)}</UiThemeContext.Provider>;
 }
 
 (InverseTheme as InlineLevel).inlineLevel = seenThrough;
