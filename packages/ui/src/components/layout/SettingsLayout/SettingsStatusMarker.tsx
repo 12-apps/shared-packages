@@ -8,6 +8,7 @@ import React from 'react';
 import {
   readableStatusInk,
   type SettingsNavStatus,
+  type StatusTone,
   type SettingsStatusMarkerBaseProps,
   type SettingsStatusWordBaseProps,
 } from './SettingsLayout.base';
@@ -37,6 +38,8 @@ export type SettingsStatusMarkerProps = SettingsStatusMarkerBaseProps;
  *   failures, and drowned the one row that did need action.
  * - `attention` — a filled 10px dot in `warning.main`, larger than the others,
  *   and drawn beside its visible word ({@link SettingsStatusWord}).
+ * - `down` — the same 10px dot in `error.main`, beside its own word: something
+ *   stopped working. The word, not the red, is what tells it from `attention`.
  *
  * A ring, a small dot and a larger dot stay apart for a reader who cannot tell
  * the colours apart, which is what "colour is never the only signal" asks.
@@ -58,17 +61,18 @@ function markShape(status: Exclude<SettingsNavStatus, 'locked'>): Record<string,
 }
 
 /**
- * The surfaces the word can sit on: the panel, the attention chip's soft
- * warning fill, and the selected row's primary wash, each as one opaque colour.
+ * The surfaces the word can sit on: the panel, its own chip's soft fill (warning
+ * for `attention`, error for `down`), and the selected row's primary wash, each
+ * as one opaque colour.
  */
-export function statusWordSurfaces(theme: Theme): string[] {
+export function statusWordSurfaces(theme: Theme, tone: StatusTone = 'warning'): string[] {
   const paper = theme.palette.background.paper;
-  return [paper, softSignal(theme, 'warning'), blend(paper, theme.palette.primary.main, SELECTED_ROW_OPACITY)];
+  return [paper, softSignal(theme, tone), blend(paper, theme.palette.primary.main, SELECTED_ROW_OPACITY)];
 }
 
-/** The word's ink on this theme: {@link readableStatusInk} over the surfaces above. */
-export function statusWordColor(theme: Theme): string {
-  return readableStatusInk(theme.palette, () => statusWordSurfaces(theme));
+/** The word's ink on this theme and tone: {@link readableStatusInk} over the surfaces above. */
+export function statusWordColor(theme: Theme, tone: StatusTone = 'warning'): string {
+  return readableStatusInk(theme.palette, () => statusWordSurfaces(theme, tone), theme.palette[tone]);
 }
 
 /**
@@ -127,7 +131,8 @@ SettingsStatusMarker.displayName = 'SettingsStatusMarker';
 export type SettingsStatusWordProps = SettingsStatusWordBaseProps;
 
 /**
- * The short visible word an `attention` marker carries — "Pending".
+ * The short visible word an `attention` or a `down` marker carries — "Pending",
+ * "Stopped" — inked in its tone.
  *
  * Hidden from assistive technology: the marker's own visually-hidden label
  * already says it (and says it in full), so a reader hears it once, not twice.
@@ -137,6 +142,7 @@ export function SettingsStatusWord({
   text,
   testId,
   separated = false,
+  tone = 'warning',
 }: SettingsStatusWordProps): React.JSX.Element {
   return (
     <Box
@@ -148,7 +154,7 @@ export function SettingsStatusWord({
         whiteSpace: 'nowrap',
         fontSize: rem(theme, STATUS_WORD.fontSize),
         fontWeight: STATUS_WORD.weight,
-        color: statusWordColor(theme),
+        color: statusWordColor(theme, tone),
         ...(separated ? { '&::before': { content: `"${STATUS_WORD.separator}"`, marginInlineEnd: rem(theme, STATUS_WORD.separatorGap) } } : null),
       })}
     >

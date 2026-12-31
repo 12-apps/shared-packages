@@ -6,7 +6,13 @@
     ]
   },
   "include": [
+    "src/react/index.ts",
+    "src/domains/react/index.ts",
+    "src/domains/react/platform.native.ts",
     "src/lifecycle/react/index.native.ts",
+    "src/manifest/web.native.ts",
+    "src/network/overview/react.tsx",
+    "src/network/overview/platform.native.ts",
     "src/network/react.native.tsx"
   ]
 }
