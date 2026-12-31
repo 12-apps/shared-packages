@@ -21,6 +21,9 @@ import { FieldLabel } from '../FieldLabel';
  */
 const WRAPPED_ROW = { ...WRAPPED_OPTION, width: 0, minWidth: '100%' } as const;
 
+/** An empty field shows its placeholder where a label left down would lie. */
+const labelStaysUp = (placeholder: string | undefined): true | undefined => (placeholder ? true : undefined);
+
 /**
  * Build the placeholder item plus one MenuItem per option. Returns a flat ARRAY
  * (not a Fragment): MUI `Select` enumerates its children with `React.Children`,
@@ -117,8 +120,7 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps
         data-testid={dataTestId}
       >
         {label && (
-          // An empty field shows its placeholder where a label left down would lie.
-          <FieldLabel id={labelId} htmlFor={selectId} shrink={placeholder ? true : undefined}>
+          <FieldLabel id={labelId} htmlFor={selectId} shrink={labelStaysUp(placeholder)}>
             {label}
           </FieldLabel>
         )}

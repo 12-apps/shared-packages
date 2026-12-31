@@ -16,15 +16,16 @@ import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 
-import { boxPaints, engagedLine, errorWord, floatAnimation, focusRingStyles, getColorFromTheme, GLASS, paperGlass, placeholderWord, typedWord } from './Textarea.styles';
+import { boxPaints, engagedLine, floatAnimation, focusRingStyles, getColorFromTheme, GLASS, paperGlass, placeholderWord, typedWord } from './Textarea.styles';
+import { CharacterCount } from './TextareaCharacterCount';
 import type { RichEditorToolbarCopy } from '../../../copy';
 import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../en-US.form';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
-import { roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
-import { rem, rems } from '../../../tokens/relative';
+import { wordOnPaint } from '../../../tokens/painted-ground';
+import { rem } from '../../../tokens/relative';
 import { roleWash, roleWashWord } from '../../../tokens/role-paint';
 
 /** The share of the paper the editor shows under the pointer where it is not glass. */
@@ -93,28 +94,6 @@ const ToolbarButton = styled(IconButton, {
 
   '&:active': {
     transform: 'scale(0.95)' } }));
-
-const CharacterCount = styled(Box)<{ limit?: number; count: number }>(({ theme, limit, count }) => {
-  const isWarning = limit && count > limit * 0.8;
-  const isError = limit && count > limit;
-  const pane = paperGlass(theme, 0.8);
-
-  return {
-    position: 'absolute',
-    bottom: theme.spacing(1),
-    right: theme.spacing(1),
-    fontSize: rem(theme, 12),
-    color: isError
-      ? errorWord(theme, [pane])
-      : isWarning
-        ? roleWordOnPaint(theme, theme.palette.warning, [pane])
-        : wordOnPaint(theme, theme.palette.text.secondary, [pane]),
-    padding: rems(theme, 2, 6),
-    borderRadius: theme.spacing(0.5),
-    backgroundColor: pane,
-    backdropFilter: `blur(${rem(theme, 10)})`,
-    transition: 'all 0.3s ease' };
-});
 
 const ContentEditableDiv = styled('div')<{
   error?: boolean;
@@ -403,12 +382,7 @@ export const TextareaRichEditor: React.FC<{
         aria-label={placeholder || (copy.editorLabel ?? EN_US_RICH_EDITOR_TOOLBAR_COPY.editorLabel)}
       />
 
-      {characterLimit && (
-        <CharacterCount limit={characterLimit} count={characterCount}>
-          {characterCount}
-          {characterLimit ? `/${characterLimit}` : ''}
-        </CharacterCount>
-      )}
+      {characterLimit ? <CharacterCount limit={characterLimit} count={characterCount} /> : null}
     </Box>
   );
 };

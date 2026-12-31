@@ -263,6 +263,10 @@ const picker =
     closeListThen(() => onChange?.({ target: { value } }, option));
   };
 
+/** The label's words, held over what the effects of the field paint under them. */
+const labelOver = (theme: UiTheme, { variant, size, glow, pulse }: Pick<ReturnType<typeof resolveSelectProps>, 'variant' | 'size' | 'glow' | 'pulse'>, state: FieldState) =>
+  labelStyle(theme, inputVariantFor(variant), size, { ...state, behind: behindLabel(theme, glow ? SELECT_GLOW.rest.alpha : 0, pulse) });
+
 /**
  * The native `Select`.
  *
@@ -295,7 +299,6 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
   const ids = selectTestIds(resolveTestId(rest));
   const state: FieldState = { focused: open && !disabled, error, disabled };
   const look = selectLook(theme, variant, size, state);
-  const behind = behindLabel(theme, glow ? SELECT_GLOW.rest.alpha : 0, pulse);
 
   const pick = picker({ current, setCurrent, multiple, onChange, closeListThen });
 
@@ -308,7 +311,7 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
     >
       {pulse ? <SelectPulse theme={theme} size={size} testID={`${ids.trigger}-pulse`} /> : null}
       {label === undefined ? null : (
-        <RNText id={labelId} style={labelStyle(theme, inputVariantFor(variant), size, { ...state, behind })}>
+        <RNText id={labelId} style={labelOver(theme, { variant, size, glow, pulse }, state)}>
           {label}
         </RNText>
       )}

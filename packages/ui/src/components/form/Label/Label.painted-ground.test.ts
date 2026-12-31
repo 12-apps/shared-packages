@@ -91,6 +91,10 @@ const nativeParts = ({ theme }: Place, variant: (typeof VARIANTS)[number], color
   return [{ ink, typed, tint }, mark];
 };
 
+/** What a gradient label draws in each of its colours, on both renderers. */
+const gradientParts = (place: Place): Seen[] =>
+  COLOURS.flatMap((color) => [...webParts(place, 'gradient', color, true), ...nativeParts(place, 'gradient', color, true)]);
+
 describe.each(PAGES)('a label, %s', (_name, page) => {
   const { paper, default: ground } = page.palette.background;
   const fills = [page.palette.primary.main, page.palette.success.main, page.palette.text.primary].map((fill) => paintedOn(fill, paper));
@@ -121,7 +125,7 @@ describe.each(PAGES)('a label, %s', (_name, page) => {
 
   it('holds every point of the beat of a gradient label at the number, on the page', () => {
     for (const place of onPage) {
-      for (const { ink } of COLOURS.flatMap((color) => [...webParts(place, 'gradient', color, true), ...nativeParts(place, 'gradient', color, true)])) {
+      for (const { ink } of gradientParts(place)) {
         expect(reading(ink, undefined, place.bare, LABEL_PULSE.lowOpacity)).toBeGreaterThanOrEqual(4.49);
       }
     }

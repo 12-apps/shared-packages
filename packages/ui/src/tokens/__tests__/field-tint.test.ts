@@ -51,14 +51,14 @@ const drawnBy = (variant: Variant) => ({ mui }: { mui: Theme }): string[] => STA
 describe.each(CASES)('the tint of a $variant field inside a filled Box, by $mode at $text', (at) => {
   const { variant } = at;
   const drawn = drawnBy(variant);
-  const cases = filled(at);
+  const cases = filled(at).map((one) => ({ ...one, givesWay: most(one.fill, one.own) < at.text }));
+  const moved = cases.filter(({ givesWay }) => givesWay);
 
   it('is the colour of the theme wherever an ink reads on both halves, and gives way nowhere else', () => {
-    const moved = cases.filter(({ fill, own }) => most(fill, own) < at.text);
     expect(moved.length).toBeGreaterThan(0);
     expect(moved.length).toBeLessThan(cases.length);
     for (const one of cases) {
-      if (moved.includes(one)) expect(most(one.fill, drawn(one)), one.name).toBeGreaterThanOrEqual(most(one.fill, one.own));
+      if (one.givesWay) expect(most(one.fill, drawn(one)), one.name).toBeGreaterThanOrEqual(most(one.fill, one.own));
       else expect(drawn(one), one.name).toEqual(one.own);
     }
   });

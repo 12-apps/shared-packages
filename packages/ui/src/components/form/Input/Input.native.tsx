@@ -35,6 +35,7 @@ import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platfor
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { roleHalo, roleMark } from '../../../tokens/role-paint';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
@@ -68,6 +69,10 @@ export function typeProps(type: string | undefined): {
 
 /** MUI's `0 0 15px` halo, 20px and stronger once the field is focused. */
 const glowOf = (focused: boolean) => (focused ? INPUT_GLOW.focused : INPUT_GLOW.rest);
+
+/** What the effects of the field paint under its label. */
+const effectsBehind = (theme: UiTheme, focused: boolean, { glow, pulse }: Pick<InputProps, 'glow' | 'pulse'>) =>
+  behindLabel(theme, glow ? glowOf(focused).alpha : 0, Boolean(pulse));
 
 function glowStyle(color: string, focused: boolean): ViewStyle {
   const glow = glowOf(focused);
@@ -282,7 +287,6 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   useTextInputFocusOnMount(focusOnMount === true, field);
   const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
-  const behind = behindLabel(theme, glow ? glowOf(state.focused).alpha : 0, Boolean(pulse));
 
   const idFor = (suffix: string): string => childTestId(others, suffix, 'input');
   const adornmentInk = adornmentStyle(theme, variant, inactive);
@@ -310,7 +314,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
       ) : null}
       <Line
         text={labelText(label, required)}
-        style={labelStyle(theme, variant, size, { ...state, behind })}
+        style={labelStyle(theme, variant, size, { ...state, behind: effectsBehind(theme, state.focused, { glow, pulse }) })}
         onPress={pressLabel}
       />
       <View style={[look.box, glow ? glowStyle(roleHalo(theme.palette.primary, 1), state.focused) : null]}>

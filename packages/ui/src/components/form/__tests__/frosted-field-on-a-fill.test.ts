@@ -52,17 +52,20 @@ const most = (fill: string, tints: readonly string[]): number => Math.max(...Obj
 /** The same with `tints` as a screen may cut them too: what a field's own ink is held on. */
 const mostSeen = (fill: string, tints: readonly string[]): number => Math.max(...Object.values(ABSOLUTE_INK).map((ink) => least(ink, [fill, ...seenOver(tints, [fill])])));
 
+/** The stops of the gradient in each state, as each theme paints them. */
+const stopsOf = (...themes: Theme[]) => STATES.map((state) => themes.map((one) => gradientStops(one, state).map(rgbaValues)));
+
 describe.each(CASES)('a $field field inside a filled Box, by $mode at $text', (at) => {
   const drawn = FIELDS[at.field];
-  const cases = boxes(at);
-  const moved = cases.filter(({ fill, page }) => mostSeen(fill, drawn(page).flat()) < at.text);
+  const cases = boxes(at).map((one) => ({ ...one, givesWay: mostSeen(one.fill, drawn(one.page).flat()) < at.text }));
+  const moved = cases.filter(({ givesWay }) => givesWay);
 
   it('paints what the theme has wherever an ink reads on both halves, and gives way nowhere else', () => {
     // Every dark gradient already leaves an ink that reads 4.5.
     expect(moved.length > 0).toBe(`${at.mode} ${at.text} ${at.field}` !== 'dark 4.5 gradient');
     expect(moved.length).toBeLessThan(cases.length);
     for (const one of cases) {
-      if (moved.includes(one)) expect(most(one.fill, drawn(one.theme).flat()), one.name).toBeGreaterThanOrEqual(most(one.fill, drawn(one.page).flat()));
+      if (one.givesWay) expect(most(one.fill, drawn(one.theme).flat()), one.name).toBeGreaterThanOrEqual(most(one.fill, drawn(one.page).flat()));
       else expect(drawn(one.theme), one.name).toEqual(drawn(one.page));
     }
   });
@@ -98,8 +101,7 @@ describe.each(AT)('by $mode at $text', (at) => {
 
   it('a gradient field that gives way keeps the two hues of its fill, in one part, on web and native alike', () => {
     for (const { name, page, theme, ui } of boxes(at)) {
-      const parts = STATES.flatMap((state) => {
-        const [own, given] = [page, theme].map((one) => gradientStops(one, state).map(rgbaValues));
+      const parts = stopsOf(page, theme).flatMap(([own, given]) => {
         expect(given?.map((stop) => stop.slice(0, 3)), name).toEqual(own?.map((stop) => stop.slice(0, 3)));
         return (given ?? []).map((stop, end) => (stop[3] ?? 1) / (own?.[end]?.[3] ?? 1));
       });

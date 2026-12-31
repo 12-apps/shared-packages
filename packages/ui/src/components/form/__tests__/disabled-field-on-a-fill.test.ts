@@ -45,6 +45,9 @@ const boxes = ({ mode, text }: Omit<(typeof CASES)[number], 'field'>) =>
     });
   });
 
+/** Every fill under a disabled frosted field. */
+const FROSTED = CASES.filter(({ field }) => field === 'frosted').flatMap(boxes);
+
 const least = (ink: string, grounds: readonly string[]): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
 
 /** Each ink a disabled field draws: what the theme has, what the styles write, the number it is held at, and whether it lies on the fill too. */
@@ -68,13 +71,14 @@ describe.each(CASES)('a disabled $field field inside a filled Box, by $mode at $
   const { ground, written } = FIELDS[field];
   const cases = boxes(at).map((one) => ({ ...one, ground: ground(one.theme) }));
   const moved = cases.filter((one) => one.ground.own.join() !== one.ground.given.join());
+  const kept = moved.filter((one) => disabledFieldTints(one.theme, one.ground) === one.ground.own).map(({ name }) => name);
+  const gaveWay = moved.filter(({ name }) => !new Set(kept).has(name));
 
   it('paints the tint of its rest state, but for the fills named here, where an ink would read lower on it', () => {
     // Every dark gradient already leaves an ink that reads 4.5.
     expect(moved.length > 0).toBe(`${at.mode} ${at.text} ${field}` !== 'dark 4.5 gradient');
-    const keep = moved.filter((one) => disabledFieldTints(one.theme, one.ground) === one.ground.own);
-    expect(keep.map(({ name }) => name)).toEqual(KEEP[`${at.mode} ${at.text} ${field}`] ?? []);
-    for (const one of moved.filter((all) => !keep.includes(all))) {
+    expect(kept).toEqual(KEEP[`${at.mode} ${at.text} ${field}`] ?? []);
+    for (const one of gaveWay) {
       const [disabled, rest] = [written(one.theme)['&.Mui-disabled'], written(one.theme)] as Record<string, string>[];
       expect(disabled?.background ?? disabled?.backgroundColor, one.name).toBe(rest?.background ?? rest?.backgroundColor);
     }
@@ -109,7 +113,7 @@ describe.each(CASES.filter(({ field }) => field === 'glass' || field === 'filled
 });
 
 it('gives the icon of a disabled PhoneInput an ink that reads what the theme gave it', () => {
-  for (const { name, fill, theme } of CASES.filter(({ field }) => field === 'frosted').flatMap(boxes)) {
+  for (const { name, fill, theme } of FROSTED) {
     const on = disabledGroundOf(theme, 'frosted');
     for (const isValid of [true, false]) {
       const own = isValid ? theme.palette.success.main : theme.palette.text.secondary;
