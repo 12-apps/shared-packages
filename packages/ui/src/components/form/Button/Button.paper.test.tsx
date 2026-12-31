@@ -31,6 +31,8 @@ const css = (props: Partial<ButtonProps>, mode: 'light' | 'dark' = 'light'): str
 const hoversOf = (written: string): string[] => [...written.matchAll(/:hover\{([^}]*)/gu)].map(([, rule = '']) => rule).filter((rule) => rule.includes('background-color'));
 /** What the last plain `:hover` rule says: the one that wins. */
 const hoverOf = (written: string): string => hoversOf(written).at(-1) ?? '';
+/** The first rule: the button nobody touches. */
+const restOf = (rules: string): string => rules.split('}')[0] ?? '';
 const flat = (color: string): string => color.replace(/\s+/gu, '');
 
 describe.each(['light', 'dark'] as const)('Button on its own paper (web), %s', (mode) => {
@@ -46,9 +48,8 @@ describe.each(['light', 'dark'] as const)('Button on its own paper (web), %s', (
   });
 
   it('is filled at rest too, where a plain outline is not', () => {
-    const atRest = (written: string): string => written.split('}')[0] ?? '';
-    expect(atRest(css({ ground: paperGround() }, mode))).toContain(`background-color:${paper}`);
-    expect(atRest(css({}, mode))).not.toContain(`background-color:${paper}`);
+    expect(restOf(css({ ground: paperGround() }, mode))).toContain(`background-color:${paper}`);
+    expect(restOf(css({}, mode))).not.toContain(`background-color:${paper}`);
   });
 
   it('lays the wash it is told', () => {
