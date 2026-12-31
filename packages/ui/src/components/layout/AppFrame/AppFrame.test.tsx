@@ -6,6 +6,16 @@ import { describe, expect, it } from 'vitest';
 import { AppFrame, appFrameXxsQuery, barSelector, columnSx } from './AppFrame';
 import { spacingAt } from './AppFrame.base';
 
+/** The rules written for one element's own classes, without whitespace. */
+function ownRules(id: string): string {
+  const css = Array.from(document.querySelectorAll('style'), (tag) => tag.textContent ?? '')
+    .join('\n')
+    .replace(/\s+/g, '');
+  return Array.from(screen.getByTestId(id).classList)
+    .map((name) => css.split(/\}(?=@|\.)/).filter((rule) => rule.includes(`.${name}`)).join('}'))
+    .join('}');
+}
+
 /** Counts its own mounts, to prove crossing a width keeps the page where it was. */
 function Page({ mounts }: { mounts: { count: number } }): React.JSX.Element {
   React.useEffect(() => {
@@ -85,6 +95,21 @@ describe('AppFrame (web)', () => {
     expect(css).toMatch(/@media\(min-width:900px\)\{\.[\w-]+\{[^}]*padding-inline-end:max\(24px,var\(--app-edge-room,0px\)\);\}\}/);
     render(<AppFrame.Main p={2} endRoom={40} dataTestId="px" />);
     expect(screen.getByTestId('px')).toHaveStyle({ paddingLeft: '16px' });
+  });
+
+  it('publishes no end room when it has none, only its end gutter (FUT-9273)', () => {
+    render(<AppFrame.Main dataTestId="no-room" />);
+    const rules = ownRules('no-room');
+    expect(rules).not.toContain('--app-frame-end-room');
+    expect(rules).toMatch(/@media\(min-width:0px\)\{\.[\w-]+\{--app-frame-end-gutter:16px;\}\}/);
+  });
+
+  it('writes no end rule for a breakpoint its gutter leaves unset (FUT-9273)', () => {
+    render(<AppFrame.Main p={{ xs: 2, sm: undefined, lg: 4 }} endRoom={40} dataTestId="skips" />);
+    const rules = ownRules('skips');
+    expect(rules).toContain('--app-frame-end-gutter:max(16px,2.5rem);');
+    expect(rules).toContain('--app-frame-end-gutter:max(32px,2.5rem);');
+    expect(rules).not.toContain('@media(min-width:600px)');
   });
 
   it('publishes its end room on itself for the bands that bleed into the gutter, a number in rem', () => {

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box';
 import { Stack } from '../Stack/Stack';
@@ -79,5 +79,15 @@ describe('Box bleed="end" (web)', () => {
   it('writes nothing on a box that does not ask', () => {
     render(<Box mr={1} dataTestId="plain" />);
     expect(rulesOf('plain')).not.toContain('--app-frame-end-gutter');
+  });
+  it('keeps bleed for itself: no bleed attribute on the element and no unknown-prop warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      render(<Box bleed="end" dataTestId="kept" />);
+      expect(screen.getByTestId('kept').hasAttribute('bleed')).toBe(false);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
   });
 });
