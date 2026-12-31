@@ -359,7 +359,8 @@ export function StackedModalContent({ children, style, ...rest }: StackedModalCo
   const theme = useUiTheme();
   const frame = React.useContext(PanelFrameContext);
   const { all, foot } = contentInset(frame);
-  const inset = { padding: theme.spacing(all), paddingBottom: theme.spacing(foot) };
+  // The foot is written only where it differs: a named side would win over a caller's `paddingVertical`.
+  const inset = { padding: theme.spacing(all), ...(foot === all ? {} : { paddingBottom: theme.spacing(foot) }) };
   return (
     <View style={[inset, frame.fillContent ? styles.filled : null, style]} {...rest}>
       {renderTextChildren(children, muiTypeStyle(theme, 'body1'))}

@@ -5,8 +5,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as extras from '../../../button-extras';
 import { alpha, createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { blend, getContrastRatio } from '../../../tokens/color';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box';
+import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
+import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook, written } from './__tests__/button-css';
 import { Button } from './Button';
 import { paperWash } from './Button.paper';
 import type { ButtonProps } from './Button.types';
@@ -88,5 +93,46 @@ describe('Button on its own paper (web)', () => {
 
   it('leaves the held look of a busy form over it', () => {
     expect(css({ progress: { label: 'Enviando', fraction: 0.4 }, ground: paperGround() })).toMatch(/linear-gradient\((?!.*linear-gradient\().*cursor:progress/su);
+  });
+});
+
+const FILLS: Record<string, (inside: React.ReactElement) => React.ReactElement> = {
+  'primary Box': (inside) => <Box bg="primary">{inside}</Box>,
+  'danger Box': (inside) => <Box bg="danger">{inside}</Box>,
+  'success Box': (inside) => <Box bg="success">{inside}</Box>,
+  'neutral Box': (inside) => <Box bg="neutral">{inside}</Box>,
+  'gradient Card': (inside) => <Card variant="gradient">{inside}</Card>,
+};
+
+describe.each([
+  { mode: 'light', brand: undefined },
+  { mode: 'dark', brand: undefined },
+  { mode: 'light', brand: '#1a237e' },
+  { mode: 'dark', brand: '#1a237e' },
+] as const)('Button on its own paper inside a fill (web), $mode, brand $brand', ({ mode, brand }) => {
+  const uiTheme = createUiTheme({ mode, palette: brand && { primary: { main: brand } } });
+  const { background, text } = uiTheme.palette;
+
+  /** The button in `within`, and what it writes at rest, hovered and off. */
+  const looks = (within: (inside: React.ReactElement) => React.ReactElement, color: ButtonProps['color']) => {
+    const button = (id: string, disabled: boolean): React.ReactElement => (
+      <Button key={id} variant="outline" ground={paperGround()} color={color} disabled={disabled} dataTestId={id}>Reabrir</Button>
+    );
+    render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(uiTheme))}><ForgetsItsRules />{within(<div>{[button('on', false), button('off', true)]}</div>)}</ThemeProvider>);
+    const [on, off] = [screen.getByTestId('on'), screen.getByTestId('off')];
+    const drawn = { rest: paintedLook(on), hovered: paintedLook(on, isHovered), off: paintedLook(off, isOff), edge: written(emittedCss(on), 'border', isBare) };
+    cleanup();
+    return drawn;
+  };
+
+  it.each(Object.keys(FILLS).flatMap((fill) => (['primary', 'neutral'] as const).map((color) => ({ fill, color }))))('$color keeps the inks of the page in a $fill, and they read on the paper', ({ fill, color }) => {
+    const inside = looks(FILLS[fill] as (typeof FILLS)[string], color);
+    expect(inside).toEqual(looks((button) => button, color));
+    const washed = blend(background.paper, color === 'neutral' ? text.primary : createTheme(muiThemeOptionsFrom(uiTheme)).palette.primary.main, 0.1);
+    expect(getContrastRatio(inside.rest.ink, background.paper)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(inside.hovered.ink, washed)).toBeGreaterThanOrEqual(4.5);
+    const quiet = getContrastRatio(inkOn(inside.off.ink, background.paper), background.paper);
+    expect(quiet).toBeGreaterThanOrEqual(2.8);
+    expect(quiet).toBeLessThanOrEqual(3.21);
   });
 });

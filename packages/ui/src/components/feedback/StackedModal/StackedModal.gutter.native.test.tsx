@@ -51,6 +51,15 @@ describe('StackedModal gutter (native)', () => {
     expect(css('box')).toMatchObject({ flexGrow: '1', paddingTop: '6px', paddingBottom: '0px' });
   });
 
+  it("leaves the foot to a caller's own `paddingVertical`", () => {
+    render(
+      <UiProvider theme={createUiTheme({ mode: 'light' })}>
+        <StackedModalContent testID="own" style={{ paddingVertical: 4 }}>x</StackedModalContent>
+      </UiProvider>,
+    );
+    expect(css('own')).toMatchObject({ paddingTop: '4px', paddingRight: '24px', paddingBottom: '4px', paddingLeft: '24px' });
+  });
+
   it('stops at its own panel: one opened from inside it keeps the default', () => {
     render(
       panel(
