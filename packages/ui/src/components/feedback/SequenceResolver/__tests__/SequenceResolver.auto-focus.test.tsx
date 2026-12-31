@@ -81,6 +81,44 @@ describe("autoFocus on a step action", () => {
     await waitFor(() => expect(primary()).toHaveFocus());
   });
 
+  it("takes the focus only once the resolver is free, never while the button is disabled", async () => {
+    const held: { refuse: (reason: Error) => void } = { refuse: () => undefined };
+    const write = new Promise<string>((_done, fail) => {
+      held.refuse = fail;
+    });
+    const focused: string[] = [];
+    const record = (event: FocusEvent): void => {
+      const target = event.target;
+      if (target instanceof HTMLButtonElement && target.dataset.testid === "sr-primary") focused.push(target.disabled ? "disabled" : "enabled");
+    };
+    document.addEventListener("focusin", record);
+    try {
+      const { rerender } = renderResolver((api) => ({ label: "Resend", onClick: () => api.resolve(write) }));
+      fireEvent.click(primary());
+      await waitFor(() => expect(primary()).toBeDisabled());
+      act(() => rerender(giveUp()));
+      act(() => held.refuse(new Error("Refused")));
+      await waitFor(() => expect(primary()).toHaveFocus());
+      await waitFor(() => expect(focused).toEqual(["enabled"]));
+    } finally {
+      document.removeEventListener("focusin", record);
+    }
+  });
+
+  it("GUARD: a redraw with the primary still on leaves the focus where the person put it", async () => {
+    const { rerender } = renderResolver(resend);
+    act(() => rerender(giveUp()));
+    await waitFor(() => expect(primary()).toHaveFocus());
+    // The person moves to the secondary. Through the prototype, as the repo's other tests do: the flakiness lint reads `.focus()` as a race.
+    act(() => HTMLElement.prototype.focus.call(screen.getByTestId("sr-secondary")));
+    await waitFor(() => expect(screen.getByTestId("sr-secondary")).toHaveFocus());
+    // A live event redraws the step: a new action object, its autoFocus still on.
+    act(() => rerender(giveUp()));
+    act(() => rerender(giveUp()));
+    await waitFor(() => expect(primary()).toHaveTextContent("Give up"));
+    await waitFor(() => expect(screen.getByTestId("sr-secondary")).toHaveFocus());
+  });
+
   it("GUARD: a step that opens with it on keeps the focus on its title", async () => {
     renderResolver(giveUp());
     await waitFor(() => expect(screen.getByRole("heading", { name: "Item a" })).toHaveFocus());

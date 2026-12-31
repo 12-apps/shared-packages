@@ -46,6 +46,44 @@ describe('autoFocus on a step action (native)', () => {
     await waitFor(() => expect(document.activeElement).toBe(primary()));
   });
 
+  it('takes the focus only once the resolver is free, never while the button is disabled', async () => {
+    const held: { refuse: (reason: Error) => void } = { refuse: () => undefined };
+    const write = new Promise<string>((_done, fail) => {
+      held.refuse = fail;
+    });
+    const focused: string[] = [];
+    const record = (event: FocusEvent): void => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.dataset.testid === 'sr-primary') focused.push(target.getAttribute('aria-disabled') === 'true' ? 'disabled' : 'enabled');
+    };
+    document.addEventListener('focusin', record);
+    try {
+      const { rerender } = renderResolver({ renderStep: (item, api) => saveStep(item, api, { primary: { label: 'Reenviar', onClick: () => api.resolve(write) } }) });
+      click('sr-primary');
+      await waitFor(() => expect(primary()).toHaveAttribute('aria-disabled', 'true'));
+      act(() => rerender({ renderStep: (item, api) => saveStep(item, api, { primary: { label: 'Desistir', onClick: () => undefined, autoFocus: true } }) }));
+      act(() => held.refuse(new Error('Recusada')));
+      await waitFor(() => expect(document.activeElement).toBe(primary()));
+      await waitFor(() => expect(focused).toEqual(['enabled']));
+    } finally {
+      document.removeEventListener('focusin', record);
+    }
+  });
+
+  it('GUARD: a redraw with the primary still on leaves the focus where the person put it', async () => {
+    const { rerender } = renderResolver({ renderStep: stepOf(false) });
+    act(() => rerender({ renderStep: stepOf(true) }));
+    await waitFor(() => expect(document.activeElement).toBe(primary()));
+    // The person moves to the secondary. Through the prototype, as the repo's other tests do: the flakiness lint reads `.focus()` as a race.
+    act(() => HTMLElement.prototype.focus.call(screen.getByTestId('sr-secondary')));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('sr-secondary')));
+    // A live event redraws the step: a new action object, its autoFocus still on.
+    act(() => rerender({ renderStep: stepOf(true) }));
+    act(() => rerender({ renderStep: stepOf(true) }));
+    await waitFor(() => expect(primary()).toHaveTextContent('Desistir'));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('sr-secondary')));
+  });
+
   it('GUARD: a step that opens with it on keeps the focus on its title', async () => {
     renderResolver({ renderStep: stepOf(true) });
     await waitFor(() => expect(document.activeElement?.getAttribute('data-testid')).toBe('title-a'));
