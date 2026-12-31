@@ -8,3 +8,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The hairline the web draws around a `Button` placed inside the message is a descendant selector; native children are rendered as given. Consecutive text children DO flow as one sentence (`src/platform/text-children.tsx`); an element child breaks the run, as a block would on the web.
 - After dismissal the web keeps a collapsed, hidden node in the DOM; native unmounts once the 300ms collapse has run.
 - Title, description and children are set in MUI's default `body1`/`body2` numbers; a host that re-themes MUI's typography variants moves the web only.
+- A long string `action` keeps up to half the row and wraps there; the web shrinks it to its longest word, so the message beside it keeps more room.

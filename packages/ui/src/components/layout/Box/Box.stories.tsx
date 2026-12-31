@@ -1031,3 +1031,45 @@ export const WordsInside: Story = {
     </Box>
   ),
 };
+
+/** `text.wrapAnywhere`: an address too wide for the box breaks, and a `Text` that says no stays whole. */
+export const WordsBreakAnywhere: Story = {
+  render: () => (
+    <Box text={{ wrapAnywhere: true }} bordered radius="md" p={2} gap={1} width={240} dataTestId="words-break">
+      <Text>loja-com-um-endereco-bem-comprido.example.com</Text>
+      <Text wrapAnywhere={false}>endereco-inteiro.example</Text>
+    </Box>
+  ),
+};
+
+const REVEALED = Array.from({ length: 12 }, (_, i) => i);
+
+/** Where `revealKey` brings the row: by only what it needs, clear of the bar at the foot, or with its top at the top edge. */
+function RevealedRow({ align }: { align: 'nearest' | 'start' }): React.JSX.Element {
+  const [count, setCount] = React.useState(0);
+  return (
+    <Box gap={1} width={240}>
+      <Button size="sm" onClick={() => setCount(count + 1)} dataTestId={`reveal-${align}`}>{align}</Button>
+      <Box scroll height={240} bordered dataTestId={`reveal-${align}-scroller`}>
+        {REVEALED.map((i) =>
+          i === 7 ? (
+            <Box key={i} revealKey={count > 0 ? { key: count, align } : undefined} scrollMarginTop={1} scrollMarginBottom={7} bg="selected" p={2} dataTestId={`reveal-${align}-row`}>
+              <Text>Linha revelada</Text>
+            </Box>
+          ) : (
+            <Box key={i} p={2}><Text>{`Linha ${i + 1}`}</Text></Box>
+          ),
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+export const RevealAlign: Story = {
+  render: () => (
+    <Box direction="row" gap={2} wrap>
+      <RevealedRow align="nearest" />
+      <RevealedRow align="start" />
+    </Box>
+  ),
+};

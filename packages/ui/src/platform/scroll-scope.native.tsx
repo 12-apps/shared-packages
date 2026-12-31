@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ScrollView, type LayoutChangeEvent } from 'react-native';
 
 import { useFieldScroller, useLessRoom, type ScrollViewProps } from './field-scroller.native';
-import { revealField, revealFocusedField, type Field, type FieldScroller } from './focused-field.native';
+import { revealField, revealFocusedField, type Field, type FieldScroller, type RevealPlace } from './focused-field.native';
 
 type Around = readonly React.RefObject<FieldScroller>[];
 
@@ -29,11 +29,11 @@ export function NoScrollScope({ when, children }: { when: boolean; children: Rea
 /**
  * Brings any view, a text field or not, into view in the library's scrollers
  * around the caller; `control`, the part of it that is used, when there is no
- * room for all of it, and `room` the dp kept over its top.
+ * room for all of it, and `place` where it stops.
  */
-export function useRevealField(): (field: Field, control?: Field | null, room?: number) => void {
+export function useRevealField(): (field: Field, control?: Field | null, place?: RevealPlace) => void {
   const around = useScrollersAround();
-  return React.useCallback((field, control, room) => void revealField(field, around.map(({ current }) => current.node), control, room), [around]);
+  return React.useCallback((field, control, place) => void revealField(field, around.map(({ current }) => current.node), control, place), [around]);
 }
 
 /**

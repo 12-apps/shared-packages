@@ -17,6 +17,7 @@ import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
 import { DialogPlacementSection } from './DialogPlacementSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
+import { EntitlementsView } from './EntitlementsView';
 import { FeatureFlagsSection } from './FeatureFlagsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
@@ -49,6 +50,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'creatable-select': () => <CreatableSelectSections />,
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
+  entitlements: () => <EntitlementsView screen={queryParam('screen') ?? 'page'} state={queryParam('state')} />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
   'audit-trail': () => <AuditTrailView fontScale={Number(queryParam('fontScale')) || undefined} />,
@@ -130,6 +132,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `?view=ai-connect` is the connect flow of `@12-apps/mcp/react` from its start,
  * `&step=copy` at that step of `&host=`, `&step=done` its board; and
  * `?view=guided-onboarding` the section of `@12-apps/onboarding` it runs on.
+ * `?view=entitlements` renders the plan page of `@12-apps/entitlements`,
+ * `&screen=summary` its summary, `&screen=locked` a page the plan locks.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`

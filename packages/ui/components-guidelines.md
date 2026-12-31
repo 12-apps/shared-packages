@@ -127,6 +127,10 @@ const theme = createUiTheme({ brandPalette });
   move where that makes both stand out; every word, mark, line and status is
   solved on them. The entry has no renderer behind it (a server or a service
   worker can call it), and a page that passes no brand colours does not load it.
+- `solveBrandColors`, from the same entry, gives the same colours without
+  `belowDeclared`, the list of the pairs that read under their number: call it on
+  a page that only paints them, which then loads neither the list nor what
+  measures it. Where the colours are chosen or saved, use `solveBrandPalette`.
 - The colour as a WORD is `ink`, as an icon or a line `mark`, on a selected row
   `selectedText` and `selectedMark`. `main` is only a fill. Where a fill does not
   stand out, `outline` is the edge to draw round it, else `null`; on another
@@ -404,6 +408,14 @@ web and native, `theme.contrast` on a bare MUI theme. `text` (4.5) is for words,
 `large` (3) for large words, `nonText` (3) for marks and edges, and `brand` for a
 control's label on a primary or secondary fill (unset, it equals `text`). A number
 outside 1 to 21 is ignored and the default stands.
+
+`disabledLabel: { min: 2.8, aim: 3, max: 3.2 }` is a range, for the label of a
+control that is off: quiet, and still read. It follows none of the numbers above.
+`disabledInk` (`@12-apps/ui/tokens`) calculates the ink from it, on
+`action.disabledBackground`, on the bare surfaces or on the ground it is told:
+the first time a label that is off is drawn, once per theme. A host that wants its
+own states `action.disabledOnFill` and `action.disabledOnPage`; one that reads out
+of the range is calculated past. `action.disabled` and `text.disabled` stay as they were.
 
 - Never write a ratio in a component: ask the token that holds the ink.
 - The `main` a host types for `primary` and `secondary` is painted as typed. When

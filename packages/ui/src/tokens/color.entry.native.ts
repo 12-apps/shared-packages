@@ -4,4 +4,4 @@
  */
 export * from './color';
 export { resolveContrast } from './contrast.core';
-export type { UiContrast, UiContrastOptions } from './contrast.core';
+export type { ContrastLevel, DisabledLabelRange, UiContrast, UiContrastOptions } from './contrast.core';

@@ -18,7 +18,7 @@ import { emptyMark, groupSx } from './box-group';
 import { useHover } from './box-hover';
 import { liftSx, ringOverLift } from './box-lift';
 import { lengthCss } from './box-px-css';
-import { inheritedInkSx } from './box-words';
+import { inheritedInkSx, wordBreakSx } from './box-words';
 import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { isBoxGrid, resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
@@ -232,13 +232,14 @@ function gapsIn(layout: BoxBaseProps, theme: ReturnType<typeof useUiTheme>, muiT
  * `isDimmed` its own way. `focusable` is a place the focus is moved to, never a
  * control, so no ring is drawn there.
  */
-const actsSx = ({ scroll, inert, focusable, scrollMarginTop }: BoxBaseProps, isDimmed: boolean, theme: Theme, spacing: (units: number) => number) => ({
+const actsSx = ({ scroll, inert, focusable, scrollMarginTop, scrollMarginBottom }: BoxBaseProps, isDimmed: boolean, theme: Theme, spacing: (units: number) => number) => ({
   overflowY: scroll && 'auto',
   scrollBehavior: scroll === 'end' && 'auto',
   userSelect: inert && 'none',
   opacity: inert && !isDimmed ? theme.palette.action.disabledOpacity : undefined,
   '&:focus': focusable && { outline: 'none' },
   scrollMarginTop: given(scrollMarginTop, (units) => rawPx(spacing(units))),
+  scrollMarginBottom: given(scrollMarginBottom, (units) => rawPx(spacing(units))),
 });
 
 /**
@@ -306,6 +307,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       layout.plain && { listStyle: 'none' },
       resolved,
       ...inkSx(props.color, muiTheme, contents),
+      ...wordBreakSx(layout.text),
       cornerSx(layout.radius, muiTheme),
       // Again over a spelled corner, whose `borderRadius` resets all four.
       parseCorner(layout.radius) !== null && layoutToSx(cornersLayout(layout.corners, theme), muiTheme),

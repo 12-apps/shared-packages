@@ -164,11 +164,12 @@ the other kinds, with the poster as the blurred fill.
   most, never for good. A duration that moves with the playhead can repeat this, each time
   no longer than that.
 - **The frame has the video's shape.** YouTube draws black bars around a video whose
-  shape is not the frame's, inside the frame. With no `poster` of the host's, the slot asks for
-  the video's thumbnail in its own shape and gives the frame that shape, so a vertical video
-  stands whole over its blurred copy with no black beside it. YouTube does not document that
-  address: when a video has none (a load that fails, or the grey 120x90 picture YouTube
-  sends in its place, or no answer in 3 s), the slot takes the 16:9 thumbnail and a 16:9 frame. With a poster of the
+  shape is not the frame's, inside the frame. With no `poster` of the host's, the slot draws
+  the 16:9 thumbnail and asks for the video's thumbnail in its own shape. When that one loads it
+  takes the thumbnail's place and gives the frame its shape, so a vertical video
+  stands whole over its blurred copy with no black beside it. It may come late: only its absence
+  (a load that fails, or the grey 120x90 picture YouTube sends in its place; YouTube does not document that
+  address) or the first clean frame ends the wait, and then the 16:9 thumbnail and frame stay. With a poster of the
   host's, or `poster=""`, the frame is 16:9. The shape is the thumbnail's: a 4:3 video that
   YouTube draws a 16:9 thumbnail for keeps its black sides. The frame is sized from the slot's measured box (no
   `aspect-ratio` on Chrome 90): `contain` fits it whole, `cover` fills the slot
@@ -191,7 +192,7 @@ The package calls these URLs, and a host with a Content-Security-Policy must all
 |---|---|---|
 | `https://www.youtube.com/iframe_api` | the IFrame Player API script (it then loads a player script from `https://www.youtube.com/s/player/…`) | `script-src https://www.youtube.com` |
 | `https://www.youtube-nocookie.com/embed/<id>` | the player's frame | `frame-src https://www.youtube-nocookie.com` |
-| `https://i.ytimg.com/vi/<id>/oar2.jpg`, and `…/mqdefault.jpg` when it has none | the default poster and blurred fill, and the video's shape (not used when the host passes a poster) | `img-src https://i.ytimg.com` |
+| `https://i.ytimg.com/vi/<id>/mqdefault.jpg` and `…/oar2.jpg`, both for each attempt | the default poster and blurred fill, and the video's shape (not used when the host passes a poster) | `img-src https://i.ytimg.com` |
 
 - **YouTube needs a connection.** There is no offline mode and no cache: a device
   with no route to YouTube gets `offline` at once when the script is refused or errors, and after `stallSeconds` when the frame is refused or nothing answers (the guard has no signal for a refused frame).

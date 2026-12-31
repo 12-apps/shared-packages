@@ -21,12 +21,13 @@
 import { useEffect, useState, type JSX } from 'react';
 
 import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { UpsellReason } from '../plan-wire';
 import { PlanCompareDialog } from './plan-compare-dialog';
 import { createPlanApi, useRead } from './plan-api';
+import { SurfaceLink } from './surface-link';
 import { PlanPitchLine, UpgradeCta } from './upgrade-cta';
 import { subscribeToUpsell, type UpsellPrompt } from './upsell-channel';
 import type { ResolvedWebConfig } from './web-config';
@@ -58,11 +59,16 @@ function LockedElsewhereLink({
   // and a fixed destination opens a page with no such switch on it.
   const location = config.switchLocation(feature);
   if (location === null) return null;
-  const Link = config.LinkComponent;
   return (
-    <Link to={location.path} onClick={onClose} data-testid="upsell-config-link">
+    <SurfaceLink
+      config={config}
+      size="md"
+      to={location.path}
+      onClick={onClose}
+      data-testid="upsell-config-link"
+    >
       {config.copy.upsell.openSwitch({ label: location.label })}
-    </Link>
+    </SurfaceLink>
   );
 }
 
@@ -101,10 +107,9 @@ function UpsellDialogBody({
   );
   const planName =
     planRead.data?.plan.comparison.find((tier) => tier.key === requiredPlan)?.name ?? null;
-  const Link = config.LinkComponent;
 
   return (
-    <Stack spacing={2}>
+    <Stack gap={2}>
       <Text as="div">{config.copy.upsell.reasons[prompt.reason].body}</Text>
       <QuotaLine quota={prompt.quota} config={config} />
       <PlanPitchLine planName={planName} config={config} />
@@ -119,9 +124,15 @@ function UpsellDialogBody({
         />
       )}
       {upgradeable && config.plansPath !== null ? (
-        <Link to={config.plansPath} onClick={onClose} data-testid="upsell-planos-link">
+        <SurfaceLink
+          config={config}
+          size="md"
+          to={config.plansPath}
+          onClick={onClose}
+          data-testid="upsell-planos-link"
+        >
           {config.copy.upsell.allPlansLink}
-        </Link>
+        </SurfaceLink>
       ) : null}
     </Stack>
   );

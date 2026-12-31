@@ -333,11 +333,19 @@ The surface factory (`createWebEntitlements`, ADOPTING.md §10) also ships
 `src/react/plan-compare.stories.tsx` (Entitlements/PlanCompareDialog in the
 ui Storybook).
 
-### On every device: `@12-apps/entitlements/react/entitlements`
+### The plan surface on a device
 
-`/react` also ships the plan pages, which draw with MUI and reach the DOM, so a
-React Native bundle cannot take it. A screen that runs
-on web and native imports the check alone:
+`/react` and `/manifest/web` carry a `react-native` condition: the plan page,
+its summary, the upsell, the plan comparison and the page lock draw through
+`@12-apps/ui`'s native pieces, so a React Native host takes the same surface
+factory as the web. It mounts `@12-apps/ui`'s `NavigationProvider` over its
+router, and every link of the surface goes through it; `LinkComponent` stays
+optional. The `entitlements` view of `harness/native` is a whole host.
+
+### The check alone: `@12-apps/entitlements/react/entitlements`
+
+A screen that only gates a control, on web or native, imports the check
+without the plan pages:
 
 ```tsx
 import { useEntitlement, Entitled, Locked } from '@12-apps/entitlements/react/entitlements';
@@ -370,10 +378,10 @@ It re-exports `openPlanCompare`, `raiseUpsell`, `subscribeToUpsell`, the 402
 body parser `upsellPromptFromPaymentRequired` and their types, and nothing else.
 A host that meets a plan denial on a request raises the upsell from the body
 alone: `const prompt = upsellPromptFromPaymentRequired(status, body); if (prompt) raiseUpsell(prompt);`. Its `exports` entry carries a `react-native` condition
-naming the same file, because it is plain TypeScript over the channel. On the
-web the host's `UpsellHost` hears it, as before. A native host subscribes its
-own prompt with `subscribeToUpsell`; until one does, the call is a no-op. It
-is the SAME channel and the same function as `/react`'s. Enforced by
+naming the same file, because it is plain TypeScript over the channel. The
+host's `UpsellHost` hears it, on the web and on a device; a host that mounts
+none subscribes its own prompt with `subscribeToUpsell`, and until one does the
+call is a no-op. It is the SAME channel and the same function as `/react`'s. Enforced by
 `src/react/__tests__/plan-compare-entry.test.ts`.
 
 > **Boundary:** `/react` may import types and pure helpers only — never a port,

@@ -120,7 +120,12 @@ export const actionSlotStyle = (theme: UiTheme): ViewStyle => ({
   paddingLeft: theme.spacing(ACTION_SLOT.paddingLeftUnits),
   marginLeft: 'auto',
   marginRight: ACTION_SLOT.marginRight,
+  // The words give way to it (a native view shrinks for nothing), never past half the row: a long action wraps there.
+  maxWidth: '50%',
 });
+
+/** A string `action`: the web alert's own `body2`. */
+export const actionTextStyle = (theme: UiTheme, ink: string): TextStyle => ({ ...muiTypeStyle(theme, 'body2'), color: ink });
 
 /** MUI's small `IconButton` at 0.7; pressed stands in for the web's hover (full opacity, a faint wash). */
 export const closeButtonStyle = (theme: UiTheme, pressed: boolean): ViewStyle => ({

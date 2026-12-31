@@ -26,6 +26,7 @@ import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
 import { useLift } from './box-lift.native';
 import { useKeptEnd } from './use-kept-end.native';
+import { revealOf } from './box-reveal';
 import { useReveal } from './use-reveal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -111,16 +112,13 @@ function itemPlacement(child: React.ReactNode, align: BoxProps['align']): { stre
 }
 
 /**
- * An item of auto height fills its cell, as a CSS grid item stretches over its
- * area: the row stretches the cell, `autoRows`' floor holds it up, and a grow
- * carries both to the child. As on the web, an item that sets its own height
- * (or grow, or aspect ratio) keeps it, and an item that does not stretch (the
- * grid's `align` or its own `alignSelf` other than `stretch`, or an auto top or
- * bottom margin) is not filled. An item with its own `alignSelf` spans the
- * cell's width, as CSS grid's default `justify-self` does: its `alignSelf` is
- * placed by the cell (`itemPlacement`). A function style (a `Pressable`'s) is
- * called with its state, never wrapped. A DOM element or a string is left as
- * it is.
+ * An item of auto height fills its cell, as a CSS grid item stretches over its area: the row stretches the
+ * cell, `autoRows`' floor holds it up, and a grow carries both to the child. As on the web, an item that sets
+ * its own height (or grow, or aspect ratio) keeps it, and an item that does not stretch (the grid's `align`
+ * or its own `alignSelf` other than `stretch`, or an auto top or bottom margin) is not filled. An item with
+ * its own `alignSelf` spans the cell's width, as CSS grid's default `justify-self` does: its `alignSelf` is
+ * placed by the cell (`itemPlacement`). A function style (a `Pressable`'s) is called with its state, never
+ * wrapped. A DOM element or a string is left as it is.
  */
 function filling(child: React.ReactNode, stretch: boolean): React.ReactNode {
   if (!React.isValidElement<BoxProps & { style?: unknown }>(child) || typeof child.type === 'string') return child;
@@ -325,10 +323,12 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
 }
 
 /** `revealKey`: the scrollers a refused form moves for its fields, moved for the box. */
-function useRevealed({ revealKey, scrollMarginTop }: BoxBaseProps, ref: React.ForwardedRef<View>): React.Ref<View> {
+function useRevealed({ revealKey, scrollMarginTop, scrollMarginBottom }: BoxBaseProps, ref: React.ForwardedRef<View>): React.Ref<View> {
   const { spacing } = useUiTheme();
   const reveal = useRevealField();
-  return useReveal(revealKey, ref, (node) => reveal(node, null, scrollMarginTop === undefined ? undefined : spacing(scrollMarginTop)));
+  const { key, align } = revealOf(revealKey);
+  const dp = (units: number | undefined): number | undefined => (units === undefined ? undefined : spacing(units));
+  return useReveal(key, ref, (node) => reveal(node, null, { over: dp(scrollMarginTop), under: dp(scrollMarginBottom), toStart: align === 'start' }));
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });

@@ -7,6 +7,29 @@
 import type { TenantDomainRecord, TenantDomainRow } from './record';
 
 /**
+ * What the ownership lookup answered: `found` a TXT record at the
+ * verification name equals the token; `absent` the resolver answered
+ * definitely that it is not there (NXDOMAIN, no TXT data, or records none of
+ * which match); `unknown` the lookup did not complete (a timeout, SERVFAIL,
+ * refused, a connection error, any other throw). Never `absent` for a lookup
+ * that could not answer.
+ */
+export type TenantDomainOwnership = 'found' | 'absent' | 'unknown';
+
+/**
+ * The same answer on the engine's verify result, where `found` reads
+ * `present`: what a host hands back to its caller (a route, an agent).
+ */
+export type TxtPresence = 'present' | 'absent' | 'unknown';
+
+/** What a `verify` step's check found, as `recordCheck` receives it. `verified === (txt === 'found')`. */
+export interface TenantDomainCheckOutcome {
+  verified: boolean;
+  txt: TenantDomainOwnership;
+  pointsHere: Readonly<Record<string, boolean | null>>;
+}
+
+/**
  * The host's domain rows. Statement budget (ADOPTING.md, "Custom domains"):
  * `rows` and `holders` are ONE read each; a member that adds a read is a defect.
  */
@@ -34,13 +57,14 @@ export interface TenantDomainPort<Tx = unknown> {
   /**
    * Record a check on every name of the domain, by each name's row id: verified
    * moves the rows to ACTIVE, else FAILED; a `null` pointing answer leaves the
-   * stored one as it is.
+   * stored one as it is. `txt` tells a definite miss (`absent`) from a lookup
+   * that could not answer (`unknown`); `verified` is `txt === 'found'`.
    */
   recordCheck(
     tx: Tx,
     tenantId: string,
     domain: TenantDomainRecord,
-    outcome: { verified: boolean; pointsHere: Readonly<Record<string, boolean | null>> },
+    outcome: TenantDomainCheckOutcome,
     at: Date,
   ): Promise<void>;
   /**

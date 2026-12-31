@@ -8,6 +8,7 @@
   "$comment:harness-rbac": "@12-apps/rbac also draws its roles, roster and member screens (./react and ./manifest/web), mounted by src/RbacView.tsx at ?view=rbac.",
   "$comment:harness-auth-screens": "@12-apps/auth also draws its screens (./react, FUT-9320), mounted by src/AuthScreensSection.tsx at ?view=auth-screens.",
   "$comment:harness-ai-connect": "@12-apps/mcp draws its connect flow (./react, FUT-7313) over the guided section of @12-apps/onboarding: src/AiConnectView.tsx mounts both, at ?view=ai-connect and ?view=guided-onboarding.",
+  "$comment:harness-entitlements": "@12-apps/entitlements also draws its plan page, upsell and page lock (./react and ./manifest/web, FUT-9318), mounted by src/EntitlementsView.tsx at ?view=entitlements.",
   "harnessPackages": [
     "@12-apps/ui",
     "@12-apps/app-shell",

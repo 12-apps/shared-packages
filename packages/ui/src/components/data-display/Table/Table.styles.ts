@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { TableDensity, TableStripeColor } from './Table.types';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { ROW_TINT, SURFACE_TINT } from './TableCellLook';
+import type { PartPaint } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -70,6 +71,17 @@ const ground = (color: string, fixed?: boolean): CSSObject => ({
   backgroundColor: color,
   ...(fixed ? { [ROW_TINT]: color } : {}) });
 
+/** `glass` and `gradient`: how much of the paper, or of the two brand colours, lies over what is around. */
+const GLASS_SHARE = 0.1;
+const gradientEnds = ({ palette }: Pick<Theme, 'palette'>): [string, string] => [alpha(palette.primary.main, 0.05), alpha(palette.secondary.main, 0.05)];
+
+/** What a table paints under its cells, as `OnPage` takes it: `default` and `striped` are the page's paper, `minimal` and `plain` lay nothing. */
+export const tablePaint = (theme: Pick<Theme, 'palette'>, variant: string | undefined): PartPaint => {
+  if (variant === 'default' || variant === 'striped') return {};
+  if (variant === 'glass') return { veil: true, paper: [GLASS_SHARE] };
+  return { layers: variant === 'gradient' ? [gradientEnds(theme)] : [] };
+};
+
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
 const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
@@ -80,7 +92,7 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
       backgroundColor: theme.palette.background.paper,
       '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': ground(stripeRowColor(theme, stripeColor), fixed) }),
   glass: ({ theme }) => ({
-      backgroundColor: alpha(theme.palette.background.paper, 0.1),
+      backgroundColor: alpha(theme.palette.background.paper, GLASS_SHARE),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}` }),
   minimal: ({ theme }) => ({
@@ -90,7 +102,7 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
   // A fixed column lays each gradient's first stop flat.
   gradient: ({ theme, fixed }) => ({
       ...(fixed ? { [SURFACE_TINT]: alpha(theme.palette.primary.main, 0.05) } : {}),
-      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.05)}, ${alpha(theme.palette.secondary.main, 0.05)})`,
+      background: `linear-gradient(135deg, ${gradientEnds(theme).join(', ')})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
       '& .MuiTableHead-root': {
         background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)}, ${alpha(theme.palette.secondary.main, 0.15)})`,
