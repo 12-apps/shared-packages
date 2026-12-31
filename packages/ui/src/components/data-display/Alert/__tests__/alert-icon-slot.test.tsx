@@ -12,6 +12,7 @@ import { render } from '@testing-library/react';
 import type React from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { alertNotice } from '../../../../tokens/notice';
 import { Alert } from '../Alert';
 import type { AlertVariant } from '../Alert.base';
 
@@ -35,14 +36,6 @@ const asPainted = (color: string): string => {
   return probe.style.color;
 };
 
-const COLOR: Partial<Record<AlertVariant, string>> = {
-  info: theme.palette.info.main,
-  success: theme.palette.success.main,
-  warning: theme.palette.warning.main,
-  danger: theme.palette.error.main,
-  glass: theme.palette.primary.main,
-};
-
 describe.each<AlertVariant>(['info', 'success', 'warning', 'danger', 'glass', 'gradient'])('Given a %s alert', (variant) => {
   const slot = () => slotOf(<Alert variant={variant} icon={<i />} description="Wrong PIN" />);
 
@@ -51,9 +44,8 @@ describe.each<AlertVariant>(['info', 'success', 'warning', 'danger', 'glass', 'g
   });
 
   it('then the slot keeps its colour', () => {
-    const { color } = slot();
-    expect(color).not.toBe('');
-    if (COLOR[variant]) expect(color).toBe(asPainted(COLOR[variant]));
+    const role = variant === 'danger' ? theme.palette.error : theme.palette[variant === 'glass' || variant === 'gradient' ? 'info' : variant];
+    expect(slot().color).toBe(asPainted(alertNotice(theme, { variant, role }).inks.rest.mark));
   });
 
   it('then the icon stays still, although the alert animates in', () => {

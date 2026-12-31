@@ -22,6 +22,7 @@ import {
   StatusBoard,
   type AiConnection,
 } from "./ai-steps";
+import { defaultRetest } from "./device";
 
 export type { AiConnection } from "./ai-steps";
 
@@ -81,8 +82,10 @@ export interface AiIntegrationOnboardingProps {
   connectPrompt: string;
   /**
    * Re-check the live connection on the verify step's "Testar conexão" button —
-   * apps pass a router refresh (e.g. Next's `router.refresh`). @default a full
-   * `window.location.reload()`.
+   * apps pass a router refresh (e.g. Next's `router.refresh`). @default on the
+   * web, a full `window.location.reload()`. A device has no page to load anew:
+   * an app MUST pass this, or keep `connections` fresh itself. Without it the
+   * step offers no "test now" and only waits.
    */
   onRetest?: () => void;
   /**
@@ -114,7 +117,7 @@ interface FlowProps {
   capabilities: readonly AiCapability[];
   permissionModel: string;
   connectPrompt: string;
-  onRetest: () => void;
+  onRetest: (() => void) | undefined;
   pollIntervalMs: number | undefined;
   onDisconnect: DisconnectHandler | undefined;
   devReset: boolean;
@@ -216,9 +219,7 @@ export function AiIntegrationOnboarding({
   capabilities,
   permissionModel,
   connectPrompt,
-  onRetest = () => {
-    if (typeof window !== "undefined") window.location.reload();
-  },
+  onRetest = defaultRetest,
   pollIntervalMs,
   onDisconnect,
   copy,

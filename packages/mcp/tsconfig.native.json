@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["react-native"],
+    "moduleSuffixes": [".native", ""]
+  },
+  "include": ["src/react/index.ts", "src/react/**/*.native.test.tsx"],
+  "exclude": ["node_modules", "dist"]
+}

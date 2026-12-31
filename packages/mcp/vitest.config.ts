@@ -11,6 +11,8 @@ export default defineConfig({
     // src/react opt into jsdom via a "// @vitest-environment jsdom" comment.
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    // The native lane's own (`vitest.native.config.ts`).
+    exclude: ["**/node_modules/**", "**/dist/**", "**/*.native.test.*"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

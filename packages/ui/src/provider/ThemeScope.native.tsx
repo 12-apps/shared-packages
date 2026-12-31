@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import type { ThemeScopeProps } from './ThemeScope.types.native';
 import { UiProvider } from './UiProvider.native';
+import { useUiTheme } from './use-ui-theme.native';
 import { seenThrough, type InlineLevel } from '../platform/inline-level';
 
 /**
@@ -10,7 +11,9 @@ import { seenThrough, type InlineLevel } from '../platform/inline-level';
  * scope IS a nested `UiProvider`: no second context.
  */
 export function ThemeScope({ theme, children }: ThemeScopeProps): React.JSX.Element {
-  return <UiProvider theme={theme}>{children}</UiProvider>;
+  const outer = useUiTheme();
+  const own = React.useMemo(() => (typeof theme === 'function' ? theme(outer) : theme), [theme, outer]);
+  return <UiProvider theme={own}>{children}</UiProvider>;
 }
 
 ThemeScope.displayName = 'ThemeScope';

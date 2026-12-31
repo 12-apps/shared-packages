@@ -7,7 +7,8 @@ import type * as React from 'react';
  * fit the row; otherwise both stack, whole. Never one row broken into two
  * ragged lines, never a sideways scroll. The row's own space decides, never
  * the window's. Three or more stack, unless `oneLineWhenAllFit` gives them the
- * rule of two; one is as wide as a column of two.
+ * rule of two; one is as wide as a column of two. Under `mainFirst` the line is
+ * not of equal columns: every option but the main one is as wide as its label.
  */
 export interface ChoiceRowBaseProps {
   /**
@@ -32,8 +33,17 @@ export interface ChoiceRowBaseProps {
   oneLineWhenAllFit?: boolean;
 
   /**
+   * The first option is the main one, and any number of them share ONE line
+   * while their labels fit it together: the others as wide as their labels, in
+   * reverse, and the main one last, taking the rest. Otherwise all stack, the
+   * main one on top. Tab follows the order drawn. The row says which it is in
+   * `data-layout` (`line` or `stack`). Defaults to `false`.
+   */
+  mainFirst?: boolean;
+
+  /**
    * The widest a row of two gets, in design px, and a longer one under
-   * `oneLineWhenAllFit`. A lone option stops at half of it; three or more that
+   * `oneLineWhenAllFit` or `mainFirst`. A lone option stops at half of it; three or more that
    * always stack take the whole row. Unset, nothing is capped.
    */
   maxWidth?: number;

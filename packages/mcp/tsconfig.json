@@ -14,5 +14,5 @@
     "sourceMap": false
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts", "vitest.config.ts", "tests"]
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.native.test.tsx", "vitest.native.config.ts", "vitest.config.ts", "tests"]
 }

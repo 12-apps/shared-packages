@@ -8,6 +8,7 @@ import {
   fluidColumns,
   scrollCardWidth,
   type CardColumns,
+  type ScrollFit,
 } from "./CardGrid.metrics";
 import type { CardGridProps } from "./CardGrid.types.native";
 import { EN_US_CARD_GRID_LABELS } from '../../../copy/en-US.card-grid';
@@ -22,6 +23,8 @@ interface LayoutProps {
   cardWidth: number;
   /** The type scale: the web draws every length here through `rem`. */
   scale: number;
+  /** Between cards, in design px. */
+  gapPx: number;
   testID?: string;
 }
 
@@ -33,9 +36,9 @@ const WRAP_SLACK = 1;
  * width. Until the first measure the cards sit at `cardWidth`, which is already
  * right for a `fixed` one.
  */
-function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutProps & { columnsFor: typeof fixedColumns }): React.JSX.Element {
+function WrappingGrid({ cells, cardWidth, scale, gapPx, testID, columnsFor }: LayoutProps & { columnsFor: typeof fixedColumns }): React.JSX.Element {
   const { width, onLayout } = useMeasure<View>();
-  const gap = GRID.gapPx * scale;
+  const gap = gapPx * scale;
   const card = cardWidth * scale;
   const columns: CardColumns = width === null ? { cardWidth: card, columnGap: gap, inset: 0 } : columnsFor(width, card, gap);
   // From the first column's start to the last one's end, which is not all of the row: `fixed` leaves some at each side.
@@ -61,8 +64,9 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
   );
 }
 
-interface ScrollingRowProps extends LayoutProps {
+interface ScrollingRowProps extends LayoutProps, Pick<ScrollFit, "visibleCards"> {
   maxCardWidth?: number;
+  hideScrollbar?: boolean;
   label?: string;
 }
 
@@ -77,11 +81,11 @@ const railCell = (): ViewStyle | undefined => (Platform.OS === "web" ? { flexGro
  * the interval between two cards; react-native-web has no interval and snaps to
  * each child's start under `pagingEnabled`, the web's own CSS.
  */
-function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth, label }: ScrollingRowProps): React.JSX.Element {
+function ScrollingRow({ cells, cardWidth, scale, gapPx, testID, maxCardWidth, visibleCards, hideScrollbar, label }: ScrollingRowProps): React.JSX.Element {
   const { width, onLayout } = useMeasure<View>();
   const maxPx = maxCardWidth ?? defaultMaxCardWidth(cardWidth);
-  const gap = GRID.gapPx * scale;
-  const track = width === null ? cardWidth * scale : scrollCardWidth(width, cells.length, maxPx, scale);
+  const gap = gapPx * scale;
+  const track = width === null ? cardWidth * scale : scrollCardWidth(width, cells.length, maxPx, scale, { visibleCards, gapPx });
   return (
     <ScrollView
       {...rowA11y(label)}
@@ -92,6 +96,7 @@ function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth, label }: 
       snapToInterval={track + gap}
       snapToAlignment="start"
       decelerationRate="fast"
+      showsHorizontalScrollIndicator={hideScrollbar ? false : undefined}
       style={{ flexGrow: 0 }}
       contentContainerStyle={{ columnGap: gap, paddingBottom: GRID.paddingBottomPx * scale }}
     >
@@ -112,13 +117,16 @@ export function CardGrid({
   cardWidth,
   maxCardWidth,
   variant = "fixed",
+  visibleCards,
+  gapPx = GRID.gapPx,
+  hideScrollbar,
   gridTestId,
   scrollLabel = EN_US_CARD_GRID_LABELS?.scroll,
   children,
 }: CardGridProps): React.JSX.Element {
   const { factor: scale } = useUiTheme().density;
-  const shared = { cells: flatChildren(children), cardWidth, scale, testID: gridTestId };
-  if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} label={scrollLabel} />;
+  const shared = { cells: flatChildren(children), cardWidth, scale, gapPx, testID: gridTestId };
+  if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} visibleCards={visibleCards} hideScrollbar={hideScrollbar} label={scrollLabel} />;
   return <WrappingGrid {...shared} columnsFor={variant === "fluid" ? fluidColumns : fixedColumns} />;
 }
 

@@ -233,6 +233,7 @@ const WEB: Record<string, Row[]> = {
   Icon: shares,
   Image: line,
   InfiniteScroll: [...line, [{ variant: 'horizontal', width: 0.5 }, 'line']],
+  InkedIcon: shares,
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
   InlineText: [[{ children: 'Mesa 4' }, 'shares'], [{ children: 'Mesa 4', weight: 'medium' }, 'shares']],
   Input: fieldLike,

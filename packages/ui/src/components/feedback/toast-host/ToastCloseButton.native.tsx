@@ -4,12 +4,12 @@ import { Pressable } from 'react-native';
 import { TOAST_CLOSE } from './toast-host.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import type { Notice } from '../../../tokens/notice';
 
 /** The button that sends a toast away: MUI's small `IconButton`, reached by a 44px touch. */
-export function ToastCloseButton({ label, ink, testID, onPress }: {
+export function ToastCloseButton({ label, notice: { inks, controlWash }, testID, onPress }: {
   label: string;
-  ink: string;
+  notice: Notice;
   testID: string;
   onPress: () => void;
 }): React.JSX.Element {
@@ -25,10 +25,10 @@ export function ToastCloseButton({ label, ink, testID, onPress }: {
         flexShrink: 0,
         padding: TOAST_CLOSE.padding,
         borderRadius: theme.radius.full,
-        backgroundColor: pressed ? alpha(ink, TOAST_CLOSE.washAlpha) : 'transparent',
+        backgroundColor: pressed ? controlWash : 'transparent',
       })}
     >
-      <Icon name="Close" size={TOAST_CLOSE.icon} color={ink} />
+      {({ pressed }) => <Icon name="Close" size={TOAST_CLOSE.icon} color={pressed ? inks.rest.control : inks.rest.close} />}
     </Pressable>
   );
 }

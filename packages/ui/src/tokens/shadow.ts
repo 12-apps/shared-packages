@@ -1,3 +1,5 @@
+import { alpha } from './color';
+
 /**
  * ONE SHADOW, IN THE SHAPE BOTH RENDERERS READ.
  *
@@ -38,6 +40,8 @@ export const shadowCss = (shadow: UiShadow): string =>
 export const shadowListCss = (shadows: readonly UiShadow[]): string =>
   shadows.map(shadowCss).join(', ');
 
+import { BLACK } from './absolutes';
+
 export { BLACK, WHITE } from './absolutes';
 
 /** A shadow with no offset — a halo all round, which is how `glow` reads. */
@@ -49,3 +53,6 @@ export const halo = (blurRadius: number, color: string): UiShadow[] => [
 export const drop = (offsetY: number, blurRadius: number, color: string): UiShadow[] => [
   { offsetX: 0, offsetY, blurRadius, spreadDistance: 0, color },
 ];
+
+/** Black at `share`: a shadow's colour. */
+export const shadowAt = (share: number): string => alpha(BLACK, share);

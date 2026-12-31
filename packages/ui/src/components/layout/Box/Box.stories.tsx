@@ -308,6 +308,23 @@ export const GridFill: Story = {
   ),
 };
 
+/** `atMost: 3`: three to a row in the story's width, however wide, and fewer in 180px, where the labels no longer fit. */
+export const GridFillAtMost: Story = {
+  render: () => (
+    <Box gap={3}>
+      {(['100%', 180] as const).map((width) => (
+        <Box key={width} columns={{ min: '4.25em + 11px', atMost: 3 }} gap={1} width={width} maxWidth="100%" dataTestId={`fill-most-${width}`}>
+          {['Editar', 'Mover', 'Juntar', 'Imprimir', 'Fechar'].map((label) => (
+            <Box key={label} p={0.5} bg="paper" bordered radius="md">
+              <Text size="sm">{label}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 /** One board, offered three widths: the header wraps under 900, the subtitle leaves under 800, one column under 700. */
 function Board({ width, selected }: { width: number; selected?: number }) {
   return (

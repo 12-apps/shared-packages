@@ -1,19 +1,63 @@
 "use client";
 
 import type { AiConnectGuideCopy, AiFlowCopy } from "./copy";
-import CheckIcon from "@mui/icons-material/Check";
-import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useState } from "react";
 
 import { Button } from "@12-apps/ui/form/Button";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { GlyphIcon } from "@12-apps/ui/icons/GlyphIcon";
+import Check from "@12-apps/ui/icons/glyphs/Check";
+import ContentCopyOutlined from "@12-apps/ui/icons/glyphs/ContentCopyOutlined";
+import OpenInNew from "@12-apps/ui/icons/glyphs/OpenInNew";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
+import { Link } from "@12-apps/ui/navigation/Link";
+import { InlineText } from "@12-apps/ui/typography/InlineText";
 import { Text } from "@12-apps/ui/typography/Text";
+import { copyText } from "@12-apps/ui/utility/copyText";
 
 import type { AiHostGuide } from "../guide";
 import { HostBrandAvatar } from "./ai-icons";
+import { LIST_WRITES_NUMBERS } from "./device";
 import { McpEndpointUrl } from "./mcp-endpoint-url";
+import { openPage } from "./open-page";
+
+const copyIcon = (copied: boolean): React.JSX.Element => (
+  <GlyphIcon glyph={copied ? Check : ContentCopyOutlined} size="px(18)" />
+);
+
+/**
+ * A button that opens a page of the assistant's own: a new tab, or the
+ * app the system picks. `onOpen` fires on every press, once the page was asked for.
+ */
+export function OpenPageButton({
+  url,
+  label,
+  onOpen,
+  dataTestId,
+}: {
+  url: string;
+  label: string;
+  onOpen?: (() => void) | undefined;
+  dataTestId: string;
+}): React.JSX.Element {
+  return (
+    // A column caps the button at its own width, so on a phone a long label wraps; a row would let it run off.
+    <Box direction="column" align="start">
+      <Button
+        wrapLabel
+        icon={<GlyphIcon glyph={OpenInNew} size="px(16)" />}
+        iconPosition="right"
+        onClick={() => {
+          openPage(url);
+          onOpen?.();
+        }}
+        dataTestId={dataTestId}
+      >
+        {label}
+      </Button>
+    </Box>
+  );
+}
 
 /**
  * The store's MCP endpoint URL with a blue "Copiar" button (the display-only
@@ -35,38 +79,23 @@ export function EndpointCopyBlock({
   copy: AiConnectGuideCopy;
 }): React.JSX.Element {
   const handleClick = (): void => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(endpointUrl).catch(() => undefined);
-    }
+    void copyText(endpointUrl).catch(() => undefined);
     onCopy();
   };
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        borderRadius: 2,
-        border: 1,
-        borderColor: "primary.main",
-        bgcolor: "action.hover",
-      }}
-    >
+    <Box p={2} radius={8} bordered borderColor="primary" bg="hover">
       <Text variant="caption" as="p" weight="bold">
         {copy.urlLabel}
       </Text>
       <Text variant="caption" as="p" color="secondary">
         {copy.urlHint}
       </Text>
-      <Box sx={{ mt: 1 }}>
+      <Box mt={1}>
         <McpEndpointUrl url={endpointUrl} copyable={false} />
       </Box>
-      <Box sx={{ mt: 1.5 }}>
-        <Button onClick={handleClick} data-testid="ai-copy-endpoint">
-          {copied ? (
-            <CheckIcon sx={{ fontSize: 18, mr: 0.5 }} />
-          ) : (
-            <ContentCopyOutlinedIcon sx={{ fontSize: 18, mr: 0.5 }} />
-          )}
+      <Box mt={1.5} direction="column" align="start">
+        <Button wrapLabel icon={copyIcon(copied)} onClick={handleClick} dataTestId="ai-copy-endpoint">
           {copied ? flowCopy.copied : flowCopy.copyUrl}
         </Button>
       </Box>
@@ -93,50 +122,25 @@ export function PromptCopyBlock({
   const [copied, setCopied] = useState(false);
 
   const handleClick = (): void => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(message).catch(() => undefined);
-    }
+    void copyText(message).catch(() => undefined);
     setCopied(true);
   };
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        borderRadius: 2,
-        border: 1,
-        borderColor: "primary.main",
-        bgcolor: "action.hover",
-      }}
-    >
+    <Box p={2} radius={8} bordered borderColor="primary" bg="hover">
       <Text variant="caption" as="p" weight="bold">
         {title}
       </Text>
       <Text variant="caption" as="p" color="secondary">
         {caption}
       </Text>
-      <Box
-        sx={{
-          mt: 1,
-          p: 1.5,
-          borderRadius: 1,
-          border: 1,
-          borderColor: "divider",
-          bgcolor: "background.paper",
-          whiteSpace: "pre-line",
-        }}
-      >
-        <Text variant="body" size="sm" as="p">
+      <Box mt={1} p={1.5} radius={4} bordered bg="paper">
+        <Text variant="body" size="sm" as="p" preserveLines wrapAnywhere="break-word">
           {message}
         </Text>
       </Box>
-      <Box sx={{ mt: 1.5 }}>
-        <Button onClick={handleClick} data-testid="ai-copy-prompt">
-          {copied ? (
-            <CheckIcon sx={{ fontSize: 18, mr: 0.5 }} />
-          ) : (
-            <ContentCopyOutlinedIcon sx={{ fontSize: 18, mr: 0.5 }} />
-          )}
+      <Box mt={1.5} direction="column" align="start">
+        <Button wrapLabel icon={copyIcon(copied)} onClick={handleClick} dataTestId="ai-copy-prompt">
           {copied ? flowCopy.copied : flowCopy.copyMessage}
         </Button>
       </Box>
@@ -153,11 +157,13 @@ export function HostConnectHeader({
   copy: AiConnectGuideCopy;
 }): React.JSX.Element {
   return (
-    <Stack direction="row" spacing={1.5} alignItems="center">
+    <Stack direction="row" gap={1.5} align="center">
       <HostBrandAvatar brand={host.brand} size={36} />
-      <Text variant="heading" size="sm" as="h3">
-        {copy.connectOn(host.label)}
-      </Text>
+      <Box shrink={1} minWidth={0}>
+        <Text variant="heading" size="sm" as="h3">
+          {copy.connectOn(host.label)}
+        </Text>
+      </Box>
     </Stack>
   );
 }
@@ -176,18 +182,12 @@ export function HostOpenButton({
 }): React.JSX.Element | null {
   if (!host.link) return null;
   return (
-    <Box>
-      <Button
-        onClick={() => {
-          window.open(host.link!.url, "_blank", "noopener,noreferrer");
-          onOpen?.();
-        }}
-        data-testid={`ai-host-link-${host.id}`}
-      >
-        {host.link.label}
-        <OpenInNewIcon sx={{ fontSize: 16, ml: 0.5 }} />
-      </Button>
-    </Box>
+    <OpenPageButton
+      url={host.link.url}
+      label={host.link.label}
+      onOpen={onOpen}
+      dataTestId={`ai-host-link-${host.id}`}
+    />
   );
 }
 
@@ -200,16 +200,9 @@ export function HostDocsLink({ host,
   return (
     <Text variant="caption" as="p" color="secondary">
       {copy.moreInfo}{" "}
-      <Box
-        component="a"
-        href={host.docs.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid={`ai-host-docs-${host.id}`}
-        sx={{ color: "primary.main", textDecoration: "underline" }}
-      >
-        {host.docs.label}
-      </Box>
+      <Link external underline to={host.docs.url} minTapHeight={40} dataTestId={`ai-host-docs-${host.id}`}>
+        <InlineText size="xs">{host.docs.label}</InlineText>
+      </Link>
       .
     </Text>
   );
@@ -227,10 +220,24 @@ export function HostStepList({
   steps: readonly string[];
   start?: number;
 }): React.JSX.Element {
+  if (!LIST_WRITES_NUMBERS) {
+    return (
+      <Stack gap={1} pb={1}>
+        {steps.map((step, index) => (
+          <Box key={index} direction="row" gap={1}>
+            <Text variant="body">{`${start + index}.`}</Text>
+            <Box flex={1} minWidth={0}>
+              <Text variant="body">{step}</Text>
+            </Box>
+          </Box>
+        ))}
+      </Stack>
+    );
+  }
   return (
-    <Box component="ol" start={start} sx={{ m: 0, pl: 3 }}>
+    <Box component="ol" start={start} m={0} pl={3}>
       {steps.map((step, index) => (
-        <Box component="li" key={index} sx={{ mb: 1 }}>
+        <Box component="li" key={index} mb={1}>
           <Text variant="body" as="span">
             {step}
           </Text>

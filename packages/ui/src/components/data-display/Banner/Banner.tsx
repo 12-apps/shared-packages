@@ -7,45 +7,36 @@ import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { BANNER_CHILDREN_CLASS, BANNER_TINT_S, bannerInk, bannerPartStyles, bannerPointerStates, fadeInSlide, getVariantColor } from './Banner.styles';
+import { BANNER_TINT_S, bannerPartStyles, bannerPointerStates, fadeInSlide, getVariantColor } from './Banner.styles';
 import { FOCUS } from '../Alert/Alert.metrics';
 import { BANNER_ACTION_FONT_SIZE, BANNER_CONTROL_MIN, bannerAnnouncement, bannerTestId } from './Banner.metrics';
 import type { BannerProps, BannerVariant } from './Banner.types';
-import { paneOf } from '../../../tokens/glass';
-import { inkOver } from '../../../tokens/ink-over';
+import { bannerNotice, labelOnNotice, type Notice, solidOnNotice } from '../../../tokens/notice';
 import { rem } from '../../../tokens/relative';
 import { OnPage } from '../../../platform/on-page';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { plainButtonStates, plainIconPress } from '../../form/Button/Button.styles';
 
 
-
-/** The hue laid under the words. */
-const bannerWash = (theme: Theme, variant: BannerVariant): string => alpha(getVariantColor(theme, variant).main, 0.1);
 
 const StyledBanner = styled(Box, {
-  shouldForwardProp: (prop) => !['variant', 'sticky', 'fullWidth'].includes(prop as string),
+  shouldForwardProp: (prop) => !['notice', 'sticky', 'fullWidth'].includes(prop as string),
 })<{
-  variant: BannerVariant;
+  notice: Notice;
   sticky: boolean;
   fullWidth: boolean;
-}>(({ theme, variant, sticky, fullWidth }) => {
-
-  const colorPalette = getVariantColor(theme, variant);
-
+}>(({ theme, notice, sticky, fullWidth }) => {
   return {
     display: 'flex',
     alignItems: 'flex-start',
     gap: theme.spacing(1.5),
     padding: theme.spacing(1.5, 2),
     borderRadius: theme.spacing(1),
-    backgroundColor: bannerWash(theme, variant),
-    border: `1px solid ${alpha(colorPalette.main, 0.2)}`,
-    // The hue's ink, or the nearest one that reads where the wash lies on a fill (FUT-8028).
-    color: heldOnFill(theme, bannerInk(theme, colorPalette.main), paneOf(colorPalette.main, 0.1)),
+    backgroundColor: notice.ground,
+    border: `1px solid ${notice.edge}`,
     position: sticky ? 'sticky' : 'relative',
     top: sticky ? 0 : 'auto',
     zIndex: sticky ? theme.zIndex.appBar : 'auto',
@@ -55,7 +46,7 @@ const StyledBanner = styled(Box, {
     animation: `${fadeInSlide(theme)} 0.3s ease-out`,
     transition: `all 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow ${BANNER_TINT_S}s cubic-bezier(0.4, 0, 0.2, 1)`,
 
-    ...bannerPointerStates(theme),
+    ...bannerPointerStates(notice),
 
     // Focus: `:focus-visible`, not `:focus-within`.
     //
@@ -66,11 +57,11 @@ const StyledBanner = styled(Box, {
     // ring stays for whoever tabs here and never fires on a click. Same defect
     // and same fix as `Alert`, which is the sibling surface (FUT-1458).
     '&:focus-visible': {
-      outline: `${rem(theme, FOCUS.ringWidth)} solid ${alpha(colorPalette.main, FOCUS.ringAlpha)}`,
+      outline: `${rem(theme, FOCUS.ringWidth)} solid ${notice.ring}`,
       outlineOffset: rem(theme, FOCUS.offset),
     },
 
-    ...bannerPartStyles(theme, colorPalette),
+    ...bannerPartStyles(theme, notice),
 
     // Responsive layout
     [theme.breakpoints.down('sm')]: {
@@ -99,16 +90,9 @@ const StyledBanner = styled(Box, {
       },
     },
 
-    // Glass effect variant (optional enhancement)
+    // Glass effect variant (optional enhancement): its colours are the notice's.
     '&.banner-glass': {
-      backgroundColor: alpha(theme.palette.background.paper, 0.1),
       backdropFilter: `blur(${rem(theme, 20)})`,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-      color: wordHere(theme, 'primary', paneOf(theme.palette.background.paper, 0.1)),
-      
-      '.banner-icon': {
-        color: colorPalette.main,
-      },
     },
   };
 });
@@ -127,69 +111,54 @@ type BannerAction = NonNullable<BannerProps['actions']>[number];
 
 const testIdFor = bannerTestId;
 
-// Resolves the banner's palette once, rather than per property as the inline
-// version did — getVariantColor was being called nine times to build one button.
-const buildActionSx = (
-  theme: Theme,
-  variant: BannerVariant,
-  actionVariant: BannerAction['variant'],
-) => {
-  const palette = getVariantColor(theme, variant);
-
-  return {
-    minWidth: 'auto',
-    // The 40px tap minimum (FUT-6973): MUI's small button is 30.75px tall.
-    minHeight: rem(theme, BANNER_CONTROL_MIN),
-    px: 1.5,
-    py: 0.5,
-    fontSize: rem(theme, BANNER_ACTION_FONT_SIZE),
-    fontWeight: 500,
-    // Drawn as the caller wrote it (FUT-6973): MUI uppercases a button label.
-    textTransform: 'none',
-    borderRadius: 1,
-
-    ...(actionVariant === 'primary' && {
-      backgroundColor: palette.main,
-      // The ink that reads best on each fill (FUT-4519): `getContrastText`
-      // keeps white wherever it clears 3:1, and white on the info blue is
-      // 3.86:1. The fills stay the variant's hues; the label is chosen per
-      // fill, so the hover declares its own.
-      color: inkOver([palette.main], theme.palette.getContrastText(palette.main)),
-
-      // Colour only. The banner itself moves nothing under a pointer, and an
-      // action that lifts inside one that does not is the inconsistency a
-      // reader notices without being able to name it (FUT-1458).
-      '&:hover': {
-        backgroundColor: palette.dark || palette.main,
-        color: inkOver([palette.dark || palette.main], theme.palette.getContrastText(palette.dark || palette.main)),
-      },
-    }),
-
-    ...(actionVariant === 'secondary' && {
-      borderColor: palette.main,
-      // The banner's own ink, so the label steps with the words (`BANNER_WORDS`);
-      // the outline keeps the hue.
+/** The colours of an action: the solid pair of the role, the banner's own words in an outline, or, with no `variant` named, the brand's outline. */
+const actionPaint = (theme: Theme, variant: BannerVariant, notice: Notice, actionVariant: BannerAction['variant']) => {
+  if (actionVariant === 'primary') {
+    const { fill, ink, hover } = solidOnNotice(theme, getVariantColor(theme, variant));
+    // Colour only. The banner itself moves nothing under a pointer, and an
+    // action that lifts inside one that does not is the inconsistency a
+    // reader notices without being able to name it (FUT-1458).
+    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover }, ...plainButtonStates(theme, 'solid', { backgroundColor: fill, color: ink }) };
+  }
+  if (actionVariant === 'secondary') {
+    const edge = notice.inks.hover.mark;
+    // The banner's own words, whose ink follows each of its states; under its own wash, the one held there.
+    return {
+      borderColor: edge,
       color: 'inherit',
-
-      '&:hover': {
-        backgroundColor: alpha(palette.main, 0.1),
-        borderColor: palette.main,
-      },
-    }),
-  };
+      '&:hover': { color: notice.inks.hover.control, backgroundColor: notice.controlWash, borderColor: edge },
+      ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' }),
+    };
+  }
+  const { ink, wash, border } = labelOnNotice(theme, theme.palette.primary.main, notice);
+  return { borderColor: border, color: ink, '&:hover': { backgroundColor: wash }, ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: ink }) };
 };
 
 const BannerActionButton: React.FC<{
   action: BannerAction;
   variant: BannerVariant;
+  notice: Notice;
   dataTestId?: string;
-}> = ({ action, variant, dataTestId }) => (
+}> = ({ action, variant, notice, dataTestId }) => (
   <Button
     size="small"
     variant={action.variant === 'primary' ? 'contained' : 'outlined'}
+    disableFocusRipple
     onClick={action.onClick}
     data-testid={testIdFor(dataTestId, 'action')}
-    sx={(theme) => buildActionSx(theme, variant, action.variant)}
+    sx={(theme) => ({
+      minWidth: 'auto',
+      // The 40px tap minimum (FUT-6973): MUI's small button is 30.75px tall.
+      minHeight: rem(theme, BANNER_CONTROL_MIN),
+      px: 1.5,
+      py: 0.5,
+      fontSize: rem(theme, BANNER_ACTION_FONT_SIZE),
+      fontWeight: 500,
+      // Drawn as the caller wrote it (FUT-6973): MUI uppercases a button label.
+      textTransform: 'none',
+      borderRadius: 1,
+      ...actionPaint(theme, variant, notice, action.variant),
+    })}
   >
     {action.label}
   </Button>
@@ -200,10 +169,9 @@ const BannerBody: React.FC<{
   title?: BannerProps['title'];
   description?: BannerProps['description'];
   dataTestId?: string;
-  variant: BannerVariant;
+  notice: Notice;
   children?: React.ReactNode;
-}> = ({ displayIcon, title, description, dataTestId, variant, children }) => {
-  const theme = useTheme();
+}> = ({ displayIcon, title, description, dataTestId, notice, children }) => {
   return (
     <Box className="banner-main">
       {displayIcon && (
@@ -234,9 +202,7 @@ const BannerBody: React.FC<{
           </Typography>
         )}
         {children && (
-          <Box className={BANNER_CHILDREN_CLASS}>
-            <OnPage letsThrough off wash={bannerWash(theme, variant)}>{children}</OnPage>
-          </Box>
+          <OnPage letsThrough own={notice.stands}>{children}</OnPage>
         )}
       </Box>
     </Box>
@@ -246,11 +212,12 @@ const BannerBody: React.FC<{
 const BannerTrailing: React.FC<{
   actions?: BannerProps['actions'];
   variant: BannerVariant;
+  notice: Notice;
   dismissible: boolean;
   onDismissClick: () => void;
   dismissLabel: string;
   dataTestId?: string;
-}> = ({ actions, variant, dismissible, onDismissClick, dismissLabel, dataTestId }) => (
+}> = ({ actions, variant, notice, dismissible, onDismissClick, dismissLabel, dataTestId }) => (
   <Box className="banner-trailing" display="flex" alignItems="center" gap={1}>
     {actions && actions.length > 0 && (
       <Box className="banner-actions">
@@ -259,6 +226,7 @@ const BannerTrailing: React.FC<{
             key={index}
             action={action}
             variant={variant}
+            notice={notice}
             dataTestId={dataTestId}
           />
         ))}
@@ -269,10 +237,12 @@ const BannerTrailing: React.FC<{
       <IconButton
         className="banner-dismiss"
         size="small"
+        disableFocusRipple
         onClick={onDismissClick}
         aria-label={dismissLabel}
         data-testid={testIdFor(dataTestId, 'close')}
         sx={(theme) => ({
+          ...plainIconPress(theme),
           transition: 'all 0.2s ease',
           // The 40px tap minimum (FUT-6973): MUI's small icon button is 30px.
           width: rem(theme, BANNER_CONTROL_MIN),
@@ -284,6 +254,10 @@ const BannerTrailing: React.FC<{
     )}
   </Box>
 );
+
+/** Its colours; the `banner-glass` class turns it into a pane of the paper. */
+const noticeOf = (theme: Theme, variant: BannerVariant, className = ''): Notice =>
+  bannerNotice(theme, getVariantColor(theme, variant), className.split(/\s+/).includes('banner-glass'));
 
 export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
   (
@@ -315,6 +289,8 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
       onDismiss?.();
     }, [onDismiss]);
 
+    const theme = useTheme();
+    const notice = noticeOf(theme, variant, className);
     const displayIcon = icon || getVariantIcon(variant);
 
     const { role: ariaRole, live: ariaLive } = bannerAnnouncement(variant);
@@ -326,7 +302,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
     return (
       <StyledBanner
         ref={ref}
-        variant={variant}
+        notice={notice}
         sticky={sticky}
         fullWidth={fullWidth}
         className={className}
@@ -342,7 +318,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
           title={title}
           description={description}
           dataTestId={dataTestId}
-          variant={variant}
+          notice={notice}
         >
           {children}
         </BannerBody>
@@ -350,6 +326,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
         <BannerTrailing
           actions={actions}
           variant={variant}
+          notice={notice}
           dismissible={dismissible}
           onDismissClick={handleDismiss}
           dismissLabel={dismissLabel}

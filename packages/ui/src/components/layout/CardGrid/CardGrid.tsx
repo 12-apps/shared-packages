@@ -5,16 +5,16 @@ import { rem } from "../../../tokens/relative";
 import { cn } from "../../../utils/cn";
 
 import type { CardGridBaseProps } from "./CardGrid.base";
-import { GRID, defaultMaxCardWidth, scrollTracks } from "./CardGrid.metrics";
+import { GRID, defaultMaxCardWidth, scrollTracks, type ScrollFit } from "./CardGrid.metrics";
 
 /**
  * The `scroll` track width: the widest a card can be while the container still
- * shows `SCROLL_VISIBLE_CARDS` of them plus the peek — or, when there is nothing
+ * shows `visibleCards` of them (two unset) plus the peek — or, when there is nothing
  * to scroll to, while the cards still divide the row evenly. Capped at `max` so
  * a desktop-width rail packs in more cards instead of inflating them.
  */
-function scrollTrackWidth(theme: Theme, count: number, max: number): string {
-  const { tracks, reservedPx } = scrollTracks(count);
+function scrollTrackWidth(theme: Theme, count: number, max: number, fit: ScrollFit): string {
+  const { tracks, reservedPx } = scrollTracks(count, fit);
   return `min(${rem(theme, max)}, calc((100% - ${rem(theme, reservedPx)}) / ${tracks}))`;
 }
 
@@ -38,6 +38,9 @@ export function CardGrid({
   cardWidth,
   maxCardWidth,
   variant = "fixed",
+  visibleCards,
+  gapPx = GRID.gapPx,
+  hideScrollbar = false,
   className,
   gridTestId,
   containerRef,
@@ -46,21 +49,22 @@ export function CardGrid({
   const theme = useTheme();
   const style: CSSProperties = {
     display: "grid",
-    gap: rem(theme, GRID.gapPx),
+    gap: rem(theme, gapPx),
     paddingBottom: rem(theme, GRID.paddingBottomPx),
   };
 
   if (variant === "scroll") {
     const max = maxCardWidth ?? defaultMaxCardWidth(cardWidth);
     // One row, laid out as implicit columns, that scrolls sideways. Each column
-    // is derived from the container so two whole cards plus a peek of the third
+    // is derived from the container so the whole cards plus a peek of the next
     // always fit (see `scrollTrackWidth`). Scroll-snap makes a swipe settle on a
     // card boundary instead of drifting mid-card.
     style.gridAutoFlow = "column";
-    style.gridAutoColumns = scrollTrackWidth(theme, Children.count(children), max);
+    style.gridAutoColumns = scrollTrackWidth(theme, Children.count(children), max, { visibleCards, gapPx });
     style.overflowX = "auto";
     style.overflowY = "hidden";
     style.scrollSnapType = "x mandatory";
+    if (hideScrollbar) style.scrollbarWidth = "none";
   } else if (variant === "fluid") {
     style.gridTemplateColumns = `repeat(auto-fill, minmax(${rem(theme, cardWidth)}, 1fr))`;
   } else {

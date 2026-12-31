@@ -83,6 +83,8 @@ export interface AiHostGuide {
    * present, the wizard swaps the manual "copy URL + configure connector" path
    * for a simplified "open → Install → authorize" flow: the owner never copies
    * the MCP URL. Absent → the full manual flow.
+   * A web address or an app's own scheme (`cursor://…`) opens; `javascript:`,
+   * `data:` and `file:` open nothing.
    */
   pluginUrl?: string;
 }

@@ -205,7 +205,7 @@ export function buildFlowSteps(opts: {
   endpointUrl: string;
   connectPrompt: string;
   connections: readonly AiConnection[];
-  onRetest: () => void;
+  onRetest: (() => void) | undefined;
   pollIntervalMs?: number | undefined;
   copy: McpAiCopy;
 }): GuidedStep[] {

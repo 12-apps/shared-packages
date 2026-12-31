@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["react-native"]
+  },
+  "include": ["src/index.ts", "src/schemas.ts", "src/manifest/index.ts", "src/manifest/web.tsx", "src/**/*.native.test.tsx"],
+  "exclude": ["node_modules", "dist"]
+}

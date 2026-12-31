@@ -133,3 +133,56 @@ describe("CardGrid under a non-default type scale", () => {
     );
   });
 });
+
+describe("CardGrid visibleCards, gapPx and hideScrollbar", () => {
+  const railOf = (count: number, props: { visibleCards?: number; gapPx?: number; hideScrollbar?: boolean } = {}) => {
+    const { unmount } = render(
+      <CardGrid variant="scroll" cardWidth={165} maxCardWidth={190} gridTestId="rail" {...props}>
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i}>card {i}</div>
+        ))}
+      </CardGrid>,
+    );
+    const { gridAutoColumns, gap, scrollbarWidth } = screen.getByTestId("rail").style;
+    unmount();
+    return { gridAutoColumns, gap, scrollbarWidth };
+  };
+
+  it("shows that many whole cards and the peek, across the caller's gap", () => {
+    // 3 gaps of 8 and the 28 peek: 52 design px.
+    expect(railOf(7, { visibleCards: 3, gapPx: 8 })).toMatchObject({
+      gridAutoColumns: "min(11.875rem, calc((100% - 3.25rem) / 3))",
+      gap: "0.5rem",
+    });
+  });
+
+  it("gives every rail of that count the same card, however few it holds", () => {
+    const full = railOf(7, { visibleCards: 3 }).gridAutoColumns;
+    expect(railOf(1, { visibleCards: 3 }).gridAutoColumns).toBe(full);
+    expect(railOf(3, { visibleCards: 3 }).gridAutoColumns).toBe(full);
+  });
+
+  it.each([0, -1, Number.NaN])("reads visibleCards %s as one card", (visibleCards) => {
+    expect(railOf(4, { visibleCards }).gridAutoColumns).toBe("min(11.875rem, calc((100% - 2.75rem) / 1))");
+  });
+
+  it("spaces the wrapping variants too", () => {
+    render(
+      <CardGrid cardWidth={130} gapPx={8} gridTestId="fixed-gap">
+        <div>a</div>
+      </CardGrid>,
+    );
+    expect(screen.getByTestId("fixed-gap").style.gap).toBe("0.5rem");
+  });
+
+  it("hides the scrollbar only when asked, and only on the rail", () => {
+    expect(railOf(7).scrollbarWidth ?? "").toBe("");
+    expect(railOf(7, { hideScrollbar: true }).scrollbarWidth).toBe("none");
+    render(
+      <CardGrid cardWidth={130} hideScrollbar gridTestId="fixed-bar">
+        <div>a</div>
+      </CardGrid>,
+    );
+    expect(screen.getByTestId("fixed-bar").style.scrollbarWidth ?? "").toBe("");
+  });
+});

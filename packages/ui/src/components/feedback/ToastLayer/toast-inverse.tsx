@@ -12,10 +12,9 @@
 import { ThemeProvider, keyframes, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
+import { inverseButton, inverseColors, inverseInks, turnedMode } from '../../../tokens/inverse';
 import { TOAST_SURFACE } from './ToastLayer.metrics';
 import { onPage } from '../../../platform/on-page';
-import { alpha } from '../../../tokens/color';
 import { shadowInk } from '../../../tokens/ink';
 import { backOnPage } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
@@ -64,6 +63,7 @@ const enter = (theme: Theme) =>
  */
 export function toastSurfaceSx(theme: Theme): Record<string, unknown> {
   const { ground, ink } = inverseColors(theme);
+  const { enabled, disabled } = inverseButton(ink);
   const { radius, shadow, focusRing, enterMs } = TOAST_SURFACE;
   return {
     bgcolor: ground,
@@ -71,8 +71,8 @@ export function toastSurfaceSx(theme: Theme): Record<string, unknown> {
     borderRadius: rem(theme, radius),
     boxShadow: `${rems(theme, 0, shadow.y, shadow.blur)} ${shadowInk(theme, shadow.alpha)}`,
     pointerEvents: 'auto',
-    '& .MuiButton-root:not(.Mui-disabled)': { color: ink, borderColor: alpha(ink, 0.48) },
-    '& .MuiButton-root.Mui-disabled': { color: alpha(ink, 0.4), borderColor: alpha(ink, 0.2) },
+    '& .MuiButton-root:not(.Mui-disabled)': enabled,
+    '& .MuiButton-root.Mui-disabled': disabled,
     // MUI's ripple alone is faint on near-black: a keyboard focus gets a ring
     // in the card's ink.
     '& .Mui-focusVisible': {

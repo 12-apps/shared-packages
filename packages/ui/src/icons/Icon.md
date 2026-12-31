@@ -88,6 +88,11 @@ in a ui `Text`. The web has no such limit.
 be extended. `ComponentProps<typeof Icon>` is the `name` form, so its `name` is a
 plain `IconName`.
 
+An icon a component is handed as a node takes its colour from `InkedIcon`:
+`<InkedIcon color="danger">{icon}</InkedIcon>` draws the role's `main` on any
+icon inside that states no colour, and `disabled` the theme's disabled ink. On a
+device it reaches the house `Icon` handed to it directly.
+
 Inside the package, a ported component draws its own glyphs through this
 component rather than importing `@mui/icons-material` directly, so its native
 twin can draw the same one.

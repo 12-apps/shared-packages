@@ -9,7 +9,8 @@ import {
   actionsStyle,
   descriptionStyle,
   iconTextStyle,
-  sonnerGlyph,
+  SONNER_GLYPH,
+  sonnerPaint,
   sonnerRootStyle,
   titleStyle,
 } from './Sonner.look.native';
@@ -21,6 +22,7 @@ import { webAria } from '../../../platform/aria';
 import { asPage } from '../../../platform/as-page.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { Notice } from '../../../tokens/notice';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { useCompact } from '../../layout/useCompact/useCompact.native';
@@ -31,19 +33,20 @@ import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 const ACTION_HIT_SLOP = { top: 8, bottom: 8 };
 
 /** A caller's own icon always wins; otherwise the type picks one. */
-function toastIcon({ icon, type }: SonnerItem, theme: UiTheme): React.ReactNode {
-  if (icon) return renderTextChildren(icon, iconTextStyle(theme));
+function toastIcon({ icon, type }: SonnerItem, theme: UiTheme, notice: Notice): React.ReactNode {
+  if (icon) return renderTextChildren(icon, iconTextStyle(theme, notice));
   if (type === 'loading') {
     // Unnamed on purpose: the title beside it says what is loading.
     const size = Platform.OS === 'ios' ? 'small' : SONNER.spinner;
-    return <ActivityIndicator aria-hidden size={size} color={theme.palette.primary.main} />;
+    return <ActivityIndicator aria-hidden size={size} color={notice.inks.rest.mark} />;
   }
-  const glyph = sonnerGlyph(theme, type);
-  return glyph && <Icon name={glyph.name} size={SONNER.icon} color={glyph.color} />;
+  const glyph = SONNER_GLYPH[type ?? 'default'];
+  return glyph && <Icon name={glyph} size={SONNER.icon} color={notice.inks.rest.mark} />;
 }
 
-function ActionButton({ button, variant, testID }: {
+function ActionButton({ button, variant, notice, testID }: {
   button: SonnerButton;
+  notice: Notice;
   variant: 'solid' | 'outline';
   testID: string;
 }): React.JSX.Element {
@@ -56,30 +59,30 @@ function ActionButton({ button, variant, testID }: {
       hitSlop={ACTION_HIT_SLOP}
       onClick={() => button.onClick()}
       testID={testID}
-      style={actionButtonStyle(theme, variant)}
+      style={actionButtonStyle(theme, variant, notice)}
     >
-      <ToastActionLabel style={actionLabelStyle(theme, variant)}>{button.label}</ToastActionLabel>
+      <ToastActionLabel style={actionLabelStyle(theme, variant, notice)}>{button.label}</ToastActionLabel>
     </Button>
   );
 }
 
-function ToastContent({ title, description, important, action, cancel, testID }: Pick<
+function ToastContent({ title, description, important, action, cancel, notice, testID }: Pick<
   SonnerItem,
   'title' | 'description' | 'important' | 'action' | 'cancel'
-> & { testID: string }): React.JSX.Element {
+> & { notice: Notice; testID: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View style={styles.content}>
       {title ? (
         <View style={description ? { marginBottom: theme.spacing(SONNER_TEXT.titleGapUnits) } : null}>
-          {renderTextChildren(title, titleStyle(theme, Boolean(important)))}
+          {renderTextChildren(title, titleStyle(theme, notice, Boolean(important)))}
         </View>
       ) : null}
-      {description ? <View>{renderTextChildren(description, descriptionStyle(theme))}</View> : null}
+      {description ? <View>{renderTextChildren(description, descriptionStyle(theme, notice))}</View> : null}
       {action || cancel ? (
         <View style={actionsStyle(theme)}>
-          {action ? <ActionButton button={action} variant="solid" testID={`${testID}-action`} /> : null}
-          {cancel ? <ActionButton button={cancel} variant="outline" testID={`${testID}-cancel`} /> : null}
+          {action ? <ActionButton button={action} variant="solid" notice={notice} testID={`${testID}-action`} /> : null}
+          {cancel ? <ActionButton button={cancel} variant="outline" notice={notice} testID={`${testID}-cancel`} /> : null}
         </View>
       ) : null}
     </View>
@@ -95,7 +98,8 @@ export const SonnerToast = asPage(function SonnerToast({ toast, closable, onDism
   const { id, title, description, type, variant = 'default', important = false, dismissLabel } = toast;
   const theme = useUiTheme();
   const compact = useCompact(theme.breakpoints.sm);
-  const icon = toastIcon(toast, theme);
+  const notice = sonnerPaint(theme, variant, type);
+  const icon = toastIcon(toast, theme, notice);
   const { role, live } = sonnerAnnouncement(important, type);
   useAnnouncement([title, description].map(nodeText).filter(Boolean).join(' '), live);
 
@@ -105,7 +109,7 @@ export const SonnerToast = asPage(function SonnerToast({ toast, closable, onDism
       role={role}
       aria-live={live}
       {...webAria({ 'aria-atomic': 'true' })}
-      style={sonnerRootStyle(theme, variant, compact)}
+      style={sonnerRootStyle(theme, variant, notice, compact)}
     >
       {icon ? <View style={styles.icon}>{icon}</View> : null}
       <ToastContent
@@ -114,12 +118,13 @@ export const SonnerToast = asPage(function SonnerToast({ toast, closable, onDism
         important={important}
         action={toast.action}
         cancel={toast.cancel}
+        notice={notice}
         testID={id}
       />
       {closable ? (
         <ToastCloseButton
           label={dismissLabel}
-          ink={theme.palette.text.secondary}
+          notice={notice}
           testID={`${id}-close`}
           onPress={() => onDismiss(toast)}
         />
