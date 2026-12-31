@@ -92,6 +92,10 @@ describe("the first pick in an open menu, on a 924 px row", () => {
     picked.rerender({ pills: { payment: ["a"] }, frozen: true, measured: 1564 });
     picked.rerender({ pills: { payment: ["a", "b"] }, frozen: true, measured: 924 });
     expect(picked.result.current.compactControls).toBe(false);
+    // Undone, the next pick is a first pick again, asked of the bar as it is by then.
+    picked.rerender({ pills: {}, frozen: true, measured: 924 });
+    picked.rerender({ pills: { payment: ["b"] }, frozen: true, measured: 924 });
+    expect(picked.result.current.compactControls).toBe(true);
 
     // Paid by the split itself.
     const split = arrange({ pills: { situation: ["a"] }, frozen: false, measured: 1564 });
