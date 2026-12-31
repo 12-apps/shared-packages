@@ -87,6 +87,26 @@ function CardStepPanel({
   );
 }
 
+/**
+ * The change dialog and the card step of one ready screen: which is open, and the change commit both end in. A card
+ * step opened from the dialog takes its place, since a panel opens under a modal dialog.
+ */
+function useChangeSteps(onScheduleChange: PlanBillingScreenProps["onScheduleChange"]) {
+  const [changing, setChanging] = useState(false);
+  const [cardStep, setCardStep] = useState<CardStep | null>(null);
+  const schedule = usePending(onScheduleChange);
+  const commit = async (target: PlanTarget) => {
+    const marked = await schedule.run(target);
+    if (marked) setChanging(false);
+    return marked;
+  };
+  const toCardStep = (step: CardStep) => {
+    setChanging(false);
+    setCardStep(step);
+  };
+  return { changing, setChanging, cardStep, setCardStep, toCardStep, schedule, commit };
+}
+
 function ReadyView({
   account,
   options,
@@ -100,17 +120,9 @@ function ReadyView({
   account: BillingAccount;
   options: readonly PlanOption[];
 }) {
-  const [changing, setChanging] = useState(false);
-  const [cardStep, setCardStep] = useState<CardStep | null>(null);
-  const schedule = usePending(onScheduleChange);
+  const { changing, setChanging, cardStep, setCardStep, toCardStep, schedule, commit } = useChangeSteps(onScheduleChange);
   const undo = usePending(onUndoChange);
   const [cardChangeFailed, setCardChangeFailed] = useState(false);
-
-  const commit = async (target: PlanTarget) => {
-    const marked = await schedule.run(target);
-    if (marked) setChanging(false);
-    return marked;
-  };
 
   return (
     <Stack gap={2}>
@@ -121,6 +133,7 @@ function ReadyView({
         formatMoney={formatMoney}
         formatDate={formatDate}
         identityRow={slots.identityRow}
+        planNotice={slots.planNotice}
         undoPending={undo.pending}
         onUndo={() => void undo.run()}
         onChangeCard={() => setCardStep({ kind: "replace" })}
@@ -145,10 +158,10 @@ function ReadyView({
           onClose={() => setChanging(false)}
           onConfirm={(target) => {
             if (!needsCard(account, target)) return void commit(target);
-            // The card panel takes the dialog's place: a panel opens under a modal dialog.
-            setChanging(false);
-            setCardStep({ kind: "before-change", target });
+            toCardStep({ kind: "before-change", target });
           }}
+          // A refusal asked for a card: the same card step, in the dialog's place.
+          onCardStep={(target, thenChange) => toCardStep(thenChange ? { kind: "before-change", target } : { kind: "replace" })}
         />
       ) : null}
       {cardStep ? (

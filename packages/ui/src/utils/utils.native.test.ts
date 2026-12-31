@@ -24,7 +24,7 @@ describe('@12-apps/ui/utils (native)', () => {
 
   it('exports what a phone can use, and none of the browser-only helpers', () => {
     expect(Object.keys(utils).sort()).toEqual(
-      ['REVEAL_GAP', 'REVEAL_SETTLE_MS', 'exportRows', 'focusByTestId', 'revealDelta', 'withDefaults'].sort(),
+      ['REVEAL_GAP', 'REVEAL_SETTLE_MS', 'exportRows', 'focusByTestId', 'focusedControl', 'holdFocusByTestId', 'revealDelta', 'withDefaults'].sort(),
     );
   });
 

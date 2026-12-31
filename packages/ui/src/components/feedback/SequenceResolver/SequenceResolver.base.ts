@@ -45,6 +45,14 @@ export interface SequenceAction {
   onClick: () => void;
   /** Disabled on top of the resolver's own `busy`. */
   disabled?: boolean;
+  /**
+   * Moves the focus (and, on native, the screen reader's) to this action once,
+   * when it turns from false to true: set it in answer to the person's own act,
+   * such as a refused write that swaps the primary for another, so Enter takes
+   * the new action. A step that opens with it already true moves nothing, nor
+   * does a redraw that keeps it; the step's title keeps the focus there.
+   */
+  autoFocus?: boolean;
 }
 
 /**

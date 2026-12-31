@@ -8,6 +8,7 @@ import { Heading } from '../../typography/Heading/Heading';
 import { Text } from '../../typography/Text/Text';
 import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
+import { AppFrame } from '../AppFrame/AppFrame';
 
 const meta: Meta<typeof Box> = {
   title: 'Layout/Box',
@@ -692,6 +693,23 @@ export const PinnedTakesNoRoom: Story = {
           <Text>{`Linha ${index + 1}`}</Text>
         </Box>
       ))}
+    </Box>
+  ),
+};
+
+/**
+ * `bleed="end"`: a band that runs to `AppFrame.Main`'s very edge, under the 40px
+ * the host keeps for a tab floating there, with its content padded back clear of it.
+ */
+export const EndBleed: Story = {
+  render: () => (
+    <Box width={360} height={200} direction="column" bordered dataTestId="end-bleed-frame">
+      <AppFrame.Main endRoom={40} dataTestId="end-bleed-main">
+        <Text>Conteúdo da página</Text>
+        <Box bleed="end" mt={1} py={1.5} bg="sunken" dataTestId="end-bleed-band">
+          <Text>Faixa até a borda</Text>
+        </Box>
+      </AppFrame.Main>
     </Box>
   ),
 };

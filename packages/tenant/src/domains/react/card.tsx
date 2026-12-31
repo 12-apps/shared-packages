@@ -14,19 +14,25 @@ import { useCallback, useState, type JSX, type ReactNode } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { DomainsScreenProvider, useDomainsScreen, type TenantDomainItem, type TenantDomainsComponents } from './context';
 import type { TenantDomainPairCopy, TenantDomainsCopy } from './copy';
 import { PointingRecord, domainName } from './records';
 import { RemovedList } from './removed';
+import type { TenantDomainVerifyAnswer } from './reverify';
 import { DomainRow, type RowRefusalState } from './row';
 
-/** One write on one domain. `settled` answers after the host's re-read: a restore reveals its row. */
+/**
+ * One write on one domain. `settled` answers after the host's re-read: a
+ * restore reveals its row; a verify says what it saw of the TXT record
+ * (FUT-9526), or null when it has nothing to tell (a refusal is told by
+ * `writes.errors`). A host that never calls it keeps today's answers.
+ */
 export type TenantDomainWrite<D extends TenantDomainItem> =
-  | { kind: 'verify'; domain: D }
+  | { kind: 'verify'; domain: D; settled?: (answer: TenantDomainVerifyAnswer) => void }
   | { kind: 'restore'; domain: D; settled?: (refusal: string | null) => void }
   | { kind: 'principal'; domain: D; principal: 'root' | 'www' };
 
@@ -135,7 +141,7 @@ function CardBody<D extends TenantDomainItem>({
   const headRefusals = writes.errors.filter((refusal) => refusal.input.kind !== 'restore' && !live.has(refusal.key));
 
   return (
-    <Stack spacing={2} data-testid="domains-card">
+    <Stack gap={2} data-testid="domains-card">
       {headRefusals.map((refusal) => (
         <Alert
           key={refusal.key}
@@ -169,7 +175,7 @@ function CardBody<D extends TenantDomainItem>({
             onRevealed={doneRevealing}
             platformAddress={platformAddress}
             onShowPlans={onShowPlans}
-            onVerify={() => run({ kind: 'verify', domain })}
+            onVerify={(settled) => run({ kind: 'verify', domain, settled })}
             onPrincipal={(principal) => run({ kind: 'principal', domain, principal })}
             onRemove={() => remove(domain)}
           />
@@ -217,11 +223,8 @@ export function PairAnnouncement({
     </Text>
   );
   return (
-    <Box
-      sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1.25, maxWidth: '40rem' }}
-      data-testid="domain-pair-announcement"
-    >
-      <Text variant="body" size="sm" style={{ overflowWrap: 'anywhere' }}>
+    <Box bg="hover" radius="1x" px={1.5} py={1.25} maxWidth={640} data-testid="domain-pair-announcement">
+      <Text variant="body" size="sm" wrapAnywhere>
         {words.before}
         {strong(root)}
         {words.and}

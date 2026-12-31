@@ -129,6 +129,79 @@ export interface TenantDomainActiveCopy {
   /** In the verify button's place when the plan does not include it, and the line under it. */
   readonly planLocked: string;
   readonly planNote: string;
+  /*
+   * The TXT record gone from the provider (FUT-9526), all OPTIONAL: a pack
+   * without every one of them keeps today's live row. Dates are ISO times;
+   * `hostnames` are the domain's names (one, or a pair's two).
+   */
+  /** The TXT check's title while the record is missing. */
+  readonly txtMissingTitle?: string;
+  /** The moment the domain goes down, written out (the prototype: weekday, day, month and time). */
+  txtMissingDate?(until: string): string;
+  /**
+   * Until when the domain stays up (`txtMissingDate`'s words), how many days
+   * are left, and which names go down with it. The row sets the date and each
+   * name in bold wherever the sentence has them.
+   */
+  txtMissingBody?(untilWords: string, daysLeft: number, hostnames: readonly string[]): string;
+  /** What to do, above the record: publish it again and verify. */
+  readonly txtMissingHow?: string;
+  /** The status chip while the record is missing: when the domain goes down. */
+  txtMissingChip?(until: string): string;
+  /** Under the 7-day bar: how many days the record has been missing (1 to 7). */
+  txtMissingDays?(days: number): string;
+  /** Under the 7-day bar on the day the count started. */
+  readonly txtMissingStarted?: string;
+  /** Past the date and still up: the domain goes down at the next check. */
+  readonly txtMissingDue?: string;
+  /** The status chip of a domain taken down. */
+  readonly takenDownChip?: string;
+  /** The TXT check's title once the domain was taken down, from when. */
+  takenDownTitle?(takenDownAt: string): string;
+  /**
+   * Why it went down, which names did, and where the tenant still answers (null:
+   * the host gave no address). The row sets each name and the address in bold.
+   */
+  takenDownBody?(hostnames: readonly string[], platformAddress: string | null): string;
+  /** How to bring it back, above the record, for these names (the prototype: the pair comes back together). */
+  takenDownHow?(hostnames: readonly string[]): string;
+  /** A verify that did not find the record on a domain whose count had not started: it starts now. */
+  readonly verifyFirstMiss?: string;
+  /** A verify that still did not find it: the date stays the same. */
+  verifyStillMissing?(until: string): string;
+  /** A verify of a domain taken down that still did not find it: where the tenant still answers. */
+  verifyStillDown?(platformAddress: string | null): string;
+  /** A verify that could not ask the provider: try again later. */
+  readonly verifyUnknown?: string;
+}
+
+/** The keys a live row needs to draw the missing-TXT and taken-down states: all of them, or none. */
+export const TENANT_DOMAINS_TXT_COPY_KEYS = [
+  'txtMissingTitle',
+  'txtMissingDate',
+  'txtMissingBody',
+  'txtMissingHow',
+  'txtMissingChip',
+  'txtMissingDays',
+  'txtMissingStarted',
+  'txtMissingDue',
+  'takenDownChip',
+  'takenDownTitle',
+  'takenDownBody',
+  'takenDownHow',
+  'verifyFirstMiss',
+  'verifyStillMissing',
+  'verifyStillDown',
+  'verifyUnknown',
+] as const;
+
+/** The live row's TXT words, every one given. */
+export type TenantDomainTxtCopy = Required<Pick<TenantDomainActiveCopy, (typeof TENANT_DOMAINS_TXT_COPY_KEYS)[number]>>;
+
+/** The pack's TXT words when it has every one of them; otherwise null, and the row draws today's states. */
+export function txtCopyOf(active: TenantDomainActiveCopy | undefined): TenantDomainTxtCopy | null {
+  if (active === undefined) return null;
+  return TENANT_DOMAINS_TXT_COPY_KEYS.every((key) => active[key] !== undefined) ? (active as TenantDomainTxtCopy) : null;
 }
 
 /** One language's pack for the screen. */
@@ -219,6 +292,22 @@ export const TENANT_DOMAINS_COPY_SHAPE = {
     verifyRate: 'text',
     planLocked: 'text',
     planNote: 'text',
+    txtMissingTitle: 'text',
+    txtMissingDate: 'sentence',
+    txtMissingBody: 'sentence',
+    txtMissingHow: 'text',
+    txtMissingChip: 'sentence',
+    txtMissingDays: 'sentence',
+    txtMissingStarted: 'text',
+    txtMissingDue: 'text',
+    takenDownChip: 'text',
+    takenDownTitle: 'sentence',
+    takenDownBody: 'sentence',
+    takenDownHow: 'sentence',
+    verifyFirstMiss: 'text',
+    verifyStillMissing: 'sentence',
+    verifyStillDown: 'sentence',
+    verifyUnknown: 'text',
   },
   closeAlert: 'text',
 } as const satisfies {
@@ -234,6 +323,7 @@ export const TENANT_DOMAINS_OPTIONAL_COPY_GROUPS: ReadonlySet<'active'> = new Se
 /** The keys a pack may leave out (added after the first release): the screen omits what they would say. */
 export const TENANT_DOMAINS_OPTIONAL_COPY_KEYS: ReadonlySet<string> = new Set([
   'pair.edgePrincipalPending',
+  ...TENANT_DOMAINS_TXT_COPY_KEYS.map((key) => `active.${key}`),
   'active.txtNotFound',
   'active.verifyNotFound',
 ]);

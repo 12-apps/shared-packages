@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 /** What a screen moves the focus to: the web's element, or a device's view. */
 export interface Focusable {
-  focus: () => void;
+  focus: (options?: { preventScroll?: boolean }) => void;
 }
 
 /** A place on the screen the focus goes to from code. */

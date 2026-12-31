@@ -20,6 +20,7 @@
 // JSON) webhook URL to get the same headline pushed somewhere people read
 // during the day. Unset, this is a no-op and the issue is the whole alert.
 import { releaseState, handedOver, newestPublished, publishDirs } from "./lib/release-state.mjs";
+import { handedState } from "./lib/release-state-handoff.mjs";
 
 const REPO = process.env.GITHUB_REPOSITORY ?? "";
 const TOKEN = process.env.GITHUB_TOKEN ?? "";
@@ -272,7 +273,13 @@ if (!TOKEN || !REPO) {
   process.exit(0);
 }
 
-const { orphans: everyOrphan, untagged } = releaseState(publishDirs());
+// What verify-released.mjs read earlier in THIS job, when it handed it over:
+// the registry is then not asked again, so the job waits for npm once
+// (PROT-949). With no hand-off — verify did not run, or failed before it read
+// — this reads the registry itself, re-read schedule and all.
+const verified = handedState();
+if (verified) console.log("release state: as verify-released.mjs read it this job — the registry is not read again");
+const { orphans: everyOrphan, untagged } = verified ?? releaseState(publishDirs());
 // A package first-published earlier in THIS job is untagged by construction and
 // recovers on the next push — the same exemption verify-released.mjs applies, so
 // the alert cannot file an issue for a state that is about to fix itself.

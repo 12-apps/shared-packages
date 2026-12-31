@@ -392,17 +392,18 @@ describe("a table declaring no scopes", () => {
 });
 
 // FUT-9273: the toolbar band and the scope strip bleed into the page's gutter.
-// They cancel only the gutter beyond AppFrame.Main's end room, so neither one
-// reaches under what the host keeps that strip for (a floating tab).
+// They run out to AppFrame.Main's very edge, by the gutter or the end room when
+// larger, so their ground reaches under a floating tab while their controls are
+// padded back clear of it.
 describe("the toolbar band and the scope strip, at the page's end edge", () => {
   const css = (): string =>
     Array.from(document.querySelectorAll("style"), (tag) => tag.textContent ?? "")
       .join("\n")
       .replace(/\s+/g, "");
   const END = (gutter: number): string =>
-    `margin-right:calc(-1*max(0px,${String(gutter)}px-var(--app-frame-end-room,0px)));padding-right:max(0px,${String(gutter)}px-var(--app-frame-end-room,0px));`;
+    `margin-right:calc(-1*max(${String(gutter)}px,var(--app-frame-end-room,0px)));padding-right:max(${String(gutter)}px,var(--app-frame-end-room,0px));`;
 
-  it("cancels only the gutter beyond the end room, 16px and 24px from md, on both bands", () => {
+  it("runs out by the larger of the gutter and the end room, 16px and 24px from md, on both bands", () => {
     renderGrid({ scopes: SCOPES });
     const strip = screen.getByTestId("pagamentos-scopes");
     const own = Array.from(strip.classList).filter((name) => css().includes(`.${name}{`) || css().includes(`.${name}:`));

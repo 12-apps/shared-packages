@@ -1,7 +1,7 @@
 import { createTheme } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box';
 import { applyBelow, belowApplies, belowList, containerIdent, withContainer, NO_CONTAINER } from './box-below';
@@ -321,5 +321,18 @@ describe('Box (web): a width floor at the content (FUT-7256)', () => {
   it('keeps the numeric floor in rem, untouched by the new spelling', () => {
     render(<Box minWidth={0} dataTestId="cell" />);
     expect(screen.getByTestId('cell')).toHaveStyle({ minWidth: '0rem' });
+  });
+});
+
+describe('Box (web): bleed (FUT-9273)', () => {
+  it('keeps bleed for itself: no bleed attribute on the element and no unknown-prop warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      render(<Box bleed="end" dataTestId="kept" />);
+      expect(screen.getByTestId('kept').hasAttribute('bleed')).toBe(false);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
   });
 });

@@ -14,6 +14,9 @@ export type ProgressSize = SizeValue;
 /** What the circular track is drawn in: a semantic hue, or the theme's `divider`. */
 export type ProgressTrackColor = ColorValue | 'divider';
 
+/** Design px, or `space(N)`: N steps of the theme's spacing (`space(3)` is 24px on a spacing of 8). */
+export type ProgressDiameter = number | `space(${number})`;
+
 export interface ProgressBaseProps {
   /**
    * The variant of the progress
@@ -69,9 +72,10 @@ export interface ProgressBaseProps {
   thickness?: number;
 
   /**
-   * Size for circular variant
+   * Diameter of the circular variant: design px through the type scale, or
+   * `space(N)`, that many steps of the theme's spacing at any text size.
    */
-  circularSize?: number;
+  circularSize?: ProgressDiameter;
 
   /**
    * Draws the unfilled ring behind the arc of the circular variant. `true` is
@@ -90,6 +94,14 @@ export interface ProgressBaseProps {
    * so it draws no cap either. Ignored by other variants.
    */
   roundCap?: boolean;
+
+  /**
+   * The progress is drawn beside words that already say it, or inside an
+   * element that is named itself: the bar, the dial's arc or the segments are
+   * hidden from assistive technology, with no `progressbar` role and no value.
+   * `centerContent` and a label stay readable.
+   */
+  decorative?: boolean;
 
   /**
    * How far along, 0 to 100. Absent means INDETERMINATE — the bar animates

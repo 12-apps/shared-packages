@@ -43,6 +43,15 @@ export const resolveProgressProps = <P extends ProgressBaseProps>(
 ): ResolvedProgressProps<P> =>
   ({ ...PROGRESS_DEFAULTS, ...definedProps(props) }) as ResolvedProgressProps<P>;
 
+/** What a `decorative` progress puts over its element's own role and value. */
+export const DECORATIVE_ARIA = {
+  role: undefined,
+  'aria-hidden': true,
+  'aria-valuenow': undefined,
+  'aria-valuemin': undefined,
+  'aria-valuemax': undefined,
+} as const;
+
 /**
  * The label the caller asked for, or the rounded percentage when they only
  * asked for one. Empty when there is nothing to show.

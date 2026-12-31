@@ -14,6 +14,8 @@ interface PlanCardProps {
   formatMoney(cents: number): string;
   formatDate(date: Date): string;
   identityRow: ReactNode;
+  /** The host's line under the plan; absent or `null` for none. */
+  planNotice?: ReactNode;
   undoPending: boolean;
   /** A change is being marked: the dialog that asked for it may already be gone. */
   changePending: boolean;
@@ -124,13 +126,14 @@ function PaymentAction({
 
 /** The plan and its total, then the next charge, the card and the change of plan as rows. */
 export function PlanCard(props: PlanCardProps) {
-  const { account, words, identityRow, changePending, changeFailed, onChangeCard, onAddCard, onChangePlan } = props;
+  const { account, words, identityRow, planNotice, changePending, changeFailed, onChangeCard, onAddCard, onChangePlan } = props;
   return (
     <Card variant="outlined" dataTestId="billing-plan-card">
       <CardContent>
         <Stack gap={2}>
           <Total {...props} />
           <Pending {...props} />
+          {planNotice ?? null}
           <NextChargeRow {...props} />
           <Row
             dataTestId="billing-payment"

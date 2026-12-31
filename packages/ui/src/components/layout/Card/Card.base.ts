@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type { CardAccent, CardAccentSide, CardElement, CardSurface } from './Card.accent';
+import type { BoxHalo } from '../Box/box-halo';
 
 export type { CardAccent, CardAccentSide, CardElement, CardSurface } from './Card.accent';
 
@@ -71,6 +72,14 @@ export interface CardBaseProps {
    * `accentSide="all"` the ring is dashed in the accent's colour.
    */
   dashed?: boolean;
+  /**
+   * A ring that stays for as long as the card has it (something on the card
+   * waits for a person): `breathingHalo(role)` of `@12-apps/ui/box-extras`, the
+   * value `Box`'s `halo` takes. The card's border takes the ring's colour, at
+   * its own width, over the variant's and an `accent`'s edge; a card with no
+   * border gets none. Say what waits in the card's words too.
+   */
+  halo?: BoxHalo;
   /** An accent card's ground: `paper` (default) or `transparent`, for one drawn on another card. */
   surface?: CardSurface;
   /**

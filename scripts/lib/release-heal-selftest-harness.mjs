@@ -51,8 +51,11 @@ export const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).t
  *   watchdogRuns?: Array<{ id: number, created_at: string }>,
  *   dispatchStatus?: number,
  *   runsStatus?: number,
+ *   releaseStatus?: number,
+ *   watchdogStatus?: number,
  * }} Scenario
- * @typedef {{ method: string, path: string, query: string, body: string }} Call
+ * @typedef {{ method: string, path: string, query: string, body: string,
+ *   headers: Record<string, string | string[] | undefined> }} Call
  */
 
 /** @typedef {[number, unknown?]} Answer */
@@ -70,6 +73,8 @@ function releaseRoute(scenario, path) {
   const release = path.match(/\/releases\/tags\/(.+)$/);
   if (!release) return null;
   const publishedAt = (scenario.releases ?? {})[decodeURIComponent(release[1])];
+  // A failed lookup whose body still carries a date: the script must not read it.
+  if (scenario.releaseStatus) return [scenario.releaseStatus, { id: 1, published_at: publishedAt ?? null }];
   return publishedAt ? [200, { id: 1, published_at: publishedAt }] : [404, { message: "Not Found" }];
 }
 
@@ -98,6 +103,7 @@ function cdRunsRoute(scenario, path, query) {
  */
 function watchdogRunsRoute(scenario, path) {
   if (!path.endsWith("/actions/workflows/release-watchdog.yml/runs")) return null;
+  if (scenario.watchdogStatus) return [scenario.watchdogStatus, { message: "Server Error" }];
   const runs = scenario.watchdogRuns ?? [];
   return [200, { total_count: runs.length, workflow_runs: runs }];
 }
@@ -134,7 +140,7 @@ function githubStub(scenario) {
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
       const [path, query = ""] = `${req.url}`.split("?");
-      const call = { method: `${req.method}`, path, query, body };
+      const call = { method: `${req.method}`, path, query, body, headers: req.headers };
       calls.push(call);
       const [status, payload] = answer(scenario, call);
       res.writeHead(status, { "content-type": "application/json" });
@@ -172,15 +178,19 @@ function workspace(packages) {
 /**
  * Runs the real scripts/release-heal.mjs over a scripted git, npm and API.
  *
+ * `summary: true` gives the run a GITHUB_STEP_SUMMARY file, returned as `summary`.
+ *
  * @param {{ plan: Record<string, { tag?: string, versions?: string[] }>, scenario?: Scenario,
- *   env?: Record<string, string> }} input
+ *   env?: Record<string, string>, summary?: boolean }} input
  */
-export async function heal({ plan, scenario = {}, env = {} }) {
+export async function heal({ plan, scenario = {}, env = {}, summary = false }) {
   const { root, bin, dirs } = workspace(Object.keys(plan));
   const planFile = join(root, "plan.json");
   const envFile = join(root, "github-env");
   const outputFile = join(root, "github-output");
+  const summaryFile = join(root, "step-summary");
   writeFileSync(planFile, JSON.stringify(plan));
+  if (summary) writeFileSync(summaryFile, "");
   writeFileSync(envFile, "");
   writeFileSync(outputFile, "");
 
@@ -204,7 +214,7 @@ export async function heal({ plan, scenario = {}, env = {} }) {
         GITHUB_RUN_ID: "999",
         GITHUB_ENV: envFile,
         GITHUB_OUTPUT: outputFile,
-        GITHUB_STEP_SUMMARY: "",
+        GITHUB_STEP_SUMMARY: summary ? summaryFile : "",
         RELEASE_AUTO_RECOVER: "",
         RELEASE_HEAL_DRY_RUN: "",
         RELEASE_ORPHAN_MIN_AGE_MIN: "",
@@ -226,6 +236,7 @@ export async function heal({ plan, scenario = {}, env = {} }) {
     deletes: calls.filter((c) => c.method === "DELETE"),
     handedOver: existsSync(envFile) ? readFileSync(envFile, "utf8") : "",
     outputs: existsSync(outputFile) ? readFileSync(outputFile, "utf8") : "",
+    summary: summary && existsSync(summaryFile) ? readFileSync(summaryFile, "utf8") : "",
   };
 }
 
