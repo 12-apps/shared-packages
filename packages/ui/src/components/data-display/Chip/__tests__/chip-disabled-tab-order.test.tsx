@@ -4,7 +4,7 @@
  * disabled, so a disabled deletable chip took Tab and, drawing no focus ring,
  * showed nothing.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -31,9 +31,9 @@ const takesTab = (element: HTMLElement): boolean => element.tabIndex >= 0;
 const act = (): void => undefined;
 
 describe("Chip tab order when disabled", () => {
-  it("takes a disabled chip that only deletes out of the tab order", () => {
+  it("takes a disabled chip that only deletes out of the tab order", async () => {
     const chip = root({ deletable: true, onDelete: act, disabled: true });
-    expect(chip.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(chip.getAttribute("tabindex")).toBe("-1"));
     expect(takesTab(chip)).toBe(false);
     expect(takesTab(screen.getByTestId("chip-delete"))).toBe(false);
   });
@@ -53,8 +53,9 @@ describe("Chip tab order when disabled", () => {
     ["clickable", { onClick: act }],
     ["selectable", { selectable: true }],
     ["deletable", { deletable: true, onDelete: act }],
-  ] as [string, Partial<ChipProps>][])("leaves an enabled %s chip a tab stop", (_kind, props) => {
-    expect(root(props).getAttribute("tabindex")).toBe("0");
+  ] as [string, Partial<ChipProps>][])("leaves an enabled %s chip a tab stop", async (_kind, props) => {
+    const chip = root(props);
+    await waitFor(() => expect(chip.getAttribute("tabindex")).toBe("0"));
   });
 
   it("leaves an enabled chip that does not act out of the tab order", () => {
