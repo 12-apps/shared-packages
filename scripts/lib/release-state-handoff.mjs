@@ -15,7 +15,7 @@ import { appendFileSync } from "node:fs";
 
 import { newestPublished } from "./release-state.mjs";
 
-export const HANDOFF = "RELEASE_STATE_VERIFIED";
+const HANDOFF = "RELEASE_STATE_VERIFIED";
 
 const isText = (value) => typeof value === "string" && value.length > 0;
 const isOrphan = (o) => [o?.name, o?.tag, o?.version].every(isText);
