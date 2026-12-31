@@ -9,19 +9,24 @@ import Button from '@mui/material/Button/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
-import React, {  } from 'react';
+import { styled, useTheme } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
+import React from 'react';
 
 import { uiInk } from '../../../tokens/ui-ink';
-import { onMedia } from '../../../tokens/ink';
+import { sweepImage } from '../../../tokens/notice';
 import { rem } from '../../../tokens/relative';
+import { celebrationPaint, tourPaint } from '../../../tokens/tour';
 
-import { finishInk } from './TutorialOverlay.base';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import type { TutorialOverlayProps } from './TutorialOverlay.types';
 import type { TutorialCopy } from '../../../copy';
 
-// Animation keyframes
+/** A button swept with one of the product's celebrations, its label held on the whole sweep. */
+const celebrated = (theme: Theme, name: 'mint' | 'violet'): { background: string; color: string } => {
+  const { fills, ink } = celebrationPaint(theme, uiInk(theme).celebration[name]);
+  return { background: sweepImage(135, fills), color: ink };
+};
 
 const StepIndicator = styled(Box)(({ theme }) => ({
   display: 'flex',
@@ -35,11 +40,7 @@ const StepDot = styled(Box, {
   width: rem(theme, M.dot),
   height: rem(theme, M.dot),
   borderRadius: '50%',
-  background: completed
-    ? theme.palette.success.main
-    : active
-      ? theme.palette.primary.main
-      : alpha(theme.palette.text.primary, 0.3),
+  background: tourPaint(theme, M.scrim).dots[completed ? 'done' : active ? 'current' : 'next'],
   transition: 'all 0.3s ease',
   ...(active && {
     transform: `scale(${M.activeDotScale})` }) }));
@@ -71,7 +72,9 @@ const TutorialStepNav: React.FC<{
   onNext,
   onPrev,
   onSkip,
-  onRestart }) => (
+  onRestart }) => {
+  const { link, mark } = tourPaint(useTheme(), M.scrim);
+  return (
         <Stack
           direction="row"
           spacing={1}
@@ -82,7 +85,7 @@ const TutorialStepNav: React.FC<{
         >
           <Stack direction="row" spacing={1}>
             {allowSkip && (
-              <Button size="small" onClick={onSkip} variant="text">
+              <Button size="small" onClick={onSkip} variant="text" sx={{ color: link }}>
                 {copy.skip}
               </Button>
             )}
@@ -92,6 +95,7 @@ const TutorialStepNav: React.FC<{
                 onClick={onRestart}
                 disabled={currentStep === 0}
                 title={copy.restart}
+                sx={{ color: mark }}
               >
                 <RestartIcon fontSize="small" />
               </IconButton>
@@ -105,6 +109,7 @@ const TutorialStepNav: React.FC<{
                 startIcon={<PrevIcon />}
                 onClick={onPrev}
                 disabled={currentStep === 0}
+                sx={{ color: link }}
                 data-testid="tutorial-prev-button"
               >
                 {copy.previous}
@@ -129,10 +134,7 @@ const TutorialStepNav: React.FC<{
                 size="small"
                 endIcon={<CompleteIcon />}
                 onClick={onNext}
-                sx={(theme) => {
-                  const [from, to] = uiInk(theme).celebration.mint;
-                  return { background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`, color: finishInk([from, to]) };
-                }}
+                sx={(theme) => celebrated(theme, 'mint')}
                 data-testid="tutorial-finish-button"
               >
                 {stepCount === 1 ? copy.complete : copy.finish}
@@ -140,7 +142,8 @@ const TutorialStepNav: React.FC<{
             )}
           </Stack>
         </Stack>
-);
+  );
+};
 
 const StepDots: React.FC<{ currentStep: number; stepCount: number }> = ({
   currentStep,
@@ -164,7 +167,9 @@ const TutorialStepHeader: React.FC<{
   allowSkip: boolean;
   closeLabel: string;
   onSkip: () => void;
-}> = ({ title, currentStep, allowSkip, closeLabel, onSkip }) => (
+}> = ({ title: words, currentStep, allowSkip, closeLabel, onSkip }) => {
+  const { title, mark } = tourPaint(useTheme(), M.scrim);
+  return (
         <Box
           sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
         >
@@ -172,16 +177,16 @@ const TutorialStepHeader: React.FC<{
             id={`tutorial-title-${currentStep}`}
             variant="h6"
             fontWeight="bold"
-            sx={{ flex: 1 }}
+            sx={{ flex: 1, color: title }}
             data-testid="tutorial-step-title"
           >
-            {title}
+            {words}
           </Typography>
           {allowSkip && (
             <IconButton
               size="small"
               onClick={onSkip}
-              sx={{ ml: 1, mt: -1, mr: -1 }}
+              sx={{ ml: 1, mt: -1, mr: -1, color: mark }}
               aria-label={closeLabel}
               data-testid="tutorial-close-button"
             >
@@ -189,7 +194,8 @@ const TutorialStepHeader: React.FC<{
             </IconButton>
           )}
         </Box>
-);
+  );
+};
 
 export const TutorialStepBody: React.FC<{
   copy: TutorialCopy;
@@ -218,7 +224,9 @@ export const TutorialStepBody: React.FC<{
   onNext,
   onPrev,
   onSkip,
-  onRestart }) => (
+  onRestart }) => {
+  const { body } = tourPaint(useTheme(), M.scrim);
+  return (
       <Stack spacing={2}>
         <TutorialStepHeader
           title={step.title}
@@ -231,14 +239,14 @@ export const TutorialStepBody: React.FC<{
         <Typography
           id={`tutorial-content-${currentStep}`}
           variant="body2"
-          color="text.secondary"
+          sx={{ color: body }}
           data-testid="tutorial-step-content"
         >
           {step.content}
         </Typography>
 
         {showProgress && (
-          <Typography variant="caption" color="text.secondary" align="center">
+          <Typography variant="caption" align="center" sx={{ color: body }}>
             {(copy.progress ?? EN_US_TUTORIAL_COPY.progress)(currentStep + 1, stepCount)}
           </Typography>
         )}
@@ -248,10 +256,7 @@ export const TutorialStepBody: React.FC<{
             variant="contained"
             size="small"
             onClick={step.action.onClick}
-            sx={(theme) => {
-              const [from, to] = uiInk(theme).celebration.violet;
-              return { background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`, color: onMedia(theme) };
-            }}
+            sx={(theme) => celebrated(theme, 'violet')}
           >
             {step.action.label}
           </Button>
@@ -272,6 +277,7 @@ export const TutorialStepBody: React.FC<{
           onRestart={onRestart}
         />
       </Stack>
-);
+  );
+};
 
 // Main component

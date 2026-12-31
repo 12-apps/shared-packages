@@ -430,23 +430,14 @@
     "kind": "exempt",
     "why": "the caller's own bottom offset, a bar's height as measured on screen: it is already in real px, so putting it through the type scale would lift the lane off the bar"
   },
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.base.ts — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.look.native.ts — colour-mix ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.look.native.ts — ground-not-token ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.parts.native.tsx — passed-colour ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.parts.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.placement.ts — raw-number-length ×11": {
     "kind": "exempt",
     "why": "tooltip placement arithmetic moved from TutorialOverlay.geometry.ts (FUT-7860) to be shared with native: measured target and card rects (getBoundingClientRect on web, measureInWindow on native) against the window; the design clearance arrives in px through remPx on web and the metrics' dp on native"
   },
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.tsx — colour-mix ×6": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.tsx — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.tsx — raw-number-length ×6": {
     "kind": "exempt",
     "why": "the spotlight box is the measured target rect plus the remPx clearance, and the tooltip's top/left come from measured rects, not design sizes"
   },
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialStepBody.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialStepBody.tsx — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/AddressAutocomplete/AddressOption.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/AddressAutocomplete/AddressOption.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/AddressAutocomplete/AddressSuggestionsPaper.tsx — colour-mix ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",

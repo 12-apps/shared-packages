@@ -2,14 +2,13 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import type { TutorialBox } from './TutorialOverlay.placement';
-import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { tourPaint, tourScrim, tourSheen } from '../../../tokens/tour';
 
 /** The dimming over the page (the web's `scrim(theme, 0.7)`: black at 70%). */
-export const scrimStyle: ViewStyle = { position: 'absolute', backgroundColor: alpha(ABSOLUTE_INK.black, M.scrim) };
+export const scrimStyle: ViewStyle = { position: 'absolute', backgroundColor: tourScrim(M.scrim) };
 
 /** The ring's box: the target and its clearance on each side. */
 export function ringBox(target: TutorialBox, clearance: number): TutorialBox {
@@ -27,7 +26,7 @@ export const ringStyle = (box: TutorialBox): ViewStyle => ({
   ...box,
   borderRadius: M.ringRadius,
   borderWidth: M.ringBorder,
-  borderColor: alpha(ABSOLUTE_INK.white, M.ringSheen),
+  borderColor: tourSheen(M.ringSheen),
 });
 
 /**
@@ -60,9 +59,9 @@ export function cardStyle(theme: UiTheme, layer: { width: number }, maxHeight?: 
     maxHeight,
     padding: theme.spacing(3),
     gap: theme.spacing(2),
-    backgroundColor: alpha(theme.palette.background.paper, 0.98),
+    backgroundColor: tourPaint(theme, M.scrim).card[0],
     borderWidth: 1,
-    borderColor: alpha(theme.palette.divider, 0.18),
+    borderColor: tourPaint(theme, M.scrim).edge,
     borderRadius: theme.radius.md,
     boxShadow: ELEVATION_SHADOWS[12],
     zIndex: M.zAbove.card,
@@ -91,9 +90,9 @@ export function arrowStyle(theme: UiTheme, placement: string, at: number | null)
     position: 'absolute',
     width: M.arrow,
     height: M.arrow,
-    backgroundColor: alpha(theme.palette.background.paper, 0.98),
+    backgroundColor: tourPaint(theme, M.scrim).card[0],
     borderWidth: 1,
-    borderColor: alpha(theme.palette.divider, 0.18),
+    borderColor: tourPaint(theme, M.scrim).edge,
     transform: [{ rotate: '45deg' }],
     ...side(at),
   };
@@ -103,12 +102,12 @@ export const titleStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'h6'),
   fontWeight: '700',
   flex: 1,
-  color: theme.palette.text.primary,
+  color: tourPaint(theme, M.scrim).title,
 });
 
 export const contentStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'body2'),
-  color: theme.palette.text.secondary,
+  color: tourPaint(theme, M.scrim).body,
 });
 
 /** The least of the card's body kept in sight on a short screen: one line of its text (`placeTutorialCard`'s `leastHeight`). */
@@ -136,18 +135,18 @@ export const bodyBleedHeight = (theme: UiTheme): number => 2 * M.bodyBleed + clo
 
 export const progressTextStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'caption'),
-  color: theme.palette.text.secondary,
+  color: tourPaint(theme, M.scrim).body,
   textAlign: 'center',
 });
 
 /** A step dot: done in the success colour, the current one in the primary and half as big again, the rest faint. */
 export function dotStyle(theme: UiTheme, index: number, current: number): ViewStyle {
-  const { success, primary, text } = theme.palette;
+  const { done, current: here, next } = tourPaint(theme, M.scrim).dots;
   return {
     width: M.dot,
     height: M.dot,
     borderRadius: M.dot / 2,
-    backgroundColor: index < current ? success.main : index === current ? primary.main : alpha(text.primary, 0.3),
+    backgroundColor: index < current ? done : index === current ? here : next,
     transform: [{ scale: index === current ? M.activeDotScale : 1 }],
   };
 }

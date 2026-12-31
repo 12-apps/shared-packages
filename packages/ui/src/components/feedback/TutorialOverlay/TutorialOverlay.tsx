@@ -3,14 +3,15 @@ import Fade from '@mui/material/Fade/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Portal from '@mui/material/Portal/index.js';
-import { alpha, keyframes, styled } from '@mui/material/styles/index.js';
+import { keyframes, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 import { asPage } from '../../../platform/as-page';
 
 import { scrim, sheen } from '../../../tokens/ink';
-import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { rem, remPx, rems } from '../../../tokens/relative';
+import { sweepImage } from '../../../tokens/notice';
+import { tourPaint, tourSheen } from '../../../tokens/tour';
 
 import { dimsThePage, resolveTutorialProps, ringsTheTarget } from './TutorialOverlay.base';
 import { useTutorialOverlay } from './TutorialOverlay.hooks';
@@ -21,13 +22,13 @@ import type { TutorialOverlayProps } from './TutorialOverlay.types';
 // Animation keyframes — the ring's sheen is the absolute white; its reach follows the type scale.
 const pulseAnimation = (theme: Theme) => keyframes`
   0% {
-    box-shadow: 0 0 0 0 ${alpha(ABSOLUTE_INK.white, M.pulse.opacity)};
+    box-shadow: 0 0 0 0 ${tourSheen(M.pulse.opacity)};
   }
   ${Math.round(M.pulse.fadeAt * 100)}% {
-    box-shadow: 0 0 0 ${rem(theme, M.pulse.spread)} ${alpha(ABSOLUTE_INK.white, 0)};
+    box-shadow: 0 0 0 ${rem(theme, M.pulse.spread)} ${tourSheen(0)};
   }
   100% {
-    box-shadow: 0 0 0 0 ${alpha(ABSOLUTE_INK.white, 0)};
+    box-shadow: 0 0 0 0 ${tourSheen(0)};
   }
 `;
 
@@ -85,16 +86,18 @@ const Spotlight = styled(Box, {
 });
 
 const TooltipContainer = styled(Paper, {
-  shouldForwardProp: (prop) => prop !== 'placement' })<{ placement: string }>(({ theme, placement }) => ({
+  shouldForwardProp: (prop) => prop !== 'placement' })<{ placement: string }>(({ theme, placement }) => {
+  const { card, edge } = tourPaint(theme, M.scrim);
+  return {
   position: 'absolute',
   // 360 on desktop; on a phone, the viewport less the 16px the placement keeps
   // clear on each side (`calculateTooltipPosition`).
   maxWidth: `min(${rem(theme, M.cardMaxWidth)}, calc(100vw - ${rem(theme, M.edge * 2)}))`,
   padding: theme.spacing(3),
-  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
+  background: sweepImage(135, card),
   backdropFilter: `blur(${rem(theme, 20)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 20)})`,
-  border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
+  border: `1px solid ${edge}`,
   boxShadow: theme.shadows[12],
   animation: `${floatAnimation(theme)} ${M.float.durationMs / 1000}s ease-in-out infinite`,
   pointerEvents: 'auto',
@@ -130,7 +133,8 @@ const TooltipContainer = styled(Paper, {
       top: '50%',
       marginTop: rem(theme, -M.arrow / 2),
       borderRight: 'none',
-      borderTop: 'none' }) } }));
+      borderTop: 'none' }) } };
+});
 
 const ProgressBar = styled(LinearProgress)(({ theme }) => ({
   position: 'fixed',
@@ -140,7 +144,7 @@ const ProgressBar = styled(LinearProgress)(({ theme }) => ({
   height: rem(theme, M.progressHeight),
   zIndex: theme.zIndex.modal + M.zAbove.progress,
   '& .MuiLinearProgress-bar': {
-    background: `linear-gradient(90deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.light} 100%)` } }));
+    background: sweepImage(90, [theme.palette.primary.main, theme.palette.primary.light]) } }));
 
 // The dimming layer and the cut-out over the highlighted element. Local because
 // Backdrop and Spotlight cannot cross a module boundary (TS2742).

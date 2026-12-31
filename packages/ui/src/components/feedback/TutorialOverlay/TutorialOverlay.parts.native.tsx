@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { Text, View } from 'react-native';
 
-import { finishInk } from './TutorialOverlay.base';
 import { bodyBleedStyle, closeOut, contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
+import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { TutorialBodyLayout } from './TutorialOverlay.stage.native';
 import type { TutorialStep } from './TutorialOverlay.types.native';
 import type { TutorialCopy } from '../../../copy';
@@ -11,7 +11,10 @@ import { Icon } from '../../../icons/Icon.native';
 import { CloseButton } from '../../../platform/close-button.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { controlPaint } from '../../../tokens/brand-fill';
 import { CELEBRATION_GRADIENTS } from '../../../tokens/ink.core';
+import type { UiTheme } from '../../../tokens/theme';
+import { celebrationPaint, tourPaint } from '../../../tokens/tour';
 import { Button, buttonLabelType } from '../../form/Button/Button.native';
 
 export interface TutorialStepBodyProps {
@@ -33,11 +36,11 @@ export interface TutorialStepBodyProps {
 
 type NavProps = Omit<TutorialStepBodyProps, 'step' | 'showProgress'>;
 
-/** A gradient's first stop: React Native core has no gradient fill (NATIVE-NOTES.md). */
-const FINISH_FILL = { backgroundColor: CELEBRATION_GRADIENTS.mint[0] } as const;
-/** The ink over it, the web's too (`finishInk`): the one thing the Button cannot set, as `social-login-button` does. */
-const FINISH_INK = finishInk(CELEBRATION_GRADIENTS.mint);
-const ACTION_FILL = { backgroundColor: CELEBRATION_GRADIENTS.violet[0] } as const;
+/** A gradient's first stop: React Native core has no gradient fill (NATIVE-NOTES.md). The ink is the web's, held on both. */
+const celebrated = (theme: UiTheme, name: keyof typeof CELEBRATION_GRADIENTS): { fill: { backgroundColor?: string }; label: { color: string } } => {
+  const { fills, ink } = celebrationPaint(theme, CELEBRATION_GRADIENTS[name]);
+  return { fill: { backgroundColor: fills[0] }, label: { color: ink } };
+};
 
 /** Skip and start over, on the start side. */
 function NavStart({ copy, currentStep, stepCount, allowSkip, onSkip, onRestart }: NavProps): React.JSX.Element {
@@ -63,7 +66,7 @@ function NavStart({ copy, currentStep, stepCount, allowSkip, onSkip, onRestart }
             <Icon
               name="Refresh"
               size={GLYPH.restart}
-              color={atStart ? theme.palette.action.disabled : theme.palette.action.active}
+              color={atStart ? theme.palette.action.disabled : tourPaint(theme, M.scrim).mark}
             />
           }
         />
@@ -76,7 +79,8 @@ function NavStart({ copy, currentStep, stepCount, allowSkip, onSkip, onRestart }
 function NavEnd(props: NavProps): React.JSX.Element {
   const { copy, currentStep, stepCount, isLastStep, requiresActionBeforeNext, onNext, onPrev, primaryRef } = props;
   const theme = useUiTheme();
-  const onPrimary = theme.palette.primary.contrastText;
+  const onPrimary = controlPaint(theme, 'primary', theme.palette.primary).ink;
+  const finish = celebrated(theme, 'mint');
   return (
     <View style={{ flexDirection: 'row', gap: theme.spacing(1), marginLeft: 'auto' }}>
       {stepCount > 1 && currentStep > 0 ? (
@@ -85,7 +89,7 @@ function NavEnd(props: NavProps): React.JSX.Element {
           size="sm"
           onPress={onPrev}
           testID="tutorial-prev-button"
-          icon={<Icon name="NavigateBefore" size={GLYPH.button} color={theme.palette.primary.main} />}
+          icon={<Icon name="NavigateBefore" size={GLYPH.button} color={tourPaint(theme, M.scrim).link} />}
         >
           {copy.previous}
         </Button>
@@ -95,12 +99,12 @@ function NavEnd(props: NavProps): React.JSX.Element {
           size="sm"
           onPress={onNext}
           ref={primaryRef}
-          style={FINISH_FILL}
+          style={finish.fill}
           testID="tutorial-finish-button"
           iconPosition="right"
-          icon={<Icon name="CheckCircle" size={GLYPH.button} color={FINISH_INK} />}
+          icon={<Icon name="CheckCircle" size={GLYPH.button} color={finish.label.color} />}
         >
-          <Text style={[buttonLabelType(theme, 'sm'), { color: FINISH_INK }]} numberOfLines={1}>
+          <Text style={[buttonLabelType(theme, 'sm'), finish.label]} numberOfLines={1}>
             {stepCount === 1 ? copy.complete : copy.finish}
           </Text>
         </Button>
@@ -175,6 +179,7 @@ export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Elemen
   const theme = useUiTheme();
   const onBodyLayout = React.useContext(TutorialBodyLayout);
   const bleed = bodyBleedStyle(theme);
+  const action = celebrated(theme, 'violet');
   return (
     <>
       <FieldScrollView testID="tutorial-step-body" onLayout={onBodyLayout} style={bleed.box} contentContainerStyle={[bleed.content, { gap: theme.spacing(2) }]}>
@@ -188,8 +193,10 @@ export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Elemen
           </Text>
         ) : null}
         {step.action ? (
-          <Button size="sm" onPress={step.action.onClick} style={ACTION_FILL} testID="tutorial-action-button">
-            {step.action.label}
+          <Button size="sm" onPress={step.action.onClick} style={action.fill} testID="tutorial-action-button">
+            <Text style={[buttonLabelType(theme, 'sm'), action.label]} numberOfLines={1}>
+              {step.action.label}
+            </Text>
           </Button>
         ) : null}
         <StepDots currentStep={currentStep} stepCount={stepCount} />
