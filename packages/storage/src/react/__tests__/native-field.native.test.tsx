@@ -229,6 +229,26 @@ describe('the image field on a device', () => {
     expect(changes).toEqual([KEY, KEY, null]);
   });
 
+  it('sends what the shrinking the host gave the storage returns', async () => {
+    const small = photo('small.webp', { type: 'image/webp' });
+    stubDeviceFiles({ [PHOTO.uri]: 640, [small.uri]: 64 });
+    const { made, request, xhrFactory } = deviceRequests();
+    const storage = createWebStorage({
+      apiBase: '/api',
+      messages: () => MESSAGES,
+      pickFiles: picks([PHOTO]),
+      shrinkImage: () => Promise.resolve(small),
+      xhrFactory,
+    });
+    render(<storage.ImageField {...LABELS} onChange={() => undefined} />);
+
+    await pressPicker();
+    await waitFor(() => expect(made).toHaveLength(1));
+
+    expect((request(0).body as Blob).size).toBe(64);
+    expect(request(0).headers['content-type']).toBe('image/webp');
+  });
+
   it('draws the whole upload page, and the stored key under the field', async () => {
     stubDeviceFiles({ [PHOTO.uri]: 640 });
     const { made, request, xhrFactory } = deviceRequests();

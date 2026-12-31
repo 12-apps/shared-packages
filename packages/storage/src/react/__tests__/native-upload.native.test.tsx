@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CATALOG_IMAGE_PROFILE, optimizeImage, resetWebpSupportProbe } from '../index';
 import { resetMeasuredUploadRate } from '../upload-progress';
+import { sendWithXhr } from '../upload-request';
 import { useUpload, type UseUploadConfig } from '../use-upload';
 import { deviceRequests, heldShrinking, KEY, MESSAGES, PHOTO, photo, stubDeviceFiles } from './native-kit.native';
 
@@ -178,6 +179,25 @@ describe('an upload from a device', () => {
     await expect(result).resolves.toBeNull();
     expect(now().error).toBe(MESSAGES.session_expired);
     expect(now().progress).toBeNull();
+  });
+});
+
+describe('the request on a device', () => {
+  it('says the body was sent once, however many times the last byte is reported', async () => {
+    const { made, request, xhrFactory } = deviceRequests();
+    const onSent = vi.fn();
+    const body = new Blob([new Uint8Array(640)], { type: 'image/jpeg' });
+
+    const outcome = sendWithXhr(xhrFactory(), '/api/storage/upload', { type: 'image/jpeg', size: 640, body }, { onProgress: vi.fn(), onSent });
+    request(0).sent(320, 640);
+    expect(onSent).not.toHaveBeenCalled();
+    request(0).sent(640, 640);
+    request(0).sent(640, 640);
+    request(0).accept();
+
+    await expect(outcome).resolves.toMatchObject({ kind: 'response' });
+    expect(made).toHaveLength(1);
+    expect(onSent).toHaveBeenCalledTimes(1);
   });
 });
 

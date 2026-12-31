@@ -31,17 +31,10 @@ function fileOf(file: PickedImage): File {
 const readyOf = (file: File): ReadyImage => ({ type: file.type, size: file.size, body: file });
 
 /** The host's picker, as the upload button takes it. A browser's button needs none. */
-export function pickerOf(device: DevicePicker): DevicePicker {
-  // Nothing of `device` is read here: a browser has its own dialog.
-  void device;
-  return {} as DevicePicker;
-}
+export const pickerOf: (device: DevicePicker) => DevicePicker = () => ({}) as DevicePicker;
 
 /** The host's shrinking, as the upload hook takes it. A browser shrinks on its own canvas. */
-export function shrinkOf(device: DeviceShrink): DeviceShrink {
-  void device;
-  return {};
-}
+export const shrinkOf: (device: DeviceShrink) => DeviceShrink = () => ({});
 
 export function previewOf(file: PickedImage): PickedPreview {
   const url = URL.createObjectURL(fileOf(file));
@@ -49,10 +42,7 @@ export function previewOf(file: PickedImage): PickedPreview {
 }
 
 /** Whether a shrinking step runs at all. A browser always tries its canvas. */
-export function shrinks(device: DeviceShrink): boolean {
-  void device;
-  return true;
-}
+export const shrinks: (device: DeviceShrink) => boolean = () => true;
 
 /** The shrunk image, ready to send; the original when shrinking cannot help. */
 export async function shrunk(file: PickedImage, config: { profile?: ImageProfile } & DeviceShrink): Promise<ReadyImage> {
