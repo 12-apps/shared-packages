@@ -117,6 +117,7 @@ function rowRefusalOf<D extends TenantDomainItem>(writes: TenantDomainWrites<D>[
     testId: at === 0 ? 'domains-error' : `domains-error-${refusal.key}`,
     onDismiss: () => writes.dismiss(refusal.key),
     reason: refusal.input.kind === 'verify' ? refusal.reason : undefined,
+    verify: refusal.input.kind === 'verify',
   };
 }
 

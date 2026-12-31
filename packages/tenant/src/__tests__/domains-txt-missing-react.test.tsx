@@ -542,6 +542,66 @@ describe('Verificar answers in the row with what the verify saw', () => {
   });
 });
 
+/** Taps Verificar and runs the write through busy and back, as a host's verify does (FUT-9556's signal). */
+function tapAndRun(rerender: ReturnType<typeof render>['rerender'], props: Props) {
+  fireEvent.click(screen.getByTestId('domain-verify'));
+  rerender(<Card {...props} busy />);
+  rerender(<Card {...props} />);
+}
+
+const notFoundShown = () => screen.queryByTestId('domain-verify-notfound');
+
+describe("the host's answer wins over the row's guess (with FUT-9556's not-found answer)", () => {
+  it('absent on a fresh row: one answer, the host one, and one TXT warning, not two', () => {
+    const { run, settle } = settlingHost({ txt: 'absent' });
+    const props: Props = { run };
+    const { rerender } = render(<Card {...props} />);
+    tapAndRun(rerender, props);
+    settle();
+    expect(answerShown()?.dataset.answer).toBe('firstMiss');
+    expect(notFoundShown()).toBeNull();
+    const title = check('txt').textContent ?? '';
+    expect(title).toContain('«txtNotFound»');
+    expect(title).not.toContain('«txtMissingTitle»');
+  });
+
+  it('absent on a counting row: the count is the one TXT warning', () => {
+    atNow();
+    const { run, settle } = settlingHost({ txt: 'absent' });
+    const props: Props = { run, domain: missing(2 * DAY) };
+    const { rerender } = render(<Card {...props} />);
+    tapAndRun(rerender, props);
+    settle();
+    expect(answerShown()?.dataset.answer).toBe('stillMissing');
+    expect(notFoundShown()).toBeNull();
+    const title = check('txt').textContent ?? '';
+    expect(title).toContain('«txtMissingTitle»');
+    expect(title).not.toContain('«txtNotFound»');
+  });
+
+  it('present with the time unchanged: found, though the row alone would guess not found', () => {
+    const { run, settle } = settlingHost({ txt: 'present' });
+    const props: Props = { run };
+    const { rerender } = render(<Card {...props} />);
+    tapAndRun(rerender, props);
+    settle();
+    expect(screen.queryByTestId('domain-verify-found')).not.toBeNull();
+    expect(notFoundShown()).toBeNull();
+    expect(check('txt').textContent).not.toContain('«txtNotFound»');
+  });
+
+  it('a host that never settles keeps the guess: the not-found answer, and no host answer', () => {
+    const { run, settle } = settlingHost('never');
+    const props: Props = { run };
+    const { rerender } = render(<Card {...props} />);
+    tapAndRun(rerender, props);
+    settle();
+    expect(notFoundShown()).not.toBeNull();
+    expect(answerShown()).toBeNull();
+    expect(check('txt').textContent).toContain('«txtNotFound»');
+  });
+});
+
 /** Records each `scrollIntoView` call (jsdom has none): on which element, and with what. */
 function watchScroll() {
   const calls: { target: Element; options: unknown }[] = [];

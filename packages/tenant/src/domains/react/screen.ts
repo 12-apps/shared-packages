@@ -58,7 +58,7 @@ function checkPack(value: unknown, key: string): void {
     checkEntry(value, kind, `${key}.${group}.${name}`);
   }
   checkEntry(pack.closeAlert, TENANT_DOMAINS_COPY_SHAPE.closeAlert, `${key}.closeAlert`);
-  // An optional group may be absent whole; given, every key of it is required.
+  // An optional group may be absent whole; given, every key of it is required but its optional keys.
   const given = new Map<string, Bag>();
   for (const [group, name, kind] of OPTIONAL_GROUP_KEYS) {
     if (pack[group] === undefined) continue;

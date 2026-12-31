@@ -299,9 +299,14 @@ function liveCopyOf(domain: TenantDomainItem, copy: TenantDomainsCopy): TenantDo
   return !pending || (isTakenDown(domain) && txtCopyOf(copy.active) !== null) ? copy.active : undefined;
 }
 
-/** What the buttons answer: the row's refusal, else found when the verify found it or told what it saw. */
-function actionsAnswer(answered: RowRefusalState | null, reVerify: ReturnType<typeof useReVerifyFound>) {
-  return answered?.reason ?? (reVerify.found || reVerify.told !== null ? 'found' : null);
+const isVerifyRefusal = (r: RowRefusalState | null): boolean => r?.verify === true;
+
+/** What the buttons answer: the row's refusal, else what the verify found, did not find, or told it saw. */
+function actionsAnswer(answered: RowRefusalState | null, reVerify: ReturnType<typeof useReVerifyFound>): RowAnswer {
+  if (answered?.reason !== undefined) return answered.reason;
+  if (reVerify.found) return 'found';
+  if (reVerify.notFound) return 'notfound';
+  return reVerify.told !== null ? 'found' : null;
 }
 
 export function DomainRow({
@@ -322,7 +327,7 @@ export function DomainRow({
   const pending = domain.status !== 'ACTIVE';
   const row = useReveal(reveal, onRevealed);
   const live = liveCopyOf(domain, copy);
-  const reVerify = useReVerifyFound(domain, busy);
+  const reVerify = useReVerifyFound(domain, busy, isVerifyRefusal(refusal));
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
   const actions = (
     <DomainActions
@@ -360,7 +365,7 @@ export function DomainRow({
           // answer and the buttons, then where it answers.
           <>
             {/* Each record it needs sits in its check: one warning per problem, not three (FUT-9526). */}
-            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} dnsTargets={dnsTargets} />
+            <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} dnsTargets={dnsTargets} txtMissing={reVerify.missing} />
             <ReVerifyAnswer reVerify={reVerify} refusal={answered} platformAddress={platformAddress} />
             {told('other')}
             {actions}

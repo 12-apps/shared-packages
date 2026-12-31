@@ -129,13 +129,32 @@ function TxtMissingCheck({
   );
 }
 
-/** The TXT check: when the record was last seen, keep it, and the record itself on demand. */
-function TxtCheck({ domain, copy }: { domain: TenantDomainItem; copy: TenantDomainActiveCopy }): JSX.Element {
+/**
+ * The TXT check: when the record was last seen, keep it, and the record itself
+ * on demand. A re-verify that did not find it (`missing`, FUT-9556) makes it a
+ * warning, titled so, until a later verify finds it; a pack without that title
+ * keeps the check as it was.
+ */
+function TxtCheck({
+  domain,
+  copy,
+  missing,
+}: {
+  domain: TenantDomainItem;
+  copy: TenantDomainActiveCopy;
+  missing: boolean;
+}): JSX.Element {
   const [open, setOpen] = useState(false);
   const region = useId();
   const seen = domain.verifiedAt === null ? copy.txtKeep : `${copy.txtSeen(domain.verifiedAt)} ${copy.txtKeep}`;
+  const notFound = missing ? copy.txtNotFound : undefined;
   return (
-    <CheckRow state="ok" title={copy.txtFound} detail={seen} testId="domain-check-txt">
+    <CheckRow
+      state={notFound === undefined ? 'ok' : 'warn'}
+      title={notFound ?? copy.txtFound}
+      detail={seen}
+      testId="domain-check-txt"
+    >
       <>
         <Box>
           <Button
@@ -182,6 +201,7 @@ export function ActiveChecks({
   copy,
   platformAddress,
   dnsTargets,
+  txtMissing = false,
 }: {
   domain: TenantDomainItem;
   copy: TenantDomainActiveCopy;
@@ -189,6 +209,8 @@ export function ActiveChecks({
   platformAddress?: string;
   /** Where a name pointing elsewhere should point: its record is drawn inside the pointing check. */
   dnsTargets: string[];
+  /** A re-verify of this row did not find the TXT record, and none found it since. */
+  txtMissing?: boolean;
 }): JSX.Element {
   const pointing = pointingCheck(domain);
   const pair = domain.wwwHostname !== null;
@@ -207,7 +229,7 @@ export function ActiveChecks({
       {txt.kind !== 'seen' && words !== null ? (
         <TxtMissingCheck domain={domain} state={txt} words={words} platformAddress={platformAddress} />
       ) : (
-        <TxtCheck domain={domain} copy={copy} />
+        <TxtCheck domain={domain} copy={copy} missing={txtMissing} />
       )}
       <CheckRow
         state={pointing.state}

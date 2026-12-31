@@ -4,7 +4,7 @@
 // @vitest-environment jsdom
 import { useLayoutEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBoundVideoUpload, type VideoAsset, type VideoUploadState } from '../use-video-upload';
 import { FakeXhr, KEY_A, KEY_B, binding, fakeFetch, mp4File, processing, ready } from './harness';
@@ -12,6 +12,9 @@ import { FakeXhr, KEY_A, KEY_B, binding, fakeFetch, mp4File, processing, ready }
 /** R2-code-3 and R2-code-8: an answer in the gap between a commit and the effects after it. */
 
 const wait = (ms = 60) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The upload has been asked for: `pick` reads the file first, and how long that takes is the machine's. */
+const sent = () => vi.waitFor(() => expect(FakeXhr.all).toHaveLength(1));
 
 interface Subject {
   id: string;
@@ -62,7 +65,7 @@ describe('round 2, outside act()', () => {
     const h = host(fakeFetch(), { videoKey: KEY_A, status: 'ready' });
     await wait();
     h.up.pick(mp4File());
-    await wait();
+    await sent();
     h.onCommit = () => FakeXhr.last().respond(202, processing(KEY_A));
     h.setSubject({ id: 'p2', asset: { videoKey: KEY_B, status: 'ready' } });
     await wait();
@@ -86,7 +89,7 @@ describe('round 2, outside act()', () => {
     const h = host(fakeFetch(), null);
     await wait();
     h.up.pick(mp4File());
-    await wait();
+    await sent();
     FakeXhr.last().respond(202, processing(KEY_A));
     for (let i = 0; i < 20 && h.log.length === 0; i += 1) await Promise.resolve();
     h.up.remove();

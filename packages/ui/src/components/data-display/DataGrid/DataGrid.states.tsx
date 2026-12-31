@@ -58,7 +58,7 @@ function Placeholder({
         alignItems: 'center',
         flexDirection: 'column',
         gap: 2,
-        height: sxRem(GRID_PLACEHOLDER_HEIGHT),
+        minHeight: sxRem(GRID_PLACEHOLDER_HEIGHT),
       }}
       aria-label={ariaLabel}
       role="grid"

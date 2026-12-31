@@ -24,7 +24,7 @@ import {
   messageTextStyle,
   titleStyle,
 } from './Alert.look.native';
-import { CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
+import { alertPaint, CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
 import type { AlertProps, AlertVariant } from './Alert.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
@@ -209,7 +209,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
     'aria-atomic': ariaAtomic, 'aria-live': _ariaLive, closable, closeLabel, style, ...others
   } = resolveAlertProps(alertProps);
   const theme = useUiTheme();
-  const ground = { veil: variant === 'glass', fill: variant === 'gradient' };
+  const ground = alertPaint(variant);
   const testId = resolveTestId(others, 'alert') as string;
   const rest = withoutTestIdProps(others);
   const look = alertLook(paintedBy(theme, ground), { variant, color, glow, pulse });

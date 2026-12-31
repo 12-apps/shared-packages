@@ -91,6 +91,11 @@ export interface TenantDomainPairCopy {
 export interface TenantDomainActiveCopy {
   /** The TXT check's title. */
   readonly txtFound: string;
+  /**
+   * OPTIONAL (FUT-9556): the TXT check's title once a re-verify did not find the
+   * record, until a later one does. Without it the check keeps `txtFound`.
+   */
+  readonly txtNotFound?: string;
   /** When the TXT record was last seen, from the ISO time of the last successful verify. */
   txtSeen(verifiedAt: string): string;
   /** Keep the record at the provider. */
@@ -114,6 +119,11 @@ export interface TenantDomainActiveCopy {
   readonly verifying: string;
   /** A re-verify found the TXT record. */
   readonly verifyFound: string;
+  /**
+   * OPTIONAL (FUT-9556): a re-verify settled, refused nothing, and did not find
+   * the TXT record. Without it the row gives that verify no answer.
+   */
+  readonly verifyNotFound?: string;
   /** A re-verify refused for asking too often. */
   readonly verifyRate: string;
   /** In the verify button's place when the plan does not include it, and the line under it. */
@@ -265,6 +275,7 @@ export const TENANT_DOMAINS_COPY_SHAPE = {
   },
   active: {
     txtFound: 'text',
+    txtNotFound: 'text',
     txtSeen: 'sentence',
     txtKeep: 'text',
     showTxt: 'text',
@@ -277,6 +288,7 @@ export const TENANT_DOMAINS_COPY_SHAPE = {
     platformWorks: 'text',
     verifying: 'text',
     verifyFound: 'text',
+    verifyNotFound: 'text',
     verifyRate: 'text',
     planLocked: 'text',
     planNote: 'text',
@@ -312,4 +324,6 @@ export const TENANT_DOMAINS_OPTIONAL_COPY_GROUPS: ReadonlySet<'active'> = new Se
 export const TENANT_DOMAINS_OPTIONAL_COPY_KEYS: ReadonlySet<string> = new Set([
   'pair.edgePrincipalPending',
   ...TENANT_DOMAINS_TXT_COPY_KEYS.map((key) => `active.${key}`),
+  'active.txtNotFound',
+  'active.verifyNotFound',
 ]);

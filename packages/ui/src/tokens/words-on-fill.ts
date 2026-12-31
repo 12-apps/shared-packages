@@ -1,12 +1,17 @@
+import { ABSOLUTE_INK } from './absolute-ink.core';
 import type { FillRole } from './brand-fill';
-import type { UiContrast } from './contrast.core';
+import { alpha } from './color';
+import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
-import { inkFor, type InkTheme } from './ink-for';
-import { fillAround, isAsTyped, paintedBy, type PartPaint } from './page-around';
+import { holdContrast, worstRatio } from './hold-contrast';
+import { groundsUnder, inkFor, type InkLayer, type InkTheme } from './ink-for';
+import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
+import { RAISED_PAPER_LIFT } from './raised-paper.core';
+import { remember } from './remember';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
-export const numberOn = (palette: InkTheme['palette'], painted: string): keyof UiContrast => {
+export const numberOn = (palette: InkTheme['palette'], painted: string): ContrastLevel => {
   const { primary, secondary } = palette as { primary?: FillRole; secondary?: FillRole };
   return [primary, secondary].some((brand) => brand !== undefined && [brand.main, tintOf(brand)].includes(painted)) ? 'brand' : 'text';
 };
@@ -18,6 +23,44 @@ type WordInk = 'primary' | 'secondary';
 export const heldOnFill = (theme: InkTheme, ink: string, wash?: string | Glass): string => {
   const fill = isAsTyped(theme) && fillAround(theme);
   return fill ? inkFor(theme, { ink, on: wash === undefined ? [fill] : [fill, typeof wash === 'string' ? wash : glassOf(wash)], as: theme.paintedOn?.as }) : ink;
+};
+
+/** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
+const drawn = (ink: string, wash: InkLayer): InkLayer => [wash].flat().map((layer) => (layer === 'transparent' ? alpha(ink, 0) : layer));
+
+const best = remember<string>(200);
+
+/**
+ * `ink` for the label of a control that paints nothing under it, or a see-through `wash`, on a filled `Box` or a gradient
+ * Card: itself where it makes the theme's number for text there, else the nearest one that does. Between stops so far
+ * apart that none does, the shade of `ink` that reads highest on its worst one, and never lower than `onPage`, the ink
+ * the control has on the page. Anywhere else, `onPage`.
+ */
+export const labelHere = (theme: InkTheme, ink: string, wash?: InkLayer, onPage = ink): string => {
+  const fill = isAsTyped(theme) && controlFill(theme);
+  if (!fill) return onPage;
+  const on = [fill, ...(theme.washes ?? []), ...(wash === undefined ? [] : [drawn(ink, wash)])];
+  const near = inkFor(theme, { ink, on });
+  return best(JSON.stringify([ink, onPage, on]), () => {
+    const grounds = groundsUnder(theme, on);
+    const { text } = resolveContrast(theme.contrast);
+    if (worstRatio(near, grounds, text) >= text) return near;
+    // No shade makes an endless ratio, so the walk answers with the best there is. It keeps an ink's opacity, which only takes from what it reads at.
+    const shade = holdContrast(alpha(ink, 1), grounds, Infinity, ABSOLUTE_INK);
+    return worstRatio(onPage, grounds, 0) > worstRatio(shade, grounds, 0) ? onPage : shade;
+  }, theme);
+};
+
+/**
+ * `ink` for an icon on a part that keeps the page's paper inside a filled `Box` or a gradient Card, and lays `share` of the
+ * hover wash there under a pointer: the nearest shade that makes the theme's number for a mark on that paper, washed or not, and under
+ * the white MUI lays over a paper by night.
+ * Anywhere else, a see-through part inside a fill included, it is `ink`.
+ */
+export const markOnPaper = (theme: InkTheme & Parameters<typeof hoverOver>[0], ink: string, share: number): string => {
+  if (!isOnOwnFill(theme) || controlFill(theme)) return ink;
+  const wash = hoverOver(theme, share, false);
+  return inkFor(theme, { ink, on: [[theme.palette.background.paper, hoverOver(theme, share, true)], RAISED_PAPER_LIFT, [alpha(wash, 0), wash]], as: 'nonText' });
 };
 
 /**

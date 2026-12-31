@@ -30,10 +30,11 @@ import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
+import { disabledPaint } from './Button.native.off';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { pressedLook } from './Button.native.press';
+import { heldHere, pressedLook } from './Button.native.press';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
@@ -164,20 +165,6 @@ export function paintFor(
   }
 }
 
-/** MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. */
-function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
-  const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
-  return {
-    container: filled
-      ? { backgroundColor: theme.palette.action.disabledBackground, borderWidth: 0 }
-      : variant === 'outline'
-        ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
-        : { backgroundColor: 'transparent' },
-    pressed: {},
-    label: { color: theme.palette.action.disabled },
-  };
-}
-
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
 
 /** The corner and, when asked, the border line: `shape` and `borderStyle`. */
@@ -266,10 +253,10 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
-  const own = paintFor(theme, variant, color, palette, active);
-  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined };
-  const paint = greyed ? disabledPaint(theme, variant) : live.paint;
+  // `ground` (FUT-7256): the live paint held on the soft ground it is told, and the greyed label calculated on it.
+  const own = heldHere(theme, variant, paintFor(theme, variant, color, palette, active));
+  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
+  const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree; `pill` rounds the ends whole.
   const { radius, line } = edgesOf(theme, shape, borderStyle);

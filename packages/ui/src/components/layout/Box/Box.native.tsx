@@ -24,6 +24,7 @@ import { fillRow, type RowReadable } from './row-fill.native';
 import { groupChildren, useEmpty } from './box-group.native';
 import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
+import { useLift } from './box-lift.native';
 import { useKeptEnd } from './use-kept-end.native';
 import { revealOf } from './box-reveal';
 import { useReveal } from './use-reveal.native';
@@ -111,16 +112,13 @@ function itemPlacement(child: React.ReactNode, align: BoxProps['align']): { stre
 }
 
 /**
- * An item of auto height fills its cell, as a CSS grid item stretches over its
- * area: the row stretches the cell, `autoRows`' floor holds it up, and a grow
- * carries both to the child. As on the web, an item that sets its own height
- * (or grow, or aspect ratio) keeps it, and an item that does not stretch (the
- * grid's `align` or its own `alignSelf` other than `stretch`, or an auto top or
- * bottom margin) is not filled. An item with its own `alignSelf` spans the
- * cell's width, as CSS grid's default `justify-self` does: its `alignSelf` is
- * placed by the cell (`itemPlacement`). A function style (a `Pressable`'s) is
- * called with its state, never wrapped. A DOM element or a string is left as
- * it is.
+ * An item of auto height fills its cell, as a CSS grid item stretches over its area: the row stretches the
+ * cell, `autoRows`' floor holds it up, and a grow carries both to the child. As on the web, an item that sets
+ * its own height (or grow, or aspect ratio) keeps it, and an item that does not stretch (the grid's `align`
+ * or its own `alignSelf` other than `stretch`, or an auto top or bottom margin) is not filled. An item with
+ * its own `alignSelf` spans the cell's width, as CSS grid's default `justify-self` does: its `alignSelf` is
+ * placed by the cell (`itemPlacement`). A function style (a `Pressable`'s) is called with its state, never
+ * wrapped. A DOM element or a string is left as it is.
  */
 function filling(child: React.ReactNode, stretch: boolean): React.ReactNode {
   if (!React.isValidElement<BoxProps & { style?: unknown }>(child) || typeof child.type === 'string') return child;
@@ -306,13 +304,14 @@ const styledFill = (style: BoxProps['style']): boolean => ![undefined, 'transpar
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
   const outer = useContainerWidths();
-  const [shown, pointer] = useHover(props, props);
+  const [shown, pointer, lifted] = useHover(props, props);
   // `below`: the entries whose container is under their width, written over the box's own props.
   const { props: own, hidden } = applyBelow(shown, outer);
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout) };
+  const boxLayout = resolveBoxLayout(layout, theme);
+  const base: NativeBoxLayout = { ...nativeBoxLayout(boxLayout), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, boxLayout.scale) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);

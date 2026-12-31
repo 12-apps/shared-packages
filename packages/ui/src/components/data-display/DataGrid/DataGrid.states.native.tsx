@@ -40,7 +40,7 @@ const Placeholder: React.FC<
     justify="center"
     gap={2}
     bg="paper"
-    height={GRID_PLACEHOLDER_HEIGHT * theme.density.factor}
+    minHeight={GRID_PLACEHOLDER_HEIGHT * theme.density.factor}
     style={style}
   >
     {children}
