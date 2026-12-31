@@ -61,25 +61,13 @@ const reasonOf = (error: unknown): string => (error instanceof Error ? error.mes
 /** What a store can stop doing by itself: a full one still reads and removes, and takes nothing new. */
 type Ability = "read" | "write";
 
-/**
- * The engine's token cache over the host's shared store. While the store does
- * not answer, or answers and takes nothing new, each process goes on with the
- * tokens it last saw, and one line says so when that starts and one when it
- * ends. A change the store did not take is made again at the key's next read,
- * unless another process changed the key later.
- */
-export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
-  const { tokenStore: store, secrets, clock, logger } = ports;
-  /** What this process last saw: read only while the store does not answer. */
-  const lastSeen = new Map<string, CachedToken>();
-  /** The changes the store did not take. */
-  const owed = new Map<string, Change>();
+/** The host's store behind one place that hears it fail, and says once when that starts and once when it ends. */
+function storeLine({ tokenStore: store, logger }: TokenPorts) {
   const lost = new Set<Ability>();
 
-  function failed(ability: Ability, error: unknown): null {
+  function failed(ability: Ability, error: unknown): void {
     if (lost.size === 0) logger.error(`marketplace.tokens: the shared store does not answer, each process keeps its own tokens: ${reasonOf(error)}`);
     lost.add(ability);
-    return null;
   }
 
   function works(ability: Ability): void {
@@ -93,20 +81,60 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
       works(ability);
       return { answer };
     } catch (error) {
-      return failed(ability, error);
+      failed(ability, error);
+      return null;
     }
   }
 
   /** Remove `key`: whether it was. A store that removes may still take nothing new, so this ends no outage. */
-  const removed = (key: string): Promise<boolean> =>
-    store.remove(key).then(
-      () => true,
-      (error: unknown) => failed("write", error) !== null,
-    );
+  async function removed(key: string): Promise<boolean> {
+    try {
+      await store.remove(key);
+      return true;
+    } catch (error) {
+      failed("write", error);
+      return false;
+    }
+  }
+
+  return { asked, removed };
+}
+
+/** The token text in the store: how one is written, and what one says. */
+function sealedTokens({ secrets, logger }: TokenPorts) {
+  return {
+    sealed: (held: CachedToken, at: number): string => secrets.seal(JSON.stringify({ ...held, at })),
+    opened(key: string, text: string): Required<Change> | null {
+      try {
+        return changeIn(secrets.open(text));
+      } catch (error) {
+        // Sealed under another key, or damaged: bought again, and written over.
+        logger.warn(`marketplace.tokens: the token under ${key} does not open: ${reasonOf(error)}`);
+        return null;
+      }
+    },
+  };
+}
+
+/**
+ * The engine's token cache over the host's shared store. While the store does
+ * not answer, or answers and takes nothing new, each process goes on with the
+ * tokens it last saw, and one line says so when that starts and one when it
+ * ends. A change the store did not take is made again at the key's next read,
+ * unless another process changed the key later.
+ */
+export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
+  const { tokenStore: store, clock } = ports;
+  const { asked, removed } = storeLine(ports);
+  const { sealed, opened } = sealedTokens(ports);
+  /** What this process last saw: read only while the store does not answer. */
+  const lastSeen = new Map<string, CachedToken>();
+  /** The changes the store did not take. */
+  const owed = new Map<string, Change>();
 
   async function written(key: string, at: number, held: CachedToken): Promise<boolean> {
     const ttlMs = Math.max(0, held.expiresAt - clock.now().getTime()) + KEPT_AFTER_EXPIRY_MS;
-    return (await asked("write", () => store.write(key, secrets.seal(JSON.stringify({ ...held, at })), ttlMs))) !== null;
+    return (await asked("write", () => store.write(key, sealed(held, at), ttlMs))) !== null;
   }
 
   /** Make `change` in the store. One it does not take stays owed. */
@@ -114,16 +142,6 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
     owed.set(key, change);
     const made = change.held ? await written(key, change.at, change.held) : await removed(key);
     if (made && owed.get(key) === change) owed.delete(key);
-  }
-
-  function opened(key: string, text: string): Required<Change> | null {
-    try {
-      return changeIn(secrets.open(text));
-    } catch (error) {
-      // Sealed under another key, or damaged: bought again, and written over.
-      logger.warn(`marketplace.tokens: the token under ${key} does not open: ${reasonOf(error)}`);
-      return null;
-    }
   }
 
   const wait = (ms: number): Promise<void> => clock.sleep?.(ms) ?? new Promise<void>((resolve) => setTimeout(resolve, ms));

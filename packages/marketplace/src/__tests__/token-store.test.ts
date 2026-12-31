@@ -242,9 +242,9 @@ describe("a store that comes back in two steps", () => {
     const h = host();
     const web = h.process();
     const { write } = h.store;
-    let land = () => {};
+    const landing: (() => void)[] = [];
     h.store.write = async (...args) => {
-      await new Promise<void>((resolve) => (land = resolve));
+      await new Promise<void>((resolve) => landing.push(resolve));
       return write(...args);
     };
     const slow = web.set(KEY, { token: "older", expiresAt: T0 + 60_000 });
@@ -252,7 +252,7 @@ describe("a store that comes back in two steps", () => {
     h.clock.at += 1_000;
     await web.set(KEY, { token: "newer", expiresAt: T0 + 90_000 });
     h.store.write = write;
-    land();
+    landing[0]!();
     await slow;
 
     expect(await web.get(KEY)).toMatchObject({ token: "newer" });

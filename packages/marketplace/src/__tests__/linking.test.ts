@@ -283,10 +283,9 @@ describe("a linked connection's calls", () => {
   });
 
   it("spends a refresh token once for two processes that ask at once (FUT-9608)", async () => {
-    let refreshes = 0;
     const token = (request: MarketplaceHttpRequest): MarketplaceHttpResponse => {
-      if (form(request).grantType === "refresh_token") refreshes += 1;
-      return { status: 200, body: JSON.stringify({ accessToken: `access-${refreshes}`, expiresIn: 21600, refreshToken: `refresh-${refreshes}` }) };
+      const generation = form(request).grantType === "refresh_token" ? 1 : 0;
+      return { status: 200, body: JSON.stringify({ accessToken: `access-${generation}`, expiresIn: 21600, refreshToken: `refresh-${generation}` }) };
     };
     const http = ifood({ token });
     const store = createMemoryDb();
@@ -297,7 +296,7 @@ describe("a linked connection's calls", () => {
 
     const reads = await Promise.all([web, worker].map((h) => h.engine.readCatalogue({ clientId: TENANT, provider: "IFOOD" })));
 
-    expect(refreshes).toBe(1);
+    expect(http.requests.filter((request) => form(request).grantType === "refresh_token")).toHaveLength(1);
     expect(reads[1]).toEqual(reads[0]);
     expect(http.requests.slice(-2).map((request) => request.headers.Authorization)).toEqual(["Bearer access-1", "Bearer access-1"]);
   });
