@@ -1,0 +1,31 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": [
+      "react-native"
+    ],
+    "moduleSuffixes": [
+      ".native",
+      ""
+    ]
+  },
+  "include": [
+    "src/react/form-chrome.tsx",
+    "src/react/form-pieces.native.tsx",
+    "src/react/form-pieces.types.ts",
+    "src/react/step-effects.ts",
+    "src/react/scroll-area.native.tsx",
+    "src/react/scroll-area.types.ts",
+    "src/react/date-field.tsx",
+    "src/react/tipo-cards.tsx",
+    "src/react/discount-dialog.tsx",
+    "src/react/combo-cart-preview.tsx",
+    "src/**/*.native.test.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/react/scroll-area.tsx",
+    "src/react/form-pieces.tsx"
+  ]
+}
