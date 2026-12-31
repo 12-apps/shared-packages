@@ -17,6 +17,8 @@ import {
   type TenantDomainsComponents,
   type TenantDomainsCopy,
 } from '../domains/react';
+import { DomainsScreenProvider } from '../domains/react/context';
+import { DomainRow, type RowRefusalState } from '../domains/react/row';
 
 afterEach(cleanup);
 
@@ -448,6 +450,50 @@ describe('a live domain: Verificar and its answers', () => {
     expect(screen.queryAllByTestId('domain-checks')).toHaveLength(0);
     expect(screen.getByTestId('domain-verify').textContent).toBe('«verifyAction»');
     expect(screen.getByTestId('domains-error').textContent).toContain('«route says no»');
+  });
+});
+
+describe('which refusal of the row ends the re-verify ask (FUT-9556)', () => {
+  const shape = (extra: Pick<RowRefusalState, 'verify'>): RowRefusalState => ({
+    kind: 'other',
+    message: '«route says no»',
+    testId: 'domains-error',
+    onDismiss: vi.fn(),
+    ...extra,
+  });
+
+  function Row({ busy, refusal }: { busy: boolean; refusal?: RowRefusalState | null }) {
+    return (
+      <DomainsScreenProvider value={{ copy: PACK, components }}>
+        <DomainRow
+          domain={item()}
+          dnsTargets={['203.0.113.10']}
+          disabled={false}
+          busy={busy}
+          refusal={refusal}
+          onVerify={vi.fn()}
+          onPrincipal={vi.fn()}
+          onRemove={vi.fn(async () => undefined)}
+        />
+      </DomainsScreenProvider>
+    );
+  }
+
+  it.each([
+    ['no refusal handed', undefined, false],
+    ['a null refusal', null, false],
+    ['a refusal of the verify itself', shape({ verify: true }), true],
+    ['a refusal of another write', shape({ verify: false }), false],
+    ['a refusal that says nothing of the verify', shape({}), false],
+    ['a refusal with verify undefined', shape({ verify: undefined }), false],
+  ])('%s', (_name, refusal, ends) => {
+    const { rerender } = render(<Row busy={false} />);
+    fireEvent.click(screen.getByTestId('domain-verify'));
+    rerender(<Row busy />);
+    rerender(<Row busy={false} refusal={refusal} />);
+    rerender(<Row busy={false} />);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(ends ? 0 : 1);
+    expect(check('txt').dataset.state).toBe(ends ? 'ok' : 'warn');
   });
 });
 
