@@ -25,7 +25,7 @@ import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { edgeOnPaint, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, gradientSeen, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
 import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -284,7 +284,7 @@ export const fieldTints = (theme: Theme, variant: InputVariant | undefined, stat
     case 'glass':
       return [glassTint(theme, state)];
     case 'gradient':
-      return gradientStops(theme, state);
+      return gradientSeen(gradientStops(theme, state));
     default:
       return [];
   }

@@ -7,9 +7,9 @@ import { Input } from './Input.native';
 import { INPUT_GLOW, INPUT_PULSE } from './Input.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { solveBrandPalette } from '../../../tokens/brand-palette.whole';
-import { alpha } from '../../../tokens/color';
+import { alpha, recomposeColor } from '../../../tokens/color';
 import { resolveContrast } from '../../../tokens/contrast.core';
-import { paintedOver } from '../../../tokens/hold-contrast';
+import { paintedOver, rgbaValues } from '../../../tokens/hold-contrast';
 import { roleHalo } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -30,8 +30,10 @@ describe.each(CASES)('the label of a native field with an effect, $mode $brand o
   const show = (field: React.ReactElement) => render(<UiProvider theme={theme}><Box bg={bg}>{field}</Box></UiProvider>);
   const haloAt = (strength: number) => roleHalo(theme.palette.primary, strength / 2);
   const bar = alpha(theme.palette.primary.main, INPUT_PULSE.opacity);
+  /** The bare fill where the halo ends: a screen takes a whole level off each channel there. */
+  const faint = recomposeColor({ type: 'rgb', values: rgbaValues(ground).slice(0, 3).map((level) => Math.max(0, level - 1)) });
   const reads = (paint: string) => {
-    for (const under of [ground, ...paintedOver([paint], [ground])]) expect(exactSeen(label(), under)).toBeGreaterThanOrEqual(resolveContrast(theme.contrast).text);
+    for (const under of [ground, ...(paint === bar ? [] : [faint]), ...paintedOver([paint], [ground])]) expect(exactSeen(label(), under)).toBeGreaterThanOrEqual(resolveContrast(theme.contrast).text);
   };
 
   it.each([['neutral', {}], ['error', { error: true }], ['warning', { tone: 'warning' as const }]])('reads at rest and with the focus, %s', (_name, tone) => {

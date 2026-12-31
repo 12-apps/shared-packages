@@ -23,7 +23,7 @@ import { disabledFieldInk, disabledFieldTints } from '../../../tokens/disabled-f
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { paintedOver } from '../../../tokens/hold-contrast';
-import { edgeOnPaint, inkOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, FAINTEST, inkOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
 import { roleHalo, roleLine, roleMark, roleTyped, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
@@ -317,10 +317,10 @@ export const adornmentStyle = (theme: UiTheme, variant: InputVariant, disabled: 
 
 /**
  * What the effects of a field lay under the label above it, beside the bare ground: the halo of a `glow`, at half its
- * strength where it is cast and less above, and the bar of a `pulse`.
+ * strength where it is cast and down to nothing above, and the bar of a `pulse`.
  */
 export const behindLabel = (theme: UiTheme, glow: number, pulse: boolean): Paints => [
-  ...(glow > 0 ? [roleHalo(theme.palette.primary, glow / 2)] : []),
+  ...(glow > 0 ? [[glow / 2, FAINTEST].map((strength) => roleHalo(theme.palette.primary, strength))] : []),
   ...(pulse ? [roleTyped(theme.palette.primary, INPUT_PULSE.opacity)] : []),
 ];
 

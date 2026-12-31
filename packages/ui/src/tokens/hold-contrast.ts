@@ -65,6 +65,22 @@ export const isTranslucent = (color: string): boolean => {
 export const paintedOver = (fills: readonly string[], grounds: readonly string[]): string[] =>
   fills.flatMap((fill) => (isTranslucent(fill) ? grounds.map((ground) => inkOn(fill, ground)) : [fill]));
 
+/**
+ * `fill` over `ground` as a screen may paint it: the opacity in 255ths and what each of the two gives a channel cut to a
+ * whole level, up to a level and a half under {@link paintedOver}. The faint end of a shadow takes a level off a bare fill.
+ */
+const cutOver = (fill: string, ground: string): string => {
+  const [top, under] = [rgbaValues(fill), rgbaValues(ground)];
+  const opacity = Math.round((top[3] ?? 1) * 255);
+  const cut = (level: number, share: number): number => Math.floor((Math.round(level) * share) / 255);
+  return recomposeColor({ type: 'rgb', values: [0, 1, 2].map((i) => cut(top[i] ?? 0, opacity) + cut(under[i] ?? 0, 255 - opacity)) });
+};
+
+/** Each see-through fill over each ground both ways, as it is calculated and as a screen may cut it; an ink is held on the worse of them. */
+export const seenOver = (fills: readonly string[], grounds: readonly string[]): string[] => [
+  ...new Set([...paintedOver(fills, grounds), ...fills.filter(isTranslucent).flatMap((fill) => grounds.filter(isReadable).map((ground) => cutOver(fill, ground)))]),
+];
+
 /** The luminance of a colour as it is, and at the 3 decimals MUI keeps. */
 interface Light {
   exact: number;

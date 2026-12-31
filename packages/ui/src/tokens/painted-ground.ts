@@ -1,7 +1,7 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, isReadable } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
-import { isTranslucent, paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
+import { isTranslucent, paintedOver, seenOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from './ink-for';
 import { fillAround, isAsTyped } from './page-around';
 import { remember } from './remember';
@@ -20,12 +20,20 @@ export type Paints = readonly InkLayer[];
 /** The fill of the `Box` around, or nothing where the page lies around. */
 export const fillOf = (theme: InkTheme): readonly string[] | undefined => (isAsTyped(theme) ? fillAround(theme) : undefined);
 
-/** `paints` as they are seen over `around`. A colour no ratio can be read from is left out. */
+/** `paints` as they are seen over `around`, calculated and as a screen cuts them ({@link seenOver}). A colour no ratio can be read from is left out. */
 const laidOn = (around: readonly string[], paints: Paints): readonly string[] =>
   paints.reduce<readonly string[]>((under, layer) => {
     const colours = [layer].flat().filter(isReadable);
-    return colours.length > 0 ? [...new Set(paintedOver(colours, under))] : under;
+    return colours.length > 0 ? seenOver(colours, under) : under;
   }, around);
+
+/** The least a screen can lay of a colour: the faint end of a shadow, or a gradient just past one of its stops. */
+export const FAINTEST = 1 / 255;
+
+/** The colours of a gradient between two stops that an ink over it is held on: each stop, and an opaque one also as it is cut just past it. A see-through one is cut where it is laid. */
+export const gradientSeen = ([from, to]: readonly [string, string]): readonly string[] => [
+  ...new Set([[from, to], [to, from]].flatMap(([stop = from, next = to]) => [stop, ...(isTranslucent(stop) || ![stop, next].every(isReadable) ? [] : seenOver([alpha(next, FAINTEST)], [stop]))])),
+];
 
 /** Every colour seen under an ink: `paints` at their own alpha over the fill of the `Box` around, or over the theme's plain surfaces. */
 export const groundPainted = (theme: InkTheme, paints: Paints = []): readonly string[] => laidOn(fillOf(theme) ?? plainSurfaces(theme), paints);

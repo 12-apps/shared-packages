@@ -33,7 +33,7 @@ const CASES = (['light', 'dark'] as const).flatMap((mode) =>
   [4.5, 7].flatMap((text) => (['glass', 'filled', 'gradient', 'frosted', 'mui-filled'] as const).map((field) => ({ mode, text, field }))));
 
 /** The fills on which some disabled ink would read lower on the given tint: there the field keeps the theme's own. */
-const KEEP: Record<string, string[]> = { 'dark 4.5 frosted': ['#d8337b on #d8337b'], 'dark 7 frosted': ['#818CF8 on #818CF8'] };
+const KEEP: Record<string, string[]> = { 'dark 7 frosted': ['#818CF8 on #818CF8'] };
 
 const boxes = ({ mode, text }: Omit<(typeof CASES)[number], 'field'>) =>
   PRIMARIES.flatMap((primary) => {

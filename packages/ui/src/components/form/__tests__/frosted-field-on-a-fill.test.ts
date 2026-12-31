@@ -9,7 +9,7 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
-import { paintedOver, rgbaValues } from '../../../tokens/hold-contrast';
+import { paintedOver, rgbaValues, seenOver } from '../../../tokens/hold-contrast';
 import { backOnPage } from '../../../tokens/page-around';
 import { wordOnPaint } from '../../../tokens/painted-ground';
 import { createUiTheme } from '../../../tokens/theme';
@@ -49,11 +49,13 @@ const boxes = ({ mode, text }: (typeof AT)[number]) =>
 const least = (ink: string, grounds: readonly string[]): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
 /** The most one ink reads on the fill and on every one of `tints` over it. */
 const most = (fill: string, tints: readonly string[]): number => Math.max(...Object.values(ABSOLUTE_INK).map((ink) => least(ink, [fill, ...paintedOver(tints, [fill])])));
+/** The same with `tints` as a screen may cut them too: what a field's own ink is held on. */
+const mostSeen = (fill: string, tints: readonly string[]): number => Math.max(...Object.values(ABSOLUTE_INK).map((ink) => least(ink, [fill, ...seenOver(tints, [fill])])));
 
 describe.each(CASES)('a $field field inside a filled Box, by $mode at $text', (at) => {
   const drawn = FIELDS[at.field];
   const cases = boxes(at);
-  const moved = cases.filter(({ fill, page }) => most(fill, drawn(page).flat()) < at.text);
+  const moved = cases.filter(({ fill, page }) => mostSeen(fill, drawn(page).flat()) < at.text);
 
   it('paints what the theme has wherever an ink reads on both halves, and gives way nowhere else', () => {
     // Every dark gradient already leaves an ink that reads 4.5.

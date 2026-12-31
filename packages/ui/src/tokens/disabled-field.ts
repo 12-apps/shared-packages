@@ -1,7 +1,7 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
-import { rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
+import { paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
 import type { InkTheme } from './ink-for';
 import { groundPainted } from './painted-ground';
 import { remember } from './remember';
@@ -26,7 +26,7 @@ const SHARES = Array.from({ length: 50 }, (_, step) => (step + 1) / 50);
 
 const inks = remember<string>(500);
 
-/** A browser paints whole pixels, which takes this much of a low ratio at most. */
+/** What the ink read before is a floor, and `worstRatio` answers the lower of two readings: a screen may show this much more of a low ratio at most. */
 const PIXELS = 1.015;
 
 /** `ink` moved until it reads on `given` what it read on `own`, the number of the theme at most, and a label or an edge on the fill around too: its nearest shade, else the faintest absolute. Nothing where none does. */
@@ -36,9 +36,8 @@ const readingAsBefore = (theme: InkTheme, ink: string, ground: DisabledGround, {
     () => {
       const min = resolveContrast(theme.contrast)[as];
       const floorOn = (under: readonly string[]): number => Math.min(min, worstRatio(ink, under, min));
-      const [own, given] = [ground.own, ground.given].map((tints) => groundPainted(theme, [tints])) as [readonly string[], readonly string[]];
       const around = groundPainted(theme);
-      const halves = [{ under: given, floor: floorOn(own) * PIXELS }, ...(straddles ? [{ under: around, floor: floorOn(around) }] : [])];
+      const halves = [{ under: paintedOver(ground.given, around), floor: floorOn(paintedOver(ground.own, around)) * PIXELS }, ...(straddles ? [{ under: around, floor: floorOn(around) }] : [])];
       /** 1 where `shade` reads all it has to on each half. */
       const kept = (shade: string): number => Math.min(...halves.map(({ under, floor }) => worstRatio(shade, under, min) / floor));
       const near = stepUntilHeld(ink, kept, 1, ABSOLUTE_INK);
