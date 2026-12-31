@@ -1,9 +1,12 @@
 import * as React from 'react';
 
-import { fitsSideBySide, type ChoiceLayout } from './ChoiceRow.metrics';
+import { FIT_TOLERANCE_PX, fitsSideBySide, labelsWidth, type ChoiceLayout } from './ChoiceRow.metrics';
 
 /** Equal columns, whatever is in them. */
 export const equalColumns = (columns: number): string => `repeat(${columns}, minmax(0, 1fr))`;
+
+/** All but the last as wide as their content, and the last the rest of the row. */
+export const lastTakesTheRest = (columns: number): string => `repeat(${columns - 1}, max-content) minmax(0, 1fr)`;
 
 /** The two of a pair. */
 export const EQUAL_COLUMNS = equalColumns(2);
@@ -23,28 +26,33 @@ function pxList(value: string): number[] | null {
  * option needs on one line (its icon, padding and border counted), whatever
  * the row looks like now. Computed styles, not boxes, so a page zoomed or
  * scaled in by an animation measures the same. The row keeps its height
- * meanwhile, so a page scrolled to its end does not jump.
+ * meanwhile, so a page scrolled to its end does not jump. A `mainFirst` row
+ * whose styles resolve to no px is read off its boxes.
  */
-function measureRow(row: HTMLElement, columns: number): ChoiceLayout {
+function measureRow(row: HTMLElement, columns: number, mainFirst: boolean): ChoiceLayout {
   const { style } = row;
   const held = { columns: style.gridTemplateColumns, minHeight: style.minHeight };
   const computed = getComputedStyle(row);
   style.minHeight = computed.height;
   style.gridTemplateColumns = equalColumns(columns);
-  const room = pxList(computed.width)?.[0];
+  const room = pxList(computed.width)?.[0] ?? (mainFirst ? row.clientWidth : 0);
   style.gridTemplateColumns = `repeat(${columns}, max-content)`;
-  const tracks = pxList(computed.gridTemplateColumns);
+  const tracks = pxList(computed.gridTemplateColumns) ?? (mainFirst ? Array.from(row.children, (option) => option.getBoundingClientRect().width) : null);
   const gap = pxList(computed.columnGap)?.[0] ?? 0;
   style.gridTemplateColumns = held.columns;
   style.minHeight = held.minHeight;
   if (!room || tracks?.length !== columns) return null;
-  return fitsSideBySide(Math.max(...tracks), gap, room, columns) ? 'columns' : 'stacked';
+  const fits = mainFirst ? labelsWidth(tracks, gap) <= room + FIT_TOLERANCE_PX : fitsSideBySide(Math.max(...tracks), gap, room, columns);
+  return fits ? 'columns' : 'stacked';
 }
 
+/** A row's options and what each holds: larger text widens these, though the row stays as wide and as tall. */
+const optionBoxes = (row: HTMLElement): Element[] => Array.from(row.children).flatMap((option) => [option, ...option.children]);
+
 /** Runs `measure` when anything but a render can have changed the answer; returns the clean-up. */
-function watch(row: HTMLElement, measure: () => void): () => void {
+function watch(row: HTMLElement, measure: () => void, mainFirst: boolean): () => void {
   const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-  size?.observe(row);
+  for (const box of mainFirst ? [row, ...optionBoxes(row)] : [row]) size?.observe(box);
   // An option that changed its own label (a counter, a translation) without the row rendering.
   const content = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
   content?.observe(row, { childList: true, characterData: true, subtree: true });
@@ -61,20 +69,21 @@ function watch(row: HTMLElement, measure: () => void): () => void {
  * Whether a row sits in `columns` or stacks; 1 is a row that only stacks, and
  * is never measured (`null`). Read in a layout effect of every render, so the
  * first paint, and the paint of a new label, are already right; then again when
- * the row's size, its text or the page's fonts change.
+ * the row's size, its text or the page's fonts change, and under `mainFirst`
+ * when an option's own size does (`options` names them, so new ones are watched).
  */
-export function useChoiceLayout(row: React.RefObject<HTMLElement | null>, columns: number): ChoiceLayout {
+export function useChoiceLayout(row: React.RefObject<HTMLElement | null>, columns: number, mainFirst = false, options = ''): ChoiceLayout {
   const [layout, setLayout] = React.useState<ChoiceLayout>(null);
 
   useIsomorphicLayoutEffect(() => {
-    if (columns > 1 && row.current) setLayout(measureRow(row.current, columns));
+    if (columns > 1 && row.current) setLayout(measureRow(row.current, columns, mainFirst));
   });
 
   useIsomorphicLayoutEffect(() => {
     const node = row.current;
     if (columns === 1 || !node) return undefined;
-    return watch(node, () => setLayout(measureRow(node, columns)));
-  }, [columns, row]);
+    return watch(node, () => setLayout(measureRow(node, columns, mainFirst)), mainFirst);
+  }, [columns, mainFirst, options, row]);
 
   return layout;
 }

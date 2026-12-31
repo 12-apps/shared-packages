@@ -25,6 +25,7 @@ const meta: Meta<typeof ChoiceRow> = {
   argTypes: {
     label: { control: 'text', description: 'Names the group (the question) for assistive technology' },
     oneLineWhenAllFit: { control: 'boolean', description: 'Three or more share one line of equal columns while all of them fit, and all stack otherwise' },
+    mainFirst: { control: 'boolean', description: 'The first option is the main one: last on the line, taking the rest, and on top of the stack' },
     maxWidth: { control: { type: 'number', min: 200, max: 1200, step: 20 }, description: 'Cap of a row of two, in px, or of a longer one under oneLineWhenAllFit; one option stops at half of it' },
     gap: { control: { type: 'number', min: 0, max: 4, step: 0.5 }, description: 'Between the options, in spacing units' },
   },
@@ -84,6 +85,23 @@ export const OneLineWhenAllFit: Story = {
             <Button>Crédito</Button>
             <Button variant="outline">Débito</Button>
             <Button variant="outline">Pix</Button>
+          </ChoiceRow>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `mainFirst`: the main option last on the line, taking the rest, and on top of the stack in a narrower pane. */
+export const MainFirst: Story = {
+  args: { mainFirst: true },
+  render: (args) => (
+    <Box gap={3}>
+      {[400, 240].map((width) => (
+        <Box key={width} width={width} maxWidth="100%">
+          <ChoiceRow {...args}>
+            <Button>Salvar e enviar</Button>
+            <Button variant="outline">Rascunho</Button>
           </ChoiceRow>
         </Box>
       ))}
