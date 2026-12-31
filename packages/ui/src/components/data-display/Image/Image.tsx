@@ -23,10 +23,7 @@ function boxStyle(theme: Theme, { width, height, aspectRatio, maxWidth, maxHeigh
 }
 
 /** A lazy picture waits and decodes off the main thread; an eager one is a plain `<img>`, fetched and decoded as the browser does unasked. */
-const FETCHING = {
-  lazy: { loading: 'lazy', decoding: 'async' },
-  eager: {},
-} as const;
+const LAZY = { loading: 'lazy', decoding: 'async' } as const;
 
 /**
  * A picture: an `<img>` sized, fitted and rounded from neutral props. Sizes
@@ -40,7 +37,7 @@ export function Image({ src, alt, fit = IMAGE_DEFAULT_FIT, loading = 'lazy', onL
       src={src}
       alt={decorative ? '' : alt}
       aria-hidden={decorative ? true : undefined}
-      {...FETCHING[loading]}
+      {...(loading === 'lazy' ? LAZY : undefined)}
       onLoad={onLoad}
       onError={onError}
       data-testid={resolveTestId(rest, IMAGE_TEST_ID)}
