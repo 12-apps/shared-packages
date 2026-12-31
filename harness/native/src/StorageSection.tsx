@@ -1,4 +1,4 @@
-import { createWebStorage, PT_BR_WEB_STORAGE_MESSAGES } from '@12-apps/storage/react';
+import { createWebStorage, PT_BR_DEVICE_STORAGE_MESSAGES } from '@12-apps/storage/react';
 import type { PickedFile } from '@12-apps/ui/form/UploadButton';
 import * as React from 'react';
 
@@ -30,7 +30,7 @@ const KEY = 'products/harness/3f2504e0-4f89-41d3-9a0c-0305e82c3301/full.webp';
 const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const pickPhoto = (): Promise<PickedFile[]> => Promise.resolve([PHOTO]);
-const messages = PT_BR_WEB_STORAGE_MESSAGES;
+const messages = PT_BR_DEVICE_STORAGE_MESSAGES;
 
 /** A server that stores every image. */
 const stored = createWebStorage({

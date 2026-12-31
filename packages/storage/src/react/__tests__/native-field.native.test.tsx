@@ -274,7 +274,12 @@ describe('the image field on a device', () => {
     const storage = createWebStorage({ apiBase: '/api', messages: () => MESSAGES, pickFiles: picks([PHOTO]), xhrFactory });
     render(<storage.page />);
 
-    expect(screen.getByTestId('storage-upload-page').textContent).toContain(MESSAGES.pageTitle);
+    const said = screen.getByTestId('storage-upload-page').textContent ?? '';
+    expect(said).toContain(MESSAGES.pageTitle);
+    // What a device says: a tap, a check on the device; no browser, drop or click.
+    expect(said).toContain('Toque para escolher a imagem');
+    expect(said).toContain('A imagem é verificada no aparelho antes do envio.');
+    expect(said).not.toMatch(/navegador|clique|solte/i);
     await pressPicker();
     await waitFor(() => expect(made).toHaveLength(1));
     await act(async () => request(0).accept());

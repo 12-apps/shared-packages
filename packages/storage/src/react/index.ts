@@ -57,6 +57,6 @@ export {
   type WebStorageMessageContext,
   type WebStorageMessages,
 } from './failures';
-export { PT_BR_WEB_STORAGE_MESSAGES } from './pt-BR';
-export { EN_US_WEB_STORAGE_MESSAGES } from './en-US';
-export { WEB_STORAGE_MESSAGES } from './locales';
+export { PT_BR_DEVICE_STORAGE_MESSAGES, PT_BR_WEB_STORAGE_MESSAGES } from './pt-BR';
+export { EN_US_DEVICE_STORAGE_MESSAGES, EN_US_WEB_STORAGE_MESSAGES } from './en-US';
+export { DEVICE_STORAGE_MESSAGES, WEB_STORAGE_MESSAGES } from './locales';

@@ -1,7 +1,7 @@
 import type { PickedFile, PickFiles } from '@12-apps/ui/form/UploadButton';
 import { vi } from 'vitest';
 
-import { PT_BR_WEB_STORAGE_MESSAGES } from '../pt-BR';
+import { PT_BR_DEVICE_STORAGE_MESSAGES } from '../pt-BR';
 
 /**
  * What the device's cases share: a picker with no device behind it, the
@@ -9,7 +9,7 @@ import { PT_BR_WEB_STORAGE_MESSAGES } from '../pt-BR';
  */
 
 export const KEY = 'products/minha-loja/3f2504e0-4f89-41d3-9a0c-0305e82c3301/full.webp';
-export const MESSAGES = PT_BR_WEB_STORAGE_MESSAGES({ limit: '8 MB' });
+export const MESSAGES = PT_BR_DEVICE_STORAGE_MESSAGES({ limit: '8 MB' });
 export const LABELS = {
   label: MESSAGES.fieldLabel,
   removeLabel: MESSAGES.fieldRemove,

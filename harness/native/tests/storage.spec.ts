@@ -18,6 +18,10 @@ for (const mode of ['light', 'dark'] as const) {
     const upload = page.getByTestId('storage-upload-page');
     await expect(upload).toBeVisible();
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    // A device is told to tap, and nothing about a browser, a drop or a click.
+    await expect(upload).toContainText('Toque para escolher a imagem');
+    await expect(upload).toContainText('A imagem é verificada no aparelho antes do envio.');
+    await expect(upload).not.toContainText(/navegador|clique|solte/i);
     await expect(page.getByTestId('storage-image-field-preview')).toHaveCount(0);
 
     await page.getByTestId('storage-image-field-picker').click();
