@@ -19,6 +19,17 @@ function optionStyles(stacked: boolean, layout: ChoiceLayout) {
   return { justifySelf: 'stretch', ...(layout === 'columns' ? { whiteSpace: 'nowrap' } : {}) } as const;
 }
 
+/** Whether the options stack: more than a pair, and any row under `mainFirst`, stacks until it has measured that a line fits. */
+const stacks = (count: number, columns: number, mainFirst: boolean, layout: ChoiceLayout): boolean =>
+  columns === 1 || (count === 2 && !mainFirst ? layout === 'stacked' : layout !== 'columns');
+
+/** The options of a `mainFirst` row in the order drawn, each under its own key so that none remounts when the order turns. */
+const inDrawnOrder = (options: ReturnType<typeof flatChildren>, stacked: boolean): React.ReactNode =>
+  drawnOrder(options, !stacked).map(({ key, child }) => <React.Fragment key={key}>{child}</React.Fragment>);
+
+/** The key that has the options watched again when they change; none where only the row is watched. */
+const watchedKeys = (options: ReturnType<typeof flatChildren>, mainFirst: boolean): string => (mainFirst ? options.map(({ key }) => key).join('\n') : '');
+
 /**
  * The web `ChoiceRow`: a grid whose items are the options themselves, once
  * each. A column for each or one for all, by what the options measure in the
@@ -31,11 +42,11 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, oneLineWh
   const options = flatChildren(children);
   const count = options.length;
   const columns = choiceColumns(count, oneLineWhenAllFit || mainFirst);
-  const layout = useChoiceLayout(row, columns, mainFirst, mainFirst ? options.map(({ key }) => key).join('\n') : '');
+  const layout = useChoiceLayout(row, columns, mainFirst, watchedKeys(options, mainFirst));
   if (count === 0) return null;
 
   const cap = choiceRowMaxWidth(count, maxWidth, columns);
-  const stacked = columns === 1 || (count === 2 && !mainFirst ? layout === 'stacked' : layout !== 'columns');
+  const stacked = stacks(count, columns, mainFirst, layout);
   const line = mainFirst ? lastTakesTheRest(columns) : equalColumns(columns);
   return (
     <MuiBox
@@ -55,7 +66,7 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, oneLineWh
         '& > *': optionStyles(stacked, layout),
       }}
     >
-      {mainFirst ? drawnOrder(options, !stacked).map(({ key, child }) => <React.Fragment key={key}>{child}</React.Fragment>) : children}
+      {mainFirst ? inDrawnOrder(options, stacked) : children}
     </MuiBox>
   );
 };

@@ -20,6 +20,16 @@ function pxList(value: string): number[] | null {
   return parts.every((part) => /^\d*\.?\d+(e-?\d+)?px$/.test(part)) ? parts.map((part) => Number.parseFloat(part)) : null;
 }
 
+/** What a row reads where its styles resolve to no px: its boxes under `mainFirst`, otherwise nothing. */
+const boxesOf = (row: HTMLElement, mainFirst: boolean): { room: number; tracks: number[] } =>
+  mainFirst
+    ? { room: row.clientWidth, tracks: Array.from(row.children, (option) => option.getBoundingClientRect().width) }
+    : { room: 0, tracks: [] };
+
+/** Whether these widths sit on one line of `room` px. */
+const fitsLine = (tracks: readonly number[], gap: number, room: number, mainFirst: boolean): boolean =>
+  mainFirst ? labelsWidth(tracks, gap) <= room + FIT_TOLERANCE_PX : fitsSideBySide(Math.max(...tracks), gap, room, tracks.length);
+
 /**
  * Measures the options themselves, with no copy of them. Their `columns` become
  * `max-content` for the length of one read, so the browser reports what each
@@ -35,15 +45,14 @@ function measureRow(row: HTMLElement, columns: number, mainFirst: boolean): Choi
   const computed = getComputedStyle(row);
   style.minHeight = computed.height;
   style.gridTemplateColumns = equalColumns(columns);
-  const room = pxList(computed.width)?.[0] ?? (mainFirst ? row.clientWidth : 0);
+  const room = pxList(computed.width)?.[0] ?? boxesOf(row, mainFirst).room;
   style.gridTemplateColumns = `repeat(${columns}, max-content)`;
-  const tracks = pxList(computed.gridTemplateColumns) ?? (mainFirst ? Array.from(row.children, (option) => option.getBoundingClientRect().width) : null);
+  const tracks = pxList(computed.gridTemplateColumns) ?? boxesOf(row, mainFirst).tracks;
   const gap = pxList(computed.columnGap)?.[0] ?? 0;
   style.gridTemplateColumns = held.columns;
   style.minHeight = held.minHeight;
-  if (!room || tracks?.length !== columns) return null;
-  const fits = mainFirst ? labelsWidth(tracks, gap) <= room + FIT_TOLERANCE_PX : fitsSideBySide(Math.max(...tracks), gap, room, columns);
-  return fits ? 'columns' : 'stacked';
+  if (!room || tracks.length !== columns) return null;
+  return fitsLine(tracks, gap, room, mainFirst) ? 'columns' : 'stacked';
 }
 
 /** A row's options and what each holds: larger text widens these, though the row stays as wide and as tall. */
