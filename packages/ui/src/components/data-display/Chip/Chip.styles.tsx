@@ -33,7 +33,8 @@ import {
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { chipColours, type ChipLook } from './Chip.paint';
 import { isOurAvatar } from '../Avatar/Avatar.mark';
-import { avatarPaint, avatarRest } from '../Avatar/Avatar.paint';
+import { fillInk } from '../Avatar/Avatar.ink';
+import { avatarPaint } from '../Avatar/Avatar.paint';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -151,9 +152,12 @@ const edgeShadow = (theme: Theme, look: ChipLook, state: 'rest' | 'pressed' = 'r
   return edge && look.variant !== 'outlined' ? `inset 0 0 0 ${rem(theme, CHIP_EDGE_PX)} ${edge}` : undefined;
 };
 
-/** An avatar's disc: its own colours, a `fill` of its host's among them, or the hovered solid of the chip's, neutral too, under the ink that reads on it. */
+/** An avatar's disc: its own colours, or the hovered solid of the chip's, neutral too, under the ink that reads on it or on a `fill` of its host's (the entry after it). */
 const discSx = (theme: Theme, disc: ChipDisc, color: ChipLook['color']): object => {
-  if (disc !== 'chip') return { '& .MuiChip-avatar': avatarRest(theme, avatarPaint(theme, disc.color), disc.fill) };
+  if (disc !== 'chip') {
+    const { ground, words: accentInk } = avatarPaint(theme, disc.color);
+    return { '& .MuiChip-avatar': { color: fillInk(theme, accentInk, disc.fill), backgroundColor: ground } };
+  }
   const { words, ground } = chipColours(theme, { variant: 'filled', color }, 'pressed');
   return { '& .MuiChip-avatar': { color: words, backgroundColor: ground } };
 };
@@ -197,6 +201,8 @@ const chipExtras = (args: ChipStyleArgs): unknown[] => {
   const { clickable, disc, tapFloor, weight, labelSize, wrapLabel, inline, deletes } = args;
   return [
     disc && ((theme: Theme) => discSx(theme, disc, args.color)),
+    // In a rule of its own, after the accent's: `sx` reads a list of values as one per breakpoint, and a browser that cannot read the fill keeps the accent.
+    disc && disc !== 'chip' && disc.fill && { '& .MuiChip-avatar': { backgroundColor: disc.fill } },
     // Before the tap floor, whose taller minimum has to win.
     wrapLabel && ((theme: Theme) => wrapLabelSx(theme, args)),
     // Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height.
