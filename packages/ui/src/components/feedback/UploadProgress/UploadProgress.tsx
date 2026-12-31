@@ -7,6 +7,7 @@ import React from 'react';
 import { Progress } from '../../data-display/Progress';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { rem } from '../../../tokens/relative';
+import { markHere, plainHere } from '../../../tokens/words-on-fill';
 import { part, percentOf, shownOf } from './UploadProgress.core';
 import { UPLOAD_PROGRESS_METRICS } from './UploadProgress.metrics';
 import { useUploadTimeLeft } from './UploadProgress.hooks';
@@ -57,6 +58,7 @@ function Spinner({ dataTestId }: { dataTestId: string }): React.ReactElement {
       size={rem(theme, UPLOAD_PROGRESS_METRICS.spinnerSize)}
       thickness={UPLOAD_PROGRESS_METRICS.spinnerThickness}
       disableShrink
+      sx={{ color: markHere(theme, theme.palette.primary) }}
       aria-hidden
       data-testid={part(dataTestId, 'spinner')}
     />
@@ -67,6 +69,7 @@ const ROW_SX = { display: 'flex', alignItems: 'center', gap: UPLOAD_PROGRESS_MET
 
 /** The live region: the stage word and nothing else, at ONE place in the tree from idle on. */
 function StageStatus({ word, hidden, dataTestId }: { word: string; hidden: boolean; dataTestId: string }): React.ReactElement {
+  const theme = useTheme();
   return (
     <Typography
       component="span"
@@ -74,7 +77,7 @@ function StageStatus({ word, hidden, dataTestId }: { word: string; hidden: boole
       aria-live="polite"
       variant="body2"
       data-testid={part(dataTestId, 'stage')}
-      sx={hidden ? VISUALLY_HIDDEN_SX : { fontWeight: 'fontWeightMedium', flex: 1, minWidth: 0 }}
+      sx={hidden ? VISUALLY_HIDDEN_SX : { color: plainHere(theme, 'primary'), fontWeight: 'fontWeightMedium', flex: 1, minWidth: 0 }}
     >
       {word}
     </Typography>
@@ -82,8 +85,9 @@ function StageStatus({ word, hidden, dataTestId }: { word: string; hidden: boole
 }
 
 function Caption({ children, testId }: { children: React.ReactNode; testId: string }): React.ReactElement {
+  const theme = useTheme();
   return (
-    <Typography variant="caption" color="text.secondary" data-testid={testId}>
+    <Typography variant="caption" sx={{ color: plainHere(theme, 'secondary') }} data-testid={testId}>
       {children}
     </Typography>
   );

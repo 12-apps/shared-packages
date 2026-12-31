@@ -12,8 +12,10 @@ import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
 import type { InlineConfirmProps } from './InlineConfirm.types.native';
 import type { WebKeyEvent } from '../../../platform/aria';
 import { focusOn } from '../../../platform/focus.native';
+import { OnPage } from '../../../platform/on-page';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import { fillHere } from '../../../tokens/words-on-fill';
 import { Button } from '../../form/Button/Button.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -133,9 +135,12 @@ function Wording({
       ) : null}
       {error ? (
         <View role="alert" accessibilityLiveRegion="assertive" style={gap}>
-          <Text color="danger" dataTestId={`${dataTestId}-error`}>
-            {error}
-          </Text>
+          {/* A role's own word is drawn as typed on a fill, unless the fill is named as its ground. */}
+          <OnPage off own={fillHere(theme)}>
+            <Text color="danger" dataTestId={`${dataTestId}-error`}>
+              {error}
+            </Text>
+          </OnPage>
         </View>
       ) : null}
     </>

@@ -7,11 +7,12 @@
  * deciding — a queue, a set of rows — where a dialog would cover it.
  */
 import Divider from '@mui/material/Divider/index.js';
-import { styled } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { rem } from '../../../tokens/relative';
+import { plainHere, roleHere } from '../../../tokens/words-on-fill';
 import { Button } from '../../form/Button';
 
 import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
@@ -144,6 +145,7 @@ export function InlineConfirm({
   returnFocusTo,
   dataTestId = 'inline-confirm',
 }: InlineConfirmProps): React.JSX.Element | null {
+  const theme = useTheme();
   const titleId = useId();
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const { pending, error, confirmRef, run, reset } = useConfirmRun(open, onConfirm, errorText);
@@ -157,6 +159,7 @@ export function InlineConfirm({
   }, [askForFocusBack, onCancel, pending, reset]);
 
   if (!open) return null;
+  const word = plainHere(theme, 'primary');
   return (
     <Root
       role="group"
@@ -169,21 +172,21 @@ export function InlineConfirm({
       }}
     >
       <Divider />
-      <Typography id={titleId} className="inline-confirm-title" variant="body1" component="p" sx={{ fontWeight: 600 }}>
+      <Typography id={titleId} className="inline-confirm-title" variant="body1" component="p" sx={{ fontWeight: 600, color: word }}>
         {title}
       </Typography>
       {description ? (
-        <Typography className="inline-confirm-text" variant="body2" component="p" color="text.secondary">
+        <Typography className="inline-confirm-text" variant="body2" component="p" sx={{ color: plainHere(theme, 'secondary') }}>
           {description}
         </Typography>
       ) : null}
       {irreversibleNote ? (
-        <Typography className="inline-confirm-text" variant="body2" component="p" sx={{ fontWeight: 600 }} data-testid={`${dataTestId}-irreversible`}>
+        <Typography className="inline-confirm-text" variant="body2" component="p" sx={{ fontWeight: 600, color: word }} data-testid={`${dataTestId}-irreversible`}>
           {irreversibleNote}
         </Typography>
       ) : null}
       {error ? (
-        <Typography className="inline-confirm-text" variant="body2" component="p" color="error" role="alert" data-testid={`${dataTestId}-error`}>
+        <Typography className="inline-confirm-text" variant="body2" component="p" sx={{ color: roleHere(theme, theme.palette.error) }} role="alert" data-testid={`${dataTestId}-error`}>
           {error}
         </Typography>
       ) : null}

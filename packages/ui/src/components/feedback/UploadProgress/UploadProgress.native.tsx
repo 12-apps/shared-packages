@@ -11,6 +11,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
+import { plainHere } from '../../../tokens/words-on-fill';
 import { Progress } from '../../data-display/Progress/Progress.native';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
@@ -91,7 +92,7 @@ function StageStatus({ word, hidden, dataTestId }: { word: string; hidden: boole
   const shownStyle = [
     muiTypeStyle(theme, 'body2'),
     styles.word,
-    { color: theme.palette.text.primary },
+    { color: plainHere(theme, 'primary') },
   ];
   return (
     <RNText
@@ -108,7 +109,7 @@ function StageStatus({ word, hidden, dataTestId }: { word: string; hidden: boole
 function Caption({ children, testID }: { children: string; testID: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <RNText testID={testID} style={[muiTypeStyle(theme, 'caption'), { color: theme.palette.text.secondary }]}>
+    <RNText testID={testID} style={[muiTypeStyle(theme, 'caption'), { color: plainHere(theme, 'secondary') }]}>
       {children}
     </RNText>
   );
