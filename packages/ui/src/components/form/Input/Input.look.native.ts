@@ -22,7 +22,7 @@ import { glassOf } from '../../../tokens/glass';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import { edgeOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
-import { roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
+import { roleLine, roleMark, roleTint, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -179,7 +179,7 @@ function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState)
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient. A disabled field keeps the see-through
       // tint its disabled inks were read on: a solved tint is opaque, and they fade into it.
-      if (state.disabled) return glassOf({ color: theme.palette.primary.main, share: INPUT_GRADIENT.fill.rest });
+      if (state.disabled) return roleTint(theme.palette.primary, INPUT_GRADIENT.fill.rest);
       return roleWash(theme.palette.primary, state.focused ? INPUT_GRADIENT.fill.focused : INPUT_GRADIENT.fill.rest);
     default:
       return undefined;

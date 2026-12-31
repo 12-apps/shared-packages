@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 /**
  * `@12-apps/entitlements` driven end to end: the REAL `createWebEntitlements`
@@ -71,6 +71,70 @@ test("the tenant's own switch earns the way back to it — never a sale", async 
   ).toBeVisible();
   await expect(page.getByTestId('plan-blocked-other')).not.toContainText('Disponível no plano');
 });
+
+test('the keyboard ring of a default link leaves the sentence above it alone', async ({ page }) => {
+  await page.goto('#/entitlements-plan');
+  const link = page.getByTestId('plan-switch-submissions.notes').getByRole('link');
+  await expect(link).toBeVisible();
+  await page.keyboard.press('Tab');
+  await link.press('Shift'); // focuses it, as a keyboard does, and opens nothing
+
+  const ring = await link.evaluate((one) => {
+    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(one);
+    const above = document.createRange();
+    above.selectNodeContents(one.parentElement!.previousElementSibling!);
+    const top = one.getBoundingClientRect().top - Number.parseFloat(outlineWidth) - Number.parseFloat(outlineOffset);
+    return { outlineStyle, gap: top - above.getBoundingClientRect().bottom };
+  });
+  // `auto`, the browser's own, is drawn round the link's room to press too, which no box measures.
+  expect(ring.outlineStyle).toBe('solid');
+  // A pixel of slack: how far a font's letters stand from its line's edge varies.
+  expect(ring.gap).toBeGreaterThanOrEqual(-1);
+});
+
+/** What takes a press on a default link, in px, and the other controls its room to press lies on. */
+const pressRoom = (link: Locator) =>
+  link.evaluate((one) => {
+    one.scrollIntoView({ block: 'center' });
+    const room = one.lastElementChild!.getBoundingClientRect();
+    // A dialog's link has nothing to do with the page behind the dialog.
+    const around = one.closest('[role="dialog"]') ?? document.body;
+    const covered = new Set<string>();
+    let height = 0;
+    for (let y = Math.ceil(room.top); y < room.bottom; y += 1) {
+      for (const part of [0.05, 0.5, 0.95]) {
+        const under = document.elementsFromPoint(room.left + room.width * part, y);
+        if (part === 0.5 && one.contains(under[0] ?? null)) height += 1;
+        const control = under.map((each) => each.closest('a, button')).find((each) => each !== null && each !== one && around.contains(each));
+        if (control) covered.add(control.textContent ?? '');
+      }
+    }
+    return { height, covered: [...covered] };
+  });
+
+for (const root of [16, 20, 32]) {
+  test(`a default link keeps its room to press off the controls around it, at a font size of ${root} px`, async ({ page }) => {
+    await page.goto('#/entitlements-plan');
+    const inRow = page.getByTestId('plan-switch-submissions.notes').getByRole('link');
+    await expect(inRow).toBeVisible();
+    await page.addStyleTag({ content: `html { font-size: ${root}px !important; }` });
+    const row = await pressRoom(inRow);
+    expect(row.covered).toEqual([]);
+    expect(row.height).toBeGreaterThanOrEqual(39); // 40, less a part of a pixel at each edge
+
+    await page.getByTestId('page-locked-upsell').click();
+    await expect(page.getByTestId('upsell-planos-link')).toBeVisible();
+    const upsell = await pressRoom(page.getByTestId('upsell-planos-link'));
+    expect(upsell.covered).toEqual([]);
+    expect(upsell.height).toBeGreaterThanOrEqual(39);
+
+    // A press just inside the button's lower edge is the button's.
+    const ask = page.getByTestId('upsell-cta');
+    const { width, height } = (await ask.boundingBox())!;
+    await ask.click({ position: { x: width / 2, y: height - 2.5 } });
+    await expect(page.getByTestId('upsell-request-sent')).toBeVisible();
+  });
+}
 
 test('an outgrown quota says everything keeps working', async ({ page }) => {
   await page.goto('#/entitlements-plan');

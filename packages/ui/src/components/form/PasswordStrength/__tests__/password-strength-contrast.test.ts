@@ -7,10 +7,11 @@ import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { resolveContrast } from '../../../../tokens/contrast.core';
 import { glassOf } from '../../../../tokens/glass';
 import { paintedOver } from '../../../../tokens/hold-contrast';
+import { roleWordOnPaint } from '../../../../tokens/painted-ground';
 import { roleMark, roleWord } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
-import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, stepPaint } from '../PasswordStrength.look';
+import { barPaint, containerPaint, dialPaint, meterPaints, pillPaint, requirementGround, stepPaint } from '../PasswordStrength.look';
 
 const MODES = ['light', 'dark'] as const;
 const TONES = ['error', 'warning', 'info', 'success'] as const;
@@ -79,6 +80,15 @@ describe.each(CASES)('the pill of the band on %s, in %s', (_, _mode, theme) => {
         expect(exactSeen(line, ground)).toBeGreaterThanOrEqual(Math.min(nonText, exactSeen(faint, ground)) - 0.005);
         expect(exactSeen(word, ground)).toBeGreaterThanOrEqual(Math.min(text, exactSeen(palette[tone].main, ground)) - 0.005);
       }
+    }
+  });
+
+  it.each(Object.entries(FILLS))('writes a tip on the meter in %s', (_name, fill) => {
+    const inside = fill ? wordsAsTyped(theme, fill) : theme;
+    const around = fill ? paintedOver([fill], [palette.background.paper]) : [palette.background.default, palette.background.paper];
+    const tip = roleWordOnPaint(inside, palette.warning, meterPaints(inside));
+    for (const ground of paintedOver(containerPaint(theme).stops.map(glassOf), around)) {
+      expect(exactSeen(tip, ground)).toBeGreaterThanOrEqual(Math.min(text, exactSeen(palette.warning.main, ground)) - 0.005);
     }
   });
 });

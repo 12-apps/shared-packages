@@ -152,3 +152,6 @@ export const CHIP_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;
 
 /** The ring `:focus-visible` draws round the delete control, a tab stop of its own. */
 export const CHIP_DELETE_FOCUS_RING = CHIP_FOCUS_RING;
+
+/** Over and under a `wrapLabel` label, so its first and last lines stay off the pill's edge. */
+export const CHIP_WRAP_PADDING_Y = 2;

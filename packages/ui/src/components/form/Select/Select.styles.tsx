@@ -16,11 +16,10 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { fieldRadius } from '../../../tokens/field-radius';
-import { glassOf } from '../../../tokens/glass';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, type Paints } from '../../../tokens/painted-ground';
-import { roleGradient, roleHalo } from '../../../tokens/role-paint';
+import { roleGradient, roleHalo, roleTint } from '../../../tokens/role-paint';
 import { activeEdge, disabledGradient, errorWordStyles, fieldPaints, fieldTints, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
 
 /**
@@ -84,7 +83,7 @@ const glassVariant = (theme: Theme): CSSObject => ({
   '& fieldset': { border: 'none' },
   '&:hover': {
     backgroundColor: fieldTints(theme, 'glass', 'hover')[0],
-    borderColor: edgeOnPaint(theme, roleHalo(theme.palette.primary, SELECT_GLASS.hoverBorderAlpha), [fieldTints(theme, 'glass', 'hover')], glassOf({ color: theme.palette.primary.main, share: SELECT_GLASS.hoverBorderAlpha })),
+    borderColor: edgeOnPaint(theme, roleHalo(theme.palette.primary, SELECT_GLASS.hoverBorderAlpha), [fieldTints(theme, 'glass', 'hover')], roleTint(theme.palette.primary, SELECT_GLASS.hoverBorderAlpha)),
   },
   '&.Mui-focused': {
     backgroundColor: fieldTints(theme, 'glass', 'focused')[0],

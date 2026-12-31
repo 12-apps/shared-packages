@@ -19,7 +19,7 @@ import {
   summaryLook,
   type AccordionState,
 } from './Accordion.look.native';
-import { ACCORDION_DETAILS, ACCORDION_SUMMARY, ACCORDION_TRANSITION, isSeeThrough } from './Accordion.metrics';
+import { ACCORDION_DETAILS, ACCORDION_SUMMARY, ACCORDION_TRANSITION, accordionPaint, ACTIONS_PAPER } from './Accordion.metrics';
 import type {
   AccordionActionsProps,
   AccordionDetailsProps,
@@ -98,7 +98,7 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
 
   return (
     <AccordionContext.Provider value={{ ...state, disableGutters, toggle, setPressed }}>
-      <OnPage veil={isSeeThrough(variant, disabled)}>
+      <OnPage {...accordionPaint(variant, disabled, theme.palette.action.disabledBackground)}>
         <View
           ref={ref}
           testID={resolveTestId(others, 'accordion')}
@@ -247,14 +247,16 @@ export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
   ({ children, disableSpacing = false, style, ...others }, ref) => {
     const theme = useUiTheme();
     return (
-      <View
-        ref={ref}
-        testID={resolveTestId(others, 'accordion-actions')}
-        style={[actionsLook(theme, disableSpacing), style]}
-        {...withoutTestIdProps(others)}
-      >
-        {renderTextChildren(children, accordionTextLook(theme))}
-      </View>
+      <OnPage letsThrough veil paper={ACTIONS_PAPER}>
+        <View
+          ref={ref}
+          testID={resolveTestId(others, 'accordion-actions')}
+          style={[actionsLook(theme, disableSpacing), style]}
+          {...withoutTestIdProps(others)}
+        >
+          {renderTextChildren(children, accordionTextLook(theme))}
+        </View>
+      </OnPage>
     );
   },
 );

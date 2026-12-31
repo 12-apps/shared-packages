@@ -28,7 +28,7 @@ function useBoxSize(ref: React.RefObject<HTMLElement | null>): StageSize | null 
 }
 
 function EmbedAttempt(props: StageEmbedProps): React.JSX.Element {
-  const { provider: _provider, videoId, fit, alt = '', stallSeconds, onFail, onShown, ...rest } = props;
+  const { provider: _provider, videoId, shape, fit, alt = '', stallSeconds, onFail, onShown, ...rest } = props;
   const boxRef = React.useRef<HTMLDivElement>(null);
   const hostRef = React.useRef<HTMLDivElement>(null);
   const size = useBoxSize(boxRef);
@@ -52,7 +52,7 @@ function EmbedAttempt(props: StageEmbedProps): React.JSX.Element {
         ref={hostRef}
         role={alt === '' ? undefined : 'img'}
         {...spokenAs(alt)}
-        style={playerFrameStyle(playerFrameSize(size, fit), shown && !over)}
+        style={playerFrameStyle(playerFrameSize(size, fit, shape), shown && !over)}
         {...stageAttributes(rest, STAGE_EMBED_TEST_ID)}
       />
     </div>

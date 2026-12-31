@@ -53,8 +53,8 @@ export interface RefundRetryDelegate {
   findMany(args: {
     where:
       | { merchantKind: string; merchantId: string; reference: string }
-      | { settledAt: null; exhausted: false; nextAt: { lte: Date } };
-    orderBy?: { nextAt: 'asc' };
+      | { settledAt: null; exhausted: false; nextAt: { lte: Date }; settledHow?: null | { in: string[] } };
+    orderBy?: { nextAt: 'asc' | 'desc' };
     take?: number;
   }): Promise<RetryRow[]>;
   create(args: { data: RetryColumns }): Promise<RetryRow>;
@@ -63,6 +63,26 @@ export interface RefundRetryDelegate {
 
 const iso = (date: Date | null): string | null => (date ? date.toISOString() : null);
 const date = (value: string | null): Date | null => (value ? new Date(value) : null);
+
+/**
+ * A row settled with a `nextAt` (money back, the host still to be told, FUT-8466) is kept as an UNSETTLED one with
+ * its `settled_how`, dated by `claimed_at`: the due index holds unsettled rows only, and a release that does not
+ * know it takes it for an attempt whose process died, which it reads back. The row is given back as settled; one
+ * such a release left with no claim is dated by its `nextAt`. A live row never carries a `settled_how`.
+ */
+const keptOpen = (row: NewRefundSeriesRow): boolean => row.settledAt !== null && row.nextAt !== null;
+const MONEY_BACK: readonly string[] = ['REFUNDED', 'ADOPTED'];
+const paidOpen = (row: RetryRow): boolean => row.settledAt === null && row.nextAt !== null && row.settledHow !== null && MONEY_BACK.includes(row.settledHow);
+/** What tells the two kinds of due row apart in the table, where both are unsettled. */
+const DUE_KIND = { OWED: { settledHow: null }, UNTOLD: { settledHow: { in: [...MONEY_BACK] } } };
+
+/** The two instants of the row as they are stored. */
+const storedInstants = (row: NewRefundSeriesRow) =>
+  keptOpen(row) ? { settledAt: null, claimedAt: date(row.settledAt) } : { settledAt: date(row.settledAt), claimedAt: date(row.claimedAt) };
+
+/** The two instants of a stored row as they are read. */
+const readInstants = (row: RetryRow) =>
+  paidOpen(row) ? { settledAt: iso(row.claimedAt ?? row.nextAt), claimedAt: null } : { settledAt: iso(row.settledAt), claimedAt: iso(row.claimedAt) };
 
 function toRow(row: RetryRow): RefundSeriesRow {
   return {
@@ -79,11 +99,10 @@ function toRow(row: RetryRow): RefundSeriesRow {
     attempt: row.attempt,
     ...(row.attempts !== null ? { of: row.attempts } : {}),
     nextAt: iso(row.nextAt),
-    claimedAt: iso(row.claimedAt),
     exhausted: row.exhausted,
     refusal: row.refusal as RefundRefusal | null,
     reported: row.reported,
-    settledAt: iso(row.settledAt),
+    ...readInstants(row),
     settledHow: row.settledHow as RefundSeriesSettlement | null,
     // A client generated before the baseline's migration has no such column: the row has no baseline.
     ...(row.refundedBeforeCents !== undefined ? { refundedBeforeCents: row.refundedBeforeCents, refundedBeforeAt: iso(row.refundedBeforeAt ?? null) } : {}),
@@ -107,11 +126,10 @@ function columnsOf(row: NewRefundSeriesRow): RetryColumns {
     attempt: row.attempt,
     attempts: row.of ?? null,
     nextAt: date(row.nextAt),
-    claimedAt: date(row.claimedAt),
     exhausted: row.exhausted,
     refusal: row.refusal,
     reported: row.reported,
-    settledAt: date(row.settledAt),
+    ...storedInstants(row),
     settledHow: row.settledHow,
     ...baselineColumns(row),
   };
@@ -158,10 +176,10 @@ export function createPrismaRefundRetryStore(delegate: RefundRetryDelegate): Ref
       });
       return count === 1 ? { ...row, version: version + 1 } : null;
     },
-    async due(now, limit) {
+    async due(now, limit, only) {
       const rows = await delegate.findMany({
-        where: { settledAt: null, exhausted: false, nextAt: { lte: now } },
-        orderBy: { nextAt: 'asc' },
+        where: { settledAt: null, exhausted: false, nextAt: { lte: now }, ...(only ? DUE_KIND[only] : {}) },
+        orderBy: { nextAt: only === 'UNTOLD' ? 'desc' : 'asc' },
         take: limit,
       });
       return rows.map(toRow);

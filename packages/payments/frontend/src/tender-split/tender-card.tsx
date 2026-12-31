@@ -96,7 +96,8 @@ export function TenderChoice<T extends string>({
 
 /**
  * A picked tender: its amount, typed or shared, and the one control that
- * lets a typed amount go.
+ * lets a typed amount go. Its captions take the body ink: over the card's wash
+ * of the primary, a quiet one that the plain page holds can read under 4.5:1.
  */
 export function PickedTender<T extends string>({
   tender,
@@ -161,7 +162,7 @@ export function PickedTender<T extends string>({
         {/* Under the field rather than beside it, where a narrow card had no room
             for it and the amount both. */}
         {shared ? (
-          <Typography variant="caption" color="text.secondary" sx={{ mt: -0.5 }}>
+          <Typography variant="caption" color="text.primary" sx={{ mt: -0.5 }}>
             {copy.sharedHint}
           </Typography>
         ) : null}
@@ -199,7 +200,7 @@ function AmountField({
       }}
       startAdornment={
         // Never shrunk: squeezed by the amount beside it, the sign read "R."
-        <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5, flexShrink: 0 }}>
+        <Typography variant="caption" color="text.primary" sx={{ mr: 0.5, flexShrink: 0 }}>
           {currencySign}
         </Typography>
       }

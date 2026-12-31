@@ -2,9 +2,8 @@ import { TINT_ALPHA } from './PickerSheet.metrics';
 import { isReadable } from '../../../tokens/color';
 import { glassOf } from '../../../tokens/glass';
 import { rgbaValues } from '../../../tokens/hold-contrast';
-import { inkFor, type InkTheme } from '../../../tokens/ink-for';
-import { backOnPage } from '../../../tokens/page-around';
-import { maybeOver } from '../../../tokens/role-paint';
+import type { InkTheme } from '../../../tokens/ink-for';
+import { lineOnPaper } from '../../../tokens/words-on-fill';
 
 /**
  * A `share` of a colour's OWN strength, on either renderer. The hairline is often a see-through ink already: named an
@@ -20,4 +19,4 @@ export const quietWash = ({ palette }: SheetTheme): string => faded(palette.divi
 
 /** A line the sheet draws on its own `paper`, the rule under the header and the close button's edge: the theme's hairline, as strong as the theme asks of an edge there, pressed or not. */
 export const sheetLine = (theme: SheetTheme, paper: string): string =>
-  inkFor(backOnPage(theme), { ink: theme.palette.divider, on: [paper, maybeOver(quietWash(theme))], as: 'nonText' });
+  lineOnPaper(theme, theme.palette.divider, paper, quietWash(theme));

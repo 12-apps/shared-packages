@@ -75,6 +75,7 @@ An item may carry a host-resolved `status`, shown as a marker beside its label:
 | `off` | grey dot | exists, switched off |
 | `new` | hollow ring in `primary.main` | never opened |
 | `attention` | larger amber dot (`warning.main`) **plus a visible word** | needs the viewer to act |
+| `down` | larger red dot (`error.main`) **plus a visible word** | something stopped working; the store has to act |
 | `locked` | padlock | the plan does not include it |
 
 The marks differ in SHAPE as well as colour — a small filled dot, a ring, a
@@ -94,8 +95,17 @@ theme's soft warning surface. It is hidden from assistive technology, since
 `statusLabel` — the full sentence, "Pending: the phone number is missing" —
 already says it; with no `statusLabel` the word becomes the hidden label. The row
 does not move: the rail never reorders for a status. `statusText` is ignored for
-every other status — they repeat on most rows, and a word on each would bury the
-one that needs action.
+every other status but `down` — they repeat on most rows, and a word on each
+would bury the one that needs action.
+
+**`down` is the red one**, for a section where something stopped working and the
+store has to act (a domain that no longer answers). It is drawn like
+`attention` — the same larger dot, the host's `statusText` beside it, the full
+`statusLabel` read aloud — in `error.main` instead, and its chip takes the
+theme's soft error surface. The word, not the red, is what tells it from
+`attention`, so a reader who cannot tell red from amber still can. Its word's
+ink is the darker step of `error` in light mode and the lighter at night, moved
+until it reads at 4.5:1 on the panel, its chip and the selected row.
 
 `locked` is a padlock rather than a fourth colour on purpose: a locked section
 has no configuration state at all, and a grey dot would claim it is merely off.
@@ -253,9 +263,9 @@ does not ask.
 | icon     | ReactNode | Optional leading icon                                  |
 | href     | string    | Optional link target (rendered via `linkComponent`)   |
 | keywords | string[]  | Extra search terms beyond the label                   |
-| status   | `'ok' \| 'off' \| 'new' \| 'attention' \| 'locked'` | Host-resolved situation marker |
+| status   | `'ok' \| 'off' \| 'new' \| 'attention' \| 'down' \| 'locked'` | Host-resolved situation marker |
 | statusLabel | string | What the marker means — read aloud with the row        |
-| statusText | string | Short visible word beside an `attention` marker ("Pending"); ignored otherwise |
+| statusText | string | Short visible word beside an `attention` or a `down` marker ("Pending", "Stopped"); ignored otherwise |
 | inert    | boolean   | Listed, but not a control (not the same as disabled)  |
 
 ## Accessibility

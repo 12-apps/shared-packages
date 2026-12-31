@@ -1,12 +1,7 @@
 import { ACCENT_ALPHA } from './CategorySelect.metrics';
-import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import { alpha } from '../../../tokens/color';
-import { resolveContrast } from '../../../tokens/contrast.core';
-import { worstRatio } from '../../../tokens/hold-contrast';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { backOnPage, fillAround, isAsTyped } from '../../../tokens/page-around';
-import { edgeOnPaint, groundPainted, inkOnPaint } from '../../../tokens/painted-ground';
-import { remember } from '../../../tokens/remember';
+import { edgeOnPaint, inkOnPaint, washUnderInk } from '../../../tokens/painted-ground';
 import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleMark, roleWash, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the selected trigger, its clear × and the pinned chips read of a theme, on either renderer. */
@@ -43,23 +38,9 @@ export const triggerAccentInk = (theme: AccentTheme): string => {
   });
 };
 
-const clearWashes = remember<string>(50);
-
-/**
- * What the clear × of the selected trigger has under the pointer. Inside a filled `Box` no ink may read both on the tint and
- * on the tint under `action.hover`, so there the wash gives way and not the ink: it is laid from the side the × reads on.
- */
-export const triggerClearWash = (theme: AccentTheme): string => {
-  const { hover } = theme.palette.action;
-  if (!isInFill(theme)) return hover;
-  return clearWashes('', () => {
-    const { text } = resolveContrast(theme.contrast);
-    const ink = triggerAccentInk(theme);
-    const reads = (wash: string): number => worstRatio(ink, groundPainted(theme, [accentWash(theme), wash]), text);
-    const washes = [hover, alpha(ABSOLUTE_INK.white, ACCENT_ALPHA.soft), alpha(ABSOLUTE_INK.black, ACCENT_ALPHA.soft)];
-    return washes.find((wash) => reads(wash) >= text) ?? washes.reduce((best, wash) => (reads(wash) > reads(best) ? wash : best));
-  }, theme);
-};
+/** What the clear × of the selected trigger has under the pointer: inside a filled `Box` the wash gives way, and not the ink. */
+export const triggerClearWash = (theme: AccentTheme): string =>
+  washUnderInk(theme, theme.palette.action.hover, { ink: triggerAccentInk(theme), paints: [accentWash(theme)], share: ACCENT_ALPHA.soft });
 
 /** `shade` as the edge of the trigger, which has its tint or its paper on the inner side. */
 export const triggerEdgeHeld = (theme: AccentTheme, selected: boolean, shade: string, typed: string): string =>

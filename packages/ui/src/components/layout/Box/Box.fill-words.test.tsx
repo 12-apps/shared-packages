@@ -69,6 +69,8 @@ fillWordsCases({
     Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'By phone', timestamp: '10:00' }]} />,
     ToggleGroup: <ToggleGroup look="framed" options={OPTIONS} value="a" />,
   },
+  // The pill's word and the tips.
+  heldThrough: { PasswordStrength: /^(?:Muito fraca$|•)/u },
   foreign: {
     'a div': (color) => <div style={{ backgroundColor: color }}>{ON_PAPER}</div>,
     'a Box of MUI': (color) => <MuiBox sx={{ bgcolor: color }}>{ON_PAPER}</MuiBox>,

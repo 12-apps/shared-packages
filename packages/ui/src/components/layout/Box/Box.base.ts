@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
+import type { BoxCorners } from './box-corners';
 import type { BoxLengthExpression } from './box-expression';
 import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
@@ -57,6 +58,12 @@ export interface BoxTint {
 }
 /** A scroll margin: spacing units like `mt`, or a CSS length expression ({@link BoxLengthExpression}). */
 export type BoxScrollMargin = number | BoxLengthExpression;
+
+/** `revealKey` with a say in where the box goes: `nearest`, as the bare key, moves it by only what it needs. */
+export interface BoxReveal {
+  key: string | number;
+  align?: 'nearest' | 'start';
+}
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
 /** A size of the box: a {@link BoxDimension}, or a measured `px(N)` ({@link BoxPx}) that keeps its px at any text size. */
@@ -127,13 +134,11 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   justify?: BoxJustify;
   wrap?: boolean;
   /**
-   * How the box sits among what is around it. `inline`: in the line of text
-   * (with a flex prop, an inline flex box; native puts it at the start of its
-   * line). `block`: on a line of its own, for a `component` that is inline by
-   * nature. `none`: no box is drawn and the children belong to the parent, so
-   * the box's own ground, padding, gap and border draw nothing. Never `none` on
-   * an element with a role, a name or the focus: a browser or a phone may drop
-   * them. `inert` still shuts off all the box holds.
+   * How the box sits among what is around it. `inline`: in the line of text (with a flex prop, an inline flex
+   * box; native puts it at the start of its line). `block`: on a line of its own, for a `component` that is
+   * inline by nature. `none`: no box is drawn and the children belong to the parent, so the box's own ground,
+   * padding, gap and border draw nothing. Never `none` on an element with a role, a name or the focus: a
+   * browser or a phone may drop them. `inert` still shuts off all the box holds.
    */
   flow?: BoxFlow;
   /**
@@ -209,6 +214,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * falls between the steps. A px corner is the host's own px, like the scale's.
    */
   radius?: BoxRadius | number;
+  /** The corners that differ from `radius`, each a step of the scale or px: `corners={{ bottomLeft: 4 }}` is a speech bubble's. */
+  corners?: BoxCorners;
   /**
    * A 1px border: all round (`true`), or one edge only (`'top'`, `'right'`,
    * `'bottom'`, `'left'`) — the line between one row of a list and the next.
@@ -249,12 +256,10 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   /** A ring outside the box (see {@link BoxRing}): a selected card. */
   outline?: BoxRing;
   /**
-   * A brief success halo that confirms something done on the box, played ONCE:
-   * each time the prop goes from `false` to `true`, and when the box mounts
-   * with it `true`. It grows a few px out of the box's edge in the theme's
-   * `success` and fades to nothing, so leaving it `true` draws nothing more,
-   * and it takes no room. It is not `outline`, which stays as it is. A person
-   * who asked for less motion sees no ring.
+   * A brief success halo that confirms something done on the box, played ONCE: each time the prop goes from
+   * `false` to `true`, and when the box mounts with it `true`. It grows a few px out of the box's edge in the
+   * theme's `success` and fades to nothing, so leaving it `true` draws nothing more, and it takes no room. It
+   * is not `outline`, which stays as it is. A person who asked for less motion sees no ring.
    */
   doneRing?: boolean;
   /**
@@ -326,10 +331,9 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   left?: BoxOffset;
   zIndex?: BoxLayer;
   /**
-   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it
-   * orders the box above lower elevations and draws the platform's shadow
-   * under a painted box. Unset (the default), nothing is written, so a
-   * `zIndex` box draws as it always has. Ignored on the web and on iOS.
+   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it orders the box above lower
+   * elevations and draws the platform's shadow under a painted box. Unset (the default), nothing is written,
+   * so a `zIndex` box draws as it always has. Ignored on the web and on iOS.
    */
   androidElevation?: number;
   /**
@@ -355,11 +359,20 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    */
   scrollMarginTop?: number;
   /**
+   * The same room under the box, for one that stands above a bar over the scroller's foot: it stops that far
+   * above the bottom edge, and one closer to it than that is moved. The web's `scroll-margin-bottom`; on
+   * native what `revealKey` keeps.
+   */
+  scrollMarginBottom?: number;
+  /**
    * Brings the box into view in the scroller around it when it is first drawn with a key and each time the
    * key changes. The same key moves nothing, so count the attempts instead of passing the message: a second
    * refusal in the same words is seen too. A box fully in view moves nothing, and it takes no focus.
+   *
+   * `{ key, align: 'start' }` puts the box's top at the scroller's top edge instead (`scrollMarginTop` below
+   * it), in view or not: a row the screen comes back to, whose content has to be seen and not only its head.
    */
-  revealKey?: string | number;
+  revealKey?: string | number | BoxReveal;
   /**
    * The room each control INSIDE the box keeps when the focus brings it into view, for a list that scrolls
    * under a bar that sticks to an edge: with it, Tab never stops on a button behind the bar. `top` and
@@ -376,9 +389,9 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'corners', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

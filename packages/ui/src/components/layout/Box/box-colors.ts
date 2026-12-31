@@ -6,7 +6,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped } from '../../../tokens/page-around';
+import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -86,17 +86,24 @@ const leavesThePage = (bg: string, { palette }: InkTheme): boolean =>
 /** Whether the Box is drawn see-through as a whole, its words with it. */
 const isFaded = ({ grayscale, inert, opacity = 1 }: Pick<BoxBaseProps, 'grayscale' | 'inert' | 'opacity'>): boolean => grayscale === 'faded' || Boolean(inert) || opacity < 1;
 
+/** `theme` under a wash drawn as `painted`: part of the fill around, or laid on the page. */
+const washedTheme = <T extends InkTheme>(theme: T, painted?: string): T => {
+  if (fillAround(theme)) return wordsAsTyped(theme, painted);
+  return painted === undefined ? theme : onWash(theme, painted);
+};
+
 /**
  * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
  * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. A wash is the page's
- * where it lies on the page, and part of the fill where one lies around. `painted` is the colour the Box draws under them.
+ * where it lies on the page (only a control's label is calculated on it: `onWash`), and part of the fill where one lies
+ * around. `painted` is the colour the Box draws under them.
  */
 export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }: Pick<BoxBaseProps, 'bg' | 'tint' | 'grayscale' | 'inert' | 'opacity'>, painted?: string): T {
-  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return fillAround(theme) ? wordsAsTyped(theme, painted) : theme;
+  if (tint !== undefined || (bg !== undefined && WASHES.includes(bg))) return washedTheme(theme, painted);
   if (bg === undefined || bg === 'transparent') return theme;
   // A fill drawn faded lets through what no one describes: its words keep the ink typed for it.
   if (leavesThePage(bg, theme)) return wordsAsTyped(theme, isFaded(look) ? undefined : painted);
-  return isAsTyped(theme) ? backOnPage(theme) : theme;
+  return isAsTyped(theme) ? backOnPage(theme) : unwashed(theme);
 }
 
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */

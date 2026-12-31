@@ -75,6 +75,15 @@ describe('DataGrid — the grid is findable in every state', () => {
     expect(screen.getByTestId('things-grid')).toHaveTextContent('Nada por aqui');
   });
 
+  it('grows with a tall empty state, and never draws under its 200 px', () => {
+    render(<DataGrid emptyText="Nenhum dado por aqui" copy={PT_BR_DATA_GRID_COPY} data-testid="things-grid" rows={[]} columns={columns} />);
+    const drawn = getComputedStyle(screen.getByTestId('things-grid'));
+    // 200 px in rem. A fixed `height` cuts a taller empty state off, and
+    // makes the DataViews body around the grid scroll inside the page.
+    expect(drawn.getPropertyValue('min-height')).toBe('12.5rem');
+    expect(drawn.getPropertyValue('height')).not.toBe('12.5rem');
+  });
+
   it('names the grid once it HAS rows, and renders them', () => {
     render(<DataGrid emptyText="Nenhum dado por aqui" copy={PT_BR_DATA_GRID_COPY} data-testid="things-grid" rows={rows} columns={columns} />);
     const grid = screen.getByTestId('things-grid');

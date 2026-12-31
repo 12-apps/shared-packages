@@ -1,6 +1,6 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, isReadable } from './color';
-import { resolveContrast, type UiContrast } from './contrast.core';
+import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { isTranslucent, paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from './ink-for';
 import { fillAround, isAsTyped } from './page-around';
@@ -37,7 +37,7 @@ export interface PaintedInk {
   /** The colour the part would have without any of this. The answer never reads both under it and under the theme's number, on any of the grounds. */
   typed?: string;
   /** What the ink draws, which says its number: a word on the fill around, unless named. */
-  as?: keyof UiContrast;
+  as?: ContrastLevel;
   /** The ink stands half on what the part paints and half on what lies around: a label on its field's edge, the edge itself. */
   straddles?: boolean;
   /** The lowest opacity the whole part fades to, its paint and its ink together. */
@@ -101,3 +101,20 @@ export const markOnPaint = (theme: InkTheme, role: PaintedRole, paints: Paints =
 
 /** `role` as the line round a part inside a filled `Box`, which lies between the fill and what the part `paints`. */
 export const markedEdge = (theme: InkTheme, role: PaintedRole, paints: Paints = []): string => edgeOnPaint(theme, roleMark(theme, role), paints, role.main);
+
+const washes = remember<string>(50);
+
+/**
+ * The wash a control lays over what its part `paints` under a pointer, below an `ink` that does not change with it. Inside a
+ * filled `Box` no ink may read both on the paint and on the paint under `wash`, so there the wash gives way and not the ink:
+ * it is laid, `share` of an absolute, from the side the ink reads on. On the page it is `wash`.
+ */
+export const washUnderInk = (theme: InkTheme, wash: string, { ink, paints, share }: { ink: string; paints: Paints; share: number }): string => {
+  if (!fillOf(theme)) return wash;
+  return washes(JSON.stringify([wash, ink, paints, share]), () => {
+    const { text } = resolveContrast(theme.contrast);
+    const reads = (laid: string): number => worstRatio(ink, groundPainted(theme, [...paints, laid]), text);
+    const laid = [wash, alpha(ABSOLUTE_INK.white, share), alpha(ABSOLUTE_INK.black, share)];
+    return laid.find((one) => reads(one) >= text) ?? laid.reduce((best, one) => (reads(one) > reads(best) ? one : best));
+  }, theme);
+};

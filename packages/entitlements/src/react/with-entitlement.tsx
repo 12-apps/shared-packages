@@ -30,7 +30,7 @@
 import type { ComponentType, JSX } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { UpsellReason } from '../plan-wire';
@@ -65,11 +65,12 @@ function PageLock({
   const reasonCopy = copy.reasons[reason];
   return (
     <Stack
-      spacing={2}
-      alignItems="flex-start"
+      gap={2}
+      align="start"
+      maxWidth="px(560)"
+      p={2}
       data-testid="page-locked"
       data-feature={feature}
-      sx={{ maxWidth: 560, p: 2 }}
     >
       <Text variant="heading" size="lg" as="h1">
         {reasonCopy.title}
@@ -78,6 +79,7 @@ function PageLock({
         {reasonCopy.body}
       </Text>
       <Button
+        wrapLabel
         data-testid="page-locked-upsell"
         onClick={() =>
           raiseUpsell({ feature, requiredPlan: decision.requiredPlan ?? null, reason })

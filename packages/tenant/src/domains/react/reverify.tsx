@@ -22,6 +22,8 @@ export interface RowRefusalState {
   onDismiss: () => void;
   /** A refused verify the host could name (FUT-6499): a live row answers it in its own words. */
   reason?: 'plan' | 'rate';
+  /** The refusal is the verify's own: it ends the re-verify ask (FUT-9556). */
+  verify?: boolean;
 }
 
 /** The verify button itself: busy on a live row says so in its words; a pending one is held while any write runs. */
@@ -58,13 +60,13 @@ function VerifyButton({
   );
 }
 
-/** A live row's answer to its re-verify: found, too many tries, or not in the plan. */
-export type RowAnswer = 'found' | 'plan' | 'rate' | null;
+/** A live row's answer to its re-verify: found, not found, too many tries, or not in the plan. */
+export type RowAnswer = 'found' | 'notfound' | 'plan' | 'rate' | null;
 
 /**
  * Where the keyboard goes after a live row's answer: to the plan chip that took
  * the button's place, and back to the button once the person closed the rate
- * warning or the found answer (`focusBack`, set by the close). An answer that
+ * warning, the found or the not-found answer (`focusBack`, set by the close). An answer that
  * goes away for any other reason, another write of the row running, leaves the
  * focus where it is.
  * (The warning itself takes the focus while it is shown: `RateAnswer`.)
@@ -85,7 +87,12 @@ function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
 /**
  * Verify, first of the row's buttons. An ACTIVE domain is verified again from
  * here too, when the host's pack has the live row's words; a tenant whose plan
- * leaves it out sees that in the button's place.
+ * leaves it out sees that in the button's place, on a neutral chip: an
+ * outlined primary one inks its label in the brand colour on that colour's own
+ * tint, under AA by day and by night once focused (FUT-9536). It is dashed: a
+ * capability the plan leaves out is not live, its label says so, and the dashed
+ * border, in the secondary ink, stands 3:1 off the card where the plain grey
+ * hairline does not.
  */
 export function VerifyControl({
   pending,
@@ -118,6 +125,8 @@ export function VerifyControl({
         label={live.planLocked}
         icon={<Icon name="LockOutlined" size="xs" />}
         variant="outlined"
+        color="neutral"
+        dashed
         onClick={onShowPlans}
         dataTestId="domain-verify-plan"
       />
@@ -175,7 +184,8 @@ function RateAnswer({ refusal, onClose }: { refusal: RowRefusalState; onClose: (
 
 /**
  * The answer of a live row's re-verify, in the row: found (the TXT record was
- * seen again, so the last verify time moved), too many tries, or not in the
+ * seen again, so the last verify time moved), not found (the verify settled,
+ * refused nothing, and left the time as it was), too many tries, or not in the
  * plan. Each closes; a refused one closes its refusal. A close by the person
  * hands the focus back to Verificar first (`handBack`).
  */
@@ -187,7 +197,7 @@ export function ReVerifyAnswer({
   refusal: RowRefusalState | null;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const { found, close: onCloseFound, handBack: onClosed } = reVerify;
+  const { found, notFound, close: onCloseAnswer, handBack: onClosed } = reVerify;
   const live = copy.active;
   if (live === undefined) return null;
   if (refusal?.reason === 'rate') {
@@ -209,38 +219,80 @@ export function ReVerifyAnswer({
       </Text>
     );
   }
-  if (!found) return null;
+  const onClose = () => {
+    onClosed();
+    onCloseAnswer();
+  };
+  if (found) {
+    return (
+      <Alert
+        variant="success"
+        description={live.verifyFound}
+        action={<CloseAction label={copy.closeAlert} onClose={onClose} testId="domain-verify-found-close" />}
+        data-testid="domain-verify-found"
+      />
+    );
+  }
+  // A pack without the words gives a not-found verify no answer, as before FUT-9556.
+  if (!notFound || live.verifyNotFound === undefined) return null;
   return (
     <Alert
-      variant="success"
-      description={live.verifyFound}
-      action={
-        <CloseAction
-          label={copy.closeAlert}
-          onClose={() => {
-            onClosed();
-            onCloseFound();
-          }}
-          testId="domain-verify-found-close"
-        />
-      }
-      data-testid="domain-verify-found"
+      variant="warning"
+      role="status"
+      description={live.verifyNotFound}
+      action={<CloseAction label={copy.closeAlert} onClose={onClose} testId="domain-verify-notfound-close" />}
+      data-testid="domain-verify-notfound"
     />
   );
+}
+
+/** A tap on Verificar: the last-seen time then, and whether its write has gone busy since. */
+interface Asked {
+  at: string | null;
+  ran: boolean;
+}
+
+/** What a settled re-verify answered, from the time it left. */
+function verifyAnswer(asked: Asked | null, verifiedAt: string | null, busy: boolean, refused: boolean) {
+  if (asked === null || busy) return { found: false, notFound: false };
+  const found = verifiedAt !== null && verifiedAt !== asked.at;
+  return { found, notFound: asked.ran && !refused && verifiedAt === asked.at };
+}
+
+/** The time a not-found verify left; the TXT is missing while `verifiedAt` still reads it. */
+function useTxtMissing(asked: Asked | null, notFound: boolean, verifiedAt: string | null): boolean {
+  const [missedAt, setMissedAt] = useState<{ at: string | null } | null>(null);
+  if (notFound && asked !== null && missedAt?.at !== asked.at) setMissedAt({ at: asked.at });
+  return missedAt !== null && verifiedAt === missedAt.at;
 }
 
 /**
  * Did the re-verify this row asked for find the TXT record? Only a successful
  * verify writes `verifiedAt`, so a time newer than the one at the tap says so;
- * a verify that did not see it leaves the time as it was.
+ * a verify that did not see it leaves the time as it was. That is a not-found
+ * answer (FUT-9556) once the write went busy after the tap and settled with no
+ * refusal of the verify itself (`refused`): a tap that never ran, or one the
+ * host refused, claims nothing, also once its refusal is closed (the refusal
+ * ends the ask). Another write of the row being refused leaves the answer as it
+ * is. The host's `run()` returns nothing, so the busy cycle is the signal.
+ *
+ * `missing` outlives the answer's close: the TXT check stays a warning while
+ * `verifiedAt` is still the time that verify left, until a later one moves it.
  */
-export function useReVerifyFound(domain: TenantDomainItem, busy: boolean) {
-  const [asked, setAsked] = useState<{ at: string | null } | null>(null);
+export function useReVerifyFound(domain: TenantDomainItem, busy: boolean, refused: boolean) {
+  const [asked, setAsked] = useState<Asked | null>(null);
   const focusBack = useRef(false);
-  const found = asked !== null && !busy && domain.verifiedAt !== null && domain.verifiedAt !== asked.at;
+  if (asked !== null && busy && !asked.ran) setAsked({ ...asked, ran: true });
+  // A refusal for the verify that ran ends the ask: it claims nothing, found or
+  // not, once the refusal is closed either.
+  if (asked?.ran === true && !busy && refused) setAsked(null);
+  const { found, notFound } = verifyAnswer(asked, domain.verifiedAt, busy, refused);
+  const missing = useTxtMissing(asked, notFound, domain.verifiedAt);
   return {
     found,
-    ask: () => setAsked({ at: domain.verifiedAt }),
+    notFound,
+    missing,
+    ask: () => setAsked({ at: domain.verifiedAt, ran: false }),
     close: () => setAsked(null),
     /** Set by a close the person made; Verificar takes the focus back. */
     focusBack,

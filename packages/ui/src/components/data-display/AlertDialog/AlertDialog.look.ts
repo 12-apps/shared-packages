@@ -3,6 +3,7 @@ import { alpha, type Theme } from '@mui/material/styles/index.js';
 import type { AlertDialogProps } from './AlertDialog.types';
 import { ALERT_DIALOG_CLOSE, ALERT_DIALOG_FOOT, ALERT_DIALOG_PAPER } from './AlertDialog.metrics';
 import { blend, rgbValues } from '../../../tokens/color';
+import { disabledInk } from '../../../tokens/disabled-ink';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { BOUNDARY_MIN_CONTRAST, exactRatio, heldText, inkOn, stepUntilHeld } from '../../form/Button/Button.hover';
@@ -25,6 +26,18 @@ function paperGrounds(theme: Theme, variant: Variant): string[] {
 /** `text.secondary` on the dialog's own paper, held at 4.5:1 there (FUT-7781). */
 export const dialogWordsInk = (theme: Theme, variant: Variant): string =>
   heldText(theme.palette.text.secondary, () => paperGrounds(theme, variant), absoluteInk(theme));
+
+/**
+ * The two action buttons while they are off, in the range the theme declares for a disabled label: on MUI's disabled fill
+ * and on the bare paper. A destructive dialog's paper is its own tint, any other the theme's, whatever `Box` it was opened from.
+ */
+export function dialogOffInks(theme: Theme, variant: Variant) {
+  const on = variant === 'destructive' ? paperGrounds(theme, variant) : [theme.palette.background.paper];
+  return {
+    '& > .MuiButton-contained.Mui-disabled': { color: disabledInk(theme, { filled: true, on }) },
+    '& > .MuiButton-outlined.Mui-disabled': { color: disabledInk(theme, { on }) },
+  };
+}
 
 /** The lowest ratio the X makes over the paper, under its hover wash, and under its own focus ripple on top. */
 const worstClose = (theme: Theme, grounds: readonly string[]) => (ink: string): number => {

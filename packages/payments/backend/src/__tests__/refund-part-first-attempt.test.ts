@@ -148,10 +148,10 @@ describe('two parts that crossed and both gave their attempt back', () => {
 });
 
 describe('what a first attempt costs', () => {
-  it('a whole charge: one cancel, no read, no write', async () => {
+  it('a whole charge: its row and claim are stored before the cancel, its end after it, and nothing is read', async () => {
     const w = world();
     expect(await w.retrier.firstAttempt(WHOLE)).toMatchObject({ kind: 'REFUNDED' });
-    expect(w.calls).toEqual(['refund']);
+    expect(w.calls).toEqual(['insert', 'refund', 'saveIf']);
     w.calls.length = 0;
     await w.retrier.press(WHOLE);
     expect(w.calls).not.toContain('findByReference');

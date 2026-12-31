@@ -108,5 +108,8 @@ export const roleDial = (percent: number, fill: string, rest: string): string =>
   return `conic-gradient(${fill} 0deg ${end}, ${rest} ${end} 360deg)`;
 };
 
+/** The role's own fill let through at `strength`, whatever the theme solved: what a part painted before the tokens existed. */
+export const roleTint = ({ main }: PaintedRole, strength: number): string => alpha(main, strength);
+
 /** The role's glow round a control: decoration. It marks no focus on its own, so a focused control draws a {@link roleMark} line too. */
 export const roleHalo = (role: PaintedRole, strength: number): string => alpha(solvedOf(role)?.mark ?? role.main, strength);

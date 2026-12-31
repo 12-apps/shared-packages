@@ -4,6 +4,7 @@ import { Animated, Easing, View, type ScrollView, type ViewStyle } from 'react-n
 import type { SidebarVariant } from './Sidebar.base';
 import {
   contentEdge,
+  GLASS_PAPER,
   isFraction,
   SIDEBAR_FLOATING,
   SIDEBAR_GLASS,
@@ -121,7 +122,7 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
       style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), widthStyle, style]}
     >
       <OverlayScope when={variant === 'floating'} inPage>
-        <OnPage off={variant === 'collapsible'} veil={variant === 'glass'}>{inText(children)}</OnPage>
+        <OnPage off={variant === 'collapsible' || variant === 'glass'} paper={variant === 'glass' ? GLASS_PAPER : undefined}>{inText(children)}</OnPage>
       </OverlayScope>
     </Animated.View>
   );

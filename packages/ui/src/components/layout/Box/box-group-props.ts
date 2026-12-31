@@ -7,6 +7,8 @@ export interface BoxHover {
   bg?: BoxBackground;
   /** The colour of the border the box has; it adds none. */
   borderColor?: BoxBorderColor;
+  /** The box drawn 3px higher, over the theme's shadow 3 in place of its own `shadow`; nothing around it moves. `transition="lift"` eases it. With less motion asked for, the shadow alone. */
+  lift?: boolean;
 }
 
 /** WHAT A BOX SAYS ABOUT THE POINTER OVER IT, ABOUT ITS CHILDREN AS A GROUP, AND ABOUT THE WORDS INSIDE. */

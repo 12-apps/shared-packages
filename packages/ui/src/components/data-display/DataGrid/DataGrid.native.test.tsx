@@ -21,6 +21,7 @@ import { layoutGridColumns } from './DataGrid.layout';
 import {
   GRID_CONTROL_COLUMN_WIDTH,
   GRID_PINNED_ACCENT_WIDTH,
+  GRID_PLACEHOLDER_HEIGHT,
   GRID_ROW_HEIGHT,
   GRID_VIRTUAL_ROWS_IN_VIEW,
 } from './DataGrid.metrics';
@@ -197,6 +198,13 @@ describe('native DataGrid', () => {
     rerender({ loading: false, rows: [], emptyState: 'Nada ainda' });
     expect(screen.getByTestId('datagrid').textContent).toBe('Nada ainda');
     expect(screen.getByTestId('datagrid').getAttribute('aria-label')).toBe(EN_US_DATA_GRID_COPY.gridLabel);
+  });
+
+  it('grows with a tall empty state, and never draws under its least height', () => {
+    draw({ rows: [], emptyState: 'Nada ainda' });
+    const { style } = screen.getByTestId('datagrid');
+    expect(Number.parseFloat(style.minHeight)).toBeCloseTo(GRID_PLACEHOLDER_HEIGHT * factor);
+    expect(style.height).toBe('');
   });
 
   it('draws header and body cells of a column at the same width, after the control columns', () => {

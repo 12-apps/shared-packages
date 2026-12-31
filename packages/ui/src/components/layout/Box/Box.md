@@ -30,7 +30,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `wrap` | `boolean` | `flexWrap: wrap` |
 | `flow` | `inline` `block` `none` | how the box sits among what is around it: in the line of text, on a line of its own, or [no box at all](#in-the-line-on-its-own-line-or-no-box) |
 | `plain` | `boolean` | on `component="ul"`, `"ol"`, `"dl"` or `"fieldset"`: without the bullets, margin, padding and border the browser gives it; a list is [still announced as one](#a-list-without-its-look) |
-| `hover` | `{ bg, borderColor }` | the ground and the border while [a pointer is over the box](#under-the-pointer) |
+| `hover` | `{ bg, borderColor, lift }` | the ground, the border and a [lift](#lifted-under-the-pointer) while [a pointer is over the box](#under-the-pointer) |
 | `divided` | `boolean` | on a flex box: the theme's divider [between the children](#the-children-as-a-group) |
 | `share` | `equal` `natural` | on a flex box: how [the children share its room](#the-children-as-a-group) |
 | `hideWhenEmpty` | `boolean` | with nothing drawn inside, the box [takes no room](#the-children-as-a-group) and no gap of its parent |
@@ -45,6 +45,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
 | `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `divider` `white` `always-light` `soft-success` `soft-warning` `soft-danger` `soft-info` or a palette slot | a surface, or the slot's `main`; `soft-<signal>` is the host's soft ground for that signal (see [below](#a-soft-ground)); `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `divider` is the theme's divider colour as a ground, so the `gap` between children (and an empty cell) reads as a line; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
+| `corners` | `{ topLeft, topRight, bottomRight, bottomLeft }`, each a step of the scale or a `number` | the corners that differ from `radius`, in px, as in a [speech bubble](#one-corner-that-differs); one left out keeps the `radius` |
 | `component` | an element name | what the box is on the web; see [`component`](#component) |
 | `tint` | `{ color: palette slot, 'text' or 'text-secondary', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`, the secondary ink for `text-secondary`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
@@ -54,7 +55,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text`, `text-secondary` and `text-disabled`; ignored on `divider`, `field`, `on-sunken` (a host's value may carry its own alpha) and `transparent`, without `bordered`, and on `outline` and `focusRing` |
 | `borderWidth` | `0` `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`). `0` takes off the border the browser gives a `BoxButton`, in forced colours too, where a `transparent` one shows |
 | `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
-| `transition` | `'colors'` `'spacing'` `'filter'` | one named 200ms ease on the web: `colors` eases the border and ground colours, `spacing` the padding, `filter` the `grayscale`; written only under `prefers-reduced-motion: no-preference`, so a person who asked for less motion gets the end state at once, as native always does |
+| `transition` | `'colors'` `'spacing'` `'filter'` `'lift'` | one named 200ms ease on the web: `colors` eases the border and ground colours, `spacing` the padding, `filter` the `grayscale`, `lift` the colours, the shadow and the rise of [`hover.lift`](#lifted-under-the-pointer); written only under `prefers-reduced-motion: no-preference`, so a person who asked for less motion gets the end state at once, as native always does |
 | `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
 | `grayscale` | `boolean` `'faded'` | `true`: the box and its content in greys (`filter: grayscale(1)`), for a screen whose live data has stopped; never faded, and native draws it unchanged. `'faded'`: 0.6 grey at 0.4 opacity in one filter, for what is out of reach for now; it takes the place of `inert`'s dim, and native draws the opacity alone (NATIVE-NOTES) |
 | `shadow` | `xs` `sm` `md-faint` `md-soft` `md` `md-strong` | a shadow straight down in the theme's black, following the `radius`: `xs` 0 1px 2px at 0.05, `sm` 0 1px 4px at 0.2, and 0 2px 8px at 0.08, 0.2, 0.22 and 0.25. A `doneRing` plays over it. None by default |
@@ -86,7 +87,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `hidden` | `boolean` | not drawn and out of the accessibility tree, and still mounted, so what it holds keeps its state for when it shows again (the other half of a choice). Web: the `hidden` attribute and `display: none`; native: `display: 'none'`, `aria-hidden`, `importantForAccessibility` and `accessibilityElementsHidden`. In a grid a hidden item takes no cell |
 | `focusable` | `boolean` | a place the screen moves the focus to from code (`ref.current.focus()`), such as a refused save's message: never a Tab stop and no focus ring, since it is a place to land, not a control. Web: `tabIndex={-1}` and no outline on `:focus`; native: `tabIndex={-1}`, not `accessible`, so the controls it holds stay their own screen-reader elements |
 | `scrollMarginTop` | `number` | how far below the scroller's top edge a box brought into view from code (`revealKey`, or the web's `ref.current.scrollIntoView()`) stops, in spacing units like `mt`, such as a refused write's message at the top of a dialog. Web: `scroll-margin-top`; native: what `revealKey` keeps over the box |
-| `revealKey` | `string \| number` | brings the box into view in the scroller around it when it is first drawn with a key and each time the key changes, by only as much as it needs: a refused write's message at the top of a scrolled dialog. The same key moves nothing, so pass a count of the attempts, not the words. A box fully in view, or with no scroller round it, moves nothing; the focus stays where it is. Web: the browser's `scrollIntoView({ block: 'nearest' })`, at once; native: the reveal a refused form uses for its fields, clear of the keyboard |
+| `revealKey` | `string \| number` `{ key, align? }` | brings the box into view in the scroller around it when it is first drawn with a key and each time the key changes, by only as much as it needs: a refused write's message at the top of a scrolled dialog. The same key moves nothing, so pass a count of the attempts, not the words. A box fully in view, or with no scroller round it, moves nothing; the focus stays where it is. Web: the browser's `scrollIntoView({ block: 'nearest' })`, at once; native: the reveal a refused form uses for its fields, clear of the keyboard. `{ key, align: 'start' }` puts the box's top at the scroller's top edge instead (`scrollMarginTop` below it), in view or not: a row the screen comes back to, whose content has to be seen and not only its head. A new `align` with the same key moves nothing |
+| `scrollMarginBottom` | `number` | the same room under the box, for one that stands above a bar over the scroller's foot: it stops that far above the bottom edge, and a box closer to it than that is moved. Web: `scroll-margin-bottom`; native: what `revealKey` keeps under the box |
 | `controlsScrollMargin` | `{ top?, bottom? }` | the same room for every control INSIDE the box, when the focus brings one into view: [under a bar that sticks](#under-a-bar-that-sticks), Tab never stops on a button behind it. Each side in spacing units or a CSS expression; a control's own `scrollMarginTop` wins. Native: nothing |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 
@@ -393,8 +395,13 @@ A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 - A `Text` that states `lines` or `preserveLines` ignores the box's `noWrap`.
 - A bare string is not a `Text`: `text` does not reach it. Write the words in a
   `Text`.
+- **`wrapAnywhere` is the exception.** The web box also writes it as its own
+  `overflow-wrap`, which CSS hands down to everything inside: a bare string, a widget
+  the screen is given, a part of this package. A `Text`, a `Paragraph` or a box inside
+  that states `wrapAnywhere={false}` keeps its words whole, inside a part of this
+  package too. Native breaks a long word anywhere already.
 
-**It reaches your own words, never the inside of a part of this package.** The label
+**It reaches your own words, never the inside of a part of this package** (but for `wrapAnywhere`, above). The label
 of a `Button`, the message of an `Alert`, a dialog opened from inside the box: each
 draws as it does anywhere else. A `Text` you hand to a part follows the part:
 
@@ -570,6 +577,25 @@ has: with no `bordered` it draws nothing. Add `transition="colors"` to ease it.
 A touch never turns it on, so a tap leaves no colour behind. On native it needs a
 platform with a pointer (react-native-web, a tablet with a mouse).
 
+### Lifted under the pointer
+
+```tsx
+<Box bg="paper" bordered radius="lg" transition="lift" hover={{ borderColor: 'primary', lift: true }}>…</Box>
+```
+
+`lift` draws the box 3px higher, over the theme's shadow 3 in place of its own
+`shadow`. Nothing around it moves. `transition="lift"` eases the rise and the
+shadow with the colours. A person who asked for less motion sees the shadow and
+no movement. A `doneRing` or a `halo` on the box plays on over it.
+
+On the web a strip under the lifted box keeps a pointer on its last px over it, so
+the box does not drop and rise again. A box that clips or scrolls has no such
+strip (`overflow="hidden"`, `overflowX`, `overflowY`, `scroll`): there a pointer
+resting on the last 3px makes it drop and rise again and again. Give the box
+`position="relative"` when it has an absolute child: without it, the lifted box
+becomes the frame that child is placed against, and the child shifts. With
+`flow="inline"` or `flow="none"` the box does not rise; leave `lift` out of it.
+
 ## The children as a group
 
 ```tsx
@@ -635,6 +661,17 @@ A number is px. Each other corner has its own spelling:
 | `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
 | `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
 | `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
+
+### One corner that differs
+
+```tsx
+<Box bg="hover" bordered radius={16} corners={{ bottomLeft: 4 }}>…</Box>
+```
+
+`corners` names the ones that differ from `radius`, each a step of the scale or px; the spellings above are
+for `radius` only. A `halo` and a `doneRing` follow the corners on the web, and the `radius` alone on native.
+A filled child stays square over the corners, as over a plain `radius`, unless the box has `overflow="hidden"`; a
+box with that and `hover.lift` is one that [clips](#lifted-under-the-pointer), with no strip under it.
 
 ## A gap in rem
 

@@ -69,7 +69,11 @@ export function TenderChoice<T extends string>({
   );
 }
 
-/** A picked tender: its amount, typed or shared, and the one control that lets a typed amount go. */
+/**
+ * A picked tender: its amount, typed or shared, and the one control that lets a
+ * typed amount go. Its captions take the body ink, as on the web: `Text` holds
+ * the muted one on the plain surfaces, and the card lays a wash over them.
+ */
 export function PickedTender<T extends string>({
   tender,
   headingStacksBelow,
@@ -179,7 +183,7 @@ function Amount({
         />
       </AmountRow>
       {hint === null ? null : (
-        <Text variant="caption" fade={false} color="secondary">
+        <Text variant="caption" fade={false} color="neutral">
           {hint}
         </Text>
       )}
@@ -230,7 +234,7 @@ function AmountRow({ sign, children }: { sign: string; children: ReactNode }) {
     <Box container="tender-amount" minWidth={0}>
       <Box direction="row" gap={0.5} minWidth={0} below={{ width: NARROW_CARD, container: 'tender-amount', direction: 'column' }}>
         <Box direction="column" justify="center" shrink={0}>
-          <Text variant="caption" fade={false} color="secondary">
+          <Text variant="caption" fade={false} color="neutral">
             {sign}
           </Text>
         </Box>

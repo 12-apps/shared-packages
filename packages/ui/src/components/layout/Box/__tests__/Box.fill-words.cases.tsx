@@ -28,17 +28,20 @@ const groundUnder = (element: Element): string => {
   return layers.reduceRight((under, layer) => (shareOf(layer) >= 1 ? layer : blend(under, alpha(layer, 1), shareOf(layer))), '#ffffff');
 };
 
+/** A `:where()` and what it asks, a `:not()` of its own included. */
+const WHERE = /:where\(((?:[^()]|\([^()]*\))*)\)/gu;
+
 /** A selector's weight: its ids, then its classes, attributes and states, then its tags; `:not()` weighs what it names. */
 const weightOf = (selector: string): number => {
-  const named = selector.replaceAll(/:where\([^)]*\)/gu, '').replaceAll(/:(?:not|is)\(/gu, ' ');
+  const named = selector.replaceAll(WHERE, '').replaceAll(/:(?:not|is)\(/gu, ' ');
   const count = (pattern: RegExp): number => named.match(pattern)?.length ?? 0;
   return count(/#[\w-]+/gu) * 1e6 + count(/\.[\w-]+|\[[^\]]*\]|:[\w-]+/gu) * 1e3 + count(/(?<![\w.#:[-])[a-z][\w-]*/gu);
 };
 
-/** Whether `element` is one `selector` names: never for a selector jsdom cannot read. */
+/** Whether `element` is one `selector` names: never for a selector jsdom cannot read. It says no to every `:not()` inside a `:where()`, so what the `:where()` asks is asked without it. */
 const isNamedBy = (element: Element, selector: string): boolean => {
   try {
-    return element.matches(selector);
+    return element.matches(selector.replaceAll(WHERE, (whole, asked: string) => (/^[.:][^\s,]*$/u.test(asked) ? asked : whole)));
   } catch {
     return false;
   }
@@ -103,12 +106,14 @@ interface Renderer {
   words: number;
   /** The parts that paint the page's paper under their words. */
   papers: Readonly<Record<string, React.ReactElement>>;
+  /** The words of {@link papers} held on the fill as their see-through paper lets it show. The part's own tests judge them. */
+  heldThrough?: Readonly<Record<string, RegExp>>;
   /** Papers a host paints itself, in `color`, each with a `Box bg="paper"` inside: a plain word (web), a `Text` and a quiet `Text`. */
   foreign: Readonly<Record<string, (color: string) => React.ReactElement>>;
 }
 
 /** A word inside a filled `Box` reads at the theme's number, and a part that paints its own paper in there keeps its own words (FUT-8028). */
-export function fillWordsCases({ name, boxed, labels, words, papers, foreign }: Renderer): void {
+export function fillWordsCases({ name, boxed, labels, words, papers, heldThrough, foreign }: Renderer): void {
   const drawnFor = (theme: UiTheme, children: React.ReactNode, fill?: Fill): Word[] => {
     const words = wordsIn(render(boxed(theme, children, fill)).getByTestId('box'));
     cleanup();
@@ -131,7 +136,9 @@ export function fillWordsCases({ name, boxed, labels, words, papers, foreign }: 
         const theme = createUiTheme({ mode, palette: { primary } });
         const onFill = drawnFor(theme, papers[part], { bg: 'primary' });
         expect(onFill.length).toBeGreaterThan(0);
-        expect(inksOf(onFill), `${mode}, ${primary}`).toEqual(inksOf(drawnFor(theme, papers[part])));
+        const own = (words: readonly Word[]): string[] => inksOf(words.filter(({ text }) => !heldThrough?.[part]?.test(text)));
+        expect(own(onFill).length).toBeGreaterThan(0);
+        expect(own(onFill), `${mode}, ${primary}`).toEqual(own(drawnFor(theme, papers[part])));
       }
     });
 

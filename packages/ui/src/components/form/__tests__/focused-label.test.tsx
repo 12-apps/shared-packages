@@ -131,8 +131,8 @@ describe.each<[string, ReactElement]>([
   });
 });
 
-/** The fields that paint opaque paper when focused, so their label stands half on it: judged on both halves below. */
-const FROSTED = ['PhoneInput glass', 'address field, glass'];
+/** The fields that paint a pane of paper when focused, so their label stands half on it: judged on both halves below. */
+const FROSTED = ['Input glass', 'PhoneInput glass', 'address field, glass'];
 
 /** The most one ink reaches on every ground at once: a brand's fill stays as typed, and a middle one leaves no room for 7. */
 const best = (grounds: string[]): number => Math.max(...['#000', '#fff'].map((ink) => Math.min(...grounds.map((ground) => exactSeen(ink, ground)))));

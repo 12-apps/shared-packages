@@ -43,10 +43,11 @@ const isNoPaper = ({ variant, accent, surface }: Pick<CardBaseProps, 'variant' |
 
 const GLASS_SHARES = Object.values(CARD_GLASS.backgroundAlpha);
 
-/** What a card paints under its words, for `OnPage`: its paper, a see-through one, a section's wash, or a gradient it does not describe. */
-export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>, mode: 'light' | 'dark'): PartPaint => ({
+/** What a card paints under its words, for `OnPage`: its paper, a see-through one, a section's wash, or a gradient, whose words stay as typed and whose `stops` a control's label is calculated on. */
+export const cardGround = (card: Pick<CardBaseProps, 'variant' | 'accent' | 'surface'>, mode: 'light' | 'dark', stops: readonly string[]): PartPaint => ({
   veil: isNoPaper(card),
   paper: card.variant === 'glass' && !card.accent ? GLASS_SHARES : undefined,
   layers: card.variant === 'section' && !card.accent ? [Object.values(CARD_SECTION_BACKGROUND[mode])] : undefined,
   fill: card.variant === 'gradient' && !card.accent,
+  stops: card.variant === 'gradient' && !card.accent ? stops : undefined,
 });

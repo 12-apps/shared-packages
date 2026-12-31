@@ -4,7 +4,12 @@
  * exported from `@12-apps/tenant` and `@12-apps/tenant/server`.
  */
 import { TenantConfigError } from '../validate';
-import { createDnsChecks, validateDnsChecksConfig, type TenantDomainDnsChecks, type TenantDomainDnsChecksConfig } from './checks';
+import {
+  createDnsChecks,
+  validateDnsChecksConfig,
+  type TenantDomainDnsChecksConfig,
+  type TenantDomainDnsChecksWithOwnership,
+} from './checks';
 import { createTenantDomains, validateDomainPorts, type TenantDomains } from './engine';
 import type { TenantDomainPort, TenantDomainQuota } from './port';
 import { createTlsAsk, validateTlsConfig, type TenantDomainTlsAnswer, type TenantDomainTlsConfig } from './tls';
@@ -12,6 +17,7 @@ import { createTlsAsk, validateTlsConfig, type TenantDomainTlsAnswer, type Tenan
 export {
   createDnsChecks,
   type TenantDomainDnsChecks,
+  type TenantDomainDnsChecksWithOwnership,
   type TenantDomainDnsChecksConfig,
 } from './checks';
 export {
@@ -27,9 +33,12 @@ export {
   TENANT_DOMAIN_PORT_METHODS,
   TENANT_DOMAIN_QUOTA_METHODS,
   TENANT_DOMAIN_RESOLVER_METHODS,
+  type TenantDomainCheckOutcome,
+  type TenantDomainOwnership,
   type TenantDomainPort,
   type TenantDomainQuota,
   type TenantDomainResolver,
+  type TxtPresence,
 } from './port';
 export { createTlsAsk, type TenantDomainTls, type TenantDomainTlsAnswer, type TenantDomainTlsConfig } from './tls';
 
@@ -43,7 +52,7 @@ export interface TenantDomainsServerConfig<Tx = unknown> {
 
 /** `tenant.domains`: the engine's `run`, the DNS checks, and the TLS ask. */
 export interface ApiTenantDomains extends TenantDomains {
-  dns: TenantDomainDnsChecks;
+  dns: TenantDomainDnsChecksWithOwnership;
   ask(hostname: string): Promise<TenantDomainTlsAnswer>;
 }
 

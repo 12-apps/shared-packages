@@ -9,6 +9,7 @@ import {
   roleEdge,
   roleLine,
   roleSelectedWord,
+  roleTint,
   roleWash,
   roleWord,
   roleWordOnWash,
@@ -83,7 +84,7 @@ export const labelMark = (theme: LabelTheme, paint: LabelPaint, error: PaintedRo
 export const labelEdge = (theme: LabelTheme, paint: LabelPaint): string => {
   const { role, disabled } = paint;
   const share = LABEL_ALPHA.outline;
-  if (role) return edgeOnPaint(theme, roleEdge(theme, role, share), [], glassOf({ color: role.main, share }));
+  if (role) return edgeOnPaint(theme, roleEdge(theme, role, share), [], roleTint(role, share));
   const line = labelTint(theme, paint, share);
   return disabled ? line : edgeOnPaint(theme, line);
 };

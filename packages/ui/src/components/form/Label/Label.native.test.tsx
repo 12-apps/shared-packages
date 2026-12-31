@@ -412,7 +412,7 @@ describe('Label (native): how it is drawn', () => {
   });
 
   it.each([4.5, 7])('holds the word of a filled label on its own tint, text at %s', (text) => {
-    const look = { variant: 'filled', size: 'md', weight: 'medium', transform: 'none', align: 'left', error: false, disabled: false, glow: false } as const;
+    const look = { variant: 'filled', size: 'md', weight: 'medium', transform: 'none', align: 'left', error: false, disabled: false, glow: false, pulse: false } as const;
     for (const mode of ['light', 'dark'] as const) {
       const held = createUiTheme({ mode, contrast: { text }, palette: { primary: '#6366f1', secondary: '#8b5cf6' } });
       const { paper, default: page } = held.palette.background;

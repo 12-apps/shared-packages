@@ -59,6 +59,8 @@ fillWordsCases({
     Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'By phone', timestamp: '10:00' }]} />,
     ToggleGroup: <ToggleGroup look="framed" options={OPTIONS} value="a" />,
   },
+  // The pill's word and the tips.
+  heldThrough: { PasswordStrength: /^(?:Muito fraca$|•)/u },
   foreign: {
     'a View': (color) => <View style={{ backgroundColor: color }}>{ON_PAPER}</View>,
   },

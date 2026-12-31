@@ -29,6 +29,7 @@ describe.each(MODES)('SettingsStatusMarker (native, %s)', (mode) => {
     ['ok', '8px', (p: ReturnType<typeof createUiTheme>['palette']) => p.success.main],
     ['off', '8px', (p: ReturnType<typeof createUiTheme>['palette']) => p.text.disabled],
     ['attention', '10px', (p: ReturnType<typeof createUiTheme>['palette']) => p.warning.main],
+    ['down', '10px', (p: ReturnType<typeof createUiTheme>['palette']) => p.danger.main],
   ] as const)('draws %s as a filled %s dot', (status, size, color) => {
     draw(<SettingsStatusMarker status={status} testId="m" />, mode);
     const mark = markOf('m');
@@ -62,6 +63,23 @@ describe.each(MODES)('SettingsStatusMarker (native, %s)', (mode) => {
     for (const ground of [paper, blend(paper, palette.warning.main, 0.08), blend(paper, palette.primary.main, 0.18)]) {
       expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(STATUS_WORD_MIN_CONTRAST);
     }
+  });
+
+  it('inks the down word in the red, at 4.5:1 or better on the panel, the down chip and the selected row', () => {
+    draw(<SettingsStatusWord text="Parou" tone="error" testId="w" />, mode);
+    const { palette } = createUiTheme({ mode });
+    const { paper } = palette.background;
+    const ink = getComputedStyle(screen.getByTestId('w')).color;
+    expect(ink).toBe(css(statusWordStyle(createUiTheme({ mode }), 'error').color as string));
+    expect(ink).not.toBe(css(statusWordStyle(createUiTheme({ mode })).color as string));
+    for (const ground of [paper, blend(paper, palette.danger.main, 0.08), blend(paper, palette.primary.main, 0.18)]) {
+      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(STATUS_WORD_MIN_CONTRAST);
+    }
+  });
+
+  it('names a down marker by its label, as an image', () => {
+    draw(<SettingsStatusMarker status="down" label="Parou: o domínio não responde" testId="m" />, mode);
+    expect(screen.getByRole('img', { name: 'Parou: o domínio não responde' })).toBe(screen.getByTestId('m'));
   });
 });
 

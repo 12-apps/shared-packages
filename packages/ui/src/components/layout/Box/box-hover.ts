@@ -24,15 +24,16 @@ interface PointerHandlers {
  * inside is worked out from the ground, so both change on one signal. A finger
  * is no pointer that hovers: a tap never turns it on, so it is never left on.
  */
-export function useHover<P extends BoxBaseProps>(props: P, own: PointerHandlers): [P, PointerHandlers?] {
+export function useHover<P extends BoxBaseProps>(props: P, own: PointerHandlers): [shown: P, pointer: PointerHandlers | undefined, lifted: boolean] {
   const [over, setOver] = React.useState(false);
   if (!props.hover) {
     if (over) setOver(false);
-    return [props];
+    return [props, undefined, false];
   }
   const hears = (name: keyof PointerHandlers, on: boolean) => (event: PointerSignal) => {
     setOver(on && event.nativeEvent.pointerType !== 'touch');
     own[name]?.(event);
   };
-  return [over ? hoveredProps(props) : props, { onPointerEnter: hears('onPointerEnter', true), onPointerLeave: hears('onPointerLeave', false) }];
+  const pointer = { onPointerEnter: hears('onPointerEnter', true), onPointerLeave: hears('onPointerLeave', false) };
+  return [over ? hoveredProps(props) : props, pointer, over && props.hover.lift === true];
 }
