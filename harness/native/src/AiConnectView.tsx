@@ -40,6 +40,12 @@ const progress = (featureKey: string, status: OnboardingStatus, step: string | n
 
 const connected = (host: AiConnection['host'], clientName: string): AiConnection => ({ clientName, host, lastActiveAt: new Date() });
 
+/** The hosts, `host` with a plugin's address when the step is the one-click `install` only such a host has. */
+const hostsAt = (step: string | null, host: string) =>
+  PT_BR_AI_HOST_GUIDES('Loja').map((one) =>
+    step === 'install' && one.id === host ? { ...one, pluginUrl: 'https://plugins.example/loja' } : one,
+  );
+
 /**
  * The connect flow of `@12-apps/mcp/react` (FUT-7313) at one step of `host`'s
  * path, or from the start. `done` is the finished flow, over the board.
@@ -59,7 +65,7 @@ export function AiConnectView({ step, host }: { step: string | null; host: strin
       initialState={state}
       connections={connections}
       featureKey="assistants"
-      hosts={PT_BR_AI_HOST_GUIDES('Loja')}
+      hosts={hostsAt(step, host)}
       capabilities={PT_BR_AI_CAPABILITIES}
       permissionModel="O assistente vê só o que você vê."
       copy={PT_BR_MCP_AI_COPY}

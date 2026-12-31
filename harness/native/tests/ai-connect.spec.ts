@@ -24,6 +24,7 @@ const STEPS = [
   ['&step=configure', 'ai-configure-step'],
   ['&step=connect', 'ai-connect-step'],
   ['&step=enable-dev-mode&host=chatgpt', 'ai-stage-enable-dev-mode'],
+  ['&step=install', 'ai-install-step'],
   ['&step=confirm', 'ai-confirm-waiting'],
 ] as const;
 
@@ -53,7 +54,9 @@ for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as 
   });
 }
 
-test('an owner walks from the landing to a connected assistant', async ({ page }) => {
+test('an owner walks from the landing to a connected assistant', async ({ page, context }) => {
+  // The flow goes on once the address is copied, and a headless shell refuses that by default.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const errors = await open(page, 'view=ai-connect', 'ai-landing');
   await page.getByTestId('ai-landing-start').click();
   await page.getByTestId('ai-host-card-claude').click();
