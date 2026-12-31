@@ -225,8 +225,9 @@ export function GuidedSection({
       )}
 
       {devReset && (
-        <Box direction="row" justify="center" pt={2} bordered="top">
+        <Box direction="column" align="center" pt={2} bordered="top">
           <Button
+            wrapLabel
             variant="ghost"
             size="sm"
             onClick={reset}

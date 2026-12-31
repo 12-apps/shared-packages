@@ -54,6 +54,37 @@ for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as 
   });
 }
 
+/** Doubles every text drawn, as a phone does whose font size is at its largest. */
+const doubleText = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const texts = Array.from(document.querySelectorAll<HTMLElement>('[dir="auto"]'));
+    const sizes = texts.map((one) => [getComputedStyle(one).fontSize, getComputedStyle(one).lineHeight].map(Number.parseFloat));
+    texts.forEach((one, index) => {
+      const [font = 0, line = 0] = sizes[index] ?? [];
+      one.style.setProperty('font-size', `${font * 2}px`, 'important');
+      one.style.setProperty('line-height', `${line * 2}px`, 'important');
+    });
+  });
+
+for (const [query, id] of [
+  ['view=ai-connect&step=copy', 'ai-copy-endpoint'],
+  ['view=ai-connect&step=connect', 'ai-copy-prompt'],
+  ['view=ai-connect&step=install', 'ai-install-open'],
+  ['view=ai-connect&step=enable-dev-mode&host=chatgpt', 'ai-stage-link-enable-dev-mode'],
+  ['view=guided-onboarding', 'guided-dev-reset'],
+] as const) {
+  test(`${id} keeps its whole label on a 320 px screen with the text doubled`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await open(page, query, id);
+    await doubleText(page);
+    const box = await page.getByTestId(id).boundingBox();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(320);
+    const cut = await page.getByTestId(id).locator('[dir="auto"]').evaluateAll((all) => all.some((one) => one.scrollWidth > one.clientWidth + 1));
+    expect(cut).toBe(false);
+  });
+}
+
 test('an owner walks from the landing to a connected assistant', async ({ page, context }) => {
   // The flow goes on once the address is copied, and a headless shell refuses that by default.
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);

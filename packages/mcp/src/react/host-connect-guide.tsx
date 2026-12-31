@@ -40,7 +40,8 @@ export function OpenPageButton({
   dataTestId: string;
 }): React.JSX.Element {
   return (
-    <Box direction="row">
+    // A column caps the button at its own width, so on a phone a long label wraps; a row would let it run off.
+    <Box direction="column" align="start">
       <Link
         external
         to={url}
@@ -92,8 +93,8 @@ export function EndpointCopyBlock({
       <Box mt={1}>
         <McpEndpointUrl url={endpointUrl} copyable={false} />
       </Box>
-      <Box mt={1.5} direction="row">
-        <Button icon={copyIcon(copied)} onClick={handleClick} dataTestId="ai-copy-endpoint">
+      <Box mt={1.5} direction="column" align="start">
+        <Button wrapLabel icon={copyIcon(copied)} onClick={handleClick} dataTestId="ai-copy-endpoint">
           {copied ? flowCopy.copied : flowCopy.copyUrl}
         </Button>
       </Box>
@@ -137,8 +138,8 @@ export function PromptCopyBlock({
           {message}
         </Text>
       </Box>
-      <Box mt={1.5} direction="row">
-        <Button icon={copyIcon(copied)} onClick={handleClick} dataTestId="ai-copy-prompt">
+      <Box mt={1.5} direction="column" align="start">
+        <Button wrapLabel icon={copyIcon(copied)} onClick={handleClick} dataTestId="ai-copy-prompt">
           {copied ? flowCopy.copied : flowCopy.copyMessage}
         </Button>
       </Box>
