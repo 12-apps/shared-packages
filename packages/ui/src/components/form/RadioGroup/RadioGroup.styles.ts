@@ -59,16 +59,20 @@ export interface SurfaceFlags {
 export const cardColours = (theme: Theme, { selected, customColor, customSize, glass, gradient }: SurfaceFlags): RadioCardColours =>
   radioCard(theme, { ...controlRole(theme, customColor), selected, compact: isCompactCard(customSize), glass, gradient });
 
-/** Where a word of the group stands: `cards` is the colour of a group of roomy cards. */
+/** Where a word of the group stands: `cards` is the colour of a group of roomy cards, `pills` of one of buttons. */
 export interface GroupWord {
   glass?: boolean;
   error?: boolean;
   cards?: string;
+  pills?: string;
   glow?: boolean;
 }
 
-export const groupWord = (theme: Theme, quiet: 'primary' | 'secondary', { glass, error, cards, glow }: GroupWord): string =>
-  radioWord(theme, error ? 'error' : quiet, { glass, card: cards === undefined ? undefined : { ...controlRole(theme, cards), glow } });
+export const groupWord = (theme: Theme, quiet: 'primary' | 'secondary', { glass, error, cards, pills, glow }: GroupWord): string => {
+  const card = cards === undefined ? undefined : { ...controlRole(theme, cards), glow };
+  const pill = pills === undefined ? undefined : { ...controlRole(theme, pills), pill: true };
+  return radioWord(theme, error ? 'error' : quiet, { glass, card: card ?? pill });
+};
 
 export const formLabelSx = (theme: Theme, where: GroupWord): CSSObject => {
   const { glass } = where;

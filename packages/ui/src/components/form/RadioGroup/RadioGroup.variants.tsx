@@ -27,7 +27,7 @@ import { muiSize } from '../../../tokens/vocabulary';
 import type { RadioProps } from '@mui/material/Radio/index.js';
 
 const StyledFormLabel = styled(FormLabel, {
-  shouldForwardProp: (prop) => !['glass', 'error', 'cards', 'glow'].includes(prop as string),
+  shouldForwardProp: (prop) => !['glass', 'error', 'cards', 'pills', 'glow'].includes(prop as string),
 })<GroupWord>(({ theme, ...where }) => ({
   ...formLabelSx(theme, where),
 }));

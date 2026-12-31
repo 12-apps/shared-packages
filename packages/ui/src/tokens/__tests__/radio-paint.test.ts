@@ -147,6 +147,16 @@ describe('a word on a tint over a mid-tone box', () => {
   // What Chromium paints: `warning` at .08 over the box, one step under the blend.
   const pixel = 'rgb(32, 159, 133)';
 
+  it('keeps its number in the halo of a pill under a pointer', () => {
+    const indigo = '#6366F1';
+    const day = createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { primary: { main: indigo } } });
+    const onIndigo = paintedBy(createTheme(muiThemeOptionsFrom(day)), { own: [indigo] });
+    // What Chromium paints where the group's label stands above a `danger` pill under a pointer.
+    const lit = 'rgb(100, 100, 237)';
+    const word = radioWord(onIndigo, 'primary', { card: { ...controlRole(onIndigo, 'danger'), pill: true } });
+    expect(least(word, [lit])).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('reads on the pixel a chosen row is painted in, not only on the blend', () => {
     const { on } = radioRow(theme, controlRole(theme, 'warning'), true);
     expect(getContrastRatio(on.word, pixel)).toBeGreaterThanOrEqual(4.5);

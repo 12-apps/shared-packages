@@ -69,11 +69,12 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
 
   const Variant = VARIANTS[variant] ?? DefaultRadios;
   const cards = variant === 'cards' && !isCompactCard(size) ? color : undefined;
+  const pills = variant === 'buttons' ? color : undefined;
 
   return (
     <Box ref={root} data-testid={dataTestId} sx={columns !== undefined && hasLongLabel(options) ? COLUMNS_CONTAINER : undefined}>
       {label && (
-        <GroupLabel glass={glassLabel} error={error} cards={cards} glow={glow} dataTestId={dataTestId}>
+        <GroupLabel glass={glassLabel} error={error} cards={cards} pills={pills} glow={glow} dataTestId={dataTestId}>
           {label}
         </GroupLabel>
       )}
@@ -102,7 +103,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
       {helperText && (
         <FormHelperText
           error={error}
-          sx={(theme) => ({ mt: 1, '&, &.Mui-error': { color: groupWord(theme, 'secondary', { error, cards, glow }) } })}
+          sx={(theme) => ({ mt: 1, '&, &.Mui-error': { color: groupWord(theme, 'secondary', { error, cards, pills, glow }) } })}
           data-testid={testId(dataTestId, 'helper-text')}
         >
           {helperText}

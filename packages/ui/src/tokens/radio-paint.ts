@@ -82,9 +82,10 @@ const settled = (theme: RadioTheme, ink: string, all: readonly string[], rest: r
   return isRead(theme, onAll, all) ? onAll : wordOn(theme, ink, rest);
 };
 
-/** The colour of a group of roomy cards, and whether the chosen one glows. */
+/** The colour of a group of roomy cards, and whether the chosen one glows; or (`pill`) of a group of pills. */
 export interface BesideCard extends ControlRole {
   glow?: boolean;
+  pill?: boolean;
 }
 
 /**
@@ -103,9 +104,11 @@ const underPointer = (theme: RadioTheme, ink: string, hovered: readonly string[]
 
 /**
  * What a roomy card makes of the ground its group's label and helper stand on: a blur is half of its share at its edge. Under
- * a pointer that is the card's halo and its shadow; a chosen one that glows lays its light twice.
+ * a pointer that is the card's halo and its shadow; a chosen one that glows lays its light twice. A pill's halo falls away
+ * from the label above it: half as much of it is left there, and no shadow.
  */
-const besideCard = (theme: RadioTheme, { role, glow }: BesideCard): string[] => {
+const besideCard = (theme: RadioTheme, { role, glow, pill }: BesideCard): string[] => {
+  if (pill) return washed(surroundings(theme), alpha(role.main, HALO.card / 4));
   const light = alpha(role.main, HALO.chosenCard / 2);
   const pointed = [alpha(role.main, HALO.card / 2), alpha(ABSOLUTE_INK.black, HALO.shadow)];
   return washed(surroundings(theme), ...(glow ? [light, light] : pointed));
@@ -119,11 +122,11 @@ export const radioPane = (theme: RadioTheme, around: readonly string[] = surroun
 
 export interface WordPlace {
   glass?: boolean;
-  /** The roomy card the word stands beside. */
+  /** The roomy card, or the pill, the word stands beside. */
   card?: BesideCard;
 }
 
-/** A word of the group itself: its label, which may stand on a pane, and its helper; either may stand beside a roomy card. */
+/** A word of the group itself: its label, which may stand on a pane, and its helper; either may stand beside a roomy card or a pill. */
 export const radioWord = (theme: RadioTheme, word: ControlWord, { glass, card }: WordPlace = {}): string => {
   const place = (around?: readonly string[]) => (glass ? radioPane(theme, around).grounds : around);
   const beside = place(card && besideCard(theme, card));
