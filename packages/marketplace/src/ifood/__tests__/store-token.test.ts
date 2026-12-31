@@ -223,7 +223,9 @@ describe("a 403 for a store, on a token bought before it authorized", () => {
     await bearer(callAt(api, tokens));
     api.authorize(IFOOD_MERCHANT);
 
+    const before = api.requests.length;
     expect(await confirm({ ...callAt(api, tokens, 10), ...patch })).toMatchObject(REFUSED);
+    expect(api.requests).toHaveLength(before + 1);
     expect(api.bought()).toBe(1);
   });
 

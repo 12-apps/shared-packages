@@ -42,43 +42,83 @@ const TURN_MS = 30_000;
 const TURN_WAIT_MS = 5_000;
 const TURN_STEP_MS = 100;
 
-/** A stored text as the token it is, or null when it is not one. */
-function tokenIn(text: string): CachedToken | null {
-  const parsed = JSON.parse(text) as Partial<CachedToken> | null;
+/** What a process did last to a key, and when (epoch ms): the token it put there, or none when it forgot it. */
+interface Change {
+  at: number;
+  held?: CachedToken;
+}
+
+/** A stored text as the change that wrote it, or null when it is not one. */
+function changeIn(text: string): Required<Change> | null {
+  const parsed = JSON.parse(text) as (Partial<CachedToken> & { at?: unknown }) | null;
   if (typeof parsed?.token !== "string" || typeof parsed.expiresAt !== "number") return null;
-  return { token: parsed.token, expiresAt: parsed.expiresAt, ...(typeof parsed.boughtAt === "number" ? { boughtAt: parsed.boughtAt } : {}) };
+  const held = { token: parsed.token, expiresAt: parsed.expiresAt, ...(typeof parsed.boughtAt === "number" ? { boughtAt: parsed.boughtAt } : {}) };
+  return { held, at: typeof parsed.at === "number" ? parsed.at : 0 };
 }
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** What a store can stop doing by itself: a full one still reads and removes, and takes nothing new. */
+type Ability = "read" | "write";
+
 /**
  * The engine's token cache over the host's shared store. While the store does
- * not answer, each process goes on with the tokens it last saw, and one line
- * says so when that starts and one when it ends.
+ * not answer, or answers and takes nothing new, each process goes on with the
+ * tokens it last saw, and one line says so when that starts and one when it
+ * ends. A change the store did not take is made again at the key's next read,
+ * unless another process changed the key later.
  */
 export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
   const { tokenStore: store, secrets, clock, logger } = ports;
   /** What this process last saw: read only while the store does not answer. */
   const lastSeen = new Map<string, CachedToken>();
-  let down = false;
+  /** The changes the store did not take. */
+  const owed = new Map<string, Change>();
+  const lost = new Set<Ability>();
+
+  function failed(ability: Ability, error: unknown): null {
+    if (lost.size === 0) logger.error(`marketplace.tokens: the shared store does not answer, each process keeps its own tokens: ${reasonOf(error)}`);
+    lost.add(ability);
+    return null;
+  }
+
+  function works(ability: Ability): void {
+    if (lost.delete(ability) && lost.size === 0) logger.info("marketplace.tokens: the shared store answers again");
+  }
 
   /** Ask the store; `null` in place of an answer it did not give. */
-  async function asked<T>(ask: () => Promise<T>): Promise<{ answer: T } | null> {
+  async function asked<T>(ability: Ability, ask: () => Promise<T>): Promise<{ answer: T } | null> {
     try {
       const answer = await ask();
-      if (down) logger.info("marketplace.tokens: the shared store answers again");
-      down = false;
+      works(ability);
       return { answer };
     } catch (error) {
-      if (!down) logger.error(`marketplace.tokens: the shared store does not answer, each process keeps its own tokens: ${reasonOf(error)}`);
-      down = true;
-      return null;
+      return failed(ability, error);
     }
   }
 
-  function opened(key: string, text: string): CachedToken | null {
+  /** Remove `key`: whether it was. A store that removes may still take nothing new, so this ends no outage. */
+  const removed = (key: string): Promise<boolean> =>
+    store.remove(key).then(
+      () => true,
+      (error: unknown) => failed("write", error) !== null,
+    );
+
+  async function written(key: string, at: number, held: CachedToken): Promise<boolean> {
+    const ttlMs = Math.max(0, held.expiresAt - clock.now().getTime()) + KEPT_AFTER_EXPIRY_MS;
+    return (await asked("write", () => store.write(key, secrets.seal(JSON.stringify({ ...held, at })), ttlMs))) !== null;
+  }
+
+  /** Make `change` in the store. One it does not take stays owed. */
+  async function make(key: string, change: Change): Promise<void> {
+    owed.set(key, change);
+    const made = change.held ? await written(key, change.at, change.held) : await removed(key);
+    if (made && owed.get(key) === change) owed.delete(key);
+  }
+
+  function opened(key: string, text: string): Required<Change> | null {
     try {
-      return tokenIn(secrets.open(text));
+      return changeIn(secrets.open(text));
     } catch (error) {
       // Sealed under another key, or damaged: bought again, and written over.
       logger.warn(`marketplace.tokens: the token under ${key} does not open: ${reasonOf(error)}`);
@@ -91,7 +131,7 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
   /** Wait for this process's turn on `key`. Ends without it when the store is out or the wait is over. */
   async function turn(key: string): Promise<void> {
     for (let waited = 0; waited < TURN_WAIT_MS; waited += TURN_STEP_MS) {
-      const claimed = await asked(() => store.claim(key, TURN_MS));
+      const claimed = await asked("write", () => store.claim(key, TURN_MS));
       if (claimed === null || claimed.answer) return;
       await wait(TURN_STEP_MS);
     }
@@ -99,24 +139,29 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
 
   return {
     async get(key) {
-      const read = await asked(() => store.read(key));
+      const read = await asked("read", () => store.read(key));
       if (read === null) return lastSeen.get(key);
-      const held = read.answer === null ? null : opened(key, read.answer);
-      if (held === null) {
+      const stored = read.answer === null ? null : opened(key, read.answer);
+      const mine = owed.get(key);
+      if (mine && (stored === null || stored.at <= mine.at)) {
+        await make(key, mine);
+        return mine.held;
+      }
+      owed.delete(key);
+      if (stored === null) {
         lastSeen.delete(key);
         return undefined;
       }
-      lastSeen.set(key, held);
-      return held;
+      lastSeen.set(key, stored.held);
+      return stored.held;
     },
     async set(key, held) {
       lastSeen.set(key, held);
-      const ttlMs = Math.max(0, held.expiresAt - clock.now().getTime()) + KEPT_AFTER_EXPIRY_MS;
-      await asked(() => store.write(key, secrets.seal(JSON.stringify(held)), ttlMs));
+      await make(key, { at: clock.now().getTime(), held });
     },
     async delete(key) {
       lastSeen.delete(key);
-      await asked(() => store.remove(key));
+      await make(key, { at: clock.now().getTime() });
     },
     async inTurn(key, run) {
       const turnKey = `${key}:buying`;
@@ -124,7 +169,7 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
       try {
         return await run();
       } finally {
-        await asked(() => store.remove(turnKey));
+        await removed(turnKey);
       }
     },
   };

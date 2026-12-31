@@ -203,6 +203,106 @@ describe("a store that does not answer", () => {
   });
 });
 
+describe("a store that reads and takes nothing new", () => {
+  it("one purchase serves every call, one line says so, and the token goes in once the store takes it", async () => {
+    const h = host();
+    const web = h.process();
+    h.state.full = true;
+
+    for (let call = 0; call < 3; call += 1) expect(await cachedToken({ tokens: web, now: h.now() }, KEY, h.buy())).toEqual({ token: "token-1" });
+    expect(h.bought).toHaveLength(1);
+    expect(h.logged).toEqual(["error marketplace.tokens: the shared store does not answer, each process keeps its own tokens: out of memory"]);
+
+    h.state.full = false;
+    await web.get(KEY);
+    expect(await h.process().get(KEY)).toMatchObject({ token: "token-1" });
+    expect(h.logged.slice(1)).toEqual(["info marketplace.tokens: the shared store answers again"]);
+  });
+});
+
+describe("a store that comes back in two steps", () => {
+  it("is said to answer again only once it takes new tokens too", async () => {
+    const h = host();
+    const web = h.process();
+    h.state.down = true;
+    await web.get(KEY);
+    await web.set(KEY, { token: "token-1", expiresAt: T0 + 60_000 });
+
+    h.state.down = false;
+    h.state.full = true;
+    await web.get(KEY);
+    expect(h.logged).toHaveLength(1);
+
+    h.state.full = false;
+    await web.get(KEY);
+    expect(h.logged.slice(1)).toEqual(["info marketplace.tokens: the shared store answers again"]);
+  });
+
+  it("a slow write that lands does not settle the newer one that was refused meanwhile", async () => {
+    const h = host();
+    const web = h.process();
+    const { write } = h.store;
+    let land = () => {};
+    h.store.write = async (...args) => {
+      await new Promise<void>((resolve) => (land = resolve));
+      return write(...args);
+    };
+    const slow = web.set(KEY, { token: "older", expiresAt: T0 + 60_000 });
+    h.store.write = async () => Promise.reject(new Error("out of memory"));
+    h.clock.at += 1_000;
+    await web.set(KEY, { token: "newer", expiresAt: T0 + 90_000 });
+    h.store.write = write;
+    land();
+    await slow;
+
+    expect(await web.get(KEY)).toMatchObject({ token: "newer" });
+    expect(await h.process().get(KEY)).toMatchObject({ token: "newer" });
+  });
+});
+
+describe("a change made while the store was out", () => {
+  /** Two processes that saw `token-1`; then the store goes out and a second passes. */
+  async function outage() {
+    const h = host();
+    const [web, worker] = [h.process(), h.process()];
+    await cachedToken({ tokens: web, now: h.now() }, KEY, h.buy());
+    await worker.get(KEY);
+    h.state.down = true;
+    h.clock.at += 1_000;
+    return { h, web, worker };
+  }
+
+  it("a newer token replaces the older one the store still holds, for every process", async () => {
+    const { h, web, worker } = await outage();
+    await web.set(KEY, { token: "newer", expiresAt: T0 + 90_000 });
+
+    h.state.down = false;
+    expect(await web.get(KEY)).toMatchObject({ token: "newer" });
+    expect(await worker.get(KEY)).toMatchObject({ token: "newer" });
+  });
+
+  it("a forgotten token stays forgotten, for every process", async () => {
+    const { h, web, worker } = await outage();
+    await web.delete(KEY);
+
+    h.state.down = false;
+    expect(await web.get(KEY)).toBeUndefined();
+    expect(await worker.get(KEY)).toBeUndefined();
+  });
+
+  it("gives way to a token another process put there later, and is not made again after it", async () => {
+    const { h, web, worker } = await outage();
+    await web.set(KEY, { token: "web's", expiresAt: T0 + 90_000 });
+    h.state.down = false;
+    h.clock.at += 1_000;
+    await worker.set(KEY, { token: "worker's", expiresAt: T0 + 80_000 });
+
+    expect(await web.get(KEY)).toMatchObject({ token: "worker's" });
+    await worker.delete(KEY);
+    expect(await web.get(KEY)).toBeUndefined();
+  });
+});
+
 describe("a stored text that is no token", () => {
   it.each([
     ["sealed under another key", "other:abc", 1],

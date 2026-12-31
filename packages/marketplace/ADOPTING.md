@@ -475,11 +475,16 @@ token each therefore disagree about which stores the app may act for.
   stays for its own life and one day more: an expired one opens nothing, and an
   adapter may need to know there was one (99Food). Keys name the marketplace,
   the environment and the app's client id, never a secret.
-- **A purchase is one at a time** across processes: `claim` must be atomic. A
-  process that died holding it is waited for 5 seconds.
-- **An outage must THROW.** The engine then goes on with the tokens each
-  process last saw, and logs one line when it starts and one when it ends. A
-  store that answers `null` in an outage makes the engine buy a token per call.
+- **A purchase is one at a time** across processes, for iFood, 99Food and every
+  linked store (Rappi and Open Delivery share the token, not the turn):
+  `claim` must be atomic. A process that died holding it is waited for 5 seconds.
+- **An outage must THROW, and soon**: the engine sets no time limit of its own,
+  so a client that can hang needs one. The engine then goes on with the tokens
+  each process last saw, and logs one line when it starts and one when it ends.
+  A store that answers `null` in an outage makes the engine buy a token per call.
+- **What a store does not take** (an outage, a full Redis that still reads) is
+  kept by the process and written at the key's next read, unless another process
+  changed the key later.
 - **The link check** asks the list with a token at most 10 seconds old and
   leaves it in the store, so every process's next call speaks for a store that
   has just authorized.
