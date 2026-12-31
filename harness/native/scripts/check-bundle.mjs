@@ -89,6 +89,8 @@ const MUST_CONTAIN = [
   ['the charge screens of @12-apps/card-terminal/react', 'terminal-wait'],
   // A container name only the panel's native build carries (FUT-7240).
   ['the native tender split of @12-apps/payments-frontend/tender-split', 'tender-actions'],
+  // The upload page, one for both platforms (FUT-7315).
+  ['the upload page of @12-apps/storage/react', 'storage-upload-page'],
   // What the pull says of itself on a device with nothing to run (FUT-7299).
   ['the pull of @12-apps/pwa/react/pull-to-refresh', 'pwa: pull-to-refresh not mounted'],
 ];
