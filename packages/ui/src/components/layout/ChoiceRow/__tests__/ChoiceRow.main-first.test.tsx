@@ -6,7 +6,13 @@ import { Button } from '../../../form/Button/Button';
 import { ChoiceRow } from '../ChoiceRow';
 
 /** `mainFirst` (FUT-7257), web half. As in `ChoiceRow.one-line.test.tsx`, the browser's answers are supplied. */
-const browser = { room: 0, widths: {} as Record<string, number>, resize: () => {}, watched: [] as Element[] };
+const freshBrowser = () => ({
+  room: 1000,
+  widths: { Main: 200, Other: 80, Third: 50 } as Record<string, number>,
+  resize: () => {},
+  watched: [] as Element[],
+});
+const browser = freshBrowser();
 
 class RowObserver {
   constructor(notify: () => void) {
@@ -48,6 +54,11 @@ function resizeTo(room: number): void {
   act(() => browser.resize());
 }
 
+/** The room the row is first drawn in, and its labels' widths. */
+const startAt = (room: number, widths = browser.widths): void => {
+  Object.assign(browser, { room, widths });
+};
+
 const row = () => screen.getByTestId('row');
 const order = () => Array.from(row().children, (option) => option.textContent);
 const columns = () => window.getComputedStyle(row()).gridTemplateColumns;
@@ -64,9 +75,7 @@ const choices = (labels: string[], props: Partial<React.ComponentProps<typeof Ch
 
 describe('ChoiceRow mainFirst (web), measured', () => {
   beforeEach(() => {
-    browser.room = 1000;
-    browser.widths = { Main: 200, Other: 80, Third: 50 };
-    browser.watched = [];
+    Object.assign(browser, freshBrowser());
     supplyLayout();
   });
   afterEach(() => {
@@ -76,7 +85,7 @@ describe('ChoiceRow mainFirst (web), measured', () => {
 
   it('fits by the labels together: the main one last on the line, taking the rest; first when stacked', () => {
     // 80 + 8 + 200: two columns of the widest would need 408.
-    browser.room = 288;
+    startAt(288);
     render(choices(['Main', 'Other']));
     expect(columns()).toBe('repeat(1, max-content) minmax(0, 1fr)');
     expect(order()).toEqual(['Other', 'Main']);
@@ -90,7 +99,7 @@ describe('ChoiceRow mainFirst (web), measured', () => {
   });
 
   it('puts three on one line, or all in the stack', () => {
-    browser.room = 80 + 50 + 200 + 16;
+    startAt(80 + 50 + 200 + 16);
     render(choices(['Main', 'Other', 'Third']));
     expect(columns()).toBe('repeat(2, max-content) minmax(0, 1fr)');
     expect(order()).toEqual(['Third', 'Other', 'Main']);
@@ -113,7 +122,7 @@ describe('ChoiceRow mainFirst (web), measured', () => {
       </ChoiceRow>,
     );
     expect(browser.watched).toEqual(expect.arrayContaining([row(), screen.getByTestId('Main'), screen.getByTestId('Other'), screen.getByTestId('held')]));
-    browser.widths = { Main: 700, Other: 400 };
+    startAt(1000, { Main: 700, Other: 400 });
     resizeTo(1000);
     expect(row()).toHaveAttribute('data-layout', 'stack');
 
