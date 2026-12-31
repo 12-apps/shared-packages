@@ -40,9 +40,10 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { roleHalo } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
-import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
+import { behindLabel, helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
@@ -99,7 +100,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
       disabled={disabled}
       onPress={props.onToggle}
       {...props.hold}
-      style={[look.box, glow ? glowStyle(theme.palette.primary.main) : null]}
+      style={[look.box, glow ? glowStyle(roleHalo(theme.palette.primary, 1)) : null]}
       {...webAria({
         'aria-haspopup': 'listbox',
         'aria-invalid': error,
@@ -113,7 +114,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
       <Icon
         name="ArrowDropDown"
         size={SELECT_ICON.size}
-        color={disabled ? theme.palette.action.disabled : theme.palette.action.active}
+        color={look.icon}
         testID={`${testID}-icon`}
         style={[
           { marginLeft: look.iconGap },
@@ -226,7 +227,7 @@ function SelectPulse({
 }): React.JSX.Element {
   return (
     <FieldPulse
-      color={theme.palette.primary.main}
+      fill={theme.palette.primary.main}
       radius={theme.radius.field}
       height={fieldHeightPx(theme.fieldHeight, size ?? 'md')}
       testID={testID}
@@ -261,6 +262,10 @@ const picker =
     setCurrent(value);
     closeListThen(() => onChange?.({ target: { value } }, option));
   };
+
+/** The label's words, held over what the effects of the field paint under them. */
+const labelOver = (theme: UiTheme, { variant, size, glow, pulse }: Pick<ReturnType<typeof resolveSelectProps>, 'variant' | 'size' | 'glow' | 'pulse'>, state: FieldState) =>
+  labelStyle(theme, inputVariantFor(variant), size, { ...state, behind: behindLabel(theme, glow ? SELECT_GLOW.rest.alpha : 0, pulse) });
 
 /**
  * The native `Select`.
@@ -306,7 +311,7 @@ const SelectField = React.forwardRef<View, AnySelectProps>((rawProps, ref) => {
     >
       {pulse ? <SelectPulse theme={theme} size={size} testID={`${ids.trigger}-pulse`} /> : null}
       {label === undefined ? null : (
-        <RNText id={labelId} style={labelStyle(theme, inputVariantFor(variant), size, state)}>
+        <RNText id={labelId} style={labelOver(theme, { variant, size, glow, pulse }, state)}>
           {label}
         </RNText>
       )}

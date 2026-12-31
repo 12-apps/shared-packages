@@ -14,7 +14,8 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { markedEdge, wordOnPaint } from '../../../tokens/painted-ground';
+import { roleWash } from '../../../tokens/role-paint';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
@@ -142,41 +143,51 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
         style,
       ]}
     >
-      <View style={dimmed ? styles.dimmed : null}>
-        {icon ? renderTextChildren(icon, { color: theme.palette.text.primary }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
-      </View>
-      <RNText
-        style={[
-          muiTypeStyle(theme, 'body1'),
-          styles.centred,
-          {
-            color: dimmed ? theme.palette.text.secondary : theme.palette.text.primary,
-            marginTop: theme.spacing(UPLOAD_DROPZONE.iconGapUnits),
-            marginBottom: theme.spacing(UPLOAD_DROPZONE.labelGapUnits),
-          },
-        ]}
-      >
-        {label}
-      </RNText>
-      <RNText style={[muiTypeStyle(theme, 'body2'), styles.centred, { color: theme.palette.text.secondary }]}>
-        {copy.dropzoneHint}
-      </RNText>
+      {({ pressed }) => {
+        // The wash of a pressed area is another ground, and one ink may not read on both.
+        const word = (ink: 'primary' | 'secondary'): string => wordOnPaint(theme, theme.palette.text[ink], pressed && !isUploading ? [pressedWash(theme)] : []);
+        return (
+          <>
+            <View style={dimmed ? styles.dimmed : null}>
+              {icon ? renderTextChildren(icon, { color: word('primary') }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color={word('secondary')} />}
+            </View>
+            <RNText
+              style={[
+                muiTypeStyle(theme, 'body1'),
+                styles.centred,
+                {
+                  color: word(dimmed ? 'secondary' : 'primary'),
+                  marginTop: theme.spacing(UPLOAD_DROPZONE.iconGapUnits),
+                  marginBottom: theme.spacing(UPLOAD_DROPZONE.labelGapUnits),
+                },
+              ]}
+            >
+              {label}
+            </RNText>
+            <RNText style={[muiTypeStyle(theme, 'body2'), styles.centred, { color: word('secondary') }]}>
+              {copy.dropzoneHint}
+            </RNText>
+          </>
+        );
+      }}
     </Pressable>
   );
 });
+
+const pressedWash = (theme: UiTheme): string => roleWash(theme.palette.primary, UPLOAD_TINT.hover);
 
 /** Pressed takes the web's hover paint: a finger has no hover. */
 const dropzoneStyle = (theme: UiTheme, state: { pressed: boolean; focused: boolean }): ViewStyle => ({
   alignItems: 'center',
   borderWidth: UPLOAD_DROPZONE.borderWidth,
   borderStyle: 'dashed',
-  borderColor: state.pressed ? theme.palette.primary.main : theme.palette.divider,
+  borderColor: state.pressed ? markedEdge(theme, theme.palette.primary, [pressedWash(theme)]) : theme.palette.divider,
   borderRadius: theme.radius.md * UPLOAD_DROPZONE.radiusFactor,
   padding: theme.spacing(UPLOAD_DROPZONE.paddingUnits),
-  backgroundColor: state.pressed ? alpha(theme.palette.primary.main, UPLOAD_TINT.hover) : 'transparent',
+  backgroundColor: state.pressed ? pressedWash(theme) : 'transparent',
   outlineStyle: 'solid',
   outlineWidth: state.focused ? 2 : 0,
-  outlineColor: theme.palette.primary.main,
+  outlineColor: markedEdge(theme, theme.palette.primary),
 });
 
 const styles = StyleSheet.create({

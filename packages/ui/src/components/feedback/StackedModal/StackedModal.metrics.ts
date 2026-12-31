@@ -1,4 +1,4 @@
-import type { ModalPanelRole, PanelMaxWidth, PanelSize, PanelWidth } from './StackedModal.types';
+import type { ModalPanelRole, PanelFullFrom, PanelMaxWidth, PanelSize, PanelWidth } from './StackedModal.types';
 import { tapReach } from '../../../platform/tap-reach';
 
 /**
@@ -68,8 +68,23 @@ export interface PanelWidthArgs {
   role: ModalPanelRole;
   size?: PanelSize;
   maxWidth?: PanelMaxWidth;
-  panelWidth?: PanelWidth;
+  panelWidth?: PanelWidth | PanelFullFrom;
   fullScreen?: boolean;
+  /** The window's height, which `fullFrom` reads beside its width. */
+  windowHeight?: number;
+}
+
+const fillsFrom = (windowWidth: number, windowHeight: number, width?: PanelWidth | PanelFullFrom): boolean =>
+  width?.fullFrom !== undefined && windowWidth >= width.fullFrom.widthPx && windowHeight >= width.fullFrom.heightPx;
+
+function exactWidthPx(windowWidth: number, { share, maxPx, fullBelowPx = 0 }: PanelWidth): number {
+  return windowWidth < fullBelowPx ? windowWidth : Math.min(windowWidth * shareFraction(share), maxPx);
+}
+
+function sizedWidthPx(windowWidth: number, { size = 'default', maxWidth }: PanelWidthArgs): number {
+  const step = SHARES[size].find(([fromPx]) => windowWidth >= fromPx);
+  const width = windowWidth * (step ? step[1] : 1);
+  return maxWidth ? Math.min(width, STACKED_MODAL_MAX_WIDTH_PX[maxWidth]) : width;
 }
 
 /**
@@ -78,13 +93,9 @@ export interface PanelWidthArgs {
  * window behind the top one, as the web's `expandModal` keyframes end.
  */
 export function stackedPanelWidthPx(windowWidth: number, args: PanelWidthArgs): number {
-  const { role, size = 'default', maxWidth, panelWidth, fullScreen } = args;
+  const { role, panelWidth, fullScreen, windowHeight = 0 } = args;
   if (fullScreen || role !== 'primary' || windowWidth < STACKED_MODAL_PHONE_BELOW_PX) return windowWidth;
-  if (panelWidth) {
-    if (panelWidth.fullBelowPx !== undefined && windowWidth < panelWidth.fullBelowPx) return windowWidth;
-    return Math.min(windowWidth * shareFraction(panelWidth.share), panelWidth.maxPx);
-  }
-  const step = SHARES[size].find(([fromPx]) => windowWidth >= fromPx);
-  const width = windowWidth * (step ? step[1] : 1);
-  return maxWidth ? Math.min(width, STACKED_MODAL_MAX_WIDTH_PX[maxWidth]) : width;
+  if (fillsFrom(windowWidth, windowHeight, panelWidth)) return windowWidth;
+  if (panelWidth && 'share' in panelWidth) return exactWidthPx(windowWidth, panelWidth);
+  return sizedWidthPx(windowWidth, args);
 }

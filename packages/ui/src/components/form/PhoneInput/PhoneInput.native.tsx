@@ -16,13 +16,18 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { helperStyle } from '../Input/Input.look.native';
+import { markOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
+import { fieldPaints, helperStyle } from '../Input/Input.look.native';
 import { Input, Line, fieldCovered } from '../Input/Input.native';
 
+type FieldVariant = NonNullable<PhoneInputProps['variant']>;
+
 /** The trailing icon, which turns green once the number validates; none for a caller that passes `null`. */
-function ValidityIcon({ icon, isValid }: { icon: React.ReactNode; isValid: boolean }): React.JSX.Element {
-  const { success, text } = useUiTheme().palette;
-  const ink = isValid ? success.main : text.secondary;
+function ValidityIcon({ icon, isValid, variant }: { icon: React.ReactNode; isValid: boolean; variant: FieldVariant }): React.JSX.Element {
+  const theme = useUiTheme();
+  const { success, text } = theme.palette;
+  const paints = fieldPaints(theme, variant);
+  const ink = isValid ? markOnPaint(theme, success, paints) : wordOnPaint(theme, text.secondary, paints);
   return <View testID="phone-input-icon">{renderTextChildren(inkedIcon(icon, ink), { color: ink })}</View>;
 }
 
@@ -40,7 +45,7 @@ function HelpLine({
   id: string;
   text: string | undefined;
   hasError: boolean;
-  variant: NonNullable<PhoneInputProps['variant']>;
+  variant: FieldVariant;
   disabled: boolean;
 }): React.JSX.Element {
   const theme = useUiTheme();
@@ -106,8 +111,8 @@ export function PhoneInput(props: PhoneInputProps): React.JSX.Element {
         // A device has no `aria-describedby`: it reads the same words as the field's hint.
         accessibilityHint={[helperText, accessibilityHint].filter(Boolean).join(' ') || undefined}
         {...webAria({ 'aria-describedby': helpId })}
-        startAdornment={<CountrySelector copy={copy} country={selectedCountry} disabled={disabled} onSelect={selectCountry} />}
-        endAdornment={icon ? <ValidityIcon icon={icon} isValid={isValid} /> : undefined}
+        startAdornment={<CountrySelector copy={copy} country={selectedCountry} disabled={disabled} variant={variant} onSelect={selectCountry} />}
+        endAdornment={icon ? <ValidityIcon icon={icon} isValid={isValid} variant={variant} /> : undefined}
       />
       <HelpLine id={helpId} text={helperText} hasError={hasError} variant={variant} disabled={disabled} />
     </View>

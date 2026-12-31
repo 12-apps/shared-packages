@@ -1,11 +1,23 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { LABEL_ALPHA, LABEL_GAP_UNITS, LABEL_GLOW_BLUR, LABEL_PULSE, LABEL_SIZES, LABEL_WEIGHTS } from './Label.metrics';
+import {
+  labelBareWord,
+  labelEdge,
+  labelGlass,
+  labelHoverEdge,
+  labelHoverWord,
+  labelMark,
+  type LabelPaint,
+  labelStops,
+  labelTint,
+  labelWord,
+} from './Label.paint';
 import type { LabelProps } from './Label.types';
+import { glassOf } from '../../../tokens/glass';
+import { type PaintedRole, roleBannerLine, roleGradient, roleHalo, roleWash } from '../../../tokens/role-paint';
 import { accentFor, rem } from '../../../tokens/scales';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 type Size = NonNullable<LabelProps['size']>;
 type Variant = NonNullable<LabelProps['variant']>;
@@ -36,22 +48,27 @@ export interface LabelStyleFlags {
   clickable: boolean;
 }
 
-/**
- * The text colour, which error and disabled override before the palette is
- * consulted at all. Resolved once and threaded through — the variant styles
- * read it up to four times each.
- */
-export const textColor = (theme: Theme, flags: LabelStyleFlags): string => {
-  if (flags.error) return theme.palette.error.main;
-  if (flags.disabled) return theme.palette.text.disabled;
-  if (flags.color === 'neutral') return wordHere(theme, 'primary');
-  return accentFor(theme, flags.color).main;
+/** The role the label speaks in, which error overrides. A disabled or neutral label speaks in none, and writes in the text's own inks. */
+const roleOf = (theme: Theme, { error, disabled, color }: LabelStyleFlags): PaintedRole | undefined => {
+  if (error) return theme.palette.error;
+  return disabled || color === 'neutral' ? undefined : accentFor(theme, color);
 };
+
+const paintOf = (theme: Theme, flags: LabelStyleFlags): LabelPaint => ({ ...flags, role: roleOf(theme, flags), hovers: flags.clickable });
+
+/** The text colour, which error and disabled override before the palette is consulted at all. */
+export const textColor = (theme: Theme, flags: LabelStyleFlags): string => labelWord(theme, paintOf(theme, flags));
+
+/** The colour of the required marker. */
+export const markColor = (theme: Theme, flags: LabelStyleFlags): string => labelMark(theme, paintOf(theme, flags), theme.palette.error);
 
 /** The ripple that expands from the centre on press, for clickable labels. */
 const rippleStyles = (theme: Theme): CSSObject => ({
   overflow: 'hidden',
+  // The ripple spreads under the words, never over them.
+  isolation: 'isolate',
   '&::after': {
+    zIndex: -1,
     content: '""',
     position: 'absolute',
     top: '50%',
@@ -59,7 +76,7 @@ const rippleStyles = (theme: Theme): CSSObject => ({
     width: 0,
     height: 0,
     borderRadius: '50%',
-    backgroundColor: alpha(theme.palette.primary.main, 0.3),
+    backgroundColor: roleWash(theme.palette.primary, 0.3),
     transform: 'translate(-50%, -50%)',
     transition: 'width 0.6s, height 0.6s',
   },
@@ -69,8 +86,7 @@ const rippleStyles = (theme: Theme): CSSObject => ({
 interface SurfaceInput {
   theme: Theme;
   flags: LabelStyleFlags;
-  /** The resolved text colour, or the primary accent when it resolves to none. */
-  accent: string;
+  paint: LabelPaint;
 }
 
 /**
@@ -82,38 +98,47 @@ interface SurfaceInput {
  * the `onClick ? {…} : {}` in every arm was saying.
  */
 const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
-  filled: ({ theme, flags, accent }) => ({
-    backgroundColor: alpha(accent, LABEL_ALPHA.filled),
-    borderRadius: theme.spacing(LABEL_GAP_UNITS),
-    '&:hover': flags.clickable ? { backgroundColor: alpha(accent, 0.15) } : {},
-  }),
-
-  outlined: ({ theme, flags, accent }) => ({
-    border: `1px solid ${alpha(accent, LABEL_ALPHA.outline)}`,
-    borderRadius: theme.spacing(LABEL_GAP_UNITS),
-    '&:hover': flags.clickable
-      ? { borderColor: accent, backgroundColor: alpha(accent, 0.05) }
-      : {},
-  }),
-
-  glass: ({ theme, flags }) => ({
-    backgroundColor: alpha(theme.palette.background.paper, LABEL_ALPHA.glass),
-    backdropFilter: `blur(${rem(theme, 10)})`,
-    border: `1px solid ${alpha(theme.palette.divider, LABEL_ALPHA.glassBorder)}`,
+  filled: ({ theme, flags, paint }) => ({
+    backgroundColor: labelTint(theme, paint, LABEL_ALPHA.filled),
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
       ? {
-          backgroundColor: alpha(theme.palette.background.paper, 0.15),
-          borderColor: alpha(theme.palette.primary.main, 0.3),
+          color: labelHoverWord(theme, paint, LABEL_ALPHA.filledHover),
+          backgroundColor: labelTint(theme, paint, LABEL_ALPHA.filledHover),
         }
       : {},
   }),
 
-  gradient: ({ theme, flags }) => {
+  outlined: ({ theme, flags, paint }) => ({
+    border: `1px solid ${labelEdge(theme, paint)}`,
+    borderRadius: theme.spacing(LABEL_GAP_UNITS),
+    '&:hover': flags.clickable
+      ? {
+          color: labelHoverWord(theme, paint, LABEL_ALPHA.outlinedHover),
+          borderColor: labelHoverEdge(theme, paint),
+          backgroundColor: labelTint(theme, paint, LABEL_ALPHA.outlinedHover),
+        }
+      : {},
+  }),
+
+  glass: ({ theme, flags }) => ({
+    backgroundColor: labelGlass(theme, LABEL_ALPHA.glass),
+    backdropFilter: `blur(${rem(theme, 10)})`,
+    border: `1px solid ${glassOf({ color: theme.palette.divider, share: LABEL_ALPHA.glassBorder })}`,
+    borderRadius: theme.spacing(LABEL_GAP_UNITS),
+    '&:hover': flags.clickable
+      ? {
+          backgroundColor: labelGlass(theme, LABEL_ALPHA.glassHover),
+          borderColor: roleBannerLine(theme.palette.primary, 0.3),
+        }
+      : {},
+  }),
+
+  gradient: ({ theme, flags, paint }) => {
     // `neutral` has no accent of its own in the gradient; it borrows primary,
     // which is what this branch already did before the vocabulary was named.
-    const accent = accentFor(theme, flags.color === 'neutral' ? 'primary' : flags.color);
-    // The gradient paints the glyphs themselves rather than the box behind them.
+    const role = accentFor(theme, flags.color === 'neutral' ? 'primary' : flags.color);
+    const [from, to] = labelStops(theme, paint, role);
     const clip = {
       WebkitBackgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
@@ -121,20 +146,20 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
     };
 
     return {
-      background: `linear-gradient(135deg, ${accent.light}, ${accent.main})`,
+      background: roleGradient(135, from, to),
       ...clip,
       '&:hover': flags.clickable
         ? {
-            background: `linear-gradient(135deg, ${accent.main}, ${accent.dark})`,
+            background: roleGradient(135, to, from),
             ...clip,
           }
         : {},
     };
   },
 
-  minimal: ({ theme, flags }) => ({
+  minimal: ({ theme, flags, paint }) => ({
     padding: 0,
-    '&:hover': flags.clickable ? { color: theme.palette.primary.main } : {},
+    '&:hover': flags.clickable ? { color: labelBareWord(theme, paint, theme.palette.primary) } : {},
   }),
 
   default: () => ({}),
@@ -164,14 +189,14 @@ const textLayout = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
 
 export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
   const { variant, size, clickable } = flags;
-  const color = textColor(theme, flags);
-  const accent = color || theme.palette.primary.main;
+  const paint = paintOf(theme, flags);
+  const { role } = paint;
 
   return {
     ...textLayout(theme, flags),
     ...sizeStyles(theme, size),
-    color,
-    ...(flags.glow && { textShadow: `0 0 ${rem(theme, LABEL_GLOW_BLUR)} ${alpha(accent, LABEL_ALPHA.glow)}` }),
+    color: labelWord(theme, paint),
+    ...(flags.glow && { textShadow: `0 0 ${rem(theme, LABEL_GLOW_BLUR)} ${role ? roleHalo(role, LABEL_ALPHA.glow) : labelTint(theme, paint, LABEL_ALPHA.glow)}` }),
     ...(flags.pulse && {
       animation: `pulse ${LABEL_PULSE.durationMs / 1000}s infinite`,
       '@keyframes pulse': {
@@ -181,7 +206,7 @@ export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => 
       },
     }),
     ...(flags.ripple && clickable && rippleStyles(theme)),
-    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, accent }),
+    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, paint }),
   };
 };
 

@@ -2,27 +2,33 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { InputBaseProps, InputVariant } from './Input.base';
 import {
-  FILLED_WASH,
+  disabledGround,
+  filledTint,
   HELPER_TEXT,
   INPUT_MUI_SIZE,
   INPUT_BORDER,
   INPUT_FONT_SIZE,
-  INPUT_GLASS,
   INPUT_GRADIENT,
   INPUT_LABEL,
   INPUT_LINE_HEIGHT,
+  INPUT_PULSE,
   UNDERLINE_COLOR,
+  glassTint,
+  gradientStops,
   inputPadding,
   placeholderInk,
 } from './Input.metrics';
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
-import { alpha, blend } from '../../../tokens/color';
+import { disabledFieldInk, disabledFieldTints } from '../../../tokens/disabled-field';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
-import { fillAround, isAsTyped, type SurfaceKeys } from '../../../tokens/page-around';
+import { paintedOver } from '../../../tokens/hold-contrast';
+import { edgeOnPaint, FAINTEST, inkOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
+import { remember } from '../../../tokens/remember';
+import { roleHalo, roleLine, roleMark, roleTyped } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Input` PAINTS, AS ARITHMETIC.
@@ -37,6 +43,8 @@ export interface FieldState {
   /** The warning tone; the caller has already let `error` win. */
   warning?: boolean;
   disabled: boolean;
+  /** What the field's own effects paint under its label ({@link behindLabel}). */
+  behind?: Paints;
 }
 
 /** Which edges a variant draws. `filled` and `underline` rule only the bottom. */
@@ -100,6 +108,9 @@ export function horizontalBorderInset(variant: InputVariant, focused: boolean): 
 /** The variants whose own edge is the box, and so mark focus with a darker shade. */
 const SHADES_ON_FOCUS: ReadonlySet<InputVariant> = new Set<InputVariant>(['glass', 'gradient']);
 
+/** The edges of a focused field, walked once for a theme. */
+const focusedEdges = remember<string>(100);
+
 /**
  * What colour. Error and disabled outrank focus, as they do in MUI's source
  * order; a resting `filled` keeps MUI's own underline grey because the web
@@ -108,21 +119,42 @@ const SHADES_ON_FOCUS: ReadonlySet<InputVariant> = new Set<InputVariant>(['glass
  * `glass` and `gradient` draw the tone's `.dark` shade while focused, error and
  * warning included: in a tone their edge kept the `.main` shade, so focus
  * showed nothing at all (FUT-8116). In a tone that shade is walked until it
- * clears 3:1 on both sides of the edge ({@link focusedToneEdge}).
+ * clears 3:1 on both sides of the edge ({@link focusedShadedEdge}).
  */
-function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
-  if (state.disabled) return theme.palette.action.disabled;
+function pageEdge(theme: UiTheme, variant: InputVariant, state: FieldState): string {
   const shadesOnFocus = state.focused && SHADES_ON_FOCUS.has(variant);
-  const shade = shadesOnFocus ? 'dark' : 'main';
   const tone = toneOf(theme, state);
-  if (tone) return shadesOnFocus ? focusedToneEdge(theme, variant, tone.dark) : tone.main;
-  if (variant === 'gradient') return theme.palette.primary[shade];
-  if (state.focused) return theme.palette.primary.main;
-  if (variant === 'filled') {
-    return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
-  }
-  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  if (tone) return shadesOnFocus ? focusedShadedEdge(theme, variant, tone.dark) : roleLine(theme, tone);
+  const { primary } = theme.palette;
+  if (variant === 'gradient' && state.focused) return focusedShadedEdge(theme, variant, primary.dark);
+  if (variant === 'gradient' || state.focused) return roleMark(theme, primary);
+  return restingEdge(theme, variant);
 }
+
+/** The shade the edge had before it was held on anything: no fill around a field may leave it reading lower than this. */
+function typedEdge(theme: UiTheme, variant: InputVariant, state: FieldState): string {
+  const role = toneOf(theme, state) ?? (state.focused || variant === 'gradient' ? theme.palette.primary : undefined);
+  if (!role) return restingEdge(theme, variant);
+  return state.focused && SHADES_ON_FOCUS.has(variant) && (variant === 'gradient' || role !== theme.palette.primary) ? role.dark : role.main;
+}
+
+/** `ink` of a word on the tint of a disabled field. */
+export const disabledWord = (theme: UiTheme, variant: InputVariant, ink: string): string => disabledFieldInk(theme, ink, disabledGround(theme, variant));
+
+/** `ink` of a mark on the tint of a disabled field, or of its edge, which `straddles`. */
+export const disabledMark = (theme: UiTheme, variant: InputVariant, ink: string, straddles?: boolean): string =>
+  disabledFieldInk(theme, ink, disabledGround(theme, variant), { as: 'nonText', straddles });
+
+/** {@link pageEdge}, held inside a filled `Box` on the fill outside the field and on what the field paints inside. */
+function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
+  if (state.disabled) return disabledMark(theme, variant, theme.palette.action.disabled, true);
+  const inside = backgroundFor(theme, variant, state);
+  return edgeOnPaint(theme, pageEdge(theme, variant, state), inside ? [inside] : [], typedEdge(theme, variant, state));
+}
+
+/** The edge of a field nobody is in and nothing is wrong with. */
+const restingEdge = (theme: UiTheme, variant: InputVariant): string =>
+  variant === 'filled' ? UNDERLINE_COLOR[theme.mode] : resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
 
 /** The tone a field in error or warning draws its edge in; error wins. */
 function toneOf(theme: UiTheme, state: FieldState): UiTheme['palette']['danger'] | undefined {
@@ -132,40 +164,39 @@ function toneOf(theme: UiTheme, state: FieldState): UiTheme['palette']['danger']
 }
 
 /**
- * A focused toned `glass` or `gradient` edge: the tone's `.dark` shade, walked
+ * A focused toned `glass` edge, or a focused `gradient` one: the role's `.dark` shade, walked
  * to the nearest tone that clears 3:1 against BOTH sides of the edge, the
  * focused fill inside (flattened on the paper) and the paper outside. Light
  * warning's `.dark` was 2.93:1 on the gradient's focused wash and dark danger's
  * 2.81:1 (FUT-8116); the other pairs already clear and are returned unchanged.
  */
-function focusedToneEdge(theme: UiTheme, variant: InputVariant, shade: string): string {
+function focusedShadedEdge(theme: UiTheme, variant: InputVariant, shade: string): string {
   const paper = theme.palette.background.paper;
   // `glass` washes the paper with itself, so its inside IS the paper.
-  const inside =
-    variant === 'gradient' ? blend(paper, theme.palette.primary.main, INPUT_GRADIENT.fill.focused) : paper;
-  return resolveFieldEdgeOnAll(shade, [inside, paper]);
+  const inside = variant === 'gradient' ? paintedOver([gradientStops(theme, 'focused')[0]], [paper]) : [];
+  const [own = paper, ...others] = [...inside, paper];
+  return focusedEdges(`${own}|${shade}`, () => resolveFieldEdgeOnAll(shade, [own, ...others]), theme);
 }
 
 /** The fill behind the value. `outlined` and `underline` have none. */
 function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState): string | undefined {
+  const tinted = state.focused ? 'focused' : 'rest';
   switch (variant) {
     case 'filled':
-      return alpha(theme.palette.action.hover, state.focused ? FILLED_WASH.focused : FILLED_WASH.rest);
+      return state.disabled ? disabledFieldTints(theme, disabledGround(theme, variant))[0] : filledTint(theme, tinted);
     case 'glass':
-      return alpha(
-        theme.palette.background.paper,
-        state.focused ? INPUT_GLASS.background.focused : INPUT_GLASS.background.rest,
-      );
+      return state.disabled ? disabledFieldTints(theme, disabledGround(theme, variant))[0] : glassTint(theme, tinted);
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient.
-      return alpha(
-        theme.palette.primary.main,
-        state.focused ? INPUT_GRADIENT.fill.focused : INPUT_GRADIENT.fill.rest,
-      );
+      return state.disabled ? disabledFieldTints(theme, disabledGround(theme, variant))[0] : gradientStops(theme, tinted)[0];
     default:
       return undefined;
   }
 }
+
+/** Every tint a variant paints under its words, at rest and focused: they keep one ink through both. */
+export const fieldPaints = (theme: UiTheme, variant: InputVariant): Paints =>
+  [[false, true].flatMap((focused) => backgroundFor(theme, variant, { focused, error: false, disabled: false }) ?? [])];
 
 /**
  * The theme's one field radius: `filled` rounds its top two corners with it,
@@ -247,6 +278,7 @@ export function fieldLook(
   const sides = BORDER_SIDES[variant];
   const horizontal = sides === 'all' ? inset : 0;
   const ground = backgroundFor(theme, variant, state);
+  const paints = fieldPaints(theme, variant);
 
   return {
     box: {
@@ -264,37 +296,51 @@ export function fieldLook(
       fontFamily: theme.typography.fontFamily,
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
-      color: state.disabled ? theme.palette.text.disabled : ground ? theme.palette.text.primary : wordHere(theme, 'primary'),
+      color: state.disabled ? disabledWord(theme, variant, theme.palette.text.disabled) : wordOnPaint(theme, theme.palette.text.primary, paints),
       paddingTop: padding.top - (sides === 'all' ? inset : 0),
       paddingBottom: padding.bottom - inset,
       paddingHorizontal: 0,
       ...NO_BROWSER_OUTLINE,
     },
-    placeholder: placeholderInk(theme),
+    placeholder: state.disabled ? disabledWord(theme, variant, placeholderInk(theme, true)) : placeholderInk(theme, false, paints),
   };
 }
 
-/** The focused label: held on the fill of the `Box` around, and on the page and the field's paper where there is none. */
-const focusedLabelInk = (theme: UiTheme & SurfaceKeys): string =>
-  isAsTyped(theme) && fillAround(theme) ? heldOnFill(theme, theme.palette.primary.main) : fieldLabelInk(theme);
+/** The quiet ink of what stands beside the value. On a disabled field it reads what the ink of the theme did. */
+export const adornmentInk = (theme: UiTheme, variant: InputVariant, disabled: boolean): string =>
+  disabled ? disabledWord(theme, variant, theme.palette.text.secondary) : wordOnPaint(theme, theme.palette.text.secondary, fieldPaints(theme, variant));
+
+export const adornmentStyle = (theme: UiTheme, variant: InputVariant, disabled: boolean): TextStyle => ({
+  color: adornmentInk(theme, variant, disabled),
+  fontFamily: theme.typography.fontFamily,
+});
+
+/**
+ * What the effects of a field lay under the label above it, beside the bare ground: the halo of a `glow`, at half its
+ * strength where it is cast and down to nothing above, and the bar of a `pulse`.
+ */
+export const behindLabel = (theme: UiTheme, glow: number, pulse: boolean): Paints => [
+  ...(glow > 0 ? [[glow / 2, FAINTEST].map((strength) => roleHalo(theme.palette.primary, strength))] : []),
+  ...(pulse ? [roleTyped(theme.palette.primary, INPUT_PULSE.opacity)] : []),
+];
 
 /**
  * The label's ink. MUI's `FormLabel` is `text.secondary`, the focus colour is
- * the palette's `main` held as a word, and error and disabled are declared after it and win.
+ * the primary as a word, and error and disabled are declared after it and win.
+ * It reads on what the field's effects paint under it as on what lies around.
  */
-export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValue, state: FieldState): TextStyle {
-  const ink = state.disabled
-    ? theme.palette.text.disabled
-    : state.error
-      ? theme.palette.danger.main
-      : state.warning
-        ? theme.palette.warning.main
-        : state.focused
-          ? focusedLabelInk(theme)
-          : wordHere(theme, 'secondary');
+const labelInk = (theme: UiTheme, state: FieldState): string => {
+  if (state.disabled) return theme.palette.text.disabled;
+  const { behind = [] } = state;
+  const reading = (ink: string, typed = ink): string => (behind.length > 0 ? inkOnPaint(theme, { ink, typed, paints: behind, straddles: true }) : ink);
+  if (state.error) return reading(roleWordOnPaint(theme, theme.palette.danger));
+  if (state.warning) return reading(roleWordOnPaint(theme, theme.palette.warning));
+  return state.focused ? reading(fieldLabelInk(theme), theme.palette.primary.main) : reading(wordHere(theme, 'secondary'));
+};
 
+export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValue, state: FieldState): TextStyle {
   return {
-    color: ink,
+    color: labelInk(theme, state),
     fontFamily: theme.typography.fontFamily,
     fontSize: INPUT_FONT_SIZE * INPUT_LABEL.scale,
     marginBottom: INPUT_LABEL.gap,
@@ -320,9 +366,9 @@ export function helperStyle(
     color: state.disabled
       ? theme.palette.text.disabled
       : state.error
-        ? theme.palette.danger.main
+        ? roleWordOnPaint(theme, theme.palette.danger)
         : state.warning
-          ? theme.palette.warning.main
+          ? roleWordOnPaint(theme, theme.palette.warning)
           : wordHere(theme, 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,

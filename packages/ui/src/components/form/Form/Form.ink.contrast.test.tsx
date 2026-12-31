@@ -2,10 +2,15 @@ import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { decomposeColor } from '../../../tokens/color';
 
 import { FormLabel, FormMessage } from './Form';
-import { dialogPaper, errorTextInk } from './Form.ink';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { solveBrandPalette } from '../../../tokens/brand-palette';
+import { dialogPaper } from '../../../tokens/dialog-paper';
+import { createUiTheme } from '../../../tokens/theme';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { errorTextInk } from './Form.ink';
 
 /** MUI's own dark theme, and a store's night palette whose red read 3.13:1 on a dialog. */
 const DARK = {
@@ -18,11 +23,25 @@ const DARK = {
 describe('the error ink of a form label and message (FUT-7907)', () => {
   for (const [name, theme] of Object.entries(DARK)) {
     it(`reads at AA on a dark dialog, and on the flat paper, with the ${name} palette`, () => {
-      expect(getContrastRatio(theme.palette.error.main, dialogPaper(theme))).toBeLessThan(4.5);
-      expect(getContrastRatio(errorTextInk(theme), dialogPaper(theme))).toBeGreaterThanOrEqual(4.5);
-      expect(getContrastRatio(errorTextInk(theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
+      expect(exactSeen(theme.palette.error.main, dialogPaper(theme))).toBeLessThan(4.5);
+      expect(exactSeen(errorTextInk(theme), dialogPaper(theme))).toBeGreaterThanOrEqual(4.5);
+      expect(exactSeen(errorTextInk(theme), theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  describe.each(['#6366F1', '#F8D7A8', '#1B263B', '#00C853'])('with the palette solved from %s', (primary) => {
+    it.each([
+      ['light', 4.5],
+      ['light', 7],
+      ['dark', 4.5],
+      ['dark', 7],
+    ] as const)('reads on the dialog and the card, %s, text at %s', (mode, text) => {
+      const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) })));
+      for (const ground of [dialogPaper(theme), theme.palette.background.paper]) {
+        expect(exactSeen(errorTextInk(theme), ground)).toBeGreaterThanOrEqual(text);
+      }
+    });
+  });
 
   it('keeps an ink that already reads there, and the light theme, as the palette has them', () => {
     const legible = createTheme({ palette: { mode: 'dark', error: { main: '#ffe0dc' } } });

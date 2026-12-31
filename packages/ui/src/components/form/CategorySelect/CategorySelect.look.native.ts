@@ -1,7 +1,8 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { ROW, TRIGGER } from './CategorySelect.metrics';
-import { alpha } from '../../../tokens/color';
+import { markedEdge } from '../../../tokens/painted-ground';
+import { roleHalo } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** What the pieces of a native `CategorySelect` share: the web's numbers in the theme's ink. */
@@ -14,8 +15,6 @@ export const reachPast = (size: number): number => Math.max(0, Math.ceil((TOUCH 
 
 /** One of the design's px at the theme's density, as the web's `rem()` scales it. */
 export const px = (theme: UiTheme, design: number): number => design * theme.density.factor;
-
-export const accent = (theme: UiTheme, share: number): string => alpha(theme.palette.primary.main, share);
 
 export const type = (theme: UiTheme, size: number, color: string): TextStyle => ({
   fontFamily: theme.typography.fontFamily,
@@ -31,7 +30,7 @@ export const tightLine = (size: number): TextStyle => ({ lineHeight: size * 1.4,
 
 export const ring = (theme: UiTheme, share: number): ViewStyle => ({
   boxShadow: [
-    { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: px(theme, TRIGGER.ringWidth), color: accent(theme, share) },
+    { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: px(theme, TRIGGER.ringWidth), color: roleHalo(theme.palette.primary, share) },
   ],
 });
 
@@ -39,7 +38,7 @@ export const ring = (theme: UiTheme, share: number): ViewStyle => ({
 export const focusOutline = (theme: UiTheme, focused: boolean): ViewStyle => ({
   outlineStyle: 'solid',
   outlineWidth: focused ? px(theme, ROW.focusOutlineWidth) : 0,
-  outlineColor: theme.palette.primary.main,
+  outlineColor: markedEdge(theme, theme.palette.primary),
 });
 
 export interface PressState {

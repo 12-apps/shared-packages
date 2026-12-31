@@ -6,6 +6,7 @@ import {
   cellStyle,
   checkboxBarStyle,
   checkboxStyle,
+  tickPaint,
   chevronPictureStyle,
   chevronReach,
   chevronSize,
@@ -72,7 +73,7 @@ function RowControl({ checkState, single }: RowControlProps): React.JSX.Element 
   return (
     <View style={checkboxStyle(theme, checkState)}>
       {checkState === 'on' ? (
-        <Icon name="Check" size={px(theme, CHECK_MARK.iconSize)} color={theme.palette.primary.contrastText} />
+        <Icon name="Check" size={px(theme, CHECK_MARK.iconSize)} color={tickPaint(theme).ink} />
       ) : null}
       {checkState === 'partial' ? <View style={checkboxBarStyle(theme)} /> : null}
     </View>

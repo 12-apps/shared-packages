@@ -117,4 +117,4 @@ Leave out `onCreate` and give `emptyText`, so a query that matches nothing says 
 
 - Sizes are the prototype's own px drawn through `rem()` (`tokens/relative`), so a density mode scales the sheet with everything else.
 - The search field takes the library's field height, border and corner (`tokens/field-height`, `tokens/field-radius`).
-- Colours are palette roles: `background.paper` for the surface, `divider` for the rules, `action.hover` on hover, `primary.main` at 0.10 for the selected row and for the check and the create row.
+- Colours are palette roles: `background.paper` for the surface, `divider` for the rule under the head and the close button's edge, as strong as the theme's `contrast.nonText` asks on the sheet's paper, `action.hover` on hover, `primary.main` at 0.10 for the selected row and for the check and the create row.

@@ -10,8 +10,9 @@ import {
   getStrengthLabel,
   requirementRows,
 } from './PasswordStrength.scoring';
+import { containerPaint, headingInk, pillPaint, requirementGround, requirementMark, tipInk } from './PasswordStrength.look';
 import { GradientFill, StrengthMeter, tonePalette } from './PasswordStrength.meter.native';
-import { CONTAINER, MOTION, PILL, REQUIREMENT, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
+import { MOTION, PILL, REQUIREMENT, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
 import type { PasswordStrengthCopy } from '../../../copy';
 import { EN_US_PASSWORD_STRENGTH_COPY } from '../../../en-US.form';
@@ -27,14 +28,13 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import { CHIP_FONT_SIZE, CHIP_RADIUS, CHIP_SIZES } from '../../data-display/Chip/Chip.metrics';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
 const PILL_GLYPHS = { CheckCircle, Security, Warning };
 
-/** The band's name in its tone, breathing while `animated`. Its box grows with the word, which a chip's does not. */
+/** The band's name in its tone, on a tint that breathes while `animated`: the word itself never fades. Its box grows with the word, which a chip's does not. */
 function StrengthPill({ word, strength, animated }: { word: string; strength: number; animated: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
@@ -43,46 +43,39 @@ function StrengthPill({ word, strength, animated }: { word: string; strength: nu
   const breath = pulsing
     ? { opacity: lap.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, MOTION.pulseOpacity, 1] }) }
     : null;
-  const ink = tonePalette(theme, strengthTone(strength)).main;
+  const paint = pillPaint(theme, tonePalette(theme, strengthTone(strength)));
   const chip = CHIP_SIZES.small;
   return (
-    <Animated.View
-      testID="strength-pill"
-      style={[
-        styles.pill,
-        {
-          minHeight: chip.height * fontScale,
-          borderRadius: CHIP_RADIUS,
-          borderColor: alpha(ink, PILL.borderAlpha),
-          backgroundColor: alpha(ink, PILL.backgroundAlpha),
-        },
-        breath,
-      ]}
-    >
-      <View style={{ marginLeft: chip.iconMarginLeft, marginRight: chip.iconMarginRight }}>
-        <Icon
-          glyph={PILL_GLYPHS[strengthGlyph(strength)]}
-          size={chip.iconSize * fontScale}
-          // MUI's own ink for the icon of a chip with no `color`.
-          color={theme.palette.grey[theme.mode === 'light' ? 700 : 300]}
-        />
+    <View style={styles.pillBox}>
+      <Animated.View
+        testID="strength-pill-tint"
+        style={[StyleSheet.absoluteFill, { borderRadius: CHIP_RADIUS, backgroundColor: paint.wash }, breath]}
+      />
+      <View testID="strength-pill" style={[styles.pill, { minHeight: chip.height * fontScale, borderRadius: CHIP_RADIUS, borderColor: paint.line }]}>
+        <View style={{ marginLeft: chip.iconMarginLeft, marginRight: chip.iconMarginRight }}>
+          <Icon
+            glyph={PILL_GLYPHS[strengthGlyph(strength)]}
+            size={chip.iconSize * fontScale}
+            color={paint.icon}
+          />
+        </View>
+        <Text
+          style={[
+            muiTypeStyle(theme, 'body2'),
+            styles.shrink,
+            {
+              fontSize: CHIP_FONT_SIZE,
+              letterSpacing: 0,
+              paddingHorizontal: chip.labelPadding,
+              fontWeight: `${PILL.fontWeight}`,
+              color: paint.word,
+            },
+          ]}
+        >
+          {word}
+        </Text>
       </View>
-      <Text
-        style={[
-          muiTypeStyle(theme, 'body2'),
-          styles.shrink,
-          {
-            fontSize: CHIP_FONT_SIZE,
-            letterSpacing: 0,
-            paddingHorizontal: chip.labelPadding,
-            fontWeight: `${PILL.fontWeight}`,
-            color: ink,
-          },
-        ]}
-      >
-        {word}
-      </Text>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -114,7 +107,7 @@ function StrengthHeading({
   }
   return (
     <View style={[styles.heading, { gap: theme.spacing(1) }]}>
-      <Text style={[muiTypeStyle(theme, 'body2'), styles.shrink, { color: theme.palette.text.secondary }]}>{heading}</Text>
+      <Text style={[muiTypeStyle(theme, 'body2'), styles.shrink, { color: headingInk(theme) }]}>{heading}</Text>
       <View role="status" aria-live="polite" testID="strength-status" style={styles.status}>
         {word ? <StrengthPill word={word} {...pill} /> : null}
       </View>
@@ -128,7 +121,7 @@ function ListHeading({ children }: { children: string }): React.JSX.Element {
     <Text
       style={[
         muiTypeStyle(theme, 'caption'),
-        { fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`, color: theme.palette.text.secondary },
+        { fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`, color: headingInk(theme) },
       ]}
     >
       {children}
@@ -151,7 +144,7 @@ function RequirementItem({
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const entrance = useEntrance(animated, { durationMs: MOTION.changeMs });
-  const { success, action, text } = theme.palette;
+  const { text } = theme.palette;
   return (
     <Animated.View
       accessible
@@ -163,9 +156,7 @@ function RequirementItem({
           paddingVertical: theme.spacing(0.75),
           paddingHorizontal: theme.spacing(1),
           borderRadius: theme.radius.md,
-          backgroundColor: met
-            ? alpha(success.main, REQUIREMENT.metAlpha)
-            : alpha(action.disabled, REQUIREMENT.unmetAlpha),
+          backgroundColor: requirementGround(theme, met),
           opacity: entrance,
           transform: [{ translateX: entrance.interpolate({ inputRange: [0, 1], outputRange: [MOTION.slideFrom, 0] }) }],
         },
@@ -174,7 +165,7 @@ function RequirementItem({
       <Icon
         name={met ? 'Check' : 'Close'}
         size={REQUIREMENT.iconSize * fontScale}
-        color={met ? success.main : text.disabled}
+        color={requirementMark(theme, met)}
         style={styles.whole}
         testID={met ? 'check-icon' : 'close-icon'}
       />
@@ -228,7 +219,7 @@ function Suggestions({ copy, value, requirements }: Omit<RequirementsProps, 'ani
         {tips.map((tip) => (
           <Text
             key={tip}
-            style={[muiTypeStyle(theme, 'caption'), { marginLeft: theme.spacing(2), color: theme.palette.warning.main }]}
+            style={[muiTypeStyle(theme, 'caption'), { marginLeft: theme.spacing(2), color: tipInk(theme) }]}
           >
             • {tip}
           </Text>
@@ -266,7 +257,7 @@ export function PasswordStrength({
   const word = bandWord(value, strength, copy.bands);
   // iOS has no live region, so there a new band is spoken outright; the one it opened with is not news.
   useAnnouncement(useChangedText(word), 'polite');
-  const paper = theme.palette.background.paper;
+  const paint = containerPaint(theme);
   return (
     <View
       testID={resolveTestId(testIdProps)}
@@ -276,16 +267,12 @@ export function PasswordStrength({
           padding: theme.spacing(2),
           gap: theme.spacing(2),
           borderRadius: theme.radius.lg,
-          borderColor: alpha(theme.palette.divider, CONTAINER.borderAlpha),
+          borderColor: paint.line,
         },
         style,
       ]}
     >
-      <GradientFill
-        diagonal
-        from={{ color: paper, opacity: CONTAINER.gradientFromAlpha }}
-        to={{ color: paper, opacity: CONTAINER.gradientToAlpha }}
-      />
+      <GradientFill from={paint.stops[0]} to={paint.stops[1]} />
       <StrengthHeading
         heading={copy.strengthHeading}
         shown={showStrengthLabel}
@@ -310,6 +297,8 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' },
   status: { maxWidth: '100%' },
   pill: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, maxWidth: '100%' },
+  // The tint is behind the pill, not in it: React Native paints a border under what the box holds.
+  pillBox: { maxWidth: '100%' },
   shrink: { flexShrink: 1 },
   /** Beside words that wrap, react-native-web would shrink the icon. */
   whole: { flexShrink: 0 },

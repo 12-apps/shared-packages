@@ -1,5 +1,4 @@
 import FormHelperText from '@mui/material/FormHelperText/index.js';
-import InputLabel from '@mui/material/InputLabel/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
 import MuiSelect from '@mui/material/Select/index.js';
 import React from 'react';
@@ -13,6 +12,7 @@ import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
 import { helperInkSx } from '../../../tokens/helper-ink';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
+import { FieldLabel } from '../FieldLabel';
 
 /**
  * `wrapOptions` on a menu row. MUI gives the menu the field's width as its
@@ -20,6 +20,9 @@ import { RAISED_POPUP } from '../../../utils/raised-paper';
  * own, and fills what it gets, leaves the menu at the field's.
  */
 const WRAPPED_ROW = { ...WRAPPED_OPTION, width: 0, minWidth: '100%' } as const;
+
+/** An empty field shows its placeholder where a label left down would lie. */
+const labelStaysUp = (placeholder: string | undefined): true | undefined => (placeholder ? true : undefined);
 
 /**
  * Build the placeholder item plus one MenuItem per option. Returns a flat ARRAY
@@ -117,9 +120,9 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps & SelectListProps
         data-testid={dataTestId}
       >
         {label && (
-          <InputLabel id={labelId} htmlFor={selectId}>
+          <FieldLabel id={labelId} htmlFor={selectId} shrink={labelStaysUp(placeholder)}>
             {label}
-          </InputLabel>
+          </FieldLabel>
         )}
         <MuiSelect
           id={selectId}

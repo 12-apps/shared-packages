@@ -9,6 +9,7 @@ import type { PasswordStrengthProps } from './PasswordStrength.types.native';
 import { PT_BR_PASSWORD_STRENGTH_COPY as copy } from '../../../pt-BR.form';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
+import { roleMark, roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** What each part is drawn with, in the numbers the web writes: MUI's sizes and this component's own. */
@@ -75,28 +76,25 @@ describe('PasswordStrength (native): the look of the box', () => {
     });
   });
 
-  it('is papered from corner to corner, and the bar from left to right, each over its whole box', async () => {
+  it('is papered from corner to corner, over its whole box', async () => {
     await draw();
-    const [paper, bar] = Array.from<Element>(document.querySelectorAll('linearGradient')) as [Element, Element];
+    const [paper] = Array.from<Element>(document.querySelectorAll('linearGradient')) as [Element];
     expect(attributes(paper, 'x1', 'y1', 'x2', 'y2')).toEqual(['0', '0', '1', '1']);
-    expect(attributes(bar, 'x1', 'y1', 'x2', 'y2')).toEqual(['0', '0', '1', '0']);
     expect([...paper.children].map((stop) => attributes(stop, 'offset', 'stop-color', 'stop-opacity'))).toEqual([
       ['0', palette.background.paper, '0.8'],
       ['1', palette.background.paper, '0.6'],
     ]);
-    for (const gradient of [paper, bar]) {
-      const svg = gradient.closest('svg');
-      expect(attributes(svg, 'width', 'height', 'viewBox', 'preserveAspectRatio')).toEqual(['100%', '100%', '0 0 1 1', 'none']);
-      expectLook(svg, COVERS);
-      expect(attributes(svg?.querySelector('rect'), 'width', 'height', 'fill')).toEqual(['1', '1', `url(#${gradient.id})`]);
-    }
+    const svg = paper.closest('svg');
+    expect(attributes(svg, 'width', 'height', 'viewBox', 'preserveAspectRatio')).toEqual(['100%', '100%', '0 0 1 1', 'none']);
+    expectLook(svg, COVERS);
+    expect(attributes(svg?.querySelector('rect'), 'width', 'height', 'fill')).toEqual(['1', '1', `url(#${paper.id})`]);
   });
 
   it('gives each gradient a name of its own that `url(#…)` can carry', async () => {
     const host = document.body.appendChild(document.createElement('div'));
     // React 18 writes `:r0:` and an early 19 `«r0»`; a prefix puts both in whatever this React writes.
     const root = createRoot(host, { identifierPrefix: ':«»' });
-    await act(async () => root.render(ui({ variant: 'steps' })));
+    await act(async () => root.render(<>{ui({})}{ui({})}{ui({})}</>));
     const ids = [...host.querySelectorAll('linearGradient')].map(({ id }) => id);
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(3);
@@ -137,7 +135,7 @@ describe('PasswordStrength (native): the look of the heading', () => {
       'border-top-width': '1px',
       ...round(16),
     });
-    expectLook(pill().firstElementChild, { 'margin-left': '4px', 'margin-right': '-4px' });
+    expectLook(pill().children[0], { 'margin-left': '4px', 'margin-right': '-4px' });
     expectType(within(pill()).getByText(copy.bands.weak), { 'font-size': '13px', 'line-height': '20.02px' }, {
       'letter-spacing': '0px',
       'padding-left': '8px',
@@ -147,12 +145,9 @@ describe('PasswordStrength (native): the look of the heading', () => {
     });
   });
 
-  it.each([
-    ['light', 700],
-    ['dark', 300],
-  ] as const)('inks the icon of the band as a chip with no colour, in %s', async (mode, shade) => {
+  it.each(['light', 'dark'] as const)('inks the icon of the band as a quiet word, in %s', async (mode) => {
     await draw({}, mode);
-    expect(screen.getByTestId('icon-Warning').getAttribute('fill')).toBe(createUiTheme({ mode }).palette.grey[shade]);
+    expect(screen.getByTestId('icon-Warning').getAttribute('fill')).toBe(createUiTheme({ mode }).palette.text.secondary);
   });
 });
 
@@ -166,7 +161,7 @@ describe('PasswordStrength (native): the look of the meter', () => {
       'background-color': alpha(palette.action.disabled, 0.1),
       ...round(4),
     });
-    expectLook(fill, { position: 'absolute', top: '0px', bottom: '0px', width: '100%', 'overflow-x': 'hidden', ...round(4) });
+    expectLook(fill, { position: 'absolute', top: '0px', bottom: '0px', width: '100%', ...round(4) });
     expectLook(meter(), { 'align-self': '' });
   });
 
@@ -186,12 +181,11 @@ describe('PasswordStrength (native): the look of the meter', () => {
     });
   });
 
-  it('shares the row among the steps, each clipped inside its shadow', async () => {
+  it('shares the row among the steps', async () => {
     await draw({ variant: 'steps' });
     expectLook(meter().firstElementChild, { 'flex-direction': 'row', gap: '8px' });
     for (const step of [screen.getByTestId('strength-step-completed'), screen.getByTestId('strength-step-active')]) {
       expectLook(step, { 'flex-grow': '1', height: '6px', 'overflow-x': '', ...round(3) });
-      expectLook(step.firstElementChild, { ...COVERS, 'overflow-x': 'hidden', ...round(3) });
     }
     expectLook(screen.getAllByTestId('strength-step-idle')[0], { 'flex-grow': '1', height: '6px', ...round(3) });
   });
@@ -222,8 +216,8 @@ describe('PasswordStrength (native): the look of the lists', () => {
       expectLook(state, { position: 'absolute', width: '1px', height: '1px', 'overflow-x': 'hidden' });
     }
     const icon = (row: Element) => attributes(row.querySelector('svg'), 'width', 'fill', 'data-testid');
-    expect(icon(met)).toEqual(['16', palette.success.main, 'check-icon']);
-    expect(icon(unmet)).toEqual(['16', palette.text.disabled, 'close-icon']);
+    expect(icon(met)).toEqual(['16', roleMark(createUiTheme({ mode: 'light' }), palette.success), 'check-icon']);
+    expect(icon(unmet)).toEqual(['16', palette.text.secondary, 'close-icon']);
     // The mark itself, not only its test id.
     expect(met.querySelector('path')?.getAttribute('d')).not.toBe(unmet.querySelector('path')?.getAttribute('d'));
   });
@@ -235,7 +229,7 @@ describe('PasswordStrength (native): the look of the lists', () => {
     expectLook(title.parentElement, { gap: '8px' });
     expectType(screen.getByText(`• ${copy.suggestions.numbers}`), caption, {
       'margin-left': '16px',
-      color: paint(palette.warning.main),
+      color: paint(roleWord(palette.warning)),
     });
   });
 });

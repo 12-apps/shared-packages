@@ -1,70 +1,78 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { InputVariant } from './Input/Input.base';
-import { FILLED_WASH, INPUT_GRADIENT } from './Input/Input.metrics';
-import { fieldLabelInk, type FieldWash } from '../../tokens/field-label';
+import { MUI_FILLED, muiDisabledGrey } from './Input/Input.disabled-ground';
+import { fieldTints } from './Input/Input.styles';
+import { frostedPaper } from './frosted-paper';
+import { type DisabledGround, disabledFieldTints } from '../../tokens/disabled-field';
+import { fieldLabelInk } from '../../tokens/field-label';
+import { tintGiving } from '../../tokens/field-tint';
+import { glassOf } from '../../tokens/glass';
 import { absoluteInk } from '../../tokens/ink';
+import { backOnPage } from '../../tokens/page-around';
+import { remember } from '../../tokens/remember';
 
-/** The grey MUI's own `filled` field paints, for the fields that leave it as it is. */
-const MUI_FILLED = { light: { of: 'black', share: 0.06 }, dark: { of: 'white', share: 0.09 } } as const;
-
-/** What a focused field paints: one of our variants, or `mui-filled`, MUI's own `filled` left as it is. */
-export type LabelledField = InputVariant | 'default' | 'mui-filled';
-
-/** What a focused field paints under its own label. `glass` washes the paper with itself. */
-const washOf = (theme: Theme, variant?: LabelledField): FieldWash | undefined => {
-  const { palette } = theme;
-  if (variant === 'mui-filled') {
-    const { of, share } = MUI_FILLED[palette.mode];
-    return { of: [absoluteInk(theme)[of]], share };
-  }
-  if (variant === 'filled') return { of: [palette.action.hover], share: FILLED_WASH.focused };
-  if (variant === 'gradient') return { of: [palette.primary.main, palette.secondary.main], share: INPUT_GRADIENT.fill.focused };
-  return undefined;
+export const muiFilledTint = (theme: Theme, state: 'rest' | 'hover'): string => {
+  const { of, rest, hover } = MUI_FILLED[theme.palette.mode];
+  return glassOf({ color: tintGiving(theme, absoluteInk(theme)[of], [rest, hover]), share: state === 'rest' ? rest : hover });
 };
 
-/** The parts of MUI a host theme can state a focused label's colour on: the label's own, and the fields that hold one. */
-const LABELS = ['MuiFormLabel', 'MuiInputLabel'] as const;
-const FIELDS = ['MuiTextField', 'MuiFormControl'] as const;
-
-type Statement = (path: string) => boolean;
-
-/** A rule on the ordinary focused label, not on the error or the disabled one. */
-const focused: Statement = (path) => path.split(',').some((one) => one.includes('.Mui-focused') && !/\.Mui-(?:error|disabled)/.test(one));
-
-/**
- * Whether a style may state a colour where `names` says the label is. What only MUI can answer, a function or a
- * `variants` list, counts as stated: the host keeps what it had, and is never repainted on a guess.
- */
-const mayState = (style: unknown, names: Statement, path = ''): boolean => {
-  if (typeof style === 'function') return true;
-  if (Array.isArray(style)) return style.some((one) => mayState(one, names, path));
-  if (typeof style !== 'object' || style === null) return false;
-  return Object.entries(style).some(
-    ([key, rule]) => key === 'variants' || (key === 'color' ? names(path) : mayState(rule, names, `${path} ${key}`)),
-  );
+/** What a disabled one lies on: the grey MUI has for it, and the one it gives way to inside a filled `Box`. */
+export const muiFilledDisabled = (theme: Theme): DisabledGround => {
+  const own = muiDisabledGrey(theme);
+  const [typed, rest] = [muiFilledTint(backOnPage(theme), 'rest'), muiFilledTint(theme, 'rest')];
+  return { own: [own], given: [typed === rest ? own : rest] };
 };
 
-/** Whether the host's theme may give the focused label a colour of its own. */
-const hostStates = ({ components = {} }: Theme): boolean => {
-  const states = (part: (typeof LABELS)[number] | (typeof FIELDS)[number], names: Statement): boolean => {
-    const { styleOverrides = {}, variants = [] } = components[part] ?? {};
-    return variants.length > 0 || Object.values(styleOverrides).some((style) => mayState(style, names));
+/** That grey written, where it gives way on the fill of the `Box` around. MUI writes it anywhere else. */
+export const muiFilledStyles = (theme: Theme): CSSObject => {
+  const [own, rest] = [muiFilledTint(backOnPage(theme), 'rest'), muiFilledTint(theme, 'rest')];
+  if (own === rest) return {};
+  return {
+    '& .MuiFilledInput-root': {
+      backgroundColor: rest,
+      '&:hover': { backgroundColor: muiFilledTint(theme, 'hover') },
+      '&.Mui-focused': { backgroundColor: rest },
+      '&.Mui-disabled': { backgroundColor: disabledFieldTints(theme, muiFilledDisabled(theme))[0] },
+    },
   };
-  return (
-    LABELS.some((part) => states(part, focused)) || FIELDS.some((part) => states(part, (path) => focused(path) && /label/i.test(path)))
-  );
+};
+
+/** What a focused field paints: one of our variants, `frosted`, the paper of `frosted-field`, or `mui-filled`, MUI's own `filled`. */
+export type LabelledField = InputVariant | 'default' | 'frosted' | 'mui-filled';
+
+/** What a focused field paints under its own label, from what paints it. */
+const paintsOf = (theme: Theme, variant?: LabelledField): readonly string[] => {
+  if (variant === 'mui-filled') return [muiFilledTint(theme, 'rest')];
+  if (variant === 'frosted') return [frostedPaper(theme)];
+  return variant === 'default' ? [] : fieldTints(theme, variant, 'focused');
 };
 
 /**
- * The label of a focused field, as a word. Error and disabled are left out, for MUI's own rules to win. A host theme
- * that states the focused label's colour, or may, keeps it: nothing is written then.
+ * The ordinary focused label. The `:where()` weighs nothing, so this weighs what MUI's own focused rule does and
+ * whatever is written after it wins. A label given another role, in error or disabled is not the ordinary one.
  */
-export const focusedLabelStyles = (theme: Theme, variant?: LabelledField): CSSObject =>
-  hostStates(theme)
-    ? {}
-    : {
-        '& label.Mui-focused:where(.MuiInputLabel-root:not(.Mui-error):not(.Mui-disabled))': {
-          color: fieldLabelInk(theme, washOf(theme, variant)),
-        },
-      };
+const FOCUSED = '&.Mui-focused:where(.MuiFormLabel-colorPrimary:not(.Mui-error):not(.Mui-disabled))';
+
+const labelled = remember<Theme>(32);
+
+/**
+ * The theme the label of a field is drawn in: the host's, with the focused label as a word (FUT-8240). The rule sits
+ * between MUI's own and the first one the host's theme writes, so a colour stated anywhere wins with nothing here
+ * having to look for it: in the theme's overrides, variants or default props, in the label's `sx`, in a `color`. One
+ * limit, MUI's own: a bare `& .Mui-focused` in the `sx` of the FIELD weighs the same and is usually written earlier, so
+ * it loses here as on a plain `TextField`; `& label.Mui-focused` wins. A `floating` label lifts onto a paper of its own,
+ * so no fill around the field is under it. Calculated once for a theme.
+ */
+export const labelledTheme = (theme: Theme, variant?: LabelledField, floating?: boolean): Theme =>
+  labelled(
+    `${variant}|${floating}`,
+    () => {
+      const color = fieldLabelInk(floating ? backOnPage(theme) : theme, paintsOf(theme, variant));
+      const host = theme.components?.MuiFormLabel;
+      const root = [{ [FOCUSED]: { color } }, host?.styleOverrides?.root].flat() as CSSObject[];
+      const MuiFormLabel = { ...host, styleOverrides: { ...host?.styleOverrides, root } };
+      return { ...theme, components: { ...theme.components, MuiFormLabel } };
+    },
+    theme,
+  );
