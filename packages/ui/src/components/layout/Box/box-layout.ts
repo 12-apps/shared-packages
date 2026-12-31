@@ -14,6 +14,7 @@ import {
 import { flexAlign } from './box-align';
 import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
+import { withoutExpressions } from './box-expression.native-size';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
 import { parseRem } from './box-corner';
 import { cornersLayout, radiusPx, type BoxCornersLayout } from './box-corners';
@@ -82,8 +83,9 @@ export interface BoxLayout extends BoxCornersLayout {
   borderStyle?: BoxBorderStyle;
   borderColor?: string;
   width?: BoxSize;
-  height?: BoxSize;
-  minHeight?: BoxSize;
+  /** An expression, here and in `minHeight`, is web only (`nativeBoxLayout` drops it). */
+  height?: BoxSize | BoxLengthExpression;
+  minHeight?: BoxSize | BoxLengthExpression;
   /** `min-content` is web only (`nativeBoxLayout` drops it). */
   minWidth?: BoxMinWidth;
   maxWidth?: BoxSize;
@@ -289,8 +291,10 @@ type NativePaddingKey = 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddi
 const PADDINGS: readonly NativePaddingKey[] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth' | 'flexBasis' | 'top' | NativePaddingKey>>, Partial<Record<NativePaddingKey, number>> {
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'height' | 'minHeight' | 'minWidth' | 'flexBasis' | 'top' | NativePaddingKey>>, Partial<Record<NativePaddingKey, number>> {
   cursor?: 'pointer' | 'auto';
+  height?: BoxDimension;
+  minHeight?: BoxDimension;
   minWidth?: BoxDimension;
   flexBasis?: BoxDimension;
   top?: number | `${number}%`;
@@ -298,6 +302,8 @@ export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 
   position?: 'relative' | 'absolute';
   transform?: ({ scale: number } | { translateY: number })[];
 }
+
+const NATIVE_POSITION = { relative: 'relative', absolute: 'absolute', fixed: 'absolute' } as const;
 
 /** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, `help` or `not-allowed`, and `default` is its `auto`. */
 function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
@@ -312,20 +318,22 @@ function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxL
  * which Yoga has none of; React Native has one `overflow`, so clipping either
  * axis clips both; its pointer has no `default`, which is its `auto`. It has no
  * `sticky`: such a box is drawn in place, so its offsets must not shift it, and
- * CSS gives a `static` one none.
+ * CSS gives a `static` one none. Nor has it `fixed`: such a box is `absolute`,
+ * against its parent. It works out no CSS expression, so a `height` or a
+ * `minHeight` written as one is left out, with a warning in development.
  * Yoga sizes nothing from its longest word: a `min-content` floor is not
  * drawn, and a `min-content` basis starts at 0, so the box still gives way.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
-  const native = writePx(rest, (px) => px) as NativeBoxLayout;
+  const native = writePx(withoutExpressions(rest), (px) => px) as NativeBoxLayout;
   // Native has no type scale in a style: a `rem(N)` padding is N dp.
   PADDINGS.forEach((side) => {
     const designPx = parseRem(rest[side]);
     if (designPx !== null) native[side] = designPx;
   });
   if (position === 'sticky' || position === 'static') SIDE_NAMES.forEach((side) => delete native[side]);
-  else if (position !== undefined) native.position = position;
+  else if (position !== undefined) native.position = NATIVE_POSITION[position];
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
   Object.assign(native, nativeLook(layout));

@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } fr
 import { contentTheme } from './box-colors';
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
+import { isLengthExpression } from './box-expression';
 import { useFrameWidth, useViewWidth } from './box-arranged-width.native';
 import { QueryProbe } from './box-query-probe.native';
 import { applyBelow, belowWritesPr, withContainer, type ContainerWidths } from './box-below';
@@ -78,9 +79,9 @@ const sizedStyle = (style: unknown): boolean => {
   return flat !== undefined && SIZE_KEYS.some((key) => flat[key] !== undefined);
 };
 
-/** A child `Box` that sizes its own height, by its props or its style. */
+/** A child `Box` that sizes its own height, by its props or its style. An expression sizes none here (`nativeBoxLayout`). */
 const sizedBox = (child: React.ReactElement<BoxProps>): boolean =>
-  child.type === Box && [child.props.height, child.props.grow, child.props.flex, child.props.aspectRatio].some((value) => value !== undefined);
+  child.type === Box && [isLengthExpression(child.props.height) ? undefined : child.props.height, child.props.grow, child.props.flex, child.props.aspectRatio].some((value) => value !== undefined);
 
 /** A grid item's own `alignSelf`, when it is a `Box`. */
 const ownAlign = (child: React.ReactNode): BoxProps['alignSelf'] =>
