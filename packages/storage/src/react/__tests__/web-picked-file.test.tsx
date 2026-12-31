@@ -85,6 +85,7 @@ describe('a picked file in a browser', () => {
     expect(estimateSendBytes({}, true)).toBe(0);
     expect(defaultPrepareMs({ size: REENCODE_BYTES_PER_MS * 3 })).toBe(3);
     expect(estimateSendBytes({ size: 64 }, false)).toBe(64);
+    expect(estimateSendBytes({ size: 1_000_000_000 }, false)).toBe(1_000_000_000);
     expect(estimateSendBytes({ size: 64 }, true)).toBe(64);
   });
 
