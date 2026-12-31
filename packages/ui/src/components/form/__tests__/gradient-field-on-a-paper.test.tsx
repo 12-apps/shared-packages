@@ -177,9 +177,10 @@ describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (
     const theme = themeOf(mode);
     render(<ThemeProvider theme={theme}>{drawField(field, lifted)}</ThemeProvider>);
     expect(ground()).toHaveLength(2);
-    expect(ground()[1]).toBe(paintedOver([theme.palette.background.paper], ['#fff'])[0]);
-    const [seen = ''] = paintedOver(ground().slice(0, 1), ground().slice(1));
-    const word = drawnValue(document.querySelector('label') as Element, 'color');
+    const [stop = '', under = ''] = ground();
+    expect(under).toBe(paintedOver([theme.palette.background.paper], ['#fff'])[0]);
+    const [seen = ''] = paintedOver([stop], [under]);
+    const word = drawnValue(document.querySelector('label') as Element, 'color') ?? '';
     expect(exactSeen(word, seen)).toBeGreaterThanOrEqual(4.5);
   });
 

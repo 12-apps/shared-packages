@@ -228,10 +228,12 @@ it('writes the placeholder of a disabled filled Input inside a filled Box for th
   const field = document.querySelector('input') as HTMLElement;
   const drawn = Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
-    .filter((rule): rule is CSSStyleRule => 'selectorText' in rule && rule.selectorText.endsWith('.Mui-disabled::placeholder'))
+    .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
+    .filter(({ selectorText }) => selectorText.endsWith('.Mui-disabled::placeholder'))
     .filter(({ selectorText }) => field.matches(selectorText.replace('::placeholder', '')))
     .map(({ style }) => style.getPropertyValue('-webkit-text-fill-color'))
-    .findLast(Boolean);
+    .filter(Boolean)
+    .at(-1);
   const inside = wordsAsTyped(mui, mui.palette.primary.main);
   const ink = fadedInk(inside.palette.text.disabled, PLACEHOLDER_OPACITY.light);
   const { given } = disabledGround(inside, 'filled');
