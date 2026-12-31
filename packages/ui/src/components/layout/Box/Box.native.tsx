@@ -6,7 +6,7 @@ import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
 import { useFrameWidth, useViewWidth } from './box-arranged-width.native';
 import { QueryProbe } from './box-query-probe.native';
-import { applyBelow, withContainer, type ContainerWidths } from './box-below';
+import { applyBelow, belowWritesPr, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { flowSelf, gridItems, Unboxed } from './box-flow.native';
@@ -312,7 +312,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
   const boxLayout = resolveBoxLayout(layout, theme);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(boxLayout), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, boxLayout.scale), ...useEndBleed(layout.bleed) };
+  const base: NativeBoxLayout = { ...nativeBoxLayout(boxLayout), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, boxLayout.scale), ...useEndBleed(layout.bleed, belowWritesPr(shown, outer)) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);

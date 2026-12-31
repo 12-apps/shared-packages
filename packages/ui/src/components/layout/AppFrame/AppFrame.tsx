@@ -154,7 +154,8 @@ function endPadding(p: AppFrameSpacing, endRoom: number | string | undefined): (
   return (theme) => {
     const room = endRoom === undefined ? undefined : typeof endRoom === 'number' ? rem(theme, endRoom) : endRoom;
     const gutters: Partial<Record<AppFrameBreakpoint, number>> = typeof p === 'number' ? { xs: p } : p;
-    const rules: CSSObject = { [APP_FRAME_END_ROOM_VAR]: room };
+    // Both vars from the start, under the first breakpoint `p` sets too: a Main in a Main never reads the outer ones there.
+    const rules: CSSObject = { [APP_FRAME_END_ROOM_VAR]: room ?? '0px', [APP_FRAME_END_GUTTER_VAR]: room ?? '0px' };
     for (const [key, units] of Object.entries(gutters) as [AppFrameBreakpoint, number | undefined][]) {
       if (units === undefined) continue;
       const end = room === undefined ? theme.spacing(units) : `max(${theme.spacing(units)}, ${room})`;

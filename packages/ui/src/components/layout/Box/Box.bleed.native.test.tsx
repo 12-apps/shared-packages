@@ -54,6 +54,15 @@ describe('Box bleed="end" (native)', () => {
     expect(screen.getByTestId('gutter')).toHaveStyle({ marginRight: '-24px', paddingRight: '24px' });
   });
 
+  it("lets a below entry's pr win over it inside a Main, as on web, and keeps the bleed's margin", () => {
+    render(
+      <AppFrame.Main p={2} endRoom={40}>
+        <Box bleed="end" below={{ phoneOrTouch: true, pr: 0 }} dataTestId="band" />
+      </AppFrame.Main>,
+    );
+    expect(screen.getByTestId('band')).toHaveStyle({ marginRight: '-40px', paddingRight: '0px' });
+  });
+
   it('a Box that does not ask bleeds nothing inside a Main', () => {
     render(
       <AppFrame.Main endRoom={40}>

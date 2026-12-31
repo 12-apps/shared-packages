@@ -34,7 +34,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
 import { onOwnFill } from '../../../tokens/page-around';
-import { appFrameMainEndBleed } from '../AppFrame/AppFrame.metrics';
+import { APP_FRAME_MAIN_SCOPE, appFrameMainEndBleed } from '../AppFrame/AppFrame.metrics';
 
 /**
  * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
@@ -127,6 +127,12 @@ function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['m
  * in a layer portaled out of one, the box keeps its own `mr` and `pr`.
  */
 const bleedSx = (bleed: BoxBaseProps['bleed']) => (bleed === 'end' ? appFrameMainEndBleed() : null);
+
+/** The caller's `sx`, and again under the bleed's own scope when the box bleeds, so its `mr` and `pr` still win in a Main. */
+const callerSx = (bleed: BoxBaseProps['bleed'], sx: BoxProps['sx']): SxProps<Theme>[] => {
+  const list = (Array.isArray(sx) ? sx : [sx]) as SxProps<Theme>[];
+  return bleed === 'end' ? [...list, ...list.map((item) => (item ? ({ [APP_FRAME_MAIN_SCOPE]: item } as SxProps<Theme>) : item))] : list;
+};
 
 /** The box's own `takesNoRoom`. */
 const noRoomSx = (takes: boolean | undefined, noRoom: NoRoom): SxProps<Theme>[] => (takes ? [noRoom(true)] : []);
@@ -336,7 +342,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       showSx(entries, muiTheme),
       // The box sets a `display` of its own, which the `hidden` attribute alone would lose to.
       props.hidden && { display: 'none' },
-      ...(Array.isArray(sx) ? sx : [sx]),
+      ...callerSx(layout.bleed, sx),
     ] as SxProps<Theme>;
 
     return (

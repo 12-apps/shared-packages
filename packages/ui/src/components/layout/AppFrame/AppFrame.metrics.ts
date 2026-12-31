@@ -79,13 +79,22 @@ export const APP_FRAME_END_GUTTER_VAR = '--app-frame-end-gutter';
 export const APP_FRAME_MAIN_ATTR = 'data-app-frame-main';
 
 /**
+ * The selector a rule holds under only inside a web `AppFrame.Main`. `:where()`
+ * adds no specificity, so a rule under it wins or loses by its place alone.
+ */
+export const APP_FRAME_MAIN_SCOPE = `*:where([${APP_FRAME_MAIN_ATTR}]) &`;
+
+/**
  * `Box`'s `bleed="end"` on web: out by the end gutter of the Main it sits in
  * (`APP_FRAME_END_GUTTER_VAR`), to Main's very edge under its end room, and
  * padded back by as much. The rule holds only under a Main's element, so
  * outside one, and in a layer portaled out of it, the box keeps its own `mr`
- * and `pr`, as on native (FUT-9273).
+ * and `pr`, as on native (FUT-9273). Under `APP_FRAME_MAIN_SCOPE` the rule
+ * wins by its place: over the box's own spacing, written before it, and under
+ * its `below` entries, written after it, and the caller's `sx`, which `Box`
+ * repeats under the same scope after it.
  */
 export function appFrameMainEndBleed(): Record<string, { mr: string; pr: string }> {
   const end = `var(${APP_FRAME_END_GUTTER_VAR}, 0px)`;
-  return { [`[${APP_FRAME_MAIN_ATTR}] &`]: { mr: `calc(-1 * ${end})`, pr: end } };
+  return { [APP_FRAME_MAIN_SCOPE]: { mr: `calc(-1 * ${end})`, pr: end } };
 }

@@ -97,11 +97,22 @@ describe('AppFrame (web)', () => {
     expect(screen.getByTestId('px')).toHaveStyle({ paddingLeft: '16px' });
   });
 
-  it('publishes no end room when it has none, only its end gutter (FUT-9273)', () => {
+  it('publishes no end room when it has none, 0px, and its end gutter (FUT-9273)', () => {
     render(<AppFrame.Main dataTestId="no-room" />);
     const rules = ownRules('no-room');
-    expect(rules).not.toContain('--app-frame-end-room');
+    expect(rules.split('@media')[0]).toContain('--app-frame-end-room:0px;');
     expect(rules).toMatch(/@media\(min-width:0px\)\{\.[\w-]+\{--app-frame-end-gutter:16px;\}\}/);
+  });
+
+  it('publishes 0px for both end vars below its first breakpoint, so a nested Main never reads the outer ones, as native gives 0 (FUT-9273)', () => {
+    render(
+      <AppFrame.Main endRoom={40}>
+        <AppFrame.Main p={{ md: 3 }} dataTestId="nested" />
+      </AppFrame.Main>,
+    );
+    const base = ownRules('nested').split('@media')[0];
+    expect(base).toContain('--app-frame-end-room:0px;');
+    expect(base).toContain('--app-frame-end-gutter:0px;');
   });
 
   it('writes no end rule for a breakpoint its gutter leaves unset (FUT-9273)', () => {

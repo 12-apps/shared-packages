@@ -7,8 +7,13 @@ import * as React from 'react';
  */
 export const AppFrameEndGutter = React.createContext<number | null>(null);
 
-/** `bleed="end"`: out through the `AppFrame.Main` end gutter around the box, and padded back; nothing outside a Main. */
-export function useEndBleed(bleed: 'end' | undefined): { marginRight?: number; paddingRight?: number } {
+/**
+ * `bleed="end"`: out through the `AppFrame.Main` end gutter around the box, and
+ * padded back; nothing outside a Main. With `belowPr`, a `below` entry that
+ * holds writes the padding, and wins over the bleed's, as on web.
+ */
+export function useEndBleed(bleed: 'end' | undefined, belowPr = false): { marginRight?: number; paddingRight?: number } {
   const gutter = React.useContext(AppFrameEndGutter);
-  return bleed === 'end' && gutter !== null ? { marginRight: -gutter, paddingRight: gutter } : {};
+  if (bleed !== 'end' || gutter === null) return {};
+  return belowPr ? { marginRight: -gutter } : { marginRight: -gutter, paddingRight: gutter };
 }
