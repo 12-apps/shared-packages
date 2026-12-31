@@ -3,7 +3,7 @@ import { afterRefusal, claimHeld, firstClaim, isNothingToRefund, refundRefusalOf
 import type { FirstAttemptResult, RefundRetrierGateway } from './refund-series';
 import { deadline, endpointFailure, report, sendOne, settle, type SeriesContext } from './refund-series-attempt';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
-import { baselineMs, isPart, lastAnswer, NO_BASELINE } from './refund-series-part';
+import { baselineMs, isPart, lastAnswer, NO_BASELINE, partStillOpen } from './refund-series-part';
 import { claimNewSeries, findLive, lookAt, open, startOf, startSeries, waitForSiblings } from './refund-series-steps';
 import { consultedCents } from './refund-series-told';
 import type { RefundInput } from './refund-input';
@@ -156,7 +156,7 @@ async function firstPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstI
   const out = nothingYet();
   const ran = await startSeries(recording(ctx, out, input), key, start, refusal);
   if (out.refunded) return refundedFirst(out.refunded);
-  if (out.refused) return refusedFirst(ctx, out, out.refused);
+  if (out.refused) return refusedFirst(ctx, out, out.refused, partStillOpen(seen.stored));
   const row = await findLive(ctx, key);
   return ran ? waited(ctx, row) : { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row };
 }
@@ -229,16 +229,16 @@ async function waited(ctx: SeriesContext, row: RefundSeriesRow | null): Promise<
   return { kind: 'UNKNOWN', error, row };
 }
 
-/** An attempt 1 that did not refund, in the host's terms. */
-async function refusedFirst(ctx: SeriesContext, out: FirstOutcome, refused: NonNullable<FirstOutcome['refused']>): Promise<FirstAttemptResult> {
+/** An attempt 1 that did not refund, in the host's terms. `askedYet`: an ask of the part before this one has no answer. */
+async function refusedFirst(ctx: SeriesContext, out: FirstOutcome, refused: NonNullable<FirstOutcome['refused']>, askedYet = false): Promise<FirstAttemptResult> {
   const { row, refusal, error } = refused;
   // Nothing was sent: no series is left behind, and the row says of the asks before what it did.
   if (out.undispatched) {
-    await settle(ctx, row, 'ENDED', { ...neverAsked(row), refusal: row.amountCents === null ? row.refusal : null });
+    await settle(ctx, row, 'ENDED', unsentFirst(row, askedYet));
     throw out.undispatched.error;
   }
   // No attempt follows: the host sees no series, and the row still tells a press what the part's last answer was.
-  if (row.exhausted) await settle(ctx, row, 'ENDED', refusal === 'REFUSED' ? neverAsked(row) : {});
+  if (row.exhausted) await settle(ctx, row, 'ENDED', refusal === 'REFUSED' && row.refusal === refusal ? neverAsked(row) : {});
   // FAILED is the host's to read (`failedAnswer` writes its trail).
   if (out.snapshot) return { kind: 'REFUNDED', snapshot: out.snapshot };
   if (refusal === 'REFUSED') return { kind: 'REFUSED', error };
@@ -249,3 +249,7 @@ async function refusedFirst(ctx: SeriesContext, out: FirstOutcome, refused: NonN
 
 /** A series ended with nothing back and nothing in doubt: a press starts it over. */
 const neverAsked = (row: RefundSeriesRow) => ({ exhausted: false, ...(isPart(row) ? NO_BASELINE : {}) });
+
+/** An attempt 1 that never left: an ask open before it is kept, with the baseline to read it back by (FUT-9338). */
+const unsentFirst = (row: RefundSeriesRow, askedYet: boolean) =>
+  askedYet ? {} : { ...neverAsked(row), refusal: row.amountCents === null ? row.refusal : null };

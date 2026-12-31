@@ -149,6 +149,52 @@ describe('createDnsChecks', () => {
     await expect(failing.ownsRecord('acme.com', 'tok-1')).resolves.toBe(false);
   });
 
+  const dnsError = (code: string) => Object.assign(new Error(`queryTxt ${code} _acme-check.acme.com`), { code });
+
+  it('ownership is found for the token, chunks joined and trimmed', async () => {
+    const owned = checks(resolver({ txt: async () => [['other'], ['tok', '-1 ']] }));
+    await expect(owned.ownership('acme.com', 'tok-1')).resolves.toBe('found');
+  });
+
+  it('ownership is absent on a definite answer: no record, no TXT data, none matching', async () => {
+    for (const code of ['ENOTFOUND', 'ENODATA']) {
+      const missing = checks(resolver({ txt: async () => Promise.reject(dnsError(code)) }));
+      await expect(missing.ownership('acme.com', 'tok-1')).resolves.toBe('absent');
+      await expect(missing.ownsRecord('acme.com', 'tok-1')).resolves.toBe(false);
+    }
+    await expect(checks(resolver({ txt: async () => [] })).ownership('acme.com', 'tok-1')).resolves.toBe('absent');
+    const other = checks(resolver({ txt: async () => [['tok-2'], ['tok', '-12']] }));
+    await expect(other.ownership('acme.com', 'tok-1')).resolves.toBe('absent');
+  });
+
+  it('ownership is unknown when the lookup did not answer, by code and never by message', async () => {
+    const failures: unknown[] = [
+      dnsError('ETIMEOUT'),
+      dnsError('ESERVFAIL'),
+      dnsError('ECONNREFUSED'),
+      dnsError('EREFUSED'),
+      new Error('ENOTFOUND'),
+      'ENODATA',
+      null,
+    ];
+    for (const failure of failures) {
+      const failing = checks(resolver({ txt: async () => Promise.reject(failure) }));
+      await expect(failing.ownership('acme.com', 'tok-1')).resolves.toBe('unknown');
+      await expect(failing.ownsRecord('acme.com', 'tok-1')).resolves.toBe(false);
+    }
+  });
+
+  it('ownership is unknown when the resolver throws before it returns a promise', async () => {
+    const throwing = checks(
+      resolver({
+        txt: () => {
+          throw dnsError('ETIMEOUT');
+        },
+      }),
+    );
+    await expect(throwing.ownership('acme.com', 'tok-1')).resolves.toBe('unknown');
+  });
+
   it('pointing is tri-state: here, elsewhere, unknown', async () => {
     await expect(checks(resolver({ ipv4: async () => ['203.0.113.10'] })).pointsHere('acme.com')).resolves.toBe(true);
     await expect(checks(resolver({ ipv4: async () => ['198.51.100.1'] })).pointsHere('acme.com')).resolves.toBe(false);

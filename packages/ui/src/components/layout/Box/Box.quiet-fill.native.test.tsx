@@ -12,6 +12,7 @@ import { Textarea } from '../../form/Textarea/Textarea.native';
 import { Text } from '../../typography/Text/Text.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { Card } from '../Card/Card.native';
+import { Sidebar, SidebarHeader } from '../Sidebar/Sidebar.native';
 
 const OPTIONS = [{ value: 'a', label: 'First', description: 'One' }, { value: 'b', label: 'Second', description: 'Two' }];
 const NOTE = 'As on the card';
@@ -19,10 +20,10 @@ const noop = (): void => undefined;
 
 quietFillCases({
   name: 'native',
-  boxed: (theme, children, bgStep) => (
+  boxed: (theme, children, fill) => (
     <UiProvider theme={theme}>
       <PortalHost>
-        <Box bg="primary" bgStep={bgStep} dataTestId="box">{children}</Box>
+        <Box {...(fill === 'inverse' ? { bg: 'inverse' } : { bg: 'primary', bgStep: fill })} dataTestId="box">{children}</Box>
       </PortalHost>
     </UiProvider>
   ),
@@ -34,6 +35,7 @@ quietFillCases({
     'the helper of a Select': { part: <Select value="a" options={OPTIONS} helperText={NOTE} />, says: [NOTE] },
     'a section Card': { part: <Card variant="section"><Text>Loud</Text><Text color="secondary">Quiet</Text></Card>, says: ['Loud', 'Quiet'] },
     'bare words in a section Card': { part: <Card variant="section">Plain</Card>, says: ['Plain'] },
+    'a glass Sidebar': { part: <Sidebar open variant="glass"><SidebarHeader><Text>Head</Text></SidebarHeader>Plain<Text>Loud</Text><Text color="secondary">Quiet</Text></Sidebar>, says: ['Head', 'Plain', 'Loud', 'Quiet'] },
     Banner: { part: <Banner title="Title" description="Told" dismissLabel="Dismiss" />, says: ['Title', 'Told'] },
     'a critical Banner': { part: <Banner variant="critical" title="Title" description="Told" dismissLabel="Dismiss" />, says: ['Title', 'Told'] },
   },

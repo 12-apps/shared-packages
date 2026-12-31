@@ -10,14 +10,16 @@ export const paperGround =
   (options: PaperGroundOptions = {}): ButtonGround =>
   (theme, variant, neutral, palette, paint) => {
     const ink = paint.label.color;
-    if (variant !== 'outline' || typeof ink !== 'string') return { paint, notice: <UnmeasuredGround color={undefined} /> };
+    if (variant !== 'outline' || typeof ink !== 'string') return { paint, on: undefined, notice: <UnmeasuredGround color={undefined} /> };
     const ground = theme.palette.background.paper;
     const tint = neutral ? theme.palette.text.primary : palette.main;
     const litAlpha = paperWash(options);
     const parts: Grounded = { ground, ink, tint, litAlpha };
     const unread = unmeasuredColor(parts);
-    if (unread !== undefined) return { paint, notice: <UnmeasuredGround color={unread} /> };
+    if (unread !== undefined) return { paint, on: undefined, notice: <UnmeasuredGround color={unread} /> };
     return {
+      // A button that is off drops the paper, so its label stands on the bare page.
+      on: undefined,
       paint: {
         ...paint,
         container: { ...paint.container, backgroundColor: ground },

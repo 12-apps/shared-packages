@@ -186,7 +186,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
-  const paint = cardGround({ variant, accent, surface }, theme.palette.mode);
+  const paint = cardGround({ variant, accent, surface }, theme.palette.mode, [theme.palette.primary.main, theme.palette.secondary.main]);
   const ink = wordInside(theme, paint);
 
   return (

@@ -7,7 +7,7 @@ import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
@@ -18,9 +18,13 @@ import type { BannerProps, BannerVariant } from './Banner.types';
 import { paneOf } from '../../../tokens/glass';
 import { inkOver } from '../../../tokens/ink-over';
 import { rem } from '../../../tokens/relative';
+import { OnPage } from '../../../platform/on-page';
 import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 
+
+/** The hue laid under the words. */
+const bannerWash = (theme: Theme, variant: BannerVariant): string => alpha(getVariantColor(theme, variant).main, 0.1);
 
 const StyledBanner = styled(Box, {
   shouldForwardProp: (prop) => !['variant', 'sticky', 'fullWidth'].includes(prop as string),
@@ -38,7 +42,7 @@ const StyledBanner = styled(Box, {
     gap: theme.spacing(1.5),
     padding: theme.spacing(1.5, 2),
     borderRadius: theme.spacing(1),
-    backgroundColor: alpha(colorPalette.main, 0.1),
+    backgroundColor: bannerWash(theme, variant),
     border: `1px solid ${alpha(colorPalette.main, 0.2)}`,
     // The hue's ink, or the nearest one that reads where the wash lies on a fill (FUT-8028).
     color: heldOnFill(theme, bannerInk(theme, colorPalette.main), paneOf(colorPalette.main, 0.1)),
@@ -196,40 +200,48 @@ const BannerBody: React.FC<{
   title?: BannerProps['title'];
   description?: BannerProps['description'];
   dataTestId?: string;
+  variant: BannerVariant;
   children?: React.ReactNode;
-}> = ({ displayIcon, title, description, dataTestId, children }) => (
-  <Box className="banner-main">
-    {displayIcon && (
-      <Box className="banner-icon" aria-hidden="true" data-testid={testIdFor(dataTestId, 'icon')}>
-        {displayIcon}
-      </Box>
-    )}
+}> = ({ displayIcon, title, description, dataTestId, variant, children }) => {
+  const theme = useTheme();
+  return (
+    <Box className="banner-main">
+      {displayIcon && (
+        <Box className="banner-icon" aria-hidden="true" data-testid={testIdFor(dataTestId, 'icon')}>
+          {displayIcon}
+        </Box>
+      )}
 
-    <Box className="banner-content">
-      {title && (
-        <Typography
-          className="banner-title"
-          variant="subtitle2"
-          component="div"
-          data-testid={testIdFor(dataTestId, 'title')}
-        >
-          {title}
-        </Typography>
-      )}
-      {description && (
-        <Typography
-          className="banner-description"
-          variant="body2"
-          component="div"
-          data-testid={testIdFor(dataTestId, 'message')}
-        >
-          {description}
-        </Typography>
-      )}
-      {children && <Box className={BANNER_CHILDREN_CLASS}>{children}</Box>}
+      <Box className="banner-content">
+        {title && (
+          <Typography
+            className="banner-title"
+            variant="subtitle2"
+            component="div"
+            data-testid={testIdFor(dataTestId, 'title')}
+          >
+            {title}
+          </Typography>
+        )}
+        {description && (
+          <Typography
+            className="banner-description"
+            variant="body2"
+            component="div"
+            data-testid={testIdFor(dataTestId, 'message')}
+          >
+            {description}
+          </Typography>
+        )}
+        {children && (
+          <Box className={BANNER_CHILDREN_CLASS}>
+            <OnPage letsThrough off wash={bannerWash(theme, variant)}>{children}</OnPage>
+          </Box>
+        )}
+      </Box>
     </Box>
-  </Box>
-);
+  );
+};
 
 const BannerTrailing: React.FC<{
   actions?: BannerProps['actions'];
@@ -330,6 +342,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
           title={title}
           description={description}
           dataTestId={dataTestId}
+          variant={variant}
         >
           {children}
         </BannerBody>

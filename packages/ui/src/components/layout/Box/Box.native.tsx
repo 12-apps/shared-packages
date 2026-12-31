@@ -25,6 +25,7 @@ import { groupChildren, useEmpty } from './box-group.native';
 import { flowOf } from './box-watch.native';
 import { useHover } from './box-hover';
 import { useKeptEnd } from './use-kept-end.native';
+import { revealOf } from './box-reveal';
 import { useReveal } from './use-reveal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -323,10 +324,12 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
 }
 
 /** `revealKey`: the scrollers a refused form moves for its fields, moved for the box. */
-function useRevealed({ revealKey, scrollMarginTop }: BoxBaseProps, ref: React.ForwardedRef<View>): React.Ref<View> {
+function useRevealed({ revealKey, scrollMarginTop, scrollMarginBottom }: BoxBaseProps, ref: React.ForwardedRef<View>): React.Ref<View> {
   const { spacing } = useUiTheme();
   const reveal = useRevealField();
-  return useReveal(revealKey, ref, (node) => reveal(node, null, scrollMarginTop === undefined ? undefined : spacing(scrollMarginTop)));
+  const { key, align } = revealOf(revealKey);
+  const dp = (units: number | undefined): number | undefined => (units === undefined ? undefined : spacing(units));
+  return useReveal(key, ref, (node) => reveal(node, null, { over: dp(scrollMarginTop), under: dp(scrollMarginBottom), toStart: align === 'start' }));
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });

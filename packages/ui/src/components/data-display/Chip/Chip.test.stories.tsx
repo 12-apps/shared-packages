@@ -4,6 +4,7 @@ import React from 'react';
 import { expect, fn, Mock, userEvent, waitFor, within } from 'storybook/test';
 
 import { Chip } from './Chip';
+import { WrapLabel as WrapLabelStory } from './Chip.stories';
 
 const meta: Meta<typeof Chip> = {
   title: 'Indicators/Chip/Tests',
@@ -363,5 +364,24 @@ export const BoldLabel: Story = {
     await expect(window.getComputedStyle(canvas.getByTestId('bold-label')).fontWeight).toBe('700');
     await userEvent.click(canvas.getByRole('button'));
     await expect(args.onClick).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** jsdom has no layout: a long label really takes more lines inside its 200px, and one without the prop does not. */
+export const WrapLabel: Story = {
+  ...WrapLabelStory,
+  play: async ({ canvasElement }) => {
+    const size = (id: string) => within(canvasElement).getByTestId(id).getBoundingClientRect();
+    for (const id of ['wrap-small', 'wrap-medium', 'wrap-word', 'wrap-word-parts', 'wrap-inline']) {
+      // Over the medium pill's one line.
+      await expect(size(id).height).toBeGreaterThan(32);
+      await expect(size(id).width).toBeLessThanOrEqual(200);
+      const words = document.createRange();
+      words.selectNodeContents(within(canvasElement).getByTestId(`${id}-label`));
+      await expect(words.getBoundingClientRect().left).toBeGreaterThanOrEqual(size(id).left);
+      await expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(size(id).right);
+    }
+    await expect(size('wrap-short').height).toBe(24);
+    await expect(size('wrap-off').height).toBe(24);
   },
 };

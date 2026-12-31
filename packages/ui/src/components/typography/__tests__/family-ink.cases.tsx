@@ -51,6 +51,15 @@ export const HERE = { useNavigate: () => () => undefined, useLocation: () => ({ 
 
 export type Part = (props: Record<string, unknown>) => React.ReactNode;
 
+/** The colours of a theme a part may lay see-through. */
+export interface Washes {
+  primary: { main: string };
+  secondary: { main: string };
+  action: { disabledBackground: string };
+}
+/** A part by name, how it is drawn, and every colour it may lay under its words. */
+export type SeenThrough = [name: string, draw: (words: React.ReactNode) => React.ReactElement, under: (mode: Mode, palette: Washes) => string[]];
+
 /** A renderer's components, and its provider over the theme of `mode`. `inner` nests a second scheme spread over the first. */
 export interface Renderer {
   parts: Record<'Text' | 'Paragraph' | 'Heading' | 'Link' | 'Code' | 'Blockquote' | 'Box', unknown>;
@@ -65,6 +74,8 @@ export interface Renderer {
   papers: [string, (words: React.ReactNode) => React.ReactElement][];
   /** What this renderer alone lays over what lies around, and does not describe. */
   veils: [string, (words: React.ReactNode) => React.ReactElement][];
+  /** The parts only this renderer draws see-through and says so. */
+  glazed: SeenThrough[];
   /** What this renderer alone fills with something it does not describe. */
   fills: [string, (words: React.ReactNode) => React.ReactElement][];
   /** A scope of the other scheme inside `mode`, carrying what the host stated for `mode`. */

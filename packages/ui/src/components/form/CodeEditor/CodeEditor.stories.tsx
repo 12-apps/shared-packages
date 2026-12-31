@@ -652,7 +652,7 @@ const LiveEditorComponent = () => {
           Code Length: {code.length} characters
         </Typography>
         <Typography variant="caption" color="text.secondary">
-          Last modified: {new Date().toLocaleTimeString()}
+          Last modified: 14:30:00
         </Typography>
       </Paper>
     </Stack>

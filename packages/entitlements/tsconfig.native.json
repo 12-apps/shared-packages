@@ -5,8 +5,9 @@
     "customConditions": ["react-native"]
   },
   "include": [
-    "src/react/plan-compare-dialog.tsx",
-    "src/react/comparison-table.tsx",
+    "src/react/index.ts",
+    "src/react/link-target.native.ts",
+    "src/manifest/web.ts",
     "src/**/*.native.test.tsx"
   ],
   "exclude": ["node_modules", "dist"]

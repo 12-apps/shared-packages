@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,6 +47,10 @@ function mount(props: MediaSlotProps, options: { strict?: boolean } = {}) {
     get poster() {
       return utils.container.querySelector('[data-testid="media-slot-poster"]') as HTMLImageElement | null;
     },
+    /** The still in the video's shape, while it is on its way. */
+    get coming() {
+      return utils.container.querySelector('[data-testid="media-slot-still"]') as HTMLImageElement | null;
+    },
   };
 }
 
@@ -60,7 +64,7 @@ const settle = async (): Promise<void> => {
 const player = (index = 0): FakePlayer => FakePlayer.instances[index] as FakePlayer;
 
 describe('MediaSlot youtube', () => {
-  it('shows YouTube own thumbnail as the poster and as the blurred fill, until the first frame plays', async () => {
+  it('shows the thumbnail at once as the poster and as the blurred fill, until the first frame plays', async () => {
     const view = mount(youtube());
     await settle();
     const thumbnail = `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`;
@@ -280,6 +284,192 @@ describe('MediaSlot youtube', () => {
     expect(FakePlayer.instances.filter((made) => !made.destroyed)).toHaveLength(1);
     expect(view.frameHost.querySelectorAll('iframe')).toHaveLength(1);
     expect(view.onFail).not.toHaveBeenCalled();
+  });
+
+  /** The slot's box, in a browser that measures one. */
+  const measured = (width: number, height: number): void => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
+  };
+  /** The poster answers with a picture of this size. */
+  const answer = (poster: HTMLImageElement | null, width: number, height: number): void => {
+    Object.defineProperties(poster, { naturalWidth: { configurable: true, value: width }, naturalHeight: { configurable: true, value: height } });
+    fireEvent.load(poster as HTMLImageElement);
+  };
+  const frameOf = (view: { frameHost: HTMLElement }): string[] => [view.frameHost.style.width, view.frameHost.style.height];
+  const blurOf = (view: { container: HTMLElement }): string | null | undefined =>
+    view.container.querySelector('[data-media-blur] img')?.getAttribute('src');
+
+  it.each([
+    ['a vertical video', 'contain-on-blur', 720, 1280, ['607px', '1080px']],
+    ['a landscape video', 'contain-on-blur', 1920, 1080, ['1920px', '1080px']],
+    ['a vertical video', 'cover', 720, 1280, ['1920px', '3414px']],
+  ] as const)('gives the frame the shape of %s, in %s, with the player it already has', async (_name, fit, width, height, frame) => {
+    measured(1920, 1080);
+    const view = mount(youtube({ fit }));
+    await settle();
+    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+    answer(view.coming, width, height);
+    expect(frameOf(view)).toEqual(frame);
+    expect(FakePlayer.instances).toHaveLength(1);
+  });
+
+  it.each([
+    ['fails to load', (poster: HTMLImageElement | null) => fireEvent.error(poster as HTMLImageElement)],
+    ['is the grey picture YouTube sends for none', (poster: HTMLImageElement | null) => answer(poster, 120, 90)],
+  ])('takes the 16:9 thumbnail and frame, poster and blur, when the still %s', async (_name, refuse) => {
+    measured(1080, 1920);
+    const view = mount(youtube());
+    await settle();
+    refuse(view.coming);
+    expect(view.coming).toBeNull();
+    const thumbnail = `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`;
+    expect([view.poster?.getAttribute('src'), blurOf(view)]).toEqual([thumbnail, thumbnail]);
+    answer(view.poster, 320, 180);
+    expect(frameOf(view)).toEqual(['1080px', '607px']);
+    // A second refusal has nothing left to fall to: no picture, and still no failure of the video.
+    fireEvent.error(view.poster as HTMLImageElement);
+    expect(view.poster).toBeNull();
+    expect(view.onFail).not.toHaveBeenCalled();
+    expect(FakePlayer.instances).toHaveLength(1);
+  });
+
+  it('takes a still that comes late, as long as the video was not on screen: the same picture, now seen', async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    act(() => { player().ready(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    act(() => { player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
+    const { coming } = view;
+    const shaped = `https://i.ytimg.com/vi/${ID}/oar2.jpg`;
+    expect([view.poster?.getAttribute('src'), coming?.getAttribute('src'), coming?.style.visibility]).toEqual([`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`, shaped, 'hidden']);
+    answer(coming, 720, 1280);
+    expect([frameOf(view), blurOf(view), view.coming]).toEqual([['607px', '1080px'], shaped, null]);
+    expect(view.poster).toBe(coming);
+    expect(view.poster?.style.visibility).toBe('visible');
+    expect(view.container.querySelectorAll('[data-testid="media-slot-poster"]')).toHaveLength(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect([view.frameHost.style.visibility, frameOf(view)]).toEqual(['visible', ['607px', '1080px']]);
+    expect(FakePlayer.instances).toHaveLength(1);
+  });
+
+  it('stops waiting at the first clean frame: frame, poster and blur stay 16:9, also after the video ends', async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
+    const { coming } = view;
+    expect(coming).not.toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect([view.frameHost.style.visibility, view.coming]).toEqual(['visible', null]);
+    answer(coming, 720, 1280);
+    act(() => { player().emitState(0); });
+    const thumbnail = `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`;
+    expect([frameOf(view), view.poster?.getAttribute('src'), blurOf(view)]).toEqual([['1920px', '1080px'], thumbnail, thumbnail]);
+    expect(view.poster?.style.visibility).toBe('visible');
+    expect(view.onFail).not.toHaveBeenCalled();
+  });
+
+  it('keeps the frame when the still answers at the very moment the video is on screen', async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
+    // The answer is in before the slot is drawn again.
+    act(() => {
+      vi.advanceTimersByTime(200);
+      answer(view.coming, 720, 1280);
+    });
+    expect([view.frameHost.style.visibility, frameOf(view)]).toEqual(['visible', ['1920px', '1080px']]);
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
+  });
+
+  it.each(['mine.jpg', ''])("keeps the frame on screen when the host takes its poster '%s' away", async (poster) => {
+    measured(1920, 1080);
+    const view = mount(youtube({ poster }));
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
+    changeSlot(view, youtube());
+    if (view.coming !== null) answer(view.coming, 720, 1280);
+    expect([view.frameHost.style.visibility, frameOf(view)]).toEqual(['visible', ['1920px', '1080px']]);
+    expect(FakePlayer.instances).toHaveLength(1);
+  });
+
+  it("does not take the thumbnail's own load for the still", async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    answer(view.poster, 320, 180);
+    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+    answer(view.coming, 720, 1280);
+    expect(frameOf(view)).toEqual(['607px', '1080px']);
+  });
+
+  it('takes the still in the shape of the video when the thumbnail fails', async () => {
+    const view = mount(youtube());
+    await settle();
+    fireEvent.error(view.poster as HTMLImageElement);
+    expect(view.poster).toBeNull();
+    answer(view.coming, 720, 1280);
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
+  });
+
+  it.each([[120, 160], [160, 90]])('takes a still that is no grey picture, %i by %i, for the shape', async (width, height) => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    answer(view.coming, width, height);
+    expect(view.poster?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
+  });
+
+  it("keeps a 16:9 frame under a poster of the host's, whatever its size", async () => {
+    measured(1920, 1080);
+    const view = mount(youtube({ poster: 'mine.jpg' }));
+    await settle();
+    expect(view.coming).toBeNull();
+    answer(view.poster, 720, 1280);
+    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+  });
+
+  it('forgets the shape, and the missing still, with the video they were of', async () => {
+    measured(1920, 1080);
+    const view = mount(youtube());
+    await settle();
+    answer(view.coming, 720, 1280);
+    changeSlot(view, youtube({ videoId: OTHER }));
+    await settle();
+    expect(frameOf(view)).toEqual(['1920px', '1080px']);
+    fireEvent.error(view.coming as HTMLImageElement);
+    changeSlot(view, youtube());
+    await settle();
+    expect(view.coming?.getAttribute('src')).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
+  });
+
+  it('tells the host when the video is clean on screen and when it stops, and a failure by onFail only', async () => {
+    const onShown = vi.fn();
+    const view = mount(youtube({ onShown }));
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
+    expect(onShown).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(onShown.mock.calls).toEqual([[true]]);
+    act(() => { player().emitState(0); });
+    expect(onShown.mock.calls).toEqual([[true], [false]]);
+    act(() => { player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
+    act(() => { player().emitError(100); });
+    expect(onShown.mock.calls).toEqual([[true], [false], [true]]);
+    expect(view.onFail).toHaveBeenCalledExactlyOnceWith('unavailable');
   });
 
   it('sizes the player 16:9 from the slot box, and again when the slot changes size', async () => {

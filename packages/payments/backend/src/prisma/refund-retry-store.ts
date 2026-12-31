@@ -53,8 +53,8 @@ export interface RefundRetryDelegate {
   findMany(args: {
     where:
       | { merchantKind: string; merchantId: string; reference: string }
-      | { settledAt: null; exhausted: false; nextAt: { lte: Date } };
-    orderBy?: { nextAt: 'asc' };
+      | { settledAt: null; exhausted: false; nextAt: { lte: Date }; settledHow?: null | { in: string[] } };
+    orderBy?: { nextAt: 'asc' | 'desc' };
     take?: number;
   }): Promise<RetryRow[]>;
   create(args: { data: RetryColumns }): Promise<RetryRow>;
@@ -71,7 +71,10 @@ const date = (value: string | null): Date | null => (value ? new Date(value) : n
  * such a release left with no claim is dated by its `nextAt`. A live row never carries a `settled_how`.
  */
 const keptOpen = (row: NewRefundSeriesRow): boolean => row.settledAt !== null && row.nextAt !== null;
-const paidOpen = (row: RetryRow): boolean => row.settledAt === null && row.nextAt !== null && (row.settledHow === 'REFUNDED' || row.settledHow === 'ADOPTED');
+const MONEY_BACK: readonly string[] = ['REFUNDED', 'ADOPTED'];
+const paidOpen = (row: RetryRow): boolean => row.settledAt === null && row.nextAt !== null && row.settledHow !== null && MONEY_BACK.includes(row.settledHow);
+/** What tells the two kinds of due row apart in the table, where both are unsettled. */
+const DUE_KIND = { OWED: { settledHow: null }, UNTOLD: { settledHow: { in: [...MONEY_BACK] } } };
 
 /** The two instants of the row as they are stored. */
 const storedInstants = (row: NewRefundSeriesRow) =>
@@ -173,10 +176,10 @@ export function createPrismaRefundRetryStore(delegate: RefundRetryDelegate): Ref
       });
       return count === 1 ? { ...row, version: version + 1 } : null;
     },
-    async due(now, limit) {
+    async due(now, limit, only) {
       const rows = await delegate.findMany({
-        where: { settledAt: null, exhausted: false, nextAt: { lte: now } },
-        orderBy: { nextAt: 'asc' },
+        where: { settledAt: null, exhausted: false, nextAt: { lte: now }, ...(only ? DUE_KIND[only] : {}) },
+        orderBy: { nextAt: only === 'UNTOLD' ? 'desc' : 'asc' },
         take: limit,
       });
       return rows.map(toRow);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseYouTubeUrl } from '../index';
-import { isYouTubeVideoId, youtubeThumbnailUrl } from '../youtube-url';
+import { isYouTubeVideoId, youtubeShapedStillUrl, youtubeThumbnailUrl } from '../youtube-url';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -71,7 +71,8 @@ describe('YouTube ids', () => {
     expect(isYouTubeVideoId('videoseries')).toBe(false);
   });
 
-  it('points at the 16:9 still on the image host', () => {
+  it('points at the stills on the image host: the 16:9 one, and the one in the shape of the video', () => {
     expect(youtubeThumbnailUrl(ID)).toBe(`https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
+    expect(youtubeShapedStillUrl(ID)).toBe(`https://i.ytimg.com/vi/${ID}/oar2.jpg`);
   });
 });

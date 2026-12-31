@@ -90,7 +90,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       text: pick(palette.text, ['primary', 'secondary', 'disabled']),
       background: pick(palette.background, ['default', 'paper']),
       divider: palette.divider,
-      action: pick(palette.action, ['active', 'hover', 'selected', 'disabled', 'disabledBackground', 'focus']),
+      action: pick(palette.action, ['active', 'hover', 'selected', 'disabled', 'disabledBackground', 'disabledOnFill', 'disabledOnPage', 'focus']),
       grey: pick(palette.grey, [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
       // The extras are read off a palette that states a `band`. A solved one always does, and a host that builds its own
       // MUI theme may state one too, and then gets its own extras back. On any other, `common` and the grey accents are
