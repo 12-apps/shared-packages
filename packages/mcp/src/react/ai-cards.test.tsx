@@ -106,6 +106,11 @@ describe("the landing", () => {
 });
 
 describe("the looks of the cards", () => {
+  it("gives the landing's small heading the page's own line height", () => {
+    render(<AiLanding onStart={vi.fn()} permissionModel="Only yours." capabilities={[]} copy={COPY.landing} capabilitiesCopy={COPY.capabilities} />);
+    expect(looks(screen.getByText(COPY.landing.eyebrow), "line-height")).toEqual(["1.5"]);
+  });
+
   it("puts each capability's mark in white on a filled tile", () => {
     render(<AiCapabilities capabilities={CAPABILITIES} copy={COPY.capabilities} />);
     const tile = screen.getByTestId("ai-capability-orders").firstElementChild;
@@ -123,6 +128,8 @@ describe("the looks of the cards", () => {
   it("frames the note on what the assistant may see", () => {
     render(<AiLanding onStart={vi.fn()} permissionModel="Only yours." capabilities={[]} copy={COPY.landing} capabilitiesCopy={COPY.capabilities} />);
     const callout = screen.getByTestId("ai-permission-callout");
+    // The mark starts level with the words, with no margin of its own.
+    expect(looks(callout.firstElementChild, "margin-top", "flex-shrink")).toEqual(["", "0"]);
     expect(looks(callout, "gap", "align-items", "padding")).toEqual(["12px", "flex-start", "16px 16px 16px 16px"]);
     expect(looks(callout, "border-radius", "background-color", "border-width", "border-color")).toEqual(["8px", FAINT, "1px", DIVIDER]);
   });

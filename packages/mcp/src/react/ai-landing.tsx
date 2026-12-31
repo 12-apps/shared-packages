@@ -54,7 +54,15 @@ function Hero({
 }): React.JSX.Element {
   return (
     <Stack gap={2.5} maxWidth="px(680)">
-      <Text variant="overline" size={12} weight="bold" color="primary" tracking={0.1} as="div">
+      <Text
+        variant="overline"
+        size={12}
+        lineHeight={1.5}
+        weight="bold"
+        color="primary"
+        tracking={0.1}
+        as="div"
+      >
         {copy.eyebrow}
       </Text>
       <Text variant="heading" size="xl" weight="bold" as="h1">
@@ -110,7 +118,7 @@ export function AiLanding({
         bg="hover"
         bordered
       >
-        <Box direction="row" mt={0.25} shrink={0}>
+        <Box direction="row" shrink={0}>
           <GlyphIcon glyph={VERIFIED_USER} size={24} color="success" />
         </Box>
         <Box shrink={1} minWidth={0}>
