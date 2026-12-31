@@ -36,7 +36,6 @@ export interface HeldArrangement<T extends Record<string, unknown>> {
 
 /** How the held bar is priced — the fields of `OverflowMeasure` this reads. */
 interface HeldMeasure {
-  frozen: boolean;
   measured: number;
   scale: number;
   hasExport: boolean;
@@ -58,7 +57,7 @@ function usedWithClear<T extends Record<string, unknown>>(held: HeldArrangement<
 /** Would the keyword box lose its minimum to "Limpar", with the labels on? Rung 2, asked of the held bar. */
 function labelsMustPay<T extends Record<string, unknown>>(held: HeldArrangement<T>, measure: HeldMeasure): boolean {
   const { measured, scale, hasExport, showCounter, drawn } = measure;
-  if (measured === 0 || held.split.compactControls) return false;
+  if (measured === 0) return false;
   const price = pricesFor(scale, showCounter);
   const ctx = { price, hasExport, drawn: drawn?.rest, searchApplied: true, searchOpen: false };
   const left = lessRest(measured - usedWithClear(held, scale), 0, { compactControls: false, counterHidden: false }, ctx);
@@ -67,15 +66,16 @@ function labelsMustPay<T extends Record<string, unknown>>(held: HeldArrangement<
 
 /**
  * `held` with "Limpar" paid for by the labels where the keyword box cannot —
- * see the file's header. `held` itself unless this is that first pick: the bar
- * is held (`measure.frozen`), "Limpar" is drawn (`clear`) and was not priced.
+ * see the file's header. `held` itself unless this is that first pick: "Limpar"
+ * is drawn (`clear`) and was not priced. Only a held bar gets here with the
+ * two apart: what draws "Limpar" is in the signature, so any other re-splits.
  */
 export function withClearPaid<T extends Record<string, unknown>>(
   held: HeldArrangement<T>,
   measure: HeldMeasure,
   clear: boolean,
 ): HeldArrangement<T> {
-  if (!measure.frozen || !clear || held.clear) return held;
+  if (!clear || held.clear) return held;
   const split = labelsMustPay(held, measure) ? { ...held.split, compactControls: true } : held.split;
   return { ...held, clear: true, split };
 }

@@ -64,6 +64,8 @@ describe("the first pick in an open menu, on a 924 px row", () => {
     expect(drawnWidth(result.current, true)).toBeGreaterThan(924);
 
     rerender({ pills: {}, frozen: true, measured: 924 });
+    // Opening the menu draws no "Limpar": the labels stay until a pick does.
+    expect(result.current.compactControls).toBe(false);
     rerender({ pills: { payment: ["a"] }, frozen: true, measured: 924 });
 
     expect(ids(result.current)).toEqual(["payment", "situation", "method"]);
@@ -82,6 +84,19 @@ describe("the first pick in an open menu, on a 924 px row", () => {
     rerender({ pills: { payment: ["a", "b", "c"] }, frozen: true, measured: 924 });
 
     expect({ ...result.current, inline: ids(result.current) }).toMatchObject({ ...first, overflow: expect.any(Array) });
+  });
+
+  it("asks once: a bar whose Limpar is paid for is held as it is, whatever comes after", () => {
+    // Paid at the first pick, with room to spare.
+    const picked = arrange({ pills: {}, frozen: true, measured: 1564 });
+    picked.rerender({ pills: { payment: ["a"] }, frozen: true, measured: 1564 });
+    picked.rerender({ pills: { payment: ["a", "b"] }, frozen: true, measured: 924 });
+    expect(picked.result.current.compactControls).toBe(false);
+
+    // Paid by the split itself.
+    const split = arrange({ pills: { situation: ["a"] }, frozen: false, measured: 1564 });
+    split.rerender({ pills: { situation: ["a"], payment: ["a"] }, frozen: true, measured: 924 });
+    expect(split.result.current.compactControls).toBe(false);
   });
 
   it("leaves a bar that was split with Limpar drawn as it is held", () => {
@@ -122,8 +137,8 @@ describe("the first pick in an open menu, on a 924 px row", () => {
 
   it("asks it of what a native bar DREW outside its strip, not of the estimate", () => {
     // All five controls fit either bar (563 px of 924); "Limpar" takes 80 more.
-    const after = (rest: number): boolean => {
-      const drawn = { rest: { [restKey({ compactControls: false, counterHidden: false })]: rest }, search: 200 };
+    const after = (rest: number, search = 200): boolean => {
+      const drawn = { rest: { [restKey({ compactControls: false, counterHidden: false })]: rest }, search };
       const { result, rerender } = arrange({ pills: {}, frozen: true, measured: 924, drawn });
       expect(result.current.compactControls).toBe(false);
       rerender({ pills: { payment: ["a"] }, frozen: true, measured: 924, drawn });
@@ -132,6 +147,8 @@ describe("the first pick in an open menu, on a 924 px row", () => {
     // 924 - 643 - 100 leaves the box 181 of its 200; - 60 leaves it 221.
     expect(after(100)).toBe(true);
     expect(after(60)).toBe(false);
+    // The box's minimum is the one it drew too: 221 is short of 240.
+    expect(after(60, 240)).toBe(true);
   });
 
   it("re-splits as before when the menu closes", () => {
