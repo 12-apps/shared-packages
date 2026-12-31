@@ -31,7 +31,7 @@ afterEach(() => {
 /** The boxes a browser would report: the chrome's own width and the room its row leaves for the strip. */
 function laidOut(widths: { chrome: number; room: number }): void {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function box(this: HTMLElement): DOMRect {
-    const sized: Record<string, number> = { "discount-form-chrome": widths.chrome, "discount-strip-room": widths.room };
+    const sized: Record<string, number> = { "discount-form-chrome": widths.chrome, "discount-chips-room": widths.room };
     return new DOMRect(0, 0, sized[this.dataset.testid ?? ""] ?? 0, 40);
   });
 }
@@ -96,7 +96,7 @@ function mountChrome(over: Partial<Parameters<typeof FormChrome>[0]> = {}) {
   const frame = screen.getByTestId("discount-form-chrome");
   const [row] = Array.from(frame.children);
   if (!(row instanceof HTMLElement)) throw new Error("the chrome has no row");
-  return { frame, row, room: screen.getByTestId("discount-strip-room"), strip: screen.getByTestId("discount-status-strip"), onChip };
+  return { frame, row, room: screen.getByTestId("discount-chips-room"), strip: screen.getByTestId("discount-status-strip"), onChip };
 }
 
 describe("where the chrome draws the status strip", () => {
@@ -157,7 +157,7 @@ describe("where the chrome draws the status strip", () => {
     render(<FormChrome copy={copy} editing={false} dirty={false} issues={ISSUES} strip={[]} seeAll={null} onIssue={vi.fn()} onChip={vi.fn()} />);
 
     expect(screen.queryAllByTestId("discount-status-strip")).toHaveLength(0);
-    expect(screen.queryAllByTestId("discount-strip-room")).toHaveLength(0);
+    expect(screen.queryAllByTestId("discount-chips-room")).toHaveLength(0);
     expect(screen.getByTestId("discount-form-chrome").childElementCount).toBe(1);
   });
 

@@ -101,7 +101,7 @@ export function FormChrome({
           <TextAction label={seeAll.all ? copy.steps.backToSteps : copy.steps.seeAll} onPress={seeAll.onToggle} dataTestId="discount-see-all" />
         )}
         {editing && (
-          <Box {...room} grow={1} shrink={1} basis={0} minWidth={0} dataTestId="discount-strip-room">
+          <Box {...room} grow={1} shrink={1} basis={0} minWidth={0} dataTestId="discount-chips-room">
             {below ? null : statusStrip}
           </Box>
         )}
