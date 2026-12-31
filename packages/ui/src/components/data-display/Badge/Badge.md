@@ -120,7 +120,7 @@ Every variant writes its words at the contrast the theme declares on the ground 
 ```
 
 ### Glass
-A tint of the colour laid over the card, with a highlight along its top edge. Its ground is opaque, so what the badge hangs over never shows under its words.
+A tint of the colour laid over the card, inside a line of the colour, with a highlight along its top edge. Its ground is opaque, so what the badge hangs over never shows under its words.
 
 ```tsx
 <Badge variant="glass" content="Beta" color="primary">
@@ -138,7 +138,7 @@ The ground it sits on (the card, or the fill of the `Box` it is in) inside a col
 ```
 
 ### Secondary
-A tint of the colour laid over the card, with coloured text.
+A tint of the colour laid over the card, inside a line of the colour, with coloured text.
 
 ```tsx
 <Badge variant="secondary" content="New" color="primary">

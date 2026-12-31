@@ -61,11 +61,24 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
   it('lays a tint over the card, so what a badge hangs over never shows under its words', () => {
     const { paper } = plain.palette.background;
     for (const variant of ['glass', 'secondary'] as const) {
-      const { ground, line } = colours(plain, variant, 'danger');
       const tint = roleWash(plain.palette.danger, 0.14);
       expect(isTranslucent(tint)).toBe(true);
-      expect(ground).toBe(inkOn(tint, paper));
-      expect(line).toBe(ground);
+      expect(colours(plain, variant, 'danger').ground).toBe(inkOn(tint, paper));
+    }
+  });
+
+  it('draws a tinted badge inside a line that stands out from what is around it', () => {
+    const fill = plain.palette.primary.main;
+    for (const variant of ['glass', 'secondary'] as const) {
+      for (const color of COLOURS) {
+        for (const [where, here, around] of [['on the card', plain, plain.palette.background.paper], ['in a Box', inside(plain, fill), fill]] as const) {
+          const { ground, line } = colours(here, variant, color);
+          expect(line, `${variant} ${color} ${where}`).toBeDefined();
+          expect(lowest(line ?? ground, [around]), `${variant} ${color} ${where}`).toBeGreaterThanOrEqual(reachable(nonText, [around]));
+          const chip = chipColours(here, { variant: 'soft', color }, 'rest', { ...plain.palette.neutral, ink: undefined });
+          expect(line, `${variant} ${color} ${where}`).toBe(chip.edge ?? chip.mark);
+        }
+      }
     }
   });
 
@@ -79,14 +92,6 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
       expect(boxed.ground).toBe(fill);
       expect(lowest(boxed.line ?? fill, [fill]), `${color} in a Box`).toBeGreaterThanOrEqual(reachable(nonText, [fill]));
     }
-  });
-
-  it('marks where a tinted badge ends inside a Box of its own colour, and draws no line on the page', () => {
-    const fill = plain.palette.primary.main;
-    const { ground, line } = colours(inside(plain, fill), 'secondary', 'primary');
-    expect(line).not.toBe(ground);
-    expect(lowest(line ?? ground, [fill])).toBeGreaterThanOrEqual(reachable(nonText, [fill]));
-    expect(colours(plain, 'secondary', 'primary').line).toBe(colours(plain, 'secondary', 'primary').ground);
   });
 
   it('paints destructive, success and warning as their signal, whatever colour is asked', () => {

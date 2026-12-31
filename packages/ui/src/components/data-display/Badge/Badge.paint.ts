@@ -9,7 +9,7 @@ import { fillOf } from '../../../tokens/painted-ground';
  * A badge is a chip that hangs over something else, so it reads the chip's own colours (`chipColours`) and paints no
  * see-through ground: what it hangs over (an icon, a picture, a button) is no ground the theme knows, and a word is held
  * only on one it does. A tint is laid over the card, or over the fill of the `Box` around, and an `outline` badge takes
- * that ground itself.
+ * that ground itself. Neither stands out from what is around it, so each is drawn inside a line that does.
  */
 
 export interface BadgeColours {
@@ -41,7 +41,7 @@ export const badgeColours = (theme: ChipTheme, variant: BadgeVariant | undefined
   const under = fillOf(theme)?.[0] ?? theme.palette.background.paper;
   if (chip === 'outlined') return { ground: under, words, line: edge ?? mark };
   const [opaque = under] = paintedOver([ground ?? under], [under]);
-  if (chip === 'soft') return { ground: opaque, words, line: edge ?? opaque };
+  if (chip === 'soft') return { ground: opaque, words, line: edge ?? mark };
   const run = variant === 'gradient' ? chipColours(theme, look, 'pressed', grey) : undefined;
   return { ground: opaque, words, line: edge, end: run?.words === words ? run.ground : undefined };
 };
