@@ -19,7 +19,8 @@ import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, fillOf, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleHalo, roleTyped } from '../../../tokens/role-paint';
 import { disabledGround } from '../Input/Input.metrics';
-import { activeEdge, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientOnPaper, gradientStyles, outlinedStyles, outlineOnFill, placeholderStyles } from '../Input/Input.styles';
+import { activeEdge, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientStyles, outlinedStyles, outlineOnFill, placeholderStyles } from '../Input/Input.styles';
+import { gradientOnPaper } from '../Input/gradient-fill';
 import { gradientLabelStyles, ON_PAPER } from '../Input/gradient-on-paper';
 
 /**

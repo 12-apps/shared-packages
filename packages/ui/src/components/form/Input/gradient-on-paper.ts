@@ -17,13 +17,15 @@ const LIFTED = '& .MuiInputLabel-shrink:not(.Mui-disabled)';
 
 /**
  * A strip of the field's own ground behind its lifted label, half a pixel past the ring on both sides, so the ring stops at the
- * word as an outline does at its notch. MUI lifts the label by plain pixels, which no type scale moves.
+ * word as an outline does at its notch. The lift is written here too, through the type scale the ring's width goes through: MUI
+ * writes it in plain pixels, and the two would part in a denser theme.
  */
 const stripAtTheRing = (theme: Theme): CSSObject => {
   const { scale, shrink } = FLOATING_LABEL;
   const strip = (color: string): string => `linear-gradient(${color} 0 0)`;
-  const beside = (px: number): string => `calc((${rem(theme, INPUT_GRADIENT.borderWidth)} + ${px}px) / ${scale})`;
+  const beside = (px: number): string => rem(theme, (INPUT_GRADIENT.borderWidth + px) / scale);
   return {
+    transform: `translate(${rem(theme, shrink.x)}, ${rem(theme, shrink.y)}) scale(${scale})`,
     backgroundImage: [gradientStops(theme, 'rest')[0], theme.palette.background.paper].map(strip).join(', '),
     backgroundSize: `100% ${beside(1)}`,
     backgroundPosition: `0 ${beside(-shrink.y - 0.5)}`,

@@ -18,7 +18,8 @@ import { disabledGroundOf, frostedFieldStyles } from '../frosted-field';
 import { adornmentInk, disabledMark, fieldLook } from '../Input/Input.look.native';
 import { webDisabledGround } from '../Input/Input.disabled-ground';
 import { disabledGround, PLACEHOLDER_OPACITY } from '../Input/Input.metrics';
-import { disabledGradient, disabledWordStyles, filledStyles, gradientFill, inputBaseStyles } from '../Input/Input.styles';
+import { disabledWordStyles, filledStyles, inputBaseStyles } from '../Input/Input.styles';
+import { disabledGradient, gradientFill } from '../Input/gradient-fill';
 import { validityInk } from '../PhoneInput/PhoneInput.look';
 
 const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818CF8', '#0F766E', '#B91C1C', '#F59E0B', '#7C3AED', '#0284C7', '#4B5563', '#EA580C', '#111827', '#84CC16'];

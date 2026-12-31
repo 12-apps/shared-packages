@@ -19,7 +19,7 @@ import { Card } from '../../layout/Card/Card';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Drawer } from '../../layout/Drawer/Drawer';
 import { Input } from '../Input/Input';
-import { disabledGround, gradientStops } from '../Input/Input.metrics';
+import { disabledGround, FLOATING_LABEL, gradientStops, INPUT_GRADIENT } from '../Input/Input.metrics';
 import { fieldTints } from '../Input/Input.styles';
 import { MenuSelect } from '../Select/Select.menu';
 
@@ -182,6 +182,21 @@ describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (
     const [seen = ''] = paintedOver([stop], [under]);
     const word = drawnValue(document.querySelector('label') as Element, 'color') ?? '';
     expect(exactSeen(word, seen)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([12, 14, 18])('covers the whole ring at a type scale of %i', (fontSize) => {
+    const theme = createTheme(themeOf('light'), { typography: createTheme({ typography: { fontSize } }).typography });
+    render(<ThemeProvider theme={theme}>{drawField(field, lifted)}</ThemeProvider>);
+    const lengths = (property: string): number[] =>
+      Array.from(drawnValue(document.querySelector('label') as Element, property)?.matchAll(/-?[\d.]+(?=rem)/g) ?? [], Number);
+    const [, lift = NaN] = lengths('transform');
+    const [offset = NaN] = lengths('background-position');
+    const [height = NaN] = lengths('background-size');
+    const top = lift + offset * FLOATING_LABEL.scale;
+    // The ring lies inside the transparent border of the field, so it runs from one border width to two.
+    const border = Number.parseFloat(theme.typography.pxToRem(INPUT_GRADIENT.borderWidth));
+    expect(top).toBeLessThan(border);
+    expect(top + height * FLOATING_LABEL.scale).toBeGreaterThan(2 * border);
   });
 
   it('brings no ground on a paper, which hides the ring', () => {
