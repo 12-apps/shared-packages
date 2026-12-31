@@ -1,0 +1,47 @@
+import type { BadgeVariant } from './Badge.base';
+import { type ChipColours, chipColours, type ChipLook, type ChipRole, type ChipTheme } from '../Chip/Chip.paint';
+import { paintedOver } from '../../../tokens/hold-contrast';
+import { fillOf } from '../../../tokens/painted-ground';
+
+/**
+ * WHAT A BADGE IS PAINTED IN, for both renderers (FUT-8232).
+ *
+ * A badge is a chip that hangs over something else, so it reads the chip's own colours (`chipColours`) and paints no
+ * see-through ground: what it hangs over (an icon, a picture, a button) is no ground the theme knows, and a word is held
+ * only on one it does. A tint is laid over the card, or over the fill of the `Box` around, and an `outline` badge takes
+ * that ground itself.
+ */
+
+export interface BadgeColours {
+  /** The badge's own ground, always opaque. */
+  ground: string;
+  /** Where a `gradient` runs to. None where the words held on `ground` are not held there too: the run is then flat. */
+  end?: string;
+  /** The words, the icon and the close glyph. */
+  words: string;
+  /** The line round the badge; none where it keeps the ring of the card every badge is cut out with. */
+  line?: string;
+}
+
+/** The chip each variant is; one that names no chip is filled. */
+const CHIP: Partial<Record<BadgeVariant, ChipLook['variant']>> = { glass: 'soft', secondary: 'soft', outline: 'outlined' };
+
+/** The variants that are a signal whatever `color` says. */
+const SIGNAL: Partial<Record<BadgeVariant, ChipLook['color']>> = { destructive: 'danger', success: 'success', warning: 'warning' };
+
+/**
+ * What a badge paints. `shades` is the grey a `neutral` one is filled with: its shades alone, since the web's theme states
+ * no ink for it and both renderers draw the one answer.
+ */
+export const badgeColours = (theme: ChipTheme, variant: BadgeVariant | undefined, color: ChipLook['color'], shades: ChipRole): BadgeColours => {
+  const grey: ChipRole = { ...shades, ink: undefined };
+  const chip = CHIP[variant as BadgeVariant] ?? 'filled';
+  const look: ChipLook = { variant: chip, color: SIGNAL[variant as BadgeVariant] ?? color };
+  const { ground, words, mark, edge }: ChipColours = chipColours(theme, look, 'rest', grey);
+  const under = fillOf(theme)?.[0] ?? theme.palette.background.paper;
+  if (chip === 'outlined') return { ground: under, words, line: edge ?? mark };
+  const [opaque = under] = paintedOver([ground ?? under], [under]);
+  if (chip === 'soft') return { ground: opaque, words, line: edge ?? opaque };
+  const run = variant === 'gradient' ? chipColours(theme, look, 'pressed', grey) : undefined;
+  return { ground: opaque, words, line: edge, end: run?.words === words ? run.ground : undefined };
+};

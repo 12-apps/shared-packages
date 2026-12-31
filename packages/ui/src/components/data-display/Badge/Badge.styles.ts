@@ -1,4 +1,3 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import {
@@ -24,40 +23,20 @@ import {
   badgeAnchor,
 } from './Badge.metrics';
 import type { BadgeSizeMetrics } from './Badge.metrics';
-import { badgeVariantStyles, gradientFill } from './Badge.variants';
+import { type BadgeColours, badgeColours } from './Badge.paint';
+import { badgeFill, badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
-import { isBrand } from '../../../tokens/brand-fill';
-import { brandRamp } from '../../../tokens/brand-ramp';
+import type { ChipLook, ChipRole } from '../Chip/Chip.paint';
 import { sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { roleGradient, roleHalo } from '../../../tokens/role-paint';
 import { accentFor } from '../../../tokens/scales';
 
-export type BadgePalette = {
-  main: string;
-  light?: string;
-  dark?: string;
-  hover?: string;
-  contrastText?: string;
-  /** Whether this is a brand's colour, which is painted as typed under its own ink. */
-  brand?: boolean;
-};
 export type BadgeSizeStyles = ReturnType<typeof getSizeStyles>;
 
-const getColorFromTheme = (theme: Theme, color: string): BadgePalette => {
-  if (isBrand(color)) return { ...brandRamp(theme, color, theme.palette[color]), brand: true };
-  const colorMap: Record<string, ReturnType<typeof theme.palette.augmentColor>> = {
-    primary: theme.palette.primary,
-    secondary: theme.palette.secondary,
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    // `danger`, the house word the prop actually takes. Keyed on MUI's `error`
-    // it matched nothing and fell through to the default.
-    danger: theme.palette.error,
-    neutral: accentFor(theme, 'neutral') };
-
-  return colorMap[color] || theme.palette.primary;
-};
+/** The role a badge of `color` is painted from: `danger` is MUI's `error`, and a `neutral` one takes the theme's grey. */
+const roleOf = (theme: Theme, color: string): ChipRole =>
+  color === 'neutral' ? accentFor(theme, 'neutral') : ((theme.palette as unknown as Record<string, ChipRole | undefined>)[color === 'danger' ? 'error' : color] ?? theme.palette.primary);
 
 // Read from the shared metrics, not restated: the native `Badge` reads the
 // same table, so the two renderers cannot disagree on a chip. The table is
@@ -99,20 +78,19 @@ const rgbValuesOf = (color: string): string => {
 const badgeLightingStyles = ({
   glow,
   pulse,
-  colorPalette,
+  role,
   theme }: {
   glow?: boolean;
   pulse?: boolean;
-  colorPalette: BadgePalette;
+  role: ChipRole;
   theme: Theme;
 }): CSSObject => ({
       // Glow effect
       ...(glow &&
         !pulse && {
-          boxShadow: `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${alpha(colorPalette.main, GLOW.alpha)}`,
-          filter: `brightness(${GLOW.brightness})`,
+          boxShadow: `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${roleHalo(role, GLOW.alpha)}`,
           '&:hover': {
-            boxShadow: `0 0 ${rems(theme, GLOW.hoverBlur, GLOW.hoverSpread)} ${alpha(colorPalette.main, GLOW.hoverAlpha)}` } }),
+            boxShadow: `0 0 ${rems(theme, GLOW.hoverBlur, GLOW.hoverSpread)} ${roleHalo(role, GLOW.hoverAlpha)}` } }),
 
       // Pulse animation
       ...(pulse &&
@@ -123,7 +101,6 @@ const badgeLightingStyles = ({
       ...(glow &&
         pulse && {
           animation: `${glowPulseAnimation(theme)} ${PULSE.durationMs / 1000}s ease-in-out infinite, ${pulseAnimation} ${PULSE.durationMs / 1000}s ease-in-out infinite`,
-          filter: `brightness(${GLOW.brightness})`,
         }),
 
 });
@@ -132,14 +109,12 @@ const badgeAnimationStyles = ({
   animate,
   bounce,
   shimmer,
-  variant,
-  colorPalette,
+  colours,
   theme }: {
   animate?: boolean;
   bounce?: boolean;
   shimmer?: boolean;
-  variant?: BadgeVariant;
-  colorPalette: BadgePalette;
+  colours: BadgeColours;
   theme: Theme;
 }): CSSObject => ({
       ...(animate &&
@@ -152,10 +127,7 @@ const badgeAnimationStyles = ({
 
       // Shimmer effect
       ...(shimmer && {
-        background:
-          variant === 'gradient'
-            ? gradientFill(colorPalette)
-            : colorPalette.main,
+        background: badgeFill(colours),
         backgroundSize: shimmer ? `${rem(theme, 1000)} 100%` : 'auto',
         position: 'relative',
         overflow: 'hidden',
@@ -166,12 +138,7 @@ const badgeAnimationStyles = ({
           left: 0,
           width: '100%',
           height: '100%',
-          background: `linear-gradient(
-            90deg,
-            transparent,
-            ${sheen(theme, SHIMMER.alpha)},
-            transparent
-          )`,
+          background: roleGradient(90, 'transparent', sheen(theme, SHIMMER.alpha), 'transparent'),
           animation: `${shimmerAnimation(theme)} ${SHIMMER.durationMs / 1000}s infinite` } }) });
 
 // The badge chip's own styling, lifted out so the styled() callback just
@@ -198,11 +165,12 @@ export const badgeStyles = (theme: Theme, {
   shimmer,
   bounce,
   hasIcon }: BadgeLook): CSSObject => {
-  const colorPalette = getColorFromTheme(theme, color);
+  const role = roleOf(theme, color);
+  const colours = badgeColours(theme, variant, color as ChipLook['color'], accentFor(theme, 'neutral'));
   const sizeStyles = getSizeStyles(theme, size);
 
   return {
-    '--glow-color': rgbValuesOf(colorPalette.main),
+    '--glow-color': rgbValuesOf(role.main),
     '& .MuiBadge-badge': {
       transition: `all ${BADGE_TRANSITION_MS / 1000}s ${BADGE_TRANSITION_EASING}`,
       fontWeight: BADGE_FONT_WEIGHT,
@@ -220,7 +188,7 @@ export const badgeStyles = (theme: Theme, {
       // Warning variant
 
       // Adjust padding when icon is present
-      ...badgeVariantStyles(theme, colorPalette, sizeStyles, variant),
+      ...badgeVariantStyles(theme, colours, sizeStyles, variant),
       ...(hasIcon && {
         paddingLeft: sizeStyles.padding.split(' ')[1],
         display: 'inline-flex',
@@ -233,10 +201,9 @@ export const badgeStyles = (theme: Theme, {
         animate,
         bounce,
         shimmer,
-        variant,
-        colorPalette,
+        colours,
         theme }),
-      ...badgeLightingStyles({ glow, pulse, colorPalette, theme }),
+      ...badgeLightingStyles({ glow, pulse, role, theme }),
 
       '&:not(.MuiBadge-dot):hover': {
         transform: `scale(${HOVER_SCALE})`,
