@@ -276,8 +276,8 @@ async function shippingExchange(ctx: AdapterCallContext, request: ShippingReques
         },
         ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
       });
-      // A 401 or a 403 was refused before anything was applied: the next attempt starts unsent.
-      if (answer.status === 401 || answer.status === 403) sent = false;
+      // A 401 was refused before anything was applied: the next attempt starts unsent.
+      if (answer.status === 401) sent = false;
       return answer;
     });
     if (response === null) return { kind: "retry", reason: "iFood refused the token" };

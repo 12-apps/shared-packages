@@ -100,6 +100,30 @@ describe("the logistics job", () => {
     expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:SENT", "LOGISTICS_GOING_TO_ORIGIN:SENT", "LOGISTICS_ARRIVED_AT_ORIGIN:SENT"]);
   });
 
+  it("a store that authorized the Logistics app after its token was bought is served with a new one (FUT-9608)", async () => {
+    const bought: string[] = [];
+    const served = new Set<string>(["Bearer tok-1", "Bearer tok-2"]);
+    const http = scriptedHttp((request) => {
+      if (request.url.endsWith("/token")) {
+        bought.push(`tok-${bought.length + 1}`);
+        return { status: 200, body: JSON.stringify({ accessToken: bought.at(-1), expiresIn: 21_600 }) };
+      }
+      if (!request.url.includes("/logistics/")) return { status: 202, body: "" };
+      return { status: served.has(request.headers.Authorization ?? "") ? 202 : 403, body: "" };
+    });
+    const h = harness(http);
+    const orderId = await acceptedOrder(h);
+    await h.engine.runOutbound(job(orderId, "ARRIVED_AT_ORIGIN", "k1"), FIRST);
+    const next = `tok-${bought.length + 1}`;
+    served.clear();
+    served.add(`Bearer ${next}`);
+    h.setNow(new Date(h.clock.at.getTime() + 60_000));
+
+    expect(await h.engine.runOutbound(job(orderId, "DISPATCHED", "k2"), FIRST)).toEqual({ kind: "done", action: "logistics" });
+    expect(rows(h)).toContain("LOGISTICS_DISPATCHED:SENT");
+    expect(bought.at(-1)).toBe(next);
+  });
+
   it("a later step sends only what is still owed, and a repeated move sends nothing", async () => {
     const http = iFood();
     const h = harness(http);

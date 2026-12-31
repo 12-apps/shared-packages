@@ -132,6 +132,18 @@ describe("one token for every process", () => {
   });
 });
 
+describe("a token that is still valid", () => {
+  it("is read with no turn taken to buy", async () => {
+    const h = host();
+    const web = h.process();
+    await cachedToken({ tokens: web, now: h.now() }, KEY, h.buy());
+    h.claims.add(`${KEY}:buying`);
+
+    expect(await cachedToken({ tokens: web, now: h.now() }, KEY, h.buy())).toEqual({ token: "token-1" });
+    expect(h.waits).toEqual([]);
+  });
+});
+
 describe("a store that does not answer", () => {
   it("each process goes on with the token it last saw, and says so once when it starts and once when it ends", async () => {
     const h = host();
@@ -149,7 +161,22 @@ describe("a store that does not answer", () => {
     h.state.down = false;
     await web.get(KEY);
     expect(h.logged.at(-1)).toBe("info marketplace.tokens: the shared store answers again");
+    await web.get(KEY);
     expect(h.logged).toHaveLength(2);
+
+    h.state.down = true;
+    await web.get(KEY);
+    expect(h.logged).toHaveLength(3);
+  });
+
+  it("a token read from the store, bought by another process, is the one gone on with", async () => {
+    const h = host();
+    const [web, worker] = [h.process(), h.process()];
+    await cachedToken({ tokens: web, now: h.now() }, KEY, h.buy());
+    await worker.get(KEY);
+
+    h.state.down = true;
+    expect(await worker.get(KEY)).toMatchObject({ token: "token-1" });
   });
 
   it("a process that saw none buys one without waiting, and keeps it", async () => {

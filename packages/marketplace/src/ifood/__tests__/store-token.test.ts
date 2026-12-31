@@ -12,6 +12,7 @@ import { call as catalogueCall } from "../catalogue-call";
 import { IFOOD_COURIER } from "../courier";
 import { ifoodFetchOrder } from "../fetch-order";
 import { call as interruptionCall } from "../interruptions";
+import { ifoodLogisticsStep } from "../logistics";
 import { ifoodConfirm } from "../outbound";
 import { shippingCall } from "../shipping-wire";
 import { bearer } from "../token";
@@ -119,6 +120,7 @@ describe("a 403 for a store, on a token bought before it authorized", () => {
     ["the courier's tracking", (ctx: AdapterCallContext) => IFOOD_COURIER.tracking!(ctx, ORDER), "ok"],
     ["the catalogue's read", (ctx: AdapterCallContext) => catalogueCall({ ...ctx, externalMerchantId: IFOOD_MERCHANT }, "GET", "catalogs"), undefined],
     ["the interruptions", (ctx: AdapterCallContext) => interruptionCall(ctx, { method: "GET", url: "https://merchant-api.ifood.com.br/x" }), undefined],
+    ["a Logistics step", (ctx: AdapterCallContext) => ifoodLogisticsStep(ctx, IFOOD_ORDER_ID, "GOING_TO_ORIGIN"), "accepted"],
     ["a Shipping read", (ctx: AdapterCallContext) => shippingCall(ctx, { method: "GET", url: "https://merchant-api.ifood.com.br/x" }), "answer"],
   ])("%s buys one new token and is made again, inside the same call", async (_name, call, kind) => {
     const api = ifood();
@@ -239,6 +241,49 @@ describe("a 403 for a store, on a token bought before it authorized", () => {
       { method: "POST", url: "https://merchant-api.ifood.com.br/x", idempotencyKey: "k" },
     );
 
+    expect(answer).toEqual({ kind: "retry", reason: "iFood token request got no answer" });
+  });
+});
+
+describe("a token grant iFood refuses, or answers with no token", () => {
+  const calls: [string, (ctx: AdapterCallContext) => Promise<unknown>][] = [
+    ["confirm", confirm],
+    ["the courier's tracking", (ctx) => IFOOD_COURIER.tracking!(ctx, ORDER)],
+    ["the catalogue's read", (ctx) => catalogueCall({ ...ctx, externalMerchantId: IFOOD_MERCHANT }, "GET", "catalogs")],
+    ["the interruptions", (ctx) => interruptionCall(ctx, { method: "GET", url: "https://merchant-api.ifood.com.br/x" })],
+  ];
+  it.each(calls)("%s answers why, and is not sent", async (_name, call) => {
+    for (const [grant, reason] of [
+      [{ status: 503, body: "" }, /./],
+      [json({}), /without a token/],
+      [{ status: 200, body: "<html>" }, /without a token/],
+    ] as const) {
+      const http = scriptedHttp(() => grant);
+      const tokens: AdapterTokenCache = new Map();
+      const answer = await call({ ...callAt(ifood(), tokens), http: http.http });
+      expect(answer).toMatchObject({ kind: "retry", reason: expect.stringMatching(reason) });
+      expect(http.requests).toHaveLength(1);
+    }
+  });
+});
+
+describe("a linked store's grant that throws", () => {
+  const grantFailing = (after: number) => {
+    const asked: string[] = [];
+    const accessToken = async () => {
+      if (asked.push("ask") > after) throw new Error("secret in the text");
+      return { token: "stale" };
+    };
+    return { key: "LINK:x", accessToken };
+  };
+
+  it.each([
+    ["before the call left", 0],
+    ["after a 401", 1],
+  ])("%s: a Shipping POST is a plain retry, in fixed words", async (_name, after) => {
+    const http = scriptedHttp(() => ({ status: 401, body: "" }));
+    const ctx = { ...callAt(ifood(), new Map()), http: http.http, grant: grantFailing(after) };
+    const answer = await shippingCall(ctx, { method: "POST", url: "https://merchant-api.ifood.com.br/x", idempotencyKey: "k" });
     expect(answer).toEqual({ kind: "retry", reason: "iFood token request got no answer" });
   });
 });
