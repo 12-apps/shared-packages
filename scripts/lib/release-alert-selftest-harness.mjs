@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
  * selftest; this file only stages the world they run in.
  */
 
-export const ALERT = join(dirname(fileURLToPath(import.meta.url)), "..", "release-alert.mjs");
+const ALERT = join(dirname(fileURLToPath(import.meta.url)), "..", "release-alert.mjs");
 
 /** Answers `git tag --list <prefix>-v* --sort=-v:refname` from the plan. */
 const FAKE_GIT = `#!/usr/bin/env node
