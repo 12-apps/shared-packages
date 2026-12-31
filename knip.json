@@ -180,6 +180,8 @@
         "src/*/index.ts",
         "src/network/react.tsx",
         "// The device's side of `platform.ts`: only Metro resolves it.",
+        "src/domains/react/platform.native.ts",
+        "src/network/overview/platform.native.ts",
         "src/lifecycle/react/platform.native.ts",
         "src/manifest/*.ts",
         "// `./e2e` named as SOURCE (its `exports` target is built output); the",

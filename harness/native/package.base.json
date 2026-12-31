@@ -59,6 +59,7 @@
     "serve": "^14.2.6",
     "typescript": "~5.9.0"
   },
+  "$comment:harness-tenant-domains": "@12-apps/tenant is here for its domains card and network overview too (./domains/react and ./network/overview, FUT-9323): src/TenantDomainsView.tsx draws them at ?view=tenant-domains.",
   "$comment:harness-tenant-lifecycle": "@12-apps/tenant is here for its lifecycle screens too (./lifecycle/react, FUT-7314): src/TenantLifecycleView.tsx draws the close page, the banner, the archive and the refusal at ?view=tenant-lifecycle.",
   "$comment:harness-product-research": "@12-apps/product-research-ui is two whole screens drawn by @12-apps/ui (FUT-7311): src/ProductResearchView.tsx mounts them from both of its entries at ?view=product-research. @12-apps/product-research is the engine whose ./run-wire and types they read."
 }

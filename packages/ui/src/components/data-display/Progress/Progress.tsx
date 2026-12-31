@@ -5,10 +5,11 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { progressLabelText, resolveProgressProps } from './Progress.helpers';
+import { DECORATIVE_ARIA, progressLabelText, resolveProgressProps } from './Progress.helpers';
 import {
   circularLineCap,
   circularTrackColor,
+  diameterSteps,
 } from './Progress.metrics';
 import {
   barEmphasisStyles,
@@ -20,7 +21,7 @@ import {
 } from './Progress.styles';
 import type { TimedFill } from './Progress.timed';
 import { timedFillStyles } from './Progress.timed.styles';
-import { CircularTrack, TrackedDial, splitRootStyling, type ArcProps } from './Progress.tracked';
+import { CircularTrack, DialCentre, TrackedDial, splitRootStyling, strokeArc, type ArcProps } from './Progress.tracked';
 import type {
   ProgressBaseProps,
   ProgressProps,
@@ -29,7 +30,6 @@ import type {
 } from './Progress.types';
 import { useFillPlace } from './use-fill-place';
 import { rem, rems } from '../../../tokens/relative';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 const StyledLinearProgress = styled(LinearProgress, {
   shouldForwardProp: (prop) =>
@@ -169,39 +169,6 @@ const ProgressLabel: React.FC<{ size: ProgressSize; label: string; testId: strin
   </Typography>
 );
 
-/** The caller's content, or the label, over the dial's middle; `diameter` sizes it to a dial at the start. */
-const DialCentre: React.FC<
-  Pick<ViewProps, 'size' | 'showLabel' | 'displayLabel' | 'value' | 'dataTestId'> &
-    Pick<ProgressBaseProps, 'centerContent'> & { diameter?: string }
-> = ({ size, showLabel, displayLabel, value, dataTestId, centerContent, diameter }) => {
-  if (centerContent == null && (!showLabel || value === undefined)) return null;
-
-  return (
-    <Box
-      data-testid={centerContent != null ? `${dataTestId}-center` : undefined}
-      sx={{
-        top: 0,
-        ...(diameter
-          ? { insetInlineStart: 0, width: diameter, height: diameter }
-          : { left: 0, bottom: 0, right: 0 }),
-        position: 'absolute',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {centerContent ?? <Typography
-        variant="caption"
-        component="div"
-        sx={{ color: (theme) => wordHere(theme, 'secondary'), fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
-        data-testid={`${dataTestId}-label`}
-      >
-        {displayLabel}
-      </Typography>}
-    </Box>
-  );
-};
-
 type CircularProps = Pick<ProgressBaseProps, 'circularSize' | 'centerContent' | 'track' | 'roundCap'> & {
   thickness: number;
 };
@@ -228,7 +195,11 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
     ref,
   ) => {
     const theme = useTheme();
-    const diameter = rem(theme, circularSize || getSizeStyles(size).circularSizePx);
+    const steps = diameterSteps(circularSize);
+    const diameter =
+      steps === null
+        ? rem(theme, Number(circularSize) || getSizeStyles(size).circularSizePx)
+        : theme.spacing(steps);
     const trackColor = circularTrackColor(track);
     const variant = value !== undefined ? 'determinate' : 'indeterminate';
     const { root, arc } = splitRootStyling(props, variant);
@@ -245,6 +216,7 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
       glow,
       pulse,
       lineCap: circularLineCap(roundCap, value),
+      ref: strokeArc(getColorFromTheme(theme, color).main),
       'data-testid': `${dataTestId}-circular`,
     } as const;
     const label = { size, showLabel, displayLabel, value, dataTestId, centerContent };
@@ -349,6 +321,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       roundCap,
       fillMs,
       paused,
+      decorative,
       value,
       dataTestId,
       testID,
@@ -369,6 +342,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       // element the caller means to address, where it has always landed.
       dataTestId: testID ?? dataTestId,
       ...props,
+      ...(decorative && DECORATIVE_ARIA),
     };
 
     if (variant === 'circular') {

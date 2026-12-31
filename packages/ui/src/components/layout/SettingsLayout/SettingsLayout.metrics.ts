@@ -7,13 +7,13 @@
 export const TOUCH_TARGET = 44;
 
 /** The diameter of each drawn mark. */
-export const STATUS_MARK_SIZES = { ok: 8, off: 8, new: 9, attention: 10 } as const;
+export const STATUS_MARK_SIZES = { ok: 8, off: 8, new: 9, attention: 10, down: 10 } as const;
 /** The line of the hollow `new` ring. */
 export const STATUS_RING_WIDTH = 2;
 /** The padlock of a `locked` entry. */
 export const STATUS_LOCK_SIZE = 16;
 
-/** The visible word beside an `attention` marker. */
+/** The visible word beside an `attention` or a `down` marker. */
 export const STATUS_WORD = { fontSize: 13, weight: 700, separator: '·', separatorGap: 4 } as const;
 /** The contrast WCAG asks of 13px text. */
 export const STATUS_WORD_MIN_CONTRAST = 4.5;
@@ -34,7 +34,7 @@ export const CHIP_HEIGHT = 34;
 /** The pill: gap and padding in spacing units, the rest in px. */
 export const CHIP = { gap: 0.75, paddingX: 1.5, radius: 999, fontSize: 13, weight: 500, activeWeight: 700 } as const;
 /** How much of its colour a chip's fill and border carry. */
-export const CHIP_TONE = { activeFill: 0.12, activeBorder: 0.4, attentionBorder: 0.5 } as const;
+export const CHIP_TONE = { activeFill: 0.12, activeBorder: 0.4, attentionBorder: 0.5, downBorder: 0.5 } as const;
 /** The strip, in spacing units. */
 export const STRIP = { gap: 0.75, paddingStart: 0.25, paddingEnd: 0.75, paddingY: 0.25 } as const;
 /** A scroll target that moved less than this, in px, is the same target. */

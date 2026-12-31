@@ -20,8 +20,9 @@ import { Columns } from '@12-apps/ui/layout/Columns';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Heading } from '@12-apps/ui/typography/Heading';
-import { useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
+import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-place';
 import { TenantConfigError } from '../../validate';
 import type { TenantNetworkTreePlace } from '../client-types';
 import { assertOverviewCopy, type TenantOverviewCopy } from './copy';
@@ -33,6 +34,7 @@ import {
   type TenantOverviewPlace,
   type TenantOverviewValues,
 } from './model';
+import { FOCUS_TARGET } from './platform';
 import { OverviewFigures, OverviewNotices, OverviewPath, OverviewTable, type TenantOverviewFigure } from './parts';
 
 export type { TenantOverviewCopy } from './copy';
@@ -195,14 +197,14 @@ function useFocusOnOpen(
   read: TenantOverviewRead,
   open: TenantOverviewPlace | undefined,
   onOpenPlace: (id: string | null) => void,
-): { readonly title: RefObject<HTMLHeadingElement | null>; readonly openFromFrame: (id: string | null) => void } {
-  const title = useRef<HTMLHeadingElement | null>(null);
+): { readonly title: FocusPlace; readonly openFromFrame: (id: string | null) => void } {
+  const title = useFocusPlace();
   const asked = useRef<{ readonly from: string | undefined; readonly shown: string } | null>(null);
   useEffect(() => {
     const call = asked.current;
     if (!call || placeId === call.from || read.state === 'loading') return;
     asked.current = null;
-    if (read.state === 'ready' && shownId(open) === call.shown) title.current?.focus();
+    if (read.state === 'ready' && shownId(open) === call.shown) title.node()?.focus();
   });
   const openFromFrame = (id: string | null): void => {
     const shown = read.state === 'ready' ? shownId(openPlace(read.places, id ?? undefined)) : undefined;
@@ -250,7 +252,7 @@ export function createWebTenantOverview(config: TenantOverviewWebConfig): Tenant
       <Box component="section" dataTestId="tenant-overview">
         <Stack gap={3}>
           <Stack gap={0.5}>
-            <Heading level="h1" ref={title} tabIndex={-1} dataTestId="tenant-overview-title">
+            <Heading level="h1" ref={title.attach} {...FOCUS_TARGET} dataTestId="tenant-overview-title">
               {atGroup ? atGroup.place.name : copy.title}
             </Heading>
             {atGroup && open ? <OverviewPath copy={copy} path={open.path} underEveryTop={open.underEveryTop} onOpenPlace={openFromFrame} /> : null}

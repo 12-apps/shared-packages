@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Platform, Pressable, Text, View, type PressableProps } from 'react-native';
 
-import { statusMeaning, visibleStatusWord, type SettingsNavGroup, type SettingsNavItem } from './SettingsLayout.base';
+import { statusMeaning, statusTone, visibleStatusWord, type SettingsNavGroup, type SettingsNavItem } from './SettingsLayout.base';
 import { GROUP } from './SettingsLayout.metrics';
 import type { SettingsShape } from './SettingsLayout.shape.native';
 import {
@@ -59,7 +59,7 @@ function RowContent({ item, card, activeItemId, testIdPrefix, named }: RowProps 
       {word ? (
         <View style={labelledStyle(theme)}>
           {label}
-          <SettingsStatusWord text={word} testId={`${testIdPrefix}-status-text-${item.id}`} />
+          <SettingsStatusWord text={word} tone={statusTone(item.status)} testId={`${testIdPrefix}-status-text-${item.id}`} />
         </View>
       ) : (
         label

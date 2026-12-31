@@ -27,7 +27,9 @@ import { PortalRoot, useModalPortals } from '../../utility/Portal/PortalHost.nat
 import type { DialogShape } from '../Dialog/Dialog.base';
 import { dialogBackdrop, dialogKeyboardLift, dialogLook } from '../Dialog/Dialog.look.native';
 import {
+  PanelFrameContext,
   StackedModalActions as SharedActions,
+  contentInset,
   modalAriaIds,
   resolveModalContent,
   testId,
@@ -36,7 +38,6 @@ import {
 } from './StackedModal.content';
 import {
   STACKED_MODAL_BAR_PADDING_UNITS,
-  STACKED_MODAL_CONTENT_PADDING_UNITS,
   STACKED_MODAL_HEADER_MIN_HEIGHT,
   STACKED_MODAL_ICON,
   STACKED_MODAL_ICON_HIT_SLOP,
@@ -44,6 +45,7 @@ import {
   STACKED_MODAL_SPINNER_PX,
   stackedPanelWidthPx,
 } from './StackedModal.metrics';
+import { ContentSkeleton } from './StackedModal.skeleton.native';
 import { useCloseHandlers, useModalRole, usePanelPlace, useSkeleton } from './StackedModal.stack';
 import type { StackedModalProps } from './StackedModal.types';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
@@ -132,6 +134,7 @@ interface HeaderProps {
   closeLabel?: string;
   hideClose?: boolean;
   headerActions?: React.ReactNode;
+  gutter?: number;
   rtl?: boolean;
   dataTestId?: string;
 }
@@ -150,7 +153,7 @@ function Leading(props: HeaderProps): React.JSX.Element | null {
 
 function Header(props: HeaderProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { titleId, navigationTitle, headerActions, rtl, dataTestId } = props;
+  const { titleId, navigationTitle, headerActions, gutter, rtl, dataTestId } = props;
   return (
     <View
       testID={testId(dataTestId, 'header')}
@@ -158,6 +161,7 @@ function Header(props: HeaderProps): React.JSX.Element {
         styles.header,
         rtl ? styles.rowReverse : null,
         { paddingHorizontal: theme.spacing(STACKED_MODAL_BAR_PADDING_UNITS), borderBottomColor: theme.palette.divider },
+        gutter === undefined ? null : { minHeight: 0, paddingHorizontal: theme.spacing(gutter), paddingVertical: theme.spacing(gutter) },
       ]}
     >
       <View style={[styles.headerLeft, rtl ? styles.rowReverse : null, { gap: theme.spacing(1) }]}>
@@ -207,20 +211,6 @@ function LoadingOverlay({ loadingText, dataTestId }: { loadingText?: string; dat
   );
 }
 
-/** The skeleton under the loading veil: the web's title bar, two lines and a block. */
-function ContentSkeleton(): React.JSX.Element {
-  const theme = useUiTheme();
-  const tint = { backgroundColor: theme.palette.action.hover, borderRadius: theme.spacing(0.5) };
-  return (
-    <View style={{ padding: theme.spacing(3), gap: theme.spacing(1) }}>
-      <View style={[tint, { width: '60%', height: 32 }]} />
-      <View style={[tint, { height: 16 }]} />
-      <View style={[tint, { height: 16 }]} />
-      <View style={[tint, { height: 200, marginTop: theme.spacing(1) }]} />
-    </View>
-  );
-}
-
 type ResolvedProps = StackedModalNativeProps & { modalId: string };
 
 function usePanel(props: ResolvedProps) {
@@ -256,10 +246,11 @@ type Layout = ReturnType<typeof panelLayout>;
 /** The paper's inside: the loading veil, the header, the scrolling body and the pinned bar. */
 function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Panel; layout: Layout }): React.JSX.Element {
   const theme = useUiTheme();
-  const { onClose, navigationTitle, backLabel, closeLabel, hideClose, hideHeader, loadingText, rtl, dataTestId } = props;
+  const { onClose, navigationTitle, backLabel, closeLabel, hideClose, hideHeader, loadingText, gutter, fillContent, rtl, dataTestId } = props;
   const { titleId, descId, headerActions, content, bottomBar } = layout;
+  const frame = React.useMemo(() => ({ gutter, fillContent }), [gutter, fillContent]);
   return (
-    <>
+    <PanelFrameContext.Provider value={frame}>
       {panel.showSkeleton ? <LoadingOverlay loadingText={loadingText} dataTestId={dataTestId} /> : null}
       {hideHeader && panel.isRoot ? null : (
         <Header
@@ -272,11 +263,12 @@ function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Pan
           closeLabel={closeLabel}
           hideClose={hideClose}
           headerActions={headerActions}
+          gutter={gutter}
           rtl={rtl}
           dataTestId={dataTestId}
         />
       )}
-      <FieldScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body}>
+      <FieldScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body} contentContainerStyle={fillContent ? styles.filled : null}>
         {panel.showSkeleton ? <ContentSkeleton /> : renderTextChildren(content, muiTypeStyle(theme, 'body1'))}
       </FieldScrollView>
       {bottomBar ? (
@@ -284,7 +276,7 @@ function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Pan
           {renderTextChildren(bottomBar, muiTypeStyle(theme, 'body1'))}
         </View>
       ) : null}
-    </>
+    </PanelFrameContext.Provider>
   );
 }
 
@@ -362,11 +354,15 @@ export interface StackedModalContentProps extends Omit<ViewProps, 'style'> {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The padded content wrapper callers put inside a StackedModal: 24px in, as the web's. */
+/** The padded content wrapper callers put inside a StackedModal: 24px in, as the web's, or the panel's `gutter`. */
 export function StackedModalContent({ children, style, ...rest }: StackedModalContentProps): React.JSX.Element {
   const theme = useUiTheme();
+  const frame = React.useContext(PanelFrameContext);
+  const { all, foot } = contentInset(frame);
+  // The foot is written only where it differs: a named side would win over a caller's `paddingVertical`.
+  const inset = { padding: theme.spacing(all), ...(foot === all ? {} : { paddingBottom: theme.spacing(foot) }) };
   return (
-    <View style={[{ padding: theme.spacing(STACKED_MODAL_CONTENT_PADDING_UNITS) }, style]} {...rest}>
+    <View style={[inset, frame.fillContent ? styles.filled : null, style]} {...rest}>
       {renderTextChildren(children, muiTypeStyle(theme, 'body1'))}
     </View>
   );
@@ -394,5 +390,6 @@ const styles = StyleSheet.create({
   glyph: { padding: STACKED_MODAL_ICON.padding, borderRadius: 9999, alignItems: 'center', justifyContent: 'center' },
   mirrored: { transform: [{ rotate: '180deg' }] },
   body: { flexGrow: 1, flexShrink: 1 },
+  filled: { flexGrow: 1 },
   loading: { zIndex: 1, alignItems: 'center', justifyContent: 'center' },
 });

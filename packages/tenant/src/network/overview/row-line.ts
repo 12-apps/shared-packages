@@ -2,12 +2,22 @@
  * The overview table row's sizing: its cells' widths and the width under which
  * a row's line wraps so a long name keeps a readable cell (FUT-9280).
  */
+import { TEXT_OUTGROWS_PX } from './platform';
 
 /**
  * A figure's cell width in the table, in px: wide, then on a phone, where two
  * 112 cells beside a nested unit left its name about 20 px (390 wide).
  */
 export const FIGURE_CELL = { wide: 112, compact: 80 } as const;
+/**
+ * A figure's cell in a row: the column's width. Where a text can outgrow it,
+ * that width is its floor, so a figure stays whole at the reader's largest
+ * font size.
+ */
+export const figureCell = (width: number): { minWidth: number } | { width: number } =>
+  TEXT_OUTGROWS_PX ? { minWidth: width } : { width };
+/** The line of a row's figures: where they can grow, one with no room beside the others goes under them, in the card. */
+export const FIGURES_LINE = TEXT_OUTGROWS_PX ? ({ wrap: true, justify: 'end', maxWidth: '100%' } as const) : {};
 /** The toggle's place in a row, kept by a unit beside groups so names line up. */
 export const TOGGLE_CELL = 40;
 /** Each level of a group's rows steps in by this much (spacing units), wide and on a phone. */

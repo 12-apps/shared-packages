@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type PressableProps } from 'react-native';
 
-import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsNavItem } from './SettingsLayout.base';
+import { chipIdsKey, statusMeaning, statusTone, visibleStatusWord, type SettingsNavItem } from './SettingsLayout.base';
 import { CHIP_TARGET, chipPillStyle, chipTextStyle, stripRowStyle, stripSpacing } from './SettingsLayout.look.native';
 import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
@@ -22,7 +22,8 @@ interface ChipProps {
 function ChipBody({ item, active, testIdPrefix, onLayout, press }: ChipProps & { press: PressableProps }): React.JSX.Element {
   const theme = useUiTheme();
   const word = visibleStatusWord(item);
-  const state = { active, attention: item.status === 'attention' };
+  const tone = statusTone(item.status);
+  const state = { active, tone };
   return (
     <Pressable
       {...press}
@@ -44,7 +45,7 @@ function ChipBody({ item, active, testIdPrefix, onLayout, press }: ChipProps & {
             {item.label}
           </Text>
           {word ? (
-            <SettingsStatusWord text={word} separated testId={`${testIdPrefix}-chip-status-text-${item.id}`} />
+            <SettingsStatusWord text={word} separated tone={tone} testId={`${testIdPrefix}-chip-status-text-${item.id}`} />
           ) : null}
         </View>
       )}

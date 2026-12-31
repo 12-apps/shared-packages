@@ -68,4 +68,5 @@ export const STATUS_COLOR: Record<Exclude<SettingsNavStatus, 'locked'>, string> 
   // The ring's colour, not a fill: `new` is drawn hollow, in the host's brand.
   new: 'primary.main',
   attention: 'warning.main',
+  down: 'error.main',
 };

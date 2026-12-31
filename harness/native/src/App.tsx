@@ -26,6 +26,7 @@ import { NotificationsSection } from './NotificationsSection';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ShellSection } from './ShellSection';
+import { TenantDomainsView } from './TenantDomainsView';
 import { TenantLifecycleView } from './TenantLifecycleView';
 import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
@@ -64,6 +65,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'choice-edge': () => <EdgePairs />,
   'auth-screens': () => <AuthScreensSection />,
   'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
+  'tenant-domains': () => <TenantDomainsView screen={queryParam('screen') ?? 'domains'} state={queryParam('state') || 'all'} />,
   'tenant-lifecycle': () => <TenantLifecycleView screen={queryParam('screen') ?? 'page'} state={queryParam('state')} />,
   'ai-connect': () => <AiConnectView step={queryParam('step')} host={queryParam('host') ?? 'claude'} />,
   'guided-onboarding': () => <GuidedOnboardingView />,
@@ -72,7 +74,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
 // The research's caveats open over the screen, at the root's host too.
 PORTAL_VIEWS.add('product-research');
 // The close's dialog and the archive's panel do too.
-PORTAL_VIEWS.add('tenant-lifecycle');
+PORTAL_VIEWS.add('tenant-lifecycle').add('tenant-domains');
 // The question before an assistant is disconnected does too.
 PORTAL_VIEWS.add('ai-connect');
 
@@ -132,6 +134,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `?view=ai-connect` is the connect flow of `@12-apps/mcp/react` from its start,
  * `&step=copy` at that step of `&host=`, `&step=done` its board; and
  * `?view=guided-onboarding` the section of `@12-apps/onboarding` it runs on.
+ * `?view=tenant-domains` renders the custom-domains card of `@12-apps/tenant`,
+ * `&screen=network` its network overview.
  * `?view=entitlements` renders the plan page of `@12-apps/entitlements`,
  * `&screen=summary` its summary, `&screen=locked` a page the plan locks.
  * `?view=email-previews` renders the mail preview page of

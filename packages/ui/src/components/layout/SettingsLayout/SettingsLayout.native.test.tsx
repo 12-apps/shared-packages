@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { SettingsLayout as EntryLayout } from './index.native';
 import type { SettingsNavGroup } from './SettingsLayout.base';
 import { SettingsLayout } from './SettingsLayout.native';
+import { statusWordStyle } from './SettingsLayout.look.native';
 import { BESIDE_WORD } from './SettingsLayout.shell.native';
 import type { SettingsLayoutProps } from './SettingsLayout.types.native';
 import { Icon } from '../../../icons/Icon.native';
@@ -517,6 +518,18 @@ describe('a row', () => {
     expect(missing('status-payments')).toBe(true);
     // The row has the name: a labelled marker in it would be read a second time.
     expect(within(at('item-contact')).queryAllByRole('img')).toHaveLength(0);
+  });
+
+  it.each(['light', 'dark'] as const)('inks the word of a row that stopped working red, in %s', (mode) => {
+    const [store, ...rest] = groups();
+    const down = { id: 'domains', label: 'Domínios', status: 'down', statusText: 'Parou', statusLabel: 'Parou: o domínio não responde' } as const;
+    draw(WIDE, { groups: [{ ...store!, items: [...store!.items, down] }, ...rest] }, mode);
+    const theme = createUiTheme({ mode });
+    const red = css(String(statusWordStyle(theme, 'error').color));
+    expect(red).not.toBe(css(String(statusWordStyle(theme, 'warning').color)));
+    expect(at('status-text-domains')).toHaveTextContent(/^Parou$/);
+    expect(styleOf('status-text-domains').color).toBe(red);
+    expect(styleOf('status-text-contact').color).toBe(css(String(statusWordStyle(theme, 'warning').color)));
   });
 
   it.each(['light', 'dark'] as const)('is inked and washed by the primary when open, in %s', (mode) => {

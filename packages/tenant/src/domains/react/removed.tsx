@@ -3,19 +3,21 @@
  * name is free, and the restore button, which works while nobody has taken the
  * name; otherwise the refusal is told in that domain's row. Open, as drawn.
  *
- * The toggle is hand-built rather than the library's `CollapsibleTrigger`,
- * which takes no `sx` (so no 44px row), paints the open state with a selected
- * wash and pushes its children apart, and sets neither `type="button"` nor
- * `aria-controls`.
+ * The toggle is a `BoxButton` rather than the library's `CollapsibleTrigger`,
+ * which has no 44px row, paints the open state with a selected wash and pushes
+ * its children apart, and sets neither `type="button"` nor `aria-controls`.
  */
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useState, type JSX } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
+import { GlyphIcon } from '@12-apps/ui/icons/GlyphIcon';
+import ChevronRight from '@12-apps/ui/icons/glyphs/ChevronRight';
+import ExpandMore from '@12-apps/ui/icons/glyphs/ExpandMore';
 import { Collapsible } from '@12-apps/ui/layout/Collapsible';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
-import { sxRem } from '@12-apps/ui/tokens';
+import { Box } from '@12-apps/ui/layout/Box';
+import { BoxButton } from '@12-apps/ui/layout/BoxButton';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { useUiTheme } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { useDomainsScreen, type TenantDomainItem } from './context';
@@ -45,15 +47,16 @@ function RemovedRow({
   const pair = useDomainsScreen().copy.pair;
   const refused = refusal !== null;
   return (
-    <Stack
+    <Box
       direction={refused ? 'column' : 'row'}
-      useFlexGap
-      spacing={refused ? 1 : 2}
-      sx={{ alignItems: refused ? 'flex-start' : 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}
+      gap={refused ? 1 : 2}
+      align={refused ? 'start' : 'center'}
+      justify="between"
+      wrap
       data-testid="domain-removed-row"
     >
-      <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-        <Text variant="body" size="sm" as="span" style={{ overflowWrap: 'anywhere' }}>
+      <Stack gap={0.25} minWidth={0} shrink={1}>
+        <Text variant="body" size="sm" as="span" wrapAnywhere>
           {domainName(domain, pair)}
         </Text>
         <Text variant="caption" size="xs" as="span">
@@ -62,10 +65,13 @@ function RemovedRow({
       </Stack>
       {/* Told here, under the name and above the button tapped. */}
       {refusal !== null ? <RowRefusal message={refusal} testId="domain-restore-error" onDismiss={onDismissRefusal} /> : null}
-      <Button variant="outline" color="primary" size="sm" disabled={busy} onClick={onRestore} dataTestId="domain-restore">
-        {pair.restore}
-      </Button>
-    </Stack>
+      {/* A device keeps a button at the top of its row; its own box takes the row's alignment. */}
+      <Box direction="column">
+        <Button variant="outline" color="primary" size="sm" disabled={busy} onClick={onRestore} dataTestId="domain-restore">
+          {pair.restore}
+        </Button>
+      </Box>
+    </Box>
   );
 }
 
@@ -85,37 +91,35 @@ export function RemovedList<D extends TenantDomainItem>({
 }): JSX.Element | null {
   const pair = useDomainsScreen().copy.pair;
   const [open, setOpen] = useState(true);
+  // A browser's button has an ink of its own, black by night too: the chevron takes the words'.
+  const { primary: ink } = useUiTheme().palette.text;
   if (removed.length === 0) return null;
   return (
-    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 2, py: 0.5 }} data-testid="domains-removed">
-      <Box
-        component="button"
+    <Box bordered radius="1x" px={2} py={0.5} data-testid="domains-removed">
+      <BoxButton
         type="button"
         aria-expanded={open}
         aria-controls="domains-removed-list"
         onClick={() => setOpen(!open)}
         data-testid="domains-removed-toggle"
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          width: '100%',
-          minHeight: sxRem(44),
-          p: 0,
-          border: 0,
-          bgcolor: 'transparent',
-          color: 'text.primary',
-          font: 'inherit',
-          fontWeight: 600,
-          cursor: 'pointer',
-          textAlign: 'left',
-        }}
+        direction="row"
+        align="center"
+        gap={1}
+        width="100%"
+        minHeight={44}
+        p={0}
+        bordered
+        borderWidth={0}
+        bg="transparent"
+        cursor="pointer"
       >
-        <ExpandMoreIcon fontSize="small" sx={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform .15s' }} />
-        {pair.removedTitle(removed.length)}
-      </Box>
+        <GlyphIcon glyph={open ? ExpandMore : ChevronRight} size="sm" color={ink} />
+        <Text as="span" weight="semibold" align="start" tracking={0}>
+          {pair.removedTitle(removed.length)}
+        </Text>
+      </BoxButton>
       <Collapsible open={open} keepMounted>
-        <Stack id="domains-removed-list" spacing={1.5} sx={{ pb: 1.5 }}>
+        <Stack id="domains-removed-list" gap={1.5} pb={1.5}>
           {removed.map((domain) => (
             <RemovedRow
               key={domain.id}
