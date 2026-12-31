@@ -222,8 +222,11 @@ describe("the steps", () => {
     const next = screen.getByTestId<HTMLButtonElement>("ai-stage-next-dev");
     expect(next.disabled).toBe(true);
     const open = screen.getByTestId("ai-stage-link-dev");
-    expect([open.textContent, open.getAttribute("href")]).toEqual([link.label, link.url]);
+    expect(open.textContent).toBe(link.label);
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
     fireEvent.click(open);
+    expect(opened).toHaveBeenCalledWith(link.url, "_blank", "noopener,noreferrer");
+    opened.mockRestore();
     fireEvent.click(next);
     expect(nav.next).toHaveBeenCalledTimes(1);
     expect(texts("ai-stage-dev", "listitem")).toEqual(["Turn it on"]);
@@ -251,8 +254,11 @@ describe("the steps", () => {
     const next = screen.getByTestId<HTMLButtonElement>("ai-install-done");
     expect([next.disabled, next.textContent]).toEqual([true, COPY.flow.advance]);
     const open = screen.getByTestId("ai-install-open");
-    expect([open.textContent, open.getAttribute("href")]).toEqual([COPY.flow.installAction, "https://plugins.example/shop"]);
+    expect(open.textContent).toBe(COPY.flow.installAction);
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
     fireEvent.click(open);
+    expect(opened).toHaveBeenCalledWith("https://plugins.example/shop", "_blank", "noopener,noreferrer");
+    opened.mockRestore();
     fireEvent.click(next);
     expect(nav.next).toHaveBeenCalledTimes(1);
     back(nav);

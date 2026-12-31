@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,7 +43,7 @@ describe("the connect flow in a browser", () => {
       expect(next.disabled).toBe(true);
       if (press === "click") await user.click(link);
       else {
-        act(() => link.focus());
+        for (let tabs = 0; tabs < 30 && document.activeElement !== link; tabs += 1) await user.tab();
         await user.keyboard(press);
       }
       expect(open.mock.calls, press).toEqual([[url, "_blank", "noopener,noreferrer"]]);
