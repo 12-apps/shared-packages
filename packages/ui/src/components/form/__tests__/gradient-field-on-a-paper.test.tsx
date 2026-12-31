@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
-import { paintedOver } from '../../../tokens/hold-contrast';
+import { paintedOver, rgbaValues } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card';
 import { Dialog } from '../../feedback/Dialog/Dialog';
@@ -98,7 +98,78 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s on a paper', (field) =>
   });
 });
 
+/** What the field writes on its root for `part` of it: nothing, `:hover`, `.Mui-focused`, `.Mui-focused::before`. The last of equals. */
+const written = (part: string, property: string): string | undefined =>
+  Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
+    .filter(({ selectorText: rule, style }) => /-root$/.test(rule.slice(0, rule.length - part.length)) && rule.endsWith(part) && style.getPropertyValue(property).includes('gradient') && root().matches(rule.slice(0, rule.length - part.length)))
+    .at(-1)
+    ?.style.getPropertyValue(property);
+const levelsApart = (a: string, b: string): number => Math.max(...[0, 1, 2].map((i) => Math.abs((rgbaValues(a)[i] ?? 0) - (rgbaValues(b)[i] ?? 0))));
+const colours = (gradient: string | undefined): string[] => gradient?.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi) ?? [];
+
+describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and the focus', (field) => {
+  const places = { page: (drawn: React.ReactElement) => drawn, dialog: (drawn: React.ReactElement) => onPaper('dialog', drawn), drawer: (drawn: React.ReactElement) => <Drawer open onClose={() => undefined}>{drawn}</Drawer> };
+  const cases = (['page', 'dialog', 'drawer'] as const).flatMap((place) => (['light', 'dark'] as const).map((mode) => ({ place, mode })));
+
+  it.each(cases)('with a fill that deepens at each step, and a ring of a darker shade focused: $place, $mode', ({ place, mode }) => {
+    const theme = themeOf(mode);
+    render(<ThemeProvider theme={theme}>{places[place](drawField(field))}</ThemeProvider>);
+    const { paper } = theme.palette.background;
+    const [rest, hover, focused] = [colours(written('', 'background')), colours(written(':hover', 'background-image')), colours(written('.Mui-focused', 'background-image'))].map((stops) => {
+      expect(stops).toHaveLength(2);
+      return paintedOver(stops, [paper]).map((stop) => levelsApart(stop, paper));
+    });
+    for (const stop of [0, 1]) {
+      expect(hover?.[stop], 'under the pointer').toBeGreaterThan(rest?.[stop] ?? Infinity);
+      expect(focused?.[stop], 'focused').toBeGreaterThan(hover?.[stop] ?? Infinity);
+    }
+    expect(colours(written('.Mui-focused::before', 'background'))).not.toEqual(colours(written('::before', 'background')));
+  });
+});
+
 it('a disabled gradient Select on a paper keeps no outline', () => {
   render(<ThemeProvider theme={themeOf('light')}>{onPaper('dialog', drawField('Select', { disabled: true }))}</ThemeProvider>);
   expect(outline()).toBe('none');
+});
+
+describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (field) => {
+  const ground = (): string[] => [drawnValue(document.querySelector('label') as Element, 'background-image')].flatMap(colours);
+  const lifted = field === 'Input' ? { defaultValue: 'Typed' } : { placeholder: 'Choose' };
+
+  it.each(['light', 'dark'] as const)('stands on the ground of its own field where the ring would cross it, on the page: %s', (mode) => {
+    const theme = themeOf(mode);
+    render(<ThemeProvider theme={theme}>{drawField(field, lifted)}</ThemeProvider>);
+    expect(ground()).toHaveLength(2);
+    expect(ground()[1]).toBe(paintedOver([theme.palette.background.paper], ['#fff'])[0]);
+    const [seen = ''] = paintedOver(ground().slice(0, 1), ground().slice(1));
+    const word = drawnValue(document.querySelector('label') as Element, 'color');
+    expect(exactSeen(word, seen)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('brings no ground on a paper, which hides the ring', () => {
+    render(<ThemeProvider theme={themeOf('light')}>{onPaper('dialog', drawField(field, lifted))}</ThemeProvider>);
+    expect(ground()).toEqual([]);
+  });
+});
+
+it('a disabled label brings no ground: its faded ink reads better on the ring', () => {
+  render(<ThemeProvider theme={themeOf('light')}>{drawField('Input', { disabled: true })}</ThemeProvider>);
+  expect(drawnValue(part('label'), 'background-image')).toBeUndefined();
+});
+
+it.each<Field>(['Input', 'Select'])('the fill of a gradient %s deepens less on a paper, whose own colour can be lighter than the one of the theme', (field) => {
+  const theme = themeOf('dark');
+  const { paper } = theme.palette.background;
+  const deepest = (drawn: React.ReactElement): number => {
+    const { unmount } = render(<ThemeProvider theme={theme}>{drawn}</ThemeProvider>);
+    fireEvent.focusIn(part(field === 'Input' ? 'input' : '[role="combobox"]'));
+    const stops = paintedOver(colours(drawnValue(root(), 'background-image')), [paper]);
+    unmount();
+    return Math.max(...stops.map((stop) => levelsApart(stop, paper)));
+  };
+  const [onCard, onThePage] = [deepest(onPaper('card', drawField(field))), deepest(drawField(field))];
+  expect(onCard).toBeGreaterThan(0);
+  expect(onCard).toBeLessThan(onThePage);
 });

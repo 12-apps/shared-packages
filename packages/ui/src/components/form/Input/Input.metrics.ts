@@ -5,8 +5,8 @@ import { fainter, huesGiving, tintGiving } from '../../../tokens/field-tint';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import { type Paints, wordOnPaint } from '../../../tokens/painted-ground';
-import { type PaintedRole, roleWash } from '../../../tokens/role-paint';
+import { fillOf, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
+import { type PaintedRole, roleTyped, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { SIZE_VALUES, type SizeValue } from '../../../tokens/vocabulary';
 
@@ -254,6 +254,8 @@ export const glassTint = (theme: TintedTheme, state: TintState): string => tintO
 export const INPUT_GRADIENT = {
   angleDeg: 135,
   fill: { rest: 0.1, hover: 0.15, focused: 0.2 },
+  /** On a paper, which can be lighter than the theme's own, the outline tells the state and the fill deepens half as far. */
+  fillOnPaper: { hover: 0.125, focused: 0.15 },
   borderWidth: 2,
   /**
    * The native ring while focused (FUT-8116). A tone's `.dark` shade is 1.13:1
@@ -272,15 +274,21 @@ export const filledTint = (theme: TintedTheme, state: TintState): string => tint
 
 type Stops = [string, string];
 
-/** The two ends of the theme's own fill at `share`. */
-const washes = ({ palette }: TintedTheme, share: number): Stops => [roleWash(palette.primary, share), roleWash(palette.secondary, share)];
+/**
+ * The two ends of the theme's own fill at `share`. On the page they are the hues themselves, so the fill deepens with the share as a field is
+ * hovered and focused: a solved wash is one opaque colour at every share. Inside a filled `Box` they are that wash, and the outline tells the state.
+ */
+const washes = (theme: TintedTheme, share: number): Stops => {
+  const tint = fillOf(theme) ? roleWash : roleTyped;
+  return [tint(theme.palette.primary, share), tint(theme.palette.secondary, share)];
+};
 
 /** The part of its fill a gradient field keeps on the fill of the `Box` around: the two hues are what it is known by, so both keep the same one. */
 const gradientPart = (theme: TintedTheme): number => huesGiving(theme, Object.values(INPUT_GRADIENT.fill).map((share) => washes(theme, share)));
 
-/** The two ends of the fill a `gradient` field paints in one state, each a tint a word can lie on. React Native draws the first. */
-export const gradientStops = (theme: TintedTheme, state: Exclude<TintState, 'disabled'>): Stops => {
-  const [from, to] = washes(theme, INPUT_GRADIENT.fill[state]);
+/** The two ends of the fill a `gradient` field paints in one state, or at a `share` of its own, each a tint a word can lie on. React Native draws the first. */
+export const gradientStops = (theme: TintedTheme, state: Exclude<TintState, 'disabled'>, share: number = INPUT_GRADIENT.fill[state]): Stops => {
+  const [from, to] = washes(theme, share);
   const part = gradientPart(theme);
   return [fainter(from, part), fainter(to, part)];
 };

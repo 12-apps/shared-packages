@@ -25,7 +25,7 @@ import { fieldLabelInk } from '../../../tokens/field-label';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import { edgeOnPaint, FAINTEST, inkOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
-import { roleHalo, roleLine, roleMark, roleTyped, roleWash } from '../../../tokens/role-paint';
+import { roleHalo, roleLine, roleMark, roleTyped } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -173,7 +173,7 @@ function toneOf(theme: UiTheme, state: FieldState): UiTheme['palette']['danger']
 function focusedShadedEdge(theme: UiTheme, variant: InputVariant, shade: string): string {
   const paper = theme.palette.background.paper;
   // `glass` washes the paper with itself, so its inside IS the paper.
-  const inside = variant === 'gradient' ? paintedOver([roleWash(theme.palette.primary, INPUT_GRADIENT.fill.focused)], [paper]) : [];
+  const inside = variant === 'gradient' ? paintedOver([gradientStops(theme, 'focused')[0]], [paper]) : [];
   const [own = paper, ...others] = [...inside, paper];
   return focusedEdges(`${own}|${shade}`, () => resolveFieldEdgeOnAll(shade, [own, ...others]), theme);
 }

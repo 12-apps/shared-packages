@@ -29,7 +29,7 @@ import {
   warningStyles,
   type ValueType,
 } from './Input.styles';
-import { errorLabelOnPaper } from './gradient-on-paper';
+import { gradientLabelStyles } from './gradient-on-paper';
 import type { InputProps, InputVariant } from './Input.types';
 import { underlineStyles } from './Input.underline';
 import { LabelledFieldContext } from '../FieldLabel';
@@ -83,7 +83,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     },
     ...placeholderStyles(theme, fieldPaints(theme, variant), floating),
     ...errorWordStyles(theme, fieldPaints(theme, variant), floating),
-    ...(variant === 'gradient' ? errorLabelOnPaper(theme, fieldPaints(theme, variant)) : {}),
+    ...(variant === 'gradient' ? gradientLabelStyles(theme, fieldPaints(theme, variant), floating) : {}),
     ...disabledWordStyles(theme, webDisabledGround(theme, variant), floating),
     ...(warning ? warningStyles(theme, fieldPaints(theme, variant), floating) : {}),
     ...valueTypeStyles(valueType),

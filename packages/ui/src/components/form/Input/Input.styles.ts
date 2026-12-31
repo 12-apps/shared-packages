@@ -195,7 +195,15 @@ export const disabledGradient = (theme: Theme): CSSObject => ({
 });
 
 /** The 135° fill between the two brand hues, in one state. */
-export const gradientFill = (theme: Theme, state: FieldTint): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, state));
+export const gradientFill = (theme: Theme, state: FieldTint, share?: number): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, state, share));
+
+/** What a `gradient` field paints otherwise on a paper: its ring stays behind, unseen, and its fill deepens less. */
+export const gradientOnPaper = (theme: Theme): CSSObject => ({
+  isolation: 'auto',
+  '&:hover': { backgroundImage: gradientFill(theme, 'hover', INPUT_GRADIENT.fillOnPaper.hover) },
+  '&.Mui-focused': { backgroundImage: gradientFill(theme, 'focused', INPUT_GRADIENT.fillOnPaper.focused) },
+  ...disabledGradient(theme),
+});
 
 /** The corner of what lies inside the border of a `gradient` field: the field's own would leave the fill showing past it. */
 const insideBorder = (theme: Theme): string => `calc(${fieldRadius(theme)}px - ${rem(theme, INPUT_GRADIENT.borderWidth)})`;
@@ -211,7 +219,7 @@ export const gradientStyles = (theme: Theme): CSSObject => ({
   backgroundOrigin: 'border-box',
   backgroundClip: 'padding-box, border-box',
   position: 'relative',
-  ...(fillOf(theme) ? {} : { isolation: 'isolate', [ON_PAPER]: { isolation: 'auto' } }),
+  ...(fillOf(theme) ? {} : { isolation: 'isolate', [ON_PAPER]: gradientOnPaper(theme) }),
   '& .MuiOutlinedInput-notchedOutline': { borderRadius: insideBorder(theme) },
   '&::before': {
     content: '""',

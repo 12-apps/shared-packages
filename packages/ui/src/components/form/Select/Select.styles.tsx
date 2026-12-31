@@ -19,8 +19,8 @@ import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, fillOf, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleHalo, roleTyped } from '../../../tokens/role-paint';
 import { disabledGround } from '../Input/Input.metrics';
-import { activeEdge, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientStyles, outlinedStyles, outlineOnFill, placeholderStyles } from '../Input/Input.styles';
-import { errorLabelOnPaper, ON_PAPER } from '../Input/gradient-on-paper';
+import { activeEdge, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientOnPaper, gradientStyles, outlinedStyles, outlineOnFill, placeholderStyles } from '../Input/Input.styles';
+import { gradientLabelStyles, ON_PAPER } from '../Input/gradient-on-paper';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -95,7 +95,7 @@ const glassVariant = (theme: Theme): CSSObject => ({
 
 /** The outline of the gradient `Input`, for a paper, which hides the ring. A disabled field keeps none. */
 const outlineOnPaper = (theme: Theme): CSSObject => ({
-  isolation: 'auto',
+  ...gradientOnPaper(theme),
   ...outlinedStyles(theme, 'gradient'),
   '&:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': { borderStyle: 'solid' },
 });
@@ -137,7 +137,7 @@ const StyledFormControl = styled(FormControl, {
   ...fieldControlStyles(theme, fieldSize),
   ...placeholderStyles(theme, paintsOf(theme, customVariant)),
   ...errorWordStyles(theme, paintsOf(theme, customVariant)),
-  ...(customVariant === 'gradient' ? errorLabelOnPaper(theme, paintsOf(theme, customVariant)) : {}),
+  ...(customVariant === 'gradient' ? gradientLabelStyles(theme, paintsOf(theme, customVariant)) : {}),
   ...arrowStyles(theme, paintsOf(theme, customVariant)),
   ...disabledWordStyles(theme, disabledGround(theme, customVariant === 'default' ? undefined : customVariant)),
   ...(glow ? glowStyles(theme) : {}),
