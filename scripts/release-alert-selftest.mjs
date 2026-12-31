@@ -259,6 +259,103 @@ check(
   `this is the state the script exists to end, and it has to be able to say so.\n    Output was:\n    ${blackout.output}`,
 );
 
+// ── The hand-off from verify-released.mjs: one job waits for npm once (PROT-949) ──
+// verify-released.mjs, earlier in the same job, already read the registry and
+// waited out npm's lag. What it handed over is the state; the registry is not
+// asked again. Each case below sets the registry and the hand-off to DISAGREE,
+// so the verdict shows which of the two was read.
+const HANDED_HEALTHY = JSON.stringify({ orphans: [], untagged: [] });
+const HANDED_STUCK = JSON.stringify({
+  orphans: [{ name: "@selftest/auth", tag: "auth-v1.23.0", version: "1.23.0" }],
+  untagged: [],
+});
+
+// A schedule of one 20-second re-read: a run that asks the registry about the
+// stuck plan sleeps through it, and a run that uses the hand-off does not.
+const startedAt = Date.now();
+const handedHealthy = await alert({
+  plan: STUCK,
+  env: { RELEASE_STATE_VERIFIED: HANDED_HEALTHY, RELEASE_ABSENCE_RECHECK_MS: "20000" },
+});
+const handedMs = Date.now() - startedAt;
+
+check(
+  "with verify's state handed over, the alert does not wait for npm again",
+  handedMs < 10_000,
+  `the registry's 20s re-read was waited out a second time: the run took ${handedMs} ms`,
+);
+check(
+  "and it raises nothing the handed-over state does not hold",
+  handedHealthy.creations.length === 0 && /release healthy/.test(handedHealthy.output),
+  `the registry was read instead of the hand-off. Output:\n    ${handedHealthy.output}`,
+);
+check(
+  "and it says where the state came from",
+  /as verify-released\.mjs read it this job/.test(handedHealthy.output),
+  `a reader of the log must see that no registry read happened here. Output:\n    ${handedHealthy.output}`,
+);
+
+const handedStuck = await alert({ plan: HEALTHY, env: { RELEASE_STATE_VERIFIED: HANDED_STUCK } });
+check(
+  "a handed-over orphan opens the issue, naming the tag verify read",
+  handedStuck.creations.length === 1 && /auth-v1\.23\.0/.test(handedStuck.creations[0]?.body ?? ""),
+  `expected one POST /issues naming auth-v1.23.0, got ${JSON.stringify(handedStuck.creations)}`,
+);
+
+// The alert's own exemptions apply to a handed-over state as to its own read.
+const handedAccepted = await alert({
+  plan: HEALTHY,
+  env: { RELEASE_STATE_VERIFIED: HANDED_STUCK, PUBLISH_ACCEPTED: "@selftest/auth" },
+});
+check(
+  "a handed-over orphan npm accepted this run is still a warning, not an alert",
+  handedAccepted.creations.length === 0 && /::warning::@selftest\/auth is tagged auth-v1\.23\.0/.test(handedAccepted.output),
+  `PUBLISH_ACCEPTED must exempt it whichever way the state arrived. Output:\n    ${handedAccepted.output}`,
+);
+
+const HANDED_UNTAGGED = JSON.stringify({
+  orphans: [],
+  untagged: [{ name: "@selftest/auth", prefix: "auth", versions: ["1.22.0"] }],
+});
+const handedUntagged = await alert({ plan: HEALTHY, env: { RELEASE_STATE_VERIFIED: HANDED_UNTAGGED } });
+check(
+  "a handed-over untagged package opens the issue with its version and prefix",
+  handedUntagged.creations.length === 1 &&
+    /on the registry at 1\.22\.0 with no `auth-v\*` tag/.test(handedUntagged.creations[0]?.body ?? ""),
+  `expected the published-never-tagged line. Body:\n    ${handedUntagged.creations[0]?.body}`,
+);
+const handedBootstrapped = await alert({
+  plan: HEALTHY,
+  env: { RELEASE_STATE_VERIFIED: HANDED_UNTAGGED, FIRST_PUBLISHED: "@selftest/auth" },
+});
+check(
+  "and one first published this job is still exempt",
+  handedBootstrapped.creations.length === 0,
+  `FIRST_PUBLISHED must exempt it whichever way the state arrived. Output:\n    ${handedBootstrapped.output}`,
+);
+
+// ── No hand-off, or one that cannot be trusted: the registry is read, as before ──
+for (const [what, value] of [
+  ["no hand-off", ""],
+  ["a hand-off that is not JSON", "{orphans"],
+  ["a hand-off that is JSON null", "null"],
+  ["a hand-off with a list missing", JSON.stringify({ orphans: [] })],
+  ["a hand-off whose orphan has no tag", JSON.stringify({ orphans: [{ name: "@selftest/auth" }], untagged: [] })],
+  [
+    "a hand-off whose untagged package has no version",
+    JSON.stringify({ orphans: [], untagged: [{ name: "@selftest/auth", prefix: "auth", versions: [] }] }),
+  ],
+]) {
+  const fallback = await alert({ plan: STUCK, env: { RELEASE_STATE_VERIFIED: value } });
+  check(
+    `with ${what}, the alert reads the registry itself`,
+    fallback.creations.length === 1 &&
+      /auth-v1\.22\.0/.test(fallback.creations[0]?.body ?? "") &&
+      !/as verify-released\.mjs read it/.test(fallback.output),
+    `the registry's own answer (auth-v1.22.0 stuck) must be what is raised. Output:\n    ${fallback.output}`,
+  );
+}
+
 if (failures.length > 0) {
   console.log(`\n${failures.length} failure(s):\n`);
   for (const failure of failures) console.log(`  FAIL  ${failure}\n`);

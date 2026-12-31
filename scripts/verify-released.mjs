@@ -52,6 +52,7 @@ import {
   recheckSeconds,
   releaseState,
 } from "./lib/release-state.mjs";
+import { handOverState } from "./lib/release-state-handoff.mjs";
 
 const DIRS = publishDirs();
 const WAITED = recheckSeconds(recheckSchedule());
@@ -76,6 +77,11 @@ function report(lines) {
 if (DIRS.length === 0) throw new Error("PUBLISH_DIRS is empty — nothing to verify");
 
 const { orphans, untagged, unpublished, healthy } = releaseState(DIRS);
+// For release-alert.mjs, later in this job: it asks the same question, and
+// without this it waits out the same re-read schedule a second time (PROT-949).
+// Written before anything below can fail, and whole: the alert applies its own
+// PUBLISH_ACCEPTED and FIRST_PUBLISHED exemptions, as it does to its own read.
+handOverState({ orphans, untagged });
 
 const lines = [`${healthy.length + orphans.length} package(s) verified against the registry`];
 if (unpublished.length > 0) {
