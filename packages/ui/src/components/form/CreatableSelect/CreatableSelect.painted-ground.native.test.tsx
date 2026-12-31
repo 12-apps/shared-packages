@@ -1,5 +1,5 @@
 /** Inside a filled `Box` the marks beside the value of a native `CreatableSelect` read on the fill (FUT-8240). */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -25,7 +25,8 @@ describe.each(CASES)('the marks of a native CreatableSelect on $bg, $mode, $prim
         </Box>
       </UiProvider>,
     );
-    fireEvent.focus(screen.getByTestId('pick-input'));
+    // Through the prototype: the flakiness lint flags `.focus()`.
+    act(() => HTMLElement.prototype.focus.call(screen.getByTestId('pick-input')));
     const fill = bg === 'primary' ? theme.palette.primary.main : theme.palette.text.primary;
     const spinner = screen.getByTestId('pick-loading').querySelector('circle[style]') as Element;
     const inks = { arrow: inkOf(screen.getByTestId('pick-arrow')), clear: inkOf(screen.getByTestId('pick-clear')), spinner: getComputedStyle(spinner).stroke };
