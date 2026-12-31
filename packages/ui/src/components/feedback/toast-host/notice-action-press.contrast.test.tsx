@@ -18,6 +18,7 @@ import { bannerNotice, sonnerNotice } from '../../../tokens/notice';
 import { createUiTheme } from '../../../tokens/theme';
 import { Alert } from '../../data-display/Alert/Alert';
 import { Banner } from '../../data-display/Banner/Banner';
+import { FreshStyles, clearStyles } from '../../layout/Box/__tests__/FreshStyles';
 
 /** `rippleVisible`'s opacity in MUI's TouchRipple. */
 const RIPPLE_OPACITY = 0.3;
@@ -27,7 +28,20 @@ const VARIANTS = Object.keys(ROLE) as (keyof typeof ROLE)[];
 /** The theme's own, and brands at both ends and saturated. */
 const BRANDS = [undefined, '#ffe45c', '#101010', '#e4007c'] as const;
 
-afterEach(cleanup);
+/**
+ * Every notice is drawn on an empty page. A rule an earlier one wrote stays in the page after `cleanup`, and
+ * `winner` reads every rule of the page for each colour: with the rules of every theme of the file still there,
+ * the last cases read 4,705 rules where the first read 278, and one passed its 20 s on a loaded runner (FUT-9702).
+ */
+const draw = (notice: React.ReactElement) => render(<FreshStyles>{notice}</FreshStyles>);
+
+/** Takes the notice away, and the rules it wrote with it. */
+const wipe = (): void => {
+  cleanup();
+  clearStyles();
+};
+
+afterEach(wipe);
 
 /** What the browser matches while the button is held, with each suffix's weight over the button's own class. */
 const TOUCHED: Record<string, number> = { '': 0, [`:has(${PRESS})`]: 2 };
@@ -110,7 +124,7 @@ const focusOn = (el: HTMLElement): void => act(() => HTMLElement.prototype.focus
 const CONTROLS = ['Fechar alerta', 'Fechar faixa', 'Cheia', 'Marca', 'Agir', 'Cancelar', 'Desfazer'];
 
 const renderNotices = (mode: 'light' | 'dark') =>
-  render(
+  draw(
     <ThemeProvider theme={themeOf(mode, 4.5, undefined)}>
       <Alert closable closeLabel="Fechar alerta">m</Alert>
       <Banner title="t" dismissible dismissLabel="Fechar faixa" actions={[{ label: 'Cheia', onClick: noop, variant: 'primary' }, { label: 'Marca', onClick: noop }]} />
@@ -138,13 +152,13 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
       const found = BRANDS.flatMap((main) => {
         const theme = themeOf(mode, text, main);
         const { stands } = bannerNotice(theme, theme.palette[ROLE[variant]]);
-        render(
+        draw(
           <ThemeProvider theme={theme}>
             <Banner variant={variant} title="t" dismissLabel="Fechar" actions={[{ label: 'Cheia', onClick: noop, variant: 'primary' }, { label: 'Marca', onClick: noop }]} />
           </ThemeProvider>,
         );
         const under = ['Cheia', 'Marca'].flatMap((label) => low(label, stands, text, main));
-        cleanup();
+        wipe();
         return under;
       });
       expect(found).toEqual([]);
@@ -154,13 +168,13 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
       const found = BRANDS.flatMap((main) => {
         const theme = themeOf(mode, text, main);
         const { stands } = sonnerNotice(theme, variant, theme.palette.info);
-        render(
+        draw(
           <ThemeProvider theme={theme}>
             <SonnerToast id="a" createdAt={0} type="info" title="t" variant={variant} visible dismissLabel="Fechar" persistent action={{ label: 'Agir', onClick: noop }} cancel={{ label: 'Cancelar', onClick: noop }} onDismiss={noop} />
           </ThemeProvider>,
         );
         const under = ['Agir', 'Cancelar'].flatMap((label) => low(label, stands, text, main));
-        cleanup();
+        wipe();
         return under;
       });
       expect(found).toEqual([]);
@@ -168,7 +182,7 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
   });
 
   it('keeps the notice\'s own words at rest, with nothing laid under them', () => {
-    render(
+    draw(
       <ThemeProvider theme={themeOf(mode, 4.5, undefined)}>
         <Banner title="t" dismissLabel="Fechar" actions={[{ label: 'Quieta', onClick: noop, variant: 'secondary' }]} />
         <Toast id="t" message="m" closeLabel="Fechar" action={{ label: 'Desfazer', onClick: noop }} />
@@ -181,7 +195,7 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
   });
 
   it('lays nothing under the X of an Alert or a Banner, whose ink is held on its wash alone', () => {
-    render(
+    draw(
       <ThemeProvider theme={themeOf(mode, 4.5, undefined)}>
         <Alert closable closeLabel="Fechar alerta">m</Alert>
         <Banner title="t" dismissible dismissLabel="Fechar faixa" />
@@ -215,7 +229,7 @@ describe.each(['light', 'dark'] as const)('a held action, %s', (mode) => {
 
   it.each(VARIANTS)('draws the X of a %s Banner, hovered or focused, in the ink held on its wash, and the ring with it', (variant) => {
     const theme = themeOf(mode, 4.5, undefined);
-    render(<ThemeProvider theme={theme}><Banner variant={variant} title="t" dismissible dismissLabel="Fechar faixa" /></ThemeProvider>);
+    draw(<ThemeProvider theme={theme}><Banner variant={variant} title="t" dismissible dismissLabel="Fechar faixa" /></ThemeProvider>);
     const { inks, controlWash } = bannerNotice(theme, theme.palette[ROLE[variant]]);
     const closeRule = (state: string) => rulesAt(state).filter((rule) => rule.selectorText.includes('.banner-dismiss') && control('Fechar faixa').matches(rule.selectorText.replace(state, ''))).pop()?.style;
     expect(closeRule(':hover')?.color).toBe(asWritten(inks.hover.control));
