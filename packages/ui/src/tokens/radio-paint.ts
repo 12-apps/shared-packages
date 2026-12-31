@@ -1,10 +1,10 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
-import { alpha } from './color';
+import { alpha, isReadable } from './color';
 import { type ChoiceMark, choiceColours } from './choice-paint';
 import { type ControlWord, controlWord } from './control-word';
 import { resolveContrast } from './contrast.core';
 import { disabledInk } from './disabled-ink';
-import { absoluteAway, paintedOver, worstRatio } from './hold-contrast';
+import { absoluteAway, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
 import { cardSurfaces, inkFor } from './ink-for';
 import { surroundings } from './notice';
 import { sweepPoints } from './notice-gradient';
@@ -43,21 +43,43 @@ const unique = (colours: readonly string[]): string[] => [...new Set(colours)];
 const washed = (under: readonly string[], ...washes: readonly string[]): string[] =>
   unique(washes.reduce<readonly string[]>((seen, wash) => [...seen, ...paintedOver([wash], seen)], under));
 
-const inksOn = (theme: RadioTheme, grounds: readonly string[]) => ({
-  text: (ink: string): string => inkFor(theme, { ink, on: [grounds] }),
-  line: (ink: string): string => inkFor(theme, { ink, on: [grounds], as: 'nonText' }),
-});
-
 /** Whether `ink` makes the number the theme declares for text on every one of `grounds`. */
 const isRead = (theme: RadioTheme, ink: string, grounds: readonly string[]): boolean => {
   const { text } = resolveContrast(theme.contrast);
   return worstRatio(ink, grounds, text) >= text;
 };
 
+/** `colour` moved one 8-bit step on every channel. */
+const oneStep = (colour: string, step: 1 | -1): string => {
+  const [r = 0, g = 0, b = 0] = rgbaValues(colour).map((value) => Math.min(255, Math.max(0, Math.round(value) + step)));
+  return `rgb(${r}, ${g}, ${b})`;
+};
+
+/**
+ * `grounds`, and the two pixels beside each one a wash made. A renderer keeps a wash's share and what it makes in whole
+ * 8-bit steps, so an ink that stops at just its number on the blend reads under it on the pixel.
+ */
+const asPixels = (theme: RadioTheme, grounds: readonly string[]): string[] => {
+  const plain = new Set([...surroundings(theme), ...cardSurfaces(backOnPage(theme)), theme.palette.background.paper]);
+  return grounds.flatMap((ground) => (plain.has(ground) || !isReadable(ground) ? [ground] : [ground, oneStep(ground, -1), oneStep(ground, 1)]));
+};
+
+const inksOn = (theme: RadioTheme, grounds: readonly string[]) => ({
+  text: (ink: string): string => inkFor(theme, { ink, on: [grounds] }),
+  line: (ink: string): string => inkFor(theme, { ink, on: [grounds], as: 'nonText' }),
+});
+
+/** The ink of a word on a tint: held on its pixels where an ink reads on all of them, else on the blends. */
+const wordOn = (theme: RadioTheme, ink: string, grounds: readonly string[]): string => {
+  const pixels = asPixels(theme, grounds);
+  const held = inksOn(theme, pixels).text(ink);
+  return isRead(theme, held, pixels) ? held : inksOn(theme, grounds).text(ink);
+};
+
 /** One ink for a part at rest and under a pointer. Where none reads on both, as on a ground between light and dark, it is held where the part rests. */
 const settled = (theme: RadioTheme, ink: string, all: readonly string[], rest: readonly string[]): string => {
-  const onAll = inksOn(theme, all).text(ink);
-  return isRead(theme, onAll, all) ? onAll : inksOn(theme, rest).text(ink);
+  const onAll = wordOn(theme, ink, all);
+  return isRead(theme, onAll, all) ? onAll : wordOn(theme, ink, rest);
 };
 
 /** The colour of a group of roomy cards, and whether the chosen one glows. */
@@ -135,7 +157,7 @@ const rowOf = (theme: RadioTheme, { role }: ControlRole, isFramed: boolean): Rad
   const chosen = alpha(role.main, RADIO_WASH.row);
   const [onChosen, onOff] = isFramed ? [paintedOver([chosen], around), paintedOver([action.hover], around)] : [around, around];
   const tagged = isFramed ? paintedOver([action.selected], onOff) : onOff;
-  const wordsOn = (grounds: readonly string[]): RadioWords => ({ word: inksOn(theme, grounds).text(text.primary), note: inksOn(theme, grounds).text(text.secondary) });
+  const wordsOn = (grounds: readonly string[]): RadioWords => ({ word: wordOn(theme, text.primary, grounds), note: wordOn(theme, text.secondary, grounds) });
   return {
     chosen,
     edge: inksOn(theme, washed(around, chosen)).line(role.main),
@@ -143,7 +165,7 @@ const rowOf = (theme: RadioTheme, { role }: ControlRole, isFramed: boolean): Rad
     tag: action.selected,
     un: wordsOn(around),
     on: wordsOn(onChosen),
-    offWords: { word: disabledInk(theme, { on: onOff }), note: inksOn(theme, tagged).text(text.secondary) },
+    offWords: { word: disabledInk(theme, { on: onOff }), note: wordOn(theme, text.secondary, tagged) },
     marks: { un: choiceColours(theme, role).un, on: choiceColours(theme, role, onChosen).on, off: disabledInk(theme, { on: onOff }) },
   };
 };

@@ -139,3 +139,17 @@ describe('what a card paints', () => {
     expect(radioCard(dark, { ...controlRole(dark, 'primary'), selected: true }).word).toBe(dark.palette.primary.main);
   });
 });
+
+describe('a word on a tint over a mid-tone box', () => {
+  const teal = '#0e9f8e';
+  const ui = createUiTheme({ mode: 'dark', contrast: { text: 4.5 }, palette: { primary: { main: teal } } });
+  const theme = paintedBy(createTheme(muiThemeOptionsFrom(ui)), { own: [teal] });
+  // What Chromium paints: `warning` at .08 over the box, one step under the blend.
+  const pixel = 'rgb(32, 159, 133)';
+
+  it('reads on the pixel a chosen row is painted in, not only on the blend', () => {
+    const { on } = radioRow(theme, controlRole(theme, 'warning'), true);
+    expect(getContrastRatio(on.word, pixel)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(on.note, pixel)).toBeGreaterThanOrEqual(4.5);
+  });
+});
