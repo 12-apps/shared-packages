@@ -24,6 +24,7 @@ import { SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/paths.generated';
 import { webAria } from '../../../platform/aria';
+import { OnPage } from '../../../platform/on-page.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, darken, lighten } from '../../../tokens/color';
@@ -53,9 +54,12 @@ export function bannerInk(theme: UiTheme, main: string): string {
   return theme.palette.mode === 'dark' ? lighten(main, SEMANTIC_SURFACE.ink) : darken(main, SEMANTIC_SURFACE.ink);
 }
 
+/** The hue laid under the words, and under a finger on the close control. */
+const bannerWash = (hue: UiPaletteColor): string => alpha(hue.main, BANNER_WASH_ALPHA);
+
 /** The surface: the hue's 10% wash in a 20% hairline, on the web's padding and radius. Below 600px it stacks. */
 export function bannerSurface(theme: UiTheme, variant: BannerVariant, stacked: boolean): ViewStyle {
-  const { main } = bannerHue(theme, variant);
+  const hue = bannerHue(theme, variant);
   return {
     flexDirection: stacked ? 'column' : 'row',
     alignItems: stacked ? 'stretch' : 'flex-start',
@@ -64,8 +68,8 @@ export function bannerSurface(theme: UiTheme, variant: BannerVariant, stacked: b
     paddingHorizontal: theme.spacing(BANNER_PADDING_X_UNITS),
     borderRadius: theme.spacing(BANNER_RADIUS_UNITS),
     borderWidth: 1,
-    borderColor: alpha(main, BANNER_BORDER_ALPHA),
-    backgroundColor: alpha(main, BANNER_WASH_ALPHA),
+    borderColor: alpha(hue.main, BANNER_BORDER_ALPHA),
+    backgroundColor: bannerWash(hue),
   };
 }
 
@@ -165,7 +169,7 @@ function BannerTrailing({ actions, dismissible, dismissLabel, onDismiss, variant
           style={({ pressed }) => [
             styles.close,
             { opacity: pressed ? 1 : BANNER_CLOSE_OPACITY, borderRadius: BANNER_CONTROL_MIN / 2 },
-            pressed ? { backgroundColor: alpha(hue.main, BANNER_WASH_ALPHA) } : null,
+            pressed ? { backgroundColor: bannerWash(hue) } : null,
           ]}
         >
           <Icon name="Close" size={BANNER_CLOSE_ICON_SIZE} color={ink} />
@@ -220,26 +224,28 @@ export function Banner({
       testID={testId}
       style={bannerSurface(theme, variant, stacked)}
     >
-      <View style={styles.main}>
-        <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
-          {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} /> : renderTextChildren(icon, { color: hue.main })}
+      <OnPage letsThrough off wash={bannerWash(hue)}>
+        <View style={styles.main}>
+          <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
+            {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} /> : renderTextChildren(icon, { color: hue.main })}
+          </View>
+          <BannerText title={title} description={description} ink={ink} testId={testId}>
+            {children}
+          </BannerText>
         </View>
-        <BannerText title={title} description={description} ink={ink} testId={testId}>
-          {children}
-        </BannerText>
-      </View>
-      {actions.length > 0 || dismissible ? (
-        <BannerTrailing
-          actions={actions}
-          dismissible={dismissible}
-          dismissLabel={dismissLabel}
-          onDismiss={dismiss}
-          variant={variant}
-          stacked={stacked}
-          ink={ink}
-          testId={testId}
-        />
-      ) : null}
+        {actions.length > 0 || dismissible ? (
+          <BannerTrailing
+            actions={actions}
+            dismissible={dismissible}
+            dismissLabel={dismissLabel}
+            onDismiss={dismiss}
+            variant={variant}
+            stacked={stacked}
+            ink={ink}
+            testId={testId}
+          />
+        ) : null}
+      </OnPage>
     </View>
   );
 }

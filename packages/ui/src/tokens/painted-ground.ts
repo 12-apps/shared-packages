@@ -1,6 +1,6 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, isReadable } from './color';
-import { resolveContrast, type UiContrast } from './contrast.core';
+import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { isTranslucent, paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from './ink-for';
 import { fillAround, isAsTyped } from './page-around';
@@ -31,7 +31,7 @@ const laidOn = (around: readonly string[], paints: Paints): readonly string[] =>
 export const groundPainted = (theme: InkTheme, paints: Paints = []): readonly string[] => laidOn(fillOf(theme) ?? plainSurfaces(theme), paints);
 
 /** The number an ink on `paints` is held at. Under an opaque paint nothing of the brand around is left, and its words are a text's. */
-export const numberPainted = (theme: InkTheme, paints: Paints): keyof UiContrast =>
+export const numberPainted = (theme: InkTheme, paints: Paints): ContrastLevel =>
   (fillOf(theme) && paints.flat().every(isTranslucent) ? theme.paintedOn?.as : undefined) ?? 'text';
 
 export interface PaintedInk {
@@ -41,7 +41,7 @@ export interface PaintedInk {
   /** The colour the part would have without any of this. The answer never reads both under it and under the theme's number, on any of the grounds. */
   typed?: string;
   /** What the ink draws, which says its number: a word on the fill around, unless named. */
-  as?: keyof UiContrast;
+  as?: ContrastLevel;
   /** The ink stands half on what the part paints and half on what lies around: a label on its field's edge, the edge itself. */
   straddles?: boolean;
   /** The lowest opacity the whole part fades to, its paint and its ink together. */
@@ -105,6 +105,29 @@ export const markOnPaint = (theme: InkTheme, role: PaintedRole, paints: Paints =
 /** `ink` for a plain mark with no role (the arrow of a select) on what a part paints inside a filled `Box`. On the page it is returned as it is. */
 export const iconOnPaint = (theme: InkTheme, ink: string, paints: Paints): string =>
   fillOf(theme) ? inkOnPaint(theme, { ink, paints, as: 'nonText' }) : ink;
+
+interface GivingWash {
+  /** The wash of the theme, which stays wherever the ink reads on it. */
+  own: string;
+  /** How much of white or black is laid in its place. */
+  share: number;
+  /** The layers under the ink with `wash` among them, the lowest first. */
+  paints: (wash: string) => Paints;
+  /** The ink drawn over those layers. */
+  ink: (paints: Paints) => string;
+}
+
+/**
+ * The wash under a pointer inside a filled `Box`, where no ink may read both with it and without: `own` where the ink reads
+ * at the theme's number for text, else white or black, whichever does, else the one it reads best on. On the page it is `own`.
+ */
+export const washOnPaint = (theme: InkTheme, { own, share, paints, ink }: GivingWash): string => {
+  if (!fillOf(theme)) return own;
+  const { text } = resolveContrast(theme.contrast);
+  const reads = (wash: string): number => worstRatio(ink(paints(wash)), groundPainted(theme, paints(wash)), text);
+  const washes = [own, alpha(ABSOLUTE_INK.white, share), alpha(ABSOLUTE_INK.black, share)];
+  return washes.find((wash) => reads(wash) >= text) ?? washes.reduce((best, wash) => (reads(wash) > reads(best) ? wash : best));
+};
 
 /** `role` as the line round a part inside a filled `Box`, which lies between the fill and what the part `paints`. */
 export const markedEdge = (theme: InkTheme, role: PaintedRole, paints: Paints = []): string => edgeOnPaint(theme, roleMark(theme, role), paints, role.main);

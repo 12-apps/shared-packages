@@ -1,11 +1,7 @@
 import { ACCENT_ALPHA } from './CategorySelect.metrics';
-import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import { alpha } from '../../../tokens/color';
-import { resolveContrast } from '../../../tokens/contrast.core';
-import { worstRatio } from '../../../tokens/hold-contrast';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { backOnPage, fillAround, isAsTyped } from '../../../tokens/page-around';
-import { edgeOnPaint, groundPainted, inkOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, inkOnPaint, washOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
 import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleMark, roleWash, roleWashWord, roleWordOver } from '../../../tokens/role-paint';
 
@@ -50,14 +46,10 @@ const clearWashes = remember<string>(50);
  * on the tint under `action.hover`, so there the wash gives way and not the ink: it is laid from the side the × reads on.
  */
 export const triggerClearWash = (theme: AccentTheme): string => {
-  const { hover } = theme.palette.action;
-  if (!isInFill(theme)) return hover;
+  if (!isInFill(theme)) return theme.palette.action.hover;
   return clearWashes('', () => {
-    const { text } = resolveContrast(theme.contrast);
     const ink = triggerAccentInk(theme);
-    const reads = (wash: string): number => worstRatio(ink, groundPainted(theme, [accentWash(theme), wash]), text);
-    const washes = [hover, alpha(ABSOLUTE_INK.white, ACCENT_ALPHA.soft), alpha(ABSOLUTE_INK.black, ACCENT_ALPHA.soft)];
-    return washes.find((wash) => reads(wash) >= text) ?? washes.reduce((best, wash) => (reads(wash) > reads(best) ? wash : best));
+    return washOnPaint(theme, { own: theme.palette.action.hover, share: ACCENT_ALPHA.soft, paints: (wash) => [accentWash(theme), wash], ink: () => ink });
   }, theme);
 };
 

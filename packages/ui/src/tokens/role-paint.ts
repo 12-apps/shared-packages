@@ -108,5 +108,8 @@ export const roleDial = (percent: number, fill: string, rest: string): string =>
   return `conic-gradient(${fill} 0deg ${end}, ${rest} ${end} 360deg)`;
 };
 
+/** The role's exact `main` at a `share` of itself, as it was drawn before the tokens existed: a bar painted in it, or what a calculated colour may not read under. */
+export const roleTyped = (role: PaintedRole, share: number): string => alpha(role.main, share);
+
 /** The role's glow round a control: decoration. It marks no focus on its own, so a focused control draws a {@link roleMark} line too. */
 export const roleHalo = (role: PaintedRole, strength: number): string => alpha(solvedOf(role)?.mark ?? role.main, strength);

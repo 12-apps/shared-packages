@@ -3,7 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { InputVariant } from './Input/Input.base';
 import { fieldTints } from './Input/Input.styles';
 import { frostedPaper } from './frosted-paper';
-import { type DisabledGround, disabledTints } from '../../tokens/disabled-ink';
+import { type DisabledGround, disabledFieldTints } from '../../tokens/disabled-field';
 import { fieldLabelInk } from '../../tokens/field-label';
 import { tintGiving } from '../../tokens/field-tint';
 import { glassOf } from '../../tokens/glass';
@@ -35,7 +35,7 @@ export const muiFilledStyles = (theme: Theme): CSSObject => {
       backgroundColor: rest,
       '&:hover': { backgroundColor: muiFilledTint(theme, 'hover') },
       '&.Mui-focused': { backgroundColor: rest },
-      '&.Mui-disabled': { backgroundColor: disabledTints(theme, muiFilledDisabled(theme))[0] },
+      '&.Mui-disabled': { backgroundColor: disabledFieldTints(theme, muiFilledDisabled(theme))[0] },
     },
   };
 };

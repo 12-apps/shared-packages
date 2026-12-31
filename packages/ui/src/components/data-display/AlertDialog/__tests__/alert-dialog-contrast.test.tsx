@@ -44,6 +44,14 @@ const paperOf = (theme: Theme, variant: 'default' | 'destructive'): string => {
 const ratio = (ink: string, ground: string): number => exactRatio(rgbValues(inkOn(ink, ground)), rgbValues(ground));
 const inkOf = (part: string): string => getComputedStyle(screen.getByTestId(`dlg-${part}`)).color;
 
+/** The colour a browser gives a button that is off: this DOM takes the last rule that matches, a browser the one that names most classes. */
+const offInkOf = (part: string): string => {
+  const button = screen.getByTestId(`dlg-${part}-button`);
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule): rule is CSSStyleRule => 'selectorText' in rule);
+  const written = rules.filter(({ selectorText, style }) => style.color && button.matches(selectorText)).map(({ selectorText, style }) => ({ color: style.color, weight: selectorText.split('.').length }));
+  return written.reduce((won, rule) => (rule.weight >= won.weight ? rule : won), { color: '', weight: 0 }).color;
+};
+
 afterEach(cleanup);
 
 describe.each(Object.entries(THEMES))('AlertDialog in %s', (_name, theme) => {
@@ -69,6 +77,24 @@ describe.each(Object.entries(THEMES))('AlertDialog in %s', (_name, theme) => {
       // MUI's focus ripple is a wash of the X's own ink at 0.3.
       for (const ground of [rest, hovered, blend(hovered, x, 0.3)]) expect(ratio(x, ground)).toBeGreaterThanOrEqual(3);
     });
+  });
+});
+
+describe.each(Object.entries(THEMES))('the action buttons of an AlertDialog that loads, in %s', (_name, theme) => {
+  it.each((['default', 'destructive'] as const).flatMap((variant) => (['confirm', 'cancel'] as const).map((emphasis) => ({ variant, emphasis }))))('read in the range of a disabled label: $variant, $emphasis filled', ({ variant, emphasis }) => {
+    render(
+      <ThemeProvider theme={theme}>
+        <AlertDialog open loading variant={variant} emphasis={emphasis} title="Arquivar?" description="Sai das TVs agora." data-testid="dlg" />
+      </ThemeProvider>,
+    );
+    // The library turns MUI's elevation overlay off, which this DOM does not apply: the default paper is the theme's own.
+    const paper = variant === 'destructive' ? paperOf(theme, variant) : theme.palette.background.paper;
+    const filled = inkOn(theme.palette.action.disabledBackground, paper);
+    for (const [part, ground] of [[emphasis, filled], [emphasis === 'confirm' ? 'cancel' : 'confirm', paper]] as const) {
+      const read = ratio(offInkOf(part), ground);
+      expect(read).toBeGreaterThanOrEqual(2.8);
+      expect(read).toBeLessThanOrEqual(3.2);
+    }
   });
 });
 

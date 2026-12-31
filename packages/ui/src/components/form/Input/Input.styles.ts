@@ -19,7 +19,7 @@ import {
 import type { InputProps } from './Input.types';
 import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 
-import { type DisabledGround, disabledInk, disabledTints } from '../../../tokens/disabled-ink';
+import { type DisabledGround, disabledFieldInk, disabledFieldTints } from '../../../tokens/disabled-field';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -107,15 +107,15 @@ export const inputRadiusStyles = (theme: Theme, variant?: InputVariant): CSSObje
 /** The tint of a disabled field, where the one of its other states gave way. Written after them. */
 export const disabledTint = (theme: Theme, variant: InputVariant): CSSObject => {
   const ground = disabledGround(theme, variant);
-  return ground.own[0] === ground.given[0] ? {} : { '&.Mui-disabled': { backgroundColor: disabledTints(theme, ground)[0] } };
+  return ground.own[0] === ground.given[0] ? {} : { '&.Mui-disabled': { backgroundColor: disabledFieldTints(theme, ground)[0] } };
 };
 
 /** The words, the marks and the edge of a disabled field on a tint that gave way: each reads there what MUI's own ink read on the tint of the theme. Nothing anywhere else. */
 export const disabledWordStyles = (theme: Theme, ground: DisabledGround, floating?: boolean): CSSObject => {
-  const tints = disabledTints(theme, ground);
+  const tints = disabledFieldTints(theme, ground);
   if (tints === ground.own || tints.join() === ground.own.join()) return {};
   const { text, action, mode } = theme.palette;
-  const held = (ink: string, word?: Parameters<typeof disabledInk>[3]): string => disabledInk(theme, ink, ground, word);
+  const held = (ink: string, word?: Parameters<typeof disabledFieldInk>[3]): string => disabledFieldInk(theme, ink, ground, word);
   return {
     '& .MuiInputBase-root.Mui-disabled': { color: held(text.disabled) },
     '& .MuiInputBase-input.Mui-disabled': {
@@ -188,7 +188,7 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
 
 /** The tint of a disabled gradient field ({@link disabledGround}). Written after the tint of every other state. */
 export const disabledGradient = (theme: Theme): CSSObject => ({
-  '&.Mui-disabled': { background: roleGradient(INPUT_GRADIENT.angleDeg, ...disabledTints(theme, disabledGround(theme, 'gradient'))) },
+  '&.Mui-disabled': { background: roleGradient(INPUT_GRADIENT.angleDeg, ...disabledFieldTints(theme, disabledGround(theme, 'gradient'))) },
 });
 
 /** The 135° fill between the two brand hues, in one state. */

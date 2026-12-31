@@ -32,8 +32,11 @@ import {
 import {
   TENANT_DOMAIN_PORT_METHODS,
   TENANT_DOMAIN_QUOTA_METHODS,
+  type TenantDomainCheckOutcome,
+  type TenantDomainOwnership,
   type TenantDomainPort,
   type TenantDomainQuota,
+  type TxtPresence,
 } from './port';
 import { domainsOf, type TenantDomainRecord } from './record';
 
@@ -63,6 +66,12 @@ export interface TenantDomainResult {
   hostnames: string[];
   /** The domain the result is about (in `domains`), or null for a previewed new claim. */
   domainId: string | null;
+  /**
+   * A `verify` result only: what the TXT lookup answered, the check's `found`
+   * read as `present`. `absent` is a definite miss, `unknown` a lookup that
+   * did not answer.
+   */
+  txt?: TxtPresence;
 }
 
 export type TenantDomainAnswer =
@@ -111,8 +120,11 @@ class RaceRefusal extends Error {
   }
 }
 
-type Found = ReadonlyMap<string, { verified: boolean; pointsHere: Readonly<Record<string, boolean | null>> }>;
-type Applied = { id: string; outcome: TenantDomainOutcome };
+type Found = ReadonlyMap<string, TenantDomainCheckOutcome>;
+type Applied = { id: string; outcome: TenantDomainOutcome; txt?: TxtPresence };
+
+/** The check's word for the TXT answer, as the verify result says it. */
+const PRESENCE: Readonly<Record<TenantDomainOwnership, TxtPresence>> = { found: 'present', absent: 'absent', unknown: 'unknown' };
 type Writer<Tx, K extends TenantDomainStep['kind']> = (
   tx: Tx,
   ctx: TenantDomainContext,
@@ -135,9 +147,9 @@ function writersOf<Tx>(port: TenantDomainPort<Tx>): { [K in TenantDomainStep['ki
       return { id: step.domain.id, outcome: 'updated' };
     },
     verify: async (tx, ctx, step, found, now) => {
-      const outcome = found.get(step.domain.id) ?? { verified: false, pointsHere: {} };
+      const outcome: TenantDomainCheckOutcome = found.get(step.domain.id) ?? { verified: false, txt: 'unknown', pointsHere: {} };
       await port.recordCheck(tx, ctx.tenantId, step.domain, outcome, now);
-      return { id: step.domain.id, outcome: outcome.verified ? 'verified' : 'not_verified' };
+      return { id: step.domain.id, outcome: outcome.verified ? 'verified' : 'not_verified', txt: PRESENCE[outcome.txt] };
     },
     archive: async (tx, ctx, step, _found, now) => {
       await port.archive(tx, ctx.tenantId, step.domain.id, now, ctx.actorId);
@@ -152,17 +164,29 @@ function writersOf<Tx>(port: TenantDomainPort<Tx>): { [K in TenantDomainStep['ki
   };
 }
 
+/**
+ * The TXT answer in three states. A checks object without `ownership` (built
+ * by hand, before it existed) answers a boolean, whose `false` cannot tell a
+ * miss from a failed lookup: it reads as `unknown`, never `absent`.
+ */
+async function ownershipOf(dns: TenantDomainDnsChecks, hostname: string, token: string): Promise<TenantDomainOwnership> {
+  if (dns.ownership !== undefined) return dns.ownership(hostname, token);
+  return (await dns.ownsRecord(hostname, token)) ? 'found' : 'unknown';
+}
+
 /** The DNS answers every `verify` needs, by domain id: the TXT at the root, and where each name points. */
 async function lookups(dns: TenantDomainDnsChecks, steps: readonly TenantDomainStep[]): Promise<Found> {
   const verifies = steps.filter((step): step is Extract<TenantDomainStep, { kind: 'verify' }> => step.kind === 'verify');
   const answers = await Promise.all(
     verifies.map(async ({ domain }) => {
       const names = namesOf(domain);
-      const [verified, pointing] = await Promise.all([
-        dns.ownsRecord(domain.hostname, domain.verificationToken),
+      const [txt, pointing] = await Promise.all([
+        ownershipOf(dns, domain.hostname, domain.verificationToken),
         Promise.all(names.map((name) => dns.pointsHere(name))),
       ]);
-      return [domain.id, { verified, pointsHere: Object.fromEntries(names.map((name, at) => [name, pointing[at] ?? null])) }] as const;
+      const pointsHere = Object.fromEntries(names.map((name, at) => [name, pointing[at] ?? null]));
+      const outcome: TenantDomainCheckOutcome = { verified: txt === 'found', txt, pointsHere };
+      return [domain.id, outcome] as const;
     }),
   );
   return new Map(answers);
@@ -255,16 +279,17 @@ async function answer<Tx>(
   deps: EngineDeps<Tx>,
   tenantId: string,
   operations: readonly TenantDomainOperation[],
-  applied: readonly { step: TenantDomainStep; id: string | null; outcome: TenantDomainOutcome }[],
+  applied: readonly { step: TenantDomainStep; id: string | null; outcome: TenantDomainOutcome; txt?: TxtPresence }[],
   validateOnly: boolean,
 ): Promise<TenantDomainAnswer> {
   const domains = domainsOf(await deps.port.rows(tenantId));
-  const results = applied.map(({ step, id, outcome }) => ({
+  const results = applied.map(({ step, id, outcome, txt }): TenantDomainResult => ({
     index: step.index,
     operation: (operations[step.index] as TenantDomainOperation).operation,
     outcome,
     hostnames: step.kind === 'add' ? step.names : namesOf(step.domain),
     domainId: id,
+    ...(txt === undefined ? {} : { txt }),
   }));
   return { ok: true, validateOnly, results, domains };
 }
@@ -295,6 +320,8 @@ export function createTenantDomains<Tx>(config: TenantDomainsConfig<Tx>): Tenant
   if (!isBag(config)) throw new TenantConfigError('config', 'is required and missing');
   validateDomainPorts(config as unknown as Bag, '');
   requireMembers((config as unknown as Bag).dns, 'dns', ['targets', 'ownsRecord', 'pointsHere']);
+  const ownership = ((config as unknown as Bag).dns as Bag).ownership;
+  if (ownership !== undefined && typeof ownership !== 'function') throw new TenantConfigError('dns.ownership', 'must be a function');
   const deps: EngineDeps<Tx> = { port: config.port, quota: config.quota, dns: config.dns, writers: writersOf(config.port) };
   return {
     run: async (ctx, body) => {

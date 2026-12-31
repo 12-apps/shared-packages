@@ -3,7 +3,7 @@ import { glassOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { backOnPage, isAsTyped } from '../../../tokens/page-around';
 import { inkOnPaint, markOnPaint, type Paints } from '../../../tokens/painted-ground';
-import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleWashWord, roleWord, roleWordOver } from '../../../tokens/role-paint';
+import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleTyped, roleWashWord, roleWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the meter reads of a theme, on either renderer. */
 type StrengthTheme = InkTheme & {
@@ -60,7 +60,7 @@ export const pillPaint = (theme: StrengthTheme, tone: PaintedRole) => {
   const paints = [...meterPaints(theme), maybeOver(wash)];
   return {
     wash,
-    line: inkOnPaint(theme, { ink: line, paints, typed: glassOf({ color: tone.main, share: PILL.borderAlpha }), as: 'nonText' }),
+    line: inkOnPaint(theme, { ink: line, paints, typed: roleTyped(tone, PILL.borderAlpha), as: 'nonText' }),
     word: inkOnPaint(theme, { ink: word, paints, typed: tone.main, as: 'text' }),
   };
 };

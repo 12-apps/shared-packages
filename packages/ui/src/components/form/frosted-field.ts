@@ -4,7 +4,7 @@ import { muiFilledDisabled, muiFilledStyles, muiFilledTint } from './focused-lab
 import { frostedCorners, frostedPaper, paperCorners } from './frosted-paper';
 import { activeEdge, disabledWordStyles, errorEdge, errorWordStyles, placeholderStyles } from './Input/Input.styles';
 
-import { type DisabledGround, disabledTints } from '../../tokens/disabled-ink';
+import { type DisabledGround, disabledFieldTints } from '../../tokens/disabled-field';
 import { fieldEdge } from '../../tokens/field-edge';
 import { fieldControlStyles } from '../../tokens/field-height';
 import { fieldRadius } from '../../tokens/field-radius';
@@ -50,7 +50,7 @@ export const fieldWordStyles = (theme: Theme, field?: string): CSSObject[] => {
 /** The pane of a disabled field, where the one of its other states gave way. Written after them. */
 const disabledPane = (theme: Theme): CSSObject => {
   const ground = disabledGroundOf(theme, 'frosted');
-  return ground.own.join() === ground.given.join() ? {} : { '&.Mui-disabled': { background: pane(disabledTints(theme, ground)) } };
+  return ground.own.join() === ground.given.join() ? {} : { '&.Mui-disabled': { background: pane(disabledFieldTints(theme, ground)) } };
 };
 
 export const frostedFieldStyles = (theme: Theme): CSSObject => ({

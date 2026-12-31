@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { alpha } from '../../../tokens/color';
-import { type DisabledGround, disabledTints } from '../../../tokens/disabled-ink';
+import { type DisabledGround, disabledFieldTints } from '../../../tokens/disabled-field';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
@@ -72,7 +72,7 @@ describe.each(CASES)('a disabled $field field inside a filled Box, by $mode at $
   it('paints the tint of its rest state, but for the fills named here, where an ink would read lower on it', () => {
     // Every dark gradient already leaves an ink that reads 4.5.
     expect(moved.length > 0).toBe(`${at.mode} ${at.text} ${field}` !== 'dark 4.5 gradient');
-    const keep = moved.filter((one) => disabledTints(one.theme, one.ground) === one.ground.own);
+    const keep = moved.filter((one) => disabledFieldTints(one.theme, one.ground) === one.ground.own);
     expect(keep.map(({ name }) => name)).toEqual(KEEP[`${at.mode} ${at.text} ${field}`] ?? []);
     for (const one of moved.filter((all) => !keep.includes(all))) {
       const [disabled, rest] = [written(one.theme)['&.Mui-disabled'], written(one.theme)] as Record<string, string>[];
@@ -84,7 +84,7 @@ describe.each(CASES)('a disabled $field field inside a filled Box, by $mode at $
     for (const { name, fill, theme, ground: on } of moved) {
       for (const { part, own, drawn, at: as, straddles } of inksOf(theme, on)) {
         const number = as === 'mark' ? 3 : at.text;
-        expect(least(drawn, paintedOver(disabledTints(theme, on), [fill])), `${name} ${part}`).toBeGreaterThanOrEqual(Math.min(number, least(own, paintedOver(on.own, [fill]))));
+        expect(least(drawn, paintedOver(disabledFieldTints(theme, on), [fill])), `${name} ${part}`).toBeGreaterThanOrEqual(Math.min(number, least(own, paintedOver(on.own, [fill]))));
         if (straddles) expect(least(drawn, [fill]), `${name} ${part} on the fill`).toBeGreaterThanOrEqual(Math.min(number, least(own, [fill])) - 0.005);
       }
     }
@@ -98,12 +98,12 @@ describe.each(CASES.filter(({ field }) => field === 'glass' || field === 'filled
     for (const { name, fill, theme, ui } of boxes(at)) {
       const on = disabledGround(ui, variant);
       const look = fieldLook(ui, variant, 'md', { focused: false, error: false, disabled: true });
-      expect(look.box.backgroundColor, name).toBe(disabledTints(theme, disabledGround(theme, variant))[0]);
+      expect(look.box.backgroundColor, name).toBe(disabledFieldTints(theme, disabledGround(theme, variant))[0]);
       const inks = Object.fromEntries(inksOf(theme, on).map(({ part, drawn }) => [part, drawn]));
       expect({ value: look.value.color, arrow: disabledMark(ui, variant, ui.palette.action.disabled) }, name).toEqual({ value: inks.value, arrow: inks.arrow });
       const quiet = adornmentInk(ui, variant, true);
       const own = least(ui.palette.text.secondary, paintedOver(on.own, [fill]));
-      expect(least(quiet, paintedOver(disabledTints(ui, on), [fill])), name).toBeGreaterThanOrEqual(Math.min(at.text, own));
+      expect(least(quiet, paintedOver(disabledFieldTints(ui, on), [fill])), name).toBeGreaterThanOrEqual(Math.min(at.text, own));
     }
   });
 });
@@ -114,7 +114,7 @@ it('gives the icon of a disabled PhoneInput an ink that reads what the theme gav
     for (const isValid of [true, false]) {
       const own = isValid ? theme.palette.success.main : theme.palette.text.secondary;
       const floor = Math.min(isValid ? 3 : 4.5, least(own, paintedOver(on.own, [fill])));
-      expect(least(validityInk(theme, 'frosted', { isValid, disabled: true }), paintedOver(disabledTints(theme, on), [fill])), name).toBeGreaterThanOrEqual(floor);
+      expect(least(validityInk(theme, 'frosted', { isValid, disabled: true }), paintedOver(disabledFieldTints(theme, on), [fill])), name).toBeGreaterThanOrEqual(floor);
     }
   }
 });

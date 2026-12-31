@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { TenantDomainDnsChecks } from '../domains/checks';
 import { createTenantDomains } from '../domains/engine';
+import type { TenantDomainCheckOutcome, TenantDomainOwnership } from '../domains/port';
 import { memoryPort, memoryQuota, row } from './domains-fixtures';
 
 const T = 't1';
@@ -83,6 +84,69 @@ describe('the domain engine', () => {
     expect(s.calls.indexOf('transaction')).toBeGreaterThan(-1);
     expect(s.table.every((entry) => entry.status === 'ACTIVE' && entry.dnsPointsHere === true)).toBe(true);
     expect(s.quotaCalls).toEqual(['mayVerify']);
+  });
+
+  describe('the TXT answer in three states', () => {
+    const answers = [
+      ['found', 'present', 'verified', 'ACTIVE'],
+      ['absent', 'absent', 'not_verified', 'FAILED'],
+      ['unknown', 'unknown', 'not_verified', 'FAILED'],
+    ] as const;
+
+    function withOwnership(txt: TenantDomainOwnership | null, owned = false) {
+      const memory = memoryPort([{ ...row('a', 'acme.com'), tenantId: T }]);
+      const quota = memoryQuota(memory.table);
+      const { dns } = fakeDns(owned, true);
+      if (txt !== null) dns.ownership = async () => txt;
+      const outcomes: TenantDomainCheckOutcome[] = [];
+      const record = memory.port.recordCheck;
+      memory.port.recordCheck = async (tx, tenantId, domain, outcome, at) => {
+        outcomes.push(outcome);
+        await record(tx, tenantId, domain, outcome, at);
+      };
+      const engine = createTenantDomains({ port: memory.port, quota: quota.quota, dns });
+      return { ...memory, outcomes, engine };
+    }
+
+    for (const [txt, presence, outcome, status] of answers) {
+      it(`${txt}: recordCheck receives txt ${txt}, the result says ${presence}`, async () => {
+        const s = withOwnership(txt, true);
+        const answer = await s.engine.run(ctx, { operations: [{ operation: 'verify', id: 'a' }] });
+        expect(s.outcomes).toEqual([{ verified: txt === 'found', txt, pointsHere: { 'acme.com': true } }]);
+        expect(answer.ok && answer.results).toEqual([
+          { index: 0, operation: 'verify', outcome, hostnames: ['acme.com'], domainId: 'a', txt: presence },
+        ]);
+        expect(s.table[0]?.status).toBe(status);
+      });
+    }
+
+    it('a checks object with only the boolean keeps its meaning; its false is unknown, never absent', async () => {
+      for (const [owned, txt, outcome, status] of [
+        [true, 'found', 'verified', 'ACTIVE'],
+        [false, 'unknown', 'not_verified', 'FAILED'],
+      ] as const) {
+        const s = withOwnership(null, owned);
+        const answer = await s.engine.run(ctx, { operations: [{ operation: 'verify', id: 'a' }] });
+        expect(s.outcomes.map((entry) => [entry.verified, entry.txt])).toEqual([[owned, txt]]);
+        expect(answer.ok && answer.results[0]?.outcome).toBe(outcome);
+        expect(answer.ok && answer.results[0]?.txt).toBe(txt === 'found' ? 'present' : 'unknown');
+        expect(s.table[0]?.status).toBe(status);
+      }
+    });
+
+    it('only a verify result carries txt', async () => {
+      const s = withOwnership('found');
+      const answer = await s.engine.run(ctx, { operations: [{ operation: 'add', hostname: 'new.com' }] });
+      expect(answer.ok && answer.results[0]).not.toHaveProperty('txt');
+    });
+
+    it('refuses an ownership member that is not a function, naming it', () => {
+      const memory = memoryPort();
+      const { dns } = fakeDns(true);
+      expect(() =>
+        createTenantDomains({ port: memory.port, quota: memoryQuota(memory.table).quota, dns: { ...dns, ownership: 'found' } as unknown as TenantDomainDnsChecks }),
+      ).toThrow(expect.objectContaining({ key: 'dns.ownership' }));
+    });
   });
 
   it('answers the quota refusal on each claim and restore', async () => {

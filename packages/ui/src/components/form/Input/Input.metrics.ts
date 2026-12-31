@@ -1,6 +1,6 @@
 import type { InputVariant } from './Input.base';
 import { decomposeColor, recomposeColor } from '../../../tokens/color';
-import type { DisabledGround } from '../../../tokens/disabled-ink';
+import type { DisabledGround } from '../../../tokens/disabled-field';
 import { fainter, partGiving, tintGiving } from '../../../tokens/field-tint';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';

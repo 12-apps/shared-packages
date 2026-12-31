@@ -19,14 +19,13 @@ import {
   placeholderInk,
 } from './Input.metrics';
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
-import { alpha } from '../../../tokens/color';
-import { disabledInk, disabledTints } from '../../../tokens/disabled-ink';
+import { disabledFieldInk, disabledFieldTints } from '../../../tokens/disabled-field';
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import { edgeOnPaint, inkOnPaint, type Paints, roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { remember } from '../../../tokens/remember';
-import { roleHalo, roleLine, roleMark, roleWash } from '../../../tokens/role-paint';
+import { roleHalo, roleLine, roleMark, roleTyped, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -140,11 +139,11 @@ function typedEdge(theme: UiTheme, variant: InputVariant, state: FieldState): st
 }
 
 /** `ink` of a word on the tint of a disabled field. */
-export const disabledWord = (theme: UiTheme, variant: InputVariant, ink: string): string => disabledInk(theme, ink, disabledGround(theme, variant));
+export const disabledWord = (theme: UiTheme, variant: InputVariant, ink: string): string => disabledFieldInk(theme, ink, disabledGround(theme, variant));
 
 /** `ink` of a mark on the tint of a disabled field, or of its edge, which `straddles`. */
 export const disabledMark = (theme: UiTheme, variant: InputVariant, ink: string, straddles?: boolean): string =>
-  disabledInk(theme, ink, disabledGround(theme, variant), { as: 'nonText', straddles });
+  disabledFieldInk(theme, ink, disabledGround(theme, variant), { as: 'nonText', straddles });
 
 /** {@link pageEdge}, held inside a filled `Box` on the fill outside the field and on what the field paints inside. */
 function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
@@ -184,12 +183,12 @@ function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState)
   const tinted = state.focused ? 'focused' : 'rest';
   switch (variant) {
     case 'filled':
-      return state.disabled ? disabledTints(theme, disabledGround(theme, variant))[0] : filledTint(theme, tinted);
+      return state.disabled ? disabledFieldTints(theme, disabledGround(theme, variant))[0] : filledTint(theme, tinted);
     case 'glass':
-      return state.disabled ? disabledTints(theme, disabledGround(theme, variant))[0] : glassTint(theme, tinted);
+      return state.disabled ? disabledFieldTints(theme, disabledGround(theme, variant))[0] : glassTint(theme, tinted);
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient.
-      return state.disabled ? disabledTints(theme, disabledGround(theme, variant))[0] : gradientStops(theme, tinted)[0];
+      return state.disabled ? disabledFieldTints(theme, disabledGround(theme, variant))[0] : gradientStops(theme, tinted)[0];
     default:
       return undefined;
   }
@@ -322,7 +321,7 @@ export const adornmentStyle = (theme: UiTheme, variant: InputVariant, disabled: 
  */
 export const behindLabel = (theme: UiTheme, glow: number, pulse: boolean): Paints => [
   ...(glow > 0 ? [roleHalo(theme.palette.primary, glow / 2)] : []),
-  ...(pulse ? [alpha(theme.palette.primary.main, INPUT_PULSE.opacity)] : []),
+  ...(pulse ? [roleTyped(theme.palette.primary, INPUT_PULSE.opacity)] : []),
 ];
 
 /**
