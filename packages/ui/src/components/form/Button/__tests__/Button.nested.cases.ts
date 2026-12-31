@@ -138,6 +138,14 @@ const groundsUnder = (nesting: readonly WebLayer[], paints: Paints): Rgba[] =>
     Object.values(surfacesOf(paints.mode)).map(parsed),
   );
 
+/** The same with what a pointer lays over a Banner, hovered and pressed: one label is held through all three. */
+const groundsLit = (nesting: readonly WebLayer[], paints: Paints): Rgba[] => {
+  const grounds = groundsUnder(nesting, paints);
+  if (nesting.at(-1) !== 'Banner') return grounds;
+  const shades = [NOTICE.hover, NOTICE.press].map((share) => at(paints.mode === 'dark' ? '#ffffff' : '#000000', share));
+  return [...grounds, ...shades.flatMap((shade) => grounds.map((ground) => laid(parsed(shade), ground)))];
+};
+
 /** Two stops no ink reads on together: a gradient Card in them is the declared exception, closed by FUT-8193. */
 const FAR_STOPS = { primary: '#24507a', secondary: '#c9862b' };
 /** The opposite ones lie on both sides of the middle: neither white nor black reads on the two. */
@@ -186,20 +194,22 @@ export interface Found {
 }
 
 /**
- * What reads wrong at the bottom of `nesting`: a label off under 2.8 or under the best there is, one on under 4.5 or, where no ink makes it, under the best there is, and one off as loud as the same one
+ * What reads wrong at the bottom of `nesting`: a label off under 2.8 or under the best there is in every state, one on under 4.5 or, where no ink makes it, under the best there is, and one off as loud as the same one
  * on, on any one ground. On the page, and on what is see-through over it, one on has the ink it has on the bare page, which may be too faint to have a quieter one ({@link FAINT_ENABLED}).
  */
 export const foundIn = (nesting: readonly WebLayer[], paints: Paints, looks: Record<string, Look>, onPage: Record<string, Look>): Found => {
   const grounds = groundsUnder(nesting, paints);
+  const lit = groundsLit(nesting, paints);
   const isPage = isOnPage(nesting);
   const found: Found = { wrong: [], noInk: [] };
   for (const [id, look] of Object.entries(looks)) {
     const isOn = id.startsWith('on ');
     const low = reading(look, grounds);
-    const isRead = isOn && isPage ? look.ink === onPage[id]?.ink : low >= (isOn ? 4.5 : Math.min(2.8, bestOn(look, grounds)));
+    const isRead = isOn && isPage ? look.ink === onPage[id]?.ink : low >= (isOn ? 4.5 : Math.min(2.8, bestOn(look, lit)));
     if (isOn && !isPage && !isRead && bestOn(look, grounds) < 4.5) {
       found.noInk.push(`${id} ${low.toFixed(2)}`);
-      if (low < bestOn(look, grounds) - ONE_STEP) found.wrong.push(`${id} ${low.toFixed(2)}, where one ink reads ${bestOn(look, grounds).toFixed(2)}`);
+      const [held, best] = [reading(look, lit), bestOn(look, lit)];
+      if (held < best - ONE_STEP) found.wrong.push(`${id} ${held.toFixed(2)}, where one ink reads ${best.toFixed(2)}`);
       continue;
     }
     const isFaint = isPage && FAINT_ENABLED[paints.mode].includes(`${id.slice('on '.length)} of ${paints.theme.palette.primary.main.toLowerCase()}`);
