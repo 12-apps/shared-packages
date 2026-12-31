@@ -1,37 +1,39 @@
+import { MARK_MARGIN } from './brand-palette.constants';
 import { alpha, blend, isReadable } from './color';
 import { resolveContrast } from './contrast.core';
 import { inkOn, laidOver, worstRatio } from './hold-contrast';
-import { cardSurfaces, type InkTheme } from './ink-for';
+import { cardSurfaces, type InkTheme, plainSurfaces } from './ink-for';
 import type { RendererTheme } from './renderer-theme';
 
-/** How far one step takes the mark back toward the page. */
-const STEP = 0.02;
+/** How many times the way back toward the page is halved: the mark lands within a thousandth of it. */
+const HALVINGS = 10;
 
 /**
  * THE QUIET MARK THAT LIES ON THE PAGE: a hatch, a rail (FUT-8238).
  *
- * `action.disabled` is held as a mark on every plain surface of the theme, by
- * night the lifted paper of a Card among them. The page is the darkest of them,
- * so there the mark is stronger than a mark has to be, and whatever is painted
- * over it (the hours on a break's stripes, a slider's fill on its rail) reads
- * lower. A mark painted on the page only is taken back toward the page, as far
- * as it still reads there at what the palette holds it at on its worst surface,
- * and never under the theme's `nonText`. By day the page is that worst surface,
- * so the mark is the palette's own.
+ * `action.disabled` is held as a mark on every plain surface of the theme, and by night on the lifted paper of a
+ * Card too. That paper is the lightest of them, so on the page and the plain paper the mark is stronger than a mark
+ * has to be, and whatever is painted over it (the hours on a break's stripes, a slider's fill on its rail) reads
+ * lower. A mark that never lies on a lifted paper is taken back toward the page, as far as it still reads on the
+ * page and the plain paper at the theme's `nonText` and the margin the palette keeps over it. Where nothing is
+ * lifted (by day), or no step back holds that number (a mark it cannot read, a palette nobody solved), the mark is
+ * the palette's own.
  */
 export function markOnPage(theme: RendererTheme & InkTheme): string {
   const { action, background } = theme.palette;
   const page = background.default;
-  if (!isReadable(page) || !isReadable(action.disabled)) return action.disabled;
+  if (!isReadable(page)) return action.disabled;
   const typed = inkOn(action.disabled, page);
-  const floor = Math.max(resolveContrast(theme.contrast).nonText, worstRatio(typed, cardSurfaces(theme), 1));
-  let mark = action.disabled;
-  for (let share = STEP; share < 1; share += STEP) {
-    const next = blend(typed, page, share);
-    if (worstRatio(next, [page], 1) < floor) break;
-    mark = next;
+  const plain = plainSurfaces(theme);
+  if (worstRatio(typed, cardSurfaces(theme), 1) >= worstRatio(typed, plain, 1)) return action.disabled;
+  const floor = resolveContrast(theme.contrast).nonText + MARK_MARGIN;
+  let [held, lost] = [0, 1];
+  for (let halving = 0; halving < HALVINGS; halving += 1) {
+    const share = (held + lost) / 2;
+    if (worstRatio(blend(typed, page, share), plain, 1) >= floor) held = share;
+    else lost = share;
   }
-  return mark;
+  return held === 0 ? action.disabled : blend(typed, page, held);
 }
 
 /**

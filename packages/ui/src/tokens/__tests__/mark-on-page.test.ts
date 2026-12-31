@@ -3,7 +3,7 @@
  *
  * The palette's mark is calculated to show on every surface, and by night the lightest of them is a lifted paper, so on
  * the page it is louder than it has to be: the hours of a block read under 4.5:1 on its stripes, and a slider's fill
- * under 3:1 against its rail. `markOnPage` is that mark, as quiet on the page as the palette's is on its worst surface.
+ * under 3:1 against its rail. `markOnPage` is that mark taken back toward the page, as far as the page and the plain paper still show it.
  */
 import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
@@ -15,10 +15,11 @@ import { breakHatch } from '../../components/data-display/ScheduleGrid/schedule-
 import { sliderSx } from '../../components/form/Slider/Slider.styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { solveBrandPalette } from '../brand-palette';
+import { MARK_MARGIN } from '../brand-palette.constants';
 import { alpha, getContrastRatio } from '../color';
 import { resolveContrast } from '../contrast.core';
 import { inkOn, laidOver, worstRatio } from '../hold-contrast';
-import { cardSurfaces } from '../ink-for';
+import { plainSurfaces } from '../ink-for';
 import { markOnPage, markUnder } from '../mark-on-page';
 import { rem } from '../relative';
 import { createUiTheme, type UiTheme } from '../theme';
@@ -31,28 +32,22 @@ const themes = (mode: Mode): UiTheme[] => BRANDS.map((brand) => solved(mode, bra
 /** What the eye gets of a mark on the page. */
 const onPage = (theme: UiTheme, mark: string): number => getContrastRatio(inkOn(mark, theme.palette.background.default), theme.palette.background.default);
 const typedOf = (theme: UiTheme): string => theme.palette.action.disabled;
+/** What the eye gets of a mark on the worst of the page and the plain paper. */
+const onPlain = (theme: UiTheme, mark: string): number => worstRatio(inkOn(mark, theme.palette.background.default), plainSurfaces(theme), 1);
+/** The number the palette holds its mark at. */
+const floorOf = (theme: UiTheme): number => resolveContrast(theme.contrast).nonText + MARK_MARGIN;
 
 describe('markOnPage', () => {
   it('by night is quieter on the page than the mark of the palette', () => {
     for (const theme of themes('dark')) expect(onPage(theme, markOnPage(theme))).toBeLessThan(onPage(theme, typedOf(theme)));
   });
 
-  it('by night still shows on the page as much as the mark of the palette shows on its worst surface', () => {
-    for (const theme of themes('dark')) {
-      const worst = worstRatio(inkOn(typedOf(theme), theme.palette.background.default), cardSurfaces(theme), 1);
-      expect(onPage(theme, markOnPage(theme))).toBeGreaterThanOrEqual(worst);
-    }
+  it('by night still shows on the page and the plain paper at the number for what is not text and the margin of the palette', () => {
+    for (const theme of themes('dark')) expect(onPlain(theme, markOnPage(theme))).toBeGreaterThanOrEqual(floorOf(theme));
   });
 
-  it('by night shows on the page at the number the theme declares for what is not text', () => {
-    for (const theme of themes('dark')) expect(onPage(theme, markOnPage(theme))).toBeGreaterThanOrEqual(resolveContrast(theme.contrast).nonText);
-  });
-
-  it('is as quiet as that allows: one step quieter would show less than the palette does on its worst surface', () => {
-    for (const theme of themes('dark')) {
-      const worst = worstRatio(inkOn(typedOf(theme), theme.palette.background.default), cardSurfaces(theme), 1);
-      expect(onPage(theme, markOnPage(theme)) - worst).toBeLessThan(0.15);
-    }
+  it('is as quiet as that allows: it stands within four hundredths of that number, a level of a channel', () => {
+    for (const theme of themes('dark')) expect(onPlain(theme, markOnPage(theme)) - floorOf(theme)).toBeLessThan(0.04);
   });
 
   it('lets the body ink read at 4.5:1 on the stripes of a break, by night', () => {
