@@ -17,7 +17,7 @@ import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Drawer } from '../../layout/Drawer/Drawer';
 import { Input } from '../Input/Input';
 import { fieldTints } from '../Input/Input.styles';
-import { Select } from '../Select/Select';
+import { MenuSelect } from '../Select/Select.menu';
 
 import { drawnColor, drawnValue } from './drawn-color';
 
@@ -27,15 +27,14 @@ const themeOf = (mode: 'light' | 'dark', text = 4.5): Theme => {
   return Object.assign(createTheme(muiThemeOptionsFrom({ ...createUiTheme({ brandPalette }), contrast })), { contrast });
 };
 
-const FIELDS = {
-  Input: (state = {}) => <Input variant="gradient" label="Name" defaultValue="Typed" {...state} />,
-  Select: (state = {}) => <Select variant="gradient" label="Name" options={[{ value: 'a', label: 'A' }]} value="a" onChange={() => undefined} {...state} />,
-};
-const NAMES = ['Input', 'Select'] as const;
-const PAPERS = {
-  dialog: (field: React.ReactElement) => <Dialog open>{field}</Dialog>,
-  card: (field: React.ReactElement) => <Card>{field}</Card>,
-};
+type Field = 'Input' | 'Select';
+const drawField = (field: Field, state = {}): React.ReactElement =>
+  field === 'Input' ? (
+    <Input variant="gradient" label="Name" defaultValue="Typed" {...state} />
+  ) : (
+    <MenuSelect variant="gradient" label="Name" options={[{ value: 'a', label: 'A' }]} value="a" onChange={() => undefined} {...state} />
+  );
+const onPaper = (paper: 'dialog' | 'card', field: React.ReactElement): React.ReactElement => (paper === 'dialog' ? <Dialog open>{field}</Dialog> : <Card>{field}</Card>);
 const part = (selector: string): HTMLElement => {
   const found = document.querySelector<HTMLElement>(selector);
   if (!found) throw new Error(`nothing matches ${selector}`);
@@ -55,34 +54,43 @@ function labelReads(theme: Theme, state: 'rest' | 'focused'): number {
 /** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
 afterEach(() => new Promise((done) => setTimeout(done)));
 
-describe.each(NAMES)('a gradient %s on a paper', (field) => {
+describe.each<Field>(['Input', 'Select'])('a gradient %s on a paper', (field) => {
   const cases = (['dialog', 'card'] as const).flatMap((paper) => (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].map((text) => ({ paper, mode, text }))));
 
   it.each(cases)('keeps its floating label readable at rest, typed in and focused: $paper, $mode, $text', ({ paper, mode, text }) => {
     const theme = themeOf(mode, text);
-    render(<ThemeProvider theme={theme}>{PAPERS[paper](FIELDS[field]())}</ThemeProvider>);
+    render(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field))}</ThemeProvider>);
     expect(labelReads(theme, 'rest'), 'typed in').toBeGreaterThanOrEqual(4.5);
-    fireEvent.focus(part(field === 'Input' ? 'input' : '[role="combobox"]'));
+    fireEvent.focusIn(part(field === 'Input' ? 'input' : '[role="combobox"]'));
     expect(root().classList).toContain('Mui-focused');
     expect(labelReads(theme, 'focused'), 'focused').toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(cases)('keeps its label readable in error: $paper, $mode, $text', ({ paper, mode, text }) => {
     const theme = themeOf(mode, text);
-    render(<ThemeProvider theme={theme}>{PAPERS[paper](FIELDS[field]({ error: true }))}</ThemeProvider>);
+    render(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field, { error: true }))}</ThemeProvider>);
     expect(Math.min(labelReads(theme, 'rest'), labelReads(theme, 'focused'))).toBeGreaterThanOrEqual(text - 0.005);
   });
 
   it.each(['dialog', 'card'] as const)('is edged by its outline, since the ring is unseen: %s', (paper) => {
-    render(<ThemeProvider theme={themeOf('dark')}>{PAPERS[paper](FIELDS[field]())}</ThemeProvider>);
+    render(<ThemeProvider theme={themeOf('dark')}>{onPaper(paper, drawField(field))}</ThemeProvider>);
     expect(outline()).toBe('solid');
+  });
+
+  it.each(cases)('has an outline that stands out from the paper, at rest and focused: $paper, $mode, $text', ({ paper, mode, text }) => {
+    const theme = themeOf(mode, text);
+    render(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field))}</ThemeProvider>);
+    const edge = (): number => exactSeen(drawnColor(part('.MuiOutlinedInput-notchedOutline'), 'border-color'), theme.palette.background.paper);
+    expect(edge(), 'at rest').toBeGreaterThanOrEqual(3);
+    fireEvent.focusIn(part(field === 'Input' ? 'input' : '[role="combobox"]'));
+    expect(edge(), 'focused').toBeGreaterThanOrEqual(3);
   });
 
   it('keeps its ring in a drawer, as on the page', () => {
     render(
       <ThemeProvider theme={themeOf('light')}>
         <Drawer open onClose={() => undefined}>
-          {FIELDS[field]()}
+          {drawField(field)}
         </Drawer>
       </ThemeProvider>,
     );
@@ -91,6 +99,6 @@ describe.each(NAMES)('a gradient %s on a paper', (field) => {
 });
 
 it('a disabled gradient Select on a paper keeps no outline', () => {
-  render(<ThemeProvider theme={themeOf('light')}>{PAPERS.dialog(FIELDS.Select({ disabled: true }))}</ThemeProvider>);
+  render(<ThemeProvider theme={themeOf('light')}>{onPaper('dialog', drawField('Select', { disabled: true }))}</ThemeProvider>);
   expect(outline()).toBe('none');
 });
