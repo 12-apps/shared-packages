@@ -67,6 +67,7 @@ const config: StorybookConfig = {
     // (FUT-420) — same single Storybook, their stories grouped by title.
     '../../product-research-ui/src/**/*.stories.@(ts|tsx)',
     '../../entitlements/src/**/*.stories.@(ts|tsx)',
+    '../../billing/src/**/*.stories.@(ts|tsx)',
   ],
   addons: ['@storybook/addon-links', '@storybook/addon-docs'],
 
