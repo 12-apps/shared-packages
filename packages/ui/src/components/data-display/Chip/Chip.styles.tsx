@@ -196,13 +196,15 @@ const inlineSx = (theme: Theme, { variant }: ChipLook, wraps: boolean): object =
   };
 };
 
+/** An avatar's disc, then a host's fill over it in a rule of its own: `sx` reads a list of values as one per breakpoint, and a browser that cannot read the fill keeps the accent. */
+const discExtras = (disc: ChipStyleArgs['disc'], color: ChipLook['color']): unknown[] =>
+  disc ? [(theme: Theme) => discSx(theme, disc, color), disc !== 'chip' && disc.fill && { '& .MuiChip-avatar': { backgroundColor: disc.fill } }] : [];
+
 /** What the props add over the chip's look, in order: the focus ring last. */
 const chipExtras = (args: ChipStyleArgs): unknown[] => {
   const { clickable, disc, tapFloor, weight, labelSize, wrapLabel, inline, deletes } = args;
   return [
-    disc && ((theme: Theme) => discSx(theme, disc, args.color)),
-    // In a rule of its own, after the accent's: `sx` reads a list of values as one per breakpoint, and a browser that cannot read the fill keeps the accent.
-    disc && disc !== 'chip' && disc.fill && { '& .MuiChip-avatar': { backgroundColor: disc.fill } },
+    ...discExtras(disc, args.color),
     // Before the tap floor, whose taller minimum has to win.
     wrapLabel && ((theme: Theme) => wrapLabelSx(theme, args)),
     // Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height.
