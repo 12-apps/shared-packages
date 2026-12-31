@@ -1,6 +1,6 @@
 import { answered, outboundResultOf } from "../core/adapter";
 import type { EventsPollResult, MarketplaceEventsPolling } from "../core/events-polling-port";
-import { IFOOD_API, withIfoodToken } from "./outbound";
+import { IFOOD_API, withIfoodToken } from "./token";
 
 /**
  * iFood's events by polling (FUT-7392), beside the webhook: `GET

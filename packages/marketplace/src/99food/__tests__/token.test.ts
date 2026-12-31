@@ -15,6 +15,7 @@ import {
   store,
   tokenAnswer,
 } from "./open-platform";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /** FUT-7704: the per-store token, against the answers FUT-6196 recorded. No case waits: a limit in force is a retry. */
 
@@ -144,7 +145,7 @@ describe("the store token", () => {
     for (const data of ["null", "{}", '{"auth_token":"","token_expiration_time":1}', '{"auth_token":"tok"}']) {
       const shop = store(openPlatform({ get: [answer(0, "ok", data)] }).http);
       expect(await ninetyNineFoodStoreToken(shop.at(0))).toEqual({ kind: "retry", reason: "99Food answered without a store token" });
-      expect(shop.tokens.size).toBe(0);
+      expect(tokenKeys(shop.tokens)).toEqual([]);
     }
   });
 
@@ -220,7 +221,7 @@ describe("a call as the store", () => {
       return said;
     });
     await ninetyNineFoodStoreToken(shop.at(0));
-    const [key] = [...shop.tokens.keys()];
+    const [key] = tokenKeys(shop.tokens);
     box.renew = () => shop.tokens.set(key!, { token: "tok-9", expiresAt: NOW + LIFE });
     expect(await ninetyNineFoodStoreCall(shop.at(0), detail)).toEqual({ kind: "ok", data: { a: 1 } });
     expect(platform.paths()).toEqual(["get", "/v1/x", "/v1/x"]);

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AdapterCallContext, MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
 import { scriptedHttp } from "../../__tests__/scripted-http";
-import { bearer } from "../outbound";
+import { bearer } from "../token";
 import {
   IFOOD_LOGISTICS,
   ifoodLogisticsAssignDriver,
@@ -11,6 +11,7 @@ import {
   ifoodLogisticsVerifyDeliveryCode,
   type IfoodLogisticsVehicle,
 } from "../logistics";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /* eslint-disable test-flakiness/no-test-isolation --
    Every case builds its own context; nothing is shared. */
@@ -77,7 +78,7 @@ describe("assignDriver", () => {
     expect(new URLSearchParams(grants()[0]?.body ?? "").get("clientId")).toBe("logistics-app");
     expect(calls()[0]?.headers.Authorization).toBe("Bearer tok");
     expect(await bearer({ ...ctx, credentials: { ...ctx.credentials, clientId: "pdv-app" } })).toEqual({ token: "tok-pdv-app" });
-    expect([...ctx.tokens.keys()]).toEqual(["IFOOD:SANDBOX:logistics-app", "IFOOD:SANDBOX:pdv-app"]);
+    expect(tokenKeys(ctx.tokens)).toEqual(["IFOOD:SANDBOX:logistics-app", "IFOOD:SANDBOX:pdv-app"]);
   });
 
   it("never uses a linked store's grant: the Logistics app buys its own token", async () => {

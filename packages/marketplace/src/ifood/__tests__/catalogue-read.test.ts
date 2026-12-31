@@ -6,6 +6,7 @@ import { createIfoodAdapter } from "..";
 import { IFOOD_CATALOGUE_READER } from "../catalogue-read";
 import { IFOOD_IMAGE_BASE_URL, photoOf } from "../catalogue-snapshot";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../en-US";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /**
  * iFood's catalogue READ (FUT-951) against a fake HTTP client answering the
@@ -400,7 +401,7 @@ describe("iFood catalogue read, failures", () => {
 
     expect(result).toEqual({ kind: "snapshot", snapshot: { categories: [], notices: [] } });
     expect(calls()).toEqual([`GET ${CATALOGS}`, `POST ${TOKEN_URL}`, `GET ${CATALOGS}`, `GET ${CATEGORIES}`]);
-    expect(ctx.tokens.get("IFOOD:PRODUCTION:app-id")?.token).toBe("tok");
+    expect(await ctx.tokens.get("IFOOD:PRODUCTION:app-id")).toMatchObject({ token: "tok" });
   });
 
   it("a second 401 with a fresh token is a retry, and the token is not kept", async () => {
@@ -409,7 +410,7 @@ describe("iFood catalogue read, failures", () => {
     const result = await IFOOD_CATALOGUE_READER.read(ctx);
 
     expect(result).toEqual({ kind: "retry", reason: "iFood refused a fresh token" });
-    expect(ctx.tokens.size).toBe(0);
+    expect(tokenKeys(ctx.tokens)).toEqual([]);
   });
 
   it("the token grant refused is CREDENTIALS, with iFood's words, and no catalogue call is made", async () => {

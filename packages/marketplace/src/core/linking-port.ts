@@ -1,4 +1,5 @@
 import type { AdapterCallContext, MarketplaceCredentials, MarketplaceHttp, OutboundResult } from "./adapter";
+import type { AdapterTokenCache } from "./token-cache-port";
 
 /**
  * LINKING a store through the software's OWN marketplace app (FUT-5613): the
@@ -132,8 +133,8 @@ export interface MarketplaceAppLinking {
 
 /** What a centralized linking call is handed: the APP's credentials and the engine's token cache. */
 export interface AppLinkCallContext extends LinkCallContext {
-  /** The engine's per-process token cache: the app's token is shared with its outbound calls, never bought early. */
-  tokens: Map<string, { token: string; expiresAt: number }>;
+  /** The engine's token cache: the app's token is shared with its outbound calls. */
+  tokens: AdapterTokenCache;
 }
 
 /** The link-attempt delegate the engine reads and writes (the `MarketplaceLinkAttempt` model). */

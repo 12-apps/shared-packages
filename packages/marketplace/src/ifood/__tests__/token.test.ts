@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { AdapterCallContext, MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
 import { TENANT, createHarness, scriptedHttp } from "../../__tests__/harness";
-import { bearer, ifoodConfirm } from "../outbound";
+import { ifoodConfirm } from "../outbound";
+import { bearer } from "../token";
 
 /* eslint-disable test-flakiness/no-test-isolation --
    Every case builds its own context and harness; nothing is shared. */

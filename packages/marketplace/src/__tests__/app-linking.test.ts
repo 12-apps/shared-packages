@@ -180,6 +180,22 @@ describe("checking for the authorization", () => {
     expect(http.requests).toHaveLength(asked);
   });
 
+  it("keeps checking an attempt whose seen store another account took, until a new one arrives (FUT-9608)", async () => {
+    const listed = { merchants: [SAVASSI] };
+    const h = createHarness({ http: ifood({ merchants: () => json(listed.merchants) }), appCredentials });
+    const input = { clientId: TENANT, provider: "IFOOD" as const };
+    await h.engine.startLink(input);
+    expect((await h.engine.linkState(input)).pending?.seenAt).toEqual(h.clock.at);
+    await h.engine.startLink({ ...input, clientId: OTHER });
+    await h.engine.selectLinkedMerchant({ ...input, clientId: OTHER, merchantId: SAVASSI.id });
+    later(h, 5);
+    expect(await h.engine.checkLink(input)).toMatchObject({ kind: "checked", pending: { seenAt: null }, merchants: [{ taken: true }] });
+
+    listed.merchants = [SAVASSI, CENTRO];
+    later(h, 31);
+    expect(await h.engine.sweepLinks()).toMatchObject({ seen: [input] });
+  });
+
   it("renews a live attempt on every read, so a card left open keeps being checked (R2)", async () => {
     const h = createHarness({ http: ifood({ merchants: json([]) }), appCredentials });
     await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });

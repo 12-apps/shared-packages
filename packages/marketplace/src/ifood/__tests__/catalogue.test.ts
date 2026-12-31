@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
 import type { CatalogueCallContext, CatalogueImage, CatalogueItemOut } from "../../core/catalogue-port";
 import { IFOOD_CATALOGUE, ifoodItemId, ifoodProductId } from "../catalogue";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /**
  * The iFood catalogue's request shapes against a fake HTTP client (FUT-4768):
@@ -362,7 +363,7 @@ describe("iFood catalogue, publish", () => {
   it("forgets a token iFood refused, so the retry fetches another", async () => {
     const { ctx } = context(ifood({ put: { status: 401, body: "" } }));
     expect((await IFOOD_CATALOGUE.publishItem(ctx, ITEM)).kind).toBe("retry");
-    expect(ctx.tokens.size).toBe(0);
+    expect(tokenKeys(ctx.tokens)).toEqual([]);
   });
 
   it("is a retry when the call never got an answer", async () => {
