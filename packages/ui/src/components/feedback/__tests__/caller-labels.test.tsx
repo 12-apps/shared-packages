@@ -3,10 +3,11 @@
  * caller's to replace, and the English one is still what a caller that names
  * nothing gets.
  */
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Box } from '../../layout/Box';
 import { EN_US_TUTORIAL_COPY } from '../../../en-US.feedback';
 import { SonnerProvider, useSonner } from '../Sonner';
 import type { SonnerContextType } from '../Sonner';
@@ -99,6 +100,23 @@ describe('TutorialOverlay progress', () => {
         <TutorialOverlay copy={copy} steps={steps} active showProgress animated={false} />
       </>,
     );
+
+  it('waits for the journey owner to acknowledge navigation', () => {
+    const onNavigate = vi.fn();
+    const target = '[data-testid="anchor"]';
+    const targets = [
+      { id: 'a', target, title: 'Primeiro', content: 'Um' },
+      { id: 'b', target, title: 'Segundo', content: 'Dois' },
+    ];
+    render(
+      <Box dataTestId="anchor">
+        <TutorialOverlay copy={EN_US_TUTORIAL_COPY} steps={targets} onNavigate={onNavigate} />
+      </Box>,
+    );
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(onNavigate).toHaveBeenCalledWith(1);
+    expect(screen.getByText('Primeiro')).toBeTruthy();
+  });
 
   it('words the progress line with the caller pack', () => {
     renderTour({ ...EN_US_TUTORIAL_COPY, progress: (current, total) => `${current} de ${total}` });

@@ -2,6 +2,7 @@ import Box from '@mui/material/Box/index.js';
 import Fade from '@mui/material/Fade/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Paper from '@mui/material/Paper/index.js';
+import FocusTrap from '@mui/material/Unstable_TrapFocus/index.js';
 import Portal from '@mui/material/Portal/index.js';
 import { alpha, keyframes, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
@@ -90,6 +91,8 @@ const TooltipContainer = styled(Paper, {
   // 360 on desktop; on a phone, the viewport less the 16px the placement keeps
   // clear on each side (`calculateTooltipPosition`).
   maxWidth: `min(${rem(theme, M.cardMaxWidth)}, calc(100vw - ${rem(theme, M.edge * 2)}))`,
+  boxSizing: 'border-box',
+  '& .MuiButtonBase-root': { minHeight: rem(theme, M.controlMin), minWidth: rem(theme, M.controlMin) },
   padding: theme.spacing(3),
   background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
   backdropFilter: `blur(${rem(theme, 20)})`,
@@ -188,7 +191,7 @@ const TutorialTooltip: React.FC<{
   requiresActionBeforeNext,
   copy,
 }) => (
-        <Fade in={tutorial.isVisible} timeout={M.fadeMs}>
+        <Fade in={tutorial.isVisible} timeout={animated ? M.fadeMs : 0}>
           <TooltipContainer
             ref={tutorial.tooltipRef}
             placement={tutorial.actualPlacement}
@@ -228,6 +231,7 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
     onComplete,
     onSkip,
     onStepComplete,
+    onNavigate,
     initialStep,
     active,
     showProgress,
@@ -244,8 +248,15 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
     allowKeyboardNavigation,
     onComplete,
     onSkip,
+    onNavigate,
+    onTargetLost: componentProps.onTargetLost,
     onStepComplete });
   const { currentStepData, isLastStep, isVisible, targetBounds, progress } = tutorial;
+
+  const onShown = componentProps.onShown;
+  React.useEffect(() => {
+    if (active && isVisible) onShown?.();
+  }, [active, isVisible, onShown]);
 
   const requiresActionBeforeNext = Boolean(currentStepData?.requiresAction) && !isLastStep;
 
@@ -254,9 +265,13 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
   // Handle empty steps array
   if (steps.length === 0) return null;
 
+  // A step asking the user to interact must let its target receive both pointer and keyboard input.
+  const interactive = allowClickThrough || Boolean(currentStepData.requiresAction);
+
   return (
     <Portal>
-      <Overlay allowClickThrough={allowClickThrough} data-testid="tutorial-overlay">
+      <FocusTrap open={isVisible && !interactive}>
+      <Overlay tabIndex={-1} allowClickThrough={interactive} data-testid="tutorial-overlay">
         {showProgress && <ProgressBar variant="determinate" value={progress} />}
 
         <TutorialLayers
@@ -276,6 +291,7 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
           requiresActionBeforeNext={requiresActionBeforeNext}
         />
       </Overlay>
+      </FocusTrap>
     </Portal>
   );
 });
