@@ -16,8 +16,12 @@ export function Image({
   width,
   height,
   aspectRatio,
+  maxWidth,
+  maxHeight,
   fit = IMAGE_DEFAULT_FIT,
   radius = 'none',
+  loading = 'lazy',
+  inline = false,
   onLoad,
   onError,
   ...ids
@@ -30,14 +34,16 @@ export function Image({
       src={src}
       alt={decorative ? '' : alt}
       aria-hidden={decorative ? true : undefined}
-      loading="lazy"
-      decoding="async"
+      // An eager picture is a plain `<img>`: fetched and decoded as the browser does unasked.
+      loading={loading === 'lazy' ? 'lazy' : undefined}
+      decoding={loading === 'lazy' ? 'async' : undefined}
       onLoad={onLoad}
       onError={onError}
       data-testid={resolveTestId(ids, IMAGE_TEST_ID)}
       style={{
-        display: 'block',
-        maxWidth: '100%',
+        display: inline ? undefined : 'block',
+        maxWidth: maxWidth === undefined ? '100%' : length(maxWidth),
+        maxHeight: length(maxHeight),
         objectFit: fit,
         borderRadius: radius === 'full' ? '50%' : rem(theme, IMAGE_RADIUS[radius]),
         aspectRatio,
