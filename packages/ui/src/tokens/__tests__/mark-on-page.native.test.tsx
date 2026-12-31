@@ -49,7 +49,7 @@ describe('the quiet mark, on a device', () => {
   });
 
   it('paints the rail of a Slider with the mark under its fill', () => {
-    const rails = THEMES.map((theme) => {
+    const rails = [...THEMES].map((theme) => {
       render(<UiProvider theme={theme}><Slider dataTestId="s" value={40} /></UiProvider>);
       const rail = screen.getByTestId('s-track').previousElementSibling as HTMLElement;
       expect(rail).toHaveStyle({ backgroundColor: markUnder(theme, theme.palette.primary.main, 0.3) });

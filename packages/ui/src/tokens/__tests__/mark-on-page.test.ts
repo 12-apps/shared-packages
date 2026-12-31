@@ -61,13 +61,13 @@ describe('what the quiet mark promises, in every dark theme', () => {
   });
 
   it('lets the hours read no lower on its stripes than on the mark the palette walked to on the plain surfaces alone', () => {
-    BRANDS.forEach((brand) => {
+    for (const brand of BRANDS) {
       const theme = solved('dark', brand);
       const walked = walkedOnPlain(theme, brand);
       expect(onPlain(theme, walked)).toBeGreaterThanOrEqual(floorOf(theme));
       expect(onPage(theme, walked)).toBeLessThan(onPage(theme, typedOf(theme)));
       expect(hoursOn(theme, markOnPage(theme))).toBeGreaterThanOrEqual(hoursOn(theme, walked));
-    });
+    }
   });
 });
 
@@ -166,7 +166,7 @@ describe('what the web draws with it', () => {
       const [edge, middle] = [0.2, 0.3].map((share) => markUnder(theme, theme.palette.primary.main, share));
       expect(rail.background.replace(/\s+/g, ' ')).toBe(`linear-gradient(90deg, ${edge}, ${middle}, ${edge})`);
     }
-    const lit = web.filter((theme) => markUnder(theme, theme.palette.primary.main, 0.3) !== alpha(theme.palette.action.disabled, 0.3));
+    const lit = [...web].filter((theme) => markUnder(theme, theme.palette.primary.main, 0.3) !== alpha(theme.palette.action.disabled, 0.3));
     expect(lit.length).toBeGreaterThan(0);
     expect(lit.length).toBeLessThan(web.length);
   });
