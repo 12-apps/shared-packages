@@ -115,6 +115,12 @@ raise, so the worst a defaulted logger costs is silence. Pass yours anyway.
 7. **Do not add a presigned-URL path in the host either.** The endpoint is
    deliberately the only way bytes arrive from a browser; the reasons are in the
    README and they apply to a host that reintroduces the hop by hand.
+8. **A React Native host passes `pickFiles` to `createWebStorage`.** The device
+   build of `@12-apps/storage/react` has no picker of its own; `shrinkImage` is
+   optional and the original goes up without it. Both are in the README under
+   "On a device". This package ships source with `.native.ts` twins: Metro
+   takes them by extension, and a host's type check needs no `moduleSuffixes`
+   for them.
 
 ## Why there is no Prisma partial
 
