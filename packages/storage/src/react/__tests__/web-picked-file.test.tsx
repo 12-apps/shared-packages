@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWebStorage } from '../create-web-storage';
 import { pickerOf, previewOf, shrinkOf, shrinks } from '../picked-file';
 import { PT_BR_WEB_STORAGE_MESSAGES } from '../pt-BR';
-import { sendWithFetch } from '../upload-request';
+import { defaultPrepareMs, estimateSendBytes, REENCODE_BYTES_PER_MS } from '../upload-progress';
+import { sendWithFetch, sendWithXhr } from '../upload-request';
 
 /**
  * What a browser does with a picked file, at the seam the device build
@@ -66,6 +67,47 @@ describe('a picked file in a browser', () => {
     expect(outcome.kind).toBe('response');
     expect(request.mock.calls[0]?.[1]?.body).toBe(file);
     expect(new Headers(request.mock.calls[0]?.[1]?.headers).get('content-type')).toBe('image/png');
+  });
+
+  it('keeps the test ids a host and its specs find the page and the field by', () => {
+    const storage = createWebStorage({ apiBase: '/api', fetchImpl: fetch, messages: () => MESSAGES });
+
+    render(<storage.page />);
+
+    const page = screen.getByTestId('storage-upload-page');
+    expect(page.contains(screen.getByTestId('storage-image-field'))).toBe(true);
+    expect(screen.getByTestId('storage-image-field').contains(screen.getByTestId('storage-image-field-picker'))).toBe(true);
+  });
+
+  it('estimates nothing, and never not-a-number, for a file whose size is unknown', () => {
+    expect(defaultPrepareMs({})).toBe(0);
+    expect(estimateSendBytes({}, false)).toBe(0);
+    expect(estimateSendBytes({}, true)).toBe(0);
+    expect(defaultPrepareMs({ size: REENCODE_BYTES_PER_MS * 3 })).toBe(3);
+    expect(estimateSendBytes({ size: 64 }, false)).toBe(64);
+    expect(estimateSendBytes({ size: 64 }, true)).toBe(64);
+  });
+
+  it('says the body was sent when the browser announces its end, once, and not at the last byte', () => {
+    // A hand-made request: jsdom fires no upload events, and nothing leaves the test.
+    const send = vi.fn();
+    const upload: Pick<XMLHttpRequestUpload, 'onload' | 'onprogress'> = { onload: null, onprogress: null };
+    const xhr = { open: vi.fn(), send, setRequestHeader: vi.fn(), upload } as unknown as XMLHttpRequest;
+    const onSent = vi.fn();
+    const onProgress = vi.fn();
+    const file = png();
+
+    void sendWithXhr(xhr, '/api/storage/upload', { type: file.type, size: file.size, body: file }, { onProgress, onSent });
+    xhr.upload.onprogress?.call(xhr, new ProgressEvent('progress', { lengthComputable: true, loaded: 64, total: 64 }));
+
+    expect(send).toHaveBeenCalledWith(file);
+    expect(onProgress).toHaveBeenCalledWith(64, 64);
+    expect(onSent).not.toHaveBeenCalled();
+
+    xhr.upload.onload?.call(xhr, new ProgressEvent('load'));
+    xhr.upload.onload?.call(xhr, new ProgressEvent('load'));
+
+    expect(onSent).toHaveBeenCalledTimes(1);
   });
 
   it('draws the picked photo whole, inside a square box', async () => {
