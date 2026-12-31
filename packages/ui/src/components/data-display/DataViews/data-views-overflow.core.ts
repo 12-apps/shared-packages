@@ -379,9 +379,9 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
     // What closing the box leaves: asked again with it closed, only while it is open.
     const atRest = searchOpen ? computeSplit(all, pills, ranges, { ...measure, searchOpen: false }, onScreen) : split;
     cache.current = { signature, clear, pills, ranges, split: { ...split, searchCollapsedAtRest: atRest.searchCollapsed } };
-  } else if (frozen && clear && !cache.current.clear) {
+  } else {
     // The first pick in an open menu draws a "Limpar" this bar never priced (FUT-9640).
-    cache.current = withClearPaid(cache.current, measure);
+    cache.current = withClearPaid(cache.current, measure, clear);
   }
   // The cache holds the ARRANGEMENT — which ids sit on the bar, which in "Mais"
   // — never the fields themselves. The signature keys on ids, so a field whose
