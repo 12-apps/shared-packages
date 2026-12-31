@@ -90,6 +90,10 @@ const TooltipContainer = styled(Paper, {
   // 360 on desktop; on a phone, the viewport less the 16px the placement keeps
   // clear on each side (`calculateTooltipPosition`).
   maxWidth: `min(${rem(theme, M.cardMaxWidth)}, calc(100vw - ${rem(theme, M.edge * 2)}))`,
+  boxSizing: 'border-box',
+  [theme.breakpoints.down('sm')]: {
+    '& .MuiButtonBase-root': { minHeight: rem(theme, 40), minWidth: rem(theme, 40) },
+  },
   padding: theme.spacing(3),
   background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
   backdropFilter: `blur(${rem(theme, 20)})`,
@@ -188,7 +192,7 @@ const TutorialTooltip: React.FC<{
   requiresActionBeforeNext,
   copy,
 }) => (
-        <Fade in={tutorial.isVisible} timeout={M.fadeMs}>
+        <Fade in={tutorial.isVisible} timeout={animated ? M.fadeMs : 0}>
           <TooltipContainer
             ref={tutorial.tooltipRef}
             placement={tutorial.actualPlacement}

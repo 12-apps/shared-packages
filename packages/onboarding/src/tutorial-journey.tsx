@@ -108,7 +108,7 @@ function JourneySession({ client, id, steps, copy, prepare, onError }: TutorialJ
     </Button>;
   }
   return <TutorialOverlay key={state.current} steps={ordered} copy={copy}
-    initialStep={state.current} variant="spotlight" allowSkip showProgress
+    initialStep={state.current} variant="spotlight" animated={false} allowSkip showProgress
     onNavigate={index => void apply(navigation(state.current, index))}
     onSkip={() => void apply('pause')} onComplete={() => void apply('complete')} />;
 }

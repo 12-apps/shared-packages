@@ -40,22 +40,31 @@ function destination(state: JourneyProgress, op: unknown): number | undefined {
   if (op === 'start' && status === 'not_started') return 0;
   if (op === 'resume' && (status === 'paused' || status === 'active')) return current;
   if (status !== 'active') return undefined;
+  return activeDestination(current, steps.length - 1, op);
+}
+
+function activeDestination(current: number, last: number, op: unknown) {
   switch (op) {
     case 'seen':
     case 'pause': return current;
     case 'restart': return 0;
-    case 'next': return current + 1 < steps.length ? current + 1 : undefined;
+    case 'next': return current < last ? current + 1 : undefined;
     case 'previous': return current > 0 ? current - 1 : undefined;
-    case 'complete': return current === steps.length - 1 ? current : undefined;
+    case 'complete': return current === last ? current : undefined;
     default: return undefined;
   }
 }
 
-function transition(state: JourneyProgress, body: unknown, error: string) {
+function operation(body: unknown, error: string) {
   if (!body || typeof body !== 'object' || Object.keys(body).length !== 3 ||
       !('op' in body && 'version' in body && 'step' in body)) {
     throw new OnboardingApiError(400, error);
   }
+  return body;
+}
+
+function transition(state: JourneyProgress, input: unknown, error: string) {
+  const body = operation(input, error);
   if (body.version !== state.version || body.step !== state.steps[state.current]?.id) {
     throw new OnboardingApiError(409, error);
   }
