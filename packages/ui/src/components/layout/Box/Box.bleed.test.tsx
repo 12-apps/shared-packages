@@ -87,9 +87,9 @@ describe('Box bleed="end" (web)', () => {
       </AppFrame.Main>,
     );
     const own = Array.from(screen.getByTestId('band').classList).find((name) => name.startsWith('css-'));
-    const css = Array.from(document.querySelectorAll('style'), (tag) => tag.textContent ?? '').join('\n');
-    const bleed = css.indexOf(`:where([data-app-frame-main]) .${own}{`);
-    const below = css.indexOf(`.${own}{padding-right:0px;}`, css.indexOf('@container box-band (width < 600px){'));
+    const sheet = Array.from(document.querySelectorAll('style'), (tag) => tag.textContent ?? '').join('\n');
+    const bleed = sheet.indexOf(`:where([data-app-frame-main]) .${own}{`);
+    const below = sheet.indexOf(`.${own}{padding-right:0px;}`, sheet.indexOf('@container box-band (width < 600px){'));
     expect(bleed).toBeGreaterThan(-1);
     expect(below).toBeGreaterThan(bleed);
   });
