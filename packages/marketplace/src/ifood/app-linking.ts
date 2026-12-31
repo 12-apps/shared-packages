@@ -34,7 +34,7 @@ const MERCHANTS_URL = `${IFOOD_API}/merchant/v1.0/merchants`;
 /** One page of the merchant list; iFood's documented default. */
 const MERCHANT_PAGE_SIZE = 100;
 /** How old a token the list may be asked with: checks that come together buy one. */
-export const LINK_TOKEN_MS = 10_000;
+const LINK_TOKEN_MS = 10_000;
 /** A ceiling on pages read, so a misbehaving answer cannot loop. */
 const MAX_MERCHANT_PAGES = 20;
 /** Where a store authorizes the software's app: the Portal do Parceiro's apps page. */
