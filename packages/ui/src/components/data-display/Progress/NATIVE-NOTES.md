@@ -9,3 +9,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - MUI's `transition: all 0.3s ease` on the bar and on every segment has no equivalent: a value change is drawn immediately.
 - The label is set in MUI's default `caption` ratios at the size's own step; a host that re-themes MUI's typography variants moves the web only.
 - A bar with `fillMs` animates its WIDTH from the JS thread, where the web scales a full-width bar in CSS: the same edge at the same moment, but a busy JS thread can drop frames of it. Another `fillMs` does the same on both: it keeps the place and fills the rest at the new pace. A bar hidden with `display: none` goes on while hidden; the web starts it from empty when it is shown again.
+- `circularSize="space(N)"` is N steps of the UI theme's spacing in dp, and design px are dp too: neither follows the reader's text size, where the web's design px do.

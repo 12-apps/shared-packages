@@ -34,7 +34,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
   const {
     open, onClose, glass, navigationTitle, backLabel, closeLabel, hideClose, hideHeader, children, actions, modalId,
     closeOnClickOutside, closeOnEsc, loading, loadingText, fullScreen, maxWidth, size, panelWidth, disableBackdrop,
-    disableFocusTrap, keepMounted, rtl, dataTestId,
+    disableFocusTrap, keepMounted, rtl, gutter, fillContent, dataTestId,
     'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, ...otherProps
   } = props;
   const {
@@ -92,8 +92,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
         closeLabel={closeLabel}
         showSkeleton={showSkeleton}
         loadingText={loadingText}
-        titleId={titleId}
-        descId={descId}
+        titleId={titleId} descId={descId}
         navigationTitle={navigationTitle}
         hideClose={hideClose}
         hideHeader={Boolean(hideHeader) && isRoot}
@@ -104,6 +103,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
         content={content}
         modalActions={modalActions}
         hasMobileActions={hasMobileActions}
+        gutter={gutter} fillContent={fillContent}
         rtl={rtl}
         dataTestId={dataTestId}
       />

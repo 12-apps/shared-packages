@@ -134,6 +134,7 @@ const WEB: Record<string, Row[]> = {
   Code: [[{}, 'shares'], [{ variant: 'inline' }, 'shares'], [{ variant: 'block' }, 'line'], [{ variant: 'highlight' }, 'line']],
   CodeEditor: line,
   Collapsible: line,
+  CollapsibleChevron: shares,
   CollapsibleContent: line,
   Columns: line,
   Command: nothingInPlace,

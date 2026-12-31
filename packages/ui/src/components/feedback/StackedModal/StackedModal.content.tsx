@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import React, { useEffect } from 'react';
+import React, { createContext, useEffect } from 'react';
 import { EN_US_STACKED_MODAL_LABELS } from '../../../copy/en-US.stacked-modal';
 import type { StackedModalProps } from './StackedModal.types';
 
@@ -20,6 +20,21 @@ export const testId = (base: string | undefined, suffix: string): string | undef
  * StackedModal pulls it out of `children` and places it by device.
  */
 export const StackedModalActions: FC<{ children?: ReactNode }> = ({ children }) => <>{children}</>;
+
+/** `StackedModalContent`'s inset in spacing steps, when the panel names no `gutter`. */
+const CONTENT_STEPS = 3;
+
+/** How a panel wants the content inside it to stand. */
+export type PanelFrame = Pick<StackedModalProps, 'gutter' | 'fillContent'>;
+
+/** Each panel sets its own, so one opened from inside another starts from the default. */
+export const PanelFrameContext = createContext<PanelFrame>({});
+
+/** The content's inset in spacing steps: all round, and at the foot. */
+export const contentInset = ({ gutter = CONTENT_STEPS, fillContent }: PanelFrame): { all: number; foot: number } => ({
+  all: gutter,
+  foot: fillContent ? 0 : gutter,
+});
 
 /** Separates the `StackedModalActions` subtree from the rest of the content. */
 const splitModalChildren = (children: ReactNode): { content: ReactNode; actions: ReactNode } => {

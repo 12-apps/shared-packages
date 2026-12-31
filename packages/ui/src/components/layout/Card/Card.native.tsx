@@ -137,6 +137,13 @@ export function dashedCardLook(theme: UiTheme): ViewStyle {
   };
 }
 
+/** The one colour a `halo` gives the card's border and an accent's edge; no `halo`, none. */
+const haloEdge = (theme: UiTheme, halo: CardProps['halo']): ViewStyle | null => {
+  if (!halo) return null;
+  const { main } = theme.palette[halo.color];
+  return { borderColor: main, borderLeftColor: main };
+};
+
 /** The spinner a loading card centres over itself; `role` comes from `ActivityIndicator`. */
 function Spinner({ color, testID }: { color: string; testID: string }): React.JSX.Element {
   return (
@@ -155,17 +162,23 @@ interface CardAccentArgs {
   dashed?: boolean;
   surface?: CardSurface;
   overflow?: CardProps['overflow'];
+  halo?: CardProps['halo'];
 }
 
 /** What the accent (or a plain dashed border) lays over the variant, and the dashed start edge's strip. */
-function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface, overflow }: CardAccentArgs): {
+function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface, overflow, halo }: CardAccentArgs): {
   over: ViewStyle;
   strip: ViewStyle | null;
 } {
   const open: ViewStyle | null = overflow ? { overflow } : null;
-  if (!accent) return { over: { ...(dashed ? dashedCardLook(theme) : null), ...open }, strip: null };
+  const edge = haloEdge(theme, halo);
+  if (!accent) return { over: { ...(dashed ? dashedCardLook(theme) : null), ...open, ...edge }, strip: null };
   const options = { side: accentSide, dashed };
-  return { over: { ...accentCardLook(theme, accent, surface, options), ...open }, strip: accentEdgeStripLook(theme, accent, options) };
+  const strip = accentEdgeStripLook(theme, accent, options);
+  return {
+    over: { ...accentCardLook(theme, accent, surface, options), ...open, ...edge },
+    strip: strip && edge ? { ...strip, backgroundColor: edge.borderColor } : strip,
+  };
 }
 
 interface CardBodyProps {
@@ -173,6 +186,8 @@ interface CardBodyProps {
   look: CardLook;
   ground: ReturnType<typeof cardGround>;
   strip: ViewStyle | null;
+  /** The `halo` around the card, drawn. */
+  ring: React.ReactNode;
   pulse: boolean;
   loading: boolean;
   idFor: (suffix: string) => string;
@@ -180,15 +195,16 @@ interface CardBodyProps {
 }
 
 /**
- * What a card holds: the dashed start edge's strip, the pulse ring, the
+ * What a card holds: the dashed start edge's strip, the halo, the pulse ring, the
  * spinner and the children. The ink goes to the SLOTS through context and to
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, ground, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, ground, strip, ring, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
     <CardInkContext.Provider value={look.ink}>
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
+      {ring}
       {pulse ? (
         <PulseRing
           color={theme.palette.primary.main}
@@ -232,10 +248,10 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     animationDelay: _animationDelay,
     skeleton: _skeleton,
     hoverScale: _hoverScale,
-    accent, accentSide, dashed, surface, overflow, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
+    accent, accentSide, dashed, surface, overflow, halo, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
     ...viewProps
   } = rest;
-  const { over: accentLook, strip } = accentLooks(theme, { accent, accentSide, dashed, surface, overflow });
+  const { over: accentLook, strip } = accentLooks(theme, { accent, accentSide, dashed, surface, overflow, halo });
 
   // A loading card is inert: no handler fires and pointer events are off, so a
   // half-rendered card cannot be pressed through. Same rule as the web.
@@ -245,8 +261,9 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     onPress?.(event);
   };
 
+  const ring = halo?.ring?.({ style: StyleSheet.flatten<ViewStyle>([look.container, accentLook, style]), testID: idFor('halo') });
   const body = (
-    <CardBody theme={theme} look={look} ground={ground} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} ground={ground} strip={strip} ring={ring} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );
