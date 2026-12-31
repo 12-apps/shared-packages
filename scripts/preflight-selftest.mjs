@@ -39,7 +39,12 @@ for (const [script, want] of TABLE) {
 
 const real = preflightDefects(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts?.preflight);
 failures.push(...real.map((defect) => `package.json: ${defect}`));
-if (!/`?pnpm preflight`?/.test(readFileSync(join(ROOT, "CLAUDE.md"), "utf8"))) failures.push("CLAUDE.md does not name `pnpm preflight`");
+const guide = readFileSync(join(ROOT, "CLAUDE.md"), "utf8");
+if (!/`?pnpm preflight`?/.test(guide)) failures.push("CLAUDE.md does not name `pnpm preflight`");
+// What the guide says preflight runs is the list, whole; and CI runs its other gates on every code pull request.
+const section = guide.split(/^## /m).find((part) => part.startsWith("Before a push")) ?? "";
+for (const step of PREFLIGHT_STEPS) if (!section.includes(step)) failures.push(`CLAUDE.md "Before a push" does not name \`${step}\``);
+if (/changed package only/.test(section)) failures.push('CLAUDE.md "Before a push" says CI runs its other gates on a changed package only: it runs them on every code pull request');
 
 if (failures.length) {
   for (const failure of failures) console.error(`preflight selftest: ${failure}`);

@@ -59,10 +59,11 @@ pnpm preflight   # test:changed, then the gates of CI's `Quality / Static Gates`
 It runs `pnpm test:changed` and then `quality:quarantine`, `quality:complexity`,
 `quality:knip`, `quality:dup` and `quality:flakiness`, stopping at the first
 that fails: about 7 minutes, with no build needed. It is the local gate run of a
-delivery (the `pnpm preflight` the delivery protocol names). A gate CI runs on a
-changed package only (`quality:portability`, `quality:ui-stories-types`,
-`quality:release` and the like) is run by name when the change touches it;
-`pnpm quality:all` needs a build first and takes longer.
+delivery (the `pnpm preflight` the delivery protocol names). It does not run the
+other gates CI runs on every code pull request (`quality:portability`,
+`quality:ui-stories-types`, `quality:release`, `quality:wiring` and the like):
+run one by name when the change touches what it reads. `pnpm quality:all` runs
+them all, needs a build first and takes longer.
 
 ## Conventions
 
