@@ -25,6 +25,7 @@ import { NotificationsSection } from './NotificationsSection';
 import { RouteSections } from './RouteSections';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { ShellSection } from './ShellSection';
+import { TenantDomainsView } from './TenantDomainsView';
 import { TenantLifecycleView } from './TenantLifecycleView';
 import { ToastHostSection } from './ToastHostSection';
 import { TotalFormSections } from './TotalFormSections';
@@ -63,13 +64,14 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'choice-edge': () => <EdgePairs />,
   'auth-screens': () => <AuthScreensSection />,
   'product-research': () => <ProductResearchView failed={queryParam('read') === 'fails'} />,
+  'tenant-domains': () => <TenantDomainsView screen={queryParam('screen') ?? 'domains'} state={queryParam('state') || 'all'} />,
   'tenant-lifecycle': () => <TenantLifecycleView screen={queryParam('screen') ?? 'page'} state={queryParam('state')} />,
 };
 
 // The research's caveats open over the screen, at the root's host too.
 PORTAL_VIEWS.add('product-research');
 // The close's dialog and the archive's panel do too.
-PORTAL_VIEWS.add('tenant-lifecycle');
+PORTAL_VIEWS.add('tenant-lifecycle').add('tenant-domains');
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' }): React.JSX.Element {
@@ -124,6 +126,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `@12-apps/product-research-ui`, `&read=fails` a research that cannot be read.
  * `?view=tenant-lifecycle` renders the lifecycle screens of `@12-apps/tenant`:
  * the close page, `&screen=platform` the archive, `&screen=gone` the refusal.
+ * `?view=tenant-domains` renders the custom-domains card of `@12-apps/tenant`,
+ * `&screen=network` its network overview.
  * `?view=entitlements` renders the plan page of `@12-apps/entitlements`,
  * `&screen=summary` its summary, `&screen=locked` a page the plan locks.
  * `?view=email-previews` renders the mail preview page of

@@ -4,7 +4,7 @@
  * (a confirm-gated button, a one-line choice) are injected, so the package
  * ships the screen's structure, not its language or chrome.
  *
- * Needs `react`, `@12-apps/ui` and `@mui/icons-material` (optional peers);
+ * Needs `react`, `@12-apps/ui` (optional peers), on a device as in a browser;
  * `@12-apps/tenant/react` keeps needing none of them.
  */
 export { createDomainsScreen, validateDomainsScreen, type TenantDomainsScreenConfig } from './screen';

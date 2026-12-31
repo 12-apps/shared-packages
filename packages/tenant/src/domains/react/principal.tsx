@@ -3,8 +3,8 @@
  */
 import type { JSX } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { usePhoneCopy, useDomainsScreen, type TenantDomainItem } from './context';
@@ -35,15 +35,15 @@ function PrincipalChoice({
   // Said only while the pair answers here: with its DNS elsewhere, no request reaches the redirect yet.
   const saysAtOnce = active && domain.dnsPointsHere !== false;
   return (
-    <Stack spacing={0.75} sx={{ maxWidth: '35rem' }} data-testid={active ? 'domain-principal-active' : undefined}>
+    <Stack gap={0.75} maxWidth={560} data-testid={active ? 'domain-principal-active' : undefined}>
       <Text variant="caption" size="xs" as="span">
         {pair.principalQuestion}
       </Text>
       {/* A long name breaks INSIDE its part rather than running over the other
-          part and out of the card: overflow-wrap is inherited, so it reaches the
-          host's widget without styling its insides, and the options keep their
-          one row (one question, one line). A short name never breaks. */}
-      <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }} data-testid="domain-principal-box">
+          part and out of the card: the box says so for the host's widget too,
+          without styling its insides, and the options keep their one row
+          (one question, one line). A short name never breaks. */}
+      <Box minWidth={0} text={{ wrapAnywhere: true }} data-testid="domain-principal-box">
         <Segmented
           label={pair.principalQuestion}
           value={domain.principal}
