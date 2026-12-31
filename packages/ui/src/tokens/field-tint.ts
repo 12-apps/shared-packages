@@ -4,7 +4,7 @@ import { alpha } from './color';
 import { glassOf } from './glass';
 import { rgbaValues, worstRatio } from './hold-contrast';
 import type { InkTheme } from './ink-for';
-import { fillOf, groundPainted, numberPainted, type Paints } from './painted-ground';
+import { fillOf, gradientSeen, groundPainted, numberPainted, type Paints } from './painted-ground';
 import { remember } from './remember';
 
 const colours = remember<string>(40);
@@ -28,15 +28,18 @@ const readOver = (theme: InkTheme, states: Paints): Reads => {
   return { halves, value: each.map((grounds) => least(word, grounds)) };
 };
 
-/** The first of `choices` that leaves an ink its number on both halves, else the one that leaves the best ink the most and takes the value lower in no state than the first does. */
-const givingWay = <T>(theme: InkTheme, choices: readonly [T, ...T[]], states: (choice: T) => Paints): T => {
-  const [first, ...others] = choices;
-  const own = readOver(theme, states(first));
-  let best = { choice: first, ...own };
+/**
+ * The first of `choices` that leaves an ink its number on both halves, else the one that leaves the best ink the most. That one
+ * takes the value lower in no state than the first does, unless the `label` comes first.
+ */
+const givingWay = <T>(theme: InkTheme, choices: readonly [T, ...T[]], states: (choice: T) => Paints, first?: 'label'): T => {
+  const [typed, ...others] = choices;
+  const own = readOver(theme, states(typed));
+  let best = { choice: typed, ...own };
   for (const choice of others) {
     if (best.halves >= 1) break;
     const next = readOver(theme, states(choice));
-    const keeps = next.value.every((reads, state) => reads >= Math.min(1, own.value[state] ?? 0));
+    const keeps = first === 'label' || next.value.every((reads, state) => reads >= Math.min(1, own.value[state] ?? 0));
     if (next.halves >= 1 || (next.halves > best.halves && keeps)) best = { choice, ...next };
   }
   return best.choice;
@@ -62,8 +65,14 @@ export const fainter = (colour: string, part: number): string => (part === 1 ? c
 const PARTS = Array.from({ length: 100 }, (_, step) => (99 - step) / 100);
 
 /**
- * The part of its tints a field keeps where the colour itself is what it is known by, a pane of paper or the two hues of a
- * gradient: all of them wherever an ink reads on both halves, as {@link tintGiving}, else the most that leaves one its number.
+ * The part of its tints a field keeps where the colour itself is what it is known by, a pane of paper: all of them wherever an ink reads on both halves, as {@link tintGiving}, else the most that leaves one its number.
  */
 export const partGiving = (theme: InkTheme, states: readonly (readonly string[])[]): number =>
   fillOf(theme) ? parts(JSON.stringify(states), () => givingWay(theme, [1, ...PARTS], (part) => states.map((tints) => tints.map((tint) => fainter(tint, part)))), theme) : 1;
+
+/**
+ * {@link partGiving} for the two hues of a gradient, on every colour a screen may paint of them. Where no ink has its number
+ * on both halves the label comes first: a solved wash is opaque, and all of it would leave the value its number at the cost of the label.
+ */
+export const huesGiving = (theme: InkTheme, states: readonly (readonly [string, string])[]): number =>
+  fillOf(theme) ? parts(`hues ${JSON.stringify(states)}`, () => givingWay(theme, [1, ...PARTS], (part) => states.map(([from, to]) => gradientSeen([fainter(from, part), fainter(to, part)])), 'label'), theme) : 1;

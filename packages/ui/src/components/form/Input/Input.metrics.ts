@@ -1,7 +1,7 @@
 import type { InputVariant } from './Input.base';
 import { decomposeColor, recomposeColor } from '../../../tokens/color';
 import type { DisabledGround } from '../../../tokens/disabled-field';
-import { fainter, partGiving, tintGiving } from '../../../tokens/field-tint';
+import { fainter, huesGiving, tintGiving } from '../../../tokens/field-tint';
 import { glassOf } from '../../../tokens/glass';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
@@ -276,7 +276,7 @@ type Stops = [string, string];
 const washes = ({ palette }: TintedTheme, share: number): Stops => [roleWash(palette.primary, share), roleWash(palette.secondary, share)];
 
 /** The part of its fill a gradient field keeps on the fill of the `Box` around: the two hues are what it is known by, so both keep the same one. */
-const gradientPart = (theme: TintedTheme): number => partGiving(theme, Object.values(INPUT_GRADIENT.fill).map((share) => washes(theme, share)));
+const gradientPart = (theme: TintedTheme): number => huesGiving(theme, Object.values(INPUT_GRADIENT.fill).map((share) => washes(theme, share)));
 
 /** The two ends of the fill a `gradient` field paints in one state, each a tint a word can lie on. React Native draws the first. */
 export const gradientStops = (theme: TintedTheme, state: Exclude<TintState, 'disabled'>): Stops => {

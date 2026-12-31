@@ -1,7 +1,7 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, isReadable } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
-import { isTranslucent, paintedOver, seenOver, stepUntilHeld, worstRatio } from './hold-contrast';
+import { isTranslucent, paintedOver, rgbaValues, seenOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from './ink-for';
 import { fillAround, isAsTyped } from './page-around';
 import { remember } from './remember';
@@ -30,10 +30,22 @@ const laidOn = (around: readonly string[], paints: Paints): readonly string[] =>
 /** The least a screen can lay of a colour: the faint end of a shadow, or a gradient just past one of its stops. */
 export const FAINTEST = 1 / 255;
 
-/** The colours of a gradient between two stops that an ink over it is held on: each stop, and an opaque one also as it is cut just past it. A see-through one is cut where it is laid. */
-export const gradientSeen = ([from, to]: readonly [string, string]): readonly string[] => [
-  ...new Set([[from, to], [to, from]].flatMap(([stop = from, next = to]) => [stop, ...(isTranslucent(stop) || ![stop, next].every(isReadable) ? [] : seenOver([alpha(next, FAINTEST)], [stop]))])),
-];
+/** A see-through `stop` as light as a gradient of it may be painted: a gradient is dithered, which takes a channel up to a whole level over what is calculated. */
+const dithered = (stop: string): string => {
+  const [red = 0, green = 0, blue = 0, opacity = 1] = rgbaValues(stop);
+  if (opacity <= 0) return stop;
+  const [r, g, b] = [red, green, blue].map((channel) => Math.min(255, channel + 1 / opacity));
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+};
+
+/** The colours beside a `stop` of a gradient that runs to `next`: an opaque one as it is cut just past it. A see-through one is cut where it is laid, so it is only {@link dithered}. */
+const besideStop = (stop: string, next: string): readonly string[] => {
+  if (isTranslucent(stop)) return [dithered(stop)];
+  return [stop, next].every(isReadable) ? seenOver([alpha(next, FAINTEST)], [stop]) : [];
+};
+
+/** The colours of a gradient between two stops that an ink over it is held on: each stop, and what a screen may paint beside it. */
+export const gradientSeen = ([from, to]: readonly [string, string]): readonly string[] => [...new Set([from, ...besideStop(from, to), to, ...besideStop(to, from)])];
 
 /** Every colour seen under an ink: `paints` at their own alpha over the fill of the `Box` around, or over the theme's plain surfaces. */
 export const groundPainted = (theme: InkTheme, paints: Paints = []): readonly string[] => laidOn(fillOf(theme) ?? plainSurfaces(theme), paints);

@@ -9,6 +9,7 @@ import { writtenRule } from './written-rule';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { alpha } from '../../../tokens/color';
 import { fieldLabelInk } from '../../../tokens/field-label';
 import { paintedOver, rgbaValues, seenOver } from '../../../tokens/hold-contrast';
 import { backOnPage } from '../../../tokens/page-around';
@@ -19,7 +20,7 @@ import { muiFilledStyles, muiFilledTint } from '../focused-label';
 import { fieldWordStyles, frostedMenuStyles, paintsOf } from '../frosted-field';
 import { frostedCorners, frostedPaper } from '../frosted-paper';
 import { fieldLook } from '../Input/Input.look.native';
-import { disabledGround, gradientStops } from '../Input/Input.metrics';
+import { disabledGround, gradientStops, INPUT_GRADIENT } from '../Input/Input.metrics';
 import { fieldPaints, fieldTints, placeholderStyles } from '../Input/Input.styles';
 import { underlineStyles } from '../Input/Input.underline';
 import { countryWash, countryWords, paintedAs } from '../PhoneInput/PhoneInput.look';
@@ -54,6 +55,9 @@ const most = (fill: string, tints: readonly string[]): number => Math.max(...Obj
 /** The same with `tints` as a screen may cut them too: what a field's own ink is held on. */
 const mostSeen = (fill: string, tints: readonly string[]): number => Math.max(...Object.values(ABSOLUTE_INK).map((ink) => least(ink, [fill, ...seenOver(tints, [fill])])));
 
+/** What a gradient field paints of a theme that is not solved, under the text of that theme: the two roles, seen through. */
+const typedStops = ({ palette: { primary, secondary } }: Theme): string[][] => Object.values(INPUT_GRADIENT.fill).map((share) => [alpha(primary.main, share), alpha(secondary.main, share)]);
+
 /** The stops of the gradient in each state, as each theme paints them. */
 const stopsOf = (...themes: Theme[]) => STATES.map((state) => themes.map((one) => gradientStops(one, state).map(rgbaValues)));
 
@@ -82,9 +86,10 @@ describe.each(CASES)('a $field field inside a filled Box, by $mode at $text', (a
 
   it('never takes the value under the number and lower than the paint of the theme does', () => {
     for (const { name, fill, page, theme } of cases) {
-      const own = drawn(page).map((tints) => paintedOver(tints, [fill]));
+      const own = (at.field === 'gradient' ? typedStops(page) : drawn(page)).map((tints) => paintedOver(tints, [fill]));
       const { white, black } = ABSOLUTE_INK;
-      const typed = least(white, own.flat()) > least(black, own.flat()) ? white : black;
+      const absolute = least(white, own.flat()) > least(black, own.flat()) ? white : black;
+      const typed = at.field === 'gradient' ? page.palette.text.primary : absolute;
       const value = wordOnPaint(theme, theme.palette.text.primary, at.field === 'gradient' ? fieldPaints(theme, 'gradient') : paintsOf(theme, at.field));
       drawn(theme).forEach((tints, state) => expect(least(value, paintedOver(tints, [fill])), name).toBeGreaterThanOrEqual(Math.min(at.text, least(typed, own[state] ?? [])) - 0.005));
     }
