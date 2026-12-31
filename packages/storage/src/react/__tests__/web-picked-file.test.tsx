@@ -111,7 +111,7 @@ describe('a picked file in a browser', () => {
     expect(onSent).toHaveBeenCalledTimes(1);
   });
 
-  it('draws the picked photo whole, inside a square box', async () => {
+  it('draws the picked photo as the plain img the field had: whole, up to 160, never enlarged', async () => {
     const { view } = mount();
 
     pick(view.container, png());
@@ -119,8 +119,24 @@ describe('a picked file in a browser', () => {
     const picture = await screen.findByTestId<HTMLImageElement>('storage-image-field-preview');
     expect(picture.getAttribute('src')).toBe('blob:preview');
     expect(picture.style.objectFit).toBe('contain');
-    expect(picture.style.width).not.toBe('');
-    expect(picture.style.height).toBe(picture.style.width);
+    // Limits and no box: the browser draws 400x200 as 160x80, 200x400 as
+    // 80x160 and leaves 40x40 alone.
+    expect(picture.style.maxWidth).toBe('10rem');
+    expect(picture.style.maxHeight).toBe('10rem');
+    expect(picture.style.width).toBe('');
+    expect(picture.style.height).toBe('auto');
+    // On the text line, so the picker under it sits where it always did.
+    expect(picture.style.display).toBe('');
+  });
+
+  it('fetches the picked photo at once: its address is revoked when the upload settles', async () => {
+    const { view } = mount();
+
+    pick(view.container, png());
+
+    const picture = await screen.findByTestId('storage-image-field-preview');
+    expect(picture.getAttribute('loading')).toBeNull();
+    expect(picture.getAttribute('decoding')).toBeNull();
   });
 
   it('needs nothing from a host to pick or to shrink', () => {

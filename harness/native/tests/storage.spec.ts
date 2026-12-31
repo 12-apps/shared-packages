@@ -25,10 +25,13 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(page.getByTestId('storage-image-field-key')).toHaveText(
       'products/harness/3f2504e0-4f89-41d3-9a0c-0305e82c3301/full.webp',
     );
-    // The preview is the square the web draws: 160 by 160.
-    const box = await page.getByTestId('storage-image-field-preview').boundingBox();
-    expect(box?.width).toBe(160);
-    expect(box?.height).toBe(160);
+    // The picked picture is 400 by 200: scaled down to 160 wide, its shape kept, as the web draws it.
+    await expect
+      .poll(async () => {
+        const box = await page.getByTestId('storage-image-field-preview').boundingBox();
+        return box ? `${box.width}x${box.height}` : null;
+      })
+      .toBe('160x80');
     await page.getByTestId('section-storage').screenshot({ path: `test-results/storage-${mode}.png` });
 
     await page.getByTestId('storage-image-field-remove').click();

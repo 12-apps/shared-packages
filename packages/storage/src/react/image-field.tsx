@@ -63,8 +63,8 @@ export interface BoundImageFieldProps extends ImageFieldProps, DevicePicker {
 
 const ACCEPT = ACCEPTED_CONTENT_TYPES.join(',');
 
-/** The preview's box, in design px. */
-const PREVIEW_EDGE = 160;
+/** The largest the preview is drawn, each way, in design px. */
+const PREVIEW_LIMIT = 160;
 
 export function ImageField(props: BoundImageFieldProps): JSX.Element {
   const { uploader } = props;
@@ -94,14 +94,18 @@ export function ImageField(props: BoundImageFieldProps): JSX.Element {
     <Stack gap={1} dataTestId={testId}>
       {preview ? (
         <Box>
-          {/* The whole picture inside a 160 box, never cropped: half the time
-              it is the file just picked, of any shape. */}
+          {/* The picture at its own size, scaled down to 160 when larger and
+              never cropped. It is the file just picked half the time, behind
+              an address that stops answering once the upload settles: so it is
+              fetched at once, and sits on the text line as an <img> does. */}
           <Image
             src={preview}
             alt={props.label}
-            width={PREVIEW_EDGE}
-            height={PREVIEW_EDGE}
+            maxWidth={PREVIEW_LIMIT}
+            maxHeight={PREVIEW_LIMIT}
             fit="contain"
+            loading="eager"
+            inline
             data-testid={`${testId}-preview`}
           />
         </Box>

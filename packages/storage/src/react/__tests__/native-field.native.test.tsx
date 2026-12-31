@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Image as DeviceImage } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWebStorage } from '../create-web-storage';
@@ -43,6 +44,7 @@ function mount(options: { pick: ReturnType<typeof picks>; maxBytes?: number; pre
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('the image field on a device', () => {
@@ -93,6 +95,23 @@ describe('the image field on a device', () => {
     expect(previewSource()).toBe(PHOTO.uri);
     expect(picker().getAttribute('aria-busy')).not.toBe('true');
     expect(screen.getByTestId(`${FIELD}-remove`).textContent).toBe(LABELS.removeLabel);
+  });
+
+  it.each([
+    { natural: [400, 200], drawn: '160px by 80px' },
+    { natural: [200, 400], drawn: '80px by 160px' },
+    { natural: [40, 40], drawn: '40px by 40px' },
+  ])('draws a saved $natural picture whole, scaled down to 160 and never enlarged', async ({ natural, drawn }) => {
+    vi.spyOn(DeviceImage, 'getSize').mockImplementation(((_uri: string, answer: (width: number, height: number) => void) => {
+      answer(natural[0] ?? 0, natural[1] ?? 0);
+    }) as typeof DeviceImage.getSize);
+
+    mount({ pick: picks(null), previewUrl: 'https://cdn.test/saved.webp' });
+
+    await waitFor(() => {
+      const box = getComputedStyle(screen.getByTestId(`${FIELD}-preview`));
+      expect(`${box.width} by ${box.height}`).toBe(drawn);
+    });
   });
 
   it('changes nothing when the picker is closed without a photo', async () => {
