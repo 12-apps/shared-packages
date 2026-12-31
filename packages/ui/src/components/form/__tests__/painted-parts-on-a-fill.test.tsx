@@ -83,6 +83,15 @@ describe.each(CASES)('in a Box filled with $bg, $mode, $primary', (at) => {
     expect(reads(drawnColor(value), colours(written(root, /^\.[\w-]+ \.MuiOutlinedInput-root$/, 'background-color')))).toBeGreaterThanOrEqual(4.495);
   });
 
+  it('the line round a glass Select stands out from the fill and from its glass', () => {
+    const { container, reads } = draw(at, <MenuSelect variant="glass" value="a" onChange={() => undefined} options={[{ value: 'a', label: 'One' }]} />);
+    const root = container.querySelector('.MuiOutlinedInput-root');
+    if (!root) throw new Error('the Select drew no field');
+    const part = /^\.[\w-]+ \.MuiOutlinedInput-root$/;
+    const [line = ''] = colours(written(root, part, 'border'));
+    expect(Math.min(reads(line), reads(line, colours(written(root, part, 'background-color'))))).toBeGreaterThanOrEqual(2.995);
+  });
+
   it('a dropzone with a file over it stands out from the fill, by its line or by the pane inside it', () => {
     const { reads } = draw(at, <UploadButton copy={PT_BR_UPLOAD_BUTTON_COPY} variant="dropzone" label="Send" onSelect={() => undefined} />);
     const area = screen.getByRole('button', { name: PT_BR_UPLOAD_BUTTON_COPY.dropzoneRole('Send') });

@@ -37,3 +37,12 @@ describe.each(CASES)('the headings of a PasswordStrength on $bg, $mode, $primary
     }
   });
 });
+
+it('the pill draws its line over its tint, and its own border shows nothing', () => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light' })));
+  render(<ThemeProvider theme={theme}><PasswordStrength copy={copy} value="abc" animated={false} /></ThemeProvider>);
+  const pill = document.querySelector('.MuiChip-root');
+  if (!pill) throw new Error('no pill is drawn');
+  const { borderTopWidth, borderTopColor } = getComputedStyle(pill);
+  expect([borderTopWidth, borderTopColor]).toEqual(['1px', 'rgba(0, 0, 0, 0)']);
+});
