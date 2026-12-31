@@ -55,6 +55,9 @@ function concurrencyAt(lines, indent) {
   return { group: values.group, cancel: values["cancel-in-progress"] };
 }
 
+/** Any workflow-level `concurrency` key, in block, one-line scalar or flow form (`concurrency: ci-x`, `concurrency: { … }`). */
+const workflowConcurrency = (lines) => lines.some((line) => indentOf(line) === 0 && /^concurrency\s*:/.test(line));
+
 /** The `release` job's own lines, and the indent of its keys. */
 function releaseJob(lines) {
   const jobs = lines.findIndex((line) => indentOf(line) === 0 && /^jobs:\s*$/.test(line));
@@ -91,11 +94,21 @@ if (process.argv.length > 3 || !existsSync(WORKFLOW)) {
 }
 const lines = readFileSync(WORKFLOW, "utf8").split("\n");
 
-const workflowLevel = concurrencyAt(lines, 0);
 check(
   "no concurrency at the workflow level",
-  workflowLevel === null,
+  !workflowConcurrency(lines),
   "a workflow-level group is entered by a run whose release job is skipped, and it replaces the pending green release.",
+);
+
+check(
+  "a workflow-level concurrency is found in its block, one-line and flow forms",
+  [
+    ["concurrency:", "  group: cd-x"],
+    ["concurrency: cd-${{ github.ref_name }}"],
+    ["concurrency: { group: cd-x, cancel-in-progress: false }"],
+    ["concurrency : cd-x"],
+  ].every(workflowConcurrency) && !workflowConcurrency(["# concurrency: cd-x", "jobs:", "  release:", "    concurrency:"]),
+  "a top-level group in any YAML form would let skipped runs displace the pending release again.",
 );
 
 const { job, keyIndent } = releaseJob(lines);
