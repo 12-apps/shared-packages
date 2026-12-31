@@ -99,7 +99,7 @@ function storeLine({ tokenStore: store, logger }: TokenPorts, owes: () => boolea
   /** Remove `key`: whether it was. A store that removes may still take nothing new, so this ends no outage. */
   const removed = async (key: string): Promise<boolean> => (await tried("write", () => store.remove(key))) !== null;
 
-  return { asked, tried, removed, works, writesLost: () => lost.has("write") };
+  return { asked, removed, works, writesLost: () => lost.has("write") };
 }
 
 /** The token text in the store: how one is written, and what one says. */
@@ -132,11 +132,11 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
   const lastSeen = new Map<string, CachedToken>();
   /** The changes the store did not take. */
   const owed = new Map<string, Change>();
-  const { asked, tried, removed, works, writesLost } = storeLine(ports, () => owed.size > 0);
+  const { asked, removed, works, writesLost } = storeLine(ports, () => owed.size > 0);
 
   async function written(key: string, at: number, held: CachedToken): Promise<boolean> {
     const ttlMs = Math.max(0, held.expiresAt - clock.now().getTime()) + KEPT_AFTER_EXPIRY_MS;
-    return (await tried("write", () => store.write(key, sealed(held, at), ttlMs))) !== null;
+    return (await asked("write", () => store.write(key, sealed(held, at), ttlMs))) !== null;
   }
 
   /** Make `change` in the store. One it does not take stays owed. */
