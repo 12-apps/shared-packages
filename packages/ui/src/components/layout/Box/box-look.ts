@@ -39,8 +39,8 @@ export interface BoxLookProps {
    * `bg` (`default`, `paper`, `raised`, `sunken`) with no `tint`. Native has no gradient and draws the ground solid, so the words read there too.
    */
   bgFade?: boolean;
-  /** One named 200ms change (web): `colors` eases the border and ground colours, `spacing` the padding, `filter` the `grayscale`. None for a person who asked for less motion; native draws the end state at once. */
-  transition?: 'colors' | 'spacing' | 'filter';
+  /** One named 200ms change (web): `colors` eases the border and ground colours, `spacing` the padding, `filter` the `grayscale`, `lift` the colours and what `hover.lift` draws. None for a person who asked for less motion; native draws the end state at once. */
+  transition?: 'colors' | 'spacing' | 'filter' | 'lift';
   /**
    * The pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges,
    * `default` on what only shows, `help` on what explains itself in a bubble, `not-allowed` on a choice that is drawn but cannot be taken now.
