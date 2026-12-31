@@ -18,20 +18,21 @@ import {
   actionTextStyle,
   alertLook,
   closeButtonStyle,
+  closeInk,
   descriptionStyle,
   iconSlotStyle,
   messageSlotStyle,
   messageTextStyle,
   titleStyle,
 } from './Alert.look.native';
-import { alertPaint, CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
+import { CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
 import type { AlertProps, AlertVariant } from './Alert.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { paintedBy } from '../../../tokens/page-around';
+import type { Notice, NoticeInks } from '../../../tokens/notice';
 import { OnPage } from '../../../platform/on-page.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -95,7 +96,7 @@ function Pulse({ color, radius, testID }: { color: string; radius: number; testI
           pointerEvents: 'none',
           borderRadius: radius,
           backgroundColor: color,
-          opacity: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [PULSE.alpha, 0, 0] }),
+          opacity: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 0, 0] }),
         },
       ]}
     />
@@ -148,11 +149,11 @@ function IconSlot({ variant, icon, color, animate, testID }: IconSlotProps): Rea
   );
 }
 
-function CloseButton({ label, ink, onPress, testID }: { label: string | undefined; ink: string; onPress: () => void; testID: string }): React.JSX.Element {
+function CloseButton({ label, notice, onPress, testID }: { label: string | undefined; notice: Notice; onPress: () => void; testID: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <Pressable role="button" aria-label={label} testID={testID} onPress={onPress} style={({ pressed }) => closeButtonStyle(theme, pressed)}>
-      <Icon name="Close" size={CLOSE_BUTTON.iconSize} color={ink} />
+    <Pressable role="button" aria-label={label} testID={testID} onPress={onPress} style={({ pressed }) => closeButtonStyle(theme, notice, pressed)}>
+      {({ pressed }) => <Icon name="Close" size={CLOSE_BUTTON.iconSize} color={closeInk(notice.inks.rest, pressed)} />}
     </Pressable>
   );
 }
@@ -161,25 +162,25 @@ interface ContentProps {
   title?: string;
   description?: string;
   children?: React.ReactNode;
-  ink: string;
+  inks: NoticeInks;
   testId: string;
 }
 
-function AlertContent({ title, description, children, ink, testId }: ContentProps): React.JSX.Element {
+function AlertContent({ title, description, children, inks, testId }: ContentProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View style={messageSlotStyle(theme)}>
       {title ? (
-        <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, ink, Boolean(description))}>
+        <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, inks.word, Boolean(description))}>
           {title}
         </RNText>
       ) : null}
       {description ? (
-        <RNText testID={testIdFor(testId, 'message')} style={descriptionStyle(theme, ink)}>
+        <RNText testID={testIdFor(testId, 'message')} style={descriptionStyle(theme, inks.quiet)}>
           {description}
         </RNText>
       ) : null}
-      {renderTextChildren(children, messageTextStyle(theme, ink))}
+      {renderTextChildren(children, messageTextStyle(theme, inks.word))}
     </View>
   );
 }
@@ -209,22 +210,22 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
     'aria-atomic': ariaAtomic, 'aria-live': _ariaLive, closable, closeLabel, style, ...others
   } = resolveAlertProps(alertProps);
   const theme = useUiTheme();
-  const ground = alertPaint(variant);
   const testId = resolveTestId(others, 'alert') as string;
   const rest = withoutTestIdProps(others);
-  const look = alertLook(paintedBy(theme, ground), { variant, color, glow, pulse });
+  const { notice, root } = alertLook(theme, { variant, color, glow, pulse });
+  const inks = notice.inks.rest;
   const fadeIn = useFadeIn(animate);
   const dismiss = useDismiss(onClose);
   const announcement = resolveAnnouncement(alertProps, variant);
 
-  const close = closable ? <CloseButton label={closeLabel} ink={look.ink} onPress={dismiss.close} testID={testIdFor(testId, 'close')} /> : null;
+  const close = closable ? <CloseButton label={closeLabel} notice={notice} onPress={dismiss.close} testID={testIdFor(testId, 'close')} /> : null;
   // As on the web, an `action` stated as `null` leaves the X out too.
-  const end = action === undefined ? close : action && renderTextChildren(action, actionTextStyle(theme, look.ink));
+  const end = action === undefined ? close : action && renderTextChildren(action, actionTextStyle(theme, inks.word));
 
   if (dismiss.gone) return null;
   return (
     <Collapse open={dismiss.open} onCollapsed={dismiss.onCollapsed}>
-      <OnPage {...ground}>
+      <OnPage own={notice.stands}>
         <Animated.View
           ref={ref}
           role={announcement.role as Role}
@@ -232,12 +233,12 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
           {...webAria({ 'aria-atomic': ariaAtomic })}
           tabIndex={0}
           testID={testId}
-          style={[look.root, fadeIn, style]}
+          style={[root, fadeIn, style]}
           {...rest}
         >
-          {pulse ? <Pulse color={look.palette.main} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
-          {showIcon ? <IconSlot variant={variant} icon={icon} color={look.iconColor} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
-          <AlertContent title={title} description={description} ink={look.ink} testId={testId}>
+          {pulse ? <Pulse color={notice.pulse} radius={root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
+          {showIcon ? <IconSlot variant={variant} icon={icon} color={inks.mark} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
+          <AlertContent title={title} description={description} inks={inks} testId={testId}>
             {children}
           </AlertContent>
           {end ? <View style={actionSlotStyle(theme)}>{end}</View> : null}

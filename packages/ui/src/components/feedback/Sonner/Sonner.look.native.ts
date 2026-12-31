@@ -4,44 +4,38 @@ import type { SonnerType, SonnerVariant } from './Sonner.base';
 import {
   SONNER,
   SONNER_ACTIONS,
-  SONNER_GLASS,
   SONNER_MINIMAL,
   SONNER_MORE,
   SONNER_MUI,
   SONNER_TEXT,
 } from './Sonner.metrics';
 import type { IconName } from '../../../icons/Icon.types';
-import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import type { UiTheme } from '../../../tokens/theme';
-import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, BUTTON_SIZES, buttonPalette } from '../../form/Button/Button.metrics';
-import { paintFor } from '../../form/Button/Button.native';
+import { labelOnNotice, type Notice, solidOnNotice, sonnerNotice } from '../../../tokens/notice';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, BUTTON_SIZES } from '../../form/Button/Button.metrics';
 
 /** The paint, kept apart from the structure: the web's `sx`, on `UiTheme`. */
 
-/** The glyph of a type and its colour; `null` for the ones that have none. */
-export function sonnerGlyph(theme: UiTheme, type: SonnerType): { name: IconName; color: string } | null {
-  const { success, danger, warning, info } = theme.palette;
-  switch (type) {
-    case 'success':
-      return { name: 'CheckCircle', color: success.main };
-    case 'error':
-      return { name: 'Error', color: danger.main };
-    case 'warning':
-      return { name: 'Warning', color: warning.main };
-    case 'info':
-      return { name: 'Info', color: info.main };
-    default:
-      return null;
-  }
+/** The glyph of a type; the others have none. */
+export const SONNER_GLYPH: Partial<Record<SonnerType, IconName>> = { success: 'CheckCircle', error: 'Error', warning: 'Warning', info: 'Info' };
+
+/** The palette role a type's mark is drawn in: the brand's for the spinner, and where there is no mark. */
+function roleOf(theme: UiTheme, type: SonnerType | undefined): UiPaletteColor {
+  const { success, danger, warning, info, primary } = theme.palette;
+  return { success, error: danger, warning, info, loading: primary, default: primary }[type ?? 'default'];
 }
 
+/** The toast's colours. */
+export const sonnerPaint = (theme: UiTheme, variant: SonnerVariant, type?: SonnerType): Notice =>
+  sonnerNotice(theme, variant === 'glass' ? 'opaqueGlass' : variant, roleOf(theme, type));
+
 /** The opaque paper every toast stands on, and the "+N more" line with them. */
-const paperStyle = (theme: UiTheme): ViewStyle => ({
+const paperStyle = (theme: UiTheme, { ground, edge }: Notice): ViewStyle => ({
   borderRadius: theme.spacing(SONNER.radiusUnits),
   borderWidth: SONNER.borderWidth,
-  borderColor: theme.palette.divider,
-  backgroundColor: theme.palette.background.paper,
+  borderColor: edge,
+  backgroundColor: ground,
   boxShadow: SONNER_MUI.shadow,
 });
 
@@ -50,25 +44,14 @@ const paperStyle = (theme: UiTheme): ViewStyle => ({
  * readable only over its blur, a device has no backdrop filter, and a
  * see-through toast is a defect (ADR 0128).
  */
-function variantStyle(theme: UiTheme, variant: SonnerVariant): ViewStyle {
-  const primary = theme.palette.primary.main;
-  switch (variant) {
-    case 'glass':
-      return { ...paperStyle(theme), borderColor: alpha(primary, SONNER_GLASS.borderAlpha) };
-    case 'minimal':
-      return {
-        backgroundColor: theme.palette.background.default,
-        borderLeftWidth: SONNER_MINIMAL.barWidth,
-        borderLeftColor: primary,
-      };
-    default:
-      return paperStyle(theme);
-  }
-}
+const variantStyle = (theme: UiTheme, variant: SonnerVariant, notice: Notice): ViewStyle =>
+  variant === 'minimal'
+    ? { backgroundColor: notice.ground, borderLeftWidth: SONNER_MINIMAL.barWidth, borderLeftColor: theme.palette.primary.main }
+    : paperStyle(theme, notice);
 
 /** The toast. Across a phone it takes the width it is given; from `sm` it is 356 to 400. */
-export const sonnerRootStyle = (theme: UiTheme, variant: SonnerVariant, compact: boolean): ViewStyle => ({
-  ...variantStyle(theme, variant),
+export const sonnerRootStyle = (theme: UiTheme, variant: SonnerVariant, notice: Notice, compact: boolean): ViewStyle => ({
+  ...variantStyle(theme, variant, notice),
   flexDirection: 'row',
   alignItems: 'flex-start',
   gap: theme.spacing(SONNER.gapUnits),
@@ -78,20 +61,20 @@ export const sonnerRootStyle = (theme: UiTheme, variant: SonnerVariant, compact:
 });
 
 /** A caller's own icon, when it is text. */
-export const iconTextStyle = (theme: UiTheme): TextStyle => ({
+export const iconTextStyle = (theme: UiTheme, { inks }: Notice): TextStyle => ({
   ...muiTypeStyle(theme, 'body2'),
-  color: theme.palette.text.primary,
+  color: inks.rest.word,
 });
 
-export const titleStyle = (theme: UiTheme, important: boolean): TextStyle => ({
+export const titleStyle = (theme: UiTheme, { inks }: Notice, important: boolean): TextStyle => ({
   ...muiTypeStyle(theme, 'body2'),
   fontWeight: `${important ? SONNER_TEXT.importantWeight : SONNER_TEXT.titleWeight}`,
-  color: theme.palette.text.primary,
+  color: inks.rest.word,
 });
 
-export const descriptionStyle = (theme: UiTheme): TextStyle => ({
+export const descriptionStyle = (theme: UiTheme, { inks }: Notice): TextStyle => ({
   ...muiTypeStyle(theme, 'body2', SONNER_TEXT.descriptionSize),
-  color: theme.palette.text.secondary,
+  color: inks.rest.quiet,
 });
 
 /** Twice the web's gap between two rows of buttons, so the touch areas around them do not meet. */
@@ -108,7 +91,7 @@ export const actionsStyle = (theme: UiTheme): ViewStyle => ({
  * them here. The shadow needs the button's overflow visible, because a view
  * clips its own shadow otherwise.
  */
-export function actionButtonStyle(theme: UiTheme, variant: 'solid' | 'outline'): ViewStyle {
+export function actionButtonStyle(theme: UiTheme, variant: 'solid' | 'outline', notice: Notice): ViewStyle {
   const paddingVertical = theme.spacing(SONNER_ACTIONS.paddingVerticalUnits);
   return {
     maxWidth: '100%',
@@ -117,28 +100,28 @@ export function actionButtonStyle(theme: UiTheme, variant: 'solid' | 'outline'):
     paddingHorizontal: theme.spacing(SONNER_ACTIONS.paddingHorizontalUnits),
     ...(variant === 'solid'
       ? { boxShadow: SONNER_MUI.buttonShadow, overflow: 'visible' }
-      : { borderColor: alpha(theme.palette.primary.main, SONNER_MUI.buttonOutlineAlpha) }),
+      : { borderColor: labelOnNotice(theme, theme.palette.primary.main, notice).border }),
   };
 }
 
 /** The label as the house `Button` sets its own at `xs`, whose one line would cut a long one. */
-export const actionLabelStyle = (theme: UiTheme, variant: 'solid' | 'outline'): TextStyle => ({
+export const actionLabelStyle = (theme: UiTheme, variant: 'solid' | 'outline', notice: Notice): TextStyle => ({
   fontFamily: theme.typography.fontFamily,
   fontSize: BUTTON_SIZES.xs.fontSize,
   lineHeight: BUTTON_SIZES.xs.fontSize * BUTTON_LINE_HEIGHT,
   fontWeight: `${BUTTON_FONT_WEIGHT}`,
-  ...paintFor(theme, variant, 'primary', buttonPalette(theme, 'primary'), false).label,
+  color: (variant === 'solid' ? solidOnNotice(theme, theme.palette.primary) : labelOnNotice(theme, theme.palette.primary.main, notice)).ink,
 });
 
 /** The "+N more" line. On paper, not bare as on the web: bare, it is written over the page's own words. */
 export const moreStyle = (theme: UiTheme): ViewStyle => ({
-  ...paperStyle(theme),
+  ...paperStyle(theme, sonnerPaint(theme, 'default')),
   padding: theme.spacing(SONNER_MORE.paddingUnits),
   pointerEvents: 'none',
 });
 
 export const moreTextStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'body2', SONNER_MORE.fontSize),
-  color: theme.palette.text.secondary,
+  color: sonnerPaint(theme, 'default').inks.rest.quiet,
   textAlign: 'center',
 });

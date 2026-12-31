@@ -2,15 +2,16 @@ import Error from '@mui/icons-material/Error';
 import Info from '@mui/icons-material/Info';
 import CheckCircle from '@mui/icons-material/CheckCircle';
 import Warning from '@mui/icons-material/Warning';
-import { alpha, darken, keyframes, lighten } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { sheen, softNeutral } from '../../../tokens/ink';
+import { softNeutral } from '../../../tokens/ink';
+import { type Notice, sweepImage } from '../../../tokens/notice';
 
 import type { AlertVariant } from './Alert.base';
-import { gradientLook } from './Alert.gradient';
 import { VARIANT_ICON } from './Alert.helpers';
+import { ALERT_CLOSE_CLASS } from './Alert.ink';
 import {
   ACTION_SLOT,
   ALERT_EASING,
@@ -22,14 +23,13 @@ import {
   GLOW,
   GRADIENT,
   ICON_SLOT,
+  FOCUS,
   MESSAGE_BUTTON,
   MESSAGE_FONT_SIZE,
   MESSAGE_GAP_UNITS,
   MESSAGE_LINE_HEIGHT,
   PULSE,
   seconds,
-  semanticEdgeAlpha,
-  SEMANTIC_SURFACE,
   SEMANTIC_VARIANTS,
 } from './Alert.metrics';
 import type { IconName } from '../../../icons/Icon.types';
@@ -146,7 +146,7 @@ export const getVariantIcon = (variant: string): React.ReactNode => {
  */
 export const alertLayoutStyles = (
   theme: Theme,
-  colorPalette: AlertPalette,
+  { line }: Pick<Notice, 'line'>,
 ): CSSObject => ({
   // ROOM TO READ.
   //
@@ -189,7 +189,7 @@ export const alertLayoutStyles = (
     // in the same hue, while a `ghost` gains the whole affordance.
     '.MuiButton-root': {
       marginTop: theme.spacing(MESSAGE_BUTTON.marginTopUnits),
-      border: `1px solid ${alpha(colorPalette.main, MESSAGE_BUTTON.borderAlpha)}`,
+      border: `1px solid ${line}`,
     },
   },
 
@@ -202,6 +202,8 @@ export const alertLayoutStyles = (
     alignSelf: 'flex-start',
     marginRight: theme.spacing(ICON_SLOT.marginRightUnits),
     paddingTop: theme.spacing(ICON_SLOT.paddingTopUnits),
+    // MUI fades the slot to 0.9. The fade is in the mark's own colour, where the theme's number is asked of it.
+    opacity: 1,
     // No `animation`: on the web the icon arrives with its alert and stays
     // still. A spin was declared here once and never ran, so turning it on
     // would set every host's alert icon rotating on mount (FUT-7302). The
@@ -252,41 +254,23 @@ export const alertLayoutStyles = (
  * The border keeps an alpha — it is a hairline over the tint it belongs to, so
  * translucency there costs nothing and lets the edge follow the fill.
  *
- * The ratios live in `Alert.metrics.ts` (`SEMANTIC_SURFACE`), where the
- * native renderer reads the same three through the same colour arithmetic.
+ * The arithmetic is `tokens/notice.ts`, which both renderers read, and which
+ * moves an ink on where the recipe falls under the theme's number (FUT-8233).
  */
-const semanticSurface = (theme: Theme, colorPalette: AlertPalette): CSSObject => {
-  const dark = theme.palette.mode === 'dark';
-  const fill = dark
-    ? darken(colorPalette.main, SEMANTIC_SURFACE.tint.dark)
-    : lighten(colorPalette.main, SEMANTIC_SURFACE.tint.light);
-  const edge = dark ? semanticEdgeAlpha(colorPalette.main, fill, theme.palette.background.paper) : SEMANTIC_SURFACE.borderAlpha;
-  return {
-    backgroundColor: fill,
-    color: dark
-      ? lighten(colorPalette.main, SEMANTIC_SURFACE.ink)
-      : darken(colorPalette.main, SEMANTIC_SURFACE.ink),
-    border: `1px solid ${alpha(colorPalette.main, edge)}`,
-    '.MuiAlert-icon': {
-      color: colorPalette.main,
-    },
-  };
-};
+const semanticSurface = ({ ground, edge }: Notice): CSSObject => ({
+  backgroundColor: ground,
+  border: `1px solid ${edge}`,
+});
 
-/** `gradient`: both ends and the ink derived from the host's hue to hold 4.5:1 (FUT-4516, `Alert.gradient.ts`). */
-const gradientStyles = (theme: Theme, colorPalette: AlertPalette): CSSObject => {
-  const { ink, from, to } = gradientLook(theme, colorPalette);
+/** `gradient`: both ends and the ink derived from the host's hue to hold the theme's number (FUT-4516, `tokens/notice-gradient.ts`). */
+const gradientStyles = ({ sweep, shimmer }: Notice): CSSObject => {
   return {
-    background: `linear-gradient(${GRADIENT.angleDeg}deg, ${alpha(from, GRADIENT.stopAlpha)}, ${alpha(to, GRADIENT.stopAlpha)})`,
-    color: ink,
+    background: sweepImage(GRADIENT.angleDeg, sweep ?? []),
     border: 'none',
     position: 'relative',
     overflow: 'hidden',
     // UNDER the ink (FUT-4516): unstacked the `::before` lay over the words (3.8:1); isolated, its -1 stays behind them.
     isolation: 'isolate',
-    '.MuiAlert-icon': {
-      color: ink,
-    },
     '&::before': {
       content: '""',
       zIndex: -1,
@@ -295,7 +279,7 @@ const gradientStyles = (theme: Theme, colorPalette: AlertPalette): CSSObject => 
       left: 0,
       width: '100%',
       height: '100%',
-      background: `linear-gradient(90deg, transparent, ${sheen(theme, GRADIENT.shimmerAlpha)}, transparent)`,
+      background: sweepImage(90, ['transparent', shimmer, 'transparent']),
       animation: `${shimmerAnimation()} ${seconds(GRADIENT.shimmerMs)} infinite`,
       '@media (prefers-reduced-motion: reduce)': { display: 'none' },
     },
@@ -310,11 +294,11 @@ const gradientStyles = (theme: Theme, colorPalette: AlertPalette): CSSObject => 
 export const alertVariantStyles = (
   theme: Theme,
   customVariant: string | undefined,
-  colorPalette: AlertPalette,
+  notice: Notice,
 ): CSSObject => ({
   ...(customVariant !== undefined &&
     SEMANTIC_VARIANTS.has(customVariant as AlertVariant) &&
-    semanticSurface(theme, colorPalette)),
+    semanticSurface(notice)),
 
   ...(customVariant === 'glass' && {
     // 85%, not 10%. This is the variant that is MEANT to be see-through, and it
@@ -322,14 +306,10 @@ export const alertVariantStyles = (
     // sit on, so `glass` was not frosted, it was a window. A frosted pane has to
     // be mostly pane — the backdrop should be legible AS texture behind the
     // text, never as competition with it.
-    backgroundColor: alpha(theme.palette.background.paper, GLASS.backgroundAlpha),
+    backgroundColor: notice.ground,
     backdropFilter: `blur(${rem(theme, GLASS.blur)}) saturate(${GLASS.saturatePercent}%)`,
     WebkitBackdropFilter: `blur(${rem(theme, GLASS.blur)}) saturate(${GLASS.saturatePercent}%)`,
-    border: `1px solid ${alpha(theme.palette.divider, GLASS.borderAlpha)}`,
-    color: theme.palette.text.primary,
-    '.MuiAlert-icon': {
-      color: theme.palette.primary.main,
-    },
+    border: `1px solid ${notice.edge}`,
     // Safari before 18 and Firefox with the filter disabled paint the declared
     // alpha with nothing blurred behind it — the see-through banner this is
     // fixing. There is no degraded frost to fall back to, so it falls back to an
@@ -339,20 +319,14 @@ export const alertVariantStyles = (
     },
   }),
 
-  ...(customVariant === 'gradient' && gradientStyles(theme, colorPalette)),
+  ...(customVariant === 'gradient' && gradientStyles(notice)),
 });
 
-/** The web's glow: a soft shadow of the hue and a touch of brightness. */
-const glowStyles = (theme: Theme, colorPalette: AlertPalette): CSSObject => ({
-  // No `!important`: the pointer states paint their tint as an INSET shadow on
-  // the same property, and compose this one alongside it rather than fighting
-  // it. `glowShadow` in `Alert.tsx` is the other half of that pair.
-  boxShadow: `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${alpha(colorPalette.main, GLOW.alpha)}`,
-  filter: `brightness(${GLOW.brightness})`,
-});
+/** The halo of a glowing alert. The brighter surface under it is the notice's own ground, so the words are not lit with it. */
+export const glowShadow = (theme: Theme, { glow }: Pick<Notice, 'glow'>): string => `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${glow}`;
 
-/** The web's pulse: a wash of the hue over the whole card, fading out every two seconds. */
-const pulseAfter = (theme: Theme, colorPalette: AlertPalette): CSSObject => ({
+/** The web's pulse: a wash of the hue over the whole card, fading out every two seconds, under the words. */
+const pulseAfter = (theme: Theme, { pulse }: Pick<Notice, 'pulse'>): CSSObject => ({
   content: '""',
   position: 'absolute',
   top: 0,
@@ -360,37 +334,33 @@ const pulseAfter = (theme: Theme, colorPalette: AlertPalette): CSSObject => ({
   right: 0,
   bottom: 0,
   borderRadius: 'inherit',
-  backgroundColor: colorPalette.main,
-  opacity: PULSE.alpha,
+  backgroundColor: pulse,
   animation: `${pulseAnimation(theme)} ${seconds(PULSE.ms)} infinite`,
   pointerEvents: 'none',
   zIndex: -1,
 });
 
-// glow and pulse combine into three distinct looks, so the combinations are
-// spelled out rather than layered — layering them would let the glow-only shadow
-// leak into the glow+pulse case. Declaration ORDER is kept as it has always
-// been, because emotion hashes the serialised block into the class name.
-export const alertEmphasisStyles = (
-  theme: Theme,
-  colorPalette: AlertPalette,
-  glow: boolean,
-  pulse: boolean,
-): CSSObject => ({
-  ...(glow && !pulse && glowStyles(theme, colorPalette)),
+export const alertEmphasisStyles = (theme: Theme, notice: Notice, glow: boolean, pulse: boolean): CSSObject => ({
+  // No `!important`: the pointer states paint their tint as an INSET shadow on
+  // the same property, and compose this one alongside it rather than fighting it.
+  ...(glow && { boxShadow: glowShadow(theme, notice) }),
+  ...(pulse && { position: 'relative', isolation: 'isolate', '&::after': pulseAfter(theme, notice) }),
+});
 
-  // Pulse animation
-  ...(pulse &&
-    !glow && {
-      position: 'relative',
-      '&::after': pulseAfter(theme, colorPalette),
-    }),
-
-  // Both glow and pulse
-  ...(glow &&
-    pulse && {
-      position: 'relative',
-      ...glowStyles(theme, colorPalette),
-      '&::after': pulseAfter(theme, colorPalette),
-    }),
+/**
+ * The close button's own states: the word's ink over a wash, and no geometry. It used to spin 90deg and grow
+ * 1.1, which drew the eye to the dismiss rather than to the message. The ink is the one held on the HOVERED
+ * alert, which a pointer on the button always is.
+ *
+ * The keyboard gets a REAL ring, on the keyboard-only selector. MUI's ButtonBase sets `outline: 0`, so with
+ * no rule here the button would have no visible focus at all. It is drawn in the ink held to be READ there.
+ */
+export const alertCloseStyles = (theme: Theme, { inks, controlWash }: Notice): CSSObject => ({
+  [`& .${ALERT_CLOSE_CLASS}`]: {
+    '&:hover, &:focus-visible': { color: inks.hover.control, backgroundColor: controlWash },
+    '&:focus-visible': {
+      outline: `${rem(theme, FOCUS.ringWidth)} solid currentColor`,
+      outlineOffset: rem(theme, FOCUS.offset),
+    },
+  },
 });

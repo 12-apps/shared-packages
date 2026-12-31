@@ -159,6 +159,8 @@ export interface PartPaint {
   fill?: boolean;
   /** What that {@link fill} is painted in (a gradient's stops), for the label of a control on it. */
   stops?: readonly string[];
+  /** Every opaque colour it paints under its words, where it knows them all, whatever lies around: each word, and a control's label, is calculated on them. */
+  own?: readonly string[];
   /** The see-through colour a part that is {@link off} lays there, for the label of a control on it: every other word keeps its ink. */
   wash?: string;
 }
@@ -176,6 +178,10 @@ const mixedOver = (theme: Glazed, ground: readonly string[], layers: Layers): re
 /** `theme` for what stands on see-through `layers` over the `fill` around: the inks as typed, and that mix to calculate on. */
 const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: Layers): T =>
   underGlass(layers.map((layer) => layer.join()).join('|'), () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: mixedOver(theme, fill, layers), as: theme.paintedOn?.as } }), theme) as T;
+
+/** `theme` for what stands on the `own` colours of a part: the inks as typed, and those colours to calculate on. */
+const onOwnGround = <T extends Glazed>(theme: T, own: readonly string[]): T =>
+  ownFills(`own ${own.join('|')}`, () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: own } }), theme) as T;
 
 /** What a part lets a fill through: the layers it states, or its see-through paper. */
 const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
@@ -195,7 +201,8 @@ const throughToFill = <T extends Glazed>(theme: T, paint: PartPaint): T | undefi
 
 /** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
 export const paintedBy = <T extends Glazed>(theme: T, paint: PartPaint): T => {
-  const { off, veil, fill, stops, wash } = paint;
+  const { off, veil, fill, stops, wash, own } = paint;
+  if (own) return onOwnGround(theme, own);
   if (fill) return onOwnFill(theme, stops);
   const overFill = throughToFill(theme, paint);
   if (overFill) return overFill;

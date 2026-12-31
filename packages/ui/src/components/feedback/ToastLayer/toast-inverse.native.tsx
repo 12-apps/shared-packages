@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
+import { inverseColors, inverseInks, turnedMode } from '../../../tokens/inverse';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { ownWords } from '../../../platform/words-around';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
