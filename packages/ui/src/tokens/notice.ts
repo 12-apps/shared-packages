@@ -2,7 +2,7 @@ import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, blend, darken, lighten, recomposeColor } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { paintedOver, rgbaValues } from './hold-contrast';
-import { inkFor, type InkTheme, plainSurfaces } from './ink-for';
+import { cardSurfaces, inkFor, type InkTheme } from './ink-for';
 import { deriveGradient, gradientBasis, type GradientModel, sweepPoints } from './notice-gradient';
 import { backOnPage, controlFill, isAsTyped } from './page-around';
 import { solidRole } from './palette-role';
@@ -133,10 +133,10 @@ const lit = (color: string, factor: number): string => {
   return recomposeColor(a < 1 ? { type: 'rgba', values: [...values, a] } : { type: 'rgb', values });
 };
 
-/** The opaque colours a notice stands on: the fill of the surface around, under its washes, or the page and its papers. */
+/** The opaque colours a notice stands on: the fill of the surface around, under its washes, or the page and its papers, a Card's lifted one by night included. */
 export const surroundings = (theme: NoticeTheme): readonly string[] => {
   const fill = isAsTyped(theme) ? controlFill(theme) : undefined;
-  const plain = fill?.length ? fill : plainSurfaces(theme);
+  const plain = fill?.length ? fill : cardSurfaces(theme);
   return (theme.washes ?? []).reduce<readonly string[]>((under, wash) => paintedOver([wash], under), plain.length > 0 ? plain : flatGrounds(theme));
 };
 
