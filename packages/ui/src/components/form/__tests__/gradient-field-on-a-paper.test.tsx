@@ -137,6 +137,17 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
     expect([written(':hover', 'background-clip', 'box'), written('.Mui-focused', 'background-clip', 'box')]).toEqual([box, box]);
   });
 
+  it('with a focused ring that stands out more on a dark page than its darker shade alone would', () => {
+    const theme = themeOf('dark');
+    render(<ThemeProvider theme={theme}>{drawField(field)}</ThemeProvider>);
+    const { primary, secondary, background } = theme.palette;
+    const [fillFrom = '', fillTo = '', ringFrom = '', ringTo = ''] = colours(written('.Mui-focused::before', 'background'));
+    for (const [fill, ring, shade] of [[fillFrom, ringFrom, primary.dark], [fillTo, ringTo, secondary.dark]] as const) {
+      expect(rgbaValues(ring)).toEqual(rgbaValues(shade));
+      expect(exactSeen(paintedOver([fill], [ring])[0] ?? '', background.default)).toBeGreaterThan(exactSeen(shade, background.default));
+    }
+  });
+
   it('but not while disabled', () => {
     render(<ThemeProvider theme={themeOf('light')}>{drawField(field, { disabled: true })}</ThemeProvider>);
     expect(drawnValue(root(), 'background-clip')).toBe('padding-box');

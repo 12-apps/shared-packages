@@ -205,6 +205,13 @@ export const gradientOnPaper = (theme: Theme): CSSObject => ({
   ...disabledGradient(theme),
 });
 
+/** The ring of a focused `gradient` field, a darker shade. On a dark page that alone would near the page, so the fill lies over it. */
+const focusedRing = (theme: Theme): string => {
+  const { mode, primary, secondary } = theme.palette;
+  const ring = roleGradient(INPUT_GRADIENT.angleDeg, primary.dark, secondary.dark);
+  return mode === 'dark' && !fillOf(theme) ? `${gradientFill(theme, 'focused')}, ${ring}` : ring;
+};
+
 /** The corner of what lies inside the border of a `gradient` field: the field's own would leave the fill showing past it. */
 const insideBorder = (theme: Theme): string => `calc(${fieldRadius(theme)}px - ${rem(theme, INPUT_GRADIENT.borderWidth)})`;
 
@@ -244,7 +251,7 @@ export const gradientStyles = (theme: Theme): CSSObject => ({
     backgroundImage: gradientFill(theme, 'focused'),
     ...(fillOf(theme) ? {} : { backgroundClip: 'border-box' }),
     '&::before': {
-      background: roleGradient(INPUT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
+      background: focusedRing(theme),
     },
   },
   ...disabledGradient(theme),
