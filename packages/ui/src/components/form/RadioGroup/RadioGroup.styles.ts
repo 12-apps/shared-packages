@@ -142,7 +142,7 @@ const cardBase = (theme: Theme, flags: SurfaceFlags, colours: RadioCardColours):
       left: '50%',
       width: selected ? '100%' : '0',
       height: selected ? '100%' : '0',
-      background: `radial-gradient(circle, ${colours.grown} 0%, transparent 70%)`,
+      background: colours.wash,
       transform: 'translate(-50%, -50%)',
       transition: 'all 0.5s ease',
       borderRadius: '50%',
@@ -197,8 +197,8 @@ export const radioCardSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${colours.pane}`,
     }),
-    ...(colours.sweep && {
-      background: `linear-gradient(135deg, ${colours.sweep.join(', ')})`,
+    ...(colours.image && {
+      background: colours.image,
       borderColor: colours.edge,
     }),
     ...(glow &&
@@ -283,8 +283,8 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${colours.pane}`,
     }),
-    ...(colours.sweep && {
-      background: `linear-gradient(135deg, ${colours.sweep.join(', ')})`,
+    ...(colours.image && {
+      background: colours.image,
       border: 'none',
     }),
   };

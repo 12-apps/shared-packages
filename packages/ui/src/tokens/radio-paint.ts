@@ -36,6 +36,8 @@ export const RADIO_WASH = {
 const HALO = { card: 0.2, chosenCard: 0.4, shadow: 0.05 } as const;
 const NOTHING = 'transparent';
 
+/** A `gradient` as it is painted, from corner to corner. */
+const swept = (stops: readonly string[]): string => `linear-gradient(135deg, ${stops.join(', ')})`;
 const unique = (colours: readonly string[]): string[] => [...new Set(colours)];
 /** `under`, and what each of `washes` laid in turn makes of all of it. */
 const washed = (under: readonly string[], ...washes: readonly string[]): string[] =>
@@ -165,8 +167,10 @@ export interface RadioCardColours {
   hover: string;
   /** The two ends of a chosen `gradient`. */
   sweep?: readonly [string, string];
-  /** What grows from the centre of a roomy card. */
+  image?: string;
+  /** What grows from the centre of a roomy card, and its paint there. */
   grown: string;
+  wash: string;
   /** The line round a chosen card, one under a pointer, and the keyboard's ring. */
   edge: string;
   pane: string;
@@ -236,6 +240,8 @@ const cardOf = (theme: RadioTheme, request: CardRequest): RadioCardColours => {
   const off = disabledInk(theme, { on: rest });
   return {
     ...painted,
+    image: painted.sweep && swept(painted.sweep),
+    wash: `radial-gradient(circle, ${grown} 0%, transparent 70%)`,
     // Paper is told from what lies around it, where the keyboard's ring is drawn too.
     edge: inksOn(theme, washed(surroundings(theme), ...(seesThrough(request) ? [ground] : []))).line(main),
     pane: alpha(divider, RADIO_WASH.paneEdge),
@@ -280,6 +286,7 @@ export interface PillRequest extends ControlRole {
 
 export interface RadioPillColours extends RadioPartColours {
   sweep?: readonly [string, string];
+  image?: string;
   /** The hairline of a `glass` one. */
   pane: string;
 }
@@ -313,6 +320,7 @@ const pillOf = (theme: RadioTheme, request: PillRequest): RadioPillColours => {
     halo: alpha(role.main, HALO.card),
     press: pointed.press,
     sweep,
+    image: sweep && swept(sweep),
     pane: radioPane(theme).edge,
   };
 };

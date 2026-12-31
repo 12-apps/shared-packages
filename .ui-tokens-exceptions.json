@@ -594,7 +594,6 @@
   "packages/ui/src/components/form/PickerSheet/PickerSheet.styles.ts — colour-mix ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/PickerSheet/PickerSheet.styles.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/PickerSheet/PickerSheet.styles.ts — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/RadioGroup/RadioGroup.styles.ts — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RichTextEditor/RichTextEditor.inks.ts — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RichTextEditor/RichTextEditor.inks.ts — contrast-call ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RichTextEditor/RichTextEditor.inks.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
