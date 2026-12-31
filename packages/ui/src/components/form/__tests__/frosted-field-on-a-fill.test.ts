@@ -18,8 +18,9 @@ import { muiFilledStyles, muiFilledTint } from '../focused-label';
 import { fieldWordStyles, frostedMenuStyles, paintsOf } from '../frosted-field';
 import { frostedCorners, frostedPaper } from '../frosted-paper';
 import { fieldLook } from '../Input/Input.look.native';
-import { gradientStops } from '../Input/Input.metrics';
-import { fieldPaints } from '../Input/Input.styles';
+import { disabledGround, gradientStops } from '../Input/Input.metrics';
+import { fieldPaints, fieldTints, placeholderStyles } from '../Input/Input.styles';
+import { underlineStyles } from '../Input/Input.underline';
 import { countryWash, countryWords, paintedAs } from '../PhoneInput/PhoneInput.look';
 
 const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818CF8', '#0F766E', '#B91C1C', '#F59E0B', '#7C3AED', '#0284C7', '#4B5563', '#EA580C', '#111827', '#84CC16'];
@@ -148,6 +149,52 @@ describe.each(AT)('by $mode at $text', (at) => {
       const words = countryWords(theme, field)['.MuiInputBase-root:not(.Mui-disabled) &'] as { color: string };
       const own = Math.max(...Object.values(ABSOLUTE_INK).map((ink) => least(ink, over(page))));
       expect(least(words.color, over(theme)), name).toBeGreaterThanOrEqual(Math.min(at.text, own) - 0.005);
+    }
+  });
+});
+
+/** The two fields with an underline, and what each paints in its states. */
+const UNDERLINED = {
+  Input: (theme: Theme): string[][] => STATES.map((state) => [...fieldTints(theme, 'filled', state)]),
+  'phone or address': FIELDS.filled,
+};
+type Lines = Record<string, { borderBottomColor?: string } | undefined>;
+const linesOf = (theme: Theme, field: keyof typeof UNDERLINED): Lines => {
+  if (field === 'phone or address') return (Object.assign({}, ...fieldWordStyles(theme, 'filled').slice(1)) as Record<string, Lines>)['& .MuiFilledInput-root'] ?? {};
+  const [rest = [], hover = [], focused = []] = UNDERLINED.Input(theme);
+  return underlineStyles(theme, { tints: (state) => ({ rest, hover, focused })[state], disabled: disabledGround(theme, 'filled') }) as Lines;
+};
+const LINES = { rest: '&::before', hover: '&:hover:not(.Mui-disabled, .Mui-error)::before', focused: '&::after' };
+/** What each line reads against the fill and against the field. */
+const readLines = (theme: Theme, field: keyof typeof UNDERLINED, fill: string): [string, number][] => {
+  const lines = linesOf(theme, field);
+  const drawn = UNDERLINED[field](theme);
+  const read = (key: string, tints: string[]): number => least(lines[key]?.borderBottomColor ?? '', [fill, ...paintedOver(tints, [fill])]);
+  return [...STATES.map((state, i): [string, number] => [state, read(LINES[state], drawn[i] ?? [])]), ['error', read('&.Mui-error::before, &.Mui-error::after', drawn.flat())]];
+};
+
+describe.each(AT.flatMap((at) => (['Input', 'phone or address'] as const).map((field) => ({ ...at, field }))))('the underline of a filled $field, by $mode at $text', ({ field, ...at }) => {
+  it('stands out on the fill and on the field in each state', () => {
+    for (const { name, fill, theme } of boxes(at)) {
+      for (const [state, ratio] of readLines(theme, field, fill)) expect(ratio, `${name} ${state}`).toBeGreaterThanOrEqual(2.995);
+    }
+  });
+
+  it('is left to MUI on the page', () => {
+    for (const { page } of boxes(at)) expect(linesOf(page, field)).toEqual({});
+  });
+});
+
+describe.each(AT)('the icon beside the value of a field nobody disabled, by $mode at $text', (at) => {
+  const ICONS = ['& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root', '& .MuiInputAdornment-root > .MuiIconButton-root:not(.Mui-disabled, [class*="MuiIconButton-color"]), & .MuiAutocomplete-clearIndicator:not(.Mui-disabled)'];
+
+  it.each(['frosted', 'filled', 'glass', 'gradient'] as const)('stands out on what a %s field paints, and is the one of the theme on the page', (field) => {
+    for (const { name, fill, page, theme } of boxes(at)) {
+      const paints = (one: Theme) => (field === 'glass' || field === 'gradient' ? fieldPaints(one, field) : paintsOf(one, field));
+      for (const icon of ICONS) expect(placeholderStyles(page, paints(page)), name).not.toHaveProperty([icon]);
+      const written = placeholderStyles(theme, paints(theme)) as Record<string, { color?: string } | undefined>;
+      const under = paints(theme).reduce<readonly string[]>((below, layer) => paintedOver([layer].flat(), below), [fill]);
+      for (const icon of ICONS) expect(least(written[icon]?.color ?? theme.palette.action.active, under), `${name} ${icon}`).toBeGreaterThanOrEqual(2.995);
     }
   });
 });

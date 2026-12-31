@@ -15,6 +15,7 @@ import {
   disabledWordStyles,
   errorWordStyles,
   fieldPaints,
+  fieldTints,
   glowStyles,
   inputBaseStyles,
   inputRadiusStyles,
@@ -28,6 +29,7 @@ import {
   type ValueType,
 } from './Input.styles';
 import type { InputProps, InputVariant } from './Input.types';
+import { underlineStyles } from './Input.underline';
 import { LabelledFieldContext } from '../FieldLabel';
 import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
@@ -73,7 +75,10 @@ function styledField(TextField: TextFieldSlimComponent) {
 
     ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme, variant),
-    '& .MuiFilledInput-root': filledStyles(theme),
+    '& .MuiFilledInput-root': {
+      ...filledStyles(theme),
+      ...underlineStyles(theme, { tints: (state) => fieldTints(theme, 'filled', state), disabled: disabledGround(theme, 'filled') }),
+    },
     ...placeholderStyles(theme, fieldPaints(theme, variant), floating),
     ...errorWordStyles(theme, fieldPaints(theme, variant), floating),
     ...disabledWordStyles(theme, disabledGround(theme, variant), floating),

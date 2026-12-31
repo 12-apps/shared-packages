@@ -25,7 +25,7 @@ const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818C
 const FIELDS = {
   glass: { ground: (theme: Theme) => disabledGround(theme, 'glass'), written: (theme: Theme) => inputBaseStyles(theme, 'glass') },
   filled: { ground: (theme: Theme) => disabledGround(theme, 'filled'), written: (theme: Theme) => filledStyles(theme) },
-  gradient: { ground: (theme: Theme) => disabledGround(theme, 'gradient'), written: (theme: Theme): CSSObject => ({ background: gradientFill(theme, 'rest'), ...disabledGradient(theme) }) },
+  gradient: { ground: (theme: Theme) => disabledGround(theme, 'gradient'), written: (theme: Theme): CSSObject => ({ backgroundImage: gradientFill(theme, 'rest'), ...disabledGradient(theme) }) },
   frosted: { ground: (theme: Theme) => disabledGroundOf(theme, 'frosted'), written: (theme: Theme) => frostedFieldStyles(theme)['& .MuiOutlinedInput-root'] as CSSObject },
   'mui-filled': { ground: (theme: Theme) => disabledGroundOf(theme, 'filled'), written: (theme: Theme) => (muiFilledStyles(theme)['& .MuiFilledInput-root'] ?? {}) as CSSObject },
 };
@@ -33,7 +33,10 @@ const CASES = (['light', 'dark'] as const).flatMap((mode) =>
   [4.5, 7].flatMap((text) => (['glass', 'filled', 'gradient', 'frosted', 'mui-filled'] as const).map((field) => ({ mode, text, field }))));
 
 /** The fills on which some disabled ink would read lower on the given tint: there the field keeps the theme's own. */
-const KEEP: Record<string, string[]> = { 'dark 7 frosted': ['#818CF8 on #818CF8'] };
+const KEEP: Record<string, string[]> = {
+  'dark 7 frosted': ['#818CF8 on #818CF8'],
+  'dark 7 gradient': ['#0F766E on #0F766E', '#B91C1C on #B91C1C', '#7C3AED on #7C3AED'],
+};
 
 const boxes = ({ mode, text }: Omit<(typeof CASES)[number], 'field'>) =>
   PRIMARIES.flatMap((primary) => {
@@ -80,7 +83,7 @@ describe.each(CASES)('a disabled $field field inside a filled Box, by $mode at $
     expect(kept).toEqual(KEEP[`${at.mode} ${at.text} ${field}`] ?? []);
     for (const one of gaveWay) {
       const [disabled, rest] = [written(one.theme)['&.Mui-disabled'], written(one.theme)] as Record<string, string>[];
-      expect(disabled?.background ?? disabled?.backgroundColor, one.name).toBe(rest?.background ?? rest?.backgroundColor);
+      expect(disabled?.backgroundImage ?? disabled?.backgroundColor, one.name).toBe(rest?.backgroundImage ?? rest?.backgroundColor);
     }
   });
 
@@ -89,6 +92,8 @@ describe.each(CASES)('a disabled $field field inside a filled Box, by $mode at $
       for (const { part, own, drawn, at: as, straddles } of inksOf(theme, on)) {
         const number = as === 'mark' ? 3 : at.text;
         expect(least(drawn, paintedOver(disabledFieldTints(theme, on), [fill])), `${name} ${part}`).toBeGreaterThanOrEqual(Math.min(number, least(own, paintedOver(on.own, [fill]))));
+        const [before, now] = [paintedOver(on.own, [fill]), paintedOver(disabledFieldTints(theme, on), [fill])];
+        now.forEach((stop, at) => expect(least(drawn, [stop]), `${name} ${part} at stop ${at}`).toBeGreaterThanOrEqual(Math.min(number, least(own, before.slice(at, at + 1))) - 0.005));
         if (straddles) expect(least(drawn, [fill]), `${name} ${part} on the fill`).toBeGreaterThanOrEqual(Math.min(number, least(own, [fill])) - 0.005);
       }
     }

@@ -126,17 +126,19 @@ const StrengthLabel = styled(Chip, {
     isolation: 'isolate',
     background: 'none',
     color: paint.word,
-    border: `1px solid ${paint.line}`,
+    border: '1px solid transparent',
     fontWeight: PILL.fontWeight,
     '&::before': {
       content: '""',
       position: 'absolute',
-      inset: 0,
+      inset: '-1px',
       zIndex: -1,
       borderRadius: 'inherit',
       background: paint.wash,
       animation: animated ? `${pulseAnimation} ${MOTION.pulseMs / 1000}s ease infinite` : 'none',
     },
+    // The line lies over the tint: the border of the pill itself would be under it.
+    '&::after': { content: '""', position: 'absolute', inset: '-1px', borderRadius: 'inherit', border: `1px solid ${paint.line}`, pointerEvents: 'none' },
     '& .MuiChip-icon': { color: theme.palette.text.secondary },
   };
 });

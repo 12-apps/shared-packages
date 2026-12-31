@@ -37,7 +37,10 @@ const readingAsBefore = (theme: InkTheme, ink: string, ground: DisabledGround, {
       const min = resolveContrast(theme.contrast)[as];
       const floorOn = (under: readonly string[]): number => Math.min(min, worstRatio(ink, under, min));
       const around = groundPainted(theme);
-      const halves = [{ under: paintedOver(ground.given, around), floor: floorOn(paintedOver(ground.own, around)) * PIXELS }, ...(straddles ? [{ under: around, floor: floorOn(around) }] : [])];
+      const [before, now] = [paintedOver(ground.own, around), paintedOver(ground.given, around)];
+      // Stop by stop: a word over the better end of a gradient would lose there what the other end never had.
+      const stops = before.length === now.length ? now.map((under, stop) => ({ under: [under], floor: floorOn(before.slice(stop, stop + 1)) * PIXELS })) : [];
+      const halves = [{ under: now, floor: floorOn(before) * PIXELS }, ...stops, ...(straddles ? [{ under: around, floor: floorOn(around) }] : [])];
       /** 1 where `shade` reads all it has to on each half. */
       const kept = (shade: string): number => Math.min(...halves.map(({ under, floor }) => worstRatio(shade, under, min) / floor));
       const near = stepUntilHeld(ink, kept, 1, ABSOLUTE_INK);

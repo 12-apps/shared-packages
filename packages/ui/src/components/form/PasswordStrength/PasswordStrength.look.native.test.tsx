@@ -135,7 +135,7 @@ describe('PasswordStrength (native): the look of the heading', () => {
       'border-top-width': '1px',
       ...round(16),
     });
-    expectLook(pill().children[1], { 'margin-left': '4px', 'margin-right': '-4px' });
+    expectLook(pill().children[0], { 'margin-left': '4px', 'margin-right': '-4px' });
     expectType(within(pill()).getByText(copy.bands.weak), { 'font-size': '13px', 'line-height': '20.02px' }, {
       'letter-spacing': '0px',
       'padding-left': '8px',
