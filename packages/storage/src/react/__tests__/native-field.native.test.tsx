@@ -21,6 +21,9 @@ const pressPicker = async (): Promise<void> => {
 const previewSource = (): string | null =>
   screen.queryByTestId(`${FIELD}-preview`)?.querySelector('img')?.getAttribute('src') ?? null;
 const alertText = (): string => screen.getByTestId(`${FIELD}-error`).textContent ?? '';
+/** The field's preview, remove control or error is not on screen (or is gone by now). */
+const gone = (part: 'preview' | 'remove' | 'error'): Promise<void> =>
+  waitFor(() => expect(screen.queryByTestId(`${FIELD}-${part}`)).toBeNull());
 
 function mount(options: { pick: ReturnType<typeof picks>; maxBytes?: number; previewUrl?: string }) {
   const requests = deviceRequests();
@@ -43,14 +46,14 @@ afterEach(() => {
 });
 
 describe('the image field on a device', () => {
-  it('draws the picker alone when nothing is picked, with no file input behind it', () => {
+  it('draws the picker alone when nothing is picked, with no file input behind it', async () => {
     const { view, made } = mount({ pick: picks([PHOTO]) });
 
     expect(picker().textContent).toContain(LABELS.label);
-    expect(screen.queryByTestId(`${FIELD}-preview`)).toBeNull();
-    expect(screen.queryByTestId(`${FIELD}-remove`)).toBeNull();
-    expect(screen.queryByTestId(`${FIELD}-error`)).toBeNull();
-    expect(view.container.querySelector('input')).toBeNull();
+    await gone('preview');
+    await gone('remove');
+    await gone('error');
+    expect(view.container.querySelectorAll('input')).toHaveLength(0);
     expect(made).toHaveLength(0);
   });
 
@@ -99,7 +102,7 @@ describe('the image field on a device', () => {
     await pressPicker();
 
     expect(previewSource()).toBe('https://cdn.test/saved.webp');
-    expect(screen.queryByTestId(`${FIELD}-error`)).toBeNull();
+    await gone('error');
     expect(read).toEqual([]);
     expect(made).toHaveLength(0);
     expect(changes).toEqual([]);
@@ -112,7 +115,7 @@ describe('the image field on a device', () => {
     await pressPicker();
 
     await waitFor(() => expect(view.container.textContent).toContain('Permita o acesso às fotos.'));
-    expect(screen.queryByTestId(`${FIELD}-preview`)).toBeNull();
+    await gone('preview');
     expect(made).toHaveLength(0);
   });
 
@@ -138,12 +141,12 @@ describe('the image field on a device', () => {
     await waitFor(() => expect(made).toHaveLength(1));
     await act(async () => request(0).drop());
     await waitFor(() => expect(alertText()).toBe(MESSAGES.transport));
-    expect(screen.queryByTestId(`${FIELD}-preview`)).toBeNull();
+    await gone('preview');
 
     // Retry: the same control, pressed again.
     await pressPicker();
     await waitFor(() => expect(made).toHaveLength(2));
-    expect(screen.queryByTestId(`${FIELD}-error`)).toBeNull();
+    await gone('error');
     await act(async () => request(1).accept());
 
     await waitFor(() => expect(changes).toEqual([KEY]));
@@ -160,7 +163,7 @@ describe('the image field on a device', () => {
     await waitFor(() =>
       expect(alertText()).toBe(MESSAGES.unsupported_content_type_upfront({ contentType: 'application/pdf' })),
     );
-    expect(screen.queryByTestId(`${FIELD}-preview`)).toBeNull();
+    await gone('preview');
     expect(made).toHaveLength(0);
   });
 
@@ -198,7 +201,7 @@ describe('the image field on a device', () => {
     await pressPicker();
 
     await waitFor(() => expect(alertText()).toBe(MESSAGES.upload_failed));
-    expect(screen.queryByTestId(`${FIELD}-preview`)).toBeNull();
+    await gone('preview');
     expect(made).toHaveLength(0);
   });
 
@@ -221,26 +224,21 @@ describe('the image field on a device', () => {
 
     fireEvent.click(screen.getByTestId(`${FIELD}-remove`));
 
-    expect(screen.queryByTestId(`${FIELD}-preview`)).toBeNull();
-    expect(screen.queryByTestId(`${FIELD}-remove`)).toBeNull();
+    await gone('preview');
+    await gone('remove');
     expect(changes).toEqual([KEY, KEY, null]);
   });
 
   it('draws the whole upload page, and the stored key under the field', async () => {
     stubDeviceFiles({ [PHOTO.uri]: 640 });
-    const requests = deviceRequests();
-    const storage = createWebStorage({
-      apiBase: '/api',
-      messages: () => MESSAGES,
-      pickFiles: picks([PHOTO]),
-      xhrFactory: requests.xhrFactory,
-    });
+    const { made, request, xhrFactory } = deviceRequests();
+    const storage = createWebStorage({ apiBase: '/api', messages: () => MESSAGES, pickFiles: picks([PHOTO]), xhrFactory });
     render(<storage.page />);
 
     expect(screen.getByTestId('storage-upload-page').textContent).toContain(MESSAGES.pageTitle);
     await pressPicker();
-    await waitFor(() => expect(requests.made).toHaveLength(1));
-    await act(async () => requests.request(0).accept());
+    await waitFor(() => expect(made).toHaveLength(1));
+    await act(async () => request(0).accept());
 
     await waitFor(() => expect(screen.getByTestId(`${FIELD}-key`).textContent).toBe(KEY));
   });

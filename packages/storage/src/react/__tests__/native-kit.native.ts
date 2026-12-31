@@ -27,12 +27,12 @@ export const photo = (name: string, over: Partial<PickedFile> = {}): PickedFile 
 
 /** A picker that answers with each of `answers` in turn, the last one again after that. */
 export function picks(...answers: (readonly PickedFile[] | null | Error)[]): ReturnType<typeof vi.fn<PickFiles>> {
-  let call = 0;
-  return vi.fn<PickFiles>(() => {
-    const answer = answers[Math.min(call, answers.length - 1)];
-    call += 1;
+  const picker: ReturnType<typeof vi.fn<PickFiles>> = vi.fn<PickFiles>(() => {
+    // The call being answered is already counted.
+    const answer = answers[Math.min(picker.mock.calls.length, answers.length) - 1];
     return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
   });
+  return picker;
 }
 
 /**
@@ -50,6 +50,15 @@ export function stubDeviceFiles(sizes: Record<string, number>, types: Record<str
     return Promise.resolve({ blob: () => Promise.resolve(body) } as Response);
   });
   return read;
+}
+
+/** A host shrinking that answers only when released, so a case can look at the wait. */
+export function heldShrinking(answer: PickedFile): { shrinkImage: () => Promise<PickedFile>; release: () => void } {
+  const waiting: (() => void)[] = [];
+  return {
+    shrinkImage: vi.fn(() => new Promise<PickedFile>((resolve) => waiting.push(() => resolve(answer)))),
+    release: () => waiting.forEach((answerNow) => answerNow()),
+  };
 }
 
 type Handler = ((event: { loaded: number; total: number; lengthComputable: boolean }) => void) | null;

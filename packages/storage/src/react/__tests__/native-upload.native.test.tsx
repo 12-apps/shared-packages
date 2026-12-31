@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CATALOG_IMAGE_PROFILE, optimizeImage, resetWebpSupportProbe } from '../index';
 import { resetMeasuredUploadRate } from '../upload-progress';
 import { useUpload, type UseUploadConfig } from '../use-upload';
-import { deviceRequests, KEY, MESSAGES, PHOTO, photo, stubDeviceFiles } from './native-kit.native';
+import { deviceRequests, heldShrinking, KEY, MESSAGES, PHOTO, photo, stubDeviceFiles } from './native-kit.native';
 
 /**
  * The upload as a device runs it: the same request, progress and refusals as
@@ -26,11 +26,11 @@ function mount(extra: Partial<UseUploadConfig> = {}) {
  * upload to end.
  */
 async function start(now: () => ReturnType<typeof useUpload>, file = PHOTO, options?: { optimize?: boolean }) {
-  let result: Promise<string | null> = Promise.resolve(null);
+  const started: Promise<string | null>[] = [];
   await act(async () => {
-    result = now().upload(file, options);
+    started.push(now().upload(file, options));
   });
-  return { result };
+  return { result: started[0] ?? Promise.resolve(null) };
 }
 
 afterEach(() => {
@@ -81,8 +81,7 @@ describe('an upload from a device', () => {
 
   it('shows the preparing stage while the host shrinks the photo', async () => {
     stubDeviceFiles({ [PHOTO.uri]: 640 });
-    let release: () => void = () => undefined;
-    const shrinkImage = vi.fn(() => new Promise<typeof PHOTO>((resolve) => { release = () => resolve(PHOTO); }));
+    const { shrinkImage, release } = heldShrinking(PHOTO);
     const { made, now } = mount({ shrinkImage, estimatePrepareMs: () => 2000 });
 
     await start(now);
@@ -144,8 +143,7 @@ describe('an upload from a device', () => {
   it('estimates nothing for a photo whose size the picker did not report', async () => {
     const unsized = photo('sem-tamanho.jpg', { size: undefined });
     stubDeviceFiles({ [unsized.uri]: 640 });
-    let release: () => void = () => undefined;
-    const shrinkImage = vi.fn(() => new Promise<typeof PHOTO>((resolve) => { release = () => resolve(unsized); }));
+    const { shrinkImage, release } = heldShrinking(unsized);
     const { made, now } = mount({ shrinkImage, assumedBytesPerSecond: 100 });
 
     await start(now, unsized);
