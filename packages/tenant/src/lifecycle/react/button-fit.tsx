@@ -8,6 +8,17 @@ import { Box } from '@12-apps/ui/layout/Box';
  * gives way, and a browser lets a button go under its own padding only when
  * the holder stretches it and has no floor of its own.
  */
-export function ButtonFit({ children }: { children: ReactNode }): JSX.Element {
-  return <Box direction="column" shrink={1} minWidth={0}>{children}</Box>;
+export function ButtonFit({
+  children,
+  revealKey,
+}: {
+  children: ReactNode;
+  /** Each new key brings the button into view, by only what it needs (the box's `revealKey`). */
+  revealKey?: string;
+}): JSX.Element {
+  return (
+    <Box direction="column" shrink={1} minWidth={0} revealKey={revealKey}>
+      {children}
+    </Box>
+  );
 }

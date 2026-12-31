@@ -15,6 +15,7 @@ export {
   type TenantDomainWrite,
   type TenantDomainWrites,
 } from './card';
+export type { TenantDomainVerifyAnswer } from './reverify';
 export {
   type TenantDomainItem,
   type TenantDomainItemRecord,
@@ -24,7 +25,9 @@ export {
 } from './context';
 export {
   TENANT_DOMAINS_COPY_SHAPE,
+  TENANT_DOMAINS_TXT_COPY_KEYS,
   type TenantDomainActiveCopy,
+  type TenantDomainTxtCopy,
   type TenantDomainPairCopy,
   type TenantDomainRecordsCopy,
   type TenantDomainsCopy,

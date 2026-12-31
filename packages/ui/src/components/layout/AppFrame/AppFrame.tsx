@@ -3,7 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import type { AppFrameBarSlot, AppFrameBottomBar, AppFrameBreakpoint, AppFrameSpacing } from './AppFrame.base';
-import { APP_FRAME_BAR_LAYER, APP_FRAME_END_ROOM_VAR, APP_FRAME_GUTTER, APP_FRAME_XXS } from './AppFrame.metrics';
+import { APP_FRAME_BAR_LAYER, APP_FRAME_END_GUTTER_VAR, APP_FRAME_END_ROOM_VAR, APP_FRAME_GUTTER, APP_FRAME_MAIN_ATTR, APP_FRAME_XXS } from './AppFrame.metrics';
 import type { AppFrameColumnProps, AppFrameMainProps, AppFrameProps, AppFrameRowProps } from './AppFrame.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
@@ -146,16 +146,21 @@ function AppFrameColumn({
 /**
  * The end padding, the larger of the gutter and `endRoom`, per breakpoint the
  * gutter sets; none unset. The room is also published on Main as
- * `APP_FRAME_END_ROOM_VAR`, for the bands that bleed into the gutter.
+ * `APP_FRAME_END_ROOM_VAR`, for the bands that bleed into the gutter, and the
+ * end gutter it makes, room or not, as `APP_FRAME_END_GUTTER_VAR`, for a
+ * `Box` with `bleed="end"`.
  */
 function endPadding(p: AppFrameSpacing, endRoom: number | string | undefined): (theme: Theme) => CSSObject {
   return (theme) => {
-    if (endRoom === undefined) return {};
-    const room = typeof endRoom === 'number' ? rem(theme, endRoom) : endRoom;
+    const room = endRoom === undefined ? undefined : typeof endRoom === 'number' ? rem(theme, endRoom) : endRoom;
     const gutters: Partial<Record<AppFrameBreakpoint, number>> = typeof p === 'number' ? { xs: p } : p;
-    const rules: CSSObject = { [APP_FRAME_END_ROOM_VAR]: room };
+    // Both vars from the start, under the first breakpoint `p` sets too: a Main in a Main never reads the outer ones there,
+    // and a room pads that much there, as the gutter it publishes says (native pads max(0, room) too).
+    const rules: CSSObject = { [APP_FRAME_END_ROOM_VAR]: room ?? '0px', [APP_FRAME_END_GUTTER_VAR]: room ?? '0px', paddingInlineEnd: room };
     for (const [key, units] of Object.entries(gutters) as [AppFrameBreakpoint, number | undefined][]) {
-      if (units !== undefined) rules[theme.breakpoints.up(key)] = { paddingInlineEnd: `max(${theme.spacing(units)}, ${room})` };
+      if (units === undefined) continue;
+      const end = room === undefined ? theme.spacing(units) : `max(${theme.spacing(units)}, ${room})`;
+      rules[theme.breakpoints.up(key)] = room === undefined ? { [APP_FRAME_END_GUTTER_VAR]: end } : { [APP_FRAME_END_GUTTER_VAR]: end, paddingInlineEnd: end };
     }
     return rules;
   };
@@ -172,6 +177,7 @@ const AppFrameMain = React.forwardRef<HTMLElement, AppFrameMainProps>(
       ref={ref}
       component={as}
       data-testid={resolveTestId(ids)}
+      {...{ [APP_FRAME_MAIN_ATTR]: '' }}
       sx={[{ position: 'relative', zIndex: 0, flex: 1, minHeight: 0, overflowY: 'auto', p }, endPadding(p, endRoom)]}
     >
       {children}

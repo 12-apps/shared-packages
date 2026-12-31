@@ -34,6 +34,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
 import { onOwnFill } from '../../../tokens/page-around';
+import { APP_FRAME_MAIN_SCOPE, appFrameMainEndBleed } from '../AppFrame/AppFrame.metrics';
 
 /**
  * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
@@ -119,6 +120,19 @@ function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['m
     return { marginBottom: typeof marginBottom === 'number' ? rawPx(marginBottom) : (marginBottom ?? '0px') };
   };
 }
+
+/**
+ * `bleed="end"`: out through the end gutter of the `AppFrame.Main` it sits in,
+ * to Main's very edge under its end room, and padded back; outside a Main, and
+ * in a layer portaled out of one, the box keeps its own `mr` and `pr`.
+ */
+const bleedSx = (bleed: BoxBaseProps['bleed']) => (bleed === 'end' ? appFrameMainEndBleed() : null);
+
+/** The caller's `sx`, and again under the bleed's own scope when the box bleeds, so its `mr` and `pr` still win in a Main. */
+const callerSx = (bleed: BoxBaseProps['bleed'], sx: BoxProps['sx']): SxProps<Theme>[] => {
+  const list = (Array.isArray(sx) ? sx : [sx]) as SxProps<Theme>[];
+  return bleed === 'end' ? [...list, ...list.map((item) => (item ? ({ [APP_FRAME_MAIN_SCOPE]: item } as SxProps<Theme>) : item))] : list;
+};
 
 /** The box's own `takesNoRoom`. */
 const noRoomSx = (takes: boolean | undefined, noRoom: NoRoom): SxProps<Theme>[] => (takes ? [noRoom(true)] : []);
@@ -322,12 +336,13 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       liftSx(lifted, Boolean(layout.scroll), boxLayout, muiTheme),
       ringSx(layout, muiTheme, theme, lifted),
       ...noRoomSx(layout.takesNoRoom, noRoom),
+      bleedSx(layout.bleed),
       ...belowSx(entries, muiTheme, gapsOf, gridBelow(layout), queryOf, noRoom),
       ...groupSx(layout, contents, queryOf),
       showSx(entries, muiTheme),
       // The box sets a `display` of its own, which the `hidden` attribute alone would lose to.
       props.hidden && { display: 'none' },
-      ...(Array.isArray(sx) ? sx : [sx]),
+      ...callerSx(layout.bleed, sx),
     ] as SxProps<Theme>;
 
     return (
