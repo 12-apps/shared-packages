@@ -84,18 +84,15 @@ for (const [query, id] of [
     // because the space a wrapped line ends with hangs outside the box and cuts nothing.
     const over = await page.getByTestId(id).locator('[dir="auto"]').evaluateAll((all) =>
       all.flatMap((one) => {
-        const texts = document.createTreeWalker(one, NodeFilter.SHOW_TEXT);
         const edge = one.getBoundingClientRect().right;
-        const past: number[] = [];
-        while (texts.nextNode()) {
-          for (const { index, 0: word } of (texts.currentNode.textContent ?? '').matchAll(/\S+/g)) {
+        return Array.from(one.childNodes).flatMap((text) =>
+          [...(text.textContent ?? '').matchAll(/\S+/g)].map(({ index, 0: word }) => {
             const range = document.createRange();
-            range.setStart(texts.currentNode, index);
-            range.setEnd(texts.currentNode, index + word.length);
-            past.push(range.getBoundingClientRect().right - edge);
-          }
-        }
-        return past;
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            return range.getBoundingClientRect().right - edge;
+          }),
+        );
       }),
     );
     expect(over.length).toBeGreaterThan(0);
