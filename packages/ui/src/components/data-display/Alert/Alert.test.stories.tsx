@@ -109,8 +109,8 @@ export const HoverEffects: Story = {
 
       // Glow effect adds box-shadow with color
       await expect(computedStyle.boxShadow).toContain('rgb');
-      // Glow also adds filter brightness
-      await expect(computedStyle.filter).toContain('brightness');
+      // The glow lights the ground by calculation: a filter would light the words with it
+      await expect(computedStyle.filter).toBe('none');
     });
 
     await step('Verify hover styles exist in component', async () => {
