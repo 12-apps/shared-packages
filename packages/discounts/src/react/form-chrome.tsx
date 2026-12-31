@@ -44,21 +44,26 @@ interface SeeAll {
 }
 
 /**
- * The least room, in px, the status strip is drawn in beside the pill and the
- * pendências button: about a chip and a half. With less (a phone, the pill
- * reading "Alterações não salvas" and a pendência) the strip takes its own
- * line under them instead of shrinking to a sliver (ADR 0074 U6).
+ * The narrowest chrome, in px, that keeps the status strip in its row. Under it
+ * the strip has its own line beneath the pill and the pendências button, in
+ * every state, so nothing under the chrome moves when the pill grows or a
+ * pendência appears while a field is being typed in (ADR 0074 U6).
+ *
+ * 416 = the widest the row's other pieces get, plus the 120 px (about a chip
+ * and a half) the strip is never drawn under: the pill reading "Alterações não
+ * salvas" (155.7) + the gap (8) + the button reading "10 pendências" (122.3) +
+ * the gap (8) + 120 = 414, rounded up to the 8 px grid.
  */
-const STRIP_MIN_ROOM_PX = 120;
+const STRIP_ROW_MIN_FRAME_PX = 416;
 
 /**
- * Whether the strip leaves the row; only an existing discount has one. The room is what the row has left for it,
- * measured on a holder that is drawn either way, so moving the strip never
- * changes the measure. Before the first measure it stays in the row.
+ * Whether the strip leaves the row; only an existing discount has one. The
+ * chrome's own width alone decides it, never what the row holds. Before the
+ * first measure it stays in the row.
  */
-function stripIsBelow(editing: boolean, row: number | null, room: number | null): boolean {
-  if (!editing || row === null || row <= 0 || room === null) return false;
-  return room < STRIP_MIN_ROOM_PX;
+function stripIsBelow(editing: boolean, frame: number | null): boolean {
+  if (!editing || frame === null || frame <= 0) return false;
+  return frame < STRIP_ROW_MIN_FRAME_PX;
 }
 
 export function FormChrome({
@@ -83,8 +88,7 @@ export function FormChrome({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const { measureProps: frame, width: frameWidth } = useMeasure<FrameNode>();
-  const { measureProps: room, width: roomWidth } = useMeasure<FrameNode>();
-  const below = stripIsBelow(editing, frameWidth, roomWidth);
+  const below = stripIsBelow(editing, frameWidth);
   // The strip is drawn anew when it changes place; this hands its chip on.
   const carry = useRef<StripCarry["current"]>(null);
   const statusStrip = <StatusStrip copy={copy} chips={strip} onChip={onChip} carry={carry} />;
@@ -94,14 +98,14 @@ export function FormChrome({
     <Stack {...frame} gap={1} dataTestId="discount-form-chrome">
       {/* ONE row (the prototype's header): the pill, then Ver tudo while creating
           or the status strip while editing, and the pendências at its end. A
-          strip with no room in the row is drawn on its own line under it. */}
+          chrome too narrow for the strip draws it on its own line under the row. */}
       <Box direction="row" wrap={!editing} align="center" columnGap={1} rowGap={0.5} minHeight="px(40)">
         <StatePill copy={copy} editing={editing} dirty={dirty} />
         {seeAll && (
           <TextAction label={seeAll.all ? copy.steps.backToSteps : copy.steps.seeAll} onPress={seeAll.onToggle} dataTestId="discount-see-all" />
         )}
         {editing && (
-          <Box {...room} grow={1} shrink={1} basis={0} minWidth={0} dataTestId="discount-chips-room">
+          <Box grow={1} shrink={1} basis={0} minWidth={0} dataTestId="discount-chips-room">
             {below ? null : statusStrip}
           </Box>
         )}
