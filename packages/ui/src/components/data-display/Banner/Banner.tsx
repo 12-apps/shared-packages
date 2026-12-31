@@ -18,7 +18,7 @@ import type { BannerProps, BannerVariant } from './Banner.types';
 import { bannerNotice, labelOnNotice, type Notice, solidOnNotice } from '../../../tokens/notice';
 import { rem } from '../../../tokens/relative';
 import { OnPage } from '../../../platform/on-page';
-import { plainButtonPress } from '../../form/Button/Button.styles';
+import { plainButtonStates, plainIconPress } from '../../form/Button/Button.styles';
 
 
 
@@ -118,7 +118,7 @@ const actionPaint = (theme: Theme, variant: BannerVariant, notice: Notice, actio
     // Colour only. The banner itself moves nothing under a pointer, and an
     // action that lifts inside one that does not is the inconsistency a
     // reader notices without being able to name it (FUT-1458).
-    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover }, ...plainButtonPress(theme, 'solid', { backgroundColor: fill, color: ink }) };
+    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover }, ...plainButtonStates(theme, 'solid', { backgroundColor: fill, color: ink }) };
   }
   if (actionVariant === 'secondary') {
     const edge = notice.inks.hover.mark;
@@ -127,11 +127,11 @@ const actionPaint = (theme: Theme, variant: BannerVariant, notice: Notice, actio
       borderColor: edge,
       color: 'inherit',
       '&:hover': { color: notice.inks.hover.control, backgroundColor: notice.controlWash, borderColor: edge },
-      ...plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' }),
+      ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' }),
     };
   }
   const { ink, wash, border } = labelOnNotice(theme, theme.palette.primary.main, notice);
-  return { borderColor: border, color: ink, '&:hover': { backgroundColor: wash }, ...plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: ink }) };
+  return { borderColor: border, color: ink, '&:hover': { backgroundColor: wash }, ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: ink }) };
 };
 
 const BannerActionButton: React.FC<{
@@ -143,6 +143,7 @@ const BannerActionButton: React.FC<{
   <Button
     size="small"
     variant={action.variant === 'primary' ? 'contained' : 'outlined'}
+    disableFocusRipple
     onClick={action.onClick}
     data-testid={testIdFor(dataTestId, 'action')}
     sx={(theme) => ({
@@ -236,10 +237,12 @@ const BannerTrailing: React.FC<{
       <IconButton
         className="banner-dismiss"
         size="small"
+        disableFocusRipple
         onClick={onDismissClick}
         aria-label={dismissLabel}
         data-testid={testIdFor(dataTestId, 'close')}
         sx={(theme) => ({
+          ...plainIconPress(theme),
           transition: 'all 0.2s ease',
           // The 40px tap minimum (FUT-6973): MUI's small icon button is 30px.
           width: rem(theme, BANNER_CONTROL_MIN),

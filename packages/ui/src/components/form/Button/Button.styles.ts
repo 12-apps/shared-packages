@@ -336,7 +336,19 @@ export const buttonShape =
  * library Button's own (FUT-8233). A filled one takes its ripple under the label, moving the fill away
  * from it; any other keeps its rest colours under a ring.
  */
-export const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
+const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
   variant === 'solid'
     ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color, backgroundColor) }
     : quietPressStyles(theme, variant, { backgroundColor, color });
+
+/**
+ * The same button's press and its keyboard ring. It goes with `disableFocusRipple`: MUI's focus pulsate is the
+ * word's own ink at 30%, for as long as the focus stays.
+ */
+export const plainButtonStates = (theme: Theme, variant: 'solid' | 'outline', paint: { backgroundColor: string; color: string }): CSSObject => ({
+  ...plainButtonPress(theme, variant, paint),
+  ...focusRingStyles(theme, variant),
+});
+
+/** The press of an icon button that has a ring and inks of its own: nothing under the icon, a ring inside its edge. */
+export const plainIconPress = (theme: Theme): CSSObject => plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' });

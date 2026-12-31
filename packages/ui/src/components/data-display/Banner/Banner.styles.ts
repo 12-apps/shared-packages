@@ -56,12 +56,14 @@ const bannerDismissStyles = (theme: Theme, { inks, controlWash, ring }: Notice):
   // eye to the way out rather than to the message. Same fix as `Alert`'s
   // close button, which is the sibling surface (FUT-1458). The ink is the one
   // held on the hovered banner, which a pointer on the button always is.
-  '&&&:hover': {
+  // The class said again outranks the banner's own hover. `&&&` cannot: `&` is
+  // the banner AND this class here, and three of those name no element.
+  '&.banner-dismiss.banner-dismiss:hover': {
     color: inks.hover.control,
     backgroundColor: controlWash,
   },
 
-  '&&&:focus-visible': {
+  '&.banner-dismiss.banner-dismiss:focus-visible': {
     color: inks.hover.control,
     outline: `${rem(theme, 2)} solid ${ring}`,
     outlineOffset: rem(theme, 2),

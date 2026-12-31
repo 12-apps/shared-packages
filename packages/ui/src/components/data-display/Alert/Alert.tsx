@@ -40,6 +40,7 @@ import type { AlertProps } from './Alert.types';
 import { OnPage } from '../../../platform/on-page';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
+import { plainIconPress } from '../../form/Button/Button.styles';
 
 const transition = `all ${seconds(ALERT_TRANSITION_MS)} ${ALERT_EASING}`;
 
@@ -173,8 +174,9 @@ const AlertCloseButton: React.FC<{ dataTestId?: string; label: string; onClose: 
     aria-label={label}
     color="inherit"
     size="small"
+    disableFocusRipple
     onClick={onClose}
-    sx={{ transition }}
+    sx={(theme) => ({ ...plainIconPress(theme), transition })}
   >
     <Close fontSize="inherit" />
   </IconButton>

@@ -24,7 +24,7 @@ import type { PromiseToastOptions, ToastItem } from './Toast.base';
 import { TOAST_MAX, toastLifetime, toastSeverity, toToastItem, trackPromiseWithToasts } from './Toast.core';
 import { TOAST, TOAST_GLASS } from './Toast.metrics';
 import type { ToastContainerProps, ToastContextType, ToastProps } from './Toast.types';
-import { plainButtonPress } from '../../form/Button/Button.styles';
+import { plainButtonStates } from '../../form/Button/Button.styles';
 import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 import { outlastsTimer } from '../toast-host/toast-lifetime';
 
@@ -164,8 +164,9 @@ export const Toast: React.FC<ToastProps> = ({
               data-testid={`${dataTestId}-action`}
               color="inherit"
               size="small"
+              disableFocusRipple
               onClick={action.onClick}
-              sx={plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' })}
+              sx={plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' })}
             >
               {action.label}
             </Button>

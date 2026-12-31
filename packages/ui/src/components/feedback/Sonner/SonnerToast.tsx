@@ -17,7 +17,7 @@ import { asPage } from '../../../platform/as-page';
 import { shadowInk } from '../../../tokens/ink';
 import { labelOnNotice, type Notice, solidOnNotice, sonnerNotice } from '../../../tokens/notice';
 import { rem, rems, sxRem } from '../../../tokens/relative';
-import { plainButtonPress } from '../../form/Button/Button.styles';
+import { plainButtonStates } from '../../form/Button/Button.styles';
 import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 
 import { sonnerAnnouncement } from './Sonner.core';
@@ -136,10 +136,10 @@ const ToastContent: React.FC<{
 const buttonPaint = (theme: Theme, buttonVariant: 'contained' | 'outlined', notice: Notice): CSSObject => {
   if (buttonVariant === 'contained') {
     const { fill, ink, hover } = solidOnNotice(theme, theme.palette.primary);
-    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover }, ...plainButtonPress(theme, 'solid', { backgroundColor: fill, color: ink }) };
+    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover }, ...plainButtonStates(theme, 'solid', { backgroundColor: fill, color: ink }) };
   }
   const { ink, wash, border } = labelOnNotice(theme, theme.palette.primary.main, notice);
-  return { color: ink, borderColor: border, '&:hover': { backgroundColor: wash }, ...plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: ink }) };
+  return { color: ink, borderColor: border, '&:hover': { backgroundColor: wash }, ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: ink }) };
 };
 
 const ToastActionButton: React.FC<{
@@ -149,6 +149,7 @@ const ToastActionButton: React.FC<{
 }> = ({ action, buttonVariant, notice }) => (
   <Button
     size="small"
+    disableFocusRipple
     onClick={action.onClick}
     variant={buttonVariant}
     sx={(theme) => ({
