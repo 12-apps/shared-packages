@@ -100,7 +100,7 @@ describe('the domains card on a device', () => {
     expect(screen.getByDisplayValue('tok-123')).toBeTruthy();
     expect(screen.getAllByDisplayValue('203.0.113.10')).toHaveLength(1);
     fireEvent.click(screen.getByTestId('domain-verify'));
-    expect(run).toHaveBeenCalledWith({ kind: 'verify', domain: NEW });
+    expect(run).toHaveBeenCalledWith({ kind: 'verify', domain: NEW, settled: expect.any(Function) });
   });
 
   it('copies a value and says so', async () => {
