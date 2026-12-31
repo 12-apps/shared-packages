@@ -102,15 +102,17 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s on a paper', (field) =>
   });
 });
 
-/** What the field writes on its root for `part` of it: nothing, `:hover`, `.Mui-focused`, `.Mui-focused::before`. The heaviest, the last of equals. */
-const written = (part: string, property: string, holding = 'gradient'): string | undefined =>
+/** The rules of the field's own root for `part` of it that write `property`: nothing, `:hover`, `.Mui-focused`, `.Mui-focused::before`. */
+const rulesOf = (part: string, property: string, holding = 'gradient'): CSSStyleRule[] =>
   Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
     .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
-    .filter(({ selectorText: rule, style }) => /-root$/.test(rule.slice(0, rule.length - part.length)) && rule.endsWith(part) && style.getPropertyValue(property).includes(holding) && root().matches(rule.slice(0, rule.length - part.length)))
-    .sort((a, b) => a.selectorText.split('.').length - b.selectorText.split('.').length)
-    .at(-1)
-    ?.style.getPropertyValue(property);
+    .filter(({ selectorText: rule, style }) => /-root$/.test(rule.slice(0, rule.length - part.length)) && rule.endsWith(part) && style.getPropertyValue(property).includes(holding) && root().matches(rule.slice(0, rule.length - part.length)));
+/** A state such as `:hover` weighs as much as a class. */
+const weight = ({ selectorText }: CSSStyleRule): number => selectorText.match(/\.|:hover/g)?.length ?? 0;
+const byWeight = (a: CSSStyleRule, b: CSSStyleRule): number => weight(a) - weight(b);
+/** What the field writes there: the heaviest rule, the last of equals. */
+const written = (part: string, property: string, holding?: string): string | undefined => rulesOf(part, property, holding).sort(byWeight).at(-1)?.style.getPropertyValue(property);
 const levelsApart = (a: string, b: string): number => Math.max(...[0, 1, 2].map((i) => Math.abs((rgbaValues(a)[i] ?? 0) - (rgbaValues(b)[i] ?? 0))));
 const colours = (gradient: string | undefined): string[] => gradient?.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi) ?? [];
 
@@ -151,6 +153,15 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
   it('but not while disabled', () => {
     render(<ThemeProvider theme={themeOf('light')}>{drawField(field, { disabled: true })}</ThemeProvider>);
     expect(drawnValue(root(), 'background-clip')).toBe('padding-box');
+  });
+
+  it.each(['page', 'dialog'] as const)('and keeps the tint of a disabled field under the pointer: %s', (place) => {
+    const theme = themeOf('light');
+    render(<ThemeProvider theme={theme}>{places[place](drawField(field, { disabled: true }))}</ThemeProvider>);
+    const pointed = [':hover', '.Mui-disabled'].flatMap((state) => rulesOf(state, 'background-image')).sort(byWeight).at(-1);
+    expect(pointed?.selectorText).toMatch(/\.Mui-disabled$/);
+    const tints = disabledFieldTints(theme, disabledGround(theme, 'gradient'));
+    expect(colours(pointed?.style.getPropertyValue('background-image')).map((stop) => rgbaValues(stop))).toEqual(tints.map((stop) => rgbaValues(stop)));
   });
 });
 
@@ -197,6 +208,8 @@ describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (
     const border = Number.parseFloat(theme.typography.pxToRem(INPUT_GRADIENT.borderWidth));
     expect(top).toBeLessThan(border);
     expect(top + height * FLOATING_LABEL.scale).toBeGreaterThan(2 * border);
+    // One strip and no more: repeated, it would lie behind the whole word.
+    expect(drawnValue(document.querySelector('label') as Element, 'background-repeat')).toBe('no-repeat');
   });
 
   it('brings no ground on a paper, which hides the ring', () => {
