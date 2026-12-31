@@ -26,6 +26,7 @@ function HostCard({
   return (
     <Box
       radius={12}
+      bordered
       borderWidth={2}
       borderColor={active ? "primary" : "divider"}
       bg={active ? "selected" : "paper"}
@@ -44,6 +45,7 @@ function HostCard({
         p={2}
         width="100%"
         radius={10}
+        bordered
         borderWidth={0}
         bg="transparent"
         cursor="pointer"
