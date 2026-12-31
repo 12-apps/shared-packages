@@ -14,7 +14,7 @@ import type { UiTheme } from '../../../../tokens/theme';
 type Colour = (typeof COLOURS)[number];
 
 export interface BadgeRenderer {
-  Badge: ComponentType<{ variant?: BadgeVariant; color?: Colour; badgeContent?: ReactNode; max?: number; invisible?: boolean; dataTestId?: string; children?: ReactNode }>;
+  Badge: ComponentType<{ variant?: BadgeVariant; color?: Colour; badgeContent?: ReactNode; max?: number; showZero?: boolean; dataTestId?: string; children?: ReactNode }>;
   Chip: ComponentType<{ label: string; color?: Colour }>;
   Avatar: ComponentType<{ fallback?: string; color?: Colour }>;
   Button: ComponentType<{ color?: Colour; children?: ReactNode }>;
@@ -113,11 +113,14 @@ export function badgeInkCases({ Badge, Chip, Avatar, Button, Box, wrap, words, c
           <>
             <Badge variant="count" color="danger" badgeContent={5} dataTestId="few" />
             <Badge variant="count" color="danger" badgeContent={250} max={99} dataTestId="many" />
+            <Badge variant="count" color="danger" badgeContent={0} showZero dataTestId="zero" />
           </>,
         ),
       );
       expect(screen.getByTestId('many-content').textContent).toBe('99+');
+      expect(screen.getByTestId('zero-content').textContent).toBe('0');
       expect(read('many')).toEqual(read('few'));
+      expect(read('zero')).toEqual(read('few'));
       expect(lowest(words('many'), chip('many').grounds)).toBeGreaterThanOrEqual(reachable(text, chip('many').grounds));
     });
 
