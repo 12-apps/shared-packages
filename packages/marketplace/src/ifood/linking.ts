@@ -1,7 +1,7 @@
 import { outboundResultOf, type MarketplaceHttpRequest } from "../core/adapter";
 import type { LinkCallContext, LinkCode, LinkGrant, LinkResult, LinkedMerchant, MarketplaceLinking } from "../core/linking-port";
 import { asString, pick } from "../core/payload-read";
-import { IFOOD_API } from "./outbound";
+import { IFOOD_API } from "./token";
 
 /**
  * iFood's DISTRIBUTED-APP authentication, the wire format only (FUT-5613).

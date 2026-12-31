@@ -29,7 +29,6 @@ export {
   tokenGrantResultOf,
   type AdapterCallContext,
   type AdapterGrant,
-  type AdapterTokenCache,
   type CancellationReason,
   type CancellationRequestInput,
   type FetchOrderResult,
@@ -48,7 +47,8 @@ export {
   type StatusStep,
   type OutboundResult,
 } from "./core/adapter";
-export { cachedToken, callMerchantId, merchantTokenKey, singleFlightToken, type TokenPurchase } from "./core/adapter-token";
+export type { AdapterTokenCache, CachedToken } from "./core/token-cache-port";
+export { cachedToken, callMerchantId, forgetToken, merchantTokenKey, singleFlightToken, type TokenPurchase } from "./core/adapter-token";
 export { pacedCall, paceWaitMs, type PacedAnswer } from "./core/call-pace";
 export { parseJsonSafeIntegers } from "./core/json-safe-integers";
 export {
@@ -80,6 +80,7 @@ export type {
   MarketplaceSecretsPort,
   ResolvedOrderLine,
 } from "./core/ports";
+export { type MarketplaceTokenStore } from "./core/token-store";
 export {
   PROVIDER_ID_PATTERN,
   normalizedLineTotalCents,

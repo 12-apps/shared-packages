@@ -82,7 +82,7 @@ function purchaseOf(data: unknown): TokenPurchase {
 
 async function buyToken(ctx: AdapterCallContext, key: string, merchantId: string): Promise<TokenPurchase> {
   // `cachedToken` buys only when it has no valid token: one still in the cache is one that expired.
-  if (ctx.tokens.has(key)) {
+  if (await ctx.tokens.get(key)) {
     const stop = await refresh(ctx, key, merchantId);
     if (stop) return stop;
   }
@@ -126,13 +126,13 @@ export async function ninetyNineFoodStoreCall(ctx: AdapterCallContext, request: 
     if (answer.kind !== "errno") return answer;
     if (answer.errno === STORE_NOT_AUTHORIZED || APP_REFUSED.has(answer.errno)) return stopOf(ctx, answer);
     if (answer.errno !== TOKEN_EXPIRED) return answer;
-    expire(ctx, bought.token);
+    await expire(ctx, bought.token);
     if (attempt === 2) return stopOf(ctx, answer);
   }
 }
 
 /** Mark `token` expired, unless another call already replaced it. It stays in the cache, so the next buy refreshes first. */
-function expire(ctx: AdapterCallContext, token: string): void {
+async function expire(ctx: AdapterCallContext, token: string): Promise<void> {
   const key = merchantTokenKey(NINETY_NINE_FOOD_PROVIDER, ctx, ctx.merchantId?.trim() ?? "");
-  if (ctx.tokens.get(key)?.token === token) ctx.tokens.set(key, { token, expiresAt: 0 });
+  if ((await ctx.tokens.get(key))?.token === token) await ctx.tokens.set(key, { token, expiresAt: 0 });
 }

@@ -5,6 +5,7 @@ import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specDeliveryAddress, specOrd
 import { ninetyNineFoodDialect } from "../../99food/outbound";
 import { normalizeOpenDeliveryOrderAs } from "../normalize";
 import { openDeliveryFetchOrder } from "../orders";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /**
  * Open Delivery's order as the standard writes it (v1.7.1): its reader and its
@@ -213,7 +214,7 @@ describe("openDeliveryFetchOrder", () => {
       const { ctx } = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status, body: "x" }));
       const result = await read(ctx, { externalOrderId: SPEC_ORDER_ID });
       expect(result.kind).toBe(status === 404 ? "refused" : "retry");
-      if (status === 401) expect(ctx.tokens.size).toBe(0);
+      if (status === 401) expect(tokenKeys(ctx.tokens)).toEqual([]);
     }
     const thrown = context(() => {
       throw new Error("socket hang up");

@@ -279,7 +279,8 @@ for it (contract, cases and host steps: [ADOPTING.md §12](./ADOPTING.md#12-ifoo
   request sends `{ "reason": "<label>", "cancellationCode": "<code>" }`;
 - a merchant bag is made ready (`readyToPickup`) before it is dispatched, and
   no step is told before the marketplace took the store's confirm;
-- a token is renewed only once expired (or on a 401, once, in the same call);
+- a token is renewed only once expired, or once, in the same call, on a 401 or on
+  a store's first 403 (ADOPTING.md §9.2);
 - an order accepted on iFood's own app (CFM) is accepted here through the
   host's admit, with no confirm sent back, and is never expired.
 
@@ -313,7 +314,7 @@ engine supplies each one:
   unarchived (a disconnected store reconnecting gets its `unarchive` audit
   line). The merchant is selected when the grant covers exactly one, and
   never when another store's live connection holds it. The access token lives
-  in the per-process cache, per STORE (never per app); a missing or expiring
+  in the engine's token cache (ADOPTING.md §9.2), per STORE (never per app); a missing or expiring
   one is refreshed once however many calls ask at once, and a rotated refresh
   token is stored back. A refused refresh marks the connection `FAILED`: the
   store links again.

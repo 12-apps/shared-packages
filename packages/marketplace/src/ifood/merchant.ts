@@ -4,7 +4,7 @@ import type { MarketplaceMerchantApi, MerchantDetails, MerchantStatus } from "..
 import { asString, pick } from "../core/payload-read";
 import { ifoodAddressLine } from "./app-linking";
 import { call, ifoodInterrupt, ifoodInterruptions, ifoodRemoveInterruption, notOk, settled } from "./interruptions";
-import { IFOOD_API } from "./outbound";
+import { IFOOD_API } from "./token";
 
 /**
  * iFood's merchant capability (FUT-7393), the wire format only: the store's

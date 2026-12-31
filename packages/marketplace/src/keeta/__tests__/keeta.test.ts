@@ -27,6 +27,7 @@ import {
   KEETA_SIGNATURE_EXAMPLES,
   keetaEvent,
 } from "./fixtures";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /**
  * The Keeta adapter against Keeta's own documentation: the signature, the
@@ -130,7 +131,7 @@ describe("the token (POST /oauth/token, JSON app_level_token, signed)", () => {
       kind: "retry",
       reason: "Keeta refused the token",
     });
-    expect(stale.ctx.tokens.size).toBe(0);
+    expect(tokenKeys(stale.ctx.tokens)).toEqual([]);
   });
 });
 

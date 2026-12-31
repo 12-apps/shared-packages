@@ -9,6 +9,7 @@ import {
   type OutboundResult,
   type StatusFacts,
 } from "../core/adapter";
+import { forgetToken } from "../core/adapter-token";
 import { RAPPI_PROVIDER } from "./normalize";
 
 /**
@@ -81,7 +82,7 @@ function tokenOf(body: string): { token: string; expiresInSeconds: number } | nu
 }
 
 /**
- * A token from the per-process cache, or a fresh one from the token endpoint
+ * A token from the engine's cache, or a fresh one from the token endpoint
  * (the M2M client credentials). Keyed by environment and client id; memory
  * only, written to no row or log.
  */
@@ -89,7 +90,7 @@ export async function bearer(
   ctx: AdapterCallContext,
   hosts: RappiHosts,
 ): Promise<{ token: string } | Exclude<OutboundResult, { kind: "accepted" }>> {
-  const cached = ctx.tokens.get(tokenKey(ctx));
+  const cached = await ctx.tokens.get(tokenKey(ctx));
   if (cached && cached.expiresAt > ctx.now.getTime() + TOKEN_MARGIN_MS) return { token: cached.token };
   const response = await ctx.http({
     method: "POST",
@@ -103,7 +104,7 @@ export async function bearer(
   }
   const token = tokenOf(response.body);
   if (!token) return { kind: "retry", reason: "Rappi answered the token request without a token" };
-  ctx.tokens.set(tokenKey(ctx), { token: token.token, expiresAt: ctx.now.getTime() + token.expiresInSeconds * 1000 });
+  await ctx.tokens.set(tokenKey(ctx), { token: token.token, expiresAt: ctx.now.getTime() + token.expiresInSeconds * 1000 });
   return { token: token.token };
 }
 
@@ -126,7 +127,7 @@ async function putOrder(
   });
   // A 401 is a token that went stale under us: forget it, and the retry fetches another.
   if (response.status !== 401) return response;
-  ctx.tokens.delete(tokenKey(ctx));
+  await forgetToken(ctx.tokens, tokenKey(ctx), auth.token);
   return { kind: "retry", reason: "Rappi refused the token" };
 }
 

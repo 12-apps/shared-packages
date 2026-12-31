@@ -148,10 +148,10 @@ async function withAddresses(ready: Ready, judged: LinkedMerchant[]): Promise<Li
 
 const pickable = (merchants: readonly LinkedMerchant[]): boolean => merchants.some((merchant) => merchant.taken !== true);
 
-/** Stamp a check on the attempt: renewed, asked now, and seen now if this is the first list with a store to pick. */
+/** Stamp a check: renewed, asked now, and seen since the first list with a store to pick. A list with none is asked again. */
 async function stamp(ready: Ready, row: AttemptRow, canPick: boolean, renew: boolean): Promise<AttemptRow> {
   const now = ready.call.now;
-  const seen = row.seenAt ?? (canPick ? now : null);
+  const seen = canPick ? (row.seenAt ?? now) : null;
   const data = { checkedAt: now, seenAt: seen, ...(renew ? { expiresAt: renewed(now) } : {}) };
   // Only the attempt that was read: a Cancelar or a new Conectar meanwhile is left as it is.
   await ready.attempts.updateMany?.({ where: { clientId: row.clientId, provider: row.provider, verifier: row.verifier }, data });

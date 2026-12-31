@@ -6,7 +6,7 @@ import {
 } from "../core/adapter";
 import { firstString } from "../core/payload-read";
 import { readIfoodOrder } from "./normalize";
-import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
+import { IFOOD_API, sendAsStore } from "./token";
 
 /**
  * The iFood adapter's order read (FUT-5800): `GET /order/v1.0/orders/{id}`.
@@ -38,16 +38,15 @@ async function getOrder(
   ctx: AdapterCallContext,
   externalOrderId: string,
 ): Promise<{ response: MarketplaceHttpResponse } | IfoodOrderReadFailure> {
-  const auth = await bearer(ctx);
-  if (!("token" in auth)) {
-    return auth.kind === "accepted" ? { kind: "retry", reason: "iFood answered the token grant without a token" } : auth;
-  }
-  const response = await ctx.http({
-    method: "GET",
-    url: orderResourceUrl(externalOrderId),
-    headers: { Authorization: `Bearer ${auth.token}`, Accept: "application/json" },
-  });
-  return { response };
+  const response = await sendAsStore(ctx, (token) =>
+    ctx.http({
+      method: "GET",
+      url: orderResourceUrl(externalOrderId),
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    }),
+  );
+  if (!("kind" in response)) return { response };
+  return response.kind === "accepted" ? { kind: "retry", reason: "iFood answered the token grant without a token" } : response;
 }
 
 /** The order in a 2xx answer, or why it is not one. */
@@ -93,12 +92,11 @@ export async function ifoodReadOrderResource(ctx: AdapterCallContext, externalOr
 /** The parsed 2xx body of an order read. */
 type IfoodOrderBody = { kind: "body"; parsed: unknown };
 
-/** One authenticated GET; on a 401, the cached token is forgotten and the GET made ONCE more with a new one. */
+/** One authenticated GET; on a 401, the cached token was forgotten and the GET made ONCE more with a new one. */
 async function getOrderOnce401(ctx: AdapterCallContext, externalOrderId: string): ReturnType<typeof getOrder> {
   const answer = await getOrder(ctx, externalOrderId);
   if (!("response" in answer) || answer.response.status !== 401) return answer;
-  // A token that went stale under us: forget it and try once with a new one.
-  ctx.tokens.delete(ifoodTokenKey(ctx));
+  // A token that went stale under us: once more, with a new one.
   return getOrder(ctx, externalOrderId);
 }
 

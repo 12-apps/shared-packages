@@ -1,3 +1,4 @@
+import type { MarketplaceTokenStore } from "../core/token-store";
 import { createMarketplaceEngine } from "../core/engine";
 import type { LogisticsDriver } from "../core/logistics";
 import type { MarketplaceCategoriesPort } from "../core/category-sync-port";
@@ -97,6 +98,7 @@ interface HarnessOptions {
   /** Whether the host says an order still holds a step; absent, `statusHolds` is not bound. */
   statusHolds?: (step: StatusStep) => boolean | Promise<boolean>;
   appCredentials?: MarketplaceAppCredentialsPort; // The software's own app (FUT-5613); absent, no linking.
+  tokenStore?: MarketplaceTokenStore; // The store every process's tokens live in (FUT-9608); absent, this engine's own memory.
   logisticsCredentials?: MarketplaceAppCredentialsPort; // The Logistics app (FUT-6166); absent, no Logistics step.
   /** The courier the host names for an order (FUT-6166); absent, `logisticsDriver` is not bound. */
   logisticsDriver?: () => LogisticsDriver | null;
@@ -345,6 +347,7 @@ export function createHarness(options: HarnessOptions = {}) {
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.openingHours ? { openingHours: options.openingHours } : {}),
     ...(options.categories ? { categories: options.categories } : {}),
+    ...(options.tokenStore ? { tokenStore: options.tokenStore } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
     ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
     ...(options.shippingEvent ? { shippingEvent: options.shippingEvent } : {}),

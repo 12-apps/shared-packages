@@ -2,7 +2,7 @@ import type { AdapterCallContext } from "../core/adapter";
 import type { LinkResult } from "../core/linking-port";
 import { WEEKDAYS, type MarketplaceOpeningHoursApi, type OpeningShift, type Weekday } from "../core/opening-hours-port";
 import { call, notOk, settled } from "./interruptions";
-import { IFOOD_API } from "./outbound";
+import { IFOOD_API } from "./token";
 
 /**
  * iFood's opening hours (FUT-7394), the wire format only, on the Merchant API

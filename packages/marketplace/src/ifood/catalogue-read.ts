@@ -9,7 +9,7 @@ import type {
 } from "../core/catalogue-read-port";
 import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
 import { availableOf, entriesOf, indexOf, itemOf, record, text } from "./catalogue-snapshot";
-import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
+import { IFOOD_API, sendAsStore } from "./token";
 
 /**
  * The iFood adapter's catalogue READ (FUT-951): the menu a store already keeps
@@ -74,16 +74,16 @@ function failureOf(response: MarketplaceHttpResponse): Failure {
 /** One authenticated GET: iFood's answer (any status but 401), or the failure that ends the read. */
 async function get(ctx: CatalogueReadContext, path: string): Promise<MarketplaceHttpResponse | Failure> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const auth = await bearer(ctx);
-    if (!("token" in auth)) return tokenFailure(auth);
-    const response = await ctx.http({
-      method: "GET",
-      url: catalogUrl(ctx.externalMerchantId, path),
-      headers: { Authorization: `Bearer ${auth.token}`, Accept: "application/json" },
-    });
+    const response = await sendAsStore({ ...ctx, merchantId: ctx.externalMerchantId }, (token) =>
+      ctx.http({
+        method: "GET",
+        url: catalogUrl(ctx.externalMerchantId, path),
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      }),
+    );
+    if ("kind" in response) return tokenFailure(response);
+    // A token that went stale under us is forgotten: the next turn grants another.
     if (response.status !== 401) return response;
-    // A token that went stale under us: forget it, and the next turn grants another.
-    ctx.tokens.delete(ifoodTokenKey(ctx));
   }
   return { kind: "retry", reason: "iFood refused a fresh token" };
 }

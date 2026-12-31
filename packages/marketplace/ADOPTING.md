@@ -460,6 +460,37 @@ authorized it, and the store picks its own. Additive for a host:
   `marketplace_link_attempts.seen_at`, `.checked_at` and an index on
   `expires_at`: additive.
 
+### 9.2 One token store for every process (FUT-9608)
+
+iFood writes the stores that authorized the app INTO the app's token at the
+moment it is bought, and the token lasts about six hours. Two processes with a
+token each therefore disagree about which stores the app may act for.
+
+- **`tokenStore`** (OPTIONAL port, `MarketplaceTokenStore`): `read`, `write`
+  (with a lifetime), `remove` and `claim`, over a store every process reads
+  (Redis, a table). Bind it on any host that runs more than one process, a
+  worker beside a web server included. Absent, each process keeps its tokens in
+  its own memory, as before.
+- **What is stored** is sealed by the engine with the `secrets` port. A token
+  stays for its own life and one day more: an expired one opens nothing, and an
+  adapter may need to know there was one (99Food). Keys name the marketplace,
+  the environment and the app's client id, never a secret.
+- **A purchase is one at a time** across processes: `claim` must be atomic. A
+  process that died holding it is waited for 5 seconds.
+- **An outage must THROW.** The engine then goes on with the tokens each
+  process last saw, and logs one line when it starts and one when it ends. A
+  store that answers `null` in an outage makes the engine buy a token per call.
+- **The link check** asks the list with a token at most 10 seconds old and
+  leaves it in the store, so every process's next call speaks for a store that
+  has just authorized.
+- **A 403 for a store** buys one new token and repeats the call, once: the store
+  may have authorized after the token was bought. Still refused, the store is
+  remembered until that token expires, so its next calls buy nothing.
+  ESTIMATED: that iFood answers 403, not 401, for a store its token does not
+  carry (a 401 renews the token anyway).
+- **For an adapter's author**: `ctx.tokens` is read with `await`; it is no
+  longer a `Map` in the type.
+
 ## 10. The marketplace's own courier and the pickup code (FUT-5665)
 
 When the marketplace's fleet carries a bag (`deliveredBy: "MARKETPLACE"`;
@@ -573,7 +604,7 @@ one copy of each event. Since section 12, each recorded event is acknowledged
 | **When iFood is called** | Never in the webhook request. The request queues `marketplace.fetch-order` (`{ clientId, inboxId }`, dedupe key `marketplace.fetch-order:<inboxId>`) after the row is written; the job reads the row, calls `GET /order/v1.0/orders/{id}` with the connection's bearer token (the adapter's token cache, the linked grant for a linked store) and ingests the answer through the one ingest path. The acceptance window counts from when the event arrived, not from when the fetch returned. |
 | **Retry and backoff** | 3 attempts, exponential from 5 s, or the wait the adapter names (§22). Retried: 404 (an order iFood has not replicated yet, ESTIMATED), 408, 425, 429, 5xx, a timeout or a network error, and a 2xx whose body is not JSON. Refused at once (row FAILED, no retry): a 2xx naming another order or carrying no items, and any other final 4xx. The last attempt settles the row FAILED (`order fetch failed: …`). The `marketplace.reconcile-inbox` sweep (every 5 min) re-queues a FAILED or still-PENDING row older than 2 minutes, until the row has been tried `maxInboxAttempts` times. |
 | **Terminal state** | The inbox row: PROCESSED (ingested), IGNORED (cancelled before its body arrived), or FAILED with its reason once its attempts are spent. A FAILED row is never re-run past `maxInboxAttempts`; it stays as the evidence. |
-| **401: credentials refused** | A 401 on the order read forgets the cached token and asks for a new one, once, inside the same attempt. A second 401, a 403 (the merchant has not authorized the app), or a token grant iFood refuses with a final 4xx, is our credentials refused, not the order's fault: the job does not retry it, settles the row FAILED (`order fetch failed: refused 401: …`), stamps the connection `status: "FAILED"` (what the connections screen shows) and calls `publishChanged`. The stamp is the engine's, for every adapter whose `fetchOrder` answers an `own` 4xx refusal (99Food and Keeta on a refused token grant too). No tight loop: the next try is the sweep's, at its 5-minute cadence and within the row's attempt bound. Only the credentials the call was made with are judged: a store that entered new ones meanwhile is not stamped. Re-entering the credentials resets the status to UNVERIFIED, and the next fetch that succeeds on credentials stamped FAILED sets them VERIFIED again (`lastVerifiedAt` too); the sweep then ingests what is still within its bound. |
+| **401: credentials refused** | A 401 on the order read forgets the cached token and asks for a new one, once, inside the same attempt. A second 401, a 403 that a newer token does not change (the merchant has not authorized the app, §9.2), or a token grant iFood refuses with a final 4xx, is our credentials refused, not the order's fault: the job does not retry it, settles the row FAILED (`order fetch failed: refused 401: …`), stamps the connection `status: "FAILED"` (what the connections screen shows) and calls `publishChanged`. The stamp is the engine's, for every adapter whose `fetchOrder` answers an `own` 4xx refusal (99Food and Keeta on a refused token grant too). No tight loop: the next try is the sweep's, at its 5-minute cadence and within the row's attempt bound. Only the credentials the call was made with are judged: a store that entered new ones meanwhile is not stamped. Re-entering the credentials resets the status to UNVERIFIED, and the next fetch that succeeds on credentials stamped FAILED sets them VERIFIED again (`lastVerifiedAt` too); the sweep then ingests what is still within its bound. |
 
 **What the host does on the bump.** Nothing to code: confirm the
 `marketplace.fetch-order` job runs on the worker (it was registered with the

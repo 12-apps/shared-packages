@@ -1,5 +1,5 @@
 import type { AdapterGrant, MarketplaceCredentials, OutboundResult } from "./adapter";
-import { singleFlightToken } from "./adapter-token";
+import { aloneBuying, singleFlightToken } from "./adapter-token";
 import type { LinkGrant } from "./linking-port";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -10,8 +10,8 @@ import type { MarketplaceProvider } from "./types";
  * The sealed `credentials` blob of a linked connection holds the store's
  * refresh token and nothing of the app: the app's client id and secret are
  * the host's configuration (`appCredentials`), read at each use so a rotation
- * there reaches every store at once. The access token lives in the engine's
- * per-process token cache only, like every other marketplace token.
+ * there reaches every store at once. The access token lives in the
+ * engine's token cache only, like every other marketplace token.
  */
 
 /** How a connection authenticates. */
@@ -96,13 +96,13 @@ export async function cacheLinkToken(ctx: EngineContext, link: LinkVersion, key:
     select: { credentials: true },
   })) as { credentials: string } | null;
   if (row?.credentials !== link.sealed) return false;
-  setToken(ctx, key, grant);
+  await setToken(ctx, key, grant);
   return true;
 }
 
-function setToken(ctx: EngineContext, key: string, grant: LinkGrant): void {
+async function setToken(ctx: EngineContext, key: string, grant: LinkGrant): Promise<void> {
   const expiresAt = ctx.ports.clock.now().getTime() + Math.max(grant.expiresInSeconds, 1) * 1000;
-  ctx.tokens.set(key, { token: grant.accessToken, expiresAt });
+  await ctx.tokens.set(key, { token: grant.accessToken, expiresAt });
 }
 
 /** Who a grant is for. */
@@ -165,7 +165,7 @@ async function refreshOnce(ctx: EngineContext, link: LinkedConnection, key: stri
     return null;
   });
   if (stored === false) return RELINKED;
-  setToken(ctx, key, answer.value);
+  await setToken(ctx, key, answer.value);
   return { token: answer.value.accessToken };
 }
 
@@ -175,11 +175,16 @@ export function linkGrant(ctx: EngineContext, link: LinkedConnection): AdapterGr
   return {
     key,
     accessToken: async () => {
-      const cached = ctx.tokens.get(key);
       // Refreshed only once expired, never early (iFood's homologation criteria, FUT-5984).
-      if (cached && cached.expiresAt > ctx.ports.clock.now().getTime()) return { token: cached.token };
-      // One refresh per connection at a time, per token cache: the engine's one single flight (FUT-7701).
-      return singleFlightToken(ctx.tokens, key, () => refreshOnce(ctx, link, key));
+      const valid = async (): Promise<{ token: string } | null> => {
+        const cached = await ctx.tokens.get(key);
+        return cached && cached.expiresAt > ctx.ports.clock.now().getTime() ? { token: cached.token } : null;
+      };
+      // One refresh per connection at a time, in every process the cache is shared with (FUT-7701, FUT-9608).
+      return (
+        (await valid()) ??
+        singleFlightToken(ctx.tokens, key, () => aloneBuying(ctx.tokens, key, async () => (await valid()) ?? refreshOnce(ctx, link, key)))
+      );
     },
   };
 }

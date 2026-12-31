@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { AdapterCallContext, AdapterTokenCache } from "../core/adapter";
+import type { AdapterCallContext } from "../core/adapter";
+import type { AdapterTokenCache } from "../core/token-cache-port";
 import { cachedToken, callMerchantId, merchantTokenKey, singleFlightToken, type TokenPurchase } from "../core/adapter-token";
 import { readOutboundConnection } from "../core/integration";
 import type { EngineContext } from "../core/ports";
 import { createMemoryDb } from "./memory-db";
+import { tokenKeys } from "./token-keys";
 
 /* eslint-disable test-flakiness/no-database-operations --
    Each case seeds its OWN in-memory fake (`createMemoryDb`), built inside the case. */
@@ -25,13 +27,16 @@ function call(tokens: AdapterTokenCache, now = new Date(T0)): Pick<AdapterCallCo
 /** A buy that answers `token-<n>` valid for `lifeMs`, counting its calls, released by hand. */
 function seller(lifeMs = 60_000) {
   const bought: string[] = [];
-  const waiting: (() => void)[] = [];
+  const gate: { open?: () => void } = {};
+  const opened = new Promise<void>((resolve) => {
+    gate.open = resolve;
+  });
   const buy = (merchantId: string, now = new Date(T0)) => async (): Promise<TokenPurchase> => {
     bought.push(merchantId);
-    await new Promise<void>((resolve) => waiting.push(resolve));
+    await opened;
     return { token: `token-${merchantId}-${bought.length}`, expiresAt: now.getTime() + lifeMs };
   };
-  const release = () => waiting.splice(0).forEach((resolve) => resolve());
+  const release = () => gate.open?.();
   return { bought, buy, release };
 }
 
@@ -47,7 +52,7 @@ describe("a token per merchant", () => {
 
     expect(await first).toEqual({ token: "token-m-1-2" });
     expect(await second).toEqual({ token: "token-m-2-2" });
-    expect([...tokens.keys()]).toEqual([
+    expect(tokenKeys(tokens)).toEqual([
       "NINETY_NINE:PRODUCTION:app-id:merchant:m-1",
       "NINETY_NINE:PRODUCTION:app-id:merchant:m-2",
     ]);
@@ -98,7 +103,7 @@ describe("a token per merchant", () => {
         throw new Error("socket hang up");
       }),
     ).toEqual({ kind: "retry", reason: "socket hang up" });
-    expect(tokens.size).toBe(0);
+    expect(tokenKeys(tokens)).toEqual([]);
     expect(await cachedToken(ctx, key, async () => ({ token: "fresh", expiresAt: T0 + 1 }))).toEqual({ token: "fresh" });
   });
 

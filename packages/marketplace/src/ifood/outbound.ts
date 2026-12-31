@@ -1,11 +1,9 @@
 import {
   answered,
   outboundResultOf,
-  tokenGrantResultOf,
   type AdapterCallContext,
   type CancellationRequestInput,
   type MarketplaceAcknowledgement,
-  type MarketplaceHttpResponse,
   type OrderCancellationReason,
   type OrderCancellationReasonsResult,
   type OutboundOrderRef,
@@ -13,6 +11,7 @@ import {
   type StatusFacts,
   type StatusStep,
 } from "../core/adapter";
+import { IFOOD_API, withIfoodToken } from "./token";
 
 /**
  * The iFood adapter's OUTBOUND half: auth, URLs and payload shapes. Everything
@@ -27,9 +26,6 @@ import {
  * iFood: the HTTP client is the host's port, answered by a fake.
  */
 
-/** iFood's merchant API. Sandbox and production share the host; the credentials differ. */
-export const IFOOD_API = "https://merchant-api.ifood.com.br";
-const TOKEN_URL = `${IFOOD_API}/authentication/v1.0/oauth/token`;
 const orderUrl = (externalOrderId: string, action: string): string =>
   `${IFOOD_API}/order/v1.0/orders/${encodeURIComponent(externalOrderId)}/${action}`;
 
@@ -39,76 +35,6 @@ const orderUrl = (externalOrderId: string, action: string): string =>
  * first screen while it is live.
  */
 export const IFOOD_PORTAL_URL = "https://portal.ifood.com.br/";
-
-/**
- * The token cache key: per environment and merchant app, or, for a store
- * linked through the software's app (FUT-5613), the store's own grant key, so
- * deleting it after a 401 forgets that store's token and nobody else's.
- */
-export const ifoodTokenKey = (ctx: AdapterCallContext): string =>
-  ctx.grant ? ctx.grant.key : `IFOOD:${ctx.environment}:${ctx.credentials.clientId}`;
-
-/** iFood's OAuth answer, read defensively: a missing field is "no token". */
-function tokenOf(body: string): { token: string; expiresInSeconds: number } | null {
-  try {
-    const parsed = JSON.parse(body) as { accessToken?: unknown; expiresIn?: unknown };
-    if (typeof parsed.accessToken !== "string" || parsed.accessToken === "") return null;
-    const expires = typeof parsed.expiresIn === "number" && parsed.expiresIn > 0 ? parsed.expiresIn : 3600;
-    return { token: parsed.accessToken, expiresInSeconds: expires };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * A bearer token for this merchant app, from the per-process cache or a fresh
- * client-credentials grant (or, linked, the store's grant). Keyed by the app's client id, so two stores with
- * two apps never share one. The token lives in memory only.
- */
-export async function bearer(ctx: AdapterCallContext): Promise<{ token: string } | OutboundResult> {
-  // A linked store: its refresh token buys the token, never a client-credentials grant.
-  if (ctx.grant) return ctx.grant.accessToken();
-  const key = ifoodTokenKey(ctx);
-  const cached = ctx.tokens.get(key);
-  // Renewed only once expired, never early: "Renove tokens de autenticação apenas quando expirados,
-  // não antecipadamente" (iFood's Order homologation criteria, FUT-5984). A 401 renews it sooner.
-  if (cached && cached.expiresAt > ctx.now.getTime()) return { token: cached.token };
-  const response = await ctx.http({
-    method: "POST",
-    url: TOKEN_URL,
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grantType: "client_credentials",
-      clientId: ctx.credentials.clientId,
-      clientSecret: ctx.credentials.clientSecret,
-    }).toString(),
-  });
-  if (response.status < 200 || response.status >= 300) return tokenGrantResultOf(response);
-  const token = tokenOf(response.body);
-  if (!token) return { kind: "retry", reason: "iFood answered the token grant without a token" };
-  ctx.tokens.set(key, { token: token.token, expiresAt: ctx.now.getTime() + token.expiresInSeconds * 1000 });
-  return { token: token.token };
-}
-
-/**
- * One authenticated call, its token renewed once on a 401: the token is
- * forgotten, a new one bought and the call made again, inside the same call
- * (iFood: "Prepare seu aplicativo para solicitar um novo token quando receber
- * status 401"). A second 401 forgets that one too and answers `null`.
- */
-export async function withIfoodToken(
-  ctx: AdapterCallContext,
-  call: (token: string) => Promise<MarketplaceHttpResponse>,
-): Promise<MarketplaceHttpResponse | OutboundResult | null> {
-  for (let round = 0; round < 2; round += 1) {
-    const auth = await bearer(ctx);
-    if (!("token" in auth)) return auth;
-    const response = await call(auth.token);
-    if (response.status !== 401) return response;
-    ctx.tokens.delete(ifoodTokenKey(ctx));
-  }
-  return null;
-}
 
 /** One authenticated request to an order's resource. */
 function callOrder(

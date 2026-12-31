@@ -8,6 +8,7 @@ import type { ShippingAdapter } from "./shipping";
 import type { MarketplaceAvailability } from "./pause-port";
 import type { MarketplaceEventsPolling } from "./events-polling-port";
 import type { MarketplaceDeliveredBy, MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
+import type { AdapterTokenCache } from "./token-cache-port";
 
 // How an HTTP answer reads as an outcome lives in `./outbound-result.ts`; re-exported where adapters have always imported it.
 export { answered, outboundResultOf, tokenGrantResultOf } from "./outbound-result";
@@ -190,9 +191,6 @@ export interface OutboundOrderRef {
   placedAt: Date;
 }
 
-/** A per-engine token cache an adapter reads and fills. Never persisted. */
-export type AdapterTokenCache = Map<string, { token: string; expiresAt: number }>;
-
 /**
  * A connection LINKED through the software's own app (FUT-5613): the store's
  * access token comes from its refresh token, not from a client-credentials
@@ -211,7 +209,7 @@ export interface AdapterCallContext {
   /** The store's own credentials, or, for a linked connection, the software's app. */
   credentials: MarketplaceCredentials;
   environment: "SANDBOX" | "PRODUCTION";
-  /** Written to no row, log or audit entry: memory only, per process. */
+  /** Written to no row, log or audit entry. */
   tokens: AdapterTokenCache;
   now: Date;
   /** Present for a linked connection: the token comes from here, never from a client-credentials grant. */

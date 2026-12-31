@@ -18,6 +18,7 @@ import {
   signed,
   TOKEN_URL,
 } from "./fixtures";
+import { tokenKeys } from "../../__tests__/token-keys";
 
 /**
  * The Rappi adapter, read against the portal's own examples. The engine-level
@@ -337,7 +338,7 @@ describe("the Rappi adapter", () => {
     }
     const { ctx } = context(() => ({ status: 401, body: "" }));
     expect(await rappi.confirm(ctx, ORDER_REF, { preparationMinutes: null })).toEqual({ kind: "retry", reason: "Rappi refused the token" });
-    expect(ctx.tokens.size).toBe(0);
+    expect(tokenKeys(ctx.tokens)).toEqual([]);
   });
 
   it("retries a call that got no answer, and a token answer without a token; refuses a refused token request", async () => {

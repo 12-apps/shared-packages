@@ -1,4 +1,5 @@
-import type { AdapterCallContext, AdapterTokenCache, OutboundResult } from "./adapter";
+import type { AdapterCallContext, OutboundResult } from "./adapter";
+import type { AdapterTokenCache } from "./token-cache-port";
 
 /**
  * Calls a marketplace allows only once per interval (FUT-7704). Provider-neutral:

@@ -5,6 +5,7 @@ import {
   type MarketplaceHttpResponse,
   type OutboundResult,
 } from "../core/adapter";
+import { forgetToken } from "../core/adapter-token";
 
 /**
  * The HTTP half every Open Delivery adapter shares: the token grant and its
@@ -89,14 +90,14 @@ function signed(
 }
 
 /**
- * A bearer token from the per-process cache, or a fresh grant at `POST
- * /oauth/token`. Keyed by provider, environment and client id; memory only.
+ * A bearer token from the engine's cache, or a fresh grant at `POST
+ * /oauth/token`. Keyed by provider, environment and client id.
  */
 async function bearer(
   ctx: AdapterCallContext,
   dialect: OpenDeliveryDialect,
 ): Promise<{ token: string } | OpenDeliveryStop> {
-  const cached = ctx.tokens.get(tokenKey(ctx, dialect));
+  const cached = await ctx.tokens.get(tokenKey(ctx, dialect));
   if (cached && cached.expiresAt > ctx.now.getTime() + TOKEN_MARGIN_MS) return { token: cached.token };
   const grant = dialect.tokenGrant(ctx);
   const response = await ctx.http(
@@ -113,7 +114,7 @@ async function bearer(
   }
   const token = tokenOf(response.body);
   if (!token) return { kind: "retry", reason: `${dialect.name} answered the token grant without a token` };
-  ctx.tokens.set(tokenKey(ctx, dialect), {
+  await ctx.tokens.set(tokenKey(ctx, dialect), {
     token: token.token,
     expiresAt: ctx.now.getTime() + token.expiresInSeconds * 1000,
   });
@@ -173,7 +174,7 @@ export async function openDeliveryCall(
   if (auth && !("token" in auth)) return auth;
   const response = await ctx.http(signed(ctx, dialect, requestOf(ctx, dialect, call, auth?.token ?? null)));
   if (!authenticated || response.status !== 401) return response;
-  ctx.tokens.delete(tokenKey(ctx, dialect));
+  if (auth) await forgetToken(ctx.tokens, tokenKey(ctx, dialect), auth.token);
   return { kind: "retry", reason: `${dialect.name} refused the token` };
 }
 

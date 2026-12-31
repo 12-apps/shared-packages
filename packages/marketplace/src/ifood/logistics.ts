@@ -1,6 +1,6 @@
 import type { DeliveryCodeAnswer, LogisticsVehicle, MarketplaceLogistics } from "../core/logistics";
 import { answered, outboundResultOf, type AdapterCallContext, type OutboundResult } from "../core/adapter";
-import { IFOOD_API, withIfoodToken } from "./outbound";
+import { IFOOD_API, withIfoodToken } from "./token";
 
 /**
  * iFood's LOGISTICS module (FUT-5988): the store's own motoboy carries an
@@ -100,7 +100,8 @@ export interface IfoodLogisticsInvalid {
  * PDV app's, so it is dropped here, never used (and never forgotten on a 401).
  */
 function logisticsApp(ctx: AdapterCallContext): AdapterCallContext {
-  return { http: ctx.http, credentials: ctx.credentials, environment: ctx.environment, tokens: ctx.tokens, now: ctx.now };
+  const { http, credentials, environment, tokens, now, merchantId } = ctx;
+  return { http, credentials, environment, tokens, now, ...(merchantId === undefined ? {} : { merchantId }) };
 }
 
 /**
