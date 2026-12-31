@@ -49,7 +49,10 @@ describe("the connect flow on a device", () => {
   });
 
   it("hands an app's own address to the system, goes on when no app opens it, and hands over no script", async () => {
-    const openURL = vi.spyOn(Linking, "openURL").mockRejectedValue(new Error("no app"));
+    // The spy handles the promise it returns, so a refusal nobody catches would go unseen: watch the promise.
+    const refusal = Promise.reject(new Error("no app"));
+    const caught = vi.spyOn(refusal, "catch");
+    const openURL = vi.spyOn(Linking, "openURL").mockReturnValue(refusal);
     const press = (url: string): void => {
       render(onDevice({ initialState: saved("install", "claude"), hosts: [hostOf("install", url)] }));
       fireEvent.click(screen.getByTestId("ai-install-open"));
@@ -58,6 +61,7 @@ describe("the connect flow on a device", () => {
     };
     press("cursor://assistant/mcp/install");
     expect(openURL.mock.calls).toEqual([["cursor://assistant/mcp/install"]]);
+    await expect(caught.mock.results[0]?.value).resolves.toBeUndefined();
     REFUSED.forEach(press);
     expect(openURL).toHaveBeenCalledTimes(1);
   });
