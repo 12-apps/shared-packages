@@ -2,9 +2,10 @@
  * The pane of a frosted field (AddressAutocomplete, PhoneInput) and MUI's own `filled` grey give way inside a filled
  * `Box` only where no ink reads on both halves of the label, and so does the fill of a gradient one (FUT-8240).
  */
-import { type Theme, createTheme } from '@mui/material/styles/index.js';
+import { type CSSObject, type Theme, createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { writtenRule } from './written-rule';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
@@ -115,13 +116,10 @@ describe.each(AT)('by $mode at $text', (at) => {
   });
 
   it.each([['frosted', '& .MuiOutlinedInput-root.Mui-error:not(.Mui-disabled)'], ['outlined', '& .MuiOutlinedInput-root.Mui-error:not(.Mui-disabled) fieldset']])('marks a %s field in error with a tone of the role that stands out on both sides of the edge', (field, selector) => {
-    const edgeOf = (theme: Theme): string | undefined => {
-      const written = Object.assign({}, ...fieldWordStyles(theme, field)) as Record<string, { borderColor?: string } | undefined>;
-      return written[selector]?.borderColor;
-    };
+    const written = (theme: Theme): CSSObject => Object.assign({}, ...fieldWordStyles(theme, field)) as CSSObject;
     for (const { name, fill, page, theme } of boxes(at)) {
-      expect(edgeOf(page), name).toBeUndefined();
-      const edge = edgeOf(theme) ?? '';
+      expect(() => writtenRule(written(page), selector), name).toThrow('no rule');
+      const edge = String(writtenRule(written(theme), selector).borderColor);
       const inside = paintsOf(theme, field).flat();
       expect(least(edge, [fill, ...paintedOver(inside, [fill])]), name).toBeGreaterThanOrEqual(2.995);
       const [red = 0, green = 0] = rgbaValues(edge);
@@ -158,18 +156,17 @@ const UNDERLINED = {
   Input: (theme: Theme): string[][] => STATES.map((state) => [...fieldTints(theme, 'filled', state)]),
   'phone or address': FIELDS.filled,
 };
-type Lines = Record<string, { borderBottomColor?: string } | undefined>;
-const linesOf = (theme: Theme, field: keyof typeof UNDERLINED): Lines => {
-  if (field === 'phone or address') return (Object.assign({}, ...fieldWordStyles(theme, 'filled').slice(1)) as Record<string, Lines>)['& .MuiFilledInput-root'] ?? {};
+const linesOf = (theme: Theme, field: keyof typeof UNDERLINED): CSSObject => {
+  if (field === 'phone or address') return (Object.assign({}, ...fieldWordStyles(theme, 'filled').slice(1)) as Record<string, CSSObject>)['& .MuiFilledInput-root'] ?? {};
   const [rest = [], hover = [], focused = []] = UNDERLINED.Input(theme);
-  return underlineStyles(theme, { tints: (state) => ({ rest, hover, focused })[state], disabled: disabledGround(theme, 'filled') }) as Lines;
+  return underlineStyles(theme, { tints: (state) => ({ rest, hover, focused })[state], disabled: disabledGround(theme, 'filled') }) as CSSObject;
 };
 const LINES = { rest: '&::before', hover: '&:hover:not(.Mui-disabled, .Mui-error)::before', focused: '&::after' };
 /** What each line reads against the fill and against the field. */
 const readLines = (theme: Theme, field: keyof typeof UNDERLINED, fill: string): [string, number][] => {
   const lines = linesOf(theme, field);
   const drawn = UNDERLINED[field](theme);
-  const read = (key: string, tints: string[]): number => least(lines[key]?.borderBottomColor ?? '', [fill, ...paintedOver(tints, [fill])]);
+  const read = (key: string, tints: string[]): number => least(String(writtenRule(lines, key).borderBottomColor), [fill, ...paintedOver(tints, [fill])]);
   return [...STATES.map((state, i): [string, number] => [state, read(LINES[state], drawn[i] ?? [])]), ['error', read('&.Mui-error::before, &.Mui-error::after', drawn.flat())]];
 };
 
@@ -186,15 +183,23 @@ describe.each(AT.flatMap((at) => (['Input', 'phone or address'] as const).map((f
 });
 
 describe.each(AT)('the icon beside the value of a field nobody disabled, by $mode at $text', (at) => {
-  const ICONS = ['& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root', '& .MuiInputAdornment-root > .MuiIconButton-root:not(.Mui-disabled, [class*="MuiIconButton-color"]), & .MuiAutocomplete-clearIndicator:not(.Mui-disabled)'];
+  const ICONS = [
+    '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root',
+    '& .MuiInputAdornment-root > .MuiIconButton-root:not(.Mui-disabled, [class*="MuiIconButton-color"])',
+    '& .MuiAutocomplete-clearIndicator:not(.Mui-disabled)',
+    '& .MuiAutocomplete-popupIndicator:not(.Mui-disabled)',
+  ];
+  /** The one rule a field writes where every ink of the theme already reads: MUI fades a placeholder. */
+  const FADED = '& .MuiInputBase-input:not(.Mui-disabled)::placeholder';
 
   it.each(['frosted', 'filled', 'glass', 'gradient'] as const)('stands out on what a %s field paints, and is the one of the theme on the page', (field) => {
     for (const { name, fill, page, theme } of boxes(at)) {
       const paints = (one: Theme) => (field === 'glass' || field === 'gradient' ? fieldPaints(one, field) : paintsOf(one, field));
-      for (const icon of ICONS) expect(placeholderStyles(page, paints(page)), name).not.toHaveProperty([icon]);
-      const written = placeholderStyles(theme, paints(theme)) as Record<string, { color?: string } | undefined>;
+      expect(Object.keys(placeholderStyles(page, paints(page))), name).toEqual([FADED]);
+      const written = placeholderStyles(theme, paints(theme));
+      const inkOf = (icon: string): string => (Object.keys(written).join() === FADED ? theme.palette.action.active : String(writtenRule(written, icon).color));
       const under = paints(theme).reduce<readonly string[]>((below, layer) => paintedOver([layer].flat(), below), [fill]);
-      for (const icon of ICONS) expect(least(written[icon]?.color ?? theme.palette.action.active, under), `${name} ${icon}`).toBeGreaterThanOrEqual(2.995);
+      for (const icon of ICONS) expect(least(inkOf(icon), under), `${name} ${icon}`).toBeGreaterThanOrEqual(2.995);
     }
   });
 });

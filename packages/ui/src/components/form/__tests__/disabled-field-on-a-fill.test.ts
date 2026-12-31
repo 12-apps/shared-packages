@@ -5,6 +5,7 @@
 import { type CSSObject, type Theme, createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { writtenRule } from './written-rule';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { alpha } from '../../../tokens/color';
@@ -15,6 +16,7 @@ import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { muiFilledStyles } from '../focused-label';
 import { disabledGroundOf, frostedFieldStyles } from '../frosted-field';
 import { adornmentInk, disabledMark, fieldLook } from '../Input/Input.look.native';
+import { webDisabledGround } from '../Input/Input.disabled-ground';
 import { disabledGround, PLACEHOLDER_OPACITY } from '../Input/Input.metrics';
 import { disabledGradient, disabledWordStyles, filledStyles, gradientFill, inputBaseStyles } from '../Input/Input.styles';
 import { validityInk } from '../PhoneInput/PhoneInput.look';
@@ -24,7 +26,7 @@ const PRIMARIES = ['#6366F1', '#d8337b', '#1B263B', '#F8D7A8', '#00C853', '#818C
 /** What each field lies on while disabled, and what its styles write there. */
 const FIELDS = {
   glass: { ground: (theme: Theme) => disabledGround(theme, 'glass'), written: (theme: Theme) => inputBaseStyles(theme, 'glass') },
-  filled: { ground: (theme: Theme) => disabledGround(theme, 'filled'), written: (theme: Theme) => filledStyles(theme) },
+  filled: { ground: (theme: Theme) => webDisabledGround(theme, 'filled'), written: (theme: Theme) => filledStyles(theme) },
   gradient: { ground: (theme: Theme) => disabledGround(theme, 'gradient'), written: (theme: Theme): CSSObject => ({ backgroundImage: gradientFill(theme, 'rest'), ...disabledGradient(theme) }) },
   frosted: { ground: (theme: Theme) => disabledGroundOf(theme, 'frosted'), written: (theme: Theme) => frostedFieldStyles(theme)['& .MuiOutlinedInput-root'] as CSSObject },
   'mui-filled': { ground: (theme: Theme) => disabledGroundOf(theme, 'filled'), written: (theme: Theme) => (muiFilledStyles(theme)['& .MuiFilledInput-root'] ?? {}) as CSSObject },
@@ -56,16 +58,17 @@ const least = (ink: string, grounds: readonly string[]): number => Math.min(...g
 /** Each ink a disabled field draws: what the theme has, what the styles write, the number it is held at, and whether it lies on the fill too. */
 const inksOf = (theme: Theme, ground: DisabledGround): { part: string; own: string; drawn: string; at?: 'mark'; straddles?: boolean }[] => {
   const { text, action, mode } = theme.palette;
-  const written = disabledWordStyles(theme, ground) as Record<string, CSSObject>;
-  const read = (selector: string, key: string, own: string): string => ((written[selector] as Record<string, string> | undefined)?.[key] ?? own);
-  const input = written['& .MuiInputBase-input.Mui-disabled']?.['&::placeholder'] as Record<string, string> | undefined;
+  const written = disabledWordStyles(theme, ground);
+  // Where the tint did not give way nothing is written, and every part keeps the ink of the theme.
+  const nothing = Object.keys(written).length === 0;
+  const read = (selector: string, key: string, own: string): string => (nothing ? own : String(writtenRule(written, selector)[key]));
   const faded = alpha(text.disabled, Number(/[\d.]+(?=\)$)/.exec(text.disabled)?.[0] ?? 1) * PLACEHOLDER_OPACITY[mode]);
   return [
     { part: 'value', own: text.disabled, drawn: read('& .MuiInputBase-input.Mui-disabled', 'WebkitTextFillColor', text.disabled) },
-    { part: 'placeholder', own: faded, drawn: input?.WebkitTextFillColor ?? faded },
+    { part: 'placeholder', own: faded, drawn: nothing ? faded : String(writtenRule(writtenRule(written, '& .MuiInputBase-input.Mui-disabled') as CSSObject, '&::placeholder').WebkitTextFillColor) },
     { part: 'label', own: text.disabled, drawn: read('& .MuiInputLabel-root.Mui-disabled', 'color', text.disabled), straddles: true },
     { part: 'icon', own: action.active, drawn: read('& .Mui-disabled > .MuiInputAdornment-root', 'color', action.active) },
-    { part: 'arrow', own: action.disabled, drawn: read('& .MuiSelect-icon.Mui-disabled, & .MuiAutocomplete-popupIndicator.Mui-disabled, & .MuiIconButton-root.Mui-disabled', 'color', action.disabled), at: 'mark' },
+    { part: 'arrow', own: action.disabled, drawn: read('& .MuiSelect-icon.Mui-disabled', 'color', action.disabled), at: 'mark' },
     { part: 'edge', own: action.disabled, drawn: read('& .MuiOutlinedInput-root.Mui-disabled fieldset', 'borderColor', action.disabled), at: 'mark', straddles: true },
   ];
 };
