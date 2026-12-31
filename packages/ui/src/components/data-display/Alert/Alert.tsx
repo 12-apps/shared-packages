@@ -3,7 +3,7 @@ import MuiAlert from '@mui/material/Alert/index.js';
 import Collapse from '@mui/material/Collapse/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
-import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { alertNotice, type Notice } from '../../../tokens/notice';
