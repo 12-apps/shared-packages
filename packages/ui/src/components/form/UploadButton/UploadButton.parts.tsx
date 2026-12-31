@@ -7,10 +7,10 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import type { DragHandlers } from './UploadButton.hooks';
-import { washed } from './UploadButton.look';
+import { restWords, washed } from './UploadButton.look';
 import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonCopy } from '../../../copy';
-import { roleWordOnPaint } from '../../../tokens/painted-ground';
+import { roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { rem, sxRem } from '../../../tokens/relative';
 import { Button } from '../Button/Button';
 
@@ -53,6 +53,7 @@ export function UploadDropzone({
         cursor: disabled ? 'not-allowed' : 'pointer',
         backgroundColor: 'transparent',
         transition: 'all 0.2s ease-in-out',
+        ...restWords(theme),
         ...(isDragOver && washed(theme, UPLOAD_TINT.dragOver)),
         ...(!disabled && { '&:hover': washed(theme, UPLOAD_TINT.hover) }),
       }}
@@ -188,8 +189,7 @@ export function UploadFeedback({
         <Typography
           id={helperId}
           variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
+          sx={{ color: wordOnPaint(theme, theme.palette.text.secondary, []), display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
         >
           {helperText}
         </Typography>

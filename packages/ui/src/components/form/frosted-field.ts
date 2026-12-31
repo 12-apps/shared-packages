@@ -2,7 +2,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { muiFilledDisabled, muiFilledStyles, muiFilledTint } from './focused-label';
 import { frostedCorners, frostedPaper, paperCorners } from './frosted-paper';
-import { activeEdge, disabledWordStyles, errorEdge, errorWordStyles, placeholderStyles } from './Input/Input.styles';
+import { activeEdge, disabledWordStyles, errorEdge, errorWordStyles, outlineOnFill, placeholderStyles } from './Input/Input.styles';
 import { underlineStyles } from './Input/Input.underline';
 
 import { type DisabledGround, disabledFieldTints } from '../../tokens/disabled-field';
@@ -35,11 +35,11 @@ export const disabledGroundOf = (theme: Theme, field?: string): DisabledGround =
   return field === 'filled' ? muiFilledDisabled(theme) : { own: [], given: [] };
 };
 
-/** The edge of a field in error inside a filled `Box`, where MUI's red can vanish and the label may have no red left to read in. */
-const errorEdgeStyles = (theme: Theme, field?: string): CSSObject => {
+/** The edges inside a filled `Box`, where MUI's own can vanish: all of an outlined field, and the one of a frosted field in error, whose label may have no red left to read in. */
+const edgeStyles = (theme: Theme, field?: string): CSSObject => {
   if (!fillOf(theme) || field === 'filled') return {};
-  const root = '& .MuiOutlinedInput-root.Mui-error:not(.Mui-disabled)';
-  return { [field === 'frosted' ? root : `${root} fieldset`]: { borderColor: errorEdge(theme, paintsOf(theme, field)) } };
+  if (field !== 'frosted') return { '& .MuiOutlinedInput-root': outlineOnFill(theme) };
+  return { '& .MuiOutlinedInput-root.Mui-error:not(.Mui-disabled)': { borderColor: errorEdge(theme, paintsOf(theme, field)) } };
 };
 
 /** The underline of MUI's own `filled` field, on the grey it paints. */
@@ -51,7 +51,7 @@ const muiUnderline = (theme: Theme): CSSObject => {
 /** The words a MUI text field draws itself, held on what it paints (and MUI's own grey, where that gives way): its value and placeholder, and its label and helper text. `field` is its MUI variant, or `frosted`. `FieldLabel` holds the focused label. */
 export const fieldWordStyles = (theme: Theme, field?: string): CSSObject[] => {
   const paints = paintsOf(theme, field);
-  return [...(field === 'filled' ? [muiFilledStyles(theme), muiUnderline(theme)] : []), placeholderStyles(theme, paints), errorWordStyles(theme, paints), errorEdgeStyles(theme, field), disabledWordStyles(theme, disabledGroundOf(theme, field))];
+  return [...(field === 'filled' ? [muiFilledStyles(theme), muiUnderline(theme)] : []), placeholderStyles(theme, paints), errorWordStyles(theme, paints), edgeStyles(theme, field), disabledWordStyles(theme, disabledGroundOf(theme, field))];
 };
 
 /** The pane of a disabled field, where the one of its other states gave way. Written after them. */

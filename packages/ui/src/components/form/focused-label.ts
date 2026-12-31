@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { InputVariant } from './Input/Input.base';
+import { MUI_FILLED, muiDisabledGrey } from './Input/Input.disabled-ground';
 import { fieldTints } from './Input/Input.styles';
 import { frostedPaper } from './frosted-paper';
 import { type DisabledGround, disabledFieldTints } from '../../tokens/disabled-field';
@@ -11,9 +12,6 @@ import { absoluteInk } from '../../tokens/ink';
 import { backOnPage } from '../../tokens/page-around';
 import { remember } from '../../tokens/remember';
 
-/** The grey MUI's own `filled` field paints at rest and focused, under the pointer, and disabled. */
-const MUI_FILLED = { light: { of: 'black', rest: 0.06, hover: 0.09 }, dark: { of: 'white', rest: 0.09, hover: 0.13 }, disabled: 0.12 } as const;
-
 export const muiFilledTint = (theme: Theme, state: 'rest' | 'hover'): string => {
   const { of, rest, hover } = MUI_FILLED[theme.palette.mode];
   return glassOf({ color: tintGiving(theme, absoluteInk(theme)[of], [rest, hover]), share: state === 'rest' ? rest : hover });
@@ -21,7 +19,7 @@ export const muiFilledTint = (theme: Theme, state: 'rest' | 'hover'): string => 
 
 /** What a disabled one lies on: the grey MUI has for it, and the one it gives way to inside a filled `Box`. */
 export const muiFilledDisabled = (theme: Theme): DisabledGround => {
-  const own = glassOf({ color: absoluteInk(theme)[MUI_FILLED[theme.palette.mode].of], share: MUI_FILLED.disabled });
+  const own = muiDisabledGrey(theme);
   const [typed, rest] = [muiFilledTint(backOnPage(theme), 'rest'), muiFilledTint(theme, 'rest')];
   return { own: [own], given: [typed === rest ? own : rest] };
 };

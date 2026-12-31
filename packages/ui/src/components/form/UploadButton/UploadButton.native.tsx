@@ -15,7 +15,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { markedEdge, wordOnPaint } from '../../../tokens/painted-ground';
-import { maybeOver, roleWash } from '../../../tokens/role-paint';
+import { roleWash } from '../../../tokens/role-paint';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
@@ -143,33 +143,38 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
         style,
       ]}
     >
-      <View style={dimmed ? styles.dimmed : null}>
-        {icon ? renderTextChildren(icon, { color: dropzoneWord(theme, 'primary') }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
-      </View>
-      <RNText
-        style={[
-          muiTypeStyle(theme, 'body1'),
-          styles.centred,
-          {
-            color: dropzoneWord(theme, dimmed ? 'secondary' : 'primary'),
-            marginTop: theme.spacing(UPLOAD_DROPZONE.iconGapUnits),
-            marginBottom: theme.spacing(UPLOAD_DROPZONE.labelGapUnits),
-          },
-        ]}
-      >
-        {label}
-      </RNText>
-      <RNText style={[muiTypeStyle(theme, 'body2'), styles.centred, { color: dropzoneWord(theme, 'secondary') }]}>
-        {copy.dropzoneHint}
-      </RNText>
+      {({ pressed }) => {
+        // The wash of a pressed area is another ground, and one ink may not read on both.
+        const word = (ink: 'primary' | 'secondary'): string => wordOnPaint(theme, theme.palette.text[ink], pressed && !isUploading ? [pressedWash(theme)] : []);
+        return (
+          <>
+            <View style={dimmed ? styles.dimmed : null}>
+              {icon ? renderTextChildren(icon, { color: word('primary') }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color={word('secondary')} />}
+            </View>
+            <RNText
+              style={[
+                muiTypeStyle(theme, 'body1'),
+                styles.centred,
+                {
+                  color: word(dimmed ? 'secondary' : 'primary'),
+                  marginTop: theme.spacing(UPLOAD_DROPZONE.iconGapUnits),
+                  marginBottom: theme.spacing(UPLOAD_DROPZONE.labelGapUnits),
+                },
+              ]}
+            >
+              {label}
+            </RNText>
+            <RNText style={[muiTypeStyle(theme, 'body2'), styles.centred, { color: word('secondary') }]}>
+              {copy.dropzoneHint}
+            </RNText>
+          </>
+        );
+      }}
     </Pressable>
   );
 });
 
 const pressedWash = (theme: UiTheme): string => roleWash(theme.palette.primary, UPLOAD_TINT.hover);
-
-/** The words of the area, which keep one ink whether it is pressed or not. */
-const dropzoneWord = (theme: UiTheme, ink: 'primary' | 'secondary'): string => wordOnPaint(theme, theme.palette.text[ink], [maybeOver(pressedWash(theme))]);
 
 /** Pressed takes the web's hover paint: a finger has no hover. */
 const dropzoneStyle = (theme: UiTheme, state: { pressed: boolean; focused: boolean }): ViewStyle => ({

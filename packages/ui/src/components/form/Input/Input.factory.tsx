@@ -4,7 +4,8 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import useForkRef from '@mui/material/utils/useForkRef.js';
 import React from 'react';
 
-import { disabledGround, INPUT_LOADING } from './Input.metrics';
+import { webDisabledGround } from './Input.disabled-ground';
+import { INPUT_LOADING } from './Input.metrics';
 import type { TextFieldSlimComponent } from './text-field-slim.factory';
 import { submitOnEnter } from './Input.submit';
 
@@ -77,11 +78,11 @@ function styledField(TextField: TextFieldSlimComponent) {
     '& .MuiOutlinedInput-root': outlinedStyles(theme, variant),
     '& .MuiFilledInput-root': {
       ...filledStyles(theme),
-      ...underlineStyles(theme, { tints: (state) => fieldTints(theme, 'filled', state), disabled: disabledGround(theme, 'filled') }),
+      ...underlineStyles(theme, { tints: (state) => fieldTints(theme, 'filled', state), disabled: webDisabledGround(theme, 'filled') }),
     },
     ...placeholderStyles(theme, fieldPaints(theme, variant), floating),
     ...errorWordStyles(theme, fieldPaints(theme, variant), floating),
-    ...disabledWordStyles(theme, disabledGround(theme, variant), floating),
+    ...disabledWordStyles(theme, webDisabledGround(theme, variant), floating),
     ...(warning ? warningStyles(theme, fieldPaints(theme, variant), floating) : {}),
     ...valueTypeStyles(valueType),
   }));

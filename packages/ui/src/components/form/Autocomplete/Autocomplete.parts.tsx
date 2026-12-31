@@ -23,7 +23,7 @@ import { rem, sxRem } from '../../../tokens/relative';
 import { onPage } from '../../../platform/on-page';
 import { raisedPaper } from '../../../utils/raised-paper';
 import { FIELD_LIST } from '../field-list/field-list.metrics';
-import { placeholderStyles } from '../Input/Input.styles';
+import { outlineOnFill, placeholderStyles } from '../Input/Input.styles';
 
 /** Inside: the popper around the list clips what the paper draws around itself. */
 const LIST_PAPER_SX = raisedPaper(FIELD_LIST.elevation, { inset: true });
@@ -124,7 +124,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
       <TextField
         ref={props.inputRef}
         fullWidth
-        sx={[fieldTextFieldStyles, placeholderStyles(theme)]}
+        sx={[fieldTextFieldStyles, placeholderStyles(theme), { '& .MuiOutlinedInput-root': outlineOnFill(theme) }]}
         value={props.inputValue}
         onChange={props.onChange}
         onKeyDown={props.onKeyDown}

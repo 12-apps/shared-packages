@@ -5,7 +5,6 @@ import React from 'react';
 import {
   SELECT_GLASS,
   SELECT_GLOW,
-  SELECT_GRADIENT,
   SELECT_PULSE,
   selectInputSize,
 } from './Select.metrics';
@@ -16,12 +15,11 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { fieldRadius } from '../../../tokens/field-radius';
-import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { edgeOnPaint, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
-import { roleGradient, roleHalo, roleTyped } from '../../../tokens/role-paint';
+import { edgeOnPaint, fillOf, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
+import { roleHalo, roleTyped } from '../../../tokens/role-paint';
 import { disabledGround } from '../Input/Input.metrics';
-import { activeEdge, disabledGradient, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientFill, outlinedStyles, placeholderStyles } from '../Input/Input.styles';
+import { activeEdge, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientStyles, outlinedStyles, outlineOnFill, placeholderStyles } from '../Input/Input.styles';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -94,38 +92,10 @@ const glassVariant = (theme: Theme): CSSObject => ({
   ...disabledTint(theme, 'glass'),
 });
 
-/** `gradient` variant: gradient fill with a masked gradient border. */
+/** `gradient` variant: the fill and the ring of the gradient `Input`. Inside a filled `Box` nothing shows the ring, so the field keeps the outline the `Input` draws there. */
 const gradientVariant = (theme: Theme): CSSObject => ({
-  background: gradientFill(theme, 'rest'),
-  border: `${rem(theme, SELECT_GRADIENT.borderWidth)} solid transparent`,
-  backgroundOrigin: 'border-box',
-  backgroundClip: 'padding-box, border-box',
-  position: 'relative',
-  '& fieldset': { border: 'none' },
-  '&::before': {
-    content: '""',
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 'inherit',
-    background: roleGradient(SELECT_GRADIENT.angleDeg, theme.palette.primary.main, theme.palette.secondary.main),
-    mask: `linear-gradient(${absoluteInk(theme).white} 0 0) content-box, linear-gradient(${absoluteInk(theme).white} 0 0)`,
-    maskComposite: 'exclude',
-    padding: rem(theme, SELECT_GRADIENT.borderWidth),
-    zIndex: -1,
-  },
-  '&:hover': {
-    background: gradientFill(theme, 'hover'),
-  },
-  '&.Mui-focused': {
-    background: gradientFill(theme, 'focused'),
-    '&::before': {
-      background: roleGradient(SELECT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
-    },
-  },
-  ...disabledGradient(theme),
+  ...gradientStyles(theme),
+  ...(fillOf(theme) ? outlineOnFill(theme, 'gradient') : { '& fieldset': { border: 'none' } }),
 });
 
 /** Pick the variant style block for the outlined input. */

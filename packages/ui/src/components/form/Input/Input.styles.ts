@@ -1,6 +1,7 @@
 import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { webDisabledGround } from './Input.disabled-ground';
 import {
   disabledGround,
   fadedInk,
@@ -25,7 +26,7 @@ import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { edgeOnPaint, gradientSeen, iconOnPaint, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, fillOf, gradientSeen, iconOnPaint, labelOnPaint, type Paints, wordOnPaint } from '../../../tokens/painted-ground';
 import { type PaintedRole, roleGradient, roleHalo, roleLine, roleMark, roleWord } from '../../../tokens/role-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -106,7 +107,7 @@ export const inputRadiusStyles = (theme: Theme, variant?: InputVariant): CSSObje
 
 /** The tint of a disabled field, where the one of its other states gave way. Written after them. */
 export const disabledTint = (theme: Theme, variant: InputVariant): CSSObject => {
-  const ground = disabledGround(theme, variant);
+  const ground = webDisabledGround(theme, variant);
   return ground.own[0] === ground.given[0] ? {} : { '&.Mui-disabled': { backgroundColor: disabledFieldTints(theme, ground)[0] } };
 };
 
@@ -178,6 +179,7 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
         '&:after': {
           borderBottomColor: activeEdge(theme),
         },
+        ...(fillOf(theme) ? { '&.Mui-error:not(.Mui-disabled)::before, &.Mui-error:not(.Mui-disabled)::after': { borderBottomColor: errorEdge(theme, []) } } : {}),
       };
     case 'gradient':
       return gradientStyles(theme);
@@ -194,14 +196,23 @@ export const disabledGradient = (theme: Theme): CSSObject => ({
 /** The 135° fill between the two brand hues, in one state. */
 export const gradientFill = (theme: Theme, state: FieldTint): string => roleGradient(INPUT_GRADIENT.angleDeg, ...gradientStops(theme, state));
 
-// The border is a gradient painted behind the field and masked to a 2px ring,
-// since CSS cannot put a gradient on `border-color` directly.
-const gradientStyles = (theme: Theme): CSSObject => ({
+/** The corner of what lies inside the border of a `gradient` field: the field's own would leave the fill showing past it. */
+const insideBorder = (theme: Theme): string => `calc(${fieldRadius(theme)}px - ${rem(theme, INPUT_GRADIENT.borderWidth)})`;
+
+/**
+ * `gradient`, for the `Input` and the `Select`. Its border is a gradient on a layer of its own masked to a 2px ring, since
+ * CSS cannot put one on `border-color`. A state changes the image of the fill alone: the `background` shorthand would paint
+ * it under the transparent border too, a band outside the edge. The fill is solid under a solved theme, so on the page the
+ * field is a stacking context and the ring lies over it. Inside a filled `Box` the ring stays behind and the outline is the edge.
+ */
+export const gradientStyles = (theme: Theme): CSSObject => ({
   background: gradientFill(theme, 'rest'),
   border: `${rem(theme, INPUT_GRADIENT.borderWidth)} solid transparent`,
   backgroundOrigin: 'border-box',
   backgroundClip: 'padding-box, border-box',
   position: 'relative',
+  ...(fillOf(theme) ? {} : { isolation: 'isolate' }),
+  '& .MuiOutlinedInput-notchedOutline': { borderRadius: insideBorder(theme) },
   '&::before': {
     content: '""',
     position: 'absolute',
@@ -209,7 +220,7 @@ const gradientStyles = (theme: Theme): CSSObject => ({
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: 'inherit',
+    borderRadius: insideBorder(theme),
     background: roleGradient(INPUT_GRADIENT.angleDeg, theme.palette.primary.main, theme.palette.secondary.main),
     mask: `linear-gradient(${absoluteInk(theme).white} 0 0) content-box, linear-gradient(${absoluteInk(theme).white} 0 0)`,
     maskComposite: 'exclude',
@@ -217,10 +228,10 @@ const gradientStyles = (theme: Theme): CSSObject => ({
     zIndex: -1,
   },
   '&:hover': {
-    background: gradientFill(theme, 'hover'),
+    backgroundImage: gradientFill(theme, 'hover'),
   },
   '&.Mui-focused': {
-    background: gradientFill(theme, 'focused'),
+    backgroundImage: gradientFill(theme, 'focused'),
     '&::before': {
       background: roleGradient(INPUT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
     },
@@ -259,6 +270,15 @@ export const outlinedStyles = (theme: Theme, variant?: InputVariant): CSSObject 
     borderColor: errorEdge(theme, fieldPaints(theme, variant)),
   },
 });
+
+/** {@link outlinedStyles} for a field that keeps another edge on the page, with one for a disabled field, which does not answer the pointer. */
+export const outlineOnFill = (theme: Theme, variant?: InputVariant): CSSObject =>
+  fillOf(theme)
+    ? {
+        ...outlinedStyles(theme, variant),
+        '&.Mui-disabled fieldset': { borderColor: disabledFieldInk(theme, theme.palette.action.disabled, disabledGround(theme, variant), { as: 'nonText', straddles: true }) },
+      }
+    : {};
 
 /**
  * The label and the helper text of a field in error, as words: MUI writes both in the role's fill. The label stands half on

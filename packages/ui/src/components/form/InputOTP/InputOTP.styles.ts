@@ -5,9 +5,11 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { glassOf } from '../../../tokens/glass';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
-import { markedEdge, wordOnPaint } from '../../../tokens/painted-ground';
+import { edgeOnPaint, fillOf, markedEdge, wordOnPaint } from '../../../tokens/painted-ground';
 import { rem } from '../../../tokens/relative';
 import type { PaintedRole } from '../../../tokens/role-paint';
+
+import { errorEdge } from '../Input/Input.styles';
 
 import { OTP_FIT_MIN_HEIGHT_PX, OTP_FIT_MIN_WIDTH_PX, OTP_FONT_PX } from './InputOTP.metrics';
 
@@ -99,6 +101,7 @@ export const otpSlotSx = (theme: Theme, flags: OtpSlotFlags): CSSObject => {
   const pane = glass ? glassOf({ color: theme.palette.background.paper, share: 0.1 }) : undefined;
   const paints = pane ? [pane] : [];
   const engaged = markedEdge(theme, palette, paints);
+  const resting = edgeOnPaint(theme, fieldEdge(theme), paints);
 
   return {
     ...box.outer,
@@ -112,12 +115,13 @@ export const otpSlotSx = (theme: Theme, flags: OtpSlotFlags): CSSObject => {
       ...(pane && {
         backgroundColor: pane,
         backdropFilter: `blur(${rem(theme, 20)})`,
-        '& fieldset': { border: `1px solid ${fieldEdge(theme)}` },
+        '& fieldset': { border: `1px solid ${resting}` },
       }),
       '& input': { textAlign: 'center', padding: 0, fontWeight: 'inherit' },
-      ...(!glass && { '& fieldset': { borderColor: fieldEdge(theme) } }),
+      ...(!glass && { '& fieldset': { borderColor: resting } }),
       '&:hover fieldset': { borderColor: engaged },
       '&.Mui-focused fieldset': { borderColor: engaged, borderWidth: rem(theme, 2) },
+      ...(fillOf(theme) ? { '&.Mui-error:not(.Mui-disabled) fieldset': { borderColor: errorEdge(theme, paints) } } : {}),
     },
   };
 };
