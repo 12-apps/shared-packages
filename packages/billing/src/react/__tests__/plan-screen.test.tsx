@@ -122,6 +122,39 @@ describe("the ready screen", () => {
   });
 });
 
+describe("the change steps of the ready screen", () => {
+  const confirmOption = (index: number): void => {
+    fireEvent.click(screen.getByTestId("billing-change-plan"));
+    fireEvent.click(screen.getAllByRole("radio")[index] as HTMLElement);
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+  };
+
+  it("closes the dialog once the host has the change", async () => {
+    const attempt = deferred();
+    renderScreen({ onScheduleChange: vi.fn(() => attempt.promise) });
+    confirmOption(1);
+    expect(screen.getByTestId("billing-change-dialog")).toBeDefined();
+    attempt.resolve();
+    await waitFor(() => expect(screen.queryByTestId("billing-change-dialog")).toBeNull());
+  });
+
+  it("asks a month paid by Pix for a card first, then marks the change with no failure shown", async () => {
+    const { props } = renderScreen({
+      view: ready({ plan: { id: "legacy", name: "Legacy", interval: "MONTH" }, payment: { method: "pix" } }),
+    });
+    fireEvent.click(screen.getByTestId("billing-change-plan"));
+    fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
+    fireEvent.click(screen.getAllByRole("radio")[0] as HTMLElement);
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    expect(screen.queryByTestId("billing-change-dialog")).toBeNull();
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByTestId("billing-card-panel")).getByText("save card"));
+    await waitFor(() => expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "MONTH" }));
+    await new Promise((settle) => setTimeout(settle, 0));
+    expect(screen.queryByText(words.changeFailed)).toBeNull();
+  });
+});
+
 describe("loading and a failed read", () => {
   it("shows the skeleton of the two cards and names itself", () => {
     renderScreen({ view: { status: "loading" } });
