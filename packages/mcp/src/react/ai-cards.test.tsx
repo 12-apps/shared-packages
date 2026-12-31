@@ -8,7 +8,7 @@ import { AiCapabilities } from "./ai-capabilities";
 import { ConfigureStageStep, ConfigureStep, ConfirmStep, ConnectStep, CopyUrlStep, InstallStep } from "./ai-flow-steps";
 import { AiLanding } from "./ai-landing";
 import { AiStatusBoard } from "./ai-status-board";
-import { CLAUDE, connectionTo, COPY, ENDPOINT, PROMPT } from "./connect.fixtures";
+import { CLAUDE, connectionTo, COPY, ENDPOINT, PROMPT } from "./test-helpers";
 import { HostOpenButton } from "./host-connect-guide";
 import { HostSelectStep } from "./host-select-step";
 

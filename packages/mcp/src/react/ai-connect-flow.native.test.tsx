@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { Linking } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { connectFlow, connectionTo, copied, COPY, ENDPOINT, hostOf, REFUSED, saved, stubClipboard } from "./connect.fixtures";
+import { connectFlow, connectionTo, copied, COPY, ENDPOINT, hostOf, REFUSED, saved, stubClipboard } from "./test-helpers";
 
 /** The connect flow in a React Native app: the native half of `@12-apps/ui`, and the device's own answers. */
 

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { connectFlow, connectionTo, copied, COPY, ENDPOINT, hostOf, PROMPT, REFUSED, saved, stubClipboard } from "./connect.fixtures";
+import { connectFlow, connectionTo, copied, COPY, ENDPOINT, hostOf, PROMPT, REFUSED, saved, stubClipboard } from "./test-helpers";
 
 /** The connect flow in a browser, over the pieces of `@12-apps/ui` it draws with. */
 
