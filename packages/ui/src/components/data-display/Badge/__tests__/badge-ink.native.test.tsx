@@ -3,7 +3,9 @@ import { screen } from '@testing-library/react';
 
 import { badgeInkCases } from './badge-ink.cases';
 import { Badge } from '../Badge.native';
+import { Avatar } from '../../Avatar/Avatar.native';
 import { Chip } from '../../Chip/Chip.native';
+import { Button } from '../../../form/Button/Button.native';
 import { Box } from '../../../layout/Box/Box.native';
 import { UiProvider } from '../../../../provider/UiProvider.native';
 
@@ -12,6 +14,8 @@ const painted = (id: string): CSSStyleDeclaration => screen.getByTestId(`${id}-c
 badgeInkCases({
   Badge,
   Chip,
+  Avatar,
+  Button,
   Box,
   wrap: (theme, children) => <UiProvider theme={theme}>{children}</UiProvider>,
   words: (id) => (screen.getByTestId(`${id}-content`).firstElementChild as HTMLElement).style.color,

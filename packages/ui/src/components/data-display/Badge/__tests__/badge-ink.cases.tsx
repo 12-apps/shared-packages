@@ -16,6 +16,8 @@ type Colour = (typeof COLOURS)[number];
 export interface BadgeRenderer {
   Badge: ComponentType<{ variant?: BadgeVariant; color?: Colour; badgeContent?: ReactNode; max?: number; invisible?: boolean; dataTestId?: string; children?: ReactNode }>;
   Chip: ComponentType<{ label: string; color?: Colour }>;
+  Avatar: ComponentType<{ fallback?: string; color?: Colour }>;
+  Button: ComponentType<{ color?: Colour; children?: ReactNode }>;
   Box: ComponentType<{ bg?: 'primary'; children?: ReactNode }>;
   wrap: (theme: UiTheme, children: ReactNode) => ReactElement;
   /** The colour the words of the badge under test id `id` are written in. */
@@ -29,7 +31,7 @@ const WORDED: readonly BadgeVariant[] = ['default', 'count', 'gradient', 'glass'
 /** `asked`, or what the better of pure white and black gives there: no ink reads higher. */
 const reachable = (asked: number, grounds: readonly string[]): number => Math.min(asked, Math.max(lowest('#ffffff', grounds), lowest('#000000', grounds)));
 
-export function badgeInkCases({ Badge, Chip, Box, wrap, words, chip }: BadgeRenderer): void {
+export function badgeInkCases({ Badge, Chip, Avatar, Button, Box, wrap, words, chip }: BadgeRenderer): void {
   describe.each(SETTINGS)('a drawn Badge, %s, words at %s and line at %s', (mode, text) => {
     const theme = themeAt(mode, [text, text === 7 ? 4.5 : 3]);
     const read = (id: string): { ink: string; grounds: string[] } => ({ ink: words(id), grounds: chip(id).grounds });
@@ -59,7 +61,7 @@ export function badgeInkCases({ Badge, Chip, Box, wrap, words, chip }: BadgeRend
       }
     });
 
-    it('reads the same hung over an icon, a Chip and a filled Box as on its own', () => {
+    it('reads the same hung over a Chip, an Avatar, a Button and a filled Box as on its own', () => {
       render(
         wrap(
           theme,
@@ -67,6 +69,12 @@ export function badgeInkCases({ Badge, Chip, Box, wrap, words, chip }: BadgeRend
             <Badge variant="secondary" color="danger" badgeContent="3" dataTestId="alone" />
             <Badge variant="secondary" color="danger" badgeContent="3" dataTestId="on-chip">
               <Chip label="Filter" color="primary" />
+            </Badge>
+            <Badge variant="secondary" color="danger" badgeContent="3" dataTestId="on-avatar">
+              <Avatar fallback="AB" color="primary" />
+            </Badge>
+            <Badge variant="secondary" color="danger" badgeContent="3" dataTestId="on-button">
+              <Button color="primary">Save</Button>
             </Badge>
             <Badge variant="secondary" color="danger" badgeContent="3" dataTestId="on-box">
               <Box bg="primary">x</Box>
@@ -77,6 +85,8 @@ export function badgeInkCases({ Badge, Chip, Box, wrap, words, chip }: BadgeRend
       const alone = read('alone');
       expect(alone.grounds.some(isTranslucent)).toBe(false);
       expect(read('on-chip')).toEqual(alone);
+      expect(read('on-avatar')).toEqual(alone);
+      expect(read('on-button')).toEqual(alone);
       expect(read('on-box')).toEqual(alone);
       expect(lowest(alone.ink, alone.grounds)).toBeGreaterThanOrEqual(reachable(text, alone.grounds));
     });
