@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { paintsOf } from './frosted-field';
 import { otpSlotSx } from './InputOTP/InputOTP.styles';
-import { barPaint, containerPaint, dialPaint, metMark, requirementGround, stepPaint } from './PasswordStrength/PasswordStrength.look';
+import { barPaint, containerPaint, dialPaint, requirementGround, requirementMark, stepPaint } from './PasswordStrength/PasswordStrength.look';
 import { countryWash, countryWords, paintedAs, validityInk } from './PhoneInput/PhoneInput.look';
 import { washed } from './UploadButton/UploadButton.look';
 import { UPLOAD_TINT } from './UploadButton/UploadButton.metrics';
@@ -67,7 +67,7 @@ describe('a part with a wash of its own in a filled Box', () => {
     }
     const dial = dialPaint(theme, 50);
     keeps(dial.fill, palette.success.main, paintedOver([dial.track], papered), 3);
-    keeps(metMark(theme), palette.success.main, paintedOver([requirementGround(theme, true)], papered), 3);
+    keeps(requirementMark(theme, true), palette.success.main, paintedOver([requirementGround(theme, true)], papered), 3);
   });
 
   it.each(cases)('reads the drop area on its tint: %s, %s, %s, solved %s', (...given) => {

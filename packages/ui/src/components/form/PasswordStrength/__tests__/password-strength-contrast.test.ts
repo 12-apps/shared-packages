@@ -10,7 +10,7 @@ import { paintedOver } from '../../../../tokens/hold-contrast';
 import { roleMark, roleWord } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
-import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, stepPaint } from '../PasswordStrength.look';
+import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, requirementMark, stepPaint } from '../PasswordStrength.look';
 
 const MODES = ['light', 'dark'] as const;
 const TONES = ['error', 'warning', 'info', 'success'] as const;
@@ -67,6 +67,19 @@ describe.each(CASES)('the pill of the band on %s, in %s', (_, _mode, theme) => {
   const { text, nonText } = resolveContrast(theme.contrast);
   const { palette } = theme;
   const FILLS = { page: undefined, primary: palette.primary.main, secondary: palette.secondary.main, success: palette.success.main, inverse: palette.text.primary };
+
+  it.each(Object.entries(FILLS))('draws its icon and the marks of the checklist so they stand out on %s', (_name, fill) => {
+    const inside = fill ? wordsAsTyped(theme, fill) : theme;
+    const around = fill ? paintedOver([fill], [palette.background.paper]) : [palette.background.default, palette.background.paper];
+    const box = paintedOver(containerPaint(theme).stops.map(glassOf), around);
+    const marks = [
+      ...TONES.map((tone) => pillPaint(inside, palette[tone])).map(({ icon, wash }) => [icon, wash] as const),
+      ...[true, false].map((met) => [requirementMark(inside, met), requirementGround(inside, met)] as const),
+    ];
+    for (const [ink, wash] of marks) {
+      for (const ground of paintedOver([wash], box)) expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(nonText - 0.005);
+    }
+  });
 
   it.each(Object.entries(FILLS))('keeps its line and its word on %s', (_name, fill) => {
     const inside = fill ? wordsAsTyped(theme, fill) : theme;

@@ -2,12 +2,12 @@ import { BAR, CONTAINER, DIAL, PILL, REQUIREMENT, STEPS } from './PasswordStreng
 import { glassOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { backOnPage, isAsTyped } from '../../../tokens/page-around';
-import { inkOnPaint, markOnPaint, type Paints } from '../../../tokens/painted-ground';
+import { iconOnPaint, inkOnPaint, markOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { maybeOver, type PaintedRole, roleBannerWash, roleEdge, roleHalo, roleTyped, roleWashWord, roleWord, roleWordOver } from '../../../tokens/role-paint';
 
 /** What the meter reads of a theme, on either renderer. */
 type StrengthTheme = InkTheme & {
-  palette: { success: PaintedRole; divider: string; action: { disabled: string }; background: { paper: string } };
+  palette: { success: PaintedRole; text: { secondary: string }; divider: string; action: { disabled: string }; background: { paper: string } };
 };
 
 /** The two ends of the paper behind the whole meter, and the line round it. */
@@ -55,13 +55,15 @@ export const pillPaint = (theme: StrengthTheme, tone: PaintedRole) => {
   const wash = roleBannerWash(tone, PILL.backgroundAlpha);
   const line = roleEdge(theme, tone, PILL.borderAlpha);
   const word = roleWordOver(backOnPage(theme), { main: roleWashWord(tone) }, wash);
-  if (!isAsTyped(theme)) return { wash, line, word };
+  const icon = theme.palette.text.secondary;
+  if (!isAsTyped(theme)) return { wash, line, word, icon };
   // The line has the bare paper on one side, and so has the word while the tint breathes.
   const paints = [...meterPaints(theme), maybeOver(wash)];
   return {
     wash,
     line: inkOnPaint(theme, { ink: line, paints, typed: roleTyped(tone, PILL.borderAlpha), as: 'nonText' }),
     word: inkOnPaint(theme, { ink: word, paints, typed: tone.main, as: 'text' }),
+    icon: iconOnPaint(theme, icon, paints),
   };
 };
 
@@ -69,5 +71,8 @@ export const pillPaint = (theme: StrengthTheme, tone: PaintedRole) => {
 export const requirementGround = (theme: StrengthTheme, met: boolean): string =>
   met ? roleBannerWash(theme.palette.success, REQUIREMENT.metAlpha) : track(theme, REQUIREMENT.unmetAlpha);
 
-/** The mark of a requirement the password meets, on its line. */
-export const metMark = (theme: StrengthTheme): string => markOnPaint(theme, theme.palette.success, [...meterPaints(theme), requirementGround(theme, true)]);
+/** The mark of a requirement, on its line: the role of success once the password meets it, a quiet word until then. */
+export const requirementMark = (theme: StrengthTheme, met: boolean): string => {
+  const paints = [...meterPaints(theme), requirementGround(theme, met)];
+  return met ? markOnPaint(theme, theme.palette.success, paints) : iconOnPaint(theme, theme.palette.text.secondary, paints);
+};

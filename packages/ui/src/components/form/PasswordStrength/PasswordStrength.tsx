@@ -13,7 +13,7 @@ import type { FC} from 'react';
 import React, { useMemo } from 'react';
 
 import { getStrengthIcon, SuggestionsList } from './PasswordStrength.helpers';
-import { barPaint, containerPaint, dialPaint, metMark, pillPaint, requirementGround, stepPaint } from './PasswordStrength.look';
+import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, requirementMark, stepPaint } from './PasswordStrength.look';
 import {
   BAR,
   CONTAINER,
@@ -114,7 +114,7 @@ const RequirementItem = styled(Box, {
   animation: animated ? `${slideInAnimation(theme)} ${CHANGE_SECONDS} ease` : 'none',
   '& svg': {
     fontSize: rem(theme, REQUIREMENT.iconSize),
-    color: met ? metMark(theme) : theme.palette.text.secondary } }));
+    color: requirementMark(theme, met) } }));
 
 const StrengthLabel = styled(Chip, {
   shouldForwardProp: (prop) => prop !== 'strength' && prop !== 'animated' })<{ strength: number; animated?: boolean }>(({ theme, strength, animated }) => {
@@ -139,7 +139,7 @@ const StrengthLabel = styled(Chip, {
     },
     // The line lies over the tint: the border of the pill itself would be under it.
     '&::after': { content: '""', position: 'absolute', inset: '-1px', borderRadius: 'inherit', border: `1px solid ${paint.line}`, pointerEvents: 'none' },
-    '& .MuiChip-icon': { color: theme.palette.text.secondary },
+    '& .MuiChip-icon': { color: paint.icon },
   };
 });
 

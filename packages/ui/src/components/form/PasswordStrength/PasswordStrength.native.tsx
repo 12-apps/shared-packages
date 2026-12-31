@@ -10,7 +10,7 @@ import {
   getStrengthLabel,
   requirementRows,
 } from './PasswordStrength.scoring';
-import { containerPaint, metMark, pillPaint, requirementGround, tipInk } from './PasswordStrength.look';
+import { containerPaint, pillPaint, requirementGround, requirementMark, tipInk } from './PasswordStrength.look';
 import { GradientFill, StrengthMeter, tonePalette } from './PasswordStrength.meter.native';
 import { MOTION, PILL, REQUIREMENT, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
@@ -56,7 +56,7 @@ function StrengthPill({ word, strength, animated }: { word: string; strength: nu
           <Icon
             glyph={PILL_GLYPHS[strengthGlyph(strength)]}
             size={chip.iconSize * fontScale}
-            color={theme.palette.text.secondary}
+            color={paint.icon}
           />
         </View>
         <Text
@@ -165,7 +165,7 @@ function RequirementItem({
       <Icon
         name={met ? 'Check' : 'Close'}
         size={REQUIREMENT.iconSize * fontScale}
-        color={met ? metMark(theme) : text.secondary}
+        color={requirementMark(theme, met)}
         style={styles.whole}
         testID={met ? 'check-icon' : 'close-icon'}
       />
