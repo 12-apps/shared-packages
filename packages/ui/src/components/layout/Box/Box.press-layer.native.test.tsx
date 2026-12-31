@@ -57,7 +57,15 @@ describe('Box pressLayer (native)', () => {
     expect(outerView({ ...LAYER, pressLayer: false }).collapsable).toBeUndefined();
   });
 
-  it('gives react-native-web nothing: it keeps every box', () => {
-    expect(outerView({ ...LAYER, pressLayer: true }, 'web').collapsable).toBeUndefined();
+  it('writes nothing to a page react-native-web draws: the same element with it and without', () => {
+    const drawn = (pressLayer: boolean): string =>
+      render(
+        <UiProvider theme={createUiTheme({ mode: 'light' })}>
+          <Box testID="box" {...LAYER} pressLayer={pressLayer} />
+        </UiProvider>,
+      ).container.innerHTML;
+    const plain = drawn(false);
+    expect(plain).toContain('data-testid="box"');
+    expect(drawn(true)).toBe(plain);
   });
 });

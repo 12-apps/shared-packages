@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { BOX_INERT_OPACITY, type BoxBaseProps } from './Box.base';
 import type { NativeBoxLayout } from './box-layout';
@@ -46,10 +46,9 @@ export const hiddenA11y = (hidden: boolean) => (hidden ? HIDDEN_A11Y : {});
 
 /**
  * `pressLayer`: a view of its own on a device, which draws none for a box that only lays out and lands
- * a touch on no other. react-native-web keeps every box, and takes no such prop.
+ * a touch on no other. react-native-web keeps every box and writes nothing for the prop.
  */
-export const keptView = (pressLayer: boolean | undefined): { collapsable?: false } =>
-  pressLayer === true && Platform.OS !== 'web' ? { collapsable: false } : {};
+export const keptView = (pressLayer: boolean | undefined): { collapsable?: false } => (pressLayer === true ? { collapsable: false } : {});
 
 /** An `inert` box as props of a `View`: what assistive technology is told, and the touches it takes away. */
 export const inertState = (inert: boolean | undefined) => (inert ? { a11y: INERT_A11Y, style: styles.inert } : { a11y: {}, style: null });
