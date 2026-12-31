@@ -75,27 +75,24 @@ function storeLine({ tokenStore: store, logger }: TokenPorts) {
   }
 
   /** Ask the store; `null` in place of an answer it did not give. */
-  async function asked<T>(ability: Ability, ask: () => Promise<T>): Promise<{ answer: T } | null> {
+  async function tried<T>(ability: Ability, ask: () => Promise<T>): Promise<{ answer: T } | null> {
     try {
-      const answer = await ask();
-      works(ability);
-      return { answer };
+      return { answer: await ask() };
     } catch (error) {
       failed(ability, error);
       return null;
     }
   }
 
-  /** Remove `key`: whether it was. A store that removes may still take nothing new, so this ends no outage. */
-  async function removed(key: string): Promise<boolean> {
-    try {
-      await store.remove(key);
-      return true;
-    } catch (error) {
-      failed("write", error);
-      return false;
-    }
+  /** The same, and an answer ends the outage of that ability. */
+  async function asked<T>(ability: Ability, ask: () => Promise<T>): Promise<{ answer: T } | null> {
+    const answered = await tried(ability, ask);
+    if (answered) works(ability);
+    return answered;
   }
+
+  /** Remove `key`: whether it was. A store that removes may still take nothing new, so this ends no outage. */
+  const removed = async (key: string): Promise<boolean> => (await tried("write", () => store.remove(key))) !== null;
 
   return { asked, removed };
 }

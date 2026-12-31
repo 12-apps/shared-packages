@@ -118,6 +118,16 @@ describe("one token for every process", () => {
     expect(await web.get(KEY)).toBeUndefined();
   });
 
+  it("forgets a token once: one another process puts there in the same instant stays", async () => {
+    const h = host();
+    const [web, worker] = [h.process(), h.process()];
+    await cachedToken({ tokens: web, now: h.now() }, KEY, h.buy());
+    await web.delete(KEY);
+    await worker.set(KEY, { token: "newer", expiresAt: T0 + 60_000 });
+
+    expect(await web.get(KEY)).toMatchObject({ token: "newer" });
+  });
+
   it("asks for a token bought since an instant, whichever process bought it", async () => {
     const h = host();
     const [web, worker] = [h.process(), h.process()];
@@ -189,6 +199,13 @@ describe("a store that does not answer", () => {
     expect(h.waits).toEqual([]);
     await web.delete(KEY);
     expect(await web.get(KEY)).toBeUndefined();
+  });
+
+  it("says so when a removal is the first thing it does not answer", async () => {
+    const h = host();
+    h.state.down = true;
+    await h.process().delete(KEY);
+    expect(h.logged).toHaveLength(1);
   });
 
   it("a token another process forgot is not brought back by a later outage", async () => {
