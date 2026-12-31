@@ -22,6 +22,7 @@ import { DayBoundInput } from '../../data-display/DataViews/data-views-day-input
 import { NumberBoundInput } from '../../data-display/DataViews/data-views-number-input';
 import { RangePresets } from '../../data-display/DataViews/data-views-preset-chips';
 import { Box } from '../../layout/Box/Box';
+import { clearStyles, FreshStyles } from '../../layout/Box/__tests__/FreshStyles';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
 import { muiFilledTint } from '../focused-label';
@@ -46,7 +47,7 @@ const themeAt = ({ mode, text, primary }: { mode: 'light' | 'dark'; text: number
 
 /** The colour the label is painted in, its field focused by the keyboard or a click. */
 function labelInk(field: ReactElement, theme: Theme): string {
-  const { container, unmount } = render(<ThemeProvider theme={theme}>{field}</ThemeProvider>);
+  const { container, unmount } = render(<ThemeProvider theme={theme}><FreshStyles>{field}</FreshStyles></ThemeProvider>);
   fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"], select') as HTMLElement);
   const ink = drawnColor(container.querySelector('label.Mui-focused') as HTMLElement);
   unmount();
@@ -151,7 +152,7 @@ const shown = (top: string, under: string): string => {
 
 /** What each field paints under the half of its label that lies in it, by the browser's own reading of the focused field. */
 const drawnUnder = (field: ReactElement, theme: Theme): string[] => {
-  const { container, unmount } = render(<ThemeProvider theme={theme}>{field}</ThemeProvider>);
+  const { container, unmount } = render(<ThemeProvider theme={theme}><FreshStyles>{field}</FreshStyles></ThemeProvider>);
   fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"]') as HTMLElement);
   const root = container.querySelector('.MuiInputBase-root.Mui-focused') as HTMLElement;
   const { backgroundColor, backgroundImage, background } = getComputedStyle(root);
@@ -184,6 +185,9 @@ describe.each<[string, ReactElement]>([
   ['Select gradient', <Select key="select" variant="gradient" label="Street" options={options} />],
   ...Object.entries(FIELDS).filter(([name]) => FROSTED.includes(name)),
 ])('the two halves of the focused label of %s inside a filled Box', (_name, field) => {
+  // Every theme a case drew stays in the page, and each colour asked reads every rule there: 24 000 of them by the last case.
+  // Only from here on: the filled fields in a filled Box, above, read 4.15 on a page with no rule left by an earlier case.
+  afterEach(clearStyles);
   const cases = (['light', 'dark'] as const).flatMap((mode) => (['typed', 'solved'] as const).flatMap((kind) => ['#6366F1', '#F8D7A8', '#1B263B'].map((primary) => ({ mode, kind, primary }))));
   it.each(cases)('lose nothing by $mode with a $kind $primary', ({ mode, kind, primary }) => {
     const ui = createUiTheme(kind === 'solved' ? { brandPalette: solveBrandPalette({ primary, secondary: '#0F766E', mode, contrast: { text: 4.5 } }) } : { mode, palette: { primary } });
@@ -294,6 +298,7 @@ describe('what the focused label leaves alone', () => {
   ])('keeps the colour a caller states through %s', (_spelling, field) => {
     // An `sx` on the field weighs what MUI's own rule does, and the later of the two in the page wins: draw the label first.
     labelInk(<Input label="Street" />, theme);
+    labelInk(cloneElement(field, { sx: undefined }), theme);
     expect(labelInk(field, theme)).toBe('#123456');
   });
 
