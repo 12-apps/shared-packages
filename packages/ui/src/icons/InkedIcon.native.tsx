@@ -5,6 +5,7 @@ import { iconFill } from './icon-color';
 import { inkedIcon } from './inked-icon.native';
 import type { InkedIconProps } from './InkedIcon.types';
 import { resolveTestId } from '../platform/test-id';
+import type { InlineLevel } from '../platform/inline-level';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 
 /** The native `InkedIcon`: the house `Icon` handed to it with no colour of its own takes this one. */
@@ -18,3 +19,6 @@ export function InkedIcon({ color, disabled = false, children, ...ids }: InkedIc
     </View>
   );
 }
+
+// An icon's box sits beside what is around it, as the web's inline span does.
+(InkedIcon as InlineLevel).inlineLevel = true;
