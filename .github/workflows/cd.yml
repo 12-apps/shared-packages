@@ -59,17 +59,8 @@ run-name: ${{ github.event_name == 'workflow_dispatch' && format('CD heal {0}', 
 permissions:
   contents: read
 
-# Never cancel a publish in flight: a half-run release leaves tags the registry
-# never received, which is the exact shape of the auth-v1.22.0 incident. A
-# second merge waits its turn instead.
-#
-# `|| github.ref_name` because `workflow_run` is empty on a dispatch: without it
-# a heal run would sit in a group named `cd-` and run BESIDE a merge's `cd-main`
-# release — two releases on main at once, the PROT-82 hazard. With it, both are
-# `cd-main` and the heal queues.
-concurrency:
-  group: cd-${{ github.event.workflow_run.head_branch || github.ref_name }}
-  cancel-in-progress: false
+# The release queue is the `concurrency` block on the `release` job below, not
+# one here: see the comment there (PROT-943).
 
 jobs:
   release:
@@ -80,6 +71,25 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    # Never cancel a publish in flight: a half-run release leaves tags the
+    # registry never received, which is the exact shape of the auth-v1.22.0
+    # incident. A second merge waits its turn instead.
+    #
+    # On the JOB, not the workflow (PROT-943). Every CI completion on main
+    # starts a CD run, a red CI's too, whose job the `if` above skips. A
+    # workflow-level group is entered by that run all the same, and a group
+    # keeps one pending run, so a run that releases nothing replaced the green
+    # release waiting there (skipped run 52672072627 cancelled the pending green
+    # 52672007605, 2026-12-30). Here only a job that runs holds the group.
+    #
+    # `|| github.ref_name` because `workflow_run` is empty on a dispatch: without
+    # it a heal run would sit in a group named `cd-` and run BESIDE a merge's
+    # `cd-main` release — two releases on main at once, the PROT-82 hazard. With
+    # it, both are `cd-main` and the heal queues.
+    # scripts/cd-concurrency-selftest.mjs pins all of this.
+    concurrency:
+      group: cd-${{ github.event.workflow_run.head_branch || github.ref_name }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       # The branch checked out below, for the steps that must know it:
@@ -231,7 +241,7 @@ jobs:
       # riding on that difference here: `cancel-in-progress` is false for every
       # run of this workflow — a push's CI and the watchdog's heal dispatch
       # alike — so concurrency cannot cancel a running release. (The hazard
-      # the concurrency block at the top of this file documents is a PENDING run
+      # the release job's concurrency block documents is a PENDING run
       # being dropped, which never starts a job and therefore writes no tag
       # either.) Cancelling this job takes a human or a timeout. `always()` is
       # simply the plainer of two conditions that behave identically for the case
