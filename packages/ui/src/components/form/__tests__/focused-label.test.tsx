@@ -222,11 +222,9 @@ it.each(['light', 'dark'] as const)('lies a disabled Input of the filled look on
   expect(rgbToHex(muiDisabledGrey(mui)).toLowerCase()).toBe(painted);
 });
 
-it('writes the placeholder of a disabled filled Input inside a filled Box for the grey of MUI', () => {
-  const { mui } = themeAt({ mode: 'light', text: 4.5, primary: '#6366F1' });
-  render(<ThemeProvider theme={mui}><Box bg="primary"><Input variant="filled" label="Street" placeholder="Main" disabled /></Box></ThemeProvider>);
-  const field = document.querySelector('input') as HTMLElement;
-  const drawn = Array.from(document.styleSheets)
+/** The last ink a style rule writes for the placeholder of a disabled field. */
+const disabledPlaceholderInk = (field: HTMLElement): string | undefined =>
+  Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
     .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
     .filter(({ selectorText }) => selectorText.endsWith('.Mui-disabled::placeholder'))
@@ -234,6 +232,12 @@ it('writes the placeholder of a disabled filled Input inside a filled Box for th
     .map(({ style }) => style.getPropertyValue('-webkit-text-fill-color'))
     .filter(Boolean)
     .at(-1);
+
+it('writes the placeholder of a disabled filled Input inside a filled Box for the grey of MUI', () => {
+  const { mui } = themeAt({ mode: 'light', text: 4.5, primary: '#6366F1' });
+  render(<ThemeProvider theme={mui}><Box bg="primary"><Input variant="filled" label="Street" placeholder="Main" disabled /></Box></ThemeProvider>);
+  const field = document.querySelector('input') as HTMLElement;
+  const drawn = disabledPlaceholderInk(field);
   const inside = wordsAsTyped(mui, mui.palette.primary.main);
   const ink = fadedInk(inside.palette.text.disabled, PLACEHOLDER_OPACITY.light);
   const { given } = disabledGround(inside, 'filled');
