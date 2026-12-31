@@ -31,6 +31,15 @@ describe.each(CASES)('in a Box filled with $bg, $mode, $primary', ({ mode, prima
     for (const ground of paintedOver([backgroundColor], [fillDrawn()])) expect(exactSeen(color, ground)).toBeGreaterThanOrEqual(4.495);
   });
 
+  it.each([false, true])('a label on its own glass reads on the pane drawn, error %s', (error) => {
+    inBox(<Textarea glassLabel error={error} label="Note" />);
+    const { color, backgroundColor } = getComputedStyle(screen.getByText('Note'));
+    const bare = fillDrawn();
+    const pane = paintedOver([backgroundColor], [bare])[0] ?? '';
+    expect(pane).not.toBe(bare);
+    expect(exactSeen(color, pane)).toBeGreaterThanOrEqual(4.495);
+  });
+
   it('the icons of a glass toolbar read on it', () => {
     inBox(<span />);
     const inside = wordsAsTyped(theme, fillDrawn());
