@@ -70,7 +70,7 @@ export type BoxDimension = number | 'auto' | `${number}%`;
 export type BoxSize = BoxDimension | BoxPx;
 /** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
 export type BoxOffset = number | `${number}%` | BoxPx;
-export type BoxPosition = 'relative' | 'absolute' | 'sticky' | 'static';
+export type BoxPosition = 'relative' | 'absolute' | 'fixed' | 'sticky' | 'static';
 /** The viewport's height less this many px (never below 0), following a rotation or a resize. */
 export interface BoxViewportHeight {
   viewportMinus: number;
@@ -167,8 +167,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * a value, which goes below only when that word no longer fits. Web only: native starts at 0.
    */
   basis?: BoxDimension | 'min-content';
-  /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
-  minHeight?: BoxSize;
+  /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. Takes an expression as `height` does. */
+  minHeight?: BoxSize | BoxLengthExpression;
   /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content, `min-content` stops it at its longest word (web only: `BoxMinWidth`). */
   minWidth?: BoxSize | 'min-content';
   /**
@@ -282,7 +282,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   /** The point `scale` grows from: `'top left'` keeps the top-left corner where it is. */
   transformOrigin?: BoxTransformOrigin;
   width?: BoxSize;
-  height?: BoxSize;
+  /** Also a {@link BoxLengthExpression}, for what a bar leaves of the page (`calc(100dvh - var(--bar-height, 0px))`): web only, native leaves it out and warns in development. */
+  height?: BoxSize | BoxLengthExpression;
   /** The ceiling a growing box stops at across. */
   maxWidth?: BoxSize;
   /**
@@ -303,6 +304,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   overflowY?: 'hidden';
   /**
    * `relative` makes the box the frame its `absolute` children are placed in.
+   * `fixed` places it against the viewport (web); native draws it `absolute`, against its parent.
    * `sticky` keeps the box in view at its offset while its parent scrolls past
    * (web); native has none, so the box is drawn in place and its offsets are
    * ignored.
