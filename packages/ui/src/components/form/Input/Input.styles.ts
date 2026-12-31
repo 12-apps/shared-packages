@@ -15,6 +15,7 @@ import {
   INPUT_GLOW,
   INPUT_GRADIENT,
   INPUT_PULSE,
+  ON_PAPER,
   PLACEHOLDER_OPACITY,
 } from './Input.metrics';
 import type { InputProps } from './Input.types';
@@ -200,10 +201,9 @@ export const gradientFill = (theme: Theme, state: FieldTint): string => roleGrad
 const insideBorder = (theme: Theme): string => `calc(${fieldRadius(theme)}px - ${rem(theme, INPUT_GRADIENT.borderWidth)})`;
 
 /**
- * `gradient`, for the `Input` and the `Select`. Its border is a gradient on a layer of its own masked to a 2px ring, since
- * CSS cannot put one on `border-color`. A state changes the image of the fill alone: the `background` shorthand would paint
- * it under the transparent border too, a band outside the edge. The fill is solid under a solved theme, so on the page the
- * field is a stacking context and the ring lies over it. Inside a filled `Box` the ring stays behind and the outline is the edge.
+ * `gradient`, for the `Input` and the `Select`. Its border is a gradient on a layer of its own masked to a 2px ring, since CSS
+ * cannot put one on `border-color`. The fill can be solid, so on the page the field is a stacking context and the ring lies
+ * over it. On a paper and in a filled `Box` the ring stays behind, unseen, and the floating label crosses no strong line.
  */
 export const gradientStyles = (theme: Theme): CSSObject => ({
   background: gradientFill(theme, 'rest'),
@@ -211,7 +211,7 @@ export const gradientStyles = (theme: Theme): CSSObject => ({
   backgroundOrigin: 'border-box',
   backgroundClip: 'padding-box, border-box',
   position: 'relative',
-  ...(fillOf(theme) ? {} : { isolation: 'isolate' }),
+  ...(fillOf(theme) ? {} : { isolation: 'isolate', [ON_PAPER]: { isolation: 'auto' } }),
   '& .MuiOutlinedInput-notchedOutline': { borderRadius: insideBorder(theme) },
   '&::before': {
     content: '""',

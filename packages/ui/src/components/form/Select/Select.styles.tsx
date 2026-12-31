@@ -18,7 +18,7 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
 import { edgeOnPaint, fillOf, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
 import { roleHalo, roleTyped } from '../../../tokens/role-paint';
-import { disabledGround } from '../Input/Input.metrics';
+import { disabledGround, ON_PAPER } from '../Input/Input.metrics';
 import { activeEdge, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientStyles, outlinedStyles, outlineOnFill, placeholderStyles } from '../Input/Input.styles';
 
 /**
@@ -92,10 +92,17 @@ const glassVariant = (theme: Theme): CSSObject => ({
   ...disabledTint(theme, 'glass'),
 });
 
-/** `gradient` variant: the fill and the ring of the gradient `Input`. Inside a filled `Box` nothing shows the ring, so the field keeps the outline the `Input` draws there. */
+/** The outline of the gradient `Input`, for a paper, which hides the ring. A disabled field keeps none. */
+const outlineOnPaper = (theme: Theme): CSSObject => ({
+  isolation: 'auto',
+  ...outlinedStyles(theme, 'gradient'),
+  '&:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': { borderStyle: 'solid' },
+});
+
+/** `gradient` variant: the fill and the ring of the gradient `Input`, and its outline where nothing shows the ring: inside a filled `Box` and on a paper. */
 const gradientVariant = (theme: Theme): CSSObject => ({
   ...gradientStyles(theme),
-  ...(fillOf(theme) ? outlineOnFill(theme, 'gradient') : { '& fieldset': { border: 'none' } }),
+  ...(fillOf(theme) ? outlineOnFill(theme, 'gradient') : { '& fieldset': { borderStyle: 'none' }, [ON_PAPER]: outlineOnPaper(theme) }),
 });
 
 /** Pick the variant style block for the outlined input. */
