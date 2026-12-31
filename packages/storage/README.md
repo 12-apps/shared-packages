@@ -210,10 +210,18 @@ canvas and no file input. Two things come from the host, because a device has
 no picker and no canvas of its own:
 
 ```ts
-import { createWebStorage, type DevicePicker, type ShrinkImage } from '@12-apps/storage/react';
+import {
+  createWebStorage,
+  PT_BR_DEVICE_STORAGE_MESSAGES,
+  type DevicePicker,
+  type ShrinkImage,
+} from '@12-apps/storage/react';
 
 const storage = createWebStorage({
   apiBase: 'https://loja.example/api',
+  // REQUIRED everywhere. The device pack: the browser's sentences, with "tap"
+  // where a browser says "drop or click" and nothing said about a browser.
+  messages: PT_BR_DEVICE_STORAGE_MESSAGES,
   // REQUIRED on a device: opens the photo library or the camera and answers
   // with what was picked ({ uri, name, type?, size? }), or null when closed.
   pickFiles,
@@ -233,6 +241,9 @@ const storage = createWebStorage({
   are the browser's, from the same files.
 - A device reports the bytes sent and never that the body ended, so `sending`
   becomes `saving` at the last byte reported.
+- **`messages`** on a device is `PT_BR_DEVICE_STORAGE_MESSAGES` or
+  `EN_US_DEVICE_STORAGE_MESSAGES` (`DEVICE_STORAGE_MESSAGES` by tag). The
+  browser packs are unchanged and stay the browser's.
 - On a browser both options do not exist (`DevicePicker` and `DeviceShrink`
   are empty there).
 
